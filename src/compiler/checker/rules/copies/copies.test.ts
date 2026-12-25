@@ -150,6 +150,7 @@ fn draw(pool: Group, tick: fn() -> Int) -> Node:
 
   it('is none of what a weak reference gives for an array made here', () => {
     expect(
+      // B947: without `esc`, `items` draws 5180, though nothing of it is kept.
       demandsOf(`shared struct Job { n: Int }
 fn dispose(self: Job): ()
 fn f(weak: WeakRef<Job>, esc items: Array<Int>) -> Array<Int>:
