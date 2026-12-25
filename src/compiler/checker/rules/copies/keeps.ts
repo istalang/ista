@@ -30,6 +30,7 @@ import { parameterFilledBy } from '../flow/passed-places.ts';
 import { type Input, isBehind, rootInput, sameInput } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import {
+  holdsArgument,
   keptInResultState,
   ownParameterOf,
   rootParameterOf,
@@ -38,7 +39,6 @@ import {
 import { keepsParameter } from '../words/kept.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { argumentRoot, rootOf } from './flow-values.ts';
-import { holdsArgument } from './result-arguments.ts';
 
 /** What a keep keeps a value in: a value of the flow, state, or the value an operation made. */
 export type KeptIn =

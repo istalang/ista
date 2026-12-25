@@ -48,6 +48,9 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
+      // What a `ResultSource`'s relation means, each question beside the type though one reader
+      // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
+      "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
       // hosted-app's uikit: its catalog (every component and kit type, by group) and the vocabulary
       // every component's schema declares itself with, each piece used by whichever needs it.
       "examples/hosted-app/uikit/components.ts",
@@ -710,6 +713,9 @@
       // The witness search's state and outcome unions.
       // The items a summary lists, each beside its identity.
       "src/compiler/checker/rules/lifetimes/summaries/summary-items.ts=21",
+      // Where a flow value comes from, and what each relation of a call's result to its argument
+      // means: one home beside `ResultSource`, so a new relation kind is read in one file.
+      "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts=14",
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
       // The flow IR's node vocabulary: its ids, values, operations, blocks and function, and how a

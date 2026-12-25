@@ -11,6 +11,9 @@
  *   the argument filling the parameter the input is read out of; **unseen** where a function's
  *   summary isn't known. A requirement's call, its function known per instance, lists none. A
  *   handle given reaching an argument's own value keeps it in its state (`keptInResultState`).
+ * - **What a relation means** to each reader is asked here, beside the relations: whether the
+ *   result holds the argument, is read out of it, is a part of it, or shares its node, each with
+ *   which inputs count as the argument's own.
  * - **What a future gives** relates as what its async calls' summaries say it settles with
  *   (`Summary.gives`), as a call's result does: awaited or not, one value from one call; a part
  *   read out of a future of a function value nobody names.
@@ -228,6 +231,38 @@ export function keptInResultState(source: ResultSource, handleResult: boolean): 
 /** Whether `source` relates an input the result holds or reaches the parts inside of: no handle's. */
 export function isOwnInput(source: ResultSource): boolean {
   return ownParameterOf(source.input) !== undefined;
+}
+
+/** Whether a call's result holds the whole argument `source` passes inside (`[r]` of `wrap(r)`). */
+export function holdsArgument(source: ResultSource): boolean {
+  return source.input.kind === 'parameter' && source.relation === 'reaches';
+}
+
+/** Whether the argument `source` passes still holds the call's result, as its own value or a part. */
+export function isReadOutOfArgument(source: ResultSource): boolean {
+  return !source.items && source.relation !== 'movedFrom';
+}
+
+/**
+ * Whether a call's result is the whole argument `source` passes, a part of it, or something it
+ * reaches (`x` of `id(x)`, `s.xs` of a getter, `rows[0]`): never said which.
+ */
+export function isPartOfArgument(source: ResultSource): boolean {
+  return (
+    source.input.kind === 'parameter' &&
+    !source.items &&
+    (source.relation === 'reachedBy' || source.relation === 'aliases')
+  );
+}
+
+/** Whether a call's result and the own value of the argument `source` passes hold one node. */
+export function sharesArgumentNode(source: ResultSource): boolean {
+  return (
+    !(source.items || source.behind) &&
+    source.relation !== 'movedFrom' &&
+    source.relation !== 'shares' &&
+    isOwnInput(source)
+  );
 }
 
 /** The parameter whose own value `input` is, or a part inside its value, never behind a handle. */
