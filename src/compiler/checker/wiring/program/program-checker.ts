@@ -341,9 +341,7 @@ export class ProgramChecker implements CheckerContext {
 
   readonly cellOf = (type: Type): NominalType => cellTypeOf(this, type);
 
-  /**
-   * An arrow, so the relation can be passed around on its own (constructs/agreement/agreement.ts).
-   */
+  /** An arrow, so the relation can be passed around on its own. */
   readonly fitOf = (found: Type, expected: Type): Fit | undefined =>
     fitOf(found, expected, this.fitting);
   readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>

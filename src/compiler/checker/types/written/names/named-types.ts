@@ -65,8 +65,10 @@ interface Naming {
   readonly checker: CheckerContext;
   readonly entityOf: (name: Identifier) => Entity | undefined;
   readonly inPass: (type: Type) => Type;
-  /** Records what a type named in an expression denotes, for tools (`recordWritten`). */
-  readonly recordWritten: (node: Expression, type: Type) => void;
+  /** Where what a type named in an expression denotes is recorded, for tools. */
+  readonly records: {
+    readonly writtenTypes: { readonly set: (node: Expression, type: Type) => void };
+  };
 }
 
 /**
@@ -87,7 +89,7 @@ export function namedType(context: Naming, node: Expression): Type | undefined {
     return undefined;
   }
   const named = context.inPass(type);
-  context.recordWritten(node, named);
+  context.records.writtenTypes.set(node, named);
   return named;
 }
 
@@ -113,7 +115,7 @@ function indexedNamed(context: Naming, node: Index): Type | undefined {
     return undefined;
   }
   const field = context.checker.typeRules.fieldType(owner, key) ?? errorType;
-  context.recordWritten(node, field);
+  context.records.writtenTypes.set(node, field);
   return field;
 }
 
@@ -130,7 +132,7 @@ function associatedNamed(context: Naming, access: MemberAccess): Type | undefine
   if (associated === undefined || associated.kind === 'error') {
     return undefined;
   }
-  context.recordWritten(access, associated);
+  context.records.writtenTypes.set(access, associated);
   return associated;
 }
 

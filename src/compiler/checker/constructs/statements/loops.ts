@@ -13,7 +13,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Break, Continue } from '../../../syntax/statements/index.ts';
 import type { FieldLoop, For, Loop, While } from '../../../syntax/statements/loops.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { LabelRecord } from '../../contexts/body/unit-records.ts';
+import type { BodyRecords } from '../../contexts/body/body-records.ts';
 import type { LoopRoutes } from '../../contexts/narrowing.ts';
 import type { Facts } from '../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -37,7 +37,7 @@ export function checkWhile(context: BodyContext, node: While): Type {
 
 /** Whether `condition`, as checking checked it, is the literal `true`. */
 function isWrittenTrue(context: BodyContext, condition: Expression): boolean {
-  const checked = checkedCondition(condition, context.sugars);
+  const checked = checkedCondition(condition, context.records.cores.get);
   return checked.kind === 'BooleanLiteral' && checked.value;
 }
 
@@ -70,7 +70,7 @@ export function checkLoopExit(context: BodyContext, node: Break | Continue): Typ
   const target =
     label === undefined ? context.enclosing.innermostLoop : context.enclosing.labelled(label);
   if (target !== undefined) {
-    context.labels.recordExit(node, target);
+    context.records.exits.set(node, target);
     context.narrowing.exitTo(target, keyword, context.narrowing.current);
   }
   if (label === undefined) {
@@ -118,31 +118,12 @@ function checkScope(
     context.report(checkerDiagnostics.repeatedLabel(label.span, label.text));
   }
   context.enclosing.inside(scope, checkBody);
-  if (label !== undefined && !context.labels.isNamed(scope)) {
+  if (label !== undefined && !isNamed(context.records.exits, scope)) {
     context.report(checkerDiagnostics.unusedLabel(label.span, label.text));
   }
 }
 
-/**
- * The loop exits of one body, recorded as they are resolved here; the flow model and
- * lowering read them by node, so no other walk finds a label again.
- */
-export class LabelTargets implements LabelRecord {
-  readonly #exits = new Map<Break | Continue, Loop>();
-  readonly #named = new Set<Loop>();
-
-  recordExit(exit: Break | Continue, target: Loop): void {
-    this.#exits.set(exit, target);
-    if (exit.label !== undefined) {
-      this.#named.add(target);
-    }
-  }
-
-  isNamed(scope: Loop): boolean {
-    return this.#named.has(scope);
-  }
-
-  exitOf(exit: Break | Continue): Loop | undefined {
-    return this.#exits.get(exit);
-  }
+/** Whether some exit of `exits` names `scope` by its label. */
+function isNamed(exits: BodyRecords['exits'], scope: Loop): boolean {
+  return [...exits].some(([exit, target]) => target === scope && exit.label !== undefined);
 }

@@ -48,7 +48,7 @@ export function stoppedOperation(
   if (stopping.type.kind === 'error') {
     return errorType;
   }
-  context.decisions.stopAt(
+  context.records.stops.set(
     operation,
     operands.slice(0, index + 1).map(({ node }) => node),
   );

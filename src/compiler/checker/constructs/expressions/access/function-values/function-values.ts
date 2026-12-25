@@ -92,7 +92,7 @@ export function recordedValue(
       made.instantiation.typeArguments,
     );
   }
-  context.calls.recordValue(site, callMade(application, made.instantiation));
+  context.records.functionValues.set(site, callMade(application, made.instantiation));
   // Its type arguments a local's uses still decide are judged once they have, as a call's are.
   judgedOnceSettled(context, bodySite(context, site), {
     signature: application.signature,

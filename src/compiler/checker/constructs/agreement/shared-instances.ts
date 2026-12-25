@@ -192,7 +192,7 @@ export class SharedInstance {
       const type = at && substitute(at, settled, checker.typeRules);
       return type === undefined || openKeysIn(type).length > 0 ? [] : [{ ...each, type }];
     });
-    return agreedType(given, checker).decided;
+    return agreedType(given, checker.fitting).decided;
   }
 }
 

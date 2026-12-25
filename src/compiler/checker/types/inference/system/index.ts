@@ -24,7 +24,6 @@ import { RevisionMemo } from '../../../../../foundation/structures/memo/revision
 import type { NumericSource } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Admits } from '../../fitting/expected/member-taken.ts';
 import { type ConversionRules, type Fitting, matchConversion } from '../../fitting/fit/index.ts';
-import { joiningOf } from '../../fitting/join.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { mentionsAnyOf, openKeysIn } from '../../parts/type-parts.ts';
@@ -142,7 +141,6 @@ export class ConstraintSystem {
       store: this.#store,
       notes: this.#notes,
       fitting,
-      joining: joiningOf(fitting),
       callOf: (variable) => this.#variables.callOf(variable),
       isHeldOpen: (variable) => this.#variables.isHeldOpen(variable),
       notesConflictingUses: this.notesConflictingUses,

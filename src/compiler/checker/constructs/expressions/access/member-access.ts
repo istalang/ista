@@ -11,8 +11,8 @@
  *   `checkWrittenMember`); or, when it
  *   is a field of the value behind a handle, as to be read with `->` (§10.2); a call of one is a
  *   method call (../calls/calls.ts). How each read reaches its field is recorded for lowering
- *   (`FieldReads`, checked-field.ts), and a stored field reads as the tests known to hold there
- *   narrow it (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the
+ *   (`BodyRecords` `fieldReads`, checked-field.ts), and a stored field reads as the tests known to
+ *   hold there narrow it (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the
  *   fields all of those have with one type, read-only (Rule 3). A name on a type means one member
  *   (§5.2): a use finding a getter beside a field, or beside a method taking the receiver, is
  *   reported where it is used, the getters and methods counted being those taking the receiver, and
@@ -30,8 +30,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { type Identifier, isMissingName, type NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { FieldReadRecord } from '../../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   candidatesOf,
@@ -44,7 +42,7 @@ import {
   membersOfAccess,
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
-import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
+import type { FoundField } from '../../../surface/fields/checked-field.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -54,6 +52,7 @@ import { errorType, isPrimitive, neverType } from '../../../types/type/primitive
 import { accessOwner, namedType, nameNodeOf } from '../../../types/written/names/named-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantValue } from '../structs/variants.ts';
+import { keepFieldRead } from './field-reads.ts';
 import { checkFunctionValue } from './function-values/function-values.ts';
 import { namedFunctions } from './function-values/naming.ts';
 import { type CalledRead, readGetter, readKeyed } from './getter-reads.ts';
@@ -184,7 +183,7 @@ export function missedStatic(
   owner: Type,
 ): Type {
   if (isPrimitive(owner, 'Never')) {
-    context.decisions.stopAt(missed.node, []);
+    context.records.stops.set(missed.node, []);
     return neverType;
   }
   if (owner.kind !== 'error') {
@@ -245,25 +244,8 @@ export function recordFieldRead(
   access: MemberAccess,
   found: FoundField,
 ): void {
-  context.recordFieldRead(access, found.read);
+  keepFieldRead(context, access, found.read);
   context.recordField(access.member, found.member, namedStorage(found.read.on, access.target));
-}
-
-/** The field reads of one body, by name or by key, recorded as each is checked. */
-export class FieldReads implements FieldReadRecord {
-  readonly #reads: PassTable<FieldReading, FieldRead>;
-
-  constructor(passes: Passes) {
-    this.#reads = passes.table((read, by) => by.fieldRead(read));
-  }
-
-  set(reading: FieldReading, read: FieldRead): void {
-    this.#reads.set(reading, read);
-  }
-
-  of(reading: FieldReading, pass?: Pass): FieldRead | undefined {
-    return this.#reads.get(reading, pass);
-  }
 }
 
 /**

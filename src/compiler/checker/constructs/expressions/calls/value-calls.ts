@@ -31,9 +31,9 @@ import {
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { BodyRecords } from '../../../contexts/body/body-records.ts';
 import { readingOf } from '../../../contexts/body/pass-records.ts';
 import type { ValueCallRecord } from '../../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassRecords, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   filledTypes,
@@ -61,8 +61,6 @@ import {
   type SignatureContext,
   signatureContext,
 } from '../../../resolution/choosing/binding/signature-contexts.ts';
-import type { Binding } from '../../../surface/calls/call-bindings.ts';
-import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -110,23 +108,11 @@ export function valueParameterTypes(
 
 /** The calls of function values in one body, recorded as each is checked. */
 export class ValueCalls implements ValueCallRecord {
-  readonly #calls: PassTable<Call, ValueCallMade>;
+  readonly #calls: BodyRecords['valueCalls'];
   readonly #localReads = new Map<Identifier, FunctionDeclaration>();
 
-  constructor(passes: Passes) {
-    this.#calls = passes.table();
-  }
-
-  record(node: Call): void {
-    this.#calls.set(node, { binding: undefined });
-  }
-
-  bind(node: Call, binding: Binding): void {
-    this.#calls.set(node, { binding });
-  }
-
-  has(node: Call): boolean {
-    return this.#calls.has(node);
+  constructor(calls: BodyRecords['valueCalls']) {
+    this.#calls = calls;
   }
 
   readLocal(name: Identifier, declaration: FunctionDeclaration): void {
@@ -163,11 +149,6 @@ export class ValueCalls implements ValueCallRecord {
     const callee = calledName(node);
     return callee.kind === 'Identifier' ? this.#localReads.get(callee) : undefined;
   }
-
-  /** The calls as `pass` sees them. */
-  at(pass: Pass): PassRecords<Call, ValueCallMade> {
-    return this.#calls.at(pass);
-  }
 }
 
 /** A call of `callee`, a function value whose type, read before the arguments, is `calleeType`. */
@@ -185,7 +166,7 @@ export function checkValueCall(
   if (invoked !== undefined) {
     return invoked;
   }
-  context.valueCalls.record(call.node);
+  context.records.valueCalls.set(call.node, { binding: undefined });
   const local = context.valueCalls.localCalled(call.node);
   const taken =
     calleeType.kind === 'function' ? takenContext(context, local, calleeType) : undefined;
@@ -333,7 +314,7 @@ function completeValueCall(
   const { typeRules } = context.checker;
   const viewed = passedViews(context, given.map(appliedArgumentOf), taken);
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
-  context.valueCalls.bind(node, taken.binding);
+  context.records.valueCalls.set(node, { binding: taken.binding });
   fillContext(context, {
     site: node,
     span: node.span,

@@ -92,7 +92,7 @@ export function inFieldPasses(
       if (header.kind === 'FieldHeader') {
         declareTargets(context, header, tupleType([pass.key, pass.value]));
       } else {
-        context.recordWritten(header.name, pass.key);
+        context.records.writtenTypes.set(header.name, pass.key);
       }
       each(pass);
     });

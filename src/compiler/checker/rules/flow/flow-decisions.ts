@@ -6,48 +6,20 @@
  * instantiation decides it by. Lowering reads them, so nothing ruled out is lowered.
  */
 
-import type { Propagate } from '../../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { Assignment } from '../../../syntax/statements/index.ts';
+import type { BodyRecords } from '../../contexts/body/body-records.ts';
 import type { DecisionRecord } from '../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
-import {
-  type DecidedNode,
-  type Decision,
-  mappedDecision,
-  type TestRoutes,
-} from '../../surface/body/decisions.ts';
-import { mappedPropagation, type Propagation } from '../../surface/body/propagation.ts';
+import type { DecidedNode, Decision, TestRoutes } from '../../surface/body/decisions.ts';
 
 /** No decision: nothing fixed, nothing learned. */
 const undecided: Decision = { value: undefined, holding: [], failing: [] };
 
 /** What checking one body decided of the code that runs in it. */
 export class FlowDecisions implements DecisionRecord {
-  readonly #propagated: PassTable<Propagate, Propagation>;
-  readonly #stops: PassTable<Expression | Assignment, readonly Expression[]>;
-  readonly #decisions: PassTable<DecidedNode, Decision>;
+  readonly #decisions: BodyRecords['decisions'];
 
-  constructor(passes: Passes) {
-    this.#stops = passes.table();
-    this.#propagated = passes.table((propagation, by) => mappedPropagation(propagation, by.type));
-    this.#decisions = passes.table((decision, by) => mappedDecision(decision, by.type));
-  }
-
-  recordPropagation(node: Propagate, propagation: Propagation): void {
-    this.#propagated.set(node, propagation);
-  }
-
-  propagationOf(node: Propagate, pass?: Pass): Propagation | undefined {
-    return this.#propagated.get(node, pass);
-  }
-
-  stopAt(operation: Expression | Assignment, operands: readonly Expression[]): void {
-    this.#stops.set(operation, operands);
-  }
-
-  stopsAt(operation: Expression | Assignment, pass?: Pass): readonly Expression[] | undefined {
-    return this.#stops.get(operation, pass);
+  constructor(decisions: BodyRecords['decisions']) {
+    this.#decisions = decisions;
   }
 
   decide(node: DecidedNode, value: boolean): void {
@@ -75,10 +47,6 @@ export class FlowDecisions implements DecisionRecord {
     const learned = (side: Expression) => this.#decisions.get(side) ?? undecided;
     const types = sides.flatMap((side) => (all ? learned(side).holding : learned(side).failing));
     this.test(node, all ? { holding: types, failing: [] } : { holding: [], failing: types });
-  }
-
-  decisionOf(node: DecidedNode, pass?: Pass): Decision | undefined {
-    return this.#decisions.get(node, pass);
   }
 
   /** Records `part` of what is decided of `node`, keeping what was recorded of it before. */

@@ -104,7 +104,7 @@ export function takeApart<Target, Step extends PartStep>(
   const fields = structParts(taking, name, part.type, destructuring.literal.span);
   // What its items may name, as a literal's are, for tools to read (§4.5).
   if (fields !== undefined) {
-    taking.context.literals.recordFields(destructuring.literal, fields);
+    taking.context.records.literalFields.set(destructuring.literal, fields);
   }
   return takeStructFields(taking, destructuring.items, fields, part);
 }

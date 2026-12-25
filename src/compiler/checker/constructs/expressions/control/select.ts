@@ -71,7 +71,7 @@ function checkCaseFuture(context: BodyContext, selectCase: SelectCase, checksMar
   if (selectCase.binding !== undefined) {
     const type = value ?? errorType;
     context.variables.declare(selectCase.binding, type);
-    context.variables.recordTargets(selectCase, [{ name: selectCase.binding, type, path: [] }]);
+    context.records.targets.set(selectCase, [{ name: selectCase.binding, type, path: [] }]);
   } else if (value !== undefined) {
     checkDiscarded(context, selectCase.future, value);
   }

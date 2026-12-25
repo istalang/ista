@@ -16,10 +16,9 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext, Sugars } from '../../contexts/body/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
+import type { Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { type Origin, originOf } from '../../contexts/synthesized.ts';
 import type { CoreExpression, Sugar, SugarKind } from '../../surface/body/sugars.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -77,6 +76,25 @@ function desugarOf(node: Sugar): Desugar<Sugar> {
   return desugars[node.kind] as Desugar<Sugar>;
 }
 
+/** Checks `node` as the core tree it means where it stands, recording it (`BodyFacts.coreOf`). */
+export function checkSugar(context: BodyContext, node: Sugar, expected: Type | undefined): Type {
+  const desugar = desugarOf(node);
+  const core = desugar.core(context, node);
+  if (core === undefined) {
+    return errorType;
+  }
+  context.records.cores.set(node, core);
+  const type =
+    desugar.settles === true
+      ? context.scopes.isolated(() => context.expression(core, expected))
+      : context.expression(core, expected);
+  if (desugar.checked?.(context, node) === true) {
+    context.recordType(node, errorType);
+    return errorType;
+  }
+  return type;
+}
+
 /**
  * What checking a body keeps of its sugars as it goes: the core each was checked as, the operands a
  * sugar checked before its core, which checking the core reads rather than checks again, and what
@@ -85,34 +103,10 @@ function desugarOf(node: Sugar): Desugar<Sugar> {
  */
 export class Desugarings implements Sugars {
   readonly #operands: PassTable<Expression, Type>;
-  readonly #cores: PassTable<NodeOf<string>, CoreExpression>;
   #origin: Origin | undefined;
 
   constructor(passes: Passes) {
     this.#operands = passes.table();
-    this.#cores = passes.table();
-  }
-
-  check(context: BodyContext, node: Sugar, expected: Type | undefined): Type {
-    const desugar = desugarOf(node);
-    const core = desugar.core(context, node);
-    if (core === undefined) {
-      return errorType;
-    }
-    this.#cores.set(node, core);
-    const type =
-      desugar.settles === true
-        ? context.scopes.isolated(() => context.expression(core, expected))
-        : context.expression(core, expected);
-    if (desugar.checked?.(context, node) === true) {
-      context.recordType(node, errorType);
-      return errorType;
-    }
-    return type;
-  }
-
-  coreOf(node: NodeOf<string>, pass?: Pass): CoreExpression | undefined {
-    return this.#cores.get(node, pass);
   }
 
   operand(context: BodyContext, node: Expression, expected?: Type): Type {

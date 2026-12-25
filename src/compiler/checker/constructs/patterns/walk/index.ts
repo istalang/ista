@@ -244,7 +244,7 @@ function takeMatched(walk: Walk, written: Pattern | PatternPart, part: ValuePart
 function takeMatchedAt(walk: Walk, written: Pattern | PatternPart, part: ValuePart): Matched {
   const node =
     written.kind === 'ParenthesizedPattern' ? unparenthesizedPattern(written.pattern) : written;
-  walk.context.patterns.recordMatched(node, ownTypeOf(part));
+  walk.context.records.matchedTypes.set(node, ownTypeOf(part));
   const head = resolveHead(walk.context, node);
   switch (node.kind) {
     case 'OrPattern':

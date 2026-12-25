@@ -159,7 +159,7 @@ function writtenParameterTypes(
 }
 
 export function checkLambda(context: BodyContext, node: Lambda, expected: Type | undefined): Type {
-  const checked = context.functions.checkedOf(node);
+  const checked = context.records.functions.get(node);
   if (checked !== undefined) {
     return checked.type;
   }

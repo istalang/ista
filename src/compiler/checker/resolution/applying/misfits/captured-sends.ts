@@ -32,7 +32,7 @@ export function explainedCaptures(context: BodyContext, node: Expression, expect
   if (closure === undefined || expected.kind !== 'function' || sendability === undefined) {
     return false;
   }
-  const checked = context.functions.checkedOf(closure);
+  const checked = context.records.functions.get(closure);
   // Only where its captures are why: of the expected sendability, it would fit.
   if (checked === undefined || !fitsWithSendabilityOf(context, checked.type, expected)) {
     return false;

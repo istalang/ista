@@ -27,7 +27,7 @@ import type { Index, MemberAccess } from '../../../../syntax/expressions/access/
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import { writtenWhole } from '../../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { EndElement } from '../../../contexts/body/unit-records.ts';
+import type { EndElement } from '../../../contexts/body/body-records.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   elementTaken,
@@ -53,6 +53,7 @@ import { errorType } from '../../../types/type/primitives.ts';
 import { keyedFieldType, knownKeys } from '../../../types/type/type-rules.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
+import { keepFieldRead } from './field-reads.ts';
 import { insideOptional } from './inside-optional.ts';
 
 export function checkIndex(context: BodyContext, node: Index, expected: Type | undefined): Type {
@@ -152,7 +153,7 @@ function takenType(
   taken: EndElement | undefined,
 ): Type {
   if (taken !== undefined) {
-    context.calls.recordEnd(taken);
+    context.records.ends.set(taken.node, taken);
     return unionOf(taken.types, context.checker.typeRules);
   }
   context.report(
@@ -199,7 +200,7 @@ function reachedBy(context: BodyContext, node: Index, accessor: string): Reached
   }
   if (keys !== undefined && rules.isKeyOf(key, container)) {
     context.recordKey(node.index, selected);
-    context.recordFieldRead(node, keyedFieldRead(context.checker, container, key));
+    keepFieldRead(context, node, keyedFieldRead(context.checker, container, key));
     return typed(keyedFieldType(rules, container, key));
   }
   if (expectedKey !== undefined && !indexed) {
