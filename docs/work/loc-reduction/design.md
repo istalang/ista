@@ -48,6 +48,7 @@ building, and drops what no longer holds.**
 | A function needs a body (P5; the human, 2026-12-25) | a bodyless `fn f() -> Int` is parser error 2027, "Function 'f' needs a body", where the checker reported 5917, which is gone; `fn noBody` reports once, not 2001 and 5917; `ista fmt` refuses such a file as it does any syntax error | every other function diagnostic |
 | Second names (P5) | the std's nine second names are declarations: the std pages and the skill's `std.md` list each; hint 5146 and 5916 are gone with `@AliasFor`; `futures.every` and `futures.some` gain a frame a call | what each name does |
 | Unclosed regex after `>` (P12; the human, 2026-12-25) | 1015 at a slash that follows a `>` says to parenthesize the left side to divide | 1015 everywhere else |
+| Minimum Node (P22; the human, 2026-12-25) | the package refuses a Node older than the release P22 names; the orm writes a `Float` as SQLite reads it, with no `float_text` | every program's result |
 | Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas

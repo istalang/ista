@@ -240,3 +240,15 @@ a wrong program keeps its code, span and wording, 5406 included.
 - A conformance test under the spec section stating `??`, and the spec's sentence if it says
   otherwise.
 - Lands before P15, which refactors the body records around it.
+
+## P22 · Minimum Node and the project test kit
+
+Decided by the human (2026-12-25).
+- `tempProject` leaves `src/project/project.test-kit.ts` for `test/`, since the website's tests
+  import it; one kit, every importer updated.
+- The minimum Node rises to the lowest release on which every suite passes with no workaround: its
+  SQLite reads float literals right (B934) and `node:sqlite` prints no experimental warning. The
+  report names the release and how it was found. `package.json` `engines`, README, AGENTS.md and
+  the site's pages state it once each.
+- With it `float_text` and its driver function go (B933's workaround), and B934 closes.
+
