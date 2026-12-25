@@ -213,6 +213,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q263 | `editor/language-service/edit.bench.ts`'s 246-line case fails: the call it edits is no longer in `prelude.test.ista`. Point it at a call that stands, or derive the edit from the text, so the bench cannot rot silently. | small | none | loc-reduction P15 2026-12-25 |
 | Q264 | `rules/copies`' tests are language-level (140 of 147 blocks, 205 cases: `.ista` text in, diagnostics out) yet sit in TypeScript, against `test/conformance/`. The port was built in loc-reduction P16 and dropped for size: 69 modules, +2,440 `.ista` lines against −1,580 TypeScript (`it.each` templates expand, the formatter spaces declarations). Take it when the conformance format can state a template of cases (`docs/work/loc-reduction/reports/p16.md`). | medium | none | loc-reduction P16 2026-12-26 |
 | Q265 | About 25 cases of `rules/copies`' tests carry errors unrelated to what they assert (5103, 5606, 5609, 5221, 5207 …), hidden because `demandsOf` reads only the copies' reports; the kit's stand-ins carried 38 more, fixed in P16. Make `demandsOf` refuse a case with any other error, then fix the cases (list in `docs/work/loc-reduction/reports/p16.md`). | small | none | loc-reduction P16 2026-12-26 |
+| Q266 | `npm run profile:check` fails at load: a test kit imports `startFrom`, which the build drops from `program-checking.js`. Fix the import, and have a test load each `profile:*` entry so it cannot rot. | small | none | loc-reduction P18 2026-12-26 |
 
 ### Behaviour and correctness (B)
 
