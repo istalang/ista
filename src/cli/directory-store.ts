@@ -13,7 +13,7 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
-import { isSystemError } from '../project/errno.ts';
+import { orNothing } from '../project/errno.ts';
 import type { RemovableStore } from '../runtime/store.ts';
 
 export function directoryStore(directory: string): RemovableStore {
@@ -47,15 +47,7 @@ function fileIn(directory: string, name: string, extension: string): string {
 
 /** The names of the instances `directory` keeps, decoded from their files' names. */
 function storedNames(directory: string): readonly string[] {
-  let files: readonly string[];
-  try {
-    files = readdirSync(directory);
-  } catch (error) {
-    if (isSystemError(error) && error.code === 'ENOENT') {
-      return [];
-    }
-    throw error;
-  }
+  const files = orNothing(() => readdirSync(directory)) ?? [];
   return files.flatMap((file) =>
     file.endsWith(json) ? [decodeURIComponent(file.slice(0, -json.length))] : [],
   );
@@ -66,14 +58,7 @@ function readTextIfPresent(file: string): string | undefined {
 }
 
 function readIfPresent(file: string): Buffer | undefined {
-  try {
-    return readFileSync(file);
-  } catch (error) {
-    if (isSystemError(error) && error.code === 'ENOENT') {
-      return undefined;
-    }
-    throw error;
-  }
+  return orNothing(() => readFileSync(file));
 }
 
 function writeAtomically(directory: string, file: string, data: string | Uint8Array): void {
