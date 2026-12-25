@@ -320,12 +320,7 @@ class Linker implements Bindings {
       const module = this.namespaceModule(qualifier);
       return module === undefined
         ? undefined
-        : nameFrom(
-            this.#modules,
-            module,
-            written(this.#modules, links, module, part),
-            links.module,
-          );
+        : nameFrom(this.#modules, module, written(links, part), links.module);
     }
     const variant = this.#variants.of(qualifier.declaration, part.text);
     const associated = role === 'type' && declaresAssociated(qualifier.declaration, part);

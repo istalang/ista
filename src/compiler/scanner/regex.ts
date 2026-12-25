@@ -48,7 +48,7 @@ export function scanRegex(
   const patternEnd = patternEndOf(text, start + 1);
   const end = text[patternEnd] === '/' ? letterRunEnd(text, patternEnd + 1) : patternEnd;
   if (text[patternEnd] !== '/') {
-    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }, previous?.kind === '>'));
+    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }, closesAngle(previous)));
   }
   const flags = readFlags(text.slice(patternEnd + 1, end), patternEnd + 1, diagnostics);
   const pattern = text
@@ -56,6 +56,11 @@ export function scanRegex(
     .replace(/\\[^\r\n]/gu, (pair) => (pair === '\\/' ? '/' : pair));
   const value = flags.length === 0 ? pattern : `(?${flags})${pattern}`;
   return { end, token: { kind: 'regex', value } };
+}
+
+/** Whether `token` ends in a `>`: `>>` is one token here, which closes two lists of type arguments. */
+function closesAngle(token: Token | undefined): boolean {
+  return token?.kind === '>' || token?.kind === '>>';
 }
 
 /** Where the pattern from `from` ends: its closing slash, or its line's end if none closes it. */

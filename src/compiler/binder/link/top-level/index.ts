@@ -35,12 +35,7 @@ export function linkTopLevel(
     const entity =
       module === undefined
         ? undefined
-        : nameFrom(
-            modules,
-            module,
-            written(modules, links, module, placeholder.imported.name),
-            links.module,
-          );
+        : nameFrom(modules, module, written(links, placeholder.imported.name), links.module);
     if (entity !== undefined) {
       links.imports.set(placeholder, entity);
     }

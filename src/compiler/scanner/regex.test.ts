@@ -115,6 +115,7 @@ it.each([
 it.each([
   ['pick<Int> / 2', 'To divide, write the left side in parentheses, as in (pick<Int>) / 2.'],
   ['x as Array<Int> / 2', 'To divide, write the left side in parentheses'],
+  ['pick<Array<Int>> / 2', 'To divide, write the left side in parentheses'],
 ])('says how to divide where the unclosed regex of %s follows a `>`', (source, advice) => {
   const [unclosed] = scanText(source).diagnostics;
   expect(unclosed?.message).toContain(advice);

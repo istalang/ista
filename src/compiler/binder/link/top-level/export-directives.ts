@@ -31,7 +31,7 @@ function bindExportName(
   source: ModuleId,
   item: ImportedName,
 ): void {
-  const bound = nameFrom(modules, source, written(modules, links, source, item.name));
+  const bound = nameFrom(modules, source, written(links, item.name));
   if (bound !== undefined) {
     links.resolved.set(item.name, bound);
   }

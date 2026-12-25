@@ -17,6 +17,13 @@ export interface LinkedModules
   readonly locals: ReadonlyMap<ModuleId, ModuleBindings>;
 }
 
+/** A name as a module writes it of another, and where a miss of it is reported. */
+export interface WrittenName {
+  readonly text: string;
+  /** Told the name isn't there, or is private, in the module `label` names. */
+  readonly missing?: (isPrivate: boolean, label: string) => void;
+}
+
 /**
  * The same member selection for a source identifier (which reports a miss) or a read-only tool
  * query. An import gives its own module as `reader`, which may then name a private (§13.1).
@@ -24,7 +31,7 @@ export interface LinkedModules
 export function nameFrom(
   modules: LinkedModules,
   source: ModuleId,
-  name: { readonly text: string; readonly missing?: (isPrivate: boolean) => void },
+  name: WrittenName,
   reader?: ModuleId,
 ): BoundName | undefined {
   const hidden = modules.locals.get(source)?.privates.get(name.text);
@@ -37,22 +44,17 @@ export function nameFrom(
   }
   const published = modules.publicationsOf(source).get(name.text);
   if (published === undefined) {
-    name.missing?.(hidden !== undefined);
+    const label = modules.program.modules.get(source)?.tree.source.path ?? source;
+    name.missing?.(hidden !== undefined, label);
   }
   return asBinding(published);
 }
 
-/** `name` as `links`' module writes it of `source`, for `nameFrom`: a miss is reported there. */
-export function written(
-  modules: LinkedModules,
-  links: ModuleLinks,
-  source: ModuleId,
-  name: Identifier,
-): Parameters<typeof nameFrom>[2] {
+/** `name` as `links`' module writes it, for `nameFrom`: a miss is reported there. */
+export function written(links: ModuleLinks, name: Identifier): WrittenName {
   return {
     text: name.text,
-    missing: (isPrivate) => {
-      const label = modules.program.modules.get(source)?.tree.source.path ?? source;
+    missing: (isPrivate, label) => {
       const rule = isPrivate ? binderDiagnostics.privateExport : binderDiagnostics.missingExport;
       links.diagnostics.push(rule(name.span, label, name.text));
     },
