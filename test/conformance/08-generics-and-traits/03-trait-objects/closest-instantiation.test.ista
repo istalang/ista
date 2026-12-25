@@ -14,8 +14,7 @@ fn b(self: W, x: Int?) -> Int: 3
 fn agreed(w: W) -> any(Two<Int>): w
 
 # a recursive trait, whose own question is asked while it is answered
-# B946: `wider(l).kids()` throws in lowering, so no test here calls it: a module that can't be built
-# has no test to mark as failing.
+# `wider(l).kids()` is B946, held in lowering/synthesized/trait-objects.test.ts.
 trait Tree<T>:
   fn kids(self: Self) -> Array<any(Tree<T>)>
   fn leaf(self: Self) -> T

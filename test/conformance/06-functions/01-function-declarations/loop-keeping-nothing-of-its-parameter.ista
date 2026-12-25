@@ -1,0 +1,13 @@
+#@ known-bug: B947
+# A parameter the function only loops over, keeping numbers computed from its items, is not kept
+# after the call (§6.1), so it needs no `esc`, whatever the loop's body tests.
+
+shared struct Job { n: Int }
+fn dispose(self: Job): ()
+
+fn sums(weak: WeakRef<Job>, items: Array<Int>) -> Array<Int>:
+#~^ 5180 `items: Array<Int>`
+  let kept: Array<Int> = []
+  for i in items:
+    if weak.deref() is Job as job: kept.push(i + job->n)
+  kept

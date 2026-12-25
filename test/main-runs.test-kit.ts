@@ -1,7 +1,8 @@
 /**
  * A program's `main` (main-programs.test-kit.ts) run for the value it gives, as TS tests write one:
- * the one way a test compiles and runs a snippet, through the batched primitive (conformance/harness/batch.ts), so a
- * snippet runs on the goldens' run path, its manual clock and seed, as every conformance case does.
+ * the one way a test compiles and runs a snippet, through the batched primitive
+ * (conformance/harness/batch.ts), so a snippet runs on the goldens' run path, its manual clock and
+ * seed, as every conformance case does.
  * A test module, written (`testModule`), builds there too, and runs through `reportsOfDefinition`,
  * the runner the batch's suites run on, with the runner's own options (filter, timeout, clock); a
  * test reads each test's outcome as its title and how it went (`outcomesOf`).

@@ -49,6 +49,6 @@ Each source renders from its own folder, where its relative paths resolve. The s
 
 ## Editing
 
-- An explainer is Markdown with archify directives: `@sequence`, `@steps`, `@diagram`, `@source`. Tables and lists are plain Markdown. The skill's reference on authoring explainers is the full language.
+- An explainer is Markdown with archify directives: `@sequence`, `@steps`, `@diagram`, `@source`. Tables and lists are plain Markdown. The skill's explainer-authoring reference is the full language.
 - A JSON spec follows the skill's schema for its type (its `<type>.schema.json`). The architecture specs place every node by `pos`, so a new node needs a free spot that keeps its edges straight. The class specs place types by `row` and `col`.
 - `@source` lines cite repository paths and line ranges. Check them against the code when you change a claim.
