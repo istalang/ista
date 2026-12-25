@@ -14,6 +14,7 @@
  * last until its test's limit and end without the stack naming the bug.
  */
 
+import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { beforeAll } from 'vitest';
@@ -44,6 +45,7 @@ import { whenFileDone } from '../../../test/teardowns.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { tempProject } from '../../project/project.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { serveLanguage } from './server.ts';
 
@@ -104,6 +106,19 @@ export async function connectedClient(
   const { client, stop } = await startedClient(root, capabilities, sideRunner);
   whenFileDone(stop);
   return client;
+}
+
+/**
+ * A client of a project of `files` whose empty `main.ista` is open as `text`: the client, the
+ * document's URI, and the diagnostics its opening published.
+ */
+export async function openedMain(text: string, files: Readonly<Record<string, string>> = {}) {
+  const root = tempProject({ 'main.ista': '', ...files });
+  const uri = pathToFileURL(join(root, 'main.ista')).href;
+  const client = await connectedClient(root);
+  const publishing = client.nextDiagnostics(uri);
+  await client.open(uri, text);
+  return { root, uri, client, diagnostics: await publishing };
 }
 
 /** `connectedClient`, its server running until `stop`, whichever file is running. */
