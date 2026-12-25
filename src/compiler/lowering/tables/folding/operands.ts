@@ -88,52 +88,40 @@ function placeFoldable<Reaching extends { readonly place: Place }>(): Foldable<R
   };
 }
 
+/**
+ * An instruction whose operand `operand` a slot may hold, as an item of the kind the operand is
+ * named for: blanked where it names one, and read from a slot of each member's where members
+ * differ in it. The first member stands for all, once `typed` shared what it builds, if it builds.
+ */
+function slotted<
+  Kind extends 'constant' | 'variant' | 'field',
+  Slotted extends { readonly [Operand in Kind]: number | SlotRead },
+>(
+  operand: Kind,
+  typed: (each: readonly Slotted[], sharing: Sharing) => Slotted = ([first]) =>
+    first ?? unreachable('A class has members.'),
+): Foldable<Slotted> {
+  return {
+    blanked: (i) => (isSlot(i[operand]) ? i : { ...i, [operand]: undefined }),
+    shared: (each, sharing) => {
+      const same = typed(each, sharing);
+      if (isSlot(same[operand])) {
+        return same;
+      }
+      const items = each.map(
+        (i) => ({ kind: operand, [operand]: plainOf(i[operand]) }) as PassItem,
+      );
+      return sharing.alike(items) ? same : { ...same, [operand]: sharing.slot(items) };
+    },
+  };
+}
+
 const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>> } = {
-  constant: {
-    blanked: (i) => (isSlot(i.constant) ? i : { ...i, constant: undefined }),
-    shared: (each, sharing) =>
-      ownOr(
-        each,
-        ({ constant }) => constant,
-        () =>
-          sharedOr(each, sharing, {
-            item: (i) => ({ kind: 'constant', constant: plainOf(i.constant) }),
-            differing: (constant) => ({ constant }),
-          }),
-      ),
-  },
+  constant: slotted('constant'),
   struct: structFoldable,
   blankStruct: structFoldable,
-  variant: {
-    blanked: (i) => (isSlot(i.variant) ? i : { ...i, variant: undefined }),
-    shared: (each, sharing) => {
-      const typed = sharedBuiltType(each, sharing);
-      return ownOr(
-        each,
-        ({ variant }) => variant,
-        () =>
-          sharedOr(each, sharing, {
-            item: (i) => ({ kind: 'variant', variant: plainOf(i.variant) }),
-            differing: (variant) => ({ variant }),
-            same: typed,
-          }),
-        typed,
-      );
-    },
-  },
-  structField: {
-    blanked: (i) => (isSlot(i.field) ? i : { ...i, field: undefined }),
-    shared: (each, sharing) =>
-      ownOr(
-        each,
-        ({ field }) => field,
-        () =>
-          sharedOr(each, sharing, {
-            item: (i) => ({ kind: 'field', field: plainOf(i.field) }),
-            differing: (field) => ({ field }),
-          }),
-      ),
-  },
+  variant: slotted('variant', sharedBuiltType),
+  structField: slotted('field'),
   variantField: {
     blanked: ({ variant: _, ...rest }) => rest,
     shared: ([first = unreachable('A class has members.')]) => first,
@@ -173,16 +161,11 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
         : each.map((i) =>
             isSlot(i.placement) ? unreachable('Members place alike.') : i.placement,
           );
+      const items = placements?.map((placement): PassItem => ({ kind: 'placement', placement }));
       const placed =
-        placements === undefined
+        items === undefined || sharing.alike(items)
           ? first
-          : sharedOr(each, sharing, {
-              item: (_, at): PassItem => ({
-                kind: 'placement',
-                placement: placements[at] ?? unreachable(`No member ${String(at)}.`),
-              }),
-              differing: (placement) => ({ placement }),
-            });
+          : { ...first, placement: sharing.slot(items) };
       const { type } = sharedBuiltType(each, sharing);
       return placements?.every(({ kind }) => kind === 'itself') || type === undefined
         ? placed
@@ -241,20 +224,6 @@ export function sharedOf(each: readonly Instruction[], sharing: Sharing): Instru
   return foldableKinds.get(shared.kind)?.shared(each, sharing) ?? shared;
 }
 
-/**
- * The instruction `each` member's are shared into: the first, where `operand` of it reads a slot
- * of its own (the banner), else `shared`'s; `same`, if given, stands for the first.
- */
-function ownOr<Instruction>(
-  each: readonly Instruction[],
-  operand: (instruction: Instruction) => unknown,
-  shared: () => Instruction,
-  same?: Instruction,
-): Instruction {
-  const [first = unreachable('A class has members.')] = each;
-  return isSlot(operand(first)) ? (same ?? first) : shared();
-}
-
 /** `place` with the fields its path steps into blanked, where it names them. */
 function blankedPlace(place: Place): unknown {
   return {
@@ -268,31 +237,6 @@ function blankedPlace(place: Place): unknown {
 /** The field a step lowering wrote steps into. */
 function fieldOf(step: Place['path'][number]): number {
   return step.kind === 'field' ? plainOf(step.field) : unreachable('Members step alike.');
-}
-
-/** How one operand of `Instruction` is shared: each member's item, and the operand reading a slot. */
-interface SharedOperand<Instruction> {
-  readonly item: (instruction: Instruction, at: number) => PassItem;
-  readonly differing: (slot: SlotRead) => Partial<Instruction>;
-  /** The instruction the operand is shared into; `each`'s first unless given. */
-  readonly same?: Instruction;
-}
-
-/**
- * The instruction `operand` is shared into, its operand reading a slot of each member's item where
- * those items differ.
- */
-function sharedOr<Instruction>(
-  each: readonly Instruction[],
-  sharing: Sharing,
-  {
-    item,
-    differing,
-    same = each[0] ?? unreachable('A class has members.'),
-  }: SharedOperand<Instruction>,
-): Instruction {
-  const items = each.map(item);
-  return sharing.alike(items) ? same : { ...same, ...differing(sharing.slot(items)) };
 }
 
 /**
