@@ -219,13 +219,18 @@ function statement(
 
 /**
  * What a name the parser made nothing of in a trait may be. A trait has no fields (§8.2), so a name
- * starting its member, past the member's annotations and whatever token it follows, is a
- * requirement's first word or an associated type's; inside a refused field, nothing.
+ * starting its member is a requirement's first word or an associated type's: one where an item
+ * starts, after the `,` parting members, or after the member's own annotations. Inside a refused
+ * field or after one on its line, nothing.
  */
 function traitMemberWords(cursor: Cursor, { tree }: Parse, member: Invalid): readonly Word[] {
-  return ownStartOf(tree, member) === writingStart(cursor)
-    ? ['type', ...startsOf(headForms.requirement)]
-    : [];
+  const { before } = cursor;
+  const starts =
+    ownStartOf(tree, member) === writingStart(cursor) &&
+    (startsItem(cursor) ||
+      before?.kind === ',' ||
+      (before !== undefined && before.span.start >= extentIn(tree, member).start));
+  return starts ? ['type', ...startsOf(headForms.requirement)] : [];
 }
 
 /** A name the parser could make nothing of, as `unplaced`, an item of what holds it. */
