@@ -58,6 +58,7 @@ import {
   strengthOf,
   type VariableBounds,
 } from '../../../variable-bounds.ts';
+import { putLogged } from '../notes.ts';
 import { holdsItself, isItself, relatingOf, weakerOf } from './bound-pairs.ts';
 import type { BoundRules } from './bound-rules.ts';
 import { builtMemberUse } from './built-member.ts';
@@ -456,15 +457,7 @@ export class BoundStore {
    * Every relation or stored bound is replaced as a whole, with its previous value on the undo log.
    */
   #put<Value>(map: Map<OpenKey, Value>, key: OpenKey, value: Value): void {
-    const before = map.get(key);
-    map.set(key, value);
-    this.logged(() => {
-      if (before === undefined) {
-        map.delete(key);
-      } else {
-        map.set(key, before);
-      }
-    });
+    putLogged(map, key, value, (undo) => this.logged(undo));
   }
 
   /**

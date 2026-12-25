@@ -18,6 +18,24 @@ import type { BoundUse } from '../../variable-bounds.ts';
 /** Records how to undo a change, on the log the bounds are undone by. */
 export type UndoLog = (undo: () => void) => void;
 
+/** Sets `map`'s `key` to `value` as a whole, logging on `log` how to put back what it held. */
+export function putLogged<Key, Value>(
+  map: Map<Key, Value>,
+  key: Key,
+  value: Value,
+  log: UndoLog,
+): void {
+  const before = map.get(key);
+  map.set(key, value);
+  log(() => {
+    if (before === undefined) {
+      map.delete(key);
+    } else {
+      map.set(key, before);
+    }
+  });
+}
+
 /** Why the match being made fails, as met last inside it. */
 interface FailingMatch {
   readonly conflict?: OpenKey;
@@ -77,15 +95,8 @@ export class MatchNotes {
 
   /** Notes that `variable`, a body local's, refused `use`, which disagreed with its bounds. */
   refused(variable: OpenKey, use: BoundUse): void {
-    const before = this.#refusedUses.get(variable);
-    this.#refusedUses.set(variable, [...(before ?? []), use]);
-    this.#log(() => {
-      if (before === undefined) {
-        this.#refusedUses.delete(variable);
-      } else {
-        this.#refusedUses.set(variable, before);
-      }
-    });
+    const before = this.#refusedUses.get(variable) ?? [];
+    putLogged(this.#refusedUses, variable, [...before, use], this.#log);
   }
 
   /** Runs a whole match, noting why it failed where it does (the banner); whether it matched. */
@@ -129,15 +140,7 @@ export class MatchNotes {
 
   /** Notes that `variable`, a member variable, was given `given`, of several members. */
   severalMembersGiven(variable: OpenKey, given: Type): void {
-    const before = this.#severalMembers.get(variable);
-    this.#severalMembers.set(variable, given);
-    this.#log(() => {
-      if (before === undefined) {
-        this.#severalMembers.delete(variable);
-      } else {
-        this.#severalMembers.set(variable, before);
-      }
-    });
+    putLogged(this.#severalMembers, variable, given, this.#log);
   }
 
   /** What `variable` falls back to where no bound settles it: the error type or `Never` it met. */

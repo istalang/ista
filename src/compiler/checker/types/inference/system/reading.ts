@@ -4,6 +4,7 @@
  * system go through ../system-reading.ts.
  */
 
+import { foundBy } from '../../../../../foundation/structures/collections/found.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { membersOf, type OpenKey, openKeyType, type Type } from '../../type/index.ts';
@@ -108,18 +109,13 @@ export function defaultsIn(
   settlingOf: (variable: OpenKey) => Settling,
 ): ReadonlyMap<OpenKey, Type> {
   const fixed = knownSubstitution(reading, reading.variables());
-  const defaults = new Map<OpenKey, Type>();
-  for (const variable of reachedFrom([type], reading)) {
+  return foundBy(reachedFrom([type], reading), (variable) => {
     const isFree =
       !hasBounds(reading.boundsOf(variable)) &&
       relativesOf(reading.relatedOf(variable)).length === 0 &&
       knownAs(variable, reading) === undefined;
-    const fallback = isFree ? settlingOf(variable).defaultOf(variable, fixed) : undefined;
-    if (fallback !== undefined) {
-      defaults.set(variable, fallback);
-    }
-  }
-  return defaults;
+    return isFree ? settlingOf(variable).defaultOf(variable, fixed) : undefined;
+  });
 }
 
 /**
@@ -129,14 +125,10 @@ export function tentativeSubstitution(
   reading: SystemReading,
   variables: Iterable<OpenKey>,
 ): Substitution {
-  const found = new Map<OpenKey, Type>();
-  for (const variable of variables) {
-    const type = reading.givenOf(variable) ?? tentativeOf(variable, reading);
-    if (type !== undefined) {
-      found.set(variable, type);
-    }
-  }
-  return found;
+  return foundBy(
+    variables,
+    (variable) => reading.givenOf(variable) ?? tentativeOf(variable, reading),
+  );
 }
 
 /**
@@ -154,14 +146,7 @@ export function knownSubstitution(
   reading: SystemReading,
   variables: Iterable<OpenKey>,
 ): Substitution {
-  const found = new Map<OpenKey, Type>();
-  for (const variable of variables) {
-    const type = knownAs(variable, reading);
-    if (type !== undefined) {
-      found.set(variable, type);
-    }
-  }
-  return found;
+  return foundBy(variables, (variable) => knownAs(variable, reading));
 }
 
 /** The variables of the system standing at the top of `result`: it itself, or a member of it. */
@@ -178,10 +163,5 @@ export function settledAmong(
   solved: ReadonlyMap<OpenKey, Type>,
   variables: readonly OpenKey[],
 ): ReadonlyMap<OpenKey, Type> {
-  return new Map(
-    variables.flatMap((variable) => {
-      const type = solved.get(variable);
-      return type === undefined ? [] : [[variable, type] as const];
-    }),
-  );
+  return foundBy(variables, (variable) => solved.get(variable));
 }
