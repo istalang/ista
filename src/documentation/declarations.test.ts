@@ -3,10 +3,10 @@
  * whole is a sweep's to check (declarations.sweep.test.ts).
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fileTempProject } from '../project/project.test-kit.ts';
 import { publicStdModules } from '../stdlib/stdlib-loader.ts';
 import { describeModule } from './index.ts';
 
@@ -100,16 +100,7 @@ fn read(self: _Internal) -> Int: self.a
 `;
 
 describe('a module of a package', () => {
-  let directory = '';
-
-  beforeAll(() => {
-    directory = mkdtempSync(join(tmpdir(), 'ista-describe-'));
-    writeFileSync(join(directory, 'orders.ista'), module);
-  });
-
-  afterAll(() => {
-    rmSync(directory, { recursive: true });
-  });
+  const directory = fileTempProject({ 'orders.ista': module });
 
   it('reads as its users need it, without what is private or for the compiler', () => {
     const { doc, declarations } = describeModule('/pkg/orders', directory);

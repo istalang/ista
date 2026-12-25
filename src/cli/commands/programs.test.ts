@@ -5,12 +5,11 @@
  * the package's own manifest as `/pkg/package`.
  */
 
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { manifestWith } from '../../project/packages/packages.test-kit.ts';
-import { tempProject as project } from '../../project/project.test-kit.ts';
+import { fileTempProject, tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 /** A manifest naming the programs `programs`, by name and entry module. */
@@ -128,10 +127,7 @@ describe("a program's arguments", () => {
   });
 });
 
-const outputs = mkdtempSync(join(tmpdir(), 'ista-programs-'));
-afterAll(() => {
-  rmSync(outputs, { recursive: true, force: true });
-});
+const outputs = fileTempProject();
 
 describe('ista build', () => {
   it('builds a program the manifest names', async () => {

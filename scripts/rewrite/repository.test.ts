@@ -1,10 +1,8 @@
 /** The rewriter over a repository on disk reaches the examples of its documents, their setups and the benchmark. */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { textOf } from '../../src/foundation/text/span.ts';
+import { tempProject } from '../../src/project/project.test-kit.ts';
 import type { Pass } from './pass.ts';
 import { rewriteRepository } from './repository.ts';
 
@@ -13,16 +11,6 @@ const renaming: Pass = ({ source, tokens }) =>
   tokens
     .filter((token) => token.kind === 'identifier' && textOf(source, token.span) === 'total')
     .map((token) => ({ rule: 'rename', edits: [{ span: token.span, text: 'price' }] }));
-
-let root = '';
-
-beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'ista-rewrite-'));
-});
-
-afterEach(() => {
-  rmSync(root, { recursive: true });
-});
 
 it('rewrites a page’s examples and setup, no other text of either, and the benchmark', () => {
   const page = 'website/src/content/docs/start/quickstart.md';
@@ -35,10 +23,7 @@ it('rewrites a page’s examples and setup, no other text of either, and the ben
     'docs/spec/01-a/01-b.md': '```ista fragment\ntotal …\n```\n',
     'scripts/skill-bench/tasks/a/solution/a.ista': 'const total = 1\n',
   };
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), text);
-  }
+  const root = tempProject(files);
   const after = Object.fromEntries(
     rewriteRepository(root, renaming).map((rewrite) => [rewrite.path, rewrite.after]),
   );

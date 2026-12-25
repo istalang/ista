@@ -6,12 +6,11 @@
  * that changes how roots, sources or manifests are found breaks one of these by name.
  */
 
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { manifestWith } from '../../project/packages/packages.test-kit.ts';
-import { tempProject as project } from '../../project/project.test-kit.ts';
+import { fileTempProject, tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 /** A manifest for the package `name`, with `extra` lines (already indented) after its fields. */
@@ -124,10 +123,7 @@ describe('a nested package', () => {
   });
 });
 
-const outputs = mkdtempSync(join(tmpdir(), 'ista-packages-'));
-afterAll(() => {
-  rmSync(outputs, { recursive: true, force: true });
-});
+const outputs = fileTempProject();
 
 describe('ista build', () => {
   it('builds `main` with no program named, and refuses a manifest with problems', async () => {
