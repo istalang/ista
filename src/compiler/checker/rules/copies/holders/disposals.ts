@@ -28,6 +28,7 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
+import { operationsOf } from '../../flow/function-code.ts';
 import type { CopyOpening } from '../../lifetimes/analysis/copy-openings/copy-record.ts';
 import type { CopyHolder } from '../../lifetimes/analysis/copy-openings/holders.ts';
 import type { CopyFlow } from '../flow-facts.ts';
@@ -152,8 +153,8 @@ const taken = new WeakMap<CopyFlow, ReadonlySet<ValueId>>();
 /** The values another holder of `copy`'s flow took: copied out of, or kept (the banner). */
 function takenOf(copy: CopyFlow): ReadonlySet<ValueId> {
   return memo(taken, copy, () => {
-    const copied = copy.flow.blocks.flatMap(({ operations }) =>
-      operations.flatMap((operation) => (operation.op === 'copy' ? [operation.from] : [])),
+    const copied = operationsOf(copy.flow).flatMap((operation) =>
+      operation.op === 'copy' ? [operation.from] : [],
     );
     const kept = keepsByPosition(copy).map(({ value }) => value);
     return new Set([...copied, ...kept]);

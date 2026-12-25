@@ -8,6 +8,7 @@
 
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../surface/flow/uses.ts';
+import { operationsOf } from '../flow/function-code.ts';
 
 /**
  * The variables holding `parameter`'s value, it among them, bound through copies, and the
@@ -19,8 +20,8 @@ export function boundTo(
 ): { readonly holders: ReadonlySet<ValueId>; readonly copies: ReadonlySet<ValueId> } {
   const holders = new Set([parameter]);
   const copies = new Set<ValueId>();
-  const copied = flow.blocks.flatMap(({ operations }) =>
-    operations.filter((operation): operation is OperationOf<'copy'> => operation.op === 'copy'),
+  const copied = operationsOf(flow).filter(
+    (operation): operation is OperationOf<'copy'> => operation.op === 'copy',
   );
   let grew = true;
   while (grew) {

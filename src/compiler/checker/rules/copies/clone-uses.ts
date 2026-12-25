@@ -18,6 +18,7 @@ import { isCloneCall } from '../../surface/declared/language-functions.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
+import { operationsOf } from '../flow/function-code.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { heldInResult, keptValuesOf } from './keeps.ts';
 
@@ -26,12 +27,10 @@ export function cloneUseDiagnostics(
   checker: CheckerContext,
   copy: CopyFlow,
 ): readonly Diagnostic<AnchoredSpan>[] {
-  return copy.flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) =>
-      operation.op === 'call' && isCloneCall(checker, operation)
-        ? unneededCloneOf(copy, operation)
-        : [],
-    ),
+  return operationsOf(copy.flow).flatMap((operation) =>
+    operation.op === 'call' && isCloneCall(checker, operation)
+      ? unneededCloneOf(copy, operation)
+      : [],
   );
 }
 

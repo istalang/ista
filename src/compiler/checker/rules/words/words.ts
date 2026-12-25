@@ -44,7 +44,7 @@ import { bodyValueOf } from '../../types/type/functions/function-qualifiers.ts';
 import type { ByValue } from '../../types/type/functions/passing.ts';
 import { mayBeFunction, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
 import type { Type } from '../../types/type/index.ts';
-import { nestedFunctionsOf } from '../flow/function-code.ts';
+import { nestedFunctionsOf, operationsOf } from '../flow/function-code.ts';
 import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -276,14 +276,12 @@ export class Words {
 /** Whether `flow` releases its parameter at `index` with `drop`. */
 function isDropped(flow: FlowFunction, index: number): boolean {
   const parameter = flow.parameters[index];
-  return flow.blocks.some(({ operations }) =>
-    operations.some(
-      (operation) =>
-        operation.op === 'release' &&
-        operation.reason === 'drop' &&
-        parameter !== undefined &&
-        operation.values.includes(parameter),
-    ),
+  return operationsOf(flow).some(
+    (operation) =>
+      operation.op === 'release' &&
+      operation.reason === 'drop' &&
+      parameter !== undefined &&
+      operation.values.includes(parameter),
   );
 }
 

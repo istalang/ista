@@ -27,7 +27,7 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction, OperationOf } from '../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { Type } from '../../types/type/index.ts';
-import { codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
+import { codeFlowsOf, nestedFlowsOf, operationsOf } from '../flow/function-code.ts';
 import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import { madeOf } from '../flow/given-values.ts';
 import { type Input, rootInput } from '../lifetimes/input.ts';
@@ -93,14 +93,12 @@ function mockDiagnostics(
   flow: FlowFunction,
   isMock: (call: FunctionCall) => boolean,
 ): readonly Diagnostic<AnchoredSpan>[] {
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) => {
-      if (operation.op !== 'call' || operation.call.kind !== 'function') {
-        return [];
-      }
-      return isMock(operation.call) ? callDiagnostics(reader, flow, operation) : [];
-    }),
-  );
+  return operationsOf(flow).flatMap((operation) => {
+    if (operation.op !== 'call' || operation.call.kind !== 'function') {
+      return [];
+    }
+    return isMock(operation.call) ? callDiagnostics(reader, flow, operation) : [];
+  });
 }
 
 function callDiagnostics(

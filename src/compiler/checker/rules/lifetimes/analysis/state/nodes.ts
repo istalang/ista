@@ -34,6 +34,7 @@ import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { MemberStep } from '../../../../surface/patterns/checked-steps.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { entryValuesOf } from '../../../flow/entry-values.ts';
+import { operationsOf } from '../../../flow/function-code.ts';
 import { type Input, sameInput } from '../../input.ts';
 import { anyReach, type Grain, type HandleReach } from '../../type-facts/reach.ts';
 import type { NodeId } from './node-numbering.ts';
@@ -106,9 +107,7 @@ export class Nodes {
     this.#inputs = [...inputSlots(flow, this.#size, facts.cellOf)];
     this.#owned = this.#inputs.filter((slot) => !this.isCellNode(slot.node)).length;
     this.#assigned = new Set(
-      flow.blocks.flatMap(({ operations }) =>
-        operations.flatMap((operation) => ('into' in operation ? [operation.into] : [])),
-      ),
+      operationsOf(flow).flatMap((operation) => ('into' in operation ? [operation.into] : [])),
     );
   }
 

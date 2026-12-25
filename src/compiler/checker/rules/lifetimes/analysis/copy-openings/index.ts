@@ -18,6 +18,7 @@
 
 import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { operationsOf } from '../../../flow/function-code.ts';
 import { openedCaptures } from '../../summaries/summary.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
@@ -123,19 +124,17 @@ function writtenByClosures({ analysis }: Located, variable: ValueId): boolean {
   const { nodes } = analysis;
   return (
     nodes.isCell(variable) &&
-    nodes.flow.blocks.some(({ operations }) =>
-      operations.some((operation) => {
-        if (operation.op !== 'make' || operation.made.kind !== 'closure') {
-          return false;
-        }
-        if (!operation.parts.includes(variable)) {
-          return false;
-        }
-        const { made, site, into, parts } = operation;
-        const { summary } = analysis.analyzeNested(made.function, site, nodes.typeOf(into));
-        return openedCaptures(summary, parts).includes(variable);
-      }),
-    )
+    operationsOf(nodes.flow).some((operation) => {
+      if (operation.op !== 'make' || operation.made.kind !== 'closure') {
+        return false;
+      }
+      if (!operation.parts.includes(variable)) {
+        return false;
+      }
+      const { made, site, into, parts } = operation;
+      const { summary } = analysis.analyzeNested(made.function, site, nodes.typeOf(into));
+      return openedCaptures(summary, parts).includes(variable);
+    })
   );
 }
 

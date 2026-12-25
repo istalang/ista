@@ -11,13 +11,14 @@
  * none (`constantFlow`, rules/lifetimes/declared.ts): its analysis keeps nodes, no flow's objects.
  */
 
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TopConstant } from '../../../syntax/items.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody, FlowChecker } from '../../surface/body/checked-body.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
-import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
+import type { FlowFunction, Operation } from '../../surface/flow/flow-ir.ts';
 import type { DefaultFlow, FunctionFlows } from '../../surface/flow/function-flows.ts';
 
 type CodeReader = Pick<CheckerContext, 'bodyOf' | 'defaultsOf'>;
@@ -143,11 +144,16 @@ export function nestedFunctionsOf(
 
 /** The flows of the closures `flow` makes, at any depth. */
 export function nestedFlowsOf(flow: FlowFunction): readonly FlowFunction[] {
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) =>
-      operation.op === 'make' && operation.made.kind === 'closure'
-        ? [operation.made.function, ...nestedFlowsOf(operation.made.function)]
-        : [],
-    ),
+  return operationsOf(flow).flatMap((operation) =>
+    operation.op === 'make' && operation.made.kind === 'closure'
+      ? [operation.made.function, ...nestedFlowsOf(operation.made.function)]
+      : [],
   );
+}
+
+const operationsOfFlows = new WeakMap<FlowFunction, readonly Operation[]>();
+
+/** Every operation of `flow`, its blocks' in their order. */
+export function operationsOf(flow: FlowFunction): readonly Operation[] {
+  return memo(operationsOfFlows, flow, () => flow.blocks.flatMap(({ operations }) => operations));
 }
