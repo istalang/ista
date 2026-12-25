@@ -141,6 +141,40 @@ describe("validation of the tables' references", () => {
   });
 });
 
+describe('validation of the references no list named', () => {
+  const defaults = { runs: { kind: 'entry', function: 9 }, fields: [] } as const;
+
+  it.each<[string, Definition, string]>([
+    [
+      "a struct's defaults",
+      withType({ kind: 'struct', name: 'S', ...common, fields: [], defaults }),
+      'type 0 (S) defaults: function 9 is outside',
+    ],
+    [
+      "a variant's defaults",
+      withType({
+        kind: 'enum',
+        name: 'E',
+        ...common,
+        variants: [{ name: 'V', fields: [], defaults }],
+      }),
+      'type 0 (E) variant V defaults: function 9 is outside',
+    ],
+    [
+      "a shared struct's defaults",
+      withType({ kind: 'shared', name: 'H', ...common, value: 0, defaults }),
+      'type 0 (H) defaults: function 9 is outside',
+    ],
+    [
+      "a dictionary's captured type",
+      { ...valid, dictionaries: [{ function: 0, items: [], captures: [outside] }] },
+      'dictionary 0 capture 0: type 9 is outside',
+    ],
+  ])('refuses %s', (_, definition, issue) => {
+    expect(validationIssues(definition).join('\n')).toContain(issue);
+  });
+});
+
 describe('an entry named with no dictionary', () => {
   /** An entry calling function 1 as `callee`. */
   const calling = (callee: { kind: 'entry'; function: 1 } | { kind: 'instance'; dictionary: 0 }) =>
