@@ -11,6 +11,9 @@
  * - `begin immediate` takes the write lock at once: a transaction that read first and wrote later
  *   could fail halfway for a write another made in between.
  * - Integers are read as bigints, exact to 64 bits.
+ * - **`float_text` is JavaScript's own text of a number,** the shortest that reads back the same. Not every SQLite that
+ *   Node ships can write one: in 3.50 its JSON and casts write 15 digits, and `printf` of 17 gets the last wrong for one
+ *   float in five.
  */
 
 import { DatabaseSync, type StatementResultingChanges } from 'node:sqlite';
@@ -51,6 +54,12 @@ export function sqliteDriver(
       attempted('unavailable', refusalOf, () => {
         const database = new DatabaseSync(path, { timeout, enableForeignKeyConstraints: true });
         database.exec('pragma journal_mode = wal');
+        // As bigints, or it would throw for an integer past 2^53.
+        database.function(
+          'float_text',
+          { deterministic: true, useBigIntArguments: true },
+          (value) => (value === null ? null : String(value)),
+        );
         const connection = connectionOver(database, {
           turns,
           timeout,
