@@ -7,6 +7,7 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { constantReadingOf, diagnoseModule } from '../../compiler/compile.ts';
 import {
   type Reported,
@@ -17,7 +18,6 @@ import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { textOf } from '../../foundation/text/span.ts';
 import { rootManifest } from '../../project/package-root.ts';
 import { readManifest } from '../../project/packages/manifests.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
 import { loadProject } from '../../project/project.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { linkProblemOf } from '../graph/link-errors.ts';

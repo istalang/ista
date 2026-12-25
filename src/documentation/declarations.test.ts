@@ -6,7 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fileTempProject } from '../project/project.test-kit.ts';
+import { fileTempProject } from '../../test/project.test-kit.ts';
 import { publicStdModules } from '../stdlib/stdlib-loader.ts';
 import { describeModule } from './index.ts';
 

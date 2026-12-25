@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { programRunning } from '../../../test/main-runs.test-kit.ts';
-import { tempProject as project } from '../../project/project.test-kit.ts';
+import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 const oneError = /1 error, 0 warnings\.\n$/u;

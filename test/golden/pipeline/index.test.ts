@@ -6,7 +6,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { tempProject } from '../../../src/project/project.test-kit.ts';
+import { tempProject } from '../../project.test-kit.ts';
 import { hostOf, loadedApart, loadedAt } from './index.ts';
 
 /** A host module keeping what it served: a count of its calls. */

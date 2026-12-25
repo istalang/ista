@@ -9,6 +9,7 @@ import { globSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } f
 import { dirname, join, resolve } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../test/project.test-kit.ts';
 import { checkerDiagnostics } from '../compiler/checker/diagnostics/index.ts';
 import { compileProgram, diagnose } from '../compiler/compile.ts';
 import { programDiagnostics } from '../compiler/program/diagnostics.ts';
@@ -17,7 +18,6 @@ import type { Program } from '../compiler/program/program.ts';
 import { encodeDefinition } from '../definition/definition.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { stdModuleSources } from '../stdlib/std-sources.ts';
-import { tempProject } from './project.test-kit.ts';
 import { loadProject } from './project.ts';
 import { overlaidFiles } from './project-files.ts';
 import { findProjectSources } from './sources.ts';

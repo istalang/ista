@@ -9,6 +9,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
 import {
   app,
@@ -20,7 +21,6 @@ import {
   pathLockedOf,
   project,
 } from '../../project/packages/packages.test-kit.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { servedProjects } from './served-projects.ts';
 

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { tempProject as project } from '../../project/project.test-kit.ts';
+import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 const named = /name: "(?<name>[^"]+)"/u;

@@ -4,10 +4,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { diagnoseModule } from '../../compiler/compile.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { rootManifest } from '../package-root.ts';
-import { tempProject } from '../project.test-kit.ts';
 import { declaredManifest, readManifest } from './manifests.ts';
 
 /** A manifest whose name is `name`, with the rest in order. */
