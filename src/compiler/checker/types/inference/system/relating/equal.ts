@@ -2,7 +2,7 @@
  * Equality while inferring (§8.1): where a value must have a type exactly (invariant, `&`, a
  * spread's items, a pack, a witness), a declared type and a given one must be the very same, and
  * each variable the declared one holds is bound to what stands in its place (../../infer.ts). The
- * matching is ../../../fitting/exact.ts's, which the `exactly` relation shares; what is
+ * matching is ../../../fitting/fit/exact.ts's, which the `exactly` relation shares; what is
  * inference's own is here:
  *
  * - A union's member holding variables that the given members leave nothing for is found
@@ -18,7 +18,7 @@
  */
 
 import { type AsIsRules, standsAsIs } from '../../../fitting/as-is.ts';
-import { exactly } from '../../../fitting/exact.ts';
+import { exactly } from '../../../fitting/fit/exact.ts';
 import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
 import { openKeysIn } from '../../../parts/type-parts.ts';
 import {

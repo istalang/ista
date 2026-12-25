@@ -1,8 +1,9 @@
 /**
  * Whether a type is exactly a pattern holding variables, each variable bound to what stands in its
  * place: the one unifier of equality while inferring (§8.1: an invariant position, `&`, a spread's
- * items, a pack, a witness; inference/system/relating/equal.ts) and of the `exactly` relation
- * (§4.6; resolution/meets/relations.ts). What the two differ in is theirs to say (`ExactMatching`).
+ * items, a pack, a witness; ../../inference/system/relating/equal.ts) and of the `exactly`
+ * relation (§4.6; ../../../resolution/meets/relations.ts). What the two differ in is theirs to say
+ * (`ExactMatching`).
  *
  * - Either side may hold the variables: a variable either side is takes the other side, and a side
  *   holding none is matched as the type.
@@ -15,19 +16,19 @@
  *   the asker's to judge (`nothingLeft`).
  * - An `any` type's trait bounds are a set (§8.3), paired as a union's members are.
  * - A recursive type is matched as what it unfolds to, on either side, a pair met again holding
- *   (../identity/unfolding-pairs.ts); a variable is bound to one as written, never to its unfolding
- *   (§4.6).
+ *   (../../identity/unfolding-pairs.ts); a variable is bound to one as written, never to its
+ *   unfolding (§4.6).
  * - A function type's words, mark and sendability are part of it; a pack takes the other's
  *   remaining parameters as a call's inference binds one, two packs with parameters before them
  *   aligning only once known.
  * - The error type matches anything and binds nothing, noted for the variables it met.
  */
 
-import { unionOf } from '../algebra/index.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
-import { partitionMembers, remainingMembers } from '../parts/union-partition.ts';
+import { unionOf } from '../../algebra/index.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
+import { partitionMembers, remainingMembers } from '../../parts/union-partition.ts';
 import {
   type Answer,
   answerFor,
@@ -37,18 +38,18 @@ import {
   noAnswer,
   pendingAnswer,
   yesAnswer,
-} from '../type/answers.ts';
-import { wordsWithin } from '../type/functions/passing.ts';
-import type { AnyType, FunctionType, OpenKey, TraitBound, Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
-import type { TypeRules } from '../type/type-rules.ts';
+} from '../../type/answers.ts';
+import { wordsWithin } from '../../type/functions/passing.ts';
+import type { AnyType, FunctionType, OpenKey, TraitBound, Type } from '../../type/index.ts';
+import { membersOf } from '../../type/index.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 import {
   matchFunctionParts,
   pairedParts,
   pairedTraitBound,
   pairsByHead,
   type TypePair,
-} from './fit/paired-parts.ts';
+} from './paired-parts.ts';
 
 /** What exact matching asks of the inference or the question it serves. */
 export interface ExactMatching {

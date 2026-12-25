@@ -15,10 +15,10 @@
  *   that very type or a variable taking it whole. A part known to differ fails it whatever the rest
  *   becomes, which is what lets a generic body skip a case (§8.1).
  *
- * The matching itself is types/fitting/exact.ts's, which equality while inferring shares.
+ * The matching itself is types/fitting/fit/exact.ts's, which equality while inferring shares.
  */
 
-import { exactly } from '../../types/fitting/exact.ts';
+import { exactly } from '../../types/fitting/fit/exact.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { awaitsInstantiation, isKnown } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';

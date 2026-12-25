@@ -206,6 +206,28 @@ function mentionsAnyOf(type: Type, keys: ReadonlySet<ParameterKey>): boolean {
   return typeChildren(type).some((child) => mentionsAnyOf(child, keys));
 }
 
+/** Whether `type` is built from no other type. */
+export function isLeafType(type: Type): boolean {
+  return typeChildren(type).length === 0;
+}
+
+/** How deep a type may nest (the banner). */
+const deepestNesting = 100;
+
+const depths = new WeakMap<Type, number>();
+
+/** How deep `type` nests: one for a type built from no other. */
+function depthOf(type: Type): number {
+  return memo(depths, type, () =>
+    typeChildren(type).reduce((deepest, child) => Math.max(deepest, depthOf(child) + 1), 1),
+  );
+}
+
+/** Whether `type` nests deeper than any type code writes (the banner). */
+export function nestsTooDeep(type: Type): boolean {
+  return depthOf(type) > deepestNesting;
+}
+
 /**
  * Whether a type is, or is built from, a part `is` takes, kept per type. A type built from no
  * other, most of those asked, answers without a lookup: the memo's lookups were most of what
@@ -240,29 +262,7 @@ export function partsOfKind<Part extends Type>(
   return partsIn;
 }
 
-/** Whether `type` is built from no other type. */
-export function isLeafType(type: Type): boolean {
-  return typeChildren(type).length === 0;
-}
-
 /** The nominal types `type` is or is built from, outermost first. */
 export const nominalsIn = partsOfKind((type): type is NominalType => type.kind === 'nominal', {
   inside: true,
 });
-
-/** How deep a type may nest (the banner). */
-const deepestNesting = 100;
-
-const depths = new WeakMap<Type, number>();
-
-/** How deep `type` nests: one for a type built from no other. */
-function depthOf(type: Type): number {
-  return memo(depths, type, () =>
-    typeChildren(type).reduce((deepest, child) => Math.max(deepest, depthOf(child) + 1), 1),
-  );
-}
-
-/** Whether `type` nests deeper than any type code writes (the banner). */
-export function nestsTooDeep(type: Type): boolean {
-  return depthOf(type) > deepestNesting;
-}
