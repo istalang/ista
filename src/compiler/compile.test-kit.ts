@@ -17,6 +17,7 @@ import {
 import type { Definition } from '../definition/tables/index.ts';
 import { isError, isProblem } from '../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
+import { unreachable } from '../foundation/structures/unreachable.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
 import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
@@ -61,6 +62,31 @@ function filesKey(files: Files): string {
   return JSON.stringify(Object.entries(files).sort());
 }
 
+type Reported = ModuleDiagnostics['diagnostics'][number];
+
+/**
+ * `files` beside the std, checked, for a test lowering them itself. Throws at a diagnostic
+ * `refused` holds, any error unless said, naming each: a fixture that doesn't compile says so.
+ */
+export function checkedFiles(files: Files, refused: (diagnostic: Reported) => boolean = isError) {
+  const program = stdProgramOf(files);
+  const checker = checkProgram(program);
+  const reported = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
+    diagnostics.filter(refused).map(({ code, message }) => `${code} ${message}`),
+  );
+  if (reported.length > 0) {
+    throw new Error(`${Object.keys(files).join(', ')} doesn't compile: ${reported.join('; ')}`);
+  }
+  return { program, checker };
+}
+
+/** `checkedFiles`, with the entry of its `main`; throws where it has none. */
+export function checkedEntry(files: Files, refused?: (diagnostic: Reported) => boolean) {
+  const { program, checker } = checkedFiles(files, refused);
+  const entry = mainOf(program, idOf('main')) ?? unreachable('main has no entry.');
+  return { program, checker, entry };
+}
+
 const compiledPrograms = new Map<string, EncodedDefinition>();
 
 /** `definition`, the compiler's, encoded as a deploy takes it, once validation holds it to its rules. */
@@ -77,15 +103,10 @@ function validEncoded(definition: Definition): EncodedDefinition {
  * program reporting any error, so it lowers here, the one compile that reads past an error.
  */
 export function encodedDespiteCycles(main: string): EncodedDefinition {
-  const program = stdProgramOf({ main });
-  const checker = checkProgram(program);
-  const errors = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
-    diagnostics.filter((diagnostic) => isError(diagnostic) && !isCycle(diagnostic)),
+  const { checker, entry } = checkedEntry(
+    { main },
+    (diagnostic) => isError(diagnostic) && !isCycle(diagnostic),
   );
-  const entry = mainOf(program, idOf('main'));
-  if (errors.length > 0 || entry === undefined) {
-    throw new Error(`main doesn't compile: ${errors.map(({ message }) => message).join('; ')}`);
-  }
   return validEncoded(optimize(lowerStarts(checker, entry).definition));
 }
 

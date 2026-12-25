@@ -12,9 +12,9 @@ import { validationIssues } from '../../../../definition/validation/index.ts';
 import { formatTextWithin } from '../../../../formatter/format.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
-import { mainOf, suitesOf } from '../../../compile.ts';
+import { checkedEntry } from '../../../compile.test-kit.ts';
+import { suitesOf } from '../../../compile.ts';
 import { optimize } from '../../../optimizer/index.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
 import { lowerStarts, lowerTests } from '../../lower.ts';
 
 const programs = [
@@ -33,12 +33,8 @@ function loweredTests(text: string): Definition {
 
 /** The program `main` roots, lowered as lowering writes it. */
 function lowered(main: string): Definition {
-  const program = stdProgramOf({ main });
-  const entry = mainOf(program, idOf('main'));
-  if (entry === undefined) {
-    throw new Error('No main.');
-  }
-  return lowerStarts(checkProgram(program), entry).definition;
+  const { checker, entry } = checkedEntry({ main });
+  return lowerStarts(checker, entry).definition;
 }
 
 /**

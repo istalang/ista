@@ -6,25 +6,11 @@
  */
 
 import { expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
-import { diagnose, mainOf } from '../../../compile.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { Program } from '../../../program/program.ts';
+import { checkedEntry } from '../../../compile.test-kit.ts';
 import { lowerStarts } from '../../lower.ts';
 import { StdLowering } from '../../tables/std/std-lowering.ts';
 
 /** The entry of `program`'s `main`; throws when it doesn't compile. */
-function entryOf(program: Program) {
-  const reported = [...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics);
-  const entry = mainOf(program, idOf('main'));
-  if (reported.length > 0 || entry === undefined) {
-    const messages = reported.map(({ code, message }) => `${code} ${message}`);
-    throw new Error(`main doesn't compile: ${messages.join('; ')}`);
-  }
-  return entry;
-}
-
 /**
  * Writes an `Int?`, which the json module's codec of `T?` writes as `T - None` at `T = Int`: the
  * only way this program writes an `Int`.
@@ -38,8 +24,8 @@ const writingOptional = [
 
 it('leaves a type with a codec of its own no derived one', () => {
   // Over a std lowering of its own, so no std instance another program lowered first is taken over.
-  const program = stdProgramOf({ main: writingOptional });
-  const lowered = lowerStarts(checkProgram(program), entryOf(program), {
+  const { checker, entry } = checkedEntry({ main: writingOptional }, () => true);
+  const lowered = lowerStarts(checker, entry, {
     std: new StdLowering(),
   }).definition;
   expect(lowered.functions.map(({ name }) => name)).not.toContain('json._toJson<Int>');
