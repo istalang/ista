@@ -107,10 +107,7 @@ function treeInputs(
   entries: Entries<CheckerNote>,
   program: Program,
   isThere: (module: ModuleId) => boolean,
-): Pick<
-  ProgramInputs,
-  'treeOf' | 'unloadedImportsIn' | 'hasImplementation' | 'bodyOf' | 'holdersOf'
-> {
+): Pick<ProgramInputs, 'treeOf' | 'unloadedImportsIn' | 'bodyOf' | 'holdersOf'> {
   return {
     treeOf: entries.input({
       name: 'tree of',
@@ -125,12 +122,6 @@ function treeInputs(
           .map(({ span }) => span.start),
       isThere,
       equal: sameItems(),
-    }),
-    hasImplementation: entries.input({
-      name: 'function implementation presence',
-      read: (module: ModuleId, declaration: FunctionDeclaration) =>
-        declaration.isExtern || programModule(program, module).tree.bodies.has(declaration),
-      isThere,
     }),
     bodyOf: entries.input({
       name: 'body of',

@@ -93,10 +93,6 @@ export const boundaryTemplates = {
       `${message || `'${name}' is marked @Warn.`}${blocksRelease ? ' (@BlocksRelease: a release build refuses it)' : ''}`,
   },
 
-  functionNeedsBody: {
-    code: 5917,
-    message: (name: string) => `Function '${name}' needs a body (§6.1).`,
-  },
   unknownPlaceholder: {
     code: 5918,
     message: (annotation: string, written: string, names: readonly string[]) =>

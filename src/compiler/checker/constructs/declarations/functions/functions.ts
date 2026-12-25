@@ -43,20 +43,6 @@ interface FunctionSeams {
   ) => ReadBody;
 }
 
-/** A function outside a trait has a body or is an extern (§6.1). */
-export function checkHasBody(
-  checker: CheckerContext,
-  module: ModuleId,
-  declaration: FunctionDeclaration,
-): void {
-  if (!checker.inputs.hasImplementation(module, declaration)) {
-    checker.report(
-      module,
-      checkerDiagnostics.functionNeedsBody(declaration.name.span, declaration.name.text),
-    );
-  }
-}
-
 export class FunctionChecks {
   readonly #checker: CheckerContext;
   readonly #checkBody: FunctionSeams['checkBody'];

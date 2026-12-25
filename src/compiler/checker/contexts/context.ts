@@ -170,11 +170,6 @@ export interface ProgramInputs {
   /** The body of `declaration`, a function of `module`, read apart from the rest of its tree. */
   readonly bodyOf: (module: ModuleId, declaration: FunctionDeclaration) => Block | undefined;
   /**
-   * Whether the declaration supplies code or an extern, independent of its body contents and
-   * metadata.
-   */
-  readonly hasImplementation: (module: ModuleId, declaration: FunctionDeclaration) => boolean;
-  /**
    * The nodes holding `node` of `module`, from `node` out to its top-level item; none outside
    * every item. An edit leaving that item alike keeps each, so they answer alike.
    */

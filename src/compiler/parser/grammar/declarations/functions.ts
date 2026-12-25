@@ -10,8 +10,8 @@
  * getter meets, an extern's code is the host's, and a static function is read on no value, so
  * `get` on any of them is reported but kept; a local getter is a misplaced item (syntax/items.ts).
  *
- * A header may stand alone: binding its annotation decides if it is a function alias. A trait
- * requirement may also omit its body, and the host supplies an extern's implementation. A body written on
+ * The forms differ only in their body. A defined function needs one, a trait's requirement may
+ * omit it, and an extern function must not have one: the host implements it. A body written on
  * an extern function is reported but kept, so the tree shows what was written. A function's
  * docstring is the first line of its body, or the line below a function without one (§2.3).
  *
@@ -72,6 +72,10 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
   const parameters = hasParameters ? parseParameters(parser) : missingParameters(parser);
   const tail = parseSignatureTail(parser);
   const { value: body, doc, headerEnd } = parseFunctionBody(parser, form, start);
+  // A broken signature has been reported already.
+  if (body === undefined && form === 'defined' && hasParameters) {
+    parser.report(parserDiagnostics.functionNeedsBody(parser.textSpanOf(name.span), name.text));
+  }
   const declaration: FunctionDeclaration = {
     kind: 'FunctionDeclaration',
     span: parser.anchor({ start, end: Math.max(start, headerEnd) }),
@@ -146,8 +150,7 @@ function missingParameters(parser: Parser): [] {
 
 /**
  * The body after `:`, if any, the function's docstring, first in the body or on the line after a
- * function without one (§2.3), and where its header ends: before the body. A missing body is reported
- * by checking once the declaration's role and annotations have resolved.
+ * function without one (§2.3), and where its header ends: before the body.
  */
 function parseFunctionBody(
   parser: Parser,
