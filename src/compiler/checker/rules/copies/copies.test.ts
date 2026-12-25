@@ -137,8 +137,7 @@ fn growing(c: Box): grow(c)
     expect(
       demandsOf(`struct Node { n: Int, children: Array<Node> = [] }
 shared struct Group { nodes: Array<Node> = [] }
-const pool = Group{}
-fn draw(tick: fn() -> Int) -> Node:
+fn draw(pool: Group, tick: fn() -> Int) -> Node:
   let nodes: Array<Node> = []
   for i in 0..2: {
     const got = pool->nodes
@@ -153,10 +152,10 @@ fn draw(tick: fn() -> Int) -> Node:
     expect(
       demandsOf(`shared struct Job { n: Int }
 fn dispose(self: Job): ()
-fn f(weak: WeakRef<Job>, items: Array<Int>) -> Array<Int>:
+fn f(weak: WeakRef<Job>, esc items: Array<Int>) -> Array<Int>:
   let kept: Array<Int> = []
   for i in items:
-    if weak.deref() is Job as job: kept.push(i + job.n)
+    if weak.deref() is Job as job: kept.push(i + job->n)
   kept`),
     ).toEqual(none);
   });
@@ -165,8 +164,7 @@ fn f(weak: WeakRef<Job>, items: Array<Int>) -> Array<Int>:
     expect(
       demandsOf(`struct Node { n: Int, children: Array<Node> = [] }
 shared struct Group { nodes: Array<Node> = [] }
-const pool = Group{}
-fn draw(tick: fn() -> Int) -> Node:
+fn draw(pool: Group, tick: fn() -> Int) -> Node:
   let nodes: Array<Node> = []
   const f = fn() -> Int: nodes.length()
   for i in 0..2: {

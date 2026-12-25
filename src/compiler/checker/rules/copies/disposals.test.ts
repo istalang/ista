@@ -9,6 +9,7 @@ shared struct Res { id: Int, log: Shared<Array<String>> }
 fn dispose(self: Res): self->log->value.push("disposed")
 struct Box { res: Res }
 struct Plain { n: Int }
+fn print(n: Int): ()
 `;
 
 describe('a disposal running where a holder lets go', () => {
@@ -23,7 +24,7 @@ describe('a disposal running where a holder lets go', () => {
 
   it('at the exit, an `esc` parameter reaching a disposable, which the function owns', () => {
     expect(
-      demandsOf(`${resources}fn f(esc r: Res, log: Shared<Array<String>>) -> Array<String>:
+      demandsOf(`${resources}fn f(esc b: Box, log: Shared<Array<String>>) -> Array<String>:
   log->value`),
     ).toEqual({ codes: [codes.extra], spanTexts: ['log->value'] });
   });
@@ -134,7 +135,7 @@ describe('a disposal running where a holder lets go', () => {
 fn f() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}
   const widened: fn(Res) -> Int? = counted
-  print(widened(new Res{id: 1, log}))
+  _ = widened(new Res{id: 1, log})
   log->value`),
     ).toEqual(none);
   });
@@ -162,7 +163,7 @@ describe('a transient', () => {
   it('is none where a generic value kept in a transient is passed to the recursive call that keeps it (a regression: 5231 at the call)', () => {
     // The smallest of test/conformance/07-variables-and-references/01-variables/transients.ista, which states no error.
     expect(
-      demandsOf(`fn f<T>(esc item: T, d: Int):
+      demandsOf(`fn f<T>(esc item: T, d: Int) -> ():
   transient let xs: Array<T> = []
   xs.push(item)
   if d > 0: f(item, d - 1)`),
@@ -208,7 +209,7 @@ fn f(log: Shared<Array<String>>) -> Int:
   let x = new Res{id: 1, log}
   let y = new Res{id: 2, log}
   swap(&x, &y)
-  x.id + y.id`),
+  x->id + y->id`),
     ).toEqual(none);
   });
 });

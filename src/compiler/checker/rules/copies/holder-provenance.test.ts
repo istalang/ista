@@ -251,7 +251,7 @@ fn f(base: Array<Array<Int>>) -> Int:
     expect(
       demandsOf(`fn f() -> Int:
   let base = [[1], [2]]
-  const x = clone(base)
+  let x = clone(base)
   base.push(x[0])
   x[0].push(1)
   base.length() + x.length()`).codes,
