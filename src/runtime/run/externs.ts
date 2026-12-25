@@ -77,12 +77,12 @@ type Entry = (...parameters: never[]) => unknown;
 /** The programs found to have a native for every extern, by the natives found to implement them. */
 const implemented = new WeakMap<Natives, WeakSet<RunTables>>();
 
-/** Refuses `definition` where `natives` lacks one of its externs; once for each pair. */
-function requireImplemented(definition: RunTables, natives: Natives): void {
+/** Refuses `tables` where `natives` lacks one of their externs; once for each pair. */
+function requireImplemented(tables: RunTables, natives: Natives): void {
   const programs = memo(implemented, natives, () => new WeakSet<RunTables>());
-  if (!programs.has(definition)) {
-    requireNatives(definition.functions, natives);
-    programs.add(definition);
+  if (!programs.has(tables)) {
+    requireNatives(tables.functions, natives);
+    programs.add(tables);
   }
 }
 
