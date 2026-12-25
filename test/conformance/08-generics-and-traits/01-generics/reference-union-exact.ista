@@ -14,3 +14,10 @@ fn oneMemberOnly(given: Array<Float>):
   let place = given
   orArray(&place, 1, 2.5)
   #~^ 5001 `place`
+
+# Nor where the place's type holds the caller's own type parameter, which is as much a type.
+fn ownParameter<S>(given: S) -> S:
+  let place: S = given
+  either(&place, given, "s")
+  #~^ 5001 `place`
+  place
