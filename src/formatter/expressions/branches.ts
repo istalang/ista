@@ -23,10 +23,11 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { body, indentedBody, opensBody } from '../layout/bodies.ts';
 import { compactGroup } from '../layout/compact.ts';
 import { hasComments } from '../layout/item-lines.ts';
+import { emptyBrackets, joined } from '../layout/lists.ts';
 import type { Printer, Printers } from '../printer.ts';
 import { type BracketedValue, collectionPerLine, huggedValue } from './collections.ts';
 
-const { group, hardline, ifBreak, indent, join, line, softline } = builders;
+const { hardline, ifBreak, indent, join, line } = builders;
 
 type BranchKind = Extract<
   Expression | ExpressionPart,
@@ -71,8 +72,7 @@ export function bracedBlock(
 ): builders.Doc {
   const { statements } = block;
   if (statements.length === 0) {
-    const inside = printer.dangling(block);
-    return inside === '' ? '{}' : group(['{', indent(inside), softline, '}']);
+    return emptyBrackets(['{', '}'], printer.dangling(block));
   }
   const opening = ['{', printer.dangling(block)];
   if (statements.some(opensBody)) {
@@ -85,13 +85,7 @@ export function bracedBlock(
   if (statements.length === 1) {
     return alone(opening);
   }
-  const items = printer.withComments(
-    block,
-    join(
-      [ifBreak('', ';'), line],
-      statements.map((statement) => printer.print(statement)),
-    ),
-  );
+  const items = printer.withComments(block, joined(printer, [ifBreak('', ';'), line], statements));
   return compactGroup([opening, indent([line, items]), line, '}']);
 }
 

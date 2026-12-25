@@ -48,6 +48,7 @@ import {
   enclosed,
   enclosedDoc,
   fieldList,
+  joined,
   parenthesized,
   qualified,
   tupleList,
@@ -142,14 +143,6 @@ export const typePrinters: Printers<TypeKind> = {
   OtherFields: () => '[_]',
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
-
-/** `types` printed apart by `separator`, as a union's members or a meet's parts. */
-function joined(printer: Printer, separator: string, types: readonly TypeNode[]): builders.Doc {
-  return join(
-    separator,
-    types.map((type) => printer.print(type)),
-  );
-}
 
 /** `any(A & B)`, or a bare `any` printed as its grouping tells (the banner). */
 function anyDoc(printer: Printer, node: AnyType): builders.Doc {
