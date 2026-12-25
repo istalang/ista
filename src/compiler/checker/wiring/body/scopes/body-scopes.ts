@@ -32,6 +32,7 @@ import { fixedIn } from '../../../types/inference/system-reading.ts';
 import { closed } from '../../../types/inference/variables.ts';
 import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
+import { errorType } from '../../../types/type/primitives.ts';
 import type { BodyLocals } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope/index.ts';
 import type { Here } from './here.ts';
@@ -283,6 +284,15 @@ export class BodyScopes implements Scopes {
     return root === undefined
       ? byUses
       : byUses.map((type) => (type === undefined ? type : fixedIn(type, root.reading)));
+  }
+
+  reportedAlready(types: readonly (Type | undefined)[]): readonly (Type | undefined)[] | undefined {
+    const scope = this.#stack.current;
+    const isReported = (type: Type | undefined) =>
+      type !== undefined && scope?.isReported(type) === true;
+    return types.some(isReported)
+      ? types.map((type) => (isReported(type) ? errorType : type))
+      : undefined;
   }
 
   /**

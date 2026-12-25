@@ -158,6 +158,9 @@ export function chooseCall(context: BodyContext, request: CallApplication): Call
     return chooseCall(context, { ...request, arguments: retried });
   }
   if (choice.kind !== 'chosen') {
+    if (explainedByProducers(context, candidates, request, given)) {
+      return { kind: 'none', report: () => undefined };
+    }
     // An argument of the error type was reported already; it fits anything, so a call it leaves no
     // single function for reports nothing more, and one it leaves one still judges the others.
     const report = () => {
@@ -182,6 +185,25 @@ export function chooseCall(context: BodyContext, request: CallApplication): Call
   const { application } = choice;
   application.inference.expect(application.signature.result(), request.expected);
   return choice;
+}
+
+/**
+ * Whether producers that disagree explain why no candidate takes `request`: they report it
+ * themselves, their value settling to the error type (`Scopes.reportedAlready`), and the call can be
+ * made with it so. Where still none takes it, something else refuses it, reported as ever.
+ */
+function explainedByProducers(
+  context: BodyContext,
+  candidates: readonly Candidate[],
+  request: CallApplication,
+  given: Parameters<typeof choose>[3],
+): boolean {
+  const reported = context.scopes.reportedAlready(request.arguments.map(({ type }) => type));
+  if (reported === undefined) {
+    return false;
+  }
+  const read = request.arguments.map((each, index) => ({ ...each, type: reported[index] }));
+  return choiceOf(context, candidates, read, given).kind !== 'none';
 }
 
 /**

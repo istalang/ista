@@ -51,7 +51,6 @@ import { noSubstitution } from '../../../../types/parts/substitution.ts';
 import { computedTypesIn, openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { formDecidedBy } from '../../../../types/type/computed/computed-types.ts';
 import type { OpenKey, Type } from '../../../../types/type/index.ts';
-import { errorType } from '../../../../types/type/primitives.ts';
 import type { OpenLocals } from '../open-locals.ts';
 import { type Lender, type SettlingNow, settledNow } from '../settle-now.ts';
 import type { VariableReporting } from '../undecided.ts';
@@ -182,26 +181,18 @@ export class ConstraintScope {
     return this.#root === undefined ? type : this.#root.guidedIn(type, this.#settlingOf());
   }
 
-  /**
-   * Fixes what only a default decides of `types` to it, and a value whose own producers disagree,
-   * its default the error type (agreement/open-agreement.ts), to that; whether any.
-   */
+  /** Fixes what only a default decides of `types` to it (`Scopes.fixDefaults`); whether any. */
   fixDefaults(types: readonly Type[]): boolean {
-    const root = this.#root;
-    if (root === undefined) {
-      return false;
-    }
-    const settlingOf = this.#settlingOf();
-    const reported = types.filter(
-      (type) =>
-        type.kind === 'variable' &&
-        producesValue(type.variable) &&
-        settlingOf(type.variable).defaultOf(type.variable, noSubstitution)?.kind === 'error',
+    return this.#root?.fixDefaults(types, this.#settlingOf()) === true;
+  }
+
+  /** Whether `type` is the value of producers that disagree (`Scopes.reportedAlready`). */
+  isReported(type: Type): boolean {
+    return (
+      type.kind === 'variable' &&
+      producesValue(type.variable) &&
+      this.#settlingOf()(type.variable).defaultOf(type.variable, noSubstitution)?.kind === 'error'
     );
-    for (const type of reported) {
-      root.settleAs(type, errorType);
-    }
-    return root.fixDefaults(types, settlingOf) || reported.length > 0;
   }
 
   /**

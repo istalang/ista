@@ -118,13 +118,21 @@ export interface Scopes {
    * `types`, what a call no candidate takes is given, with what they hold settled for it to choose
    * again (§7.1, §8.1): each variable by its own policy, a local's by its uses so far, as a choice
    * made now (`settledNow`), a scope's only where a default alone decides it, as it will settle
-   * (`pickArr(empty())` for `fn empty<T = Int>() -> Array<T>` chooses as `Array<Int>`), or where
-   * it is the value of producers that disagree, which settles to the error type; undefined where
-   * they hold nothing so settled.
+   * (`pickArr(empty())` for `fn empty<T = Int>() -> Array<T>` chooses as `Array<Int>`); undefined
+   * where they hold nothing so settled.
    */
   readonly settledToChoose: (
     types: readonly (Type | undefined)[],
     site: NodeOf<string>,
+  ) => readonly (Type | undefined)[] | undefined;
+  /**
+   * `types`, what a call no candidate takes is given, each that is the value of producers that
+   * disagree in the current scope (constructs/agreement/open-agreement.ts) as the error type it
+   * settles to, which they report: where the call can be made so, they explain why it couldn't.
+   * Undefined where none is. A reading: nothing is settled by it.
+   */
+  readonly reportedAlready: (
+    types: readonly (Type | undefined)[],
   ) => readonly (Type | undefined)[] | undefined;
   /**
    * `type`, read by a choice made now (proposal 21, Rule 2: a member of a value of it, the overload

@@ -100,6 +100,8 @@ function reportedDefault(
  * `produced` as its own value reads so far in `inference`'s system: a literal written in place,
  * whose type is a variable of the scope until it knows where the literal goes
  * (placeholders.ts `freshPartOf`), by what was written, as its bounds join; any other as it is.
+ * Read as the producer joins the agreement: once the agreement's variable is taken as the
+ * literal's, the literal's bounds hold the other producers' too and join to nothing.
  */
 function ownValue(inference: Inference, produced: Produced): Produced {
   const { type } = produced;
