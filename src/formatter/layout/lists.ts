@@ -80,7 +80,7 @@ interface ListEnds {
 }
 
 /** Brackets holding no item: closed at once, or around the comments `inside` them. */
-export function emptyBrackets(
+function emptyBrackets(
   [open, close]: readonly [builders.Doc, builders.Doc],
   inside: builders.Doc,
 ): builders.Doc {
@@ -115,7 +115,10 @@ export function enclosed(
   return enclosedDoc(printer, owner, brackets, printer.print(inner));
 }
 
-/** `nodes` printed apart by `separator`, which breaks only where it holds a line itself. */
+/**
+ * `nodes` printed apart by `separator`, which breaks only where it holds a line itself: a qualified
+ * name's parts by `.` never break.
+ */
 export function joined(
   printer: Printer,
   separator: builders.Doc,
@@ -125,11 +128,6 @@ export function joined(
     separator,
     nodes.map((node) => printer.print(node)),
   );
-}
-
-/** A name a module or a type qualifies, its parts printed joined by `.`, never broken. */
-export function qualified(printer: Printer, path: readonly SyntaxNode[]): builders.Doc {
-  return joined(printer, '.', path);
 }
 
 /**
