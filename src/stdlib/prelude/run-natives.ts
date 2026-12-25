@@ -10,10 +10,11 @@ import {
   parameterKey,
 } from '../../definition/keys/native-keys.ts';
 import { elementsOf } from '../../definition/values/kinds.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { costs, fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
-import type { WithRun } from '../../runtime/natives/run-primitives.ts';
+import type { RunPrimitives, WithRun } from '../../runtime/natives/run-primitives.ts';
 import { arrayOf, given } from '../values/arguments.ts';
 
 const value = parameterKey('T');
@@ -22,6 +23,13 @@ const call = knownTypeKey(wellKnown.call);
 const action = functionKey([], 'Unit');
 
 type RunNatives = Natives<NativeContext & WithRun>;
+
+/** A native that only has the run do something with what it was passed, and gives nothing. */
+const doing = (act: (run: RunPrimitives, ...passed: Value[]) => void) =>
+  fixed((passed: readonly Value[], { run }: WithRun) => {
+    act(run, ...passed);
+    return null;
+  });
 
 export const runNatives = (keys: NativeKeys): RunNatives => ({
   ...futureNatives(keys),
@@ -35,11 +43,8 @@ const futureNatives = (keys: NativeKeys): RunNatives => {
     [keys.of('_settled', future)]: fixed(([settled], { run }) => run.settled(given(settled))),
     [keys.of('_valueOf', future)]: fixed(([settled], { run }) => run.valueOf(given(settled))),
     [keys.of('_followed', future)]: fixed(([followed], { run }) => run.followed(given(followed))),
-    [keys.of('_cameToWait', future, functionKey([future], 'Bool'))]: fixed(
-      ([waited, taken], { run }) => {
-        run.cameToWait(given(waited), given(taken));
-        return null;
-      },
+    [keys.of('_cameToWait', future, functionKey([future], 'Bool'))]: doing((run, waited, taken) =>
+      run.cameToWait(waited, taken),
     ),
     [keys.of('_waitersOf', future)]: fixed(([waited], { run }) => {
       const waiters = run.waitersOf(given(waited));
@@ -64,33 +69,19 @@ const futureNatives = (keys: NativeKeys): RunNatives => {
       },
     ),
     [keys.of('_pendingFuture')]: fixed((_, { run }) => run.pendingFuture()),
-    [keys.of('_settle', future, value)]: fixed(([settling, settled], { run }) => {
-      run.settle(given(settling), given(settled));
-      return null;
-    }),
+    [keys.of('_settle', future, value)]: doing((run, settling, settled) =>
+      run.settle(settling, settled),
+    ),
   };
 };
 
 /** What calls readied, parked and unparked stand on. */
 const callNatives = (keys: NativeKeys): RunNatives => ({
-  [keys.of('_later', action)]: fixed(([callback], { run }) => {
-    run.later(given(callback));
-    return null;
-  }),
-  [keys.of('_unpark', call, 'Int')]: fixed(([parked, position], { run }) => {
-    run.unpark(given(parked), given(position));
-    return null;
-  }),
-  [keys.of('_awaiting', call, future)]: fixed(([waiting, awaited], { run }) => {
-    run.awaiting(given(waiting), given(awaited));
-    return null;
-  }),
-  [keys.of('_waitEnded', call)]: fixed(([waiting], { run }) => {
-    run.waitEnded(given(waiting));
-    return null;
-  }),
-  [keys.of('_stayRunning', call)]: fixed(([running], { run }) => {
-    run.stayRunning(given(running));
-    return null;
-  }),
+  [keys.of('_later', action)]: doing((run, callback) => run.later(callback)),
+  [keys.of('_unpark', call, 'Int')]: doing((run, parked, position) => run.unpark(parked, position)),
+  [keys.of('_awaiting', call, future)]: doing((run, waiting, awaited) =>
+    run.awaiting(waiting, awaited),
+  ),
+  [keys.of('_waitEnded', call)]: doing((run, waiting) => run.waitEnded(waiting)),
+  [keys.of('_stayRunning', call)]: doing((run, running) => run.stayRunning(running)),
 });
