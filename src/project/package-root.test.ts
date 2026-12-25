@@ -6,11 +6,11 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../test/project.test-kit.ts';
 import { diagnose } from '../compiler/compile.ts';
 import { programDiagnostics } from '../compiler/program/diagnostics.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { packageRootOf } from './package-root.ts';
-import { tempProject } from './project.test-kit.ts';
 import { loadProject } from './project.ts';
 import { findProjectSources } from './sources.ts';
 

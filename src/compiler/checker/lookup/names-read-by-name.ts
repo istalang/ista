@@ -12,7 +12,7 @@
  */
 
 import type { ModuleId } from '../../program/module-ids.ts';
-import { nameDeclaredBy } from '../../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../syntax/declared-names.ts';
 import { nodesUnder } from '../../syntax/tree/traversal.ts';
 import { fieldsMarkOf } from '../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';

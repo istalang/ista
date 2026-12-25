@@ -3,10 +3,10 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { tempProject } from '../../test/project.test-kit.ts';
 import { specExamples } from '../../test/spec-examples.ts';
 import { parseText } from '../compiler/parser/parse.test-kit.ts';
 import { semanticTokensOf } from '../editor/language-service/semantic-tokens/semantic-tokens.ts';
-import { tempProject } from '../project/project.test-kit.ts';
 import { checkDocument, highlight, setupPathOf } from './index.ts';
 
 it("highlights each of the spec's examples as an editor does", () => {

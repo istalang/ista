@@ -7,8 +7,8 @@ import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { examplesOf } from 'ista/documentation';
 import { describe, expect, it } from 'vitest';
-import { tempProject } from '../../src/project/project.test-kit.ts';
 import { istaProcess } from '../../test/built-modules.test-kit.ts';
+import { tempProject } from '../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 
 /** The example of the how-to `page` that declares `name`. */

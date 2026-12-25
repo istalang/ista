@@ -29,7 +29,7 @@ import { documentationOf } from '../../reading/documentation.ts';
 import { importedModule } from '../../reading/namespaces.ts';
 import { variableType } from '../../reading/variable-type.ts';
 import { signatureOf } from '../../signatures/signatures.ts';
-import { annotationValue, calledOrNamed, functionGivenAsValue } from './accepted-text.ts';
+import { annotationValue, calledOrNamed, givenAsValue } from './accepted-text.ts';
 import type { CompletionKind, RankGroup } from './item.ts';
 import { documented, type Presenting, type Shown } from './presenting.ts';
 
@@ -102,7 +102,7 @@ const entityItems: Handlers<Presenting, Entity, [name: string], Shown> = {
       gives: overloads.flatMap((overload) =>
         isMethod(overload)
           ? []
-          : [checker.resultOf(overload), ...functionGivenAsValue(presenting, overload)],
+          : [checker.resultOf(overload), ...givenAsValue(presenting, overload)],
       ),
       ...calledOrNamed(
         presenting,

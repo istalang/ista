@@ -38,12 +38,16 @@ import { isKeyword } from '../../../../../compiler/syntax/tokens/words/keywords.
 import { isModifierWord } from '../../../../../compiler/syntax/tokens/words/modifiers.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../../../../compiler/syntax/tree/node.ts';
-import { childrenOf, extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
+import {
+  childrenOf,
+  extentIn,
+  nodesAt,
+  parentOf,
+} from '../../../../../compiler/syntax/tree/traversal.ts';
 import { relationsAt } from '../../../../../compiler/syntax/types/conditions.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { adjoins, adjoinsBefore, type Cursor, touchingBefore, writingStart } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
-import { holderIn } from './chain.ts';
 import { itemStartedBy, startsItem, startsItemOf } from './item-starts.ts';
 import { type Surroundings, surroundingsOf } from './surroundings.ts';
 
@@ -192,8 +196,8 @@ function heldIn(parsed: Parse, parent: SyntaxNode, surroundings: Surroundings): 
 }
 
 /** Whether `reference` is a call's argument, the only place a `&` may stand (§7.3). */
-function passesArgument({ chain }: Parse, reference: SyntaxNode): boolean {
-  const holder = holderIn(chain, reference);
+function passesArgument({ tree }: Parse, reference: SyntaxNode): boolean {
+  const holder = parentOf(tree, reference);
   return holder?.kind === 'Call' || holder?.kind === 'NamedArgument';
 }
 
@@ -237,7 +241,7 @@ function unplacedIn(
   unplaced: Invalid,
   surroundings: Surroundings,
 ): GrammarPosition {
-  const parent = holderIn(parsed.chain, unplaced);
+  const parent = parentOf(parsed.tree, unplaced);
   switch (parent?.kind) {
     case 'Match':
       return words(['case']);

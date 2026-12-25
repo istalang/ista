@@ -4,6 +4,7 @@
  * (commands/run-program-hosts.test.ts) and under a host of one's own (mounted-externs.test.ts).
  */
 
+import { tempProject } from '../../../test/project.test-kit.ts';
 import {
   folder,
   manifest as rootManifest,
@@ -13,7 +14,6 @@ import type { Locked } from '../../packages/lock.ts';
 import type { PackageProgram, Source } from '../../packages/manifest.ts';
 import { manifestText } from '../../packages/schema/codec/manifest.ts';
 import { lockTextOf, manifest, pathLockedOf } from '../../project/packages/packages.test-kit.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
 
 const pathLink = (mount: string, dir: string) => `"${mount}": Source.Path(dir: "${dir}")`;
 

@@ -18,7 +18,7 @@ import {
   ShutdownRequest,
 } from 'vscode-languageserver/node';
 import { builtCli } from '../../../test/built-modules.test-kit.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { clientOf, initializeParams } from './lsp.test-kit.ts';
 
 /** `ista lsp --stdio` started in `root`, with a client connected to its pipes. */

@@ -9,9 +9,9 @@
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';

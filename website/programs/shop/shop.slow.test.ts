@@ -14,7 +14,7 @@ import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { LiveProgram } from 'ista/live';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { tempProject } from '../../../src/project/project.test-kit.ts';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { build, built, type HostExterns, module, shop } from './shop.test-kit.ts';
 

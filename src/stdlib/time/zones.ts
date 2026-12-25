@@ -1,6 +1,6 @@
 /**
  * The `time` module's time-zone natives (time.ista, §19.2): readings of times in IANA zones, through
- * Temporal, from temporal-polyfill since Node 22 has none. Its zone rules are the host's time-zone
+ * Temporal, from temporal-polyfill since Node 24 has none. Its zone rules are the host's time-zone
  * data.
  *
  * - A DateTime holds what Temporal's PlainDateTime does, to the millisecond, under the same field

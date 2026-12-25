@@ -2,8 +2,8 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tempProject as project } from '../../test/project.test-kit.ts';
 import { interfaceFormat, type ProgramInterface } from '../definition/formats/interface.ts';
-import { tempProject as project } from '../project/project.test-kit.ts';
 import { ista } from './cli.test-kit.ts';
 
 /** The interface `ista build` writes for `files`' `main.ista` with `args`, or its run. */

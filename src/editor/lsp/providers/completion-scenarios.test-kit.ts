@@ -1,9 +1,11 @@
 /**
  * The completion scenario catalogue (docs/work/done/completion/scenarios.md) as tests: one `it` per
- * scenario, named `<ID> <title>` so `vitest -t "TL-01 "` runs one. A scenario is data: a snippet
- * with the cursor marked `‸`, the request that asks for the list, what the list must hold, and the
- * place the service reads at the cursor (editor/language-service/completion/place.ts), tested apart
- * as `<ID> place` so a provider's gap and a misread place never look alike.
+ * scenario, named by its title, which opens with its ID, so `vitest -t "TL-01 "` runs one. A
+ * scenario is data: a snippet with the cursor marked `‸`, the request that asks for the list, what
+ * the list must hold, and the place the service reads at the cursor
+ * (editor/language-service/completion/place.ts), tested apart as `<title>: place` so a provider's
+ * gap and a misread place never look alike. A snippet says where it stands by its margin: indented,
+ * in `fn t`'s body; at the margin, after the fixture.
  *
  * Scenarios the server does not meet yet are pinned with `it.fails`: such a test passes while the
  * scenario fails and fails when it starts to hold, which is the moment to drop its `fails` flag.
@@ -89,7 +91,7 @@ const header =
 type Variant = string | { readonly src: string; readonly trigger?: string };
 
 export interface Scenario {
-  readonly id: string;
+  /** Its ID in the catalogue, then what it asks: `LI-01 Field names after {`. */
   readonly title: string;
   /** The place the service reads at the cursor: one for every variant, or one per variant. */
   readonly place: PlaceKind | readonly PlaceKind[];
@@ -97,10 +99,8 @@ export interface Scenario {
   readonly src: readonly Variant[];
   /** The character whose typing asks for the list; absent: invoked. */
   readonly trigger?: string;
-  /**
-   * Where the snippet stands: the fixture's end (`top`), `fn t`'s body, `async fn t`'s, or alone.
-   */
-  readonly where?: 'top' | 'async' | 'empty';
+  /** Where the snippets stand when their margin does not say: `async fn t`'s body, or alone. */
+  readonly where?: 'async' | 'empty';
   /** Text after the cursor's line; the default keeps a body's block from being empty. */
   readonly tail?: string;
   readonly crlf?: true;
@@ -160,19 +160,13 @@ async function requestAt(
   return items;
 }
 
-function opening(where: Scenario['where']): string {
-  if (where === 'empty') {
-    return '';
-  }
-  if (where === 'top') {
-    return fixture;
-  }
-  return fixture + (where === 'async' ? header.replace('fn t', 'ista async fn t') : header);
-}
-
+/** The document a snippet stands in: alone, after the fixture, or in the body of `fn t`. */
 function documentOf(scenario: Scenario, src: string): string {
-  const bodyHolds = scenario.where === undefined || scenario.where === 'async';
-  const text = opening(scenario.where) + src + (scenario.tail ?? (bodyHolds ? '\n  0\n' : ''));
+  const { where } = scenario;
+  const inBody = where === 'async' || (where === undefined && src.startsWith(' '));
+  const top = where === 'empty' ? '' : fixture;
+  const opening = where === 'async' ? header.replace('fn t', 'ista async fn t') : header;
+  const text = top + (inBody ? opening : '') + src + (scenario.tail ?? (inBody ? '\n  0\n' : ''));
   return scenario.crlf ? text.replaceAll('\n', '\r\n') : text;
 }
 
@@ -194,7 +188,7 @@ function placesOf(scenario: Scenario): readonly PlaceKind[] {
     const { program, module } = mainProgram(document.slice(0, at) + document.slice(at + 1));
     const checked = checkedModule(program, module);
     if (checked === undefined) {
-      throw new Error(`${scenario.id}: the program holds no main module`);
+      throw new Error(`${scenario.title}: the program holds no main module`);
     }
     return placeAt(cursorAt(checked, at, trigger, [])).kind;
   });
@@ -233,10 +227,10 @@ export function describeScenarios(name: string, scenarios: readonly Scenario[]):
   const client = completionClient();
   describe(name, () => {
     for (const scenario of scenarios) {
-      const title = `${scenario.id} ${scenario.title}`;
+      const { title } = scenario;
       const problems = () => problemsIn(client(), scenario);
       const { place } = scenario;
-      it(`${scenario.id} place`, () => {
+      it(`${title}: place`, () => {
         const expected = typeof place === 'string' ? scenario.src.map(() => place) : place;
         expect(placesOf(scenario)).toEqual(expected);
       });

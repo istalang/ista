@@ -6,7 +6,7 @@
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../../syntax/declared-names.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { substitute } from '../parts/substitution.ts';
 import { parameterType, type TraitBound, type Type } from '../type/index.ts';

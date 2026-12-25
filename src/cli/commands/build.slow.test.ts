@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { distRoot } from '../../../test/built-modules.test-kit.ts';
 import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
-import { tempProject as project } from '../../project/project.test-kit.ts';
+import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 import { framework, openKey, renderKey } from '../starts.test-kit.ts';
 

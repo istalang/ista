@@ -285,6 +285,9 @@
       // One rule (§5.2, §5.3): a struct's defaults and a variant's fields read as one function's
       // parameters, for checker, lowering and editor.
       "src/compiler/syntax/declarations/field-defaults.ts",
+      // What a declaring field's node says of itself (§5.2): `isRestField` beside `hasDefault`, though
+      // only the checker asks the first.
+      "src/compiler/syntax/declarations/fields.ts",
       // The roles a function plays, read off what is written, one rule for every phase: a getter's
       // shape (`readsAsGetter`) sits beside `isMethod`, though only the checker asks it.
       "src/compiler/syntax/declarations/function-roles.ts",

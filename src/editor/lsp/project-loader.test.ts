@@ -7,9 +7,9 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { settledFile, tempProject } from '../../../test/project.test-kit.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { moduleIdIn } from '../../project/file-loader.test-kit.ts';
-import { settledFile, tempProject } from '../../project/project.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { completionsAt } from '../language-service/completion/index.ts';
 import { projectProgramLoader } from './project-loader.ts';

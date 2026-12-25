@@ -48,6 +48,11 @@ building, and drops what no longer holds.**
 | A function needs a body (P5; the human, 2026-12-25) | a bodyless `fn f() -> Int` is parser error 2027, "Function 'f' needs a body", where the checker reported 5917, which is gone; `fn noBody` reports once, not 2001 and 5917; `ista fmt` refuses such a file as it does any syntax error | every other function diagnostic |
 | Second names (P5) | the std's nine second names are declarations: the std pages and the skill's `std.md` list each; hint 5146 and 5916 are gone with `@AliasFor`; `futures.every` and `futures.some` gain a frame a call | what each name does |
 | Unclosed regex after `>` (P12; the human, 2026-12-25) | 1015 at a slash that follows a `>` says to parenthesize the left side to divide | 1015 everywhere else |
+| Minimum Node (P22; the human, 2026-12-25) | the package's `engines` ask for Node 24 from 24.19.0, or 26.4.0 or later (npm warns on an older one); Node 22 is dropped; the orm writes a `Float` as SQLite reads it, with no `float_text` | every program's result |
+| Unused trait parameter (P18, B936; the human, 2026-12-25) | a trait parameter no requirement names is covariant in meeting and conversion, as §8.3 says: `any(Tag<Int>)` into `any(Tag<String>)`, and `T: Tag<Int>` for a `Tag<String>` asked, are refused where they were accepted | every trait whose requirements name its parameters |
+| Slash first on its line, reports and commas (P4; the human, 2026-12-25) | 1015 at a slash first on its line after an operand says to end the line before with the slash to divide; the formatter writes no comma before a regex item of a broken list, since a slash first on its line is no division | every other formatted text and report |
+| Follow-ups on `_` (P23, B939; the human, 2026-12-25) | a `match`, `if` or `??` whose sides fail to agree in a scope reports the side that disagrees and nothing on the `_` it left: the 5100, 5002, 5214 and 5060 that followed are gone | the first report, word for word; every program accepted today |
+| Completion of a function value (P13) | where `fn(Int) -> Int` is expected, a function with a `using{}` context no longer ranks as fitting nor is preselected, as the checker refuses it (5560) | every other ranking |
 | Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas

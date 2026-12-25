@@ -36,7 +36,7 @@ import { isKeyword } from '../syntax/tokens/words/keywords.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
 import type { ScannedLexeme } from './lexeme.ts';
 import { scanNumber } from './numbers.ts';
-import { scanRegex, startsRegex } from './regex.ts';
+import { divisionSpelling, scanRegex, startsRegex } from './regex.ts';
 import { scanString } from './strings.ts';
 import { type ScannedValue, scanRawString, scanTemplate } from './templates.ts';
 
@@ -160,7 +160,8 @@ class Scanner {
     }
     this.#line.hasToken = true;
     const scanLexeme = asRegex
-      ? () => scanRegex(this.#text, start, firstOnLine ? undefined : previous, this.#diagnostics)
+      ? () =>
+          scanRegex(this.#text, start, divisionSpelling(previous, firstOnLine), this.#diagnostics)
       : this.#lexemeScannerAt(start);
     const lexeme = scanLexeme === undefined ? this.#scanUnknownRun(start) : scanLexeme();
     this.#offset = lexeme.end;

@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { removedProject, writtenProject } from '../src/project/project.test-kit.ts';
+import { removedProject, writtenProject } from '../test/project.test-kit.ts';
 import { whenTestDone } from '../test/teardowns.ts';
 import { copyInstall, ownsInstall, requireOwnInstall, thisCheckout } from './own-install.ts';
 

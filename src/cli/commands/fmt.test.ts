@@ -6,8 +6,8 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { sourceExtension } from '../../foundation/language/names/source-files.ts';
-import { tempProject as project } from '../../project/project.test-kit.ts';
 import { toolchainFile } from '../../project/toolchain-files.ts';
 import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { ista } from '../cli.test-kit.ts';

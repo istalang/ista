@@ -13,7 +13,7 @@ import { isImplicitParameter } from '../../../compiler/binder/entities/implicit-
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
-import { nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
+import { declaresItsName, nameDeclaredBy } from '../../../compiler/syntax/declared-names.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
 import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';
@@ -56,27 +56,6 @@ export function declaringNameOf(checker: Checker, declared: Declared): Declaring
   return handlerOf(declaringNames, declared)(checker, declared);
 }
 
-/** Kinds that declare the names in them. */
-const declaringKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
-  'FunctionDeclaration',
-  'StructDeclaration',
-  'SharedStructDeclaration',
-  'ExternStructDeclaration',
-  'ShapeDeclaration',
-  'ExternConstantDeclaration',
-  'ContextConstantDeclaration',
-  'EnumDeclaration',
-  'TraitDeclaration',
-  'TypeAliasDeclaration',
-  'VariableDeclaration',
-  'TypeBinder',
-  'Variant',
-  'DeclaredField',
-  'AssociatedType',
-  'RequiredAssociatedType',
-  'Parameter',
-]);
-
 /** Kinds a declaration's name may stand in on its way up to it: its target's pattern. */
 const bindingKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
   'NamePattern',
@@ -98,5 +77,8 @@ export function declaringNodeOf(tree: SyntaxTree, name: SyntaxNode): SyntaxNode 
   while (parent !== undefined && bindingKinds.has(parent.kind)) {
     parent = parentOf(tree, parent);
   }
-  return parent !== undefined && declaringKinds.has(parent.kind) ? parent : name;
+  if (parent === undefined) {
+    return name;
+  }
+  return declaresItsName(parent) || parent.kind === 'VariableDeclaration' ? parent : name;
 }

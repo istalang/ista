@@ -6,6 +6,7 @@
  */
 
 import { join } from 'node:path';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
@@ -18,7 +19,6 @@ import type { Lock, Locked } from '../../packages/lock.ts';
 import { packageNameOf, versionOf } from '../../packages/manifest.ts';
 import { lockText } from '../../packages/schema/codec/lock.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
-import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 
 /** A package's manifest: its `name` and `version`, then `fields` as lines written whole. */

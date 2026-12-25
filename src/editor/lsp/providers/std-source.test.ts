@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { tempProject } from '../../../project/project.test-kit.ts';
+import { tempProject } from '../../../../test/project.test-kit.ts';
 import { stdModuleSources } from '../../../stdlib/std-sources.ts';
 import { stdSourceRequest } from '../client-protocol.ts';
 import { connectedClient } from '../server.test-kit.ts';

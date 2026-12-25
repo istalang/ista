@@ -121,7 +121,17 @@ it.each([
   expect(unclosed?.message).toContain(advice);
 });
 
-it.each(['const r = /ab', 'pick<Int>\n/ 2'])(
+it.each(['total\n/ 2', 'xs[12\n/3]', '[\n  f()\n  / n\n]'])(
+  'says to end the line before with the slash where the unclosed regex of %s is first on its line after an operand',
+  (source) => {
+    const [unclosed] = scanText(source).diagnostics;
+    expect(unclosed?.message).toBe(
+      'A / first on its line opens a regex literal, which must close with / on the same line. To divide, end the line before with the /, as in total / over 2.',
+    );
+  },
+);
+
+it.each(['const r = /ab', 'pick<Int>\n/ 2', 'a +\n/ 2'])(
   'gives no such advice for the unclosed regex of %s',
   (source) => {
     const [unclosed] = scanText(source).diagnostics;

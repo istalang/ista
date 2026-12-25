@@ -7,7 +7,7 @@
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { whenFileDone, whenTestDone } from '../../test/teardowns.ts';
+import { whenFileDone, whenTestDone } from './teardowns.ts';
 
 /** A temporary directory holding `files`, by path relative to it; returns its absolute path. */
 export function tempProject(files: Readonly<Record<string, string>> = {}): string {
