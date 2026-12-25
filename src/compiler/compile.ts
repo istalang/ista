@@ -17,7 +17,6 @@ import { rootCopy } from '../foundation/language/names/package-paths.ts';
 import type { DataPath } from '../foundation/language/values/constant-data.ts';
 import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
-import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import type { Checker } from './checker/check.ts';
 import { dataOf } from './checker/surface/declared/constants/constant-data.ts';
@@ -153,7 +152,7 @@ function checkedWhole(program: Program, id: ModuleId): boolean {
 /**
  * What `ista fmt` and an editor's formatting hand the formatter, which can't ask the checker, for
  * module `id`: how each bare `any` groups its names (§8.3) and how each condition is spelled
- * canonically (decision 23), where their names resolved, and the alias replacements. Every spelling
+ * canonically (decision 23), where their names resolved. Every spelling
  * decision refers to the original syntax nodes, so comment placement and formatting share one tree.
  */
 export function formattingOf(program: Program, id: ModuleId) {
@@ -165,7 +164,6 @@ export function formattingOf(program: Program, id: ModuleId) {
   return {
     anyGroupings: anyGroupingsIn(written),
     conditions: canonicalConditionsIn(written),
-    replacements: aliasReplacementsOf(checkerOf(program), id),
     module: id,
   };
 }

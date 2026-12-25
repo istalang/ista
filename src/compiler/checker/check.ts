@@ -122,8 +122,6 @@ export interface Checker {
   readonly moduleOf: (declaration: Declaration | VariableDeclaration | TypeBinder) => ModuleId;
   /** Whether the toolchain ships `module` (§19.2); false for none. */
   readonly isStd: (module: ModuleId | undefined) => boolean;
-  /** The sole executable declaration named by a validated @AliasFor header (§5.5). */
-  readonly functionAliasOf: (declaration: FunctionDeclaration) => FunctionDeclaration | undefined;
   /** Its written parameters, in order; its context is apart (`contextParameterOf`). */
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
   /**

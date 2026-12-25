@@ -5,8 +5,8 @@
  * - A declaration is shown once, under the module owning it (`describeModule`'s `owner`): the prelude
  *   re-exports from other modules, whose methods are then in scope without an import, which their
  *   module's heading can't say, so the prelude names them.
- * - Operators, second names (`@AliasFor`) and the functions the language calls for a program (`dispose`, the JSON
- *   and text conversions) are left out: nobody looks them up to call them.
+ * - Operators and the functions the language calls for a program (`dispose`, the JSON and text
+ *   conversions) are left out: nobody looks them up to call them.
  * - Each comes with its documentation's first sentence; the rest is the site's.
  */
 
@@ -24,7 +24,7 @@ export const stdReferencePath = fileURLToPath(
 
 const heading = `# The standard library
 
-What the std offers, by module, but for operators, second names of a function, and the text and JSON conversions the language
+What the std offers, by module, but for operators and the text and JSON conversions the language
 calls itself. Search this file for a name rather than reading it whole. The prelude needs no import, nor does
 a method declared beside its type, \`text.trim()\` say; the rest is imported: \`from '/std/time' import * as time, Duration\`.
 A default is written \`…\`.`;
@@ -45,8 +45,8 @@ function moduleText({ path, doc, declarations }: DescribedModule): string {
 const calledByLanguage = /^(?:dispose|onAwait|toString|toJson|(?:\w+\.)?fromJson)$/u;
 
 /** Whether a program's author calls or names it (banner). */
-const isCalled = ({ name, aliasFor, isOperator }: Declaration) =>
-  aliasFor === undefined && !isOperator && !calledByLanguage.test(name);
+const isCalled = ({ name, isOperator }: Declaration) =>
+  !(isOperator || calledByLanguage.test(name));
 
 /** Not an example to check: a head alone is no program. */
 const code = (text: string) => `\`\`\`text\n${text}\n\`\`\``;

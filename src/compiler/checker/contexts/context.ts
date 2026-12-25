@@ -35,7 +35,6 @@ import type {
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
-import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
@@ -404,9 +403,6 @@ export interface AnnotationChecks extends AnnotationQueries {
   readonly carries: (declaration: GenericDeclaration, name: Known) => boolean;
   /** The String fields of `annotation`, by name. */
   readonly textsOf: (annotation: CheckedAnnotation) => ReadonlyMap<string, string>;
-  readonly aliasOf: (
-    declaration: FunctionDeclaration,
-  ) => { readonly name: string; readonly node: Annotation; readonly warned: boolean } | undefined;
   /**
    * Checks the annotations of each of `fields`, declared together, and reports each field whose
    * JSON name an earlier one already has.

@@ -26,7 +26,6 @@ import { headResult } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type Provisional, type ReadBody } from '../body-passes.ts';
-import { functionAliases } from './function-aliases.ts';
 import { declaredResultOf } from './signatures.ts';
 
 /** What ProgramChecker gives the unit: how to check a body against its declared result. */
@@ -44,8 +43,21 @@ interface FunctionSeams {
   ) => ReadBody;
 }
 
+/** A function outside a trait has a body or is an extern (§6.1). */
+export function checkHasBody(
+  checker: CheckerContext,
+  module: ModuleId,
+  declaration: FunctionDeclaration,
+): void {
+  if (!checker.inputs.hasImplementation(module, declaration)) {
+    checker.report(
+      module,
+      checkerDiagnostics.functionNeedsBody(declaration.name.span, declaration.name.text),
+    );
+  }
+}
+
 export class FunctionChecks {
-  readonly functionAliasOf: CheckerContext['functionAliasOf'];
   readonly #checker: CheckerContext;
   readonly #checkBody: FunctionSeams['checkBody'];
   readonly #declaredResults: EntryTable<CheckerNote, FunctionDeclaration, Type | undefined>;
@@ -55,7 +67,6 @@ export class FunctionChecks {
   constructor({ checker, checkBody }: FunctionSeams) {
     this.#checker = checker;
     this.#checkBody = checkBody;
-    this.functionAliasOf = functionAliases(checker);
     const { entries } = checker;
     this.#declaredResults = entries.table({
       name: 'declared results',

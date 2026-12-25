@@ -5,7 +5,6 @@
  *
  * - **A name declared again**, or declared beside an import of it: what the name gives is one of
  *   several, picked by order, wherever the others stand.
- * - **An alias** (`@AliasFor`): a call resolves through it to its target, which alone is lowered.
  * - **A witness with an error in its signature**: conformance passes it over for a derived one or
  *   none. Which requirement a type's instance is asked for only a finished signature would say, so
  *   any function named as a trait requires, over a type used, counts.
@@ -14,7 +13,6 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
@@ -58,16 +56,6 @@ export class UnreadChoices {
   /** The items of `module` declaring `name` where another declaration or an import has it too. */
   redeclaring(module: ModuleId, name: string): readonly Declaration[] {
     return memo(this.#redeclared, module, () => this.#redeclaredIn(module)).get(name) ?? [];
-  }
-
-  /** The aliases among the functions `entity` names. */
-  aliasesIn(entity: Entity): readonly FunctionDeclaration[] {
-    return entity.kind === 'functions'
-      ? entity.overloads.filter(
-          (each) =>
-            each.annotations !== undefined && this.#checker.annotations.aliasOf(each) !== undefined,
-        )
-      : [];
   }
 
   /** The functions a trait may call on a type `isUsed` holds, given what declares it, if anything. */

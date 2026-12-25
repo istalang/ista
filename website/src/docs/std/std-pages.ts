@@ -123,26 +123,19 @@ function typesText(
 
 const headings = { h2: '##', h3: '###' } as const;
 
-/** `functions` by name, the operators last, and the other names some go by in one line. */
+/** `functions` by name, the operators last. */
 function functionsText(functions: readonly Placed[], level: keyof typeof headings): string {
   const heading = headings[level];
-  const named = functions.filter(({ aliasFor }) => aliasFor === undefined);
   const byName = Map.groupBy(
-    named.filter(({ isOperator }) => !isOperator),
+    functions.filter(({ isOperator }) => !isOperator),
     ({ name }) => name,
   );
-  const operators = named.filter(({ isOperator }) => isOperator);
-  const aliases = new Map(
-    functions.flatMap(({ name, aliasFor }) => (aliasFor === undefined ? [] : [[name, aliasFor]])),
-  );
+  const operators = functions.filter(({ isOperator }) => isOperator);
   return joined([
     ...[...byName].map(([name, overloads]) =>
       joined([`${heading} ${name}`, overloadsText(overloads)]),
     ),
     operators.length === 0 ? '' : joined([`${heading} Operators`, overloadsText(operators)]),
-    aliases.size === 0
-      ? ''
-      : `**Other names:** ${[...aliases].map(([name, original]) => `\`${name}\` for \`${original}\``).join(', ')}. \`ista fmt\` writes the original.`,
   ]);
 }
 

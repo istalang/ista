@@ -3,8 +3,7 @@
  * public declaration what it does, and every example checks. The site, the skill and a hover show
  * that text, so it speaks to a program's author, never of the spec, the toolchain or its natives.
  *
- * An operator and another name of a function (`@AliasFor`) may say nothing: the operator's symbol
- * and the function named tell what they do.
+ * An operator may say nothing: its symbol tells what it does.
  */
 
 import { expect, it } from 'vitest';
@@ -38,10 +37,7 @@ it.each(described)('$path says what it is for, with an example', ({ doc = '' }) 
 });
 
 it.each(documented)('$path documents every public declaration', ({ own }) => {
-  const silent = own.filter(
-    ({ name, doc, aliasFor }) =>
-      doc === undefined && aliasFor === undefined && !operatorNames.has(name),
-  );
+  const silent = own.filter(({ name, doc }) => doc === undefined && !operatorNames.has(name));
   expect(silent.map(({ head }) => head)).toEqual([]);
 });
 

@@ -8,7 +8,6 @@
 import { describe, expect, it } from 'vitest';
 import { type SignatureHelp, SignatureHelpRequest } from 'vscode-languageserver/node';
 import { parameterOfArgument } from '../../../compiler/checker/surface/calls/call-bindings.ts';
-import { writtenFunctionOf } from '../../../compiler/checker/surface/calls/resolved-call.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import { passingText } from '../../../compiler/checker/types/type/functions/passing.ts';
 import { wellKnownArguments } from '../../../compiler/checker/types/type/well-known.ts';
@@ -68,7 +67,7 @@ function expectedAt(module: ModuleId, call: Call): Expected | undefined {
     const bound = parameterOfArgument(resolved.binding);
     const receivers = resolved.receiver === undefined ? 0 : 1;
     // A call through an alias shows the alias, whose labels it is written with (§5.5).
-    const written = writtenFunctionOf(resolved);
+    const written = resolved.function;
     const names = written.parameters.map((parameter) =>
       parameter.kind === 'Parameter'
         ? `${parameter.words === undefined ? '' : parameterWordsText(parameter.words)}${parameter.isRest ? '...' : ''}${boundText(module, parameter)}`

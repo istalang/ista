@@ -93,14 +93,9 @@ export const boundaryTemplates = {
       `${message || `'${name}' is marked @Warn.`}${blocksRelease ? ' (@BlocksRelease: a release build refuses it)' : ''}`,
   },
 
-  invalidFunctionAlias: {
-    code: 5916,
-    message: (reason: string) => `Invalid @AliasFor: ${reason} (§5.5).`,
-  },
   functionNeedsBody: {
     code: 5917,
-    message: (name: string) =>
-      `Function '${name}' needs a body or a module-level @AliasFor declaration (§6.1).`,
+    message: (name: string) => `Function '${name}' needs a body (§6.1).`,
   },
   unknownPlaceholder: {
     code: 5918,
