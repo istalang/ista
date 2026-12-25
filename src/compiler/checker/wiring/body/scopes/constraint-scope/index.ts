@@ -46,6 +46,8 @@ import {
   unboundVariablesIn,
   waitsOn,
 } from '../../../../types/inference/system-reading.ts';
+import { producesValue } from '../../../../types/inference/variables.ts';
+import { noSubstitution } from '../../../../types/parts/substitution.ts';
 import { computedTypesIn, openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { formDecidedBy } from '../../../../types/type/computed/computed-types.ts';
 import type { OpenKey, Type } from '../../../../types/type/index.ts';
@@ -182,6 +184,15 @@ export class ConstraintScope {
   /** Fixes what only a default decides of `types` to it (`Scopes.fixDefaults`); whether any. */
   fixDefaults(types: readonly Type[]): boolean {
     return this.#root?.fixDefaults(types, this.#settlingOf()) === true;
+  }
+
+  /** Whether `type` is the value of producers that disagree (`Scopes.reportedAlready`). */
+  isReported(type: Type): boolean {
+    return (
+      type.kind === 'variable' &&
+      producesValue(type.variable) &&
+      this.#settlingOf()(type.variable).defaultOf(type.variable, noSubstitution)?.kind === 'error'
+    );
   }
 
   /**

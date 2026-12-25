@@ -2,9 +2,9 @@
 # of it, and calls no method taking `&self`. A `?.` or `?->` reaches inside one optional only: an
 # optional read further along the chain needs its own. A function's name before `?.(` or `->` is
 # its value, never the call of an enclosing async fn, which only a `.` reads (§16). The sides of
-# `??` join, or are both held by the expected type; where neither, the right side is reported,
-# beside what their `match` twin reports where a scope was left with them: the call that can't
-# infer, the member or the template part reading a type that never settled.
+# `??` join, or are both held by the expected type; where neither, the right side is reported, and
+# nothing more of the value they left, as of their `match` twin's (§10.1): not by the call that
+# would infer from it or choose by it, a member read of it or a template writing it.
 
 struct Address { city: String, tags: Array<String> }
 
@@ -37,7 +37,7 @@ fn same<T>(x: T) -> T: x
 
 fn uninferred(a: Int?, b: String) -> Int:
   const read = same(a ?? b)
-  #~^ 5100 `same(a ?? b)` #~^ 5001 `b`
+  #~^ 5001 `b`
   0
 
 fn sized(v: Int) -> Int: v
@@ -45,13 +45,13 @@ fn sized(v: Int) -> Int: v
 fn sized(v: String) -> Int: 0
 
 fn overloaded(a: Int?, b: String) -> Int: sized(a ?? b)
-#~^ 5002 `sized(a ?? b)` #~^ 5001 `b`
+#~^ 5001 `b`
 
 fn outsideCalls(a: Int?, b: String) -> String:
   const text = (a ?? b).toString()
-  #~^ 5001 `b` #~^ 5214 `toString`
+  #~^ 5001 `b`
   `${a ?? b}`
-  #~^ 5001 `b` #~^ 5060 `a ?? b`
+  #~^ 5001 `b`
 
 from '/std/runtime' import * as runtime
 live async fn main(): await runtime.run(runtime.id()) _main()

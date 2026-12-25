@@ -126,6 +126,15 @@ export interface Scopes {
     site: NodeOf<string>,
   ) => readonly (Type | undefined)[] | undefined;
   /**
+   * `types`, what a call no candidate takes is given, each that is the value of producers that
+   * disagree in the current scope (constructs/agreement/open-agreement.ts) as the error type it
+   * settles to, which they report: where the call can be made so, they explain why it couldn't.
+   * Undefined where none is. A reading: nothing is settled by it.
+   */
+  readonly reportedAlready: (
+    types: readonly (Type | undefined)[],
+  ) => readonly (Type | undefined)[] | undefined;
+  /**
    * `type`, read by a choice made now (proposal 21, Rule 2: a member of a value of it, the overload
    * an argument of it chooses, a decided comparison), with what it holds settled first in the
    * system owning it, each variable by its own policy: a local's by its uses so far, a scope's as

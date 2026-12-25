@@ -1,0 +1,67 @@
+# Branches that agree on no type (§10.1) are the one error where their value is read before a call
+# settles it: the branch that disagrees is reported, and nothing more of the value they left, not
+# by the generic call that would infer from it, the overloads choosing by it, a member read of it
+# or a template writing it.
+
+fn same<T>(x: T) -> T: x
+
+fn sized(v: Int) -> Int: v
+
+fn sized(v: String) -> Int: 0
+
+fn matchInferred(a: Int?, b: String) -> Int:
+  const read = same(match a:
+    case none: b
+    case v: v)
+    #~^ 5005 `v`
+  0
+
+fn matchChoosing(a: Int?, b: String) -> Int:
+  sized(match a:
+    case none: b
+    case v: v)
+    #~^ 5005 `v`
+
+fn matchMember(a: Int?, b: String) -> String:
+  (match a:
+    case none: b
+    case v: v).toString()
+    #~^ 5005 `v`
+
+fn ifInferred(c: Bool, n: Int, b: String) -> Int:
+  const read = same(if c: n else: b)
+  #~^ 5005 `b`
+  0
+
+fn ifChoosing(c: Bool, n: Int, b: String) -> Int: sized(if c: n else: b)
+#~^ 5005 `b`
+
+fn ifMember(c: Bool, n: Int, b: String) -> String:
+  const text = (if c: n else: b).toString()
+  #~^ 5005 `b`
+  text
+
+fn ifTemplate(c: Bool, n: Int, b: String) -> String:
+  `${if c: n else: b}`
+  #~^ 5005 `b`
+
+fn nested(c: Bool, n: Int, b: String) -> Int: same(sized(if c: n else: b))
+#~^ 5005 `b`
+
+fn literalChoosing(c: Bool, b: String) -> Int: sized(if c: 1 else: b)
+#~^ 5005 `b`
+
+fn literalMember(c: Bool, b: String) -> String:
+  const text = (if c: 1 else: b).toString()
+  #~^ 5005 `b`
+  text
+
+fn literalTemplate(c: Bool, b: String) -> String:
+  `${if c: 1 else: b}`
+  #~^ 5005 `b`
+
+# Branches holding branches that disagree end the check all the same; the call no function takes
+# still says so of them.
+fn nestedBranches(c: Bool, n: Int, b: String, q: Bool) -> Int:
+  sized(if c: (if c: q else: q) else: (if c: n else: b))
+  #~^ 5002 `sized(if c: (if c: q else: q) else: (if c: n else: b))` #~^ 5005 `b`

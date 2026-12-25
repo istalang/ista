@@ -1,0 +1,33 @@
+# Branches that agree on no type (§10.1) leave their own error and no follow-up of the value they
+# left. What is wrong with the call reading that value whatever its type, a function no one
+# declares, a count of arguments none takes or another argument none takes, is no follow-up: it is
+# still reported.
+
+fn one(v: Int) -> Int: v
+
+fn unknownFunction(c: Bool, n: Int, b: String) -> Int: nope(if c: n else: b)
+#~^ 5103 `nope(if c: n else: b)` #~^ 5005 `b`
+
+fn wrongCount(c: Bool, n: Int, b: String) -> Int: one(if c: n else: b, 5)
+#~^ 5004 `one(if c: n else: b, 5)` #~^ 5005 `b`
+
+fn unknownFunctionSides(a: Int?, b: String) -> Int: nope(a ?? b)
+#~^ 5103 `nope(a ?? b)` #~^ 5001 `b`
+
+fn wrongCountSides(a: Int?, b: String) -> Int: one(a ?? b, 5)
+#~^ 5004 `one(a ?? b, 5)` #~^ 5001 `b`
+
+fn pair(v: Int | String, w: Bool) -> Int: 0
+
+fn otherArgument(c: Bool, n: Int, b: String) -> Int: pair(if c: n else: b, "bad")
+#~^ 5005 `b` #~^ 5001 `"bad"`
+
+fn either(v: Int | String, w: Bool) -> Int: 0
+
+fn either(v: Bool, w: Bool) -> Int: 0
+
+fn otherOverloaded(c: Bool, n: Int, b: String) -> Int: either(if c: n else: b, "bad")
+#~^ 5002 `either(if c: n else: b, "bad")` #~^ 5005 `b`
+
+fn missingArgument(c: Bool, n: Int, b: String) -> Int: either(if c: n else: b)
+#~^ 5002 `either(if c: n else: b)` #~^ 5005 `b`
