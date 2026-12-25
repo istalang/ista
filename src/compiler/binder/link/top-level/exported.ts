@@ -17,7 +17,10 @@ export interface LinkedModules
   readonly locals: ReadonlyMap<ModuleId, ModuleBindings>;
 }
 
-/** The same member selection for a source identifier (which reports a miss) or a read-only tool query. */
+/**
+ * The same member selection for a source identifier (which reports a miss) or a read-only tool
+ * query. An import gives its own module as `reader`, which may then name a private (§13.1).
+ */
 export function nameFrom(
   modules: LinkedModules,
   source: ModuleId,
@@ -39,28 +42,16 @@ export function nameFrom(
   return asBinding(published);
 }
 
-export function importedName(
+/** `name` as `links`' module writes it of `source`, for `nameFrom`: a miss is reported there. */
+export function written(
   modules: LinkedModules,
   links: ModuleLinks,
   source: ModuleId,
   name: Identifier,
-): BoundName | undefined {
-  return nameFrom(modules, source, written(modules, links, source, name), links.module);
-}
-
-export function exportedName(
-  modules: LinkedModules,
-  links: ModuleLinks,
-  source: ModuleId,
-  name: Identifier,
-): BoundName | undefined {
-  return nameFrom(modules, source, written(modules, links, source, name));
-}
-
-function written(modules: LinkedModules, links: ModuleLinks, source: ModuleId, name: Identifier) {
+): Parameters<typeof nameFrom>[2] {
   return {
     text: name.text,
-    missing: (isPrivate: boolean) => {
+    missing: (isPrivate) => {
       const label = modules.program.modules.get(source)?.tree.source.path ?? source;
       const rule = isPrivate ? binderDiagnostics.privateExport : binderDiagnostics.missingExport;
       links.diagnostics.push(rule(name.span, label, name.text));

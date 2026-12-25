@@ -17,12 +17,11 @@
  * its top level and finally its free names, which may refer to imports from any module.
  */
 
-import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import type { Program } from '../../program/program.ts';
-import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
+import type { Identifier } from '../../syntax/tree/node.ts';
 import { diagnosticIn } from '../../syntax/tree/positions.ts';
 import type { Bindings, BoundName, NamedFunction } from '../bindings.ts';
 import { declaredName } from '../bindings.ts';
@@ -30,8 +29,6 @@ import { binderDiagnostics } from '../diagnostics.ts';
 import type { FunctionsEntity } from '../entities/functions.ts';
 import { implicitParameterEntity } from '../entities/implicit-parameters.ts';
 import { type Entity, namesType, type Qualifier } from '../entities/index.ts';
-import type { NamespaceEntity } from '../entities/namespaces.ts';
-import type { VariableEntity } from '../entities/variables.ts';
 import { transientsOf } from '../module/bind-module.ts';
 import type { FreeName, QualifiedPath } from '../module/local-result.ts';
 import type { ModuleBindings } from '../module/module-bindings.ts';
@@ -47,7 +44,7 @@ import { primitiveDeclarations } from './primitive-homes.ts';
 import { type AliasLookup, declaresAssociated, qualifierOf } from './qualifiers.ts';
 import { linkExports } from './re-exports.ts';
 import { checkNegatedBindings, checkPatternConstants } from './testing-patterns.ts';
-import { importedName, type LinkedModules, nameFrom } from './top-level/exported.ts';
+import { type LinkedModules, nameFrom, written } from './top-level/exported.ts';
 import { linkTopLevel, scopeFunctions } from './top-level/index.ts';
 import { intrinsicNames } from './top-level/rules.ts';
 import {
@@ -61,37 +58,15 @@ import { VariantIndex } from './variant-index.ts';
 
 /** Every module's own bindings (`locals`), linked across `program`. */
 export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindings>): Bindings {
-  const linker = new Linker(program, locals);
-  return {
-    entityOf: (module, name) => linker.boundNameOf(module, name)?.entity,
-    primitiveNamed: linker.primitiveNamed,
-    namespaceModule: (ns) => linker.namespaceModule(ns),
-    namespaceMember: (reader, ns, name) => linker.namespaceMember(reader, ns, name),
-    exportsOf: linker.exportsOf,
-    publicationsOf: linker.publicationsOf,
-    moduleOf: (entity) => linker.moduleOf(entity),
-    isTopLevel: (entity) => linker.isTopLevel(entity),
-    itemModuleOf: (node) => linker.itemModuleOf(node),
-    declarationModuleOf: (node) => linker.declarationModuleOf(node),
-    visibleAt: (module, offset) => linker.visibleAt(module, offset),
-    functionsNamed: (module, name) => linker.functionsNamed(module, name),
-    candidatesOf: ({ module, name }) => linker.variants.namedIn(module, name),
-    // Made once per block, when binding met it (`LocalBinder.implicitParameter`).
-    implicitParameterOf: (module, node) => implicitParameterEntity(module, node),
-    topLevelNamed: (module, name) => linker.topLevelNamed(module, name),
-    topLevelNames: (module) => linker.topLevelNames(module),
-    topLevelEntities: (module) => linker.topLevelEntities(module),
-    transientsOf: (module) => linker.transientsOf(module),
-    originsOf: (module, name) => linker.boundNameOf(module, name)?.bindings ?? [],
-    diagnosticsOf: (module) => linker.diagnosticsOf(module),
-  };
+  return new Linker(program, locals);
 }
 
-class Linker {
+/** Its `Bindings` members are fields, since their readers take them off it (program-inputs.ts). */
+class Linker implements Bindings {
   readonly primitiveNamed: Bindings['primitiveNamed'];
   readonly exportsOf: Bindings['exportsOf'];
   readonly publicationsOf: Bindings['publicationsOf'];
-  readonly variants: VariantIndex;
+  readonly #variants: VariantIndex;
   readonly #program: Program;
   readonly #locals: ReadonlyMap<ModuleId, ModuleBindings>;
   readonly #modules: LinkedModules;
@@ -110,7 +85,7 @@ class Linker {
     this.exportsOf = published.exportsOf;
     this.publicationsOf = published.publicationsOf;
     this.#modules = { program, locals, ...published, primitiveNamed: this.primitiveNamed };
-    this.variants = new VariantIndex(program, locals.values());
+    this.#variants = new VariantIndex(program, locals.values());
     for (const [id, local] of locals) {
       this.#links.set(id, linkTopLevel(this.#modules, local, this.#preludeFor(id)));
     }
@@ -119,12 +94,20 @@ class Linker {
     }
   }
 
-  local(module: ModuleId): ModuleBindings | undefined {
-    return this.#locals.get(module);
-  }
+  readonly entityOf: Bindings['entityOf'] = (module, name) =>
+    this.#boundNameOf(module, name)?.entity;
+
+  readonly originsOf: Bindings['originsOf'] = (module, name) =>
+    this.#boundNameOf(module, name)?.bindings ?? [];
+
+  readonly candidatesOf: Bindings['candidatesOf'] = ({ module, name }) =>
+    this.#variants.namedIn(module, name);
+
+  /** Made once per block, when binding met it (`LocalBinder.implicitParameter`). */
+  readonly implicitParameterOf = implicitParameterEntity;
 
   /** An identifier has one resolution and spelling, including when ambiguity refuses both. */
-  boundNameOf(module: ModuleId, name: Identifier): BoundName | undefined {
+  #boundNameOf(module: ModuleId, name: Identifier): BoundName | undefined {
     const links = this.#links.get(module);
     if (links === undefined || links.refused.has(name)) {
       return undefined;
@@ -133,19 +116,19 @@ class Linker {
   }
 
   /** What `name` denotes at the top level of `module`: its own name or import, else beyond it. */
-  topLevelNamed(module: ModuleId, name: string): Entity | undefined {
+  readonly topLevelNamed: Bindings['topLevelNamed'] = (module, name) => {
     const links = this.#links.get(module);
     const own = links?.local.topLevel.get(name)?.entity;
     const linked = links === undefined ? undefined : resolvedImport(links, own);
     return linked ?? this.#unambiguous(module).get(name);
-  }
+  };
 
-  topLevelNames(module: ModuleId): readonly string[] {
+  readonly topLevelNames: Bindings['topLevelNames'] = (module) => {
     const own = this.#links.get(module)?.local.topLevel.keys() ?? [];
     return [...new Set([...own, ...this.#unambiguous(module).keys()])];
-  }
+  };
 
-  topLevelEntities(module: ModuleId): readonly Entity[] {
+  readonly topLevelEntities: Bindings['topLevelEntities'] = (module) => {
     const links = this.#links.get(module);
     const own = links?.local.topLevel ?? new Map();
     const ownEntities = [...own.values()].flatMap(({ entity }) => {
@@ -157,7 +140,7 @@ class Linker {
       own.has(name) ? (links?.starred.get(name) ?? []) : entities,
     );
     return [...new Set([...ownEntities, ...beyond])];
-  }
+  };
 
   /**
    * What `module` sees past its own top level, per name (top-level/star-imports.ts
@@ -174,36 +157,31 @@ class Linker {
     return memo(this.#beyondOne, module, () => unambiguous(this.#beyondTopLevel(module)));
   }
 
-  transientsOf(module: ModuleId): readonly VariableEntity[] {
-    const local = this.local(module);
+  readonly transientsOf: Bindings['transientsOf'] = (module) => {
+    const local = this.#locals.get(module);
     return local === undefined ? [] : transientsOf(local);
-  }
+  };
 
-  moduleOf(entity: Entity): ModuleId | undefined {
-    return moduleDeclaring(this.#locals, entity, this.#unseen);
-  }
+  readonly moduleOf: Bindings['moduleOf'] = (entity) =>
+    moduleDeclaring(this.#locals, entity, this.#unseen);
 
-  itemModuleOf(node: NodeOf<string>): ModuleId | undefined {
-    return moduleOfItemNode(this.#locals, node);
-  }
+  readonly itemModuleOf: Bindings['itemModuleOf'] = (node) => moduleOfItemNode(this.#locals, node);
 
-  declarationModuleOf(node: NodeOf<string>): ModuleId | undefined {
-    return moduleOfDeclarationNode(this.#locals, node);
-  }
+  readonly declarationModuleOf: Bindings['declarationModuleOf'] = (node) =>
+    moduleOfDeclarationNode(this.#locals, node);
 
-  isTopLevel(entity: Entity): boolean {
-    return declaresAtTopLevel(this.#locals, entity);
-  }
+  readonly isTopLevel: Bindings['isTopLevel'] = (entity) =>
+    declaresAtTopLevel(this.#locals, entity);
 
   /** The names visible at `offset` in `module`, resolved as a name written there would be. */
-  visibleAt(module: ModuleId, offset: number): ReadonlyMap<string, Entity> {
+  readonly visibleAt: Bindings['visibleAt'] = (module, offset) => {
     const links = this.#links.get(module);
     const tree = this.#program.modules.get(module)?.tree;
     if (links === undefined || tree === undefined) {
       return new Map();
     }
     const scoped = links.local.visibility.namesAt(tree, offset);
-    const variants = this.variants
+    const variants = this.#variants
       .namesIn(module)
       .map((name) => [name, links.local.variantsNamed(name)] as const);
     const linked = [...scoped].map(
@@ -218,19 +196,19 @@ class Linker {
     return new Map(
       [...visible].flatMap(([name, entity]) => (entity === undefined ? [] : [[name, entity]])),
     );
-  }
+  };
 
-  diagnosticsOf(module: ModuleId): readonly Diagnostic[] {
+  readonly diagnosticsOf: Bindings['diagnosticsOf'] = (module) => {
     const links = this.#links.get(module);
     const tree = this.#program.modules.get(module)?.tree;
     return links === undefined || tree === undefined
       ? []
       : [...links.local.diagnostics, ...links.diagnostics].map((each) => diagnosticIn(tree, each));
-  }
+  };
 
   /** Lexical function overloads are joined under the spelling visible to the calling module. */
-  functionsNamed(module: ModuleId, name: string): readonly NamedFunction[] {
-    return memo(
+  readonly functionsNamed: Bindings['functionsNamed'] = (module, name) =>
+    memo(
       memo(this.#overloads, module, () => new Map()),
       name,
       () => {
@@ -240,7 +218,6 @@ class Linker {
           : scopeFunctions(this.#modules, links, name, this.topLevelNamed(module, name));
       },
     );
-  }
 
   /** Resolves a module's free names, then the later parts of its qualified names. */
   #linkNames(id: ModuleId): void {
@@ -275,7 +252,7 @@ class Linker {
       links.diagnostics.push(binderDiagnostics.ambiguousName(name.span, name.text));
       return;
     }
-    const isVariant = variants !== undefined && this.variants.namedIn(id, name.text).length > 0;
+    const isVariant = variants !== undefined && this.#variants.namedIn(id, name.text).length > 0;
     const entity =
       beyond ??
       (isVariant ? variants : undefined) ??
@@ -304,7 +281,7 @@ class Linker {
     const inExpression = role === 'expression';
     const [head, ...rest] = parts;
     let qualifier = head;
-    let current = this.boundNameOf(id, head)?.entity;
+    let current = this.#boundNameOf(id, head)?.entity;
     for (const part of rest) {
       const next = current === undefined ? undefined : this.#member(current, part, role, links);
       if (next === undefined) {
@@ -341,9 +318,16 @@ class Linker {
     }
     if (qualifier.kind === 'namespace') {
       const module = this.namespaceModule(qualifier);
-      return module === undefined ? undefined : importedName(this.#modules, links, module, part);
+      return module === undefined
+        ? undefined
+        : nameFrom(
+            this.#modules,
+            module,
+            written(this.#modules, links, module, part),
+            links.module,
+          );
     }
-    const variant = this.variants.of(qualifier.declaration, part.text);
+    const variant = this.#variants.of(qualifier.declaration, part.text);
     const associated = role === 'type' && declaresAssociated(qualifier.declaration, part);
     if (variant === undefined && role !== 'expression' && !associated) {
       const enumName = qualifier.declaration.name.text;
@@ -367,15 +351,15 @@ class Linker {
   };
 
   /** The module a namespace's import loaded. */
-  namespaceModule(namespace: NamespaceEntity): ModuleId | undefined {
+  readonly namespaceModule: Bindings['namespaceModule'] = (namespace) => {
     const importer = this.moduleOf(namespace);
     return (
       importer && this.#program.modules.get(importer)?.directiveTargets.get(namespace.declaration)
     );
-  }
+  };
 
-  namespaceMember(reader: ModuleId, namespace: NamespaceEntity, name: string): Entity | undefined {
+  readonly namespaceMember: Bindings['namespaceMember'] = (reader, namespace, name) => {
     const source = this.namespaceModule(namespace);
     return source && nameFrom(this.#modules, source, { text: name }, reader)?.entity;
-  }
+  };
 }

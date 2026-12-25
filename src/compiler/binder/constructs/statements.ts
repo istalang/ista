@@ -60,25 +60,6 @@ const statementHandlers: Handlers<LocalBinder, Statement, [Scope], void> = {
     underCondition(binder, node, scope, (flow) => bindBlock(binder, node.body, flow)),
   Drop: (binder, node, scope) => binder.walk.expression(binder, node.value, scope),
 };
-
-const declaresNothing = (): readonly Identifier[] => [];
-
-/**
- * The names each statement declares in its block: the one list both the pre-pass and binding read.
- */
-const declaredNames: Handlers<undefined, Statement, [], readonly Identifier[]> = {
-  VariableDeclaration: (_, node) => node.targets.flatMap(targetNames),
-  FunctionDeclaration: (_, node) => [node.name],
-  ExpressionStatement: declaresNothing,
-  Assignment: declaresNothing,
-  Return: declaresNothing,
-  Break: declaresNothing,
-  Continue: declaresNothing,
-  For: declaresNothing,
-  FieldLoop: declaresNothing,
-  While: declaresNothing,
-  Drop: declaresNothing,
-};
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
 export function bindBlock(binder: LocalBinder, block: Block, parent: Scope): void {
@@ -122,8 +103,12 @@ export function bindVariableValue(
   binder.walk.expression(binder, node.initializer, scope);
 }
 
+/** The names `statement` declares in its block: the one list both the pre-pass and binding read. */
 function namesDeclaredBy(statement: Statement): readonly Identifier[] {
-  return handlerOf(declaredNames, statement)(undefined, statement);
+  if (statement.kind === 'VariableDeclaration') {
+    return statement.targets.flatMap(targetNames);
+  }
+  return statement.kind === 'FunctionDeclaration' ? [statement.name] : [];
 }
 
 /**
