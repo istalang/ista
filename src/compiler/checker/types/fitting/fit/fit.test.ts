@@ -175,19 +175,20 @@ const pairs = fc.record({
 });
 
 describe('fitting a function where one giving a future is expected', () => {
-  it('makes a plain function async before any wrap, and an async one never plain', () => {
+  // A future of `Never` is one of any value; `Never` itself goes into one only made async.
+  it.each([
+    ['makes a plain function async before any wrap, and an async one never plain', undefined],
+    ['fits a function returning never where any result type is expected', neverType],
+  ])('%s', (_rule, givenResult) => {
     fc.assert(
       fc.property(pairs, ({ parameter, result, given, wanted, count }) => {
-        const found = functionOf(parameter, result, given);
+        const found = functionOf(parameter, givenResult ?? result, given);
         const expected = wrapped(functionOf(parameter, result, wanted), count);
         const sendableFits = sendabilityRank[given.send] <= sendabilityRank[wanted.send];
         const fits = sendableFits && (given.isAsync === wanted.isAsync || wanted.isAsync);
         expect(fitShape(fitOf(found, expected, fittingApart))).toEqual(
           fits
-            ? {
-                conversion: madeAsyncIf(!given.isAsync && wanted.isAsync),
-                into: count > 0,
-              }
+            ? { conversion: madeAsyncIf(!given.isAsync && wanted.isAsync), into: count > 0 }
             : undefined,
         );
       }),
@@ -212,26 +213,6 @@ describe('fitting a function where one giving a future is expected', () => {
       into: false,
     });
     expect(fitOf(wider, async, fittingApart)).toBeUndefined();
-  });
-
-  it('fits a function returning never where any result type is expected', () => {
-    fc.assert(
-      fc.property(pairs, ({ parameter, result, given, wanted, count }) => {
-        const found = functionOf(parameter, neverType, given);
-        const expected = wrapped(functionOf(parameter, result, wanted), count);
-        const sendableFits = sendabilityRank[given.send] <= sendabilityRank[wanted.send];
-        // A future of `Never` is one of any value; `Never` itself goes into one only made async.
-        const fits = sendableFits && (given.isAsync === wanted.isAsync || wanted.isAsync);
-        expect(fitShape(fitOf(found, expected, fittingApart))).toEqual(
-          fits
-            ? {
-                conversion: madeAsyncIf(!given.isAsync && wanted.isAsync),
-                into: count > 0,
-              }
-            : undefined,
-        );
-      }),
-    );
   });
 });
 

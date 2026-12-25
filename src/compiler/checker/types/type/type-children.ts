@@ -27,9 +27,6 @@ import type { RecursiveGraph } from './recursive-types.ts';
 /** Each graph's parts, which never change: a graph is immutable. */
 const graphPartsOf = new WeakMap<RecursiveGraph, readonly Type[]>();
 
-/** Whether each type holds a recursive type at any depth. */
-const recursionHeld = new WeakMap<Type, boolean>();
-
 /** What a type built from no other is built from: one array, never written to. */
 const noChildren: readonly Type[] = Object.freeze([]);
 
@@ -210,17 +207,37 @@ function mentionsAnyOf(type: Type, keys: ReadonlySet<ParameterKey>): boolean {
 }
 
 /**
- * Whether `type` is, or is built from, a recursive type (§4.6). A type built from no other, most
- * of those asked, answers without a lookup: the memo's lookups were most of what asking cost.
+ * Whether a type is, or is built from, a part `is` takes, kept per type. A type built from no
+ * other, most of those asked, answers without a lookup: the memo's lookups were most of what
+ * asking cost.
  */
-export function holdsRecursion(type: Type): boolean {
-  if (type.kind === 'recursive') {
-    return true;
-  }
-  if (isLeafType(type)) {
-    return false;
-  }
-  return memo(recursionHeld, type, () => typeChildren(type).some(holdsRecursion));
+export function holdsPart(is: (type: Type) => boolean): (type: Type) => boolean {
+  const held = new WeakMap<Type, boolean>();
+  const holds = (type: Type): boolean =>
+    is(type) || (!isLeafType(type) && memo(held, type, () => typeChildren(type).some(holds)));
+  return holds;
+}
+
+/** Whether `type` is, or is built from, a recursive type (§4.6). */
+export const holdsRecursion = holdsPart((type) => type.kind === 'recursive');
+
+/**
+ * The parts a type is or is built from that `picks` takes, outermost first, kept per type: those
+ * inside one it takes too where `inside`, else a part taken is read no further.
+ */
+export function partsOfKind<Part extends Type>(
+  picks: (type: Type) => type is Part,
+  { inside }: { readonly inside: boolean },
+): (type: Type) => readonly Part[] {
+  const found = new WeakMap<Type, readonly Part[]>();
+  const partsIn = (type: Type): readonly Part[] =>
+    memo(found, type, () => {
+      const taken = picks(type) ? [type] : [];
+      return taken.length > 0 && !inside
+        ? taken
+        : [...taken, ...typeChildren(type).flatMap(partsIn)];
+    });
+  return partsIn;
 }
 
 /** Whether `type` is built from no other type. */
@@ -229,10 +246,9 @@ export function isLeafType(type: Type): boolean {
 }
 
 /** The nominal types `type` is or is built from, outermost first. */
-export function nominalsIn(type: Type): readonly NominalType[] {
-  const inner = typeChildren(type).flatMap(nominalsIn);
-  return type.kind === 'nominal' ? [type, ...inner] : inner;
-}
+export const nominalsIn = partsOfKind((type): type is NominalType => type.kind === 'nominal', {
+  inside: true,
+});
 
 /** How deep a type may nest (the banner). */
 const deepestNesting = 100;

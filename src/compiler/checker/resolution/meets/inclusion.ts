@@ -35,7 +35,7 @@ import {
   type TypePair,
 } from '../../types/fitting/fit/paired-parts.ts';
 import { joinOf } from '../../types/fitting/join.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { sameNormalForm, sameTypeOf } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { substitute, substituteTraitBound } from '../../types/parts/substitution.ts';
@@ -275,9 +275,8 @@ function settledOf(
 function settledType(bounds: Bounds, matching: Matching): Type | undefined {
   const { covariant: lower, contravariant: upper, invariant: exact } = bounds;
   const { fitting, typeRules } = matching.asking.checker;
-  const [first, ...others] = exact;
-  if (first !== undefined) {
-    return others.every((other) => sameNormalForm(other, first)) ? first : undefined;
+  if (exact.length > 0) {
+    return sameTypeOf(exact);
   }
   if (lower.length > 0) {
     // `Never` joins anything, so bounds all `Never` settle on it. Not `joinOf`'s rule: it joins

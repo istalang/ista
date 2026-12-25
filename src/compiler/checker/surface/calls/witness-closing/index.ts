@@ -41,7 +41,7 @@ import {
   traitAsAny,
 } from '../../../types/parts/substitution.ts';
 import { mappedWith, substitutionFor } from '../../../types/parts/substitution-building.ts';
-import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
+import { mentionsAnyOf, mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundText } from '../../../types/text/type-text.ts';
 import { membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import type { MembersRequirement, TraitBoundRequirement } from '../call-requirements.ts';
@@ -182,7 +182,7 @@ function ownWitnesses(
  * substitution maps, and names none left open, nor the error type; undefined otherwise.
  */
 function madeKnown(argument: Type, substitution: Substitution, program: Closer): Type | undefined {
-  if (!openKeysIn(argument).some((key) => substitution.has(key))) {
+  if (!mentionsAnyOf(argument, substitution)) {
     return undefined;
   }
   const known = substitute(argument, substitution, program.typeRules);
