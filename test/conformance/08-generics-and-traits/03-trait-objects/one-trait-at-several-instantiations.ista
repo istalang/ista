@@ -1,0 +1,25 @@
+# An `any` type meeting one trait at several instantiations, a meet of `any` types, converts into
+# one of its own traits and meets it (§8.3): the instantiation standing for the one asked is enough
+# by itself, whatever the trait requires. Where none stands for it, the type doesn't meet it.
+
+trait Tag<T> { fn name(self: Self) -> String }
+trait Named<T> { fn get name(self: Self) -> String }
+trait Mark<T> {}
+
+fn needTag<U: Tag<String>>(u: U) -> String: u.name()
+fn needNamed<U: Named<String>>(u: U) -> String: u.name
+fn needMark<U: Mark<String>>(u: U) -> Int: 1
+
+fn tagOf(x: any(Tag<Int>) & any(Tag<String>)) -> any(Tag<String>): x
+fn tagMet(x: any(Tag<Int>) & any(Tag<String>)) -> String: needTag(x)
+fn namedOf(x: any(Named<Int>) & any(Named<String>)) -> any(Named<String>): x
+fn namedMet(x: any(Named<Int>) & any(Named<String>)) -> String: needNamed(x)
+fn markOf(x: any(Mark<Int>) & any(Mark<String>)) -> any(Mark<String>): x
+fn markMet(x: any(Mark<Int>) & any(Mark<String>)) -> Int: needMark(x)
+
+fn tagOfNeither(x: any(Tag<Int>) & any(Tag<Bool>)) -> any(Tag<String>): x
+#~^ 5001 `x`
+fn tagMetByNeither(x: any(Tag<Int>) & any(Tag<Bool>)) -> String: needTag(x)
+#~^ 5101 `needTag(x)`
+fn markOfNeither(x: any(Mark<Int>) & any(Mark<Bool>)) -> any(Mark<String>): x
+#~^ 5001 `x`

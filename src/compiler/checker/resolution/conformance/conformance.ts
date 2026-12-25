@@ -74,11 +74,7 @@ import type { Application, Choice, Signature } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { derivationOf } from './derived/derived-traits.ts';
 import { neverRuns } from './derived/never-traits.ts';
-import {
-  computedRequirement,
-  heldToVariance,
-  traitBoundRequirements,
-} from './known-requirements.ts';
+import { computedRequirement, heldToBounds, traitBoundRequirements } from './known-requirements.ts';
 import { admitting } from './settling/admits.ts';
 import { instantiated } from './settling/instantiated.ts';
 import { headKindSettledAt } from './settling/mark-settling.ts';
@@ -225,8 +221,8 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
   if (missing !== undefined) {
     return lacks(meeting, search, missing);
   }
-  const witnesses = requirementWitnesses(meeting, search, requirementMeeting(meeting, search));
-  return heldToVariance(meeting, search, witnesses);
+  const meet = requirementMeeting(meeting, search);
+  return heldToBounds(meeting, search, requirementWitnesses(meeting, search, meet));
 }
 
 /** How `meeting`'s type meets each requirement of its trait in `search`, each on its own. */
@@ -371,7 +367,7 @@ function functionWitness(
     return callWitness(calledThrough(meeting, members, search));
   }
   site.seeksWitness({ type, traitBound, required: declaration });
-  return metBy(meeting, search, witnessOf(site, type, required, search), {
+  return metBy(meeting, search, witnessOf(site, meeting, required, search), {
     name: declaration.name.text,
     unmet: () => unmet(declaration),
   });
@@ -395,20 +391,21 @@ function getterWitness(
 /** The function declared to meet `required` for `type`, as a search chooses and instantiates it. */
 function witnessOf(
   site: UseSite,
-  type: Type,
+  meeting: Meeting,
   required: RequiredFunction,
   search: Search,
 ): WitnessOutcome {
   if (search.depth >= maximumDepth) {
     return boundReached(search);
   }
-  const signature = requiredSignatureOf(site.checker, required.declaration, required.substitution);
+  const { checker } = site;
+  const signature = requiredSignatureOf(checker, required.declaration, required.substitution);
   const choosing = choosingWitnessOf(search, signature);
-  const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, choosing));
-  const outcome = witnessChosen(site, choice, { type, signature }, choosing);
-  return outcome.kind === 'call'
-    ? (witnessMisfit(site.checker, signature, outcome.call) ?? outcome)
-    : outcome;
+  const goals = candidateBoundGoals(site, choosing);
+  const choice = chooseWitness(checker, meeting, signature, goals);
+  const found = witnessChosen(site, choice, { type: meeting.type, signature }, choosing);
+  const misfit = found.kind === 'call' ? witnessMisfit(checker, signature, found.call) : undefined;
+  return misfit ?? found;
 }
 
 /** Whether `candidates` hold `wanted`'s witness at `site`, as a search chooses and instantiates it. */
