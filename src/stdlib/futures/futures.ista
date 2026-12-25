@@ -77,19 +77,9 @@ K async fn all<T, E, K in Persistence>(
   Every value, in the order of the list, or the first `Err` as soon as one arrives. An empty list
   gives `Ok([])`.
   """
-  const arrivals = _arrivals(futures)
-  let values: Map<Int, T> = [:]
-  let out = _everyPosition(futures)
-  while out.length() > 0:
-    const (position, result) = await First<Result<T, E>, K>{
-      futures: arrivals
-      positions: out
-    }
-    out = _without(out, position)
-    match result:
-      case Ok(value): values[position] = value
-      case Err(error): return Err(error)
-  Ok(_inOrder(values, futures.length()))
+  match await _arrived(futures.length(), futures):
+    case Ok(values): Ok(_inOrder(values, futures.length()))
+    case Err(errors): Err(errors.values()[0])
 
 K async fn allSettled<T, K in Persistence>(futures: Array<Future<T, K>>) -> Array<T>:
   """
@@ -111,19 +101,9 @@ K async fn any<T, E, K in Persistence>(
   The first `Ok` to arrive, or every error, in the order of the list, once all have failed. An empty
   list gives `Err([])`.
   """
-  const arrivals = _arrivals(futures)
-  let errors: Map<Int, E> = [:]
-  let out = _everyPosition(futures)
-  while out.length() > 0:
-    const (position, result) = await First<Result<T, E>, K>{
-      futures: arrivals
-      positions: out
-    }
-    out = _without(out, position)
-    match result:
-      case Ok(value): return Ok(value)
-      case Err(error): errors[position] = error
-  Err(_inOrder(errors, futures.length()))
+  match await _arrived(1, futures):
+    case Ok(values): Ok(values.values()[0])
+    case Err(errors): Err(_inOrder(errors, futures.length()))
 
 K async fn quorum<T, E, K in Persistence>(
   n: Int
@@ -135,23 +115,9 @@ K async fn quorum<T, E, K in Persistence>(
   """
   if n < 0 or n > futures.length():
     panic("A quorum of " + n + " can't be reached among " + futures.length() + " futures.")
-  const arrivals = _arrivals(futures)
-  let values: Array<T> = []
-  let errors: Map<Int, E> = [:]
-  let out = _everyPosition(futures)
-  while values.length() < n:
-    const (position, result) = await First<Result<T, E>, K>{
-      futures: arrivals
-      positions: out
-    }
-    out = _without(out, position)
-    match result:
-      case Ok(value): values.push(value)
-      case Err(error):
-        errors[position] = error
-        if errors.size() > futures.length() - n:
-          return Err(_inOrder(errors, futures.length()))
-  Ok(values)
+  match await _arrived(n, futures):
+    case Ok(values): Ok(values.values())
+    case Err(errors): Err(_inOrder(errors, futures.length()))
 
 K async fn timeout<T, K in Persistence>(future: Future<T, K>, limit: time.Duration) -> T?:
   """
@@ -183,6 +149,28 @@ K async fn retry<T, E, K in Persistence>(
     await time.delay(wait)
     wait = wait * 2
   await attempt()
+
+# The first `n` `Ok`s of `futures`, or their `Err`s so far as soon as `n` can no longer be reached:
+# each by its position, in the order they arrived.
+K async fn _arrived<T, E, K in Persistence>(
+  n: Int
+  futures: Array<Future<Result<T, E>, K>>
+) -> Result<Map<Int, T>, Map<Int, E>>:
+  const arrivals = _arrivals(futures)
+  let values: Map<Int, T> = [:]
+  let errors: Map<Int, E> = [:]
+  let out = _everyPosition(futures)
+  while values.size() < n:
+    if errors.size() > futures.length() - n: return Err(errors)
+    const (position, result) = await First<Result<T, E>, K>{
+      futures: arrivals
+      positions: out
+    }
+    out = _without(out, position)
+    match result:
+      case Ok(value): values[position] = value
+      case Err(error): errors[position] = error
+  Ok(values)
 
 # Each of `futures` awaited from now on in a call of its own, in position order.
 K fn _arrivals<T, K in Persistence>(futures: Array<Future<T, K>>) -> Array<Future<T, K>>: [
