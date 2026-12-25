@@ -49,10 +49,6 @@ phases:
     title: Editor
     needs: [p4, p5, p6]
     worktree: own
-  - id: p14
-    title: Trait instantiations met through witness fitting
-    needs: [p7, p9, p10]
-    worktree: own
   - id: p15
     title: Checker body records
     needs: [p5, p6, p7]
@@ -67,7 +63,7 @@ phases:
     worktree: own
   - id: p18
     title: Checker types
-    needs: [p14, p15]
+    needs: [p15]
     worktree: own
   - id: p19
     title: Checker resolution and constructs

@@ -172,7 +172,7 @@ plan's:
 | P2 (reductions 4, 5) | P7 |
 | P3 (reduction 6) | P8 |
 | P4 (reduction 8) | P5 |
-| P5a, P5 (reduction 7) | P9, P14 |
+| P5a, P5 (reduction 7) | P9 (no-go: not taken) |
 
 Decided by the human (2026-12-25): async aliases (`futures.every`, `futures.some`) become
 forwarding functions too, and gain a frame and a future per call.
@@ -181,7 +181,7 @@ forwarding functions too, and gain a frame and a future per call.
 
 - `docs/arch/architecture.md`: each phase edits only the section of its own folders ("a feature
   adds a unit": P15; the desugaring contract: P6; the alias-rewrites lines: P5).
-- `definition/references.ts`: P10. `lowering/synthesized/trait-objects.ts`: P10, then P14. `resolution/meets/`: P18. `fitOf`/`fitValue` on the checker
+- `definition/references.ts`: P10. `lowering/synthesized/trait-objects.ts`: P10. `resolution/meets/`: P18. `fitOf`/`fitValue` on the checker
   context: P15. `constructs/desugaring/`, `surface/body/sugars.ts`, `scope-protocol.ts`: P6, then
   P20. The flow contract's lookups: P16.
 - `docs/reuse/*.md`: a phase updates the lines of the units it adds, moves or deletes, in the same

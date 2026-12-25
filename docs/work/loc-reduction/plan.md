@@ -27,7 +27,7 @@ the code they delete.
 |---|---|
 | 1 | P1 exhaustive defaults, P2 test kits; then P3 trait fields (after P1) |
 | 2 | P8 lifetime defaults, P9 spike, P10 references, P11 runtime (these need only wave 1's P1 and P2); P4 scanner, P5 aliases, P6 desugaring, P7 conditions and witnesses (after P3) |
-| 3 | P12 frontend repeats, P13 editor, P14 trait instantiations, P15 body records, P17 snapshot translation |
+| 3 | P12 frontend repeats, P13 editor, P15 body records, P17 snapshot translation |
 | 4 | P16 checker rules, P18 checker types |
 | 5 | P19 resolution and constructs (after P18), then P20 indented values |
 
@@ -41,7 +41,7 @@ Phases of a wave run in parallel, each in its own worktree; `task.yaml` holds th
 **Verification:**
 
 - **Reviewer:** a cold reviewer on every phase.
-- **QA:** P3, P4, P5, P6, P10, P11, P13, P14, P18, P20: they change the spec, reach the runtime,
+- **QA:** P3, P4, P5, P6, P10, P11, P13, P18, P20: they change the spec, reach the runtime,
   change what is refused at load, or fix visible behaviour.
 - **No QA:** P1, P2, P12, P15, P16, P17, P19 change no behaviour. P7 is covered by
   `types/conditions/**`, `resolution/**` and `test/computed/**`, which assert diagnostics on the
@@ -125,6 +125,9 @@ Same design, reduction 6.
 
 Read-only; answers go or no-go for reduction 7, with the failing cases listed.
 
+**Answer (2026-12-25): no-go** (`reports/p9.md`). P14, trait instantiations met through witness
+fitting, is closed and removed; P18 no longer waits on it.
+
 ## P10 · Definition references by the schema walk
 
 design.md § Decisions, "References in a Definition". `backend #1–#8, #10, #11`; Q81, Q237, Q231,
@@ -166,11 +169,6 @@ changes 4.
 - `bindWrittenSoFar` returns its partial binding beside a failure; then `writtenParameter` is
   deleted. A test holds the parameter marked in each failing call.
 - The slow tier of `src/editor` passes with no expectation edited.
-
-## P14 · Trait instantiations met through witness fitting
-
-`research/checker-reductions-design.md` reduction 7, only on P9's go. On a no-go the lead closes
-the phase with the spike's report.
 
 ## P15 · Checker body records
 
