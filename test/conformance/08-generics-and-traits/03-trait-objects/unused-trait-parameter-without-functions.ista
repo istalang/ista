@@ -1,0 +1,17 @@
+# A trait parameter no requirement names is covariant (§8.3) whatever the trait requires, nothing
+# or a getter alone included, as it is beside a required function (unused-trait-parameter.ista).
+
+trait Mark<T> {}
+trait Named<T> { fn get name(self: Self) -> String }
+
+fn marked<U: Mark<String>>(u: U) -> Int: 1
+fn named<U: Named<String>>(u: U) -> String: u.name
+
+fn anotherMark(x: any(Mark<Int>)) -> any(Mark<String>): x
+#~^ 5001 `x`
+fn metAnotherMark<T: Mark<Int>>(t: T) -> Int: marked(t)
+#~^ 5101 `marked(t)`
+fn anotherName(x: any(Named<Int>)) -> any(Named<String>): x
+#~^ 5001 `x`
+fn metAnotherName<T: Named<Int>>(t: T) -> String: named(t)
+#~^ 5101 `named(t)`
