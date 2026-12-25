@@ -81,10 +81,8 @@ function failureOf(
       return { kind, message };
     case undefined:
       return { kind: lost, message };
-    default: {
-      const unhandled: never = kind;
-      return unhandled;
-    }
+    default:
+      return kind satisfies never;
   }
 }
 

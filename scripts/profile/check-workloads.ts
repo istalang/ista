@@ -186,10 +186,8 @@ async function profileWorkload(
     case 'alloc':
       output('heapprofile', await allocations(session, workload));
       return [];
-    default: {
-      const unhandled: never = mode;
-      return unhandled;
-    }
+    default:
+      return mode satisfies never;
   }
 }
 

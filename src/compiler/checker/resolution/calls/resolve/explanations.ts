@@ -73,10 +73,8 @@ export function explain(
     case 'arguments':
       explainMisfits(context, request, reason.misfits);
       return;
-    default: {
-      const unexplained: never = reason;
-      unreachable(`No explanation for ${JSON.stringify(unexplained)}.`);
-    }
+    default:
+      unreachable(`No explanation for ${JSON.stringify(reason satisfies never)}.`);
   }
 }
 
