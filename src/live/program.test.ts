@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../test/main-runs.test-kit.ts';
 import { embeddedOf } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { lines } from '../compiler/parser/parse.test-kit.ts';
@@ -61,10 +62,7 @@ describe('the function a start names', () => {
 // without a type error: every field of `LiveStart` is optional.
 describe('what else a start names', () => {
   const { definition: named } = compiledEncoded(
-    lines(
-      "from '/std/runtime' import * as runtime",
-      'live async fn main() -> String: runtime.id()',
-    ),
+    lines(runtimeImport, 'live async fn main() -> String: runtime.id()'),
   );
   const starting = program(embeddedOf(named), compiledInProcess(named));
 
