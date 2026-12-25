@@ -36,7 +36,6 @@ import {
   mapOf,
   optionalText,
   struct,
-  type TextReader,
   textOf,
 } from './codec.ts';
 import { linkKeyAt, sourceCodec } from './source.ts';
@@ -79,7 +78,7 @@ const packageCodec = (ista: Codec<string>) =>
 /** The manifest the `const package` data states, built with `toolchain`, the running version. */
 export function decodeManifest(data: ConstantData, toolchain: string): Decoded<Manifest> {
   const decoding = new Decoding();
-  const codec = packageCodec(textOf(toolchainRange(toolchain)));
+  const codec = packageCodec(toolchainRange(toolchain));
   return decoding.decoded(codec.read(decoding, data, []));
 }
 
@@ -88,9 +87,9 @@ export function manifestText(manifest: Manifest): string {
   return schemaModuleText(manifestConstant, packageCodec(anyText).write(manifest));
 }
 
-/** Reads a toolchain range, which `toolchain`, the running version, satisfies. */
-function toolchainRange(toolchain: string): TextReader<string> {
-  return (decoding, range, path) => {
+/** A toolchain range, which `toolchain`, the running version, satisfies. */
+function toolchainRange(toolchain: string): Codec<string> {
+  return textOf((decoding, range, path) => {
     if (validRange(range) === null) {
       return decoding.report(path, (span) => packageDiagnostics.invalidToolchainRange(span, range));
     }
@@ -99,7 +98,7 @@ function toolchainRange(toolchain: string): TextReader<string> {
       : decoding.report(path, (span) =>
           packageDiagnostics.unsupportedToolchain(span, range, toolchain),
         );
-  };
+  });
 }
 
 /** The path to the program `name` in a manifest's data. */

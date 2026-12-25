@@ -38,11 +38,7 @@ export interface Codec<Value, Written extends WrittenValue | undefined = Written
 }
 
 /** Reads the text at `path`, a String's or a map key's, reporting what makes it no value. */
-export type TextReader<Value> = (
-  decoding: Decoding,
-  text: string,
-  path: DataPath,
-) => Value | undefined;
+type TextReader<Value> = (decoding: Decoding, text: string, path: DataPath) => Value | undefined;
 
 /** The codec of each field of a struct or a variant, in the order source writes them. */
 type FieldCodecs<Value> = {
