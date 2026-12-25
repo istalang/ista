@@ -338,6 +338,8 @@ const holdsTargets: Role<Extract<SyntaxNode, TargetOwner>> = ({ node, child }) =
 const roles: { readonly [Kind in SyntaxNode['kind']]?: Role<Extract<SyntaxNode, { kind: Kind }>> } =
   {
     Annotation: () => 'annotation',
+    // A trait's member the parser made nothing of is the grammar's, on an annotation's line too.
+    TraitDeclaration: ({ child }) => (child?.kind === 'Invalid' ? 'grammar' : undefined),
     Call: ({ node, child, innermost }) => (innermost ? argumentRole(node, child) : undefined),
     NamedArgument: ({ node, child }) => (child === node.name ? 'callArgument' : 'grammar'),
     MatchCase: caseRole,

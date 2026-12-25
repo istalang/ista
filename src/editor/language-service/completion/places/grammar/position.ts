@@ -44,7 +44,7 @@ import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { adjoins, adjoinsBefore, type Cursor, touchingBefore, writingStart } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
 import { holderIn } from './chain.ts';
-import { itemStartedBy, startsItem, startsItemOf } from './item-starts.ts';
+import { itemStartedBy, ownStartOf, startsItem, startsItemOf } from './item-starts.ts';
 import { type Surroundings, surroundingsOf } from './surroundings.ts';
 
 export type GrammarPosition =
@@ -112,6 +112,9 @@ function positionAfter(
       ? (topLevelFollowers[modifier.text] ?? [])
       : [];
     return words([...followers[modifier.text], ...topLevel]);
+  }
+  if (node.kind === 'Invalid' && parent.kind === 'TraitDeclaration') {
+    return words(traitMemberWords(cursor, parsed, node));
   }
   if (iteratesOver(parent, node) && !writesIn(parsed, parent)) {
     return words(['in']);
@@ -214,6 +217,17 @@ function statement(
   return { kind: 'statement', surroundings, continuesIf: continuesIf(tree, block, item) };
 }
 
+/**
+ * What a name the parser made nothing of in a trait may be. A trait has no fields (§8.2), so a name
+ * starting its member, past the member's annotations and whatever token it follows, is a
+ * requirement's first word or an associated type's; inside a refused field, nothing.
+ */
+function traitMemberWords(cursor: Cursor, { tree }: Parse, member: Invalid): readonly Word[] {
+  return ownStartOf(tree, member) === writingStart(cursor)
+    ? ['type', ...startsOf(headForms.requirement)]
+    : [];
+}
+
 /** A name the parser could make nothing of, as `unplaced`, an item of what holds it. */
 function unplacedIn(
   cursor: Cursor,
@@ -230,8 +244,7 @@ function unplacedIn(
     case 'Module':
       return words(startsItem(cursor) ? moduleItemWords : []);
     case 'TraitDeclaration':
-      // A trait has no fields (§8.2): its member is a requirement or an associated type.
-      return words(startsItem(cursor) ? ['type', ...startsOf(headForms.requirement)] : []);
+      return words(traitMemberWords(cursor, parsed, unplaced));
     default:
       if (parent !== undefined && startsItem(cursor)) {
         return statement(parsed, parent, unplaced, surroundings);

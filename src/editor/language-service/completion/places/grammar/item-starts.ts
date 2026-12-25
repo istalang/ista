@@ -58,7 +58,7 @@ export function startsItemOf(
 }
 
 /** Where `item`'s own text starts: its first token not inside one of its annotations. */
-function ownStartOf(tree: SyntaxTree, item: SyntaxNode): number | undefined {
+export function ownStartOf(tree: SyntaxTree, item: SyntaxNode): number | undefined {
   const annotations = ('annotations' in item ? item.annotations : undefined) ?? [];
   const annotated = annotations.map((annotation) => extentIn(tree, annotation));
   const { start } = extentIn(tree, item);
