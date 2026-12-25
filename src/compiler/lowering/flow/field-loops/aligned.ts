@@ -35,7 +35,7 @@ export interface WrittenPass {
 }
 
 /** What comparing passes reads besides them. */
-export interface PassScope {
+export interface PassTables {
   readonly registers: readonly RegisterEntry[];
   readonly types: readonly TypeDefinition[];
   /** A register no pass owns though allocated while one was written: the entry's result. */
@@ -55,7 +55,7 @@ const refused = new Set<Instruction['kind']>(['park', 'rebound', 'transient']);
 /** `passes` read as the first, where they are alike; undefined where they aren't. */
 export function alignedPasses(
   passes: readonly WrittenPass[],
-  scope: PassScope,
+  scope: PassTables,
 ): AlignedPasses | undefined {
   const [first = unreachable('A loop has passes.')] = passes;
   const owns = passes.map((pass) => ownRegisters(pass, scope));
@@ -104,7 +104,7 @@ export function sharedPasses({ passes }: AlignedPasses, sharing: Sharing): Writt
 }
 
 /** The registers `pass` owns, in order. */
-function ownRegisters({ registers }: WrittenPass, { shared }: PassScope): readonly Register[] {
+function ownRegisters({ registers }: WrittenPass, { shared }: PassTables): readonly Register[] {
   return registers.filter((register) => register !== shared);
 }
 
@@ -190,7 +190,7 @@ function alike(passes: readonly (readonly Written[])[], members: readonly Member
 
 /** What a pass's code, read as the first's, reads of registers: each of the first's own as its. */
 function memberOf(
-  { registers, types }: PassScope,
+  { registers, types }: PassTables,
   own: readonly Register[],
   first: readonly Register[],
 ): MemberScope {
