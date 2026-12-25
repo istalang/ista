@@ -26,8 +26,11 @@ it.each([
   },
 );
 
-it("completion offers no member's start after the colon of a field a trait can't have", () => {
-  const offers = completionNamesAt('trait T:', '  size: ‸');
-  expect(offers).not.toContain('fn');
-  expect(offers).not.toContain('type');
-});
+it.each(['size: ‸', 'size: Int ‸'])(
+  "completion offers no member's start after the colon of a field a trait can't have, at `%s`",
+  (member) => {
+    const offers = completionNamesAt('trait T:', `  ${member}`);
+    expect(offers).not.toContain('fn');
+    expect(offers).not.toContain('type');
+  },
+);
