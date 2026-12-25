@@ -83,6 +83,7 @@ import type { FieldRead, FieldReading } from '../../../surface/fields/checked-fi
 import { collectionTarget } from '../../../types/fitting/expected/index.ts';
 import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
+import { closed } from '../../../types/inference/variables.ts';
 import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
@@ -93,7 +94,7 @@ import { unitsRecorded } from '../facts/recorded-body.ts';
 import { settlingBy } from '../facts/settling.ts';
 import { reportedFit } from '../reported-fits.ts';
 import { BodyLocals } from '../scopes/body-locals.ts';
-import { BodyScopes, closed } from '../scopes/body-scopes.ts';
+import { BodyScopes } from '../scopes/body-scopes.ts';
 import { hereOf } from '../scopes/here.ts';
 import { variableReportingOf } from '../scopes/undecided.ts';
 import { writtenFieldNames } from '../written-field-names.ts';

@@ -118,6 +118,14 @@ export function mentionsAnyVariable(type: Type): boolean {
   return openKeysIn(type).some((key) => key.kind === 'Variable');
 }
 
+/**
+ * `expected` as an expression checked outside a scope reads it: none where it mentions a call's
+ * variable, which only the scope holding it knows.
+ */
+export function closed(expected: Type | undefined): Type | undefined {
+  return expected !== undefined && mentionsAnyVariable(expected) ? undefined : expected;
+}
+
 export class CallVariables {
   readonly #fitting: Fitting;
   /** What each inferred key reads as while inferring: its variable, as a type. */
