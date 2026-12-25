@@ -26,7 +26,7 @@ import { formBuilder, sampleForm } from '../../test/form-builder.ts';
 import { compiledAt } from '../../test/golden/pipeline/index.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { emittedFunction } from '../codegen/emit.ts';
-import { compiledEncoded } from '../compiler/compile.test-kit.ts';
+import { encodedLines } from '../compiler/compile.test-kit.ts';
 import { reachedFromStarts } from '../definition/analysis/reached.test-kit.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
@@ -40,18 +40,16 @@ const modulus = 1_000_003n;
 /** An `Int` loop of `iterations`, compiled, and its start. */
 export const intLoop = {
   iterations,
-  compiled: compiledEncoded(
-    [
-      'fn mix(n: Int) -> Int:',
-      '  let total = 0',
-      '  let i = 0',
-      '  while i < n:',
-      `    total = (total + i * i) % ${modulus}`,
-      '    i += 1',
-      '  total',
-      '',
-      'live async fn main() -> Int: 0',
-    ].join('\n'),
+  compiled: encodedLines(
+    'fn mix(n: Int) -> Int:',
+    '  let total = 0',
+    '  let i = 0',
+    '  while i < n:',
+    `    total = (total + i * i) % ${modulus}`,
+    '    i += 1',
+    '  total',
+    '',
+    'live async fn main() -> Int: 0',
   ),
   start: { function: '/pkg/main.mix(Int)', arguments: [iterations] },
 };
@@ -66,31 +64,29 @@ const churnItems = 20_000;
  */
 export const holderChurn = {
   items: churnItems,
-  compiled: compiledEncoded(
-    [
-      'struct Item:',
-      '  id: Int',
-      '  tags: Array<Int>',
-      '',
-      'fn churn(n: Int) -> Int:',
-      '  let total = 0',
-      '  let round = 0',
-      '  while round < 10:',
-      '    let items: Array<Item> = []',
-      '    let numbers: Array<Int> = []',
-      '    let i = 0',
-      '    while i < n:',
-      '      items.push(Item{id: i, tags: [i, round]})',
-      '      numbers.push(i)',
-      '      i += 1',
-      '    const middle = items[div(n, 4)..div(n, 2)]',
-      '    const tail = numbers[div(n, 2)..]',
-      `    total = (total + middle.length() + tail.length() + items[1].tags[0]) % ${modulus}`,
-      '    round += 1',
-      '  total',
-      '',
-      'live async fn main() -> Int: 0',
-    ].join('\n'),
+  compiled: encodedLines(
+    'struct Item:',
+    '  id: Int',
+    '  tags: Array<Int>',
+    '',
+    'fn churn(n: Int) -> Int:',
+    '  let total = 0',
+    '  let round = 0',
+    '  while round < 10:',
+    '    let items: Array<Item> = []',
+    '    let numbers: Array<Int> = []',
+    '    let i = 0',
+    '    while i < n:',
+    '      items.push(Item{id: i, tags: [i, round]})',
+    '      numbers.push(i)',
+    '      i += 1',
+    '    const middle = items[div(n, 4)..div(n, 2)]',
+    '    const tail = numbers[div(n, 2)..]',
+    `    total = (total + middle.length() + tail.length() + items[1].tags[0]) % ${modulus}`,
+    '    round += 1',
+    '  total',
+    '',
+    'live async fn main() -> Int: 0',
   ),
   start: { function: '/pkg/main.churn(Int)', arguments: [churnItems] },
   /** What the churn gives: each round, a quarter of the items, half the ints, the second item's id. */
@@ -196,7 +192,8 @@ interface Size {
   readonly brotli: number;
 }
 
-function sizeOf(text: string): Size {
+/** `text`'s bytes, as written and as brotli sends them. */
+export function sizeOf(text: string): Size {
   return { raw: Buffer.byteLength(text), brotli: brotliCompressSync(text).byteLength };
 }
 

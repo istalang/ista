@@ -14,6 +14,7 @@ import type { Program } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { checkedApart } from '../../check.test-kit.ts';
 import { cycleTemplates } from '../../diagnostics/lifetimes.ts';
+import { checkedRevision } from '../../revisions.test-kit.ts';
 import type { ProgramChecker } from '../../wiring/program/program-checker.ts';
 
 const main = idOf('main.ista');
@@ -48,11 +49,7 @@ function checkedAfter(previous: ProgramChecker, program: Program) {
 }
 
 /** A checker of `program` made afresh, its module checked. */
-function checkedFirst(program: Program): ProgramChecker {
-  const checker = checkedApart(program);
-  checker.diagnosticsOf(main);
-  return checker;
-}
+const checkedFirst = (program: Program) => checkedRevision(program, () => [main]);
 
 describe('after an edit inside a callee', () => {
   it('keeping its summary, analyses the callee again and none of its callers', () => {

@@ -7,28 +7,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { formatText } from '../formatter/format.ts';
-import { stdProgramOf } from './binder/bind.test-kit.ts';
+import { checkedParameters } from './checker/check.test-kit.ts';
 import { sameNormalForm } from './checker/types/identity/identity.ts';
-import type { Type } from './checker/types/type/index.ts';
-import { checkProgram } from './checker/wiring/program/program-checking.ts';
 import { dumpClean, lines } from './parser/parse.test-kit.ts';
-import { programModule } from './program/modules.ts';
-import { idOf } from './program/program.test-kit.ts';
-import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
-
-/** The parameter types of the first function `source` declares, as checked. */
-function parameterTypesOf(source: string): { readonly types: readonly Type[] } {
-  const program = stdProgramOf({ 'main.ista': source });
-  const checker = checkProgram(program);
-  const fn = programModule(program, idOf('main.ista')).tree.root.items.find(
-    (item): item is FunctionDeclaration => item.kind === 'FunctionDeclaration',
-  );
-  return { types: fn === undefined ? [] : checker.parametersOf(fn).map(({ type }) => type) };
-}
 
 describe('proposal 5 behaviour table: row by row', () => {
   it('row 12: "Json?" is "Json"', () => {
-    const { types } = parameterTypesOf(
+    const { types } = checkedParameters(
       "from '/std/json' import Json\nfn check(a: Json, b: Json?): ()",
     );
     const [plain, optional] = types;

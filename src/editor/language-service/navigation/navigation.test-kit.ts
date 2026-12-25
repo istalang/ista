@@ -15,7 +15,7 @@ import type { Program } from '../../../compiler/program/program.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { type NamePlace, spanOfUse } from './declarations.ts';
-import { type NameEdit, renameEdits } from './rename.ts';
+import { type NameEdit, renameEdits, renamingAt } from './rename.ts';
 
 /**
  * A program of `files`, keyed by import path, and its names, the `nth` written as `text` in `key`.
@@ -93,4 +93,10 @@ export function isAliasUse(program: Program, declaring: NamePlace, use: NamePlac
   return checker.bindings
     .originsOf(use.module, use.name)
     .some(({ entity, spelling }) => entity === declared && spelling !== 'declaration');
+}
+
+/** Why renaming `use` is refused; undefined where it isn't. */
+export function refusalOf(program: Program, use: NamePlace): string | undefined {
+  const renaming = renamingAt(program, use.module, spanOfUse(program, use).start);
+  return renaming?.kind === 'refused' ? renaming.reason : undefined;
 }

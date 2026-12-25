@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { checkedApart } from '../../check.test-kit.ts';
+import { checkedApart, checkedParameters } from '../../check.test-kit.ts';
 import type { Type, VariedDeclaration } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import type { ConvertedTrait } from '../type/traits/trait.ts';
@@ -204,15 +203,7 @@ const held: fc.Arbitrary<string> = fc.letrec<{ type: string }>((tie) => ({
 })).type;
 
 /** The types `probe`'s two parameters have in `text`, and the checker of its program. */
-function probed(text: string) {
-  const program = stdProgramOf({ 'main.ista': text });
-  const checker = checkedApart(program);
-  const probe = programModule(program, idOf('main.ista')).tree.root.items.find(
-    (item): item is FunctionDeclaration => item.kind === 'FunctionDeclaration',
-  );
-  const types = probe === undefined ? [] : checker.parametersOf(probe).map(({ type }) => type);
-  return { checker, types };
-}
+const probed = (text: string) => checkedParameters(text, checkedApart);
 
 /** The fields of a value of `from` that don't fit `to`'s, where the value itself fits. */
 function misfitFields(checker: ReturnType<typeof probed>['checker'], from: Type, to: Type) {

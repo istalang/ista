@@ -13,7 +13,12 @@ import { checkProgram } from '../../../../compiler/checker/wiring/program/progra
 import type { Call } from '../../../../compiler/syntax/expressions/calls/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';
-import { type MainProgram, mainProgram, programAt } from '../../language-service.test-kit.ts';
+import {
+  completionNamesAt,
+  type MainProgram,
+  mainProgram,
+  programAt,
+} from '../../language-service.test-kit.ts';
 import { completionsAt } from '../index.ts';
 
 /** A name the function lacks (5118), a parameter given twice (5119), one left ungiven (5120). */
@@ -94,10 +99,7 @@ function callSites(main: MainProgram): readonly CallSite[] {
 }
 
 /** The labels offered at the cursor of `lines`. */
-function offered(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
+const offered = completionNamesAt;
 
 describe('call argument completion', () => {
   const corpusSites = [...runPrograms, ...invalidPrograms].flatMap(({ text }) =>

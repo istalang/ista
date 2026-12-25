@@ -9,9 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { Unreachable, unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { programModule } from '../../../program/modules.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { callMadeBy } from '../../check.test-kit.ts';
 import type { Checker } from '../../check.ts';
 import { checkProgram } from '../../wiring/program/program-checking.ts';
 import type { TraitBoundRequirement } from './call-requirements.ts';
@@ -32,14 +30,8 @@ function requirementMadeBy(
   checker: Checker,
   name: string,
 ): { readonly call: ResolvedCall; readonly origin: TraitBoundRequirement } {
-  const declaration = programModule(checker.program, idOf('main.ista')).tree.root.items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === name,
-  );
-  const [made] =
-    (declaration === undefined ? undefined : checker.bodyOf(declaration))?.madeCalls() ?? [];
-  const call = made?.call;
-  return call?.kind === 'requirement' && call.requirement.kind === 'traitBound'
+  const call = callMadeBy(checker, name);
+  return call.kind === 'requirement' && call.requirement.kind === 'traitBound'
     ? { call, origin: call.requirement }
     : unreachable(`${name} makes a call through its parameter's trait bound`);
 }

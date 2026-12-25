@@ -166,3 +166,11 @@ export const unusedContext: FullNativeContext = new Proxy({} as FullNativeContex
     throw new Error(`The native read its context's ${String(property)}.`);
   },
 });
+
+/** A host's call starting `start` of `/pkg/main` as instance `id`, creating it unless said. */
+export const call = (id: string, start: string, given: readonly unknown[] = [], create = true) => ({
+  id,
+  start: `/pkg/main.${start}`,
+  arguments: given,
+  create,
+});

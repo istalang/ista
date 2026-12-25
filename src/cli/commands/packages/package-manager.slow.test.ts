@@ -11,7 +11,6 @@
 import {
   cpSync,
   existsSync,
-  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -21,23 +20,11 @@ import {
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
+import { manifest } from '../../../project/packages/packages.test-kit.ts';
 import { tempProject } from '../../../project/project.test-kit.ts';
 import { ista } from '../../cli.test-kit.ts';
 import { testRepository } from './vendoring/git.test-kit.ts';
-
-/** A manifest of `name` at `version`, with link lines (already indented) after its fields. */
-function manifest(name: string, version: string, ...links: string[]): string {
-  return [
-    "from '/std/package' import Package",
-    'const package = Package:',
-    `  name: "${name}"`,
-    `  version: "${version}"`,
-    '  ista: "*"',
-    '  license: "MIT"',
-    ...(links.length === 0 ? [] : ['  links:', ...links.map((link) => `    ${link}`)]),
-    '',
-  ].join('\n');
-}
+import { licenseFile, lockOf, vendored, vendoredVersions } from './vendoring/vendored.test-kit.ts';
 
 /** A package's files: its manifest, a license and one module. */
 function packageFiles(name: string, version: string, module = 'fn hello() -> Int: 1\n') {
@@ -48,25 +35,26 @@ function packageFiles(name: string, version: string, module = 'fn hello() -> Int
   };
 }
 
-const licenseFile = 'LICENSE';
-const hashSuffix = /-[0-9a-f]{8}$/u;
-
 /** The vendor folder of forms 1.5.0, its hash whatever it is. */
 const forms150Folder = /^github.com\/owner\/forms@1.5.0-[0-9a-f]{8}$/u;
 
 const app = () => tempProject({ 'package.ista': manifest('github.com/acme/app', '0.1.0') });
 
-const lockOf = (root: string) => readFileSync(join(root, 'package-lock.ista'), 'utf8');
-
-/** The package folders under `root`'s vendor/, relative to it. */
-function vendored(root: string): readonly string[] {
-  if (!existsSync(join(root, 'vendor'))) {
-    return [];
-  }
-  return readdirSync(join(root, 'vendor'), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.includes('@'))
-    .map((entry) => join(entry.parentPath, entry.name).slice(join(root, 'vendor').length + 1))
-    .sort();
+/** `forms` tagged at 1.4.0 and at 1.7.0, and a `router` 2.0.0 linking the first. */
+function routerOverForms() {
+  const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
+  forms.tag('v1.4.0');
+  forms.commit({ 'package.ista': manifest('github.com/owner/forms', '1.7.0') });
+  forms.tag('v1.7.0');
+  const router = testRepository({
+    ...packageFiles('github.com/owner/router', '2.0.0'),
+    'package.ista': manifest(
+      'github.com/owner/router',
+      '2.0.0',
+      `"/lib/forms": Git(url: "${forms.url}", ref: "v1.4.0")`,
+    ),
+  });
+  return { forms, router };
 }
 
 describe('ista add', { timeout: longTestTimeout }, () => {
@@ -145,18 +133,7 @@ describe('ista add', { timeout: longTestTimeout }, () => {
   });
 
   it('shares compatible deep copies with the root mount and prints the renames', async () => {
-    const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
-    forms.tag('v1.4.0');
-    forms.commit({ 'package.ista': manifest('github.com/owner/forms', '1.7.0') });
-    forms.tag('v1.7.0');
-    const router = testRepository({
-      ...packageFiles('github.com/owner/router', '2.0.0'),
-      'package.ista': manifest(
-        'github.com/owner/router',
-        '2.0.0',
-        `"/lib/forms": Git(url: "${forms.url}", ref: "v1.4.0")`,
-      ),
-    });
+    const { forms, router } = routerOverForms();
     const root = app();
     expect((await ista(root, 'add', '/lib/forms', `${forms.url}#v1.7.0`)).code).toBe(0);
     const run = await ista(root, 'add', '/lib/router', `${router.url}#main`);
@@ -353,18 +330,7 @@ describe('ista verify agreement with the manifest', { timeout: longTestTimeout }
 
 describe('ista remove with sharing', { timeout: longTestTimeout }, () => {
   it('drops the symlinks to the removed mount and prunes what only it reached', async () => {
-    const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
-    forms.tag('v1.4.0');
-    forms.commit({ 'package.ista': manifest('github.com/owner/forms', '1.7.0') });
-    forms.tag('v1.7.0');
-    const router = testRepository({
-      ...packageFiles('github.com/owner/router', '2.0.0'),
-      'package.ista': manifest(
-        'github.com/owner/router',
-        '2.0.0',
-        `"/lib/forms": Git(url: "${forms.url}", ref: "v1.4.0")`,
-      ),
-    });
+    const { forms, router } = routerOverForms();
     const root = app();
     expect((await ista(root, 'add', '/lib/forms', `${forms.url}#v1.7.0`)).code).toBe(0);
     expect((await ista(root, 'add', '/lib/router', `${router.url}#main`)).code).toBe(0);
@@ -372,7 +338,7 @@ describe('ista remove with sharing', { timeout: longTestTimeout }, () => {
     const written = readFileSync(join(root, 'package.ista'), 'utf8');
     expect(written).not.toContain('Symlink');
     expect(written).toContain('/lib/router');
-    expect(vendored(root).map((folder) => folder.replace(hashSuffix, ''))).toEqual([
+    expect(vendoredVersions(root)).toEqual([
       'github.com/owner/forms@1.4.0',
       'github.com/owner/router@2.0.0',
     ]);

@@ -5,8 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime/runtime.test-kit.ts';
@@ -15,16 +14,14 @@ import { chargeKey, countingHost, header } from './delegate.test-kit.ts';
 
 /** A program whose `main` has `body`: a purchase charging its id through a job, or failing on it. */
 function purchasing(...body: string[]): EncodedDefinition {
-  return compiledEncoded(
-    lines(
-      ...header,
-      'ista async fn purchase(id: String) -> String: (await runtime.delegate charge(id)) + "!"',
-      'ista async fn refused(id: String) -> String:',
-      '  const receipt = await runtime.delegate charge(id)',
-      '  panic("refused after " + receipt)',
-      'live async fn main() -> String:',
-      ...body.map((line) => `  ${line}`),
-    ),
+  return encodedLines(
+    ...header,
+    'ista async fn purchase(id: String) -> String: (await runtime.delegate charge(id)) + "!"',
+    'ista async fn refused(id: String) -> String:',
+    '  const receipt = await runtime.delegate charge(id)',
+    '  panic("refused after " + receipt)',
+    'live async fn main() -> String:',
+    ...body.map((line) => `  ${line}`),
   );
 }
 

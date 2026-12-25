@@ -10,8 +10,11 @@ import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
+import {
+  completionNamesAt,
+  hoverCodeAt,
+} from '../../src/editor/language-service/language-service.test-kit.ts';
 import { codesIn } from '../../src/foundation/diagnostics/diagnostic.test-kit.ts';
-import { completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
 
 const { nonExhaustiveMatch } = checkerDiagnostics;
 

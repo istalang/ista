@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../compiler/compile.test-kit.ts';
+import { encodedLines } from '../compiler/compile.test-kit.ts';
 import { definitionBytes, encodeDefinition, readDefinition } from './definition.ts';
 import { FormatError } from './formats/format.ts';
 
@@ -12,11 +12,9 @@ const {
   definition: compiled,
   bytes,
   hash,
-} = compiledEncoded(
-  [
-    'fn scaled(by: Float) -> Float: by * -0.0 + 1.5',
-    'live async fn main() -> Int: 9223372036854775807',
-  ].join('\n'),
+} = encodedLines(
+  'fn scaled(by: Float) -> Float: by * -0.0 + 1.5',
+  'live async fn main() -> Int: 9223372036854775807',
 );
 
 const negativeIndex = /function -1 is outside the table/u;
@@ -30,13 +28,11 @@ describe('a Definition persisted', () => {
   });
 
   it('reads back an `any` over a struct type, its traits keyed by their fields', () => {
-    const converted = compiledEncoded(
-      [
-        'struct Point { x: Int, y: Int }',
-        'struct Point3 { x: Int, y: Int, z: Int }',
-        'fn first(p: any(Point)) -> Int: p.x',
-        'live async fn main() -> Int: first(Point3{x: 1, y: 2, z: 3})',
-      ].join('\n'),
+    const converted = encodedLines(
+      'struct Point { x: Int, y: Int }',
+      'struct Point3 { x: Int, y: Int, z: Int }',
+      'fn first(p: any(Point)) -> Int: p.x',
+      'live async fn main() -> Int: first(Point3{x: 1, y: 2, z: 3})',
     );
     const read = readDefinition(converted.bytes);
     expect(read.definition).toStrictEqual(converted.definition);

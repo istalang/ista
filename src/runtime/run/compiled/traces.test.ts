@@ -7,8 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../../definition/definition.ts';
 import type { InstanceState } from '../../instance-state.ts';
 import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
@@ -59,26 +58,22 @@ const nestingTooDeep = running(
 );
 
 /** A live `main` awaiting `before`, which panics once it resumes after awaiting `leaf`. */
-const liveChain = compiledEncoded(
-  lines(
-    'live fn failure() -> Int: panic("deep")',
-    'live async fn leaf() -> Int: 1',
-    'live async fn before() -> Int:',
-    '  _ = await leaf()',
-    '  failure()',
-    'live async fn main() -> Int: await before()',
-  ),
+const liveChain = encodedLines(
+  'live fn failure() -> Int: panic("deep")',
+  'live async fn leaf() -> Int: 1',
+  'live async fn before() -> Int:',
+  '  _ = await leaf()',
+  '  failure()',
+  'live async fn main() -> Int: await before()',
 );
 
 /** The program running `root` in instance "i", `declarations` after `failure`, on line 2. */
 function running(...declarations: string[]): EncodedDefinition {
-  return compiledEncoded(
-    lines(
-      runtimeImport,
-      'ista fn failure() -> Int: panic("deep")',
-      ...declarations,
-      'live async fn main() -> Int: await runtime.run("i") root()',
-    ),
+  return encodedLines(
+    runtimeImport,
+    'ista fn failure() -> Int: panic("deep")',
+    ...declarations,
+    'live async fn main() -> Int: await runtime.run("i") root()',
   );
 }
 

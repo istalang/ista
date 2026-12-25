@@ -3,11 +3,11 @@
  * that asks for the outcome the prose promises. The site's build only compiles these examples.
  */
 
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { examplesOf } from 'ista/documentation';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../src/project/project.test-kit.ts';
 import { istaProcess } from '../../test/built-modules.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 
@@ -23,12 +23,8 @@ function exampleOf(page: string, name: string): string {
 
 /** `ista test` over a package of `files`, beside the shop's manifest; its report, pass or fail. */
 function tested(files: Readonly<Record<string, string>>): string {
-  const directory = mkdtempSync(join(tmpdir(), 'ista-how-to-'));
-  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = tempProject(files);
   cpSync(join(import.meta.dirname, 'shop/package.ista'), join(directory, 'package.ista'));
-  for (const [file, text] of Object.entries(files)) {
-    writeFileSync(join(directory, file), text);
-  }
   const { out, err } = istaProcess(directory, 'test');
   return out + err;
 }

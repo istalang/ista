@@ -14,15 +14,9 @@ import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { LiveProgram } from 'ista/live';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { tempProject } from '../../../src/project/project.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { build, built, type HostExterns, module, shop } from './shop.test-kit.ts';
-
-/** A directory of the test's own. */
-function temporary(): string {
-  const directory = mkdtempSync(join(tmpdir(), 'ista-shop-'));
-  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
-  return directory;
-}
 
 /** Instances waiting for instances they spawned, while timers and jobs run. */
 const family = `
@@ -139,7 +133,7 @@ async function served(file: string, folder = shop) {
 
 describe('the shop’s server', () => {
   it('takes an order through a freeze and a restart', { timeout: longTestTimeout }, async () => {
-    const file = join(temporary(), 'shop.db');
+    const file = join(tempProject(), 'shop.db');
     const first = await served(file);
     const placed = { id: '7', item: 'lamp', total: 40 };
     await first.post('orders', placed);
@@ -164,7 +158,7 @@ describe('the shop’s server', () => {
   });
 
   it('says of an ended order that it has ended', { timeout: longTestTimeout }, async () => {
-    const server = await served(join(temporary(), 'shop.db'));
+    const server = await served(join(tempProject(), 'shop.db'));
     await server.post('orders', { id: '10', item: 'kite', total: 5 });
     await server.post('payments', { order: '10', id: 'p1', euros: 5 });
     await server.post('end/10');
@@ -176,7 +170,7 @@ describe('the shop’s server', () => {
     timeout: longTestTimeout,
   }, async () => {
     const copy = shopCopy();
-    const file = join(temporary(), 'shop.db');
+    const file = join(tempProject(), 'shop.db');
     build(copy, 'orders.ista', join(copy, 'builds/1.mjs'));
     const first = await served(file, copy);
     await first.post('orders', { id: '11', item: 'lamp', total: 40 });

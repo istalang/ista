@@ -7,8 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { textOf } from '../../foundation/text/span.ts';
-import { hoverAt } from './hover/index.ts';
-import { programAt, treeOf } from './language-service.test-kit.ts';
+import { hoverCodeAt, treeOf } from './language-service.test-kit.ts';
 import { foldingRangesOf } from './outline/folding.ts';
 import { semanticTokensOf } from './semantic-tokens/semantic-tokens.ts';
 
@@ -28,15 +27,14 @@ describe.each([['struct'], ['shape']] as const)('a %s declaration in the editor'
   });
 
   it('shows its declaration on hover over a use of its name', () => {
-    const at = programAt(
-      `${kind} Pair:`,
-      '  first: Int',
-      '  second: Int',
-      '',
-      'fn f<S: Pa‸ir>(s: S) -> Int: 0',
-    );
-    expect(hoverAt(at.program, at.module, at.offset)?.code).toEqual([
-      `${kind} Pair { first: Int, second: Int }`,
-    ]);
+    expect(
+      hoverCodeAt(
+        `${kind} Pair:`,
+        '  first: Int',
+        '  second: Int',
+        '',
+        'fn f<S: Pa‸ir>(s: S) -> Int: 0',
+      ),
+    ).toEqual([`${kind} Pair { first: Int, second: Int }`]);
   });
 });

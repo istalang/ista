@@ -13,11 +13,8 @@ import { codeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { withReferencedConstants } from '../../definition/tables/referenced-constants.ts';
 import { type RunType, runType } from '../../definition/tables/types.ts';
-import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { checkProgram } from '../checker/wiring/program/program-checking.ts';
-import { diagnose, mainOf } from '../compile.ts';
+import { checkedEntry } from '../compile.test-kit.ts';
 import { lowerStarts } from '../lowering/lower.ts';
-import { idOf } from '../program/program.test-kit.ts';
 import { optimize, optimizedEntry } from './index.ts';
 
 /** Programs reaching loops, closures, generics, waits, maps, enums and disposables. */
@@ -73,16 +70,8 @@ const sources = [
 
 /** `source`'s program as lowering gives it, before the optimizer. */
 function lowered(source: string): Definition {
-  const program = stdProgramOf({ main: source });
-  const checker = checkProgram(program);
-  const errors = [...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics);
-  const main = mainOf(program, idOf('main'));
-  if (errors.length > 0 || main === undefined) {
-    throw new Error(
-      `${source}\ndoesn't compile: ${errors.map(({ message }) => message).join('; ')}`,
-    );
-  }
-  return lowerStarts(checker, main).definition;
+  const { checker, entry } = checkedEntry({ main: source }, () => true);
+  return lowerStarts(checker, entry).definition;
 }
 
 const definitions = sources.map(lowered);

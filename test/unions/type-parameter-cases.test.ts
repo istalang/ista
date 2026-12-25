@@ -8,7 +8,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
+import {
+  completionNamesAt,
+  hoverCodeAt,
+} from '../../src/editor/language-service/language-service.test-kit.ts';
 
 describe('a type parameter heading a case', () => {
   it('is taken out by a difference as a pattern tests it (§4.2)', () => {

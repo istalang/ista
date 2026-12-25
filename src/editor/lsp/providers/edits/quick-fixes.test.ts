@@ -14,18 +14,12 @@ import {
 } from 'vscode-languageserver/node';
 import { applyEdits } from '../../../../foundation/text/edits.ts';
 import { createSourceText } from '../../../../foundation/text/source-text.ts';
-import { tempProject } from '../../../../project/project.test-kit.ts';
 import { spanOf } from '../../locations.ts';
-import { connectedClient } from '../../server.test-kit.ts';
+import { openedMain } from '../../server.test-kit.ts';
 
 it('publishes an alias hint and returns the complete formatter rewrite as a quick fix', async () => {
-  const root = tempProject({ 'main.ista': '' });
-  const uri = pathToFileURL(join(root, 'main.ista')).href;
-  const client = await connectedClient(root);
   const text = 'fn f(xs: Array<Int>): xs.any(predicate: fn n: n == 2)\n';
-  const publishing = client.nextDiagnostics(uri);
-  await client.open(uri, text);
-  const hints = await publishing;
+  const { uri, client, diagnostics: hints } = await openedMain(text);
   const range = (word: string) => {
     const character = text.indexOf(word);
     return { start: { line: 0, character }, end: { line: 0, character: character + word.length } };
@@ -63,19 +57,17 @@ it('publishes an alias hint and returns the complete formatter rewrite as a quic
 });
 
 it('explains a competing overload in the requested quick fix and returns zero edits', async () => {
-  const root = tempProject({
-    'main.ista': '',
-    'types.ista': 'struct X\nfn real(self: X, key: 1) -> Int: 2',
-    'lib.ista': `from './types' import X\nfn real(self: X, key: Int) -> Int: key\n@AliasFor{"real"} fn old(self: X, needle: Int) -> Int`,
-  });
-  const uri = pathToFileURL(join(root, 'main.ista')).href;
-  const client = await connectedClient(root);
-  const response = client.nextDiagnostics(uri);
-  await client.open(
+  const {
     uri,
+    client,
+    diagnostics: [hint],
+  } = await openedMain(
     "from './types' import X\nfrom './lib' import old, real\nfn f(x:X) -> Int: x.old(needle: 1)",
+    {
+      'types.ista': 'struct X\nfn real(self: X, key: 1) -> Int: 2',
+      'lib.ista': `from './types' import X\nfn real(self: X, key: Int) -> Int: key\n@AliasFor{"real"} fn old(self: X, needle: Int) -> Int`,
+    },
   );
-  const [hint] = await response;
   expect(hint?.message).toBe("'old' is an alias for 'real'.");
   if (!hint) {
     throw new Error('Missing alias hint');
@@ -95,16 +87,11 @@ it('explains a competing overload in the requested quick fix and returns zero ed
 });
 
 it('renames an ordinary declaration, import and call through textDocument/rename alongside an alias', async () => {
-  const root = tempProject({ 'main.ista': '', 'lib.ista': 'fn plain() -> Int: 1' });
-  const uri = pathToFileURL(join(root, 'main.ista')).href;
-  const library = pathToFileURL(join(root, 'lib.ista')).href;
-  const client = await connectedClient(root);
-  const receive = client.nextDiagnostics(uri);
-  await client.open(
-    uri,
+  const { root, uri, client } = await openedMain(
     'from \'./lib\' import plain\nfn target(n: Int) -> Int: n\n@AliasFor{"target"} fn old(n: Int) -> Int\nfn f() -> Int: old(plain())',
+    { 'lib.ista': 'fn plain() -> Int: 1' },
   );
-  await receive;
+  const library = pathToFileURL(join(root, 'lib.ista')).href;
   const rename = (line: number, character: number, newName: string) =>
     client.connection.sendRequest(RenameRequest.type, {
       textDocument: { uri },
@@ -129,12 +116,8 @@ it.each([
 ])(
   'applies the fix for %i through a code action, and the diagnostic is gone',
   async (code, text) => {
-    const root = tempProject({ 'main.ista': '' });
-    const uri = pathToFileURL(join(root, 'main.ista')).href;
-    const client = await connectedClient(root);
-    const published = client.nextDiagnostics(uri);
-    await client.open(uri, text);
-    const diagnostic = (await published).find((each) => each.code === code);
+    const { uri, client, diagnostics } = await openedMain(text);
+    const diagnostic = diagnostics.find((each) => each.code === code);
     if (diagnostic === undefined) {
       throw new Error(`No diagnostic ${code}.`);
     }
@@ -161,13 +144,9 @@ it.each([
 );
 
 it('offers nothing for a request that asks for another kind of action, or for a range away from the diagnostic', async () => {
-  const root = tempProject({ 'main.ista': '' });
-  const uri = pathToFileURL(join(root, 'main.ista')).href;
-  const client = await connectedClient(root);
   const text = 'fn f() -> Int: { let x = 1; x }\nfn g() -> Int: 2\n';
-  const published = client.nextDiagnostics(uri);
-  await client.open(uri, text);
-  const diagnostic = (await published).find((each) => each.code === 5009);
+  const { uri, client, diagnostics } = await openedMain(text);
+  const diagnostic = diagnostics.find((each) => each.code === 5009);
   if (diagnostic === undefined) {
     throw new Error('No diagnostic 5009.');
   }

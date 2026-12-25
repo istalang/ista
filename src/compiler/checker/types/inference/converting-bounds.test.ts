@@ -6,9 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { checkedApart } from '../../check.test-kit.ts';
+import { checkedApart, parameterTypesOf } from '../../check.test-kit.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
 import type { OpenKey, Type } from '../type/index.ts';
@@ -29,13 +27,7 @@ fn holder<T, E>(t: T, c: any(Component<E>), stat: Stat, bad: Bad, respond: Respo
 
 const program = stdProgramOf({ 'main.ista': text });
 const checker = checkedApart(program);
-const holder = program.modules
-  .get(idOf('main.ista'))
-  ?.tree.root.items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === 'holder',
-  ) as FunctionDeclaration;
-const [t, component, stat, bad, respond] = checker.parametersOf(holder).map(({ type }) => type) as [
+const [t, component, stat, bad, respond] = parameterTypesOf(checker, program, 'holder') as [
   Type,
   Type,
   Type,

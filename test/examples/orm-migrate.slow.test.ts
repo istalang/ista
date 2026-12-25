@@ -4,24 +4,22 @@
  */
 
 import { execFile } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { sqliteDriver } from '../../examples/orm/library/host/sqlite/driver.ts';
 import { databasePath } from '../../examples/orm/library/library.test-kit.ts';
+import { tempProject } from '../../src/project/project.test-kit.ts';
 import { builtCli } from '../built-modules.test-kit.ts';
-import { whenTestDone } from '../teardowns.ts';
 import { longTestTimeout } from '../timeouts.ts';
 
 const shop = fileURLToPath(new URL('../../examples/orm/shop/', import.meta.url));
 
 /** A copy of the shop, beside the library it links, removed when the test is done. */
 function shopCopy(): string {
-  const beside = mkdtempSync(join(tmpdir(), 'orm-shop-'));
-  whenTestDone(() => rmSync(beside, { recursive: true, force: true }));
+  const beside = tempProject();
   symlinkSync(join(shop, '../library'), join(beside, 'library'));
   const folder = join(beside, 'shop');
   cpSync(shop, folder, { recursive: true });

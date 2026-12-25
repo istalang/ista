@@ -9,6 +9,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { sameItems } from '../../equality.ts';
+import { reachedOver } from '../../graphs/graphs.test-kit.ts';
 import type { GraphEdge } from '../../graphs/strongly-connected.ts';
 import { Unreachable } from '../../unreachable.ts';
 import { Entries, type EntryTable } from './index.ts';
@@ -45,21 +46,6 @@ function graphRevision(graph: Graph, previous?: Entries<string>) {
   });
   const answer = (node: number): string => table.get(node);
   return { entries, table, answer, computed };
-}
-
-/** Every node `start` reaches by one edge or more. */
-function reachedFrom(edges: readonly Edge[], start: number): ReadonlySet<number> {
-  const reached = new Set<number>();
-  const pending = [start];
-  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-    for (const edge of edges.filter(({ from }) => from === node)) {
-      if (!reached.has(edge.to)) {
-        reached.add(edge.to);
-        pending.push(edge.to);
-      }
-    }
-  }
-  return reached;
 }
 
 const nodes = [0, 1, 2, 3, 4, 5, 6];
@@ -101,10 +87,10 @@ function mayComputeAfter(
       before.labels[node] !== after.labels[node] ||
       successorsIn(before, node).join() !== successorsIn(after, node).join(),
   );
-  const onCycle = (node: number) => reachedFrom(before.edges, node).has(node);
+  const onCycle = (node: number) => reachedOver(before.edges, node).has(node);
   return (node: number) =>
     !held.has(node) ||
-    [node, ...reachedFrom(before.edges, node)].some(
+    [node, ...reachedOver(before.edges, node)].some(
       (each) => changed.includes(each) || onCycle(each),
     );
 }
@@ -132,7 +118,7 @@ describe('entries', () => {
         for (const node of order) {
           answer(node);
         }
-        const onCycle = nodes.filter((node) => reachedFrom(graph.edges, node).has(node));
+        const onCycle = nodes.filter((node) => reachedOver(graph.edges, node).has(node));
         const reported = nodes.filter((node) => table.notesFrom(node).includes(`member ${node}`));
         expect(reported).toEqual(onCycle);
         expect(nodes.filter((node) => table.computed(node) === standIn)).toEqual(onCycle);
@@ -146,7 +132,7 @@ describe('entries', () => {
         const { answer, table } = graphRevision(graph);
         for (const node of nodes) {
           answer(node);
-          const expected = [node, ...reachedFrom(graph.edges, node)].map((each) => `node ${each}`);
+          const expected = [node, ...reachedOver(graph.edges, node)].map((each) => `node ${each}`);
           expect(new Set(table.notesFrom(node).filter((note) => note.startsWith('node')))).toEqual(
             new Set(expected),
           );

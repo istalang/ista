@@ -10,6 +10,7 @@
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
+import { reachedOver } from '../../../../../foundation/structures/graphs/graphs.test-kit.ts';
 import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
@@ -55,17 +56,8 @@ function programMaking(made: readonly Call[]): { text: string; lines: Map<Call, 
 }
 
 /** Whether `f<from>` calls `f<to>`, directly or through others. */
-function leadsTo(made: readonly Call[], from: number, to: number): boolean {
-  const reached = new Set<number>();
-  const pending = [from];
-  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-    for (const call of made.filter((each) => each.from === node && !reached.has(each.to))) {
-      reached.add(call.to);
-      pending.push(call.to);
-    }
-  }
-  return reached.has(to);
-}
+const leadsTo = (made: readonly Call[], from: number, to: number) =>
+  reachedOver(made, from).has(to);
 
 /** A call a runner of the library or the witness makes: of a runner, or of the requirement. */
 interface CrossCall {

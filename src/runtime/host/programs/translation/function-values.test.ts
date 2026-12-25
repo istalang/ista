@@ -5,8 +5,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { call } from '../../../runtime.test-kit.ts';
 
-import { answered, built, call, upgraded } from './translation.test-kit.ts';
+import { answered, built, upgraded } from './translation.test-kit.ts';
 
 describe('a function value going on in another program', () => {
   it('finds a function value by its own instance, whatever became of the others it folded with', async () => {

@@ -16,13 +16,12 @@ import { extentIn, nodesUnder } from '../../../../../compiler/syntax/tree/traver
 import { type Diagnostic, isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
 import {
+  cursorOf,
   editedMainProgram,
   mainProgram,
   nameSelectedByTypes,
 } from '../../../language-service.test-kit.ts';
-import { checkedModule } from '../../../reading/checked-module.ts';
 import type { Candidate } from '../../candidate.ts';
-import { cursorAt } from '../../cursor.ts';
 import { completionsAt } from '../../index.ts';
 import { placeAt } from '../../place.ts';
 import { decision, labelsAt } from './pattern.test-kit.ts';
@@ -81,12 +80,7 @@ function errorsIn(
 
 /** What a pattern place offers at `offset` of `text`, an edit of `corpus` if given; else none. */
 function candidatesIn(text: string, offset: number, corpus?: string): readonly Candidate[] {
-  const { program, module } = corpus ? editedMainProgram(text, corpus) : mainProgram(text);
-  const checked = checkedModule(program, module);
-  if (checked === undefined) {
-    throw new Error('the program holds no main module');
-  }
-  const cursor = cursorAt(checked, offset, undefined, []);
+  const cursor = cursorOf(corpus ? editedMainProgram(text, corpus) : mainProgram(text), offset);
   const place = placeAt(cursor);
   return place.kind === 'pattern' ? offerPattern(cursor, place) : [];
 }

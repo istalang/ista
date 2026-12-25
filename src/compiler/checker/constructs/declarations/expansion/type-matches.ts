@@ -24,6 +24,7 @@ import {
   sameMembers,
   sameProperties,
 } from '../../../../../foundation/structures/equality.ts';
+import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
@@ -113,17 +114,9 @@ function reachedAliases(
   matches: Pick<TypeMatchQueries, 'typeMatchOf' | 'caseTypeOf'>,
   from: AliasDeclaration,
 ): ReadonlySet<AliasDeclaration> {
-  const reached = new Set<AliasDeclaration>();
-  const pending = [from];
-  for (let alias = pending.pop(); alias !== undefined; alias = pending.pop()) {
-    for (const { declaration } of casesUsesOf(matches, alias)) {
-      if (!reached.has(declaration)) {
-        reached.add(declaration);
-        pending.push(declaration);
-      }
-    }
-  }
-  return reached;
+  const used = (alias: AliasDeclaration) =>
+    casesUsesOf(matches, alias).map(({ declaration }) => declaration);
+  return nodesReachedFrom(used(from), used);
 }
 
 /** The uses of type `match` aliases in `alias`'s cases' types. */

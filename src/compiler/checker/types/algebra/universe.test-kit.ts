@@ -11,9 +11,8 @@
 
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { checkedApart } from '../../check.test-kit.ts';
+import { checkedApart, parameterTypesOf } from '../../check.test-kit.ts';
 import type { Checker } from '../../check.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { Type } from '../type/index.ts';
@@ -151,23 +150,9 @@ export function universe(): Universe {
           item.kind === 'TypeAliasDeclaration' && item.name.text === name,
       ) as TypeAliasDeclaration,
     );
-  const generic = items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === 'generic',
-  ) as FunctionDeclaration;
-  const [t, u, h, k] = checker.parametersOf(generic).map((parameter) => parameter.type) as Type[];
-  const member = items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === 'member',
-  ) as FunctionDeclaration;
-  const [memberParameter] = checker
-    .parametersOf(member)
-    .map((parameter) => parameter.type) as Type[];
-  const shaped = items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === 'shaped',
-  ) as FunctionDeclaration;
-  const [s] = checker.parametersOf(shaped).map((parameter) => parameter.type) as Type[];
+  const [t, u, h, k] = parameterTypesOf(checker, program, 'generic') as Type[];
+  const [memberParameter] = parameterTypesOf(checker, program, 'member') as Type[];
+  const [s] = parameterTypesOf(checker, program, 'shaped') as Type[];
   const { typeRules: rules, fitting } = checker;
   const byName = new Map<string, Type>(
     spellings.map((spelling, index) => [spelling, alias(`U${index}`)]),

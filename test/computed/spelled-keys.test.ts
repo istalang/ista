@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { checkedApart } from '../../src/compiler/checker/check.test-kit.ts';
+import { checkedApart, parameterTypesOf } from '../../src/compiler/checker/check.test-kit.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import {
   sameNormalFormSpelled,
@@ -105,16 +105,10 @@ describe('a spelled key', () => {
     ({ declarations, first }) => {
       const { checker, types } = resolveWrittenTypes([first], declarations);
       const again = checkedApart(checker.program);
-      const probe = [...again.program.modules.values()]
-        .flatMap((module) => module.tree.root.items)
-        .find(
-          (item): item is FunctionDeclaration =>
-            item.kind === 'FunctionDeclaration' && item.name.text === '_probe',
-        );
-      const [resolved] = probe === undefined ? [] : again.parametersOf(probe);
+      const [resolved] = parameterTypesOf(again, again.program, '_probe');
       const [type] = types;
       expect(type && resolved && typeKeys.spelledKey(type)).toBe(
-        resolved && typeKeys.spelledKey(resolved.type),
+        resolved && typeKeys.spelledKey(resolved),
       );
     },
   );
@@ -191,15 +185,9 @@ describe("a recursive type's spelled key", () => {
   it('is one when another checker resolves the same nodes', () => {
     const { checker, types } = resolveWrittenTypes(['Tree<Int>'], declarations);
     const again = checkedApart(checker.program);
-    const probe = [...again.program.modules.values()]
-      .flatMap((module) => module.tree.root.items)
-      .find(
-        (item): item is FunctionDeclaration =>
-          item.kind === 'FunctionDeclaration' && item.name.text === '_probe',
-      );
-    const [resolved] = probe === undefined ? [] : again.parametersOf(probe);
+    const [resolved] = parameterTypesOf(again, again.program, '_probe');
     const [type] = types;
-    expect(type && typeKeys.spelledKey(type)).toBe(resolved && typeKeys.spelledKey(resolved.type));
+    expect(type && typeKeys.spelledKey(type)).toBe(resolved && typeKeys.spelledKey(resolved));
   });
 
   it('lets an unrelated edit reuse a body reading one, closed again', () => {

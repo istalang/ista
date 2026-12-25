@@ -3,8 +3,7 @@
  * which a body after them closes, and an enum whose variants have fields to match.
  */
 
-import { programAt } from '../../../language-service.test-kit.ts';
-import { completionsAt } from '../../index.ts';
+import { completionNamesAt } from '../../../language-service.test-kit.ts';
 
 /** An enum with a variant of one field, one of two, and one of none. */
 export const decision = [
@@ -16,7 +15,4 @@ export const decision = [
 ];
 
 /** The names completion offers at the `‸` of `lines`, a body line closing them. */
-export function labelsAt(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines, '  0');
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
+export const labelsAt = (...lines: readonly string[]) => completionNamesAt(...lines, '  0');

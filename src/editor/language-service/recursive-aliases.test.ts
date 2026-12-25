@@ -4,23 +4,17 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverAt } from './hover/index.ts';
-import { programAt } from './language-service.test-kit.ts';
-
-function hover(...lines: readonly string[]) {
-  const { program, module, offset } = programAt(...lines);
-  return hoverAt(program, module, offset);
-}
+import { hoveredAt } from './language-service.test-kit.ts';
 
 describe('hover on recursive aliases', () => {
   it('shows a recursive alias by its alias spelling', () => {
     expect(
-      hover('type Tree<T> = T | Array<Tree<T>>', 'fn f(t: Tree<Int>) -> Tree<Int>: t‸')?.code,
+      hoveredAt('type Tree<T> = T | Array<Tree<T>>', 'fn f(t: Tree<Int>) -> Tree<Int>: t‸')?.code,
     ).toContain('(variable) t: Tree<Int>');
   });
 
   it('shows a Json value as json.Json, not as its members', () => {
-    expect(hover("from '/std/json' import Json", 'fn f(j: Json) -> Json: j‸')?.code).toContain(
+    expect(hoveredAt("from '/std/json' import Json", 'fn f(j: Json) -> Json: j‸')?.code).toContain(
       '(variable) j: Json',
     );
   });

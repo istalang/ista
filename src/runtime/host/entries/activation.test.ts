@@ -8,51 +8,48 @@
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { embeddedOf } from '../../../codegen/build/built-module.ts';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { program as builtProgram } from '../../../live/program.ts';
 import { compiledInProcess } from '../../run/compiled/in-process.ts';
-import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
+import { call, recordingStore, testRuntime } from '../../runtime.test-kit.ts';
 import { type InstanceStore, memoryStore } from '../../store.ts';
 import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
 
 /** A case asking for an answer, delivered by a later call, and paying through a job. */
-const cases = compiledEncoded(
-  lines(
-    runtimeImport,
-    "from '/std/random' import * as random",
-    "from '/std/inbox' import Inbox",
-    "from '/std/log' import * as log",
-    'extern live async fn charge(id: String) -> String',
-    'extern fn note(text: String)',
-    'ista const answers = Inbox.create<String>()',
-    'ista async fn ask() -> String: await answers.receive()',
-    'ista fn deliver(answer: String): answers.send(answer)',
-    'ista async fn pay() -> String: await runtime.delegate charge("o1")',
-    'live async fn logged() -> String:',
-    '  log.info("job ran")',
-    '  "ok"',
-    'ista async fn payLogged() -> String: await runtime.delegate logged()',
-    'ista async fn noted() -> String:',
-    '  note("a")',
-    '  note("b")',
-    '  random.uuid()',
-    'ista async fn spawning() -> Int:',
-    '  const child = spawn done()',
-    '  match await child.result():',
-    '    case Ok(n): n',
-    '    case Err(_): -1',
-    'ista async fn done() -> Int: 7',
-    'ista const stops = Inbox.create<Bool>()',
-    'ista async fn stoppable(mayPay: Bool):',
-    '  if mayPay: _ = await runtime.delegate charge("c")',
-    '  while await stops.receive(): ()',
-    'ista fn spawnStoppable(): _ = spawn stoppable(false)',
-    'ista fn stop() -> Bool:',
-    '  stops.send(false)',
-    '  true',
-    'live async fn main(): return',
-  ),
+const cases = encodedLines(
+  runtimeImport,
+  "from '/std/random' import * as random",
+  "from '/std/inbox' import Inbox",
+  "from '/std/log' import * as log",
+  'extern live async fn charge(id: String) -> String',
+  'extern fn note(text: String)',
+  'ista const answers = Inbox.create<String>()',
+  'ista async fn ask() -> String: await answers.receive()',
+  'ista fn deliver(answer: String): answers.send(answer)',
+  'ista async fn pay() -> String: await runtime.delegate charge("o1")',
+  'live async fn logged() -> String:',
+  '  log.info("job ran")',
+  '  "ok"',
+  'ista async fn payLogged() -> String: await runtime.delegate logged()',
+  'ista async fn noted() -> String:',
+  '  note("a")',
+  '  note("b")',
+  '  random.uuid()',
+  'ista async fn spawning() -> Int:',
+  '  const child = spawn done()',
+  '  match await child.result():',
+  '    case Ok(n): n',
+  '    case Err(_): -1',
+  'ista async fn done() -> Int: 7',
+  'ista const stops = Inbox.create<Bool>()',
+  'ista async fn stoppable(mayPay: Bool):',
+  '  if mayPay: _ = await runtime.delegate charge("c")',
+  '  while await stops.receive(): ()',
+  'ista fn spawnStoppable(): _ = spawn stoppable(false)',
+  'ista fn stop() -> Bool:',
+  '  stops.send(false)',
+  '  true',
+  'live async fn main(): return',
 );
 
 /** A location in the program's own module. */
@@ -66,13 +63,6 @@ const stubs: HostExterns = {
 
 /** A host of `cases`, answering each extern unless `externs` say otherwise. */
 const hosted = (externs: HostExterns = {}) => testRuntime({ externs: { ...stubs, ...externs } });
-
-const call = (id: string, start: string, given: readonly unknown[] = []) => ({
-  id,
-  start: `/pkg/main.${start}`,
-  arguments: given,
-  create: true,
-});
 
 describe('an activation', () => {
   it('answers a host call in the activation it ends in, a later one', async () => {
@@ -131,7 +121,7 @@ describe('an activation', () => {
     });
     await program.activate('case', { call: call('a', 'ask()') });
     const other = test.runtime.deploy(
-      compiledEncoded(lines('ista fn hi() -> Int: 1', 'live async fn main(): return')),
+      encodedLines('ista fn hi() -> Int: 1', 'live async fn main(): return'),
     );
     await expect(other.activate('case', { call: call('h', 'hi()') })).rejects.toMatchObject({
       reason: 'otherProgram',
@@ -225,19 +215,17 @@ describe('an activation', () => {
       readSnapshot: (name) => (lost.has(name) ? undefined : inner.readSnapshot(name)),
     };
     const program = testRuntime({ store: recordingStore(losing) }).runtime.deploy(
-      compiledEncoded(
-        lines(
-          "from '/std/time' import * as time",
-          'ista async fn parent() -> Int:',
-          '  const child = spawn later()',
-          '  match await child.result():',
-          '    case Ok(n): n',
-          '    case Err(_): -1',
-          'ista async fn later() -> Int:',
-          '  await time.delay(1s)',
-          '  1',
-          'live async fn main(): return',
-        ),
+      encodedLines(
+        "from '/std/time' import * as time",
+        'ista async fn parent() -> Int:',
+        '  const child = spawn later()',
+        '  match await child.result():',
+        '    case Ok(n): n',
+        '    case Err(_): -1',
+        'ista async fn later() -> Int:',
+        '  await time.delay(1s)',
+        '  1',
+        'live async fn main(): return',
       ),
     );
     await program.activate('p', { call: call('p', 'parent()') });
@@ -249,12 +237,10 @@ describe('an activation', () => {
     const test = testRuntime();
     const typed = (type: string) =>
       test.runtime.deploy(
-        compiledEncoded(
-          lines(
-            `extern limit: ${type}`,
-            `ista fn read() -> ${type}: limit`,
-            'live async fn main(): return',
-          ),
+        encodedLines(
+          `extern limit: ${type}`,
+          `ista fn read() -> ${type}: limit`,
+          'live async fn main(): return',
         ),
       );
     const ints = typed('Int');

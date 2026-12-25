@@ -6,6 +6,7 @@
  * anonymous-struct-expectations.ts's.
  */
 
+import { eachReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { fitOf, matchConversion } from '../fitting/fit/index.ts';
 import type { TypedProducer } from '../fitting/producer.ts';
@@ -85,25 +86,19 @@ export interface SystemReading {
  * once, as they are reached, so a search stops at the one it looks for; of those `passes` refuses,
  * none they reach.
  */
-export function* reachedFrom(
+export function reachedFrom(
   types: readonly Type[],
   reading: SystemReading,
   passes: (variable: OpenKey) => boolean = () => true,
 ): Generator<OpenKey, void, undefined> {
-  const reached = new Set<OpenKey>();
-  const pending = types.flatMap(openKeysIn);
-  for (let variable = pending.pop(); variable !== undefined; variable = pending.pop()) {
-    if (reading.isVariable(variable) && !reached.has(variable)) {
-      reached.add(variable);
-      yield variable;
-      if (passes(variable)) {
-        pending.push(
+  return eachReachedFrom(types.flatMap(openKeysIn).filter(reading.isVariable), (variable) =>
+    passes(variable)
+      ? [
           ...mentionedBy(reading.boundsOf(variable)),
           ...relativesOf(reading.relatedOf(variable)),
-        );
-      }
-    }
-  }
+        ].filter(reading.isVariable)
+      : [],
+  );
 }
 
 /**

@@ -5,9 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programAt } from '../language-service.test-kit.ts';
-import { checkedModule } from '../reading/checked-module.ts';
-import { type Cursor, cursorAt } from './cursor.ts';
+import { cursorOf, programAt } from '../language-service.test-kit.ts';
+import type { Cursor } from './cursor.ts';
 import { placeAt } from './place.ts';
 import { placesOpenedAt } from './triggers.ts';
 
@@ -23,12 +22,8 @@ const fixture = [
 function cursorIn(trigger: string, line: string): Cursor {
   const atTop = !line.startsWith(' ');
   const body = atTop ? [line] : ['fn t(n: Int, s: String) -> Int:', line, '  0'];
-  const { program, module, offset } = programAt(...fixture, ...body);
-  const checked = checkedModule(program, module);
-  if (checked === undefined) {
-    throw new Error('the program holds no main module');
-  }
-  return cursorAt(checked, offset, trigger, []);
+  const at = programAt(...fixture, ...body);
+  return cursorOf(at, at.offset, trigger);
 }
 
 function opensIn(trigger: string, line: string): boolean {

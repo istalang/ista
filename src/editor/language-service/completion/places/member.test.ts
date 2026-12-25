@@ -22,6 +22,8 @@ import {
   parentOf,
 } from '../../../../compiler/syntax/tree/traversal.ts';
 import {
+  completedAt,
+  completionNamesAt,
   insideReportedError,
   type MainProgram,
   mainProgram,
@@ -217,56 +219,55 @@ describe('member completion offers only what resolves there', () => {
   const corpusSites = corpus.flatMap(({ name, text }) => memberSites(name, mainProgram(text)));
 
   it('shows a generic getter and its alias at the concrete receiver type', () => {
-    const { program, module, offset } = programAt(
+    const offered = completedAt(
       'struct Box<T> { value: T }',
       'fn get actual<T>(self: Box<T>) -> T: self.value',
       '@AliasFor{"actual"} fn get old<U>(self: Box<U>) -> U',
       'fn read(x: Box<Int>): x.‸',
     );
-    const offered = completionsAt(program, module, offset).items;
     expect(offered.find(({ name }) => name === 'actual')?.detail).toBe('Int');
     expect(offered.find(({ name }) => name === 'old')?.detail).toBe('Int');
   });
 
   it("offers a call's result the members its read found, though the call fails once settled", () => {
-    const { program, module, offset } = programAt(
+    const offered = completionNamesAt(
       'struct Phantom<T> { tag: Int }',
       'struct Plain { x: Int }',
       'fn kept<P: Default>() -> P: P.default()',
       'fn f() -> Int: kept<Phantom<Plain>>().ta‸g',
     );
-    const offered = completionsAt(program, module, offset).items.map(({ name }) => name);
     expect(offered).toContain('tag');
   });
 
   it("offers a static function through a type indexed by a key, a field's own type", () => {
-    const { program, module, offset } = programAt(
-      'trait Node { fn Self.make(seed: Int) -> Self }',
-      'fn build<S: { [_]: Node }>() -> S:',
-      '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
-    );
-    expect(completionsAt(program, module, offset).items.map(({ name }) => name)).toContain('make');
+    expect(
+      completionNamesAt(
+        'trait Node { fn Self.make(seed: Int) -> Self }',
+        'fn build<S: { [_]: Node }>() -> S:',
+        '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
+      ),
+    ).toContain('make');
   });
 
   it('offers a static function through an indexed type every pass of a field loop has', () => {
-    const { program, module, offset } = programAt(
-      'trait Node { fn Self.make(seed: Int) -> Self }',
-      'struct Tag { text: String }',
-      'fn Tag.make(seed: Int) -> Tag: Tag{text: ""}',
-      'fn build<S: { id: exactly Tag, [_]: Node }>() -> S:',
-      '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
-    );
-    expect(completionsAt(program, module, offset).items.map(({ name }) => name)).toContain('make');
+    expect(
+      completionNamesAt(
+        'trait Node { fn Self.make(seed: Int) -> Self }',
+        'struct Tag { text: String }',
+        'fn Tag.make(seed: Int) -> Tag: Tag{text: ""}',
+        'fn build<S: { id: exactly Tag, [_]: Node }>() -> S:',
+        '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
+      ),
+    ).toContain('make');
   });
 
   it("offers what each pass's receiver has in a loop over a struct's fields", () => {
-    const { program, module, offset } = programAt(
+    const offered = completionNamesAt(
       'struct Pair { a: Int, b: String }',
       'fn f(pair: Pair):',
       '  for _, value in ...pair:',
       '    _ = [value].‸',
     );
-    const offered = completionsAt(program, module, offset).items.map(({ name }) => name);
     expect(offered).toEqual(expect.arrayContaining(['map', 'length']));
   });
 

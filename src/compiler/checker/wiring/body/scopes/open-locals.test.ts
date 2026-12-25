@@ -8,16 +8,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { diagnosedMain, relatedReported, reported } from '../../../check.test-kit.ts';
+import { messagesOf, relatedReported, reported } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { inF } from './open-locals.test-kit.ts';
 
 const { localUses, noMember } = checkerDiagnostics;
-
-/** The messages reported for `text` as module `main.ista`. */
-function messagesOf(text: string): readonly string[] {
-  return diagnosedMain(text).diagnostics.map(({ message }) => message);
-}
 
 describe('a choice made now on an open local (Rule 2)', () => {
   it('names what a call chosen again after settling its arguments read them as', () => {

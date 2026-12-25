@@ -4,6 +4,7 @@
  * stored aggregate supplies its concrete parts and has no construction variable to guide.
  */
 
+import { eachReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { pairedParts } from '../../fitting/fit/paired-parts.ts';
 import { numericEvidence } from '../../fitting/producer.ts';
@@ -71,20 +72,16 @@ function needsNumericContext(bound: LowerBound, target: Type, view: SettlingView
 }
 
 /** The producer variables that supplied the pending numbers of a branch used in another join. */
-function* pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
-  const pending = [...view.relatedOf(key).below.keys()];
-  const seen = new Set<OpenKey>();
-  for (let child = pending.pop(); child !== undefined; child = pending.pop()) {
-    if (
-      !seen.has(child) &&
-      producesValue(child) &&
-      view.boundsOf(child).lower.some((bound) => numericEvidence(bound, view.rules) !== undefined)
-    ) {
-      seen.add(child);
-      yield child;
-      pending.push(...view.relatedOf(child).below.keys());
-    }
-  }
+function pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
+  const below = (of: OpenKey) =>
+    [...view.relatedOf(of).below.keys()].filter(
+      (child) =>
+        producesValue(child) &&
+        view
+          .boundsOf(child)
+          .lower.some((bound) => numericEvidence(bound, view.rules) !== undefined),
+    );
+  return eachReachedFrom(below(key), below);
 }
 
 /**

@@ -21,7 +21,7 @@ import type { SideProgram, SideProgramRunner } from '../../definition/run/side-p
 import { tempProject } from '../../project/project.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { checked, fileUriOf, projectProgram } from './diagnostics.test-kit.ts';
-import { connectedClient } from './server.test-kit.ts';
+import { connectedClient, openedMain } from './server.test-kit.ts';
 
 /** What `ista check` reports in a project's `main.ista`. */
 function checkedMain(root: string) {
@@ -55,12 +55,7 @@ describe('the diagnostics an open document gets', () => {
   it("follow each change, as ista check would report the changed file's", {
     timeout: longTestTimeout,
   }, async () => {
-    const root = tempProject({ 'main.ista': '' });
-    const uri = fileUriOf(join(root, 'main.ista'));
-    const client = await connectedClient(root);
-    const opened = client.nextDiagnostics(uri);
-    await client.open(uri, '');
-    await opened;
+    const { root, uri, client } = await openedMain('');
     await fc.assert(
       fc.asyncProperty(brokenText(conformanceFiles.map(({ text }) => text)), async (text) => {
         const published = client.nextDiagnostics(uri);
@@ -172,12 +167,7 @@ describe('the diagnostics an open document gets', () => {
       '  _ = boxed',
       '',
     ].join('\n');
-    const root = tempProject({ 'main.ista': text });
-    const uri = fileUriOf(join(root, 'main.ista'));
-    const client = await connectedClient(root);
-    const published = client.nextDiagnostics(uri);
-    await client.open(uri, text);
-    expect(await published).toEqual([
+    expect((await openedMain(text)).diagnostics).toEqual([
       expect.objectContaining({
         code: 5881,
         severity: DiagnosticSeverity.Hint,
@@ -201,12 +191,10 @@ describe('the diagnostics an open document gets', () => {
   });
 
   it('are cleared when it closes, and its file is read from disk again', async () => {
-    const root = tempProject({ 'main.ista': 'fn main() -> Int: 1\n' });
-    const uri = fileUriOf(join(root, 'main.ista'));
-    const client = await connectedClient(root);
-    const broken = client.nextDiagnostics(uri);
-    await client.open(uri, 'fn main() -> Int: "one"\n');
-    expect(await broken).toEqual(
+    const { uri, client, diagnostics } = await openedMain('fn main() -> Int: "one"\n', {
+      'main.ista': 'fn main() -> Int: 1\n',
+    });
+    expect(diagnostics).toEqual(
       checkedMain(tempProject({ 'main.ista': 'fn main() -> Int: "one"\n' })),
     );
     const cleared = client.nextDiagnostics(uri);

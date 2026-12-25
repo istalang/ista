@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { type Files, idOf } from '../../../../program/program.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
+import { answeredAfterLibEdit } from '../../../revisions.test-kit.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { ProgramChecker } from '../../../wiring/program/program-checker.ts';
 import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 /** How a program's sites ask a goal over `given`: what they ask through, then each site. */
@@ -126,17 +126,13 @@ describe('a trait goal asked at the root', () => {
  */
 function afterLibEdit(main: string, before: string, after: string, beside: Files = {}) {
   const files = { 'main.ista': main, lib: before, ...beside };
-  const first = stdProgramOf(files);
-  const second = stdProgramOf({ ...files, lib: after }, first);
-  const previous = checkedApart(first);
-  previous.diagnosticsOf(idOf('main.ista'));
-  const reported = (checker: ProgramChecker) =>
-    checker.diagnosticsOf(idOf('main.ista')).map(({ code, span }) => [code, span.start]);
-  return {
-    revision: reported(checkedApart(second, { previous })),
-    fresh: reported(checkedApart(second)),
-  };
+  const { incremental, fresh } = answeredAfterLibEdit(files, [before, after], () => [mainModule]);
+  const reported = ({ diagnostics }: typeof fresh) =>
+    (diagnostics.get(mainModule) ?? []).map(({ code, span }) => [code, span.start]);
+  return { revision: reported(incremental), fresh: reported(fresh) };
 }
+
+const mainModule = idOf('main.ista');
 
 describe('a revision after an edit changing whether a root goal is met', () => {
   it.each([

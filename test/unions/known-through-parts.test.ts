@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { completionNamesAt } from '../written-types.test-kit.ts';
+import { completionNamesAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 
 describe("a value of a parameter's difference, as the parameter's constraints know it", () => {
   it('offers the fields its constraints name as completions', () => {

@@ -5,8 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../../compiler/compile.test-kit.ts';
 import { testRuntime } from '../../runtime/runtime.test-kit.ts';
 import { countingHost, header } from './delegate.test-kit.ts';
 
@@ -16,26 +15,24 @@ describe('the loop serving jobs', () => {
     let ready = false;
     const test = testRuntime({ externs: { ...host, '/pkg/main.ready()': () => ready } });
     const program = test.runtime.deploy(
-      compiledEncoded(
-        lines(
-          ...header,
-          'extern fn ready() -> Bool',
-          'ista const done = Slot.create<String>()',
-          'ista async fn charging() -> String: await runtime.delegate charge("child")',
-          'ista async fn work() -> String:',
-          '  if not ready():',
-          '    panic("not ready")',
-          '  const child = spawn charging()',
-          '  const own = await runtime.delegate charge("o1")',
-          '  const message = match await child.result():',
-          '    case Ok(theirs): own + ", " + theirs',
-          '    case Err(error): error.message',
-          '  const offer = done.put(message)',
-          '  drop offer',
-          '  "worked"',
-          'ista async fn worked() -> String: await done.read()',
-          'live async fn main(): return',
-        ),
+      encodedLines(
+        ...header,
+        'extern fn ready() -> Bool',
+        'ista const done = Slot.create<String>()',
+        'ista async fn charging() -> String: await runtime.delegate charge("child")',
+        'ista async fn work() -> String:',
+        '  if not ready():',
+        '    panic("not ready")',
+        '  const child = spawn charging()',
+        '  const own = await runtime.delegate charge("o1")',
+        '  const message = match await child.result():',
+        '    case Ok(theirs): own + ", " + theirs',
+        '    case Err(error): error.message',
+        '  const offer = done.put(message)',
+        '  drop offer',
+        '  "worked"',
+        'ista async fn worked() -> String: await done.read()',
+        'live async fn main(): return',
       ),
     );
     const work = { id: 'w', start: '/pkg/main.work()', create: true };

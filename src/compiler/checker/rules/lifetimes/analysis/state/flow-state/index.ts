@@ -15,6 +15,7 @@
  * that value holds, never with it, whatever its type lets it be.
  */
 
+import { nodesReachedFrom } from '../../../../../../../foundation/structures/graphs/reachable.ts';
 import { isInputRooted } from '../../callers/inputs.ts';
 import { relateByTypes } from '../../unseen/index.ts';
 import type { NodeId } from '../node-numbering.ts';
@@ -73,15 +74,10 @@ function isLiveExclusive(nodes: Nodes, state: FlowState, node: NodeId, other: No
  */
 function siblingsOf(nodes: Nodes, state: FlowState, node: NodeId): ReadonlySet<NodeId> {
   const root = nodes.pathOf(node)?.root;
-  const apart = new Set<NodeId>();
-  const pending = root === undefined ? [] : nodes.pathsFrom(root).filter((each) => each !== node);
-  while (pending.length > 0) {
-    const each = pending.pop() as NodeId;
-    if (!apart.has(each)) {
-      apart.add(each);
-      pending.push(...nodes.pathsFrom(each));
-    }
-  }
+  const apart = nodesReachedFrom(
+    root === undefined ? [] : nodes.pathsFrom(root).filter((each) => each !== node),
+    (each: NodeId) => nodes.pathsFrom(each),
+  );
   for (const [value, named] of state.canon) {
     if (apart.has(named)) {
       apart.add(value);

@@ -11,9 +11,9 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { codesOf, reported } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 import { mainGives } from '../main-runs.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
-import { hoverCodeAt } from '../written-types.test-kit.ts';
 
 const matchDecls = [
   'type Status = "draft" | "sent" | "failed"',

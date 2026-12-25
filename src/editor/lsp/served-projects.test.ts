@@ -24,16 +24,7 @@ import { tempProject } from '../../project/project.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { servedProjects } from './served-projects.ts';
 
-const manifest = (name: string) =>
-  [
-    "from '/std/package' import Package",
-    'const package = Package:',
-    `  name: "github.com/acme/${name}"`,
-    '  version: "1.0.0"',
-    '  ista: "*"',
-    '  license: "MIT"',
-    '',
-  ].join('\n');
+const manifest = (name: string) => packageManifest(`github.com/acme/${name}`, '1.0.0');
 
 const broken = 'fn broken() -> Int: "text"\n';
 

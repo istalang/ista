@@ -5,7 +5,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
+import {
+  completionNamesAt,
+  hoverCodeAt,
+} from '../../src/editor/language-service/language-service.test-kit.ts';
 
 describe('what completion offers through the parts (bug 2)', () => {
   it("offers the field of a meet's shape part inside a difference", () => {

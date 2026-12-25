@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverCodeAt } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 
 describe('literal types (§4)', () => {
   it('gives `none` type `None` without needing an expected type', () => {

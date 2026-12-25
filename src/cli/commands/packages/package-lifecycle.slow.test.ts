@@ -12,27 +12,19 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { chmodSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { istaProcessWith, type Run } from '../../../../test/built-modules.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
+import { manifest as packageManifest } from '../../../project/packages/packages.test-kit.ts';
 import { tempProject } from '../../../project/project.test-kit.ts';
 import { testRepository } from './vendoring/git.test-kit.ts';
+import { licenseFile, lockOf, vendored, vendoredVersions } from './vendoring/vendored.test-kit.ts';
 
-/** A manifest of `name` at `version`, with link lines (already indented) after its fields. */
-function manifest(name: string, version: string, ...links: string[]): string {
-  return [
-    "from '/std/package' import Package, Source",
-    'const package = Package:',
-    `  name: "github.com/owner/${name}"`,
-    `  version: "${version}"`,
-    '  ista: "*"',
-    '  license: "MIT"',
-    ...(links.length === 0 ? [] : ['  links:', ...links.map((link) => `    ${link}`)]),
-    '',
-  ].join('\n');
-}
+/** A manifest of the owner's `name` at `version`, with its links as written lines. */
+const manifest = (name: string, version: string, ...links: string[]) =>
+  packageManifest(`github.com/owner/${name}`, version, ...links);
 
 /** A module answering which version of `forms` it is. */
 const formsModule = (version: string) => `fn label() -> String: "forms-${version}"\n`;
@@ -42,19 +34,7 @@ const fakeSsh = '#!/bin/sh\nfor last; do :; done\nexec sh -c "$last"\n';
 
 /** Git's variable naming the program it runs for `ssh`. */
 const sshVariable = 'GIT_SSH_COMMAND';
-const licenseFile = 'LICENSE';
 const licenseField = /license: "[^"]*"/u;
-const hashSuffix = /-[0-9a-f]{8}$/u;
-
-const lockOf = (root: string) => readFileSync(join(root, 'package-lock.ista'), 'utf8');
-
-/** The package folders under `root`'s vendor/, as `host/owner/name@version-hash8`. */
-function vendored(root: string): readonly string[] {
-  return readdirSync(join(root, 'vendor'), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.includes('@'))
-    .map((entry) => join(entry.parentPath, entry.name).slice(join(root, 'vendor').length + 1))
-    .sort();
-}
 
 describe('a package with a dependency whose own dependency has two versions', () => {
   it(
@@ -124,7 +104,7 @@ describe('a package with a dependency whose own dependency has two versions', ()
       const addRouter = step('add router', 'add', '/lib/router', `${router.url}#v2.0.0`);
       succeeds(addRouter);
       expect(addRouter.err, addRouter.name).not.toContain('is shared as');
-      expect(vendored(root).map((folder) => folder.replace(hashSuffix, ''))).toEqual([
+      expect(vendoredVersions(root)).toEqual([
         'github.com/owner/forms@1.2.0',
         'github.com/owner/forms@1.4.0',
         'github.com/owner/router@2.0.0',
@@ -168,7 +148,7 @@ describe('a package with a dependency whose own dependency has two versions', ()
       expect(readFileSync(join(root, 'package.ista'), 'utf8')).toContain(
         '"/lib/router:/lib/forms": Symlink(path: "/lib/forms")',
       );
-      expect(vendored(root).map((folder) => folder.replace(hashSuffix, ''))).toEqual([
+      expect(vendoredVersions(root)).toEqual([
         'github.com/owner/forms@1.7.0',
         'github.com/owner/router@2.0.0',
       ]);

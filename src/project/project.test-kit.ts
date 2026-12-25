@@ -7,12 +7,19 @@
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { whenTestDone } from '../../test/teardowns.ts';
+import { whenFileDone, whenTestDone } from '../../test/teardowns.ts';
 
 /** A temporary directory holding `files`, by path relative to it; returns its absolute path. */
-export function tempProject(files: Readonly<Record<string, string>>): string {
+export function tempProject(files: Readonly<Record<string, string>> = {}): string {
   const root = writtenProject(files);
   whenTestDone(() => removedProject(root));
+  return root;
+}
+
+/** `tempProject`, kept until the test file making it is done: what its tests all write into. */
+export function fileTempProject(files: Readonly<Record<string, string>> = {}): string {
+  const root = writtenProject(files);
+  whenFileDone(() => removedProject(root));
   return root;
 }
 
