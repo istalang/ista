@@ -6,8 +6,9 @@
  */
 
 import type { Value } from '../../../definition/values/values.ts';
+import type { InstanceEnd } from '../../instance-state.ts';
 import { Future } from '../objects/future.ts';
-import { type InstanceEnd, instanceEnding } from './instances.ts';
+import { instanceEnding } from './instances.ts';
 
 /** A watch still pending, as a snapshot keeps it. */
 export interface PendingWatch {

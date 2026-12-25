@@ -8,8 +8,7 @@ import { hexToBytes } from '@noble/hashes/utils.js';
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { LogRecord, StartOptions } from '../../instance-state.ts';
-import type { InstanceEnd } from '../../run/instances/instances.ts';
+import type { InstanceEnd, LogRecord, StartOptions } from '../../instance-state.ts';
 import type { Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
 import type { WorldProgram } from '../programs/program.ts';
@@ -205,11 +204,7 @@ function receivedIn(run: Run, value: Value): Value {
 function endOf(status: PersistedStatus): InstanceEnd | undefined {
   switch (status.kind) {
     case 'finished':
-      return {
-        kind: 'finished',
-        outcome: status.outcome,
-        ...(status.encoded === undefined ? {} : { encoded: status.encoded }),
-      };
+      return status;
     case 'panicked':
     case 'terminated':
       return { kind: 'panicked', message: status.message, trace: status.trace };

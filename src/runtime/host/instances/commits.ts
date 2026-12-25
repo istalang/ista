@@ -22,8 +22,8 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { utf8Length } from '../../../foundation/text/code-points.ts';
+import type { InstanceEnd } from '../../instance-state.ts';
 import { parkedFramesOf, traceText } from '../../run/compiled/traces.ts';
-import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostReports } from '../binding.ts';
@@ -131,11 +131,7 @@ function statusOf(end: InstanceEnd | undefined, startedAt: bigint): PersistedSta
   if (end === undefined) {
     return { kind: 'active' };
   }
-  if (end.kind === 'finished') {
-    const encoded = end.encoded === undefined ? {} : { encoded: end.encoded };
-    return { kind: 'finished', outcome: end.outcome, ...encoded };
-  }
-  return { kind: 'panicked', message: end.message, trace: end.trace, segmentStartedAt: startedAt };
+  return end.kind === 'finished' ? end : { ...end, segmentStartedAt: startedAt };
 }
 
 /** `text`, a snapshot's, unless it takes more UTF-8 bytes than `limit`. */
