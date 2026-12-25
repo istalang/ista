@@ -24,7 +24,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';
 import { constantExpression, literal } from '../literal.ts';
 import { callLine } from './calls.ts';
-import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
+import { closureLiteral, operandRead, slotRead } from './dictionaries.ts';
 import type { EntryScope } from './entry-scope.ts';
 import {
   assigned,
