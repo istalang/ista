@@ -1,0 +1,33 @@
+# Where a value must have a type exactly, a union's members holding type parameters take the given
+# members as a pattern's do (§8.1, §4.6): each built of others the one it could be, a parameter
+# standing whole what is left. One left nothing, and two that can't split what is left, are found
+# elsewhere, or can't be inferred.
+
+fn pick<T, U>(x: &(T | Array<U>)) -> (T, U)?: none
+fn two<A, B>(x: &(A | B)) -> (A, B)?: none
+
+fn takesRest(given: Int | Bool | Array<Float>) -> (Int | Bool, Float)?:
+  let place = given
+  pick(&place)
+
+fn takesOne(given: Int | Array<Float>) -> (Int, Float)?:
+  let place = given
+  pick(&place)
+
+fn foundElsewhere(given: Array<Float>) -> (String, Float)?:
+  let place = given
+  pick(&place)
+
+fn splitElsewhere(given: Int | Bool | Float) -> (Int, Bool | Float)?:
+  let place = given
+  two(&place)
+
+fn leftNothing(given: Array<Float>) -> Int:
+  let place = given
+  pick(&place)
+  #~^ 5100 `pick(&place)`
+
+fn splitsNothing(given: Int | Bool | Float) -> Int:
+  let place = given
+  two(&place)
+  #~^ 5100 `two(&place)`

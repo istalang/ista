@@ -47,6 +47,7 @@ import {
   pairedParts,
   pairedTraitBound,
   pairsByHead,
+  type TypePair,
 } from './fit/paired-parts.ts';
 
 /** What exact matching asks of the inference or the question it serves. */
@@ -133,10 +134,7 @@ function exactlyBuilt(pattern: Type, type: Type, matching: ExactMatching): Answe
 }
 
 /** Whether each pair's second is exactly its first; no where nothing pairs them. */
-function everyPair(
-  pairs: readonly { readonly first: Type; readonly second: Type }[] | undefined,
-  matching: ExactMatching,
-): Answer {
+function everyPair(pairs: readonly TypePair[] | undefined, matching: ExactMatching): Answer {
   return pairs === undefined
     ? noAnswer
     : everyAnswer(pairs, ({ first, second }) => exactly(first, second, matching));
@@ -217,77 +215,86 @@ function exactlyUnion(members: readonly Type[], type: Type, matching: ExactMatch
   const pairing = surestPairing(built, left, (member, other) =>
     matching.probed(() => exactly(member, other, matching)),
   );
-  if (pairing === 'none') {
-    return noAnswer;
+  if (typeof pairing === 'string') {
+    return pairing === 'none' ? noAnswer : matching.severalWays(type);
   }
-  const rest =
-    pairing === 'several'
-      ? left
-      : left.filter((each) => !pairing.some(([, other]) => other === each));
+  const all = (pairs: Pairs<Type>) =>
+    everyAnswer(pairs, ([member, other]) => exactly(member, other, matching));
+  const rest = left.filter((each) => !pairing.some(([, other]) => other === each));
   const [taking, ...unsplit] = whole;
-  if (pairing === 'several' || (unsplit.length > 0 && rest.length > 0)) {
-    return matching.severalWays(type);
+  if (rest.length === 0) {
+    return taking === undefined || matching.nothingLeft.kind === 'yes'
+      ? all(pairing)
+      : matching.nothingLeft;
   }
-  if (rest.length > 0 && taking === undefined) {
+  if (taking === undefined) {
     return noAnswer;
   }
-  if (rest.length === 0 && taking !== undefined && matching.nothingLeft.kind !== 'yes') {
-    return matching.nothingLeft;
-  }
-  const taken: readonly (readonly [Type, Type])[] =
-    taking === undefined || rest.length === 0 ? [] : [[taking, unionOf(rest, matching.rules)]];
-  return everyAnswer([...pairing, ...taken], ([member, other]) => exactly(member, other, matching));
+  return unsplit.length > 0
+    ? matching.severalWays(type)
+    : all([...pairing, [taking, unionOf(rest, matching.rules)]]);
 }
 
 /**
- * Each of `members` paired with one of `candidates`, as `probe` answers of a pair with nothing
- * bound: the one way they could pair; where they could several ways, the one way they surely do,
- * as a subject not known yet leaves a member it might be beside the one it is.
+ * Two `any` types' trait bounds, a set each (the banner): as many, paired as a union's members
+ * are, since a meet of `any` types may hold one trait at several instantiations.
  */
-function surestPairing<Member, Candidate>(
-  members: readonly Member[],
-  candidates: readonly Candidate[],
-  probe: (member: Member, candidate: Candidate) => Answer,
-): readonly (readonly [Member, Candidate])[] | 'several' | 'none' {
-  const could = onlyPairing(
-    members,
-    candidates,
-    (member, other) => probe(member, other).kind !== 'no',
+function exactlyTraitBounds(pattern: AnyType, type: AnyType, matching: ExactMatching): Answer {
+  if (type.traitBounds.length !== pattern.traitBounds.length) {
+    return noAnswer;
+  }
+  const paired = (bound: TraitBound, other: TraitBound) =>
+    everyPair(pairedTraitBound(bound, other), matching);
+  const pairing = surestPairing(pattern.traitBounds, type.traitBounds, (bound, other) =>
+    matching.probed(() => paired(bound, other)),
   );
+  if (typeof pairing === 'string') {
+    return pairing === 'none' ? noAnswer : matching.severalWays(type);
+  }
+  return everyAnswer(pairing, ([bound, other]) => paired(bound, other));
+}
+
+/** Members of a pattern, or trait bounds, each with the one of the type it takes. */
+type Pairs<Item> = readonly (readonly [Item, Item])[];
+
+/**
+ * Each of `members` paired with one of `candidates`, no candidate twice, as `probe` answers of a
+ * pair with nothing bound: the one way they could pair; where they could several ways, the one way
+ * they surely do, as a subject not known yet leaves a member it might be beside the one it is.
+ */
+function surestPairing<Item>(
+  members: readonly Item[],
+  candidates: readonly Item[],
+  probe: (member: Item, candidate: Item) => Answer,
+): Pairs<Item> | 'several' | 'none' {
+  const could = onlyPairing(members, candidates, (answer) => answer.kind !== 'no', probe);
   if (could !== 'several') {
     return could;
   }
-  const sure = onlyPairing(
-    members,
-    candidates,
-    (member, other) => probe(member, other).kind === 'yes',
-  );
+  const sure = onlyPairing(members, candidates, (answer) => answer.kind === 'yes', probe);
   return sure === 'none' ? 'several' : sure;
 }
 
 /**
- * Each of `members` paired with one of `candidates` it `mayPair` with, no candidate twice: the one
- * way there is, or that there are several, or none. Tried member by member, stopping at the second
- * found, so neither side's order decides.
+ * The one way each of `members` pairs with a candidate whose probe `holds`, or that there are
+ * several, or none. Tried member by member, stopping at the second found, so neither side's order
+ * decides.
  */
-function onlyPairing<Member, Candidate>(
-  members: readonly Member[],
-  candidates: readonly Candidate[],
-  mayPair: (member: Member, candidate: Candidate) => boolean,
-): readonly (readonly [Member, Candidate])[] | 'several' | 'none' {
-  const found: (readonly (readonly [Member, Candidate])[])[] = [];
-  const pairFrom = (
-    index: number,
-    left: readonly Candidate[],
-    pairs: readonly (readonly [Member, Candidate])[],
-  ) => {
+function onlyPairing<Item>(
+  members: readonly Item[],
+  candidates: readonly Item[],
+  holds: (answer: Answer) => boolean,
+  probe: (member: Item, candidate: Item) => Answer,
+): Pairs<Item> | 'several' | 'none' {
+  const found: Pairs<Item>[] = [];
+  const pairFrom = (index: number, left: readonly Item[], pairs: Pairs<Item>) => {
     const member = members[index];
     if (member === undefined) {
       found.push(pairs);
       return;
     }
     for (const other of left) {
-      if (found.length < 2 && mayPair(member, other)) {
+      if (found.length < 2 && holds(probe(member, other))) {
         const rest = left.filter((each) => each !== other);
         pairFrom(index + 1, rest, [...pairs, [member, other]]);
       }
@@ -299,22 +306,4 @@ function onlyPairing<Member, Candidate>(
     return 'none';
   }
   return another === undefined ? only : 'several';
-}
-
-/** Two `any` types' trait bounds, a set each (the banner): as many, paired the one way they could be. */
-function exactlyTraitBounds(pattern: AnyType, type: AnyType, matching: ExactMatching): Answer {
-  if (type.traitBounds.length !== pattern.traitBounds.length) {
-    return noAnswer;
-  }
-  const pairing = surestPairing<TraitBound, TraitBound>(
-    pattern.traitBounds,
-    type.traitBounds,
-    (bound, other) => matching.probed(() => everyPair(pairedTraitBound(bound, other), matching)),
-  );
-  if (pairing === 'none') {
-    return noAnswer;
-  }
-  return pairing === 'several'
-    ? matching.severalWays(type)
-    : everyAnswer(pairing, ([bound, other]) => everyPair(pairedTraitBound(bound, other), matching));
 }
