@@ -17,8 +17,8 @@ import type { NamedDeclaration } from '../../../compiler/checker/types/text/nami
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import type { ProgramModule } from '../../../compiler/program/program.ts';
-import { nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
 import type { ImportDeclaration } from '../../../compiler/syntax/declarations/module-directives.ts';
+import { nameDeclaredBy } from '../../../compiler/syntax/declared-names.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { directiveText } from '../../../formatter/imports.ts';
 import { importPathOf } from '../../../foundation/language/names/import-paths.ts';

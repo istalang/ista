@@ -15,57 +15,41 @@ import {
 import type { VariantMember } from '../../../../compiler/checker/surface/declared/checked-layout.ts';
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected/index.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
-import { markOfFunction } from '../../../../compiler/checker/types/marks/function-marks.ts';
-import { simpleMark } from '../../../../compiler/checker/types/type/functions/code-marks.ts';
-import { sendableSend } from '../../../../compiler/checker/types/type/functions/function-qualifiers.ts';
-import { functionType } from '../../../../compiler/checker/types/type/functions/function-types.ts';
-import { plainValue } from '../../../../compiler/checker/types/type/functions/passing.ts';
-import type { ParameterSlot, Type } from '../../../../compiler/checker/types/type/index.ts';
+import type { Type } from '../../../../compiler/checker/types/type/index.ts';
 import { errorType } from '../../../../compiler/checker/types/type/primitives.ts';
 import { typeParametersOf } from '../../../../compiler/syntax/declarations/binders.ts';
-import {
-  type FieldsFunction,
-  fieldsFunctionOf,
-} from '../../../../compiler/syntax/declarations/field-defaults.ts';
-import { hasDefault, isRestField } from '../../../../compiler/syntax/declarations/fields.ts';
+import { fieldsFunctionOf } from '../../../../compiler/syntax/declarations/field-defaults.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/functions.ts';
 import type { Variant } from '../../../../compiler/syntax/declarations/type-declarations.ts';
 import { fitsExpected, type Presenting, type Shown } from './presenting.ts';
 
-/** A parameter as a function value's type binds it (§6.4): its type, and how it may be left. */
-interface ValueParameter extends Pick<ParameterSlot, 'type' | 'passing'> {
-  readonly hasDefault: boolean;
-  readonly isRest: boolean;
-}
-
-/** A function named as a value: what it takes, what its call gives and the mark of its code. */
-interface ValueFunction {
-  readonly parameters: readonly ValueParameter[];
-  readonly result: Type;
-  readonly mark: Type;
-}
-
 /**
- * Where a function value is expected, the expected type when the function fits it as a value
- * (§6.4), as checking binds one: by position, trailing parameters left to their defaults and a rest
- * taken as one array, each matching the expected parameter exactly; then its type as a value fits
- * the expected one, its result into a future and its mark by their orders. Nothing otherwise, a
- * generic one among them, whose instance only checking finds.
+ * Where a function value is expected, the expected type when `declaration` fits it as a value
+ * (§6.4), at `typeArguments`: bound and typed as checking binds and types one
+ * (`closureTypeOf`), each parameter taken matching exactly. Nothing
+ * otherwise, a method among them, or a generic one given no arguments, whose instance only checking
+ * finds.
  */
-function givenAsValue(
-  presenting: Presenting,
-  { parameters, result, mark }: ValueFunction,
+export function givenAsValue(
+  { cursor: { checker }, expected }: Presenting,
+  declaration: FunctionDeclaration,
+  typeArguments: readonly Type[] = [],
 ): readonly Type[] {
-  const { cursor, expected } = presenting;
   const shape = expectedFunction(expected);
-  if (shape === undefined || expected === undefined || shape.pack !== undefined) {
+  if (
+    shape === undefined ||
+    expected === undefined ||
+    shape.pack !== undefined ||
+    isMethod(declaration) ||
+    typeParametersOf(declaration.typeParameters).length !== typeArguments.length
+  ) {
     return [];
   }
-  const slots = parameters.map((parameter) => ({
-    hasDefault: parameter.hasDefault,
-    rest: parameter.isRest ? { kind: 'array' as const } : undefined,
-  }));
+  const defaults = checker.lookup.parameterDefaultsOf(declaration);
+  const slots = checker
+    .parametersOf(declaration)
+    .map(({ rest }, index) => ({ hasDefault: defaults[index] === true, rest }));
   const binding = bindValue(
     { slots, takesContext: false },
     shape.parameters.map(() => ({})),
@@ -73,79 +57,29 @@ function givenAsValue(
   if (!isBinding(binding)) {
     return [];
   }
-  const takesExactly = binding.every(
-    (bound, index) =>
-      bound?.kind !== 'argument' ||
-      sameNormalForm(
-        shape.parameters[bound.index]?.type ?? errorType,
-        parameters[index]?.type ?? errorType,
-      ),
+  const instance = { declaration, typeArguments, witnesses: new Map() };
+  const value = checker.closureTypeOf({ instance, binding });
+  const takesExactly = value.parameters.every(({ type }, index) =>
+    sameNormalForm(type, shape.parameters[index]?.type ?? errorType),
   );
-  const value = functionType({
-    send: sendableSend,
-    mark,
-    parameters: parameters
-      .filter((_parameter, index) => binding[index]?.kind === 'argument')
-      .map(({ type, passing }) => ({ type, passing })),
-    result,
-  });
-  return takesExactly && cursor.checker.fitOf(value, expected) !== undefined ? [expected] : [];
+  return takesExactly && checker.fitOf(value, expected) !== undefined ? [expected] : [];
 }
 
-/** `givenAsValue` of a declared function: none for a generic one or a method. */
-export function functionGivenAsValue(
-  presenting: Presenting,
-  declaration: FunctionDeclaration,
-): readonly Type[] {
-  const { checker } = presenting.cursor;
-  if (typeParametersOf(declaration.typeParameters).length > 0 || isMethod(declaration)) {
-    return [];
-  }
-  const defaults = checker.lookup.parameterDefaultsOf(declaration);
-  const parameters = checker.parametersOf(declaration).map(({ node, type, passing }, index) => ({
-    type,
-    passing,
-    hasDefault: defaults[index] === true,
-    isRest: node.isRest,
-  }));
-  return givenAsValue(presenting, {
-    parameters,
-    result: checker.resultOf(declaration),
-    mark: markOfFunction(checker, declaration),
-  });
-}
-
-/** `givenAsValue` of a variant's constructor at its enum's type `enumType` (§5.3). */
+/** `givenAsValue` of the constructor of `variant`, of the enum type `enumType` (§5.3). */
 export function variantGivenAsValue(
   presenting: Presenting,
   variant: VariantMember,
   enumType: Type,
 ): readonly Type[] {
-  const parameters = variant.declared.map(({ type, declared }) => ({
-    type,
-    passing: plainValue,
-    hasDefault: declared !== undefined && hasDefault(declared.node),
-    isRest: declared !== undefined && isRestField(declared.node),
-  }));
-  if (parameters.length === 0) {
-    return [];
-  }
-  const making = constructorOf(variant, enumType);
-  const mark =
-    making === undefined ? simpleMark : markOfFunction(presenting.cursor.checker, making);
-  return givenAsValue(presenting, { parameters, result: enumType, mark });
-}
-
-/** The function constructing `variant` of `enumType`'s enum (§5.3), whose kind its fields give. */
-function constructorOf(variant: VariantMember, enumType: Type): FieldsFunction | undefined {
   const declaration = enumType.kind === 'nominal' ? enumType.entity.declaration : undefined;
-  if (declaration?.kind !== 'EnumDeclaration') {
-    return undefined;
+  if (enumType.kind !== 'nominal' || declaration?.kind !== 'EnumDeclaration') {
+    return [];
   }
   const node = declaration.variants.find(
     (each): each is Variant => each.kind === 'Variant' && each.name.text === variant.name,
   );
-  return node === undefined ? undefined : fieldsFunctionOf(declaration, node);
+  const making = node && fieldsFunctionOf(declaration, node);
+  return making === undefined ? [] : givenAsValue(presenting, making, enumType.arguments);
 }
 
 /**

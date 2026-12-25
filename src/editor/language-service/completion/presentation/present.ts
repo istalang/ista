@@ -34,7 +34,7 @@ import {
   called,
   calledOrNamed,
   constructed,
-  functionGivenAsValue,
+  givenAsValue,
   variantGivenAsValue,
 } from './accepted-text.ts';
 import { groupOf, shownEntity } from './entity-items.ts';
@@ -126,7 +126,7 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
       priority: 1,
       gives: [
         checker.resultOf(declaration),
-        ...(through === 'type' ? functionGivenAsValue(presenting, declaration) : []),
+        ...(through === 'type' ? givenAsValue(presenting, declaration) : []),
       ],
       ...(through === 'type'
         ? calledOrNamed(presenting, name, [checker.resultOf(declaration)])

@@ -12,7 +12,6 @@ import type {
   RequiredAssociatedType,
 } from '../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../syntax/declarations/binders.ts';
-import { nameDeclaredBy } from '../../syntax/declarations/index.ts';
 import type {
   ExternStructDeclaration,
   SharedStructDeclaration,
@@ -25,6 +24,7 @@ import type {
   TypeAliasDeclaration,
   Variant,
 } from '../../syntax/declarations/type-declarations.ts';
+import { nameDeclaredBy } from '../../syntax/declared-names.ts';
 
 type TypeDeclaration =
   | AssociatedType

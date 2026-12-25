@@ -33,7 +33,6 @@ import {
 import { fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
 import { type FunctionDeclaration, implicitMarkOf } from '../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
-import { nameDeclaredBy } from '../../syntax/declarations/index.ts';
 import type { DeclaredStruct, ExternStructDeclaration } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
@@ -42,6 +41,7 @@ import type {
   TypeAliasDeclaration,
   Variant,
 } from '../../syntax/declarations/type-declarations.ts';
+import { nameDeclaredBy } from '../../syntax/declared-names.ts';
 import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';

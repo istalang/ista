@@ -30,8 +30,8 @@ import { literalNaming } from '../../../compiler/syntax/expressions/structs/buil
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
-import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
+import { nodesAt, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
+import { handlerOrElse, type SomeHandlers } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { identifierAt } from '../reading/identifier-at.ts';
 import type { Candidate } from './candidate.ts';
@@ -39,14 +39,15 @@ import type { Cursor } from './cursor.ts';
 import type { Place } from './place.ts';
 import { placeholderChecker } from './placeholder/check.ts';
 import type { ParsedPlace } from './placeholder/index.ts';
-import { holderIn } from './places/grammar/chain.ts';
 import type { MemberPlace } from './places/member.ts';
 import { matchedTypeOf, patternStartedBy } from './places/patterns/matched-type.ts';
 import { visibleNames } from './visible.ts';
 
 /** The type expected of what `cursor` writes at `place`; undefined where nothing is expected. */
 export function expectedTypeAt(cursor: Cursor, place: Place): Type | undefined {
-  return memo(expectations, place, () => handlerOf(expecters, place)(cursor, place));
+  return memo(expectations, place, () =>
+    handlerOrElse(expecters, place, () => undefined)(cursor, place),
+  );
 }
 
 /**
@@ -122,25 +123,16 @@ function isVariantEntity({ kind }: Entity): boolean {
 
 const expectations = new WeakMap<Place, Type | undefined>();
 
-const nothingExpected = () => undefined;
-
 /**
- * What each kind of place expects: a value is written where the grammar or an argument is, and a
- * pattern starts where its matched value is tested.
+ * What a place expects, for each kind expecting anything: a value is written where the grammar or
+ * an argument is, and a pattern starts where its matched value is tested.
  */
-const expecters: Handlers<Cursor, Place, [], Type | undefined> = {
+const expecters: SomeHandlers<Cursor, Place, [], Type | undefined> = {
   grammar: expectedOfValue,
   stringText: expectedOfString,
   callArgument: expectedOfValue,
   member: expectedOfQualified,
-  literalField: nothingExpected,
-  nothing: nothingExpected,
-  type: nothingExpected,
-  declaredName: nothingExpected,
   pattern: expectedOfPatternStart,
-  patternField: nothingExpected,
-  import: nothingExpected,
-  annotation: nothingExpected,
 };
 
 /**
@@ -167,7 +159,7 @@ function expectedOfValue(cursor: Cursor, { parsed }: ParsedPlace): Type | undefi
     return undefined;
   }
   const written = writtenName(cursor);
-  const value = valueNamedBy(parsed.chain, placeholder);
+  const value = valueNamedBy(parsed.tree, parsed.chain, placeholder);
   const checked =
     written === undefined
       ? expectedOfPlaceholder(cursor, parsed.tree, value)
@@ -190,7 +182,7 @@ function expectedOfString(cursor: Cursor, { parsed }: ParsedPlace): Type | undef
  */
 function expectedOfPatternStart(cursor: Cursor, { parsed }: ParsedPlace): Type | undefined {
   const holder = parsed.chain.at(-2);
-  const pattern = holder === undefined ? undefined : patternStartedBy(parsed.chain, holder);
+  const pattern = holder === undefined ? undefined : patternStartedBy(parsed.tree, holder);
   return pattern === undefined ? undefined : matchedTypeOf(cursor, parsed, pattern);
 }
 
@@ -201,22 +193,26 @@ function expectedOfWritten(
   { checker, module, tree }: Cursor,
   written: Identifier,
 ): Type | undefined {
-  const value = valueNamedBy(nodesAt(tree, spanIn(tree, written.span).start), written);
+  const value = valueNamedBy(tree, nodesAt(tree, spanIn(tree, written.span).start), written);
   return checker.lookup.bodyHolding(module, value)?.expectedOf(value);
 }
 
 /**
- * The value the name `name` writes, `chain` holding it: the struct or variant literal it names
+ * The value the name `name` writes, `chain` of `tree` holding it: the struct or variant literal it names
  * (`Ok‸{(v)}`, `Ok‸:`), whose type the tree holds as a written type, the call it is the callee of
  * (`Ok‸(v)`, `Ok‸<Int, String>(v)`), the function it names given type arguments (`Ok‸<Int, String>`),
  * or the name itself.
  */
-function valueNamedBy(chain: readonly SyntaxNode[], name: Identifier): Expression {
-  const holder = holderIn(chain, name);
+function valueNamedBy(
+  tree: SyntaxTree,
+  chain: readonly SyntaxNode[],
+  name: Identifier,
+): Expression {
+  const holder = parentOf(tree, name);
   const holders = chain.slice(0, chain.indexOf(name)).reverse();
   const applied = holder?.kind === 'TypeApplication' && holder.target === name ? holder : undefined;
   return (
-    (holder === undefined ? undefined : literalNaming(holderIn(chain, holder), holder)) ??
+    (holder === undefined ? undefined : literalNaming(parentOf(tree, holder), holder)) ??
     callOfCallee(name, holders) ??
     applied ??
     name

@@ -5,8 +5,8 @@
  * too). A recursive alias's anonymous struct is reported at the field, any other body at the alias.
  */
 
-import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
+import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { holdsItself, selfHoldingField } from '../../../types/properties/finiteness.ts';

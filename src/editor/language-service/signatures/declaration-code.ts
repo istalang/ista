@@ -24,12 +24,12 @@ import { programModule } from '../../../compiler/program/modules.ts';
 import { membersAsWritten } from '../../../compiler/syntax/declarations/associated-types.ts';
 import { typeParametersOf } from '../../../compiler/syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
-import { nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
 import {
   headClauseOf,
   type ShapeDeclaration,
   type TraitDeclaration,
 } from '../../../compiler/syntax/declarations/type-declarations.ts';
+import { nameDeclaredBy } from '../../../compiler/syntax/declared-names.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Invalid } from '../../../compiler/syntax/tree/node.ts';
 import { extentIn, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
