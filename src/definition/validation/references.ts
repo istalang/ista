@@ -49,7 +49,7 @@ function sharedEntryIssue(index: number, shared: ReadonlySet<number>): string | 
 /**
  * The word an issue names each step of a path by, the steps' fields joined by dots: a field's, or
  * each item's of a list, `#` its index and a name in braces that field of it. A step with no word
- * ends the place: what lies past it is named by the last step that has one.
+ * adds none: what lies there is named by the steps around it that have one.
  */
 const words: Readonly<Record<string, string>> = {
   types: 'type {#} ({name})',
@@ -57,13 +57,17 @@ const words: Readonly<Record<string, string>> = {
   'types.fields': 'field {name}',
   'types.fields.annotations': 'annotation',
   'types.defaults': 'defaults',
+  'types.defaults.runs.dictionary': 'dictionary',
   'types.variants': 'variant {name}',
   'types.variants.fields': 'field {name}',
   'types.variants.fields.annotations': 'annotation',
   'types.variants.defaults': 'defaults',
+  'types.variants.defaults.runs.dictionary': 'dictionary',
   'types.value': 'value',
   'types.dispose': 'dispose',
+  'types.dispose.dictionary': 'dictionary',
   'types.encoder': 'encoder',
+  'types.encoder.dictionary': 'dictionary',
   'types.type': 'aliased',
   functions: 'function {#} ({name})',
   'functions.module': 'module',
@@ -77,11 +81,15 @@ const words: Readonly<Record<string, string>> = {
   dictionaries: 'dictionary {#}',
   'dictionaries.function': 'function',
   'dictionaries.items': 'slot {#}',
+  'dictionaries.items.instance.dictionary': 'dictionary',
   'dictionaries.items.items': 'pass {#}',
+  'dictionaries.items.items.instance.dictionary': 'dictionary',
   'dictionaries.captures': 'capture {#}',
   starts: 'start {key}',
-  'starts.target': 'target',
-  'starts.encode': 'encoding',
+  'starts.target': "'s target",
+  'starts.target.dictionary': 'dictionary',
+  'starts.encode': "'s encoding",
+  'starts.encode.dictionary': 'dictionary',
   purpose: '',
   'purpose.jobServer': 'job server',
   'purpose.list': "tests' list",
@@ -101,10 +109,7 @@ export function placeOf(definition: Definition, path: Path): string {
     at = (at as Readonly<Record<string, unknown>>)[field];
     if (typeof field === 'string') {
       fields += fields === '' ? field : `.${field}`;
-      const word = words[fields];
-      if (word === undefined) {
-        break;
-      }
+      const word = words[fields] ?? '';
       const item = (Array.isArray(at) ? at[Number(path[step + 1])] : at) as Readonly<
         Record<string, unknown>
       >;
@@ -115,7 +120,10 @@ export function placeOf(definition: Definition, path: Path): string {
       );
     }
   }
-  return named.filter((word) => word !== '').join(' ');
+  // A word opening with an apostrophe is the one before's own: `start k's target`.
+  return named
+    .filter((word) => word !== '')
+    .reduce((place, word) => place + (place === '' || word.startsWith("'") ? '' : ' ') + word, '');
 }
 
 /** The issue of an index outside the table of `definition` it is into, by the table's kind. */
