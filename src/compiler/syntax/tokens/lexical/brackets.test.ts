@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
 import { createSourceText } from '../../../../foundation/text/source-text.ts';
-import { scan } from '../../../parser/parse.ts';
+import { scan } from '../../../scanner/scan.ts';
 import type { Token } from '../index.ts';
 import { type BracketPairs, bracketClosers, pairBrackets } from './brackets.ts';
 

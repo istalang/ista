@@ -141,38 +141,12 @@ describe('type arguments (§8.1)', () => {
       },
     ],
     [
-      'value<Int> / 2',
-      {
-        kind: 'Binary',
-        operator: '/',
-        left: { kind: 'TypeApplication' },
-        right: { kind: 'IntegerLiteral' },
-      },
-    ],
-    [
       '(value<Int>) / x',
       {
         kind: 'Binary',
         operator: '/',
         left: { kind: 'Parenthesized', expression: { kind: 'TypeApplication' } },
       },
-    ],
-    [
-      'value<Int> / x / y',
-      {
-        kind: 'Binary',
-        operator: '/',
-        left: { kind: 'Binary', operator: '/', left: { kind: 'TypeApplication' } },
-        right: { kind: 'Identifier', text: 'y' },
-      },
-    ],
-    [
-      'value<Int> / x / by',
-      { kind: 'Binary', operator: '/', right: { kind: 'Identifier', text: 'by' } },
-    ],
-    [
-      'value<Int> / x / { y; z }',
-      { kind: 'Binary', operator: '/', right: { kind: 'BlockExpression' } },
     ],
     [
       '[for y in a < B > /x/ if y: y]',
@@ -182,8 +156,7 @@ describe('type arguments (§8.1)', () => {
         condition: { kind: 'Identifier', text: 'y' },
       },
     ],
-    ['value<Array<Int>> / 2', { kind: 'Binary', operator: '/', left: { kind: 'TypeApplication' } }],
-  ])('resolves the slash after %s', (text, tree) => {
+  ])('takes the slash of %s as the scanner read it', (text, tree) => {
     const { node, diagnostics, scanDiagnostics, rest } = parseAs('expression', text);
     expect({ diagnostics, scanDiagnostics, rest }).toEqual({
       diagnostics: [],

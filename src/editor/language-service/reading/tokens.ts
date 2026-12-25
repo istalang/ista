@@ -1,6 +1,6 @@
 /**
  * The tokens of a tree's source, for features that read text the tree doesn't keep: brackets,
- * keywords, operators. Trees retain only the selected regex sites. The complete token list is scanned once per tree.
+ * keywords, operators. Trees retain only their regex literals. The complete token list is scanned once per tree.
  *
  * Brackets pair as the parser pairs them (syntax/tokens/lexical/brackets.ts `pairBrackets`), so a
  * feature sees the groups the parser read: an unclosed bracket, as in code being typed, pairs with
@@ -11,7 +11,7 @@
  * place, after the template, so a value's code is found like any other.
  */
 
-import { scan } from '../../../compiler/parser/parse.ts';
+import { scan } from '../../../compiler/scanner/scan.ts';
 import type { ScanResult, Token } from '../../../compiler/syntax/tokens/index.ts';
 import { isBracketOpener, pairBrackets } from '../../../compiler/syntax/tokens/lexical/brackets.ts';
 import { visitTokens } from '../../../compiler/syntax/tokens/walk.ts';

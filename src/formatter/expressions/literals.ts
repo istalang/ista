@@ -14,13 +14,15 @@
  */
 
 import { builders, utils } from 'prettier/doc';
-import { scan } from '../../compiler/parser/parse.ts';
+import { gluesSlash } from '../../compiler/scanner/regex.ts';
+import { scan } from '../../compiler/scanner/scan.ts';
 import type { Docstring } from '../../compiler/syntax/declarations/index.ts';
 import type { Literal } from '../../compiler/syntax/expressions/literals/literals.ts';
 import type { TemplateLiteral } from '../../compiler/syntax/expressions/literals/templates.ts';
 import type { Token } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
+import { ancestorsOf } from '../../compiler/syntax/tree/traversal.ts';
 import { indentationAt, splitLines } from '../../foundation/text/line-map.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 import { textOf } from '../../foundation/text/span.ts';
@@ -57,7 +59,7 @@ const asWritten = (printer: Printer, node: SyntaxNode): builders.Doc =>
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const literalPrinters: Printers<LiteralNode | TemplateLiteral> = {
   IntegerLiteral: asWritten,
-  RegexLiteral: asWritten,
+  RegexLiteral: printRegex,
   FloatLiteral: asWritten,
   DurationLiteral: asWritten,
   StringLiteral: printText,
@@ -71,6 +73,29 @@ export const literalPrinters: Printers<LiteralNode | TemplateLiteral> = {
       : oneLineTemplate(printer, node),
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
+
+/**
+ * A regex as written. Statements print one to a line, and first on its line a slash a space
+ * follows divides (§3.1), so such a regex takes parentheses where it opens a statement that
+ * follows another: after a `;`, the one place the source can hold it.
+ */
+function printRegex(printer: Printer, node: SyntaxNode): builders.Doc {
+  const text = writtenText(printer.tree, node);
+  return !gluesSlash(text, 0) && opensLaterStatement(printer.tree, node) ? ['(', text, ')'] : text;
+}
+
+/** Whether `node`'s first token is that of a statement another precedes in its block. */
+function opensLaterStatement(tree: SyntaxTree, node: SyntaxNode): boolean {
+  const startOf = (of: SyntaxNode) => spanIn(tree, of.span).start;
+  const path = ancestorsOf(tree, node);
+  const holder = path.findIndex((ancestor) => ancestor.kind === 'Block');
+  const block = path[holder];
+  return (
+    block?.kind === 'Block' &&
+    block.statements[0] !== path[holder - 1] &&
+    path.slice(0, holder).every((inner) => startOf(inner) === startOf(node))
+  );
+}
 
 function printText(printer: Printer, node: CopiedLiteral): builders.Doc {
   const { tree } = printer;

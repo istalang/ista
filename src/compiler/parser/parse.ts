@@ -12,7 +12,7 @@
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
-import { scanWithGoals } from '../scanner/scan.ts';
+import { scan } from '../scanner/scan.ts';
 import type { RegexToken, ScanResult, Token } from '../syntax/tokens/index.ts';
 import { matchPunctuator } from '../syntax/tokens/lexical/punctuators.ts';
 import { visitTokens } from '../syntax/tokens/walk.ts';
@@ -25,12 +25,6 @@ import { createParser } from './grammar/index.ts';
 import { bodiesHeldBy } from './incremental/held-bodies.ts';
 import { reusingSegments } from './incremental/reuse.ts';
 import { spellingsOf } from './segment-texts.ts';
-import { slashGoalResolver } from './slash-goals.ts';
-
-/** Scans with this grammar's disambiguation of slash literals. All source tools share the result. */
-export function scan(source: SourceText): ScanResult {
-  return scanWithGoals(source, slashGoalResolver(source));
-}
 
 export function parse(source: SourceText, scanned: ScanResult, previous?: SyntaxTree): SyntaxTree {
   const parser = createParser(source, scanned);
@@ -87,9 +81,7 @@ export function needsLeadingComma(text: string): boolean {
   return first !== undefined && lineStartRole(first, 'end') === 'glued';
 }
 
-/**
- * Only slash literals can change token boundaries when the same text is parsed in a new context.
- */
+/** Every regex literal of `tokens`, those in a template's values among them. */
 function regexTokensIn(tokens: readonly Token[]): readonly RegexToken[] {
   const regexes: RegexToken[] = [];
   visitTokens(tokens, (token) => {

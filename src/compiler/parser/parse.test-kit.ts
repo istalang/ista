@@ -11,6 +11,7 @@ import { soupOf } from '../../../test/soup.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
+import { scan } from '../scanner/scan.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { Block } from '../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../syntax/tree/index.ts';
@@ -18,7 +19,7 @@ import type { Segment } from '../syntax/tree/positions.ts';
 import { dump } from '../syntax/tree/tree.test-kit.ts';
 import { parseModule } from './grammar/declarations/declaration.ts';
 import { createParser } from './grammar/index.ts';
-import { parseSource, scan } from './parse.ts';
+import { parseSource } from './parse.ts';
 import type { Parser } from './parser.ts';
 
 export type Category = 'expression' | 'type' | 'pattern' | 'parameterType' | 'statement' | 'module';

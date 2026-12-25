@@ -21,7 +21,8 @@
  * String literal's text takes the literals a value expected there may be (places/string-text.ts).
  */
 
-import { parse, scan } from '../../../../compiler/parser/parse.ts';
+import { parse } from '../../../../compiler/parser/parse.ts';
+import { scan } from '../../../../compiler/scanner/scan.ts';
 import {
   isModuleDirective,
   type ModuleDirective,

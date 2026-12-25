@@ -22,7 +22,7 @@ export const layers = {
   'compiler/scanner': syntaxDependencies,
   'compiler/parser': [...syntaxDependencies, 'compiler/scanner'],
   // A program names the runner of what its build runs (definition/run/side-programs.ts).
-  'compiler/program': [...syntaxDependencies, 'compiler/parser', 'definition'],
+  'compiler/program': [...syntaxDependencies, 'compiler/scanner', 'compiler/parser', 'definition'],
   'compiler/binder': [
     'foundation/text',
     'foundation/diagnostics',
@@ -88,7 +88,7 @@ export const layers = {
     'definition',
   ],
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],
-  formatter: [...syntaxDependencies, 'compiler/parser'],
+  formatter: [...syntaxDependencies, 'compiler/scanner', 'compiler/parser'],
   // Pure: manifests arrive as data the compiler read (constant checks); I/O is the apps' and project's.
   packages: [...syntaxDependencies, 'compiler/program', 'formatter'],
   // A project's packages are read from its manifests, which are compiled to be read.
@@ -106,6 +106,7 @@ export const layers = {
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',
+    'compiler/scanner',
     'compiler/parser',
     'compiler/program',
     'compiler/binder',

@@ -70,7 +70,7 @@ export function itemBreak(
     return 'separator';
   }
   const token = cursor.peek(ahead);
-  if (itemOpeners.has(token.kind) || cursor.provisionalSlash(ahead, 'glued')) {
+  if (itemOpeners.has(token.kind)) {
     return 'separator';
   }
   const next = cursor.peek(ahead + 1);

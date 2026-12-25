@@ -10,7 +10,6 @@ import type { CursorToken } from './tokens.ts';
 
 /** A state of a cursor speculation may return to, in the region it was recorded in. */
 export interface CursorMark {
-  readonly goalMark: number | undefined;
   readonly index: number;
   readonly remainder: Token | undefined;
   readonly regionStart: number;

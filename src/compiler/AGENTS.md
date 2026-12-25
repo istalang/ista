@@ -3,7 +3,7 @@
 One folder per phase. Phases share only contracts.
 
 - `syntax/`: tokens and the words each grammar position starts with (`tokens/words/`: `grammar-words.ts`), tree nodes and traversal derived from node fields (`tree/`), the one operator table and its precedence (`expressions/operators/`), a folder per construct mirroring `checker/constructs/`, where items may stand and the annotations they carry (`items.ts`). Exhaustive node-kind handler tables use `foundation/structures/kind-table.ts`. It is a contract with high fan-in: change it deliberately, and update every consumer in the same change.
-- `scanner/`: `scanWithGoals` turns text into tokens, comments and diagnostics. `parser/parse.ts` composes it as `scan(source)`. It is total and lossless. The expression grammar selects the lexical goal for an ambiguous slash.
+- `scanner/`: `scan` turns text into tokens, comments and diagnostics. It is total and lossless. The text alone decides every token: a slash is a regex or a division by `regex.ts` `startsRegex`, never by the grammar.
 - `parser/`: tokens to tree; `parse.ts` is the entry.
   - `grammar/`: a grammar category (`expressions/`, `statements/`, `declarations/`, `types.ts`, `patterns.ts`) reaches another only through the context in `parser.ts`, which `grammar/index.ts` wires.
     - Pieces several categories share live in `grammar/parts/`, which imports no category.

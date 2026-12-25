@@ -88,24 +88,6 @@ export interface BracketPairs {
   readonly unclosedEnds: ReadonlyMap<number, number>;
 }
 
-/** Source offsets of each unpaired opener and its recovery boundary. Changing a slash's
- * token length during goal selection preserves both positions. */
-export function unclosedBracketEnds(
-  tokens: readonly Token[],
-  columnOf: (token: Token) => number,
-): ReadonlyMap<number, number> {
-  const { unclosedEnds } = pairBrackets(tokens, columnOf);
-  const offsets = new Map<number, number>();
-  for (const [opener, end] of unclosedEnds) {
-    const opening = tokens[opener];
-    const boundary = tokens[end];
-    if (opening !== undefined && boundary !== undefined) {
-      offsets.set(opening.span.start, boundary.span.start);
-    }
-  }
-  return offsets;
-}
-
 /** No partner, in `pairBrackets`' table. */
 const none = -1;
 
