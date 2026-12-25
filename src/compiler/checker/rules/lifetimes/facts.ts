@@ -57,7 +57,7 @@ export function typeFactsOf(checker: CheckerContext, grain: Grain): AnalysisCont
   });
   const typeKey = (type: Type) => checker.typeKeys.typeKey(type);
   const reachOfType = (type: Type) => handles.get(typeKey(type), type);
-  const { holdsUnbounded } = typeRelations(checker, { isUnbounded });
+  const { holdsUnbounded } = typeRelations(checker);
   return {
     grain,
     tracked: nodesAreValues(grain)

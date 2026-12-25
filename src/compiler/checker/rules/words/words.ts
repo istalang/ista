@@ -31,14 +31,11 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { ParameterWords } from '../../../syntax/types/signatures.ts';
 import type { NestedParameter } from '../../check.ts';
-import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
 import { referenceParameters } from '../../surface/flow/flow-graph.ts';
@@ -47,10 +44,10 @@ import { bodyValueOf } from '../../types/type/functions/function-qualifiers.ts';
 import type { ByValue } from '../../types/type/functions/passing.ts';
 import { mayBeFunction, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
 import type { Type } from '../../types/type/index.ts';
-import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
+import { nestedFunctionsOf } from '../flow/function-code.ts';
+import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
-import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
 import { changesParameter } from './changed.ts';
 import { confinedDiagnostics } from './confined.ts';
@@ -79,29 +76,17 @@ export class Words {
   readonly #checker: CheckerContext;
   readonly #lifetimes: WordsLifetimes;
   readonly #relations: TypeRelations;
-  readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
+  /** Reports what the rule finds in the functions of a module's items. */
+  readonly check: FunctionRule;
 
   constructor(checker: CheckerContext, lifetimes: WordsLifetimes) {
     this.#checker = checker;
     this.#lifetimes = lifetimes;
-    this.#relations = typeRelations(checker, {
-      isUnbounded: (type) => isUnboundedSize(checker, type),
-    });
-    this.#reports = checker.entries.table({
-      name: 'word reports',
-      compute: (declaration: FunctionDeclaration, module: ModuleId) =>
-        this.#report(declaration, module),
-    });
+    this.#relations = typeRelations(checker);
+    this.check = functionRule(checker, 'word reports', (declaration) => this.#found(declaration));
   }
 
-  /** Reports what the rule finds in the functions of `items`, of `module`. */
-  check(module: ModuleId, items: ModuleItems): void {
-    for (const declaration of functionsOf({ items })) {
-      this.#reports.get(declaration, module);
-    }
-  }
-
-  #report(declaration: FunctionDeclaration, module: ModuleId): void {
+  #found(declaration: FunctionDeclaration): readonly Diagnostic<AnchoredSpan>[] {
     const checker = this.#checker;
     const flow = checker.bodyFlowOf(declaration);
     // A requirement's words are its witnesses' to keep to, and a fields function writes none; the
@@ -116,31 +101,22 @@ export class Words {
             flow,
             isLambda: false,
           };
-    const diagnostics = [
+    return [
       ...(own === undefined ? [] : this.#subjectDiagnostics(own)),
       ...(own !== undefined && declaration.isConfined ? confinedDiagnostics(declaration, own) : []),
       ...this.#nestedSubjects(declaration).flatMap((nested) => this.#subjectDiagnostics(nested)),
     ];
-    for (const diagnostic of diagnostics) {
-      checker.report(module, diagnostic);
-    }
   }
 
   /** The lambdas and local functions `declaration`'s code makes, at any depth, with what they do. */
   #nestedSubjects(declaration: FunctionDeclaration): readonly Subject[] {
-    const bodies = codeBodiesOf(this.#checker, declaration);
-    return codeFlowsOf(this.#checker, declaration).flatMap((flow) =>
-      nestedFlowsOf(flow).flatMap((nested): readonly Subject[] => {
-        const node = nested.root;
-        const checked =
-          node.kind === 'Lambda' || node.kind === 'FunctionDeclaration'
-            ? bodies.map((body) => body.functionOf(node)).find((each) => each !== undefined)
-            : undefined;
-        const summary = this.#lifetimes.closureSummaryOf(declaration, nested);
+    return nestedFunctionsOf(this.#checker, declaration).flatMap(
+      ({ flow, checked }): readonly Subject[] => {
+        const summary = this.#lifetimes.closureSummaryOf(declaration, flow);
         return checked === undefined || summary === undefined
           ? []
-          : [subjectOf(checked, { summary, flow: nested, isLambda: node.kind === 'Lambda' })];
-      }),
+          : [subjectOf(checked, { summary, flow, isLambda: flow.root.kind === 'Lambda' })];
+      },
     );
   }
 

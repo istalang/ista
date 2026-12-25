@@ -8,23 +8,20 @@
  * - **Reported per function,** an entry each, so an edit inside one body reports that body anew.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { codeFlowsOf, hasBody, nestedFlowsOf } from '../flow/function-code.ts';
+import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
-import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
-import { typeRelations } from '../lifetimes/type-facts/relations.ts';
 import { callLendDiagnostics, type FlowCall, type LendReader } from './call-lends.ts';
 
 export class Lends {
   readonly #checker: CheckerContext;
-  readonly #reader: Omit<LendReader, 'closureSummaryOf'>;
   readonly #lifetimes: Pick<Lifetimes, 'summaryAt' | 'closureSummaryOf'>;
-  readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
+  /** Reports what the rule finds in the functions of a module's items. */
+  readonly check: FunctionRule;
 
   constructor(
     checker: CheckerContext,
@@ -32,40 +29,25 @@ export class Lends {
   ) {
     this.#checker = checker;
     this.#lifetimes = lifetimes;
-    this.#reader = {
-      checker,
-      lifetimes,
-      relations: typeRelations(checker, { isUnbounded: (type) => isUnboundedSize(checker, type) }),
-    };
-    this.#reports = checker.entries.table({
-      name: 'lend reports',
-      compute: (declaration: FunctionDeclaration, module: ModuleId) =>
-        this.#report(declaration, module),
-    });
+    this.check = functionRule(checker, 'lend reports', (declaration) => this.#found(declaration));
   }
 
-  /** Reports what the rule finds in the functions of `items`, of `module`. */
-  check(module: ModuleId, items: ModuleItems): void {
-    for (const declaration of functionsOf({ items }).filter(hasBody)) {
-      this.#reports.get(declaration, module);
+  /**
+   * Each call of `declaration`'s code, and of the closures it makes, that breaks a lend; a function
+   * written with no body lends nothing, its defaults' calls included.
+   */
+  #found(declaration: FunctionDeclaration): readonly CheckerDiagnostic[] {
+    if (!hasBody(declaration)) {
+      return [];
     }
-  }
-
-  /** Reports each call of `declaration`'s code, and of the closures it makes, that breaks a lend. */
-  #report(declaration: FunctionDeclaration, module: ModuleId): void {
     const reader: LendReader = {
-      ...this.#reader,
+      checker: this.#checker,
+      lifetimes: this.#lifetimes,
       closureSummaryOf: (closure) => this.#lifetimes.closureSummaryOf(declaration, closure),
     };
-    for (const own of codeFlowsOf(this.#checker, declaration)) {
-      for (const flow of [own, ...nestedFlowsOf(own)]) {
-        for (const call of callsOf(flow)) {
-          for (const diagnostic of callLendDiagnostics(reader, flow, call)) {
-            this.#checker.report(module, diagnostic);
-          }
-        }
-      }
-    }
+    return codeFlowsOf(this.#checker, declaration)
+      .flatMap((own) => [own, ...nestedFlowsOf(own)])
+      .flatMap((flow) => callsOf(flow).flatMap((call) => callLendDiagnostics(reader, flow, call)));
   }
 }
 

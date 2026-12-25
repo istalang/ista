@@ -1,6 +1,6 @@
 /**
- * The four relations (relations.ts): containing by value, sharing through an unbounded node, both
- * ways round for a wrapper and a sibling, and type parameters as wildcards.
+ * The relations (relations.ts): sharing through an unbounded node, both ways round for a wrapper
+ * and a sibling, and type parameters as wildcards.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
-import { typeRelations } from './relations.ts';
+import { mayAlias, typeRelations } from './relations.ts';
 
 const source = `
 struct Wrapper { items: Array<Int> }
@@ -53,32 +53,11 @@ const types = Object.fromEntries(
   names.map((name, index) => [name, parameters[index] ?? unreachable(`No parameter ${name}.`)]),
 ) as Record<(typeof names)[number], Type>;
 
-const unboundedNames = new Set(['Array', 'Map']);
-const relations = typeRelations(checker, {
-  isUnbounded: (type) => unboundedNames.has(type.entity.declaration.name.text),
-});
+const relations = typeRelations(checker);
 
 function handle(type: Type): NominalType {
   return type.kind === 'nominal' ? type : unreachable('A handle is nominal.');
 }
-
-describe('contains', () => {
-  it('holds a wrapped value one way only', () => {
-    expect(relations.contains(types.wrapper, types.ints)).toBe(true);
-    expect(relations.contains(types.ints, types.wrapper)).toBe(false);
-  });
-
-  it('never reaches behind a handle', () => {
-    expect(relations.contains(types.holder, types.ints)).toBe(false);
-    expect(relations.contains(types.holder, types.arrayBox)).toBe(true);
-    expect(relations.contains(types.holder, types.intBox)).toBe(false);
-  });
-
-  it('takes a type parameter for anything, on either side', () => {
-    expect(relations.contains(types.generic, types.flat)).toBe(true);
-    expect(relations.contains(types.flat, types.generic)).toBe(true);
-  });
-});
 
 describe('mayShare', () => {
   it('shares a wrapper with what it wraps, either way round', () => {
@@ -106,24 +85,12 @@ describe('mayShare', () => {
 
 describe('mayAlias', () => {
   it('tells handles apart by their type arguments', () => {
-    expect(relations.mayAlias(handle(types.intBox), handle(types.intBox))).toBe(true);
-    expect(relations.mayAlias(handle(types.intBox), handle(types.textBox))).toBe(false);
+    expect(mayAlias(handle(types.intBox), handle(types.intBox))).toBe(true);
+    expect(mayAlias(handle(types.intBox), handle(types.textBox))).toBe(false);
   });
 
   it('takes a type parameter as a wildcard', () => {
-    expect(relations.mayAlias(handle(types.anyBox), handle(types.textBox))).toBe(true);
-    expect(relations.mayAlias(handle(types.intBox), handle(types.anyBox))).toBe(true);
-  });
-});
-
-describe('reaches', () => {
-  it('reaches the handles a value holds, and what they hold', () => {
-    const reach = relations.reaches(types.holder);
-    expect(
-      reach.top === 'any' ||
-        [...reach.top].map((kind) =>
-          typeof kind === 'string' ? kind : kind.declaration.name.text,
-        ),
-    ).toEqual(['Box']);
+    expect(mayAlias(handle(types.anyBox), handle(types.textBox))).toBe(true);
+    expect(mayAlias(handle(types.intBox), handle(types.anyBox))).toBe(true);
   });
 });

@@ -13,18 +13,16 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
-import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
+import { nestedFunctionsOf } from '../flow/function-code.ts';
+import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
-import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
 import { type ExtraHolder, extraHoldersOf, keptInHolders } from './blame.ts';
 import { cloneSitesOf, cloneUseDiagnostics } from './clone-uses.ts';
@@ -44,29 +42,23 @@ export class Copies {
   readonly #checker: CheckerContext;
   readonly #lifetimes: CopiesLifetimes;
   readonly #relations: TypeRelations;
-  readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
+  /** Reports what the rule finds in the functions of a module's items. */
+  readonly check: FunctionRule;
 
   constructor(checker: CheckerContext, lifetimes: CopiesLifetimes) {
     this.#checker = checker;
     this.#lifetimes = lifetimes;
-    this.#relations = typeRelations(checker, {
-      isUnbounded: (type) => isUnboundedSize(checker, type),
-    });
-    this.#reports = checker.entries.table({
-      name: 'copy reports',
-      compute: (declaration: FunctionDeclaration, module: ModuleId) =>
-        this.#report(declaration, module),
-    });
+    this.#relations = typeRelations(checker);
+    this.check = functionRule(checker, 'copy reports', (declaration, module) =>
+      this.#found(declaration, module),
+    );
   }
 
-  /** Reports what the rule finds in the functions of `items`, of `module`. */
-  check(module: ModuleId, items: ModuleItems): void {
-    for (const declaration of functionsOf({ items })) {
-      this.#reports.get(declaration, module);
-    }
-  }
-
-  #report(declaration: FunctionDeclaration, module: ModuleId): void {
+  /** What `declaration`'s flows demand, each once however many of them find it. */
+  #found(
+    declaration: FunctionDeclaration,
+    module: ModuleId,
+  ): Iterable<Diagnostic<AnchoredSpan, ModuleId>> {
     const found = new Map<string, Diagnostic<AnchoredSpan, ModuleId>>();
     for (const subject of this.#subjectsOf(declaration)) {
       const copy = copyFlowOf(this.#checker, subject.flow, {
@@ -87,9 +79,7 @@ export class Copies {
         found.set(keyOf(diagnostic), diagnostic);
       }
     }
-    for (const diagnostic of found.values()) {
-      this.#checker.report(module, diagnostic);
-    }
+    return found.values();
   }
 
   /**
@@ -99,16 +89,8 @@ export class Copies {
   #subjectsOf(declaration: FunctionDeclaration): readonly Subject[] {
     const checker = this.#checker;
     const own = checker.bodyFlowOf(declaration);
-    const bodies = codeBodiesOf(checker, declaration);
-    const nested = codeFlowsOf(checker, declaration).flatMap((flow) =>
-      nestedFlowsOf(flow).map((inner): Subject => {
-        const node = inner.root;
-        const checked =
-          node.kind === 'Lambda' || node.kind === 'FunctionDeclaration'
-            ? bodies.map((body) => body.functionOf(node)).find((each) => each !== undefined)
-            : undefined;
-        return { flow: inner, parameters: checked?.parameters };
-      }),
+    const nested = nestedFunctionsOf(checker, declaration).map(
+      ({ flow, checked }): Subject => ({ flow, parameters: checked?.parameters }),
     );
     const parameters = checker.parametersOf(declaration);
     const defaults = checker.defaultFlowsOf(declaration).map(({ flow }) => ({ flow, parameters }));

@@ -16,6 +16,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { TopConstant } from '../../../syntax/items.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody, FlowChecker } from '../../surface/body/checked-body.ts';
+import type { CheckedFunction } from '../../surface/body/checked-function.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { DefaultFlow, FunctionFlows } from '../../surface/flow/function-flows.ts';
 
@@ -114,6 +115,30 @@ function builtDefaultFlows(
       ? [{ index, flow: defaults.flowOf(parameter.defaultValue, checker) }]
       : [],
   );
+}
+
+/** A closure a function's code makes: its flow, and the lambda or local function checked as it. */
+export interface NestedFunction {
+  readonly flow: FlowFunction;
+  readonly checked: CheckedFunction | undefined;
+}
+
+/** The closures `declaration`'s code makes, at any depth, each as its body checked it. */
+export function nestedFunctionsOf(
+  checker: CodeReader & FunctionFlows,
+  declaration: FunctionDeclaration,
+): readonly NestedFunction[] {
+  const bodies = codeBodiesOf(checker, declaration);
+  return codeFlowsOf(checker, declaration)
+    .flatMap(nestedFlowsOf)
+    .map((flow) => {
+      const node = flow.root;
+      const checked =
+        node.kind === 'Lambda' || node.kind === 'FunctionDeclaration'
+          ? bodies.map((body) => body.functionOf(node)).find((each) => each !== undefined)
+          : undefined;
+      return { flow, checked };
+    });
 }
 
 /** The flows of the closures `flow` makes, at any depth. */
