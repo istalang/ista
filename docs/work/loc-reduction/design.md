@@ -44,7 +44,7 @@ building, and drops what no longer holds.**
 | Package schema codec (P11; the human, 2026-12-25) | a manifest program whose name and entry are both wrong reports 6006 and 6007, where it reported 6006 alone: one `mapOf` reads an entry's value whatever its key, as links and lock entries did | every other package diagnostic; every fixture's bytes |
 | Trait fields (P3; the human, 2026-12-25) | a trait's `x: T` is an error (2402) naming the getter to write, where §8.2 accepted it and `ista fmt` rewrote it; completion inside the refused field offers nothing; the outline shows a getter requirement as a method | every other trait member |
 | `??` joins as `match` (P21; the human, 2026-12-25) | `a ?? b` is accepted wherever the expected type holds both sides, as its `match` twin is: sides that join only as a union (`Int?` and `String` into `Int \| String`), and sides whose join misses the expected type (`"a"?` and `"b"` into `"a" \| "b"`, tuples of literals); each was refused with 5001 | every other report of `??`, 5406 included; Definition bytes of every program accepted today |
-| Formatter after the scanner's slash rule (P4; the human, 2026-12-25) | a division the formatter breaks, or finds broken, before its slash is printed with the slash ending the line; `(value<Int>) / 2` is kept as written, not printed for the writer | every other formatted text |
+| Formatter after the scanner's slash rule (P4; the human, 2026-12-25) | nothing: it prints every operator at its line's end already | every formatted text |
 | A function needs a body (P5; the human, 2026-12-25) | a bodyless `fn f() -> Int` is parser error 2027, "Function 'f' needs a body", where the checker reported 5917, which is gone; `fn noBody` reports once, not 2001 and 5917; `ista fmt` refuses such a file as it does any syntax error | every other function diagnostic |
 | Second names (P5) | the std's nine second names are declarations: the std pages and the skill's `std.md` list each; hint 5146 and 5916 are gone with `@AliasFor`; `futures.every` and `futures.some` gain a frame a call | what each name does |
 | Unclosed regex after `>` (P12; the human, 2026-12-25) | 1015 at a slash that follows a `>` says to parenthesize the left side to divide | 1015 everywhere else |
@@ -115,7 +115,7 @@ slashes of the corpus, examples and docs. Four spellings change:
 
 | Written | Today | After |
 |---|---|---|
-| `value<Int> / 2` | divides | regex; write `(value<Int>) / 2`, which the formatter prints |
+| `value<Int> / 2` | divides | regex; write `(value<Int>) / 2`, which the formatter keeps |
 | `xs[12⏎/3]`, `xs[12⏎/ 3]`, `` `${12⏎/3}` `` | divides | regex; end the line before with the slash |
 | `0..10 by /x/.pattern.length()` | regex | division; parenthesize the step |
 
