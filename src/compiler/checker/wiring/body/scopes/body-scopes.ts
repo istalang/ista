@@ -29,7 +29,7 @@ import type {
 } from '../../../contexts/body/scopes.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
-import { closed } from '../../../types/inference/variables.ts';
+import { closed, producesValue } from '../../../types/inference/variables.ts';
 import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
@@ -271,12 +271,22 @@ export class BodyScopes implements Scopes {
     const holdsLocals = (type: Type | undefined): type is Type =>
       type !== undefined && locals?.holds(type) === true;
     const local = (variable: OpenKey) => locals?.settlingOf(variable) !== undefined;
-    const byUses = types.map((type) =>
-      holdsLocals(type) ? this.#settledNow(type, site, { among: local }) : type,
-    );
+    // A value its own producers settle (branches that agree, a literal written in place) is read
+    // as they settle it, which no call decides: where they disagree, as the error type.
+    const produced = (type: Type | undefined): type is Type =>
+      type?.kind === 'variable' &&
+      producesValue(type.variable) &&
+      this.holds(type) &&
+      !this.awaitsJudging(type);
+    const byUses = types.map((type) => {
+      if (holdsLocals(type)) {
+        return this.#settledNow(type, site, { among: local });
+      }
+      return produced(type) ? this.#settledNow(type, site) : type;
+    });
     const open = byUses.filter((type): type is Type => this.holds(type));
     const defaulted = this.#stack.current?.fixDefaults(open) === true;
-    if (!(defaulted || types.some(holdsLocals))) {
+    if (!(defaulted || types.some(holdsLocals) || types.some(produced))) {
       return undefined;
     }
     const root = this.live;

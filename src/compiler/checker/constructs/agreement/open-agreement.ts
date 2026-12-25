@@ -17,13 +17,15 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { Fitting } from '../../types/fitting/fit/index.ts';
+import { type Fitting, matchConversion } from '../../types/fitting/fit/index.ts';
 import { holdsEach } from '../../types/fitting/join.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { destinationIn, expectationIn } from '../../types/inference/system-reading.ts';
+import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
+import { errorType } from '../../types/type/primitives.ts';
 import { agreedType, inferredResult, type Produced, settleAgreement } from './agreement.ts';
 import { placeholderOf } from './placeholders.ts';
 import { SharedInstance } from './shared-instances.ts';
@@ -51,17 +53,34 @@ export type Agreeing = (settled: Substitution) => Type | undefined;
  * What producers agree on once what they mention is `settled`, as agreement decides it
  * (agreement.ts): a variable they bound settles so where settling's own rules can't decide, so a
  * scope settles it as the producers agree once it does (settle.ts rule 5), `[(k1, 1), (k2, 2)]`
- * on `(String, Int)`.
+ * on `(String, Int)`. Where they disagree (`disagree`), it settles to the error type: completing
+ * them reports the one that does, so whatever reads the value they left, a call inferring from it
+ * or choosing by it, a member, a template, says nothing more.
  */
 export function agreedDefault(fitting: Fitting, produced: readonly Produced[]): Agreeing {
-  return (settled) =>
-    agreedType(
-      produced.map((each) => ({
-        ...each,
-        type: substitute(each.type, settled, fitting),
-      })),
-      fitting,
-    ).decided;
+  return (settled) => {
+    const each = produced.map((one) => ({ ...one, type: substitute(one.type, settled, fitting) }));
+    return disagree(each, fitting) ? errorType : agreedType(each, fitting).decided;
+  };
+}
+
+/**
+ * Whether one of `produced` can't be a value of what the others agree on with nothing expected,
+ * which settling them reports (agreement.ts `settleProduced`). Only once every type is known: one
+ * still open may yet settle on what the others are. A `?` exit, with no node of its own, is
+ * reported at its `?` against what the others agree on, so it never says they disagree.
+ */
+function disagree(produced: readonly Produced[], fitting: Fitting): boolean {
+  if (produced.some(({ type }) => mentionsAnyVariable(type))) {
+    return false;
+  }
+  const { decided } = agreedType(produced, fitting);
+  return (
+    decided !== undefined &&
+    produced.some(
+      (each) => each.site !== undefined && matchConversion(each, decided, fitting) === undefined,
+    )
+  );
 }
 
 /**

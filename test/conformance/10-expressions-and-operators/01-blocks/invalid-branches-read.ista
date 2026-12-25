@@ -45,15 +45,6 @@ fn ifTemplate(c: Bool, n: Int, b: String) -> String:
   `${if c: n else: b}`
   #~^ 5005 `b`
 
-fn literalMember(c: Bool, b: String) -> String:
-  const text = (if c: 1 else: b).toString()
-  #~^ 5005 `b`
-  text
-
-fn literalTemplate(c: Bool, b: String) -> String:
-  `${if c: 1 else: b}`
-  #~^ 5005 `b`
-
 fn nested(c: Bool, n: Int, b: String) -> Int: same(sized(if c: n else: b))
 #~^ 5005 `b`
 

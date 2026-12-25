@@ -75,7 +75,6 @@ fn wrongInstantiation() -> Array<any(Component<Did>)>:
 
 fn ids<T>(xs: Array<T>) -> Array<T>: xs
 
-fn uninferred() -> Array<Array<Int>>:
+fn disagreeingItems() -> Array<Array<Int>>:
   ids([[1], ["x"]])
-  #~^ 5100 `ids([[1], ["x"]])`
-  #~^^ 5301 `["x"]`
+  #~^ 5301 `["x"]`
