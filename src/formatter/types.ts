@@ -21,7 +21,6 @@
  */
 
 import { builders } from 'prettier/doc';
-import { functionWords } from '../compiler/syntax/declarations/functions.ts';
 import { modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import { parameterWordsText } from '../compiler/syntax/tokens/words/parameter-words.ts';
 import type { AnyType } from '../compiler/syntax/types/any-types.ts';
@@ -42,7 +41,6 @@ import {
   typeLevelOf,
 } from '../compiler/syntax/types/readings.ts';
 import type { SignatureTail } from '../compiler/syntax/types/signatures.ts';
-import { selfType } from '../foundation/language/well-known/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
 import {
   angled,
@@ -94,15 +92,6 @@ export const typePrinters: Printers<TypeKind> = {
       ? printer.print(node.operand)
       : [relation, ' ', printer.print(node.operand)];
   },
-  // A trait's `x: T` is the getter requirement it reads as (proposal 22, Rule 1), written so,
-  // since the shorter form reads as a stored field, which a trait never asks.
-  FieldDeclaration: (printer, node) =>
-    annotated(printer, node, [
-      `${functionWords({ isGetter: true })} `,
-      printer.print(node.name),
-      `(self: ${selfType}) -> `,
-      printer.print(node.type),
-    ]),
   ReferenceType: (printer, node) => ['&', printer.print(node.referent)],
   ParameterWords: (_printer, node) => parameterWordsText(node),
   // Braces follow `using` as they follow a struct's name, `Using{g: x}`; a name stands apart.

@@ -16,7 +16,7 @@ const baseTraits = [
   '  fn get(self: Self) -> T',
   '  fn set(self: Self, x: T) -> Int',
   'trait Sized<T>:',
-  '  size: T',
+  '  fn get size(self: Self) -> T',
 ];
 
 describe('a union with an `any` member another member meets', () => {

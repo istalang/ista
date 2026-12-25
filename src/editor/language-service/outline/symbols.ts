@@ -26,7 +26,6 @@ import {
 } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
-import type { FieldDeclaration } from '../../../compiler/syntax/types/structs.ts';
 import { staticName } from '../../../foundation/language/names/static-names.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 
@@ -79,9 +78,7 @@ function symbol(
   return isMissingName(name) ? [] : [{ name: name.text, kind, node, nameNode: name, children }];
 }
 
-function fieldSymbols(
-  fields: readonly (DeclaredField | FieldDeclaration | Invalid)[],
-): readonly OutlineSymbol[] {
+function fieldSymbols(fields: readonly (DeclaredField | Invalid)[]): readonly OutlineSymbol[] {
   return fields.flatMap((field) =>
     field.kind === 'Invalid' ? [] : symbol(field.name, 'field', field),
   );

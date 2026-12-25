@@ -1,21 +1,17 @@
 /**
  * The fields a declaration or a `{…}` type writes, resolved where written (`declaredField`,
  * `structTypeMembers`), and the field a field's declaring node declares (§5.2, §8.2, §5.3), as its
- * owner's layout has it: a struct's, an enum variant's, a `{…}` type's, or a
- * trait's required field, typed where it is written. Annotations, which read a field's declared
- * type, and the tools' denotations, which show it, read fields here, each finding the owner its own
- * way: one from the module's items, the other from the node's ancestors.
+ * owner's layout has it: a struct's, an enum variant's or a `{…}` type's. Annotations, which read a
+ * field's declared type, and the tools' denotations, which show it, read fields here, each finding
+ * the owner its own way: one from the module's items, the other from the node's ancestors.
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { DeclaringField, Field } from '../../../../syntax/declarations/fields.ts';
+import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
-import type {
-  EnumDeclaration,
-  TraitDeclaration,
-} from '../../../../syntax/declarations/type-declarations.ts';
+import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
@@ -23,11 +19,8 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 
-/**
- * What declares a field: a struct, an enum through one of its variants, an anonymous struct or a
- * trait.
- */
-export type FieldOwner = DeclaredStruct | EnumDeclaration | FieldsNode | TraitDeclaration;
+/** What declares a field: a struct, an enum through one of its variants, or an anonymous struct. */
+export type FieldOwner = DeclaredStruct | EnumDeclaration | FieldsNode;
 
 /** All checked fields in source order, with variants traversed in declaration order. */
 export function declaredMembers(
@@ -39,10 +32,9 @@ export function declaredMembers(
     : checker.declaredFieldsOf(owner);
 }
 
-/** The field `node` of `module` that `owner` declares; undefined when it declares none so. */
+/** The field `node` that `owner` declares; undefined when it declares none so. */
 export function declaredFieldOf(
   checker: CheckerContext,
-  module: ModuleId,
   owner: FieldOwner,
   node: DeclaringField,
 ): FieldMember | undefined {
@@ -59,13 +51,6 @@ export function declaredFieldOf(
       // fields can.
       return declaredBy(type?.kind === 'mapped' ? type.named : type && checker.fieldsOf(type));
     }
-    case 'TraitDeclaration': {
-      if (node.kind !== 'FieldDeclaration' || !owner.members.includes(node)) {
-        return undefined;
-      }
-      const type = checker.resolveType(module, node.type);
-      return { name: node.name.text, type, declared: { kind: 'structural', node, module, type } };
-    }
     default:
       return owner satisfies never;
   }
@@ -73,7 +58,7 @@ export function declaredFieldOf(
 
 /** A field, and its position among its declaration's valid fields, its default's parameter's. */
 interface PositionedField {
-  readonly field: Field;
+  readonly field: DeclaredField;
   readonly index: number;
 }
 

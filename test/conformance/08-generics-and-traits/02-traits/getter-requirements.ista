@@ -1,7 +1,7 @@
 # getter requirements
 
 trait HasSize:
-  size: Int
+  fn get size(self: Self) -> Int
 struct Box:
   items: Array<Int>
 fn get size(self: Box) -> Int: self.items.length()
@@ -36,25 +36,10 @@ trait Odd2:
 trait Odd3:
   fn get size(self: Self) -> Int
 
-# refuses a getter requirement written twice, in either spelling
+# refuses a getter requirement written twice
 trait Twice:
   fn get size(self: Self) -> Int
-  size: Int
-  #~^ 5810 `size`
-
-trait Twice2:
-  size: Int
   fn get size(self: Self) -> Int
-  #~^ 5810 `size`
-
-trait Twice3:
-  fn get size(self: Self) -> Int
-  fn get size(self: Self) -> Int
-  #~^ 5810 `size`
-
-trait Twice4:
-  size: Int
-  size: Int
   #~^ 5810 `size`
 
 # never meets a struct constraint, which stored fields alone meet

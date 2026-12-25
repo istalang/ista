@@ -50,7 +50,7 @@ import { parseCondition, parseTypeBinder } from '../parts/types/conditions.ts';
 import {
   declaredFieldRules,
   fieldRules,
-  parseField,
+  parseTraitField,
   variantFieldRules,
 } from '../parts/types/structs.ts';
 import { parseFunction } from './functions.ts';
@@ -368,13 +368,13 @@ const variantRules: ItemRules<Variant> = {
   annotate: attachAnnotations,
 };
 
-/** A required function, whose body may be omitted, a required field or associated type. */
+/** A required function, whose body may be omitted, or a required associated type. */
 function parseTraitMember(parser: Parser): TraitMember | Invalid {
   const head = headAhead(parser, true);
   if (head !== undefined && head.keyword !== 'struct') {
     return parseFunction(parser, 'trait');
   }
-  return declaresType(parser) ? parseRequiredAssociatedType(parser) : parseField(parser);
+  return declaresType(parser) ? parseRequiredAssociatedType(parser) : parseTraitField(parser);
 }
 
 const traitMemberRules: ItemRules<TraitMember> = {

@@ -92,8 +92,8 @@ describe('declaring missing members', () => {
       declared: ['fn map<T, T2>(self: Box<T>, t: T2) -> T2: todo()'],
     },
     {
-      what: 'a getter a trait requires as a field, on an enum',
-      main: 'trait Labeled { label: String }\nenum Level implements Labeled & Stringable:\n  Low\n  High\n',
+      what: 'a getter a trait requires, on an enum',
+      main: 'trait Labeled { fn get label(self: Self) -> String }\nenum Level implements Labeled & Stringable:\n  Low\n  High\n',
       declared: [
         'fn get label(self: Level) -> String: todo()',
         'fn toString(self: Level) -> String: todo()',
@@ -168,10 +168,10 @@ describe('declaring missing members', () => {
 
   it('declares a field a shape asks of a getter a trait also requires, and no getter', () => {
     const main =
-      'trait Shows { label: String }\nstruct A implements Shows & { label: String }:\n    y: Int\n';
+      'trait Shows { fn get label(self: Self) -> String }\nstruct A implements Shows & { label: String }:\n    y: Int\n';
     const text = fixed(main);
     expect(text).toBe(
-      'trait Shows { label: String }\nstruct A implements Shows & { label: String }:\n    y: Int\n    label: String\n',
+      'trait Shows { fn get label(self: Self) -> String }\nstruct A implements Shows & { label: String }:\n    y: Int\n    label: String\n',
     );
     expect(codesIn(text ?? '')).toEqual([]);
   });

@@ -38,7 +38,7 @@ describe("a struct pattern's braces", () => {
   it("offers a downcast's fields against an `any` value, where it may downcast", () => {
     const named = [
       'trait HasId:',
-      '  id: String',
+      '  fn get id(self: Self) -> String',
       '',
       'struct User { id: String, name: String }',
       'struct Box<T> { id: String, value: T }',

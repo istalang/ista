@@ -117,7 +117,7 @@ describe('renaming refuses', () => {
 
   it('refuses a name a type may meet a trait by, or the language calls', () => {
     const { program, named } = navigable({
-      main: 'trait Shows:\n  label: String\n  fn show(self: Self) -> String\nstruct Point:\n  label: String\nfn show(self: Point) -> String: self.label\nfn main(): 0\n',
+      main: 'trait Shows:\n  fn get label(self: Self) -> String\n  fn show(self: Self) -> String\nstruct Point:\n  label: String\nfn show(self: Point) -> String: self.label\nfn main(): 0\n',
     });
     for (const use of [
       named('main', 'show'),

@@ -52,7 +52,7 @@ describe('a required field', () => {
         const field = `${declared.name}: ${declaredType}`;
         const type = isNamed ? 'Item' : `struct { ${field} }`;
         const text = [
-          `trait Priced { ${required.name}: ${required.type[0]} }`,
+          `trait Priced { fn get ${required.name}(self: Self) -> ${required.type[0]} }`,
           `struct Item { ${field} }`,
           'fn priceOf<T: Priced>(item: T) -> Int: 1',
           'fn main() -> Int:',

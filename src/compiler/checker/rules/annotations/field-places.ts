@@ -1,5 +1,5 @@
 /**
- * Where a field's annotations stand (§5.5): the struct, variant or trait declaring it, found among
+ * Where a field's annotations stand (§5.5): the struct or variant declaring it, found among
  * its module's items, with the type it is declared with there.
  */
 
@@ -12,7 +12,7 @@ import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/decla
 import type { Placed } from './placements.ts';
 
 /**
- * Where the field `node` of `module` stands: in a struct, a variant or a trait, with the type it
+ * Where the field `node` of `module` stands: in a struct or a variant, with the type it
  * is declared with there; undefined in an anonymous struct, whose field takes no annotation, as
  * resolving its type reported (§5.5). Its owner is found among the module's items, which checking
  * reads, not by walking its tree, and its type is read here, in the entry of its annotations, so
@@ -27,12 +27,12 @@ export function fieldPlaceOf(
   if (owner === undefined) {
     return undefined;
   }
-  const field = declaredFieldOf(checker, module, owner, node as DeclaringField);
+  const field = declaredFieldOf(checker, owner, node as DeclaringField);
   return field && { kind: 'field', field };
 }
 
 /**
- * Whether `item` declares the field `node`: a struct's own, one of its variants', or a trait's;
+ * Whether `item` declares the field `node`: a struct's own or one of its variants';
  * an anonymous struct's fields are no item's.
  */
 function declaresField(
@@ -47,8 +47,6 @@ function declaresField(
       return item.variants.some(
         (variant) => variant.kind === 'Variant' && variant.fields.some((field) => field === node),
       );
-    case 'TraitDeclaration':
-      return item.members.some((member) => member === node);
     default:
       return false;
   }

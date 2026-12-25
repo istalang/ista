@@ -33,10 +33,7 @@ export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => Trait
  * What `trait` requires, in the one order: functions, getters, associated types. A converted trait
  * requires the getter of its field, giving its parameter (types/type/traits/trait.ts).
  */
-function resolveTraitRecord(
-  checker: Pick<CheckerContext, 'resolveType' | 'resultOf' | 'moduleOf'>,
-  trait: Trait,
-): TraitRecord {
+function resolveTraitRecord(checker: Pick<CheckerContext, 'resultOf'>, trait: Trait): TraitRecord {
   if (trait.kind === 'ConvertedTrait') {
     const getter: GetterRequirement = {
       kind: 'getter',
@@ -51,20 +48,18 @@ function resolveTraitRecord(
       ? [{ kind: 'function', name: member.name.text, declaration: member }]
       : [],
   );
-  // A getter requirement has two spellings, `x: T` and `fn get x(self: Self) -> T`: one requirement.
-  const getters = trait.members.flatMap((member): GetterRequirement[] => {
-    const isGetter =
-      member.kind === 'FieldDeclaration' ||
-      (member.kind === 'FunctionDeclaration' && member.isGetter);
-    if (!isGetter) {
-      return [];
-    }
-    const result =
-      member.kind === 'FieldDeclaration'
-        ? checker.resolveType(checker.moduleOf(trait), member.type)
-        : checker.resultOf(member);
-    return [{ kind: 'getter', name: member.name.text, result, declaration: member }];
-  });
+  const getters = trait.members.flatMap((member): GetterRequirement[] =>
+    member.kind === 'FunctionDeclaration' && member.isGetter
+      ? [
+          {
+            kind: 'getter',
+            name: member.name.text,
+            result: checker.resultOf(member),
+            declaration: member,
+          },
+        ]
+      : [],
+  );
   const associated = trait.members.flatMap((member): AssociatedRequirement[] =>
     member.kind === 'RequiredAssociatedType'
       ? [{ kind: 'associated', name: nameDeclaredBy(member).text, declaration: member }]

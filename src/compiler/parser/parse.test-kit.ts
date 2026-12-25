@@ -130,11 +130,6 @@ export function moduleOf(...items: readonly string[]): string {
   return `(Module [${items.join(' ')}])`;
 }
 
-/** The dump of a trait's field. */
-export function field(name: string, type: string): string {
-  return `(FieldDeclaration ${name} ${type})`;
-}
-
 /** The dump of a condition of one alternative, its `parts` as `part` dumps them. */
 export function condition(...parts: readonly string[]): string {
   return `(Condition [[${parts.join(' ')}]])`;

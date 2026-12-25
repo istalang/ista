@@ -6,7 +6,7 @@ from '/std/runtime' import * as runtime
 struct Money { cents: Int }
 struct Cheap { price: Float }
 
-trait Priced { cents: Int }
+trait Priced { fn get cents(self: Self) -> Int }
 
 trait Mapper { fn conv<U>(self: Self, x: U) -> U }
 

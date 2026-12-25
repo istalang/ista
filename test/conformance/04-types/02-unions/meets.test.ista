@@ -40,7 +40,7 @@ fn passedAB<A: Describe, B: Describe>(x: A & B) -> String: describedNamed(x)
 
 fn passedBA<A: Describe, B: Describe>(x: B & A) -> String: describedNamed(x)
 
-trait Takes<T> { take: fn(T) -> Int }
+trait Takes<T> { fn get take(self: Self) -> fn(T) -> Int }
 
 struct Either { take: fn(Int | String) -> Int }
 

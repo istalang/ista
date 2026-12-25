@@ -21,9 +21,9 @@ const program = stdProgramOf({
   'main.ista': [
     'trait Sized:',
     '  type Unit',
-    '  size: Int',
+    '  fn get size(self: Self) -> Int',
     '  fn label(self: Self) -> String',
-    '  weight: Array<Self>',
+    '  fn get weight(self: Self) -> Array<Self>',
     '',
     'struct Stored:',
     '  type Unit = Int',

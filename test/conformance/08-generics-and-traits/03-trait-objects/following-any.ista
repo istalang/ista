@@ -3,9 +3,9 @@
 trait Tested<C = Self>:
   fn joined(self: Self, other: C) -> Int
 
-# trait Tested: next: Self? is refused: its field 'next' has a type built from Self
+# a getter requirement giving a type built from Self is refused
 trait Tested2:
-  next: Self?
+  fn get next(self: Self) -> Self?
 fn taking(x: any(Tested2)):
 #~^ 5150 `Tested2`
   ()
@@ -59,8 +59,8 @@ fn taking9(x: any(Tested8)):
 fn taking2(x: any(Tested<Int>)):
   ()
 
-# trait Tested: label: String is taken as
+# a getter requirement giving another type is taken
 trait Tested9:
-  label: String
+  fn get label(self: Self) -> String
 fn taking10(x: any(Tested9)):
   ()

@@ -28,9 +28,7 @@ import type { ConstantForm } from '../constants/constant-form.ts';
 
 /** Where an annotated item stands, which decides which annotations mean anything on it (§5.5). */
 export type AnnotationPlace =
-  /**
-   * A field: of a struct, a variant or a trait, whose declared type its annotations' check reads.
-   */
+  /** A field: of a struct or a variant, whose declared type its annotations' check reads. */
   | { readonly kind: 'field' }
   | { readonly kind: 'function'; readonly isExtern: boolean }
   /** A top-level constant, a context constant, or an extern constant. */

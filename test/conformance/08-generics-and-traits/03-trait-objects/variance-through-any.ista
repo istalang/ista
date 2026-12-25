@@ -9,7 +9,7 @@ trait Cell<T>:
   fn get(self: Self) -> T
   fn set(self: Self, x: T) -> Int
 trait Sized<T>:
-  size: T
+  fn get size(self: Self) -> T
 fn plain0(x: Int) -> Int: x
 fn source0(x: any(Source<Int>)) -> any(Source<Int>): x
 fn sink0(x: any(Sink<Int>)) -> any(Sink<Int>): x

@@ -34,7 +34,7 @@ fn getter(b: Box) -> Int:
 
 # a trait’s required field, which a getter may meet
 trait HasV:
-  v: Int?
+  fn get v(self: Self) -> Int?
 
 fn traitRequiredFieldGetterMayMeet<S: HasV>(s: S) -> Int:
   if s.v != none: s.v + 1 else: 0

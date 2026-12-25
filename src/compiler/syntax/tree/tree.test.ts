@@ -140,7 +140,7 @@ const anyText = fc.string({ unit: 'grapheme-ascii', maxLength: 80 }).map(parseTe
 
 describe('segments', () => {
   const tree = parseText(
-    '@A\nfn f(x: Int) -> Int:\n  """Doc."""\n  fn g(): x\n  g()\ntrait T:\n  fn m()\n  n: Int\ntrait B { fn m() }\n',
+    '@A\nfn f(x: Int) -> Int:\n  """Doc."""\n  fn g(): x\n  g()\ntrait T:\n  fn m()\n  fn get n(self: Self) -> Int\ntrait B { fn m() }\n',
   );
   const [f, t, b] = tree.root.items;
   if (f?.kind !== 'FunctionDeclaration' || t?.kind !== 'TraitDeclaration' || b === undefined) {
@@ -180,7 +180,7 @@ describe('segments', () => {
     expect(textAt(t)).toBe('trait T:');
     expect(t.members.map((member) => member.span.segment.kind)).toEqual(['header', 'header']);
     expect(new Set([t, ...t.members].map((node) => node.span.segment)).size).toBe(3);
-    expect(extentText(t)).toBe('trait T:\n  fn m()\n  n: Int');
+    expect(extentText(t)).toBe('trait T:\n  fn m()\n  fn get n(self: Self) -> Int');
   });
 
   it("keep a trait's members on its line inside it", () => {

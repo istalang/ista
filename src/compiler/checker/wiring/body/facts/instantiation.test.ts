@@ -147,7 +147,7 @@ describe('an instantiated body', () => {
   it('keeps a field a trait requires as required, read on the type standing for the parameter', () => {
     const text = [
       'trait Sized:',
-      '  size: Int',
+      '  fn get size(self: Self) -> Int',
       'struct Box { label: String, size: Int }',
       'fn sizeOf<T: Sized>(value: T) -> Int:',
       '  value.size',

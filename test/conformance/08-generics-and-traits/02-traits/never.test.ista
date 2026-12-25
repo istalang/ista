@@ -47,7 +47,7 @@ fn show2<T: Stringable & Comparable>(xs: Array<T>) -> String:
   out
 
 # requiring a field, which no value of it is there to read
-trait Named { name: String }
+trait Named { fn get name(self: Self) -> String }
 fn use3<T: Named>(xs: Array<T>) -> Int:
   for x in xs: _ = x.name
   xs.length()

@@ -24,10 +24,10 @@
 import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
 import type { DeclaredField } from '../../../../syntax/declarations/fields.ts';
 import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
-import type { Missing } from '../../../../syntax/tree/node.ts';
+import { type Invalid, isMissingName, type Missing } from '../../../../syntax/tree/node.ts';
 import type { ConditionNode, FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import type { FieldDeclaration, MappedField } from '../../../../syntax/types/structs.ts';
+import type { MappedField } from '../../../../syntax/types/structs.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import type { Parser } from '../../../parser.ts';
 import { attachAnnotations } from '../../layout/annotations.ts';
@@ -49,13 +49,17 @@ export function afterStructKeyword<Body>(parser: Parser, parseBraced: () => Body
   return parseBraced();
 }
 
-/** `name: Type`, or `name:` over an indented block of fields: a field with no default. */
-export function parseField(parser: Parser): FieldDeclaration {
-  const { span, name, type, defaultValue } = parseDeclaredField(parser, structFieldType);
-  if (defaultValue !== undefined) {
-    parser.report(parserDiagnostics.misplacedFieldDefault(parser.textSpanOf(defaultValue.span)));
+/**
+ * A trait's `name: Type`, which no trait has (§8.2): read as a struct's field, so recovery goes on
+ * past it, then reported with the getter requirement to write and left out of the tree. A field
+ * misread already says so, and is not reported again.
+ */
+export function parseTraitField(parser: Parser): Invalid {
+  const { span, name, type } = parseDeclaredField(parser, structFieldType);
+  if (!isMissingName(name) && type?.kind !== 'Missing') {
+    parser.report(parserDiagnostics.traitField(parser.textSpanOf(span), name.text));
   }
-  return { kind: 'FieldDeclaration', span, name, type: type ?? parser.placeholder() };
+  return { kind: 'Invalid', span };
 }
 
 /**

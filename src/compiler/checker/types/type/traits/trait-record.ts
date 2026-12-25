@@ -5,8 +5,8 @@
  * and the witness meeting it find each other by it. Contract types alone: the record is resolved
  * and read in types/traits/trait-record.ts.
  *
- * - A getter requirement, `fn get x(self: Self) -> T` or its shorter `x: T` (proposal 22, Rule 1),
- *   requires a value read by `.x`, met by a field the type stores or by a getter giving it
+ * - A getter requirement, `fn get x(self: Self) -> T` (proposal 22, Rule 1), requires a value
+ *   read by `.x`, met by a field the type stores or by a getter giving it
  *   (resolution/conformance/witnesses/meetings.ts). Its result is resolved, in the trait's own
  *   parameters and `Self`, so no rule reads its syntax.
  * - Functions keep their declaration: a witness search and lowering call through it.
@@ -15,7 +15,6 @@
 
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { FieldDeclaration } from '../../../../syntax/types/structs.ts';
 import type { Type } from '../index.ts';
 
 /** A trait's requirements, in their one order (§8.2). */
@@ -33,14 +32,14 @@ export interface FunctionRequirement {
 
 /**
  * A value read by `.name`, of `result` in the trait's own parameters and `Self`; `declaration` is
- * the getter or field writing it, for tools and spans, never for rules, and none for a converted
+ * the getter requirement writing it, for tools and spans, never for rules, and none for a converted
  * trait's.
  */
 export interface GetterRequirement {
   readonly kind: 'getter';
   readonly name: string;
   readonly result: Type;
-  readonly declaration: FieldDeclaration | FunctionDeclaration | undefined;
+  readonly declaration: FunctionDeclaration | undefined;
 }
 
 export interface AssociatedRequirement {

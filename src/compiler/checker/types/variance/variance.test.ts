@@ -83,7 +83,7 @@ describe('a declaration’s variance (§8.1)', () => {
     ['trait Source<T> { fn next(self: Self) -> T }', 'Source', ['covariant']],
     ['trait Sink<T> { fn put(self: Self, x: T) -> Unit }', 'Sink', ['contravariant']],
     ['trait Cell<T> { fn get(self: Self) -> T; fn set(self: Self, x: T) }', 'Cell', ['invariant']],
-    ['trait Sized<T> { size: T }', 'Sized', ['covariant']],
+    ['trait Sized<T> { fn get size(self: Self) -> T }', 'Sized', ['covariant']],
     ['trait Later<T> { ista async fn later(self: Self) -> T }', 'Later', ['covariant']],
     [
       'type ModeOf<T> = match T:\n  case Int: Live\n  case _: Ista\nstruct Task<T> { run: fn() -> Future<Int, ModeOf<T>> }',

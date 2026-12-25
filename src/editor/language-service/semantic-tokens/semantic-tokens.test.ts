@@ -47,9 +47,10 @@ describe('highlighting', () => {
   });
 
   it('shows a shape and a trait alike, as the conditions they are (§8.6)', () => {
-    const names = highlighted('shape Priced { price: Int }', 'trait Sized { size: Int }').filter(
-      ([text]) => text === 'Priced' || text === 'Sized',
-    );
+    const names = highlighted(
+      'shape Priced { price: Int }',
+      'trait Sized { fn get size(self: Self) -> Int }',
+    ).filter(([text]) => text === 'Priced' || text === 'Sized');
     expect(names).toEqual([
       ['Priced', 'interface'],
       ['Sized', 'interface'],

@@ -267,9 +267,6 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
         if (member.isGetter) {
           refuseGetterRequirementForm(checker, module, node, member);
         }
-      } else if (member.kind === 'FieldDeclaration') {
-        checker.resolveType(module, member.type);
-        checker.annotations.of(module, member, { kind: 'field' });
       } else if (member.kind === 'RequiredAssociatedType') {
         annotatedNowhere('an associated type')(checker, member, module);
         // Resolving its bounds reports what they misname (§8.1).
@@ -352,7 +349,7 @@ function checkMadeCalls(
   checkInferredWitnesses(checker, module, bodies);
 }
 
-/** A getter requirement's two spellings are one requirement, so a trait writes each name once. */
+/** A getter requirement is written once per name: a second is the same requirement again (5810). */
 function refuseGettersRequiredTwice(
   checker: CheckerContext,
   module: ModuleId,

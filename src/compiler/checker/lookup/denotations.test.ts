@@ -20,7 +20,7 @@ fn main() -> Int:
 fn Pair.from(n: Int) -> Pair: Pair{first: n, second: n}
 fn converted() -> Pair: Pair(3)
 trait Measured:
-  size: Int
+  fn get size(self: Self) -> Int
   fn measure(self: Self) -> Int
   fn Self.unit() -> Self
 fn measuredSize<T: Measured>(t: T) -> Int: t.size + t.measure()

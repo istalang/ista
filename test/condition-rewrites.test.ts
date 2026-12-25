@@ -200,7 +200,6 @@ describe('ista fmt rewriting a condition', () => {
       'type M<T> = match T:\n  case Box<infer V: Named>: V\n  case _: String',
       'type M<T> = match T:\n  case Box<infer V extends Named>: V\n  case _: String',
     ],
-    ['trait Labeled { label: String }', 'trait Labeled { fn get label(self: Self) -> String }'],
   ])('writes %j as %j', (written, canonical) => {
     expect(formatted(withDeclarations(written))).toBe(withDeclarations(canonical));
   });
@@ -263,34 +262,6 @@ describe('ista fmt rewriting a condition', () => {
     },
     longTestTimeout,
   );
-
-  it("writes a trait's field as a getter the same subjects meet", () => {
-    const subjectsOfField = [
-      'User',
-      'Point',
-      'Tagged',
-      '{ name: String }',
-      '{ name: Int }',
-      'String',
-    ];
-    const program = (field: string) =>
-      [
-        field,
-        'struct User { id: Int, name: String }',
-        'struct Point { id: Int, x: Int }',
-        'struct Tagged { id: Int }',
-        'fn get name(self: Tagged) -> String: "tagged"',
-        'fn bound<T: Titled>(t: T) -> Int: 0',
-        ...subjectsOfField.map(
-          (subject, index) => `fn bound${index}(t: ${subject}) -> Int: bound<${subject}>(t)`,
-        ),
-      ].join('\n');
-    const written = program('trait Titled { name: String }');
-    const output = formatted(written);
-    expect(output).toContain('fn get name(self: Self) -> String');
-    expect(refusalsOf(output ?? '')).toEqual(refusalsOf(written));
-    expect(refusalsOf(written).size).toBeGreaterThan(0);
-  });
 
   it.each(['(Named or Ranked) and HasId', 'Named and (Named)', '(extends Named) and Named'])(
     'formats %j to a fixed point in one pass',
