@@ -53,6 +53,7 @@ import {
 import type { ContextGiven } from '../calls/contexts.ts';
 import { emitWitnessCall } from '../calls/fitted-calls.ts';
 import type { Lowering, TypedValue } from '../context.ts';
+import { loadBehind } from '../flow/places/parts.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { contextPassedOn } from '../functions/fits/wrapping.ts';
 import { entryModeOf } from '../functions/modes.ts';
@@ -105,7 +106,9 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
     context?.type,
   );
   // A receiver by `&` is switched on by the value it refers to.
-  const switched = references[0] === true ? loaded(code, receiver, laidOut) : receiver;
+  const referred = { kind: 'reference', register: receiver } as const;
+  const switched =
+    references[0] === true ? loadBehind(code, referred, laidOut, code.span) : receiver;
   switchOverMembers(code, laidOut, switched, (type, variant) => {
     const at = { on: laidOut, type, variant, references, receiverAt };
     const self = memberReceiver(code, switched, at);
@@ -120,12 +123,8 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
     });
     code.return(fittedIn(code, given, result, code.span));
   });
-  const header = tables.headerAt(
-    dispatchName(checker, dispatch),
-    checker.moduleOf(required),
-    required.name.span,
-  );
-  return code.entry(header);
+  const named = dispatchName(checker, dispatch);
+  return code.entry(tables.headerAt(named, checker.moduleOf(required), required.name.span));
 }
 
 /**
@@ -236,10 +235,7 @@ export function anyConversionEntry(
     result: tables.types.reference(to),
     mode: 'simple',
   });
-  const [value] = code.parameters;
-  if (value === undefined) {
-    unreachable('A conversion takes the value it converts.');
-  }
+  const value = code.parameter(0);
   const kept = heldVariants(code, from, to);
   switchOverMembers(code, from, value, (type, variant) => {
     if (!kept.includes(variant)) {
@@ -272,10 +268,7 @@ export function anyFieldEntry(
     result: tables.types.reference(result),
     mode: 'simple',
   });
-  const [value] = code.parameters;
-  if (value === undefined) {
-    unreachable('A field read takes the value it reads.');
-  }
+  const value = code.parameter(0);
   switchOverMembers(code, on, value, (type, variant) => {
     const member = {
       register: heldAt(code, value, { variant, held: type }, code.span),
@@ -355,16 +348,4 @@ function switchOverMembers(
     code.code.place(label);
     write(type, variant);
   }
-}
-
-/** Borrows the value of `type` the reference in `reference` refers to. */
-function loaded(code: SynthesizedCode, reference: Register, type: Type): Register {
-  const dst = code.code.borrow(code.typed(type));
-  code.code.emit({
-    kind: 'load',
-    span: code.span,
-    dst,
-    place: { root: { kind: 'reference', register: reference }, path: [] },
-  });
-  return dst;
 }

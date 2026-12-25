@@ -44,6 +44,7 @@ import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Block } from '../../syntax/statements/index.ts';
+import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, closeCallWithin } from '../calls/closed-calls.ts';
@@ -77,7 +78,6 @@ import {
 import {
   accessorFrame,
   type BodyReading,
-  builtFrame,
   defaultsReading,
   type Frame,
   instanceFrame,
@@ -93,9 +93,13 @@ export function instanceLowering(
   instance: FunctionInstance,
 ): FunctionLowering | undefined {
   const lowered = loweredInstance(lowering, instance);
+  const waits = awaits(instance.declaration.qualifiers);
   return lowered === undefined
     ? undefined
-    : FunctionLowering.of(lowered, instanceFrame(lowered, instance));
+    : FunctionLowering.of(
+        lowered,
+        instanceFrame(lowered, instance, { waits, result: lowered.body.result }),
+      );
 }
 
 /**
@@ -108,9 +112,15 @@ export function builtLowering(
   awaited?: Type,
 ): FunctionLowering {
   const owner = { kind: 'function', instance } as const;
+  const { declared } = lowering.tables;
+  const substitution = substitutionOf(instance);
+  const result =
+    awaited === undefined
+      ? declared.resultOf(instance.declaration, substitution)
+      : declared.concreteIn(substitution, awaited);
   return FunctionLowering.of(
     { ...lowering, owner, body: undefined },
-    builtFrame(lowering, instance, awaited),
+    instanceFrame(lowering, instance, { waits: awaited !== undefined, result }),
   );
 }
 
@@ -249,7 +259,9 @@ class FunctionLowering implements EntryContext {
   ): readonly Register[] {
     return values.map((variable) => {
       const inCell = cells.get(variable);
-      return inCell === undefined ? variable : loadBehind(this, variable, inCell, span);
+      return inCell === undefined
+        ? variable
+        : loadBehind(this, { kind: 'cell', register: variable }, inCell, span);
     });
   }
 

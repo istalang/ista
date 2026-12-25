@@ -286,10 +286,7 @@ export function convertingEntry(
     result: tables.types.reference(to),
     mode: 'simple',
   });
-  const [value] = code.parameters;
-  if (value === undefined) {
-    unreachable('A conversion takes the value it converts.');
-  }
+  const value = code.parameter(0);
   code.return(convertedInEntry(code, { register: value, type: from }, to, at.span));
   return code.entry(tables.headerAt(conversionName(checker, entry), at.module, at.span));
 }

@@ -42,7 +42,7 @@ import { annotationValue } from './annotation-values.ts';
 import { called, calledValue } from './call-operations.ts';
 import { storeFields } from './field-loops/comprehensions.ts';
 import { rootKindOf, writePlace } from './places/index.ts';
-import { globalRead, partRead } from './places/parts.ts';
+import { globalRead, loadBehind, partRead } from './places/parts.ts';
 import { awaited } from './waits/index.ts';
 import type { FlowWriter } from './writer.ts';
 
@@ -191,22 +191,12 @@ function closureMade(
   type: Type,
 ): Register {
   const { context } = writer;
-  const { code } = context;
   if (node.kind !== 'Lambda' && node.kind !== 'FunctionDeclaration') {
     return unreachable(`A closure of a ${node.kind} is made.`);
   }
-  const dst = code.allocate(context.tables.types.reference(type));
+  const reference = context.tables.types.reference(type);
   const span = nestedSpanOf(context.checker.program, context.module, node);
-  const function_ = context.nestedIndex(node);
-  const taken = captures.map((capture) => code.take(capture, span));
-  code.emit({
-    kind: 'closure',
-    span,
-    dst,
-    instance: { kind: 'entry', function: function_ },
-    captures: taken,
-  });
-  return dst;
+  return closureOf(context, { entry: context.nestedIndex(node), captures }, reference, span);
 }
 
 /** A `Map`'s entries of `registers`: each spread whole at `spreads`, any other two a pair. */
@@ -287,7 +277,6 @@ function copied(writer: FlowWriter, operation: OperationOf<'copy'>): void {
   const { into, from, fit, site } = operation;
   const source = writer.valueOf(from);
   const { span } = site;
-  const { code } = writer.context;
   if (source.kind === 'global') {
     writer.define(into, globalRead(writer, source, span), span, operation);
   } else if (
@@ -302,9 +291,12 @@ function copied(writer: FlowWriter, operation: OperationOf<'copy'>): void {
     } else if (rootKind === 'register') {
       writer.alias(into, register);
     } else {
-      const read = code.borrow(writer.context.tables.types.reference(writer.typeOf(from)));
-      const place = { root: { kind: rootKind, register }, path: [] };
-      code.emit({ kind: 'load', span, dst: read, place });
+      const read = loadBehind(
+        writer.context,
+        { kind: rootKind, register },
+        writer.typeOf(from),
+        span,
+      );
       writer.define(into, read, span, operation);
     }
   } else if (isKeyedFit(fit)) {
