@@ -3,7 +3,7 @@
 from '/std/testing' import assertEq, Suite, Test, test
 
 trait HasSize:
-  size: Int
+  fn get size(self: Self) -> Int
 struct Box:
   items: Array<Int>
 fn get size(self: Box) -> Int: self.items.length()
@@ -41,7 +41,7 @@ ista async fn readsThroughGetterGenericOver() -> Array<Int>:
 
 # meets a generic trait at what its getter gives, and through `any` at what that stands for
 trait Source<T>:
-  value: T
+  fn get value(self: Self) -> T
 struct Box2:
   n: Int
 fn get value(self: Box2) -> Int: self.n
@@ -52,23 +52,13 @@ ista async fn meetsGenericTraitAtWhat() -> Array<Int>:
 
 # reads a field a trait requires before its functions, stored or by a getter
 trait Labelled:
-  size: Int
+  fn get size(self: Self) -> Int
   fn label(self: Self) -> String
-  weight: Int
+  fn get weight(self: Self) -> Int
 fn read<T: Labelled>(x: T) -> String: `${x.label()} ${x.size} ${x.weight}`
 fn readAny(x: any(Labelled)) -> String: `${x.label()} ${x.size} ${x.weight}`
 ista async fn readsFieldTraitRequiresBefore() -> Array<String>:
   [read(Kept{size: 1, weight: 2}), readAny(Kept{size: 3, weight: 4}), read(Made{n: 5}), readAny(Made{n: 6})]
-
-# takes a getter written as one as the same requirement as a field (proposal 22, Rule 1)
-trait Labelled2:
-  fn get size(self: Self) -> Int
-  fn label(self: Self) -> String
-  weight: Int
-fn read2<T: Labelled2>(x: T) -> String: `${x.label()} ${x.size} ${x.weight}`
-fn readAny2(x: any(Labelled2)) -> String: `${x.label()} ${x.size} ${x.weight}`
-ista async fn takesGetterWrittenAsOne() -> Array<String>:
-  [read2(Kept{size: 1, weight: 2}), readAny2(Made{n: 6})]
 
 # reads and writes a field a struct constraint names as stored, a trait requiring it too
 fn grown<T: HasSize & { size: exactly Int }>(x: T) -> T:
@@ -82,7 +72,7 @@ ista async fn readsAndWritesFieldStruct() -> Int:
 trait A:
   fn get x(self: Self) -> Int
 trait B:
-  x: Int?
+  fn get x(self: Self) -> Int?
 struct Stored2:
   x: 1
 fn get x(self: Made) -> 1: 1
@@ -107,10 +97,6 @@ fn suite() -> Array<Test>: [
   test(
     "reads a field a trait requires before its functions, stored or by a getter"
     async fn(): assertEq(await readsFieldTraitRequiresBefore(), ["kept 1 2", "kept 3 4", "made 5 10", "made 6 12"])
-  )
-  test(
-    "takes a getter written as one as the same requirement as a field (proposal 22, Rule 1)"
-    async fn(): assertEq(await takesGetterWrittenAsOne(), ["kept 1 2", "made 6 12"])
   )
   test(
     "reads and writes a field a struct constraint names as stored, a trait requiring it too"

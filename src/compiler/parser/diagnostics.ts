@@ -355,6 +355,11 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "'struct' alone names nothing (§8.1): where a condition stands, '{}' is the shape every struct meets.",
   },
+  traitField: {
+    code: 2402,
+    message: (getter: string) =>
+      `A trait has no fields: write the getter requirement '${getter}', which a getter or a field meets (§8.2).`,
+  },
   conditionEndsInLambda: {
     code: 2142,
     message: () =>

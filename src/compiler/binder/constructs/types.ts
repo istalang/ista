@@ -17,8 +17,8 @@
 
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { TypeBinder } from '../../syntax/declarations/binders.ts';
-import type { Field } from '../../syntax/declarations/fields.ts';
-import type { AliasBody, TraitMember } from '../../syntax/declarations/type-declarations.ts';
+import type { DeclaredField } from '../../syntax/declarations/fields.ts';
+import type { AliasBody } from '../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../syntax/tree/node.ts';
 import { fieldChildrenOf } from '../../syntax/tree/traversal.ts';
@@ -209,7 +209,7 @@ export function bindBinderBehind(binder: LocalBinder, node: TypeBinder, scope: S
 /** A field list of a struct, a variant or an extern struct: names checked, types bound. */
 export function bindFields(
   binder: LocalBinder,
-  fields: readonly (Field | Invalid)[],
+  fields: readonly (DeclaredField | Invalid)[],
   scope: Scope,
 ): void {
   checkFieldNames(binder, fields);
@@ -224,25 +224,11 @@ function checkFieldNames(binder: LocalBinder, members: readonly FieldListed[]): 
   binder.checkMemberNames(members.flatMap(fieldNamesOf), 'value');
 }
 
-/**
- * Checks the names of a trait's field requirements against the value convention. One written twice
- * is a getter requirement written twice, which checking reports in either spelling (5810).
- */
-export function checkRequiredFieldNames(
-  binder: LocalBinder,
-  members: readonly FieldListed[],
-): void {
-  for (const name of members.flatMap(fieldNamesOf)) {
-    binder.checkConvention(name, 'value');
-  }
-}
-
-/** What a field list holds: a declaration's fields, a trait's members, or braces' entries. */
-type FieldListed = Field | TraitMember | FieldEntry | MappedField | Invalid;
+/** What a field list holds: a declaration's fields, or braces' entries. */
+type FieldListed = DeclaredField | FieldEntry | MappedField | Invalid;
 
 function fieldNamesOf(member: FieldListed): readonly Identifier[] {
   switch (member.kind) {
-    case 'FieldDeclaration':
     case 'DeclaredField':
       return [member.name];
     case 'FieldEntry':
@@ -253,7 +239,7 @@ function fieldNamesOf(member: FieldListed): readonly Identifier[] {
 }
 
 /** Binds the type `field` is written with, if any. */
-export function bindFieldType(binder: LocalBinder, field: Field, scope: Scope): void {
+function bindFieldType(binder: LocalBinder, field: DeclaredField, scope: Scope): void {
   if (field.type !== undefined) {
     bindType(binder, field.type, scope);
   }

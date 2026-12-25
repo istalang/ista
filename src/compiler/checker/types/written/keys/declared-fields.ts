@@ -8,14 +8,11 @@
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { DeclaringField, Field } from '../../../../syntax/declarations/fields.ts';
+import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
-import type {
-  EnumDeclaration,
-  TraitDeclaration,
-} from '../../../../syntax/declarations/type-declarations.ts';
+import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
@@ -27,7 +24,7 @@ import { errorType } from '../../type/primitives.ts';
  * What declares a field: a struct, an enum through one of its variants, an anonymous struct or a
  * trait.
  */
-export type FieldOwner = DeclaredStruct | EnumDeclaration | FieldsNode | TraitDeclaration;
+export type FieldOwner = DeclaredStruct | EnumDeclaration | FieldsNode;
 
 /** All checked fields in source order, with variants traversed in declaration order. */
 export function declaredMembers(
@@ -39,10 +36,9 @@ export function declaredMembers(
     : checker.declaredFieldsOf(owner);
 }
 
-/** The field `node` of `module` that `owner` declares; undefined when it declares none so. */
+/** The field `node` that `owner` declares; undefined when it declares none so. */
 export function declaredFieldOf(
   checker: CheckerContext,
-  module: ModuleId,
   owner: FieldOwner,
   node: DeclaringField,
 ): FieldMember | undefined {
@@ -59,13 +55,6 @@ export function declaredFieldOf(
       // fields can.
       return declaredBy(type?.kind === 'mapped' ? type.named : type && checker.fieldsOf(type));
     }
-    case 'TraitDeclaration': {
-      if (node.kind !== 'FieldDeclaration' || !owner.members.includes(node)) {
-        return undefined;
-      }
-      const type = checker.resolveType(module, node.type);
-      return { name: node.name.text, type, declared: { kind: 'structural', node, module, type } };
-    }
     default:
       return owner satisfies never;
   }
@@ -73,7 +62,7 @@ export function declaredFieldOf(
 
 /** A field, and its position among its declaration's valid fields, its default's parameter's. */
 interface PositionedField {
-  readonly field: Field;
+  readonly field: DeclaredField;
   readonly index: number;
 }
 

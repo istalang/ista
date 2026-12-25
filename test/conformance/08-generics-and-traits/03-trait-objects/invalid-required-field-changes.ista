@@ -1,7 +1,7 @@
 # A field a type parameter's trait requires is read through it but can't change: the parameter may
 # be an `any` type, through which only the value's own type has the field (§8.3).
 
-trait Sized { size: Int }
+trait Sized { fn get size(self: Self) -> Int }
 
 struct Counter { count: Int }
 
@@ -9,7 +9,7 @@ fn bump(self: &Counter): self.count += 1
 
 fn grow(amount: &Int): amount += 1
 
-trait Counted { inner: Counter }
+trait Counted { fn get inner(self: Self) -> Counter }
 
 fn resize<T: Sized>(value: &T): value.size = 10
 #~^ 5152 `size`

@@ -1,6 +1,6 @@
 /**
- * Field nodes braces and traits hold beside entries (conditions.ts): a mapped entry, and a trait's
- * field; and a struct type's named entries read as fields.
+ * Field nodes braces hold beside entries (conditions.ts): a mapped entry; and a struct type's named
+ * entries read as fields.
  *
  * - A struct type's named entry is `name: T`. The parser keeps a shape's entry where a struct
  *   type's stands, and the checker reports it, so `structTypeFieldOf`, the one place restoring the
@@ -20,12 +20,6 @@ import type { TypeNode } from './index.ts';
  */
 export interface MappedField extends NodeOf<'MappedField'>, Annotatable {
   readonly parameter: TypeBinder;
-  readonly type: TypeNode;
-}
-
-/** `name: Type`: a trait's field, which has no default. */
-export interface FieldDeclaration extends NodeOf<'FieldDeclaration'>, Annotatable {
-  readonly name: Identifier;
   readonly type: TypeNode;
 }
 

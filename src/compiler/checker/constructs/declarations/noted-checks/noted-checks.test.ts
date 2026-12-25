@@ -18,7 +18,7 @@ const main = idOf('main.ista');
 /** A module whose `unmet` body notes an unmet constraint, and whose bodies end as `endings` say. */
 function textOf(endings: { readonly unmet: string; readonly plain: string }): string {
   return [
-    'trait Priced { cents: Int }',
+    'trait Priced { fn get cents(self: Self) -> Int }',
     'struct Plain { name: String }',
     'struct Box<T: Priced> { item: T }',
     'fn unmet() -> Int:',

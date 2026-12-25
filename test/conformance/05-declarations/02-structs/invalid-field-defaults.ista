@@ -77,8 +77,6 @@ ista async fn _main(): 0
 
 struct S { data: { n: Int = 1 } }
 #~^ 2024 `1`
-trait T { n: Int = 1 }
-#~^ 2024 `1`
 
 struct Tested:
   x = 1

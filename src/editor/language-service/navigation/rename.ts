@@ -31,7 +31,7 @@ import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
-import type { Field } from '../../../compiler/syntax/declarations/fields.ts';
+import type { DeclaredField } from '../../../compiler/syntax/declarations/fields.ts';
 import { formOf } from '../../../compiler/syntax/expressions/indented-values/forms.ts';
 import type { IndentedEntry } from '../../../compiler/syntax/expressions/indented-values/index.ts';
 import type { FieldsLiteral } from '../../../compiler/syntax/expressions/structs/index.ts';
@@ -355,7 +355,7 @@ function anonymousStructLiteralWriter(
 }
 
 /** The names of written fields as one key, as `namesKey` makes it. */
-function fieldsKey(fields: readonly (Field | Invalid)[]): string {
+function fieldsKey(fields: readonly (DeclaredField | Invalid)[]): string {
   return namesKey(fields.flatMap((each) => (each.kind === 'Invalid' ? [] : [each.name.text])));
 }
 

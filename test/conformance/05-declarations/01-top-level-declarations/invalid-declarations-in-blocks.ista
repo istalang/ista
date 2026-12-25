@@ -15,10 +15,10 @@ fn case3():
     enum E { A, B }
     #~^ 2014 `enum E { A, B }`
 
-# are reported once inside a block: trait T { value: Int }
+# are reported once inside a block: trait T { fn get value(self: Self) -> Int }
 fn case4():
-    trait T { value: Int }
-    #~^ 2014 `trait T { value: Int }`
+    trait T { fn get value(self: Self) -> Int }
+    #~^ 2014 `trait T { fn get value(self: Self) -> Int }`
 
 # are reported once inside a block: extern x: Int
 fn case5():

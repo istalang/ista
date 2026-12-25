@@ -81,7 +81,6 @@ type NameHolder = Extract<
       | 'TypeApplication'
       | 'TemplateLiteral'
       | 'DeclaredField'
-      | 'FieldDeclaration'
       | 'FieldEntry'
       | 'NamedType'
       | 'MemberType'
@@ -127,7 +126,6 @@ const chosenIn: Handlers<NameSite, NameHolder, [], readonly Denotation[] | undef
   },
   TemplateLiteral: (site, node) => (site.name === node.tag ? taggedAt(site, node) : undefined),
   DeclaredField: (site, node) => (site.name === node.name ? declaredField(site) : undefined),
-  FieldDeclaration: (site, node) => (site.name === node.name ? declaredField(site) : undefined),
   FieldEntry: (site, node) => (site.name === node.field ? declaredField(site) : undefined),
   NamedType: (site, node) =>
     site.name === lastName(node.path) ? writtenTypeName(site, node, site.holders[1]) : undefined,
@@ -327,11 +325,7 @@ function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonl
 function declaredField(site: NameSite): readonly Denotation[] {
   const { checker, module, holders } = site;
   const [field, owner, enumeration] = holders;
-  if (
-    field?.kind !== 'DeclaredField' &&
-    field?.kind !== 'FieldDeclaration' &&
-    field?.kind !== 'FieldEntry'
-  ) {
+  if (field?.kind !== 'DeclaredField' && field?.kind !== 'FieldEntry') {
     return [];
   }
   const declaring = owner?.kind === 'Variant' ? enumeration : owner;
@@ -340,9 +334,8 @@ function declaredField(site: NameSite): readonly Denotation[] {
     case 'SharedStructDeclaration':
     case 'EnumDeclaration':
     case 'Fields':
-    case 'TraitDeclaration':
       return fieldDenotation(
-        declaredFieldOf(checker, module, declaring, field) ??
+        declaredFieldOf(checker, declaring, field) ??
           (field.kind === 'FieldEntry'
             ? shapeEntryField(checker, module, field, holders)
             : undefined),

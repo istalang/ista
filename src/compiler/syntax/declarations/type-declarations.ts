@@ -12,7 +12,6 @@ import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { parentOf } from '../tree/traversal.ts';
 import type { ConditionNode, FieldsNode } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
-import type { FieldDeclaration } from '../types/structs.ts';
 import type { TypeMatch } from '../types/type-matches.ts';
 import type { AssociatedType, RequiredAssociatedType } from './associated-types.ts';
 import type { TypeParameters } from './binders.ts';
@@ -37,8 +36,8 @@ export interface Variant extends NodeOf<'Variant'>, Annotatable {
   readonly fields: readonly (DeclaredField | Invalid)[];
 }
 
-/** What a trait requires: functions (with no body), fields and associated types (§8.2). */
-export type TraitMember = FunctionDeclaration | FieldDeclaration | RequiredAssociatedType;
+/** What a trait requires: functions (with no body) and associated types (§8.2). */
+export type TraitMember = FunctionDeclaration | RequiredAssociatedType;
 
 export interface TraitDeclaration
   extends NodeOf<'TraitDeclaration'>,

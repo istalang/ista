@@ -434,7 +434,6 @@ const declaringKinds: ReadonlySet<string> = new Set([
   'TypeBinder',
   'Parameter',
   'DeclaredField',
-  'FieldDeclaration',
   'Lambda',
 ]);
 

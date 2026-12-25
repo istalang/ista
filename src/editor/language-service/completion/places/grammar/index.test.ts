@@ -304,11 +304,29 @@ describe('completion where a name is declared', () => {
     ["a static function's name, its type written", [...pair, 'fn Pair. ‸'], []],
     ["a trait's function's name", ['trait T:', '  fn ‸'], ['Self']],
     ["a getter's name", ['fn get ‸'], []],
+    ["a struct's member", ['struct S:', '  ‸'], ['type']],
     ["a getter's first parameter", ['fn get g(‸'], ['self', 'mut', 'esc']],
   ])('%s', (_title, lines, offered) => {
     expect(completionNamesAt(...lines)).toEqual(offered);
   });
 });
+
+it.each([
+  ['alone', ['trait T:', '  ‸']],
+  ['begun after another', ['trait T:', '  fn f(self: Self)', '  t‸']],
+])(
+  "completion offers a trait's member what a requirement or an associated type starts with, %s",
+  (_title, lines) => {
+    expect(completionNamesAt(...lines)).toEqual([
+      'type',
+      'fn',
+      'confined',
+      'live',
+      'ista',
+      'async',
+    ]);
+  },
+);
 
 it("completion offers a static's types where its type is written before its name", () => {
   const offers = completionNamesAt(

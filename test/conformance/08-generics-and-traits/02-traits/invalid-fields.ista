@@ -1,0 +1,34 @@
+# A trait has no fields (§8.2): `name: T` in one is reported once, with the getter requirement to
+# write, whatever follows the name, and the trait is read without it.
+
+trait Named { name: String }
+#~^ 2402 `name: String`
+
+trait Sized:
+  fn count(self: Self) -> Int
+  size: Array<Int>
+  #~^ 2402 `size: Array<Int>`
+  weight: Int = 1
+  #~^ 2402 `weight: Int = 1`
+  depth = 1
+  #~^ 2402 `depth = 1`
+
+struct Box { name: String, size: Array<Int> }
+
+fn count(self: Box) -> Int: 0
+
+fn counted<T: Sized>(x: T) -> Int: x.count()
+
+fn named<T: Named>(x: T) -> T: x
+
+fn uses(box: Box) -> Int: counted(named(box))
+
+fn reads<T: Named>(x: T) -> String: x.name
+#~^ 5013 `name`
+
+# a field misread already says what is missing, and is not reported again
+trait Bare { size }
+#~^ 2001 `}`
+
+trait Untyped { size: }
+#~^ 2001 `}`

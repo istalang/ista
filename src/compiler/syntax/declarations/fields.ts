@@ -9,13 +9,12 @@ import type { Annotatable } from '../items.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { FieldEntry } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
-import type { FieldDeclaration } from '../types/structs.ts';
 import type { FunctionDeclaration } from './functions.ts';
 
 /**
  * A field of a struct's or a variant's declaration: `name: Type`, `name: Type = default`, or
  * `name = default`, whose type its default gives (§5.2). Only these fields have defaults, so they
- * are a kind of their own beside a type's or a trait's `FieldDeclaration`.
+ * are a kind of their own beside a struct type's entry.
  */
 export interface DeclaredField extends NodeOf<'DeclaredField'>, Annotatable {
   /**
@@ -38,14 +37,11 @@ export interface FieldSpread extends NodeOf<'FieldSpread'> {
   readonly type: TypeNode;
 }
 
-/** A declared field: of a struct's or a variant's declaration, or a trait's. */
-export type Field = DeclaredField | FieldDeclaration;
-
 /**
  * What declares a field: a declared field, a struct type's named entry, or a trait's getter
  * requirement (proposal 22, Rule 1), which declares the read `.name`.
  */
-export type DeclaringField = Field | FieldEntry | FunctionDeclaration;
+export type DeclaringField = DeclaredField | FieldEntry | FunctionDeclaration;
 
 /** Whether `field` has a default: only a struct's or a variant's field may (§5.2). */
 export function hasDefault(field: DeclaringField | Invalid): boolean {
@@ -70,7 +66,7 @@ export function isRestField(field: DeclaringField | Invalid): boolean {
 }
 
 /** The fields among `fields` the parser made whole, in declaration order. */
-export function validFields<Written extends Field>(
+export function validFields<Written extends DeclaredField>(
   fields: readonly (Written | Invalid)[],
 ): readonly Written[] {
   return fields.filter((field): field is Written => field.kind !== 'Invalid');

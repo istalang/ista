@@ -11,7 +11,7 @@ trait Cell<T>:
   fn get(self: Self) -> T
   fn set(self: Self, x: T) -> Int
 trait Sized<T>:
-  size: T
+  fn get size(self: Self) -> T
 struct IntSource { value: Int }
 fn next(self: IntSource) -> Int: self.value
 

@@ -12,7 +12,6 @@ import {
   declaredField,
   dumpClean,
   dumpOf,
-  field,
   fieldEntry,
   int,
   lines,
@@ -115,9 +114,8 @@ describe('type declarations', () => {
         'trait Monoid:',
         '    fn Self.zero() -> Self',
         '    fn op_add(left: Self, right: Self) -> Self',
-        '    value: Int',
       ),
-      `(TraitDeclaration Monoid [] [(FunctionDeclaration Self zero [] [] ${named('Self')} _) (FunctionDeclaration _ op_add [] [(Parameter _ left _ ${named('Self')} _) (Parameter _ right _ ${named('Self')} _)] ${named('Self')} _) ${field('value', int)}])`,
+      `(TraitDeclaration Monoid [] [(FunctionDeclaration Self zero [] [] ${named('Self')} _) (FunctionDeclaration _ op_add [] [(Parameter _ left _ ${named('Self')} _) (Parameter _ right _ ${named('Self')} _)] ${named('Self')} _)])`,
     ],
     [
       'type Entries<T> = Array<(String, T)>',

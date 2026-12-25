@@ -9,19 +9,16 @@ import { specExamples } from '../../test/spec-examples.ts';
 import { parsesClean } from '../compiler/parser/clean-examples.test-kit.ts';
 import { parseText } from '../compiler/parser/parse.test-kit.ts';
 import { scan } from '../compiler/parser/parse.ts';
-import type { FunctionDeclaration } from '../compiler/syntax/declarations/functions.ts';
 import {
   isBoundByAll,
   isModuleDirective,
   type ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
 import { isBlockLambda } from '../compiler/syntax/expressions/closures/lambdas.ts';
-import { bodyOf, type SyntaxNode, type SyntaxTree } from '../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
 import { fieldsMarkOf } from '../compiler/syntax/types/conditions.ts';
-import { namedTypeText } from '../compiler/syntax/types/readings.ts';
-import type { FieldDeclaration } from '../compiler/syntax/types/structs.ts';
 import { simplifiedImportOf } from '../foundation/language/names/import-paths.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { lineMapOf, splitLines } from '../foundation/text/line-map.ts';
@@ -110,8 +107,8 @@ function dumpAsFormatted(tree: SyntaxTree): string {
 /**
  * A struct value as the literal in braces it builds, an expression without parentheses, braces as
  * their kind, an `any` taking all its names and a `keyof` as called, a binder's bare `_` as no
- * condition, which the formatter leaves out, a trait's field and the getter the formatter writes
- * for it as one shape, and a block holding one braced block alone as the inner block.
+ * condition, which the formatter leaves out, and a block holding one braced block alone as the
+ * inner block.
  */
 function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   if (node.kind === 'Parenthesized') {
@@ -132,10 +129,6 @@ function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   }
   if (node.kind === 'TypeBinder' && node.condition !== undefined && asksNothing(node.condition)) {
     return { ...node, condition: undefined };
-  }
-  const requirement = getterRequirementOf(tree, node);
-  if (requirement !== undefined) {
-    return requirement;
   }
   if (node.kind !== 'IndentedValue' || !isStructShaped(node)) {
     return node;
@@ -171,48 +164,6 @@ function bracedAlone(tree: SyntaxTree, node: SyntaxNode): SyntaxNode | undefined
     (only.annotations?.length ?? 0) === 0
     ? only.expression.block
     : undefined;
-}
-
-/**
- * `node` as the field it requires, where it is a trait's field or a getter requirement written
- * exactly as the formatter writes one for a field, `fn get x(self: Self) -> T`; any other getter
- * shows as written.
- */
-function getterRequirementOf(tree: SyntaxTree, node: SyntaxNode): FieldDeclaration | undefined {
-  if (node.kind === 'FieldDeclaration') {
-    const { span, name, type, annotations = [] } = node;
-    return { kind: 'FieldDeclaration', span, name, type, annotations };
-  }
-  if (node.kind !== 'FunctionDeclaration' || !isWrittenAsField(tree, node)) {
-    return undefined;
-  }
-  const { span, name, returnType, annotations = [] } = node;
-  return returnType && { kind: 'FieldDeclaration', span, name, type: returnType, annotations };
-}
-
-/** Whether `node` is a getter requirement in the one form a field's is written: `(self: Self)`. */
-function isWrittenAsField(tree: SyntaxTree, node: FunctionDeclaration): boolean {
-  const [self, ...others] = node.parameters;
-  const { send, kind, async } = node.qualifiers;
-  return (
-    node.isGetter &&
-    !node.isExtern &&
-    bodyOf(tree, node) === undefined &&
-    node.typeParameters.length === 0 &&
-    node.mark === undefined &&
-    node.owner === undefined &&
-    node.doc === undefined &&
-    [send, kind, async].every((qualifier) => qualifier === undefined) &&
-    others.length === 0 &&
-    self?.kind === 'Parameter' &&
-    !self.isRest &&
-    self.name?.text === 'self' &&
-    self.pattern === undefined &&
-    self.defaultValue === undefined &&
-    self.type?.kind === 'NamedType' &&
-    self.type.typeArguments.length === 0 &&
-    namedTypeText(self.type) === 'Self'
-  );
 }
 
 /** The text of each comment of `tree`, in order. */

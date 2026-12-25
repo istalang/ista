@@ -33,6 +33,7 @@ import {
   infixWords,
   type Word,
 } from '../../../../../compiler/syntax/tokens/words/grammar-words.ts';
+import { headForms, startsOf } from '../../../../../compiler/syntax/tokens/words/head-forms.ts';
 import { isKeyword } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
 import { isModifierWord } from '../../../../../compiler/syntax/tokens/words/modifiers.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
@@ -228,6 +229,9 @@ function unplacedIn(
       return words(parent.awaits || parent.elseClause !== undefined ? ['case'] : ['case', 'else']);
     case 'Module':
       return words(startsItem(cursor) ? moduleItemWords : []);
+    case 'TraitDeclaration':
+      // A trait has no fields (§8.2): its member is a requirement or an associated type.
+      return words(startsItem(cursor) ? ['type', ...startsOf(headForms.requirement)] : []);
     default:
       if (parent !== undefined && startsItem(cursor)) {
         return statement(parsed, parent, unplaced, surroundings);

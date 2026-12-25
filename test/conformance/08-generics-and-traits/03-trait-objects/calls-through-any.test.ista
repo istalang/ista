@@ -8,7 +8,7 @@ from '/std/runtime' import * as runtime
 
 trait Base:
   fn base(self: Self) -> String
-  label: String
+  fn get label(self: Self) -> String
 trait Sub<X>:
   fn sub(self: Self, x: X) -> String
 struct A
@@ -117,7 +117,7 @@ ista async fn callsClosestInstantiationsThatFit():
 # runs the corpus of conversions through `any` the same with every segment re-run
 trait Source2<T> { fn next(self: Self) -> T }
 trait Sink<T> { fn put(self: Self, x: T) -> Int }
-trait Sized<T> { size: T }
+trait Sized<T> { fn get size(self: Self) -> T }
 trait Later<T> { ista async fn later(self: Self) -> T }
 struct Counter2 { n: Int, size: Int }
 struct OptionalSink { k: Int }
