@@ -70,7 +70,11 @@ export const scannerDiagnostics = defineDiagnostics('scanner', {
 
   unterminatedRegex: {
     code: 1015,
-    message: () => 'A regex literal must close with / on the same line.',
+    // A slash right after a `>` opens a regex (§3.1), so a division meant there reads as one.
+    message: (afterAngle: boolean) =>
+      afterAngle
+        ? 'A / right after > opens a regex literal, which must close with / on the same line. To divide, write the left side in parentheses, as in (pick<Int>) / 2.'
+        : 'A regex literal must close with / on the same line.',
   },
   invalidRegexFlag: {
     code: 1016,

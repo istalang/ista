@@ -35,12 +35,20 @@ export function gluesSlash(text: string, start: number): boolean {
   return !(endsLine(text, start + 1) || isInlineWhitespace(text[start + 1]));
 }
 
-/** The regex whose opening slash is at `start`, unterminated where its line ends first. */
-export function scanRegex(text: string, start: number, diagnostics: Diagnostic[]): ScannedLexeme {
+/**
+ * The regex whose opening slash is at `start`, after `previous`, unterminated where its line ends
+ * first: after a `>` the report says how a division is written.
+ */
+export function scanRegex(
+  text: string,
+  start: number,
+  previous: Token | undefined,
+  diagnostics: Diagnostic[],
+): ScannedLexeme {
   const patternEnd = patternEndOf(text, start + 1);
   const end = text[patternEnd] === '/' ? letterRunEnd(text, patternEnd + 1) : patternEnd;
   if (text[patternEnd] !== '/') {
-    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }));
+    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }, previous?.kind === '>'));
   }
   const flags = readFlags(text.slice(patternEnd + 1, end), patternEnd + 1, diagnostics);
   const pattern = text
