@@ -39,10 +39,8 @@ function arrayExtents(shape: Shape): readonly ArrayShape[] {
       return shape.alternatives.flatMap(arrayExtents);
     case 'array':
       return [shape, ...[...shape.prefix, ...shape.suffix].flatMap(arrayExtents)];
-    default: {
-      const unhandled: never = shape;
-      return unhandled;
-    }
+    default:
+      return shape satisfies never;
   }
 }
 
@@ -129,9 +127,7 @@ function prepareRow(shape: Shape, longer: number, policy: RowPolicy): LaidOutSha
           }
         : atLength(fixed);
     }
-    default: {
-      const unhandled: never = shape;
-      return unhandled;
-    }
+    default:
+      return shape satisfies never;
   }
 }

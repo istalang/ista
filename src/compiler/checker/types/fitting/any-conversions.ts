@@ -128,10 +128,8 @@ function fitConversions(
     case 'base':
     case 'numeric':
       return [];
-    default: {
-      const unhandled: never = conversion;
-      return unhandled;
-    }
+    default:
+      return conversion satisfies never;
   }
 }
 

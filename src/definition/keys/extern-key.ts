@@ -99,10 +99,8 @@ function markerOf(parameter: KeyParameter): string {
       return '...';
     case 'value':
       return '';
-    default: {
-      const unhandled: never = parameter.passing;
-      return unhandled;
-    }
+    default:
+      return parameter.passing satisfies never;
   }
 }
 
@@ -137,10 +135,8 @@ export function keyTypeText(type: KeyType): string {
       return type.parts.map(operandText).sort().join(' & ');
     case 'difference':
       return `${operandText(type.of)} - ${operandText(type.minus)}`;
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
+    default:
+      return type satisfies never;
   }
 }
 

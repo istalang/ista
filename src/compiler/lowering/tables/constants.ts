@@ -95,10 +95,8 @@ function persistedValue(lowering: Lowering, form: ConstantForm): Value {
     }
     case 'function':
       return functionConstant(lowering, form.code);
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
+    default:
+      return form satisfies never;
   }
 }
 
@@ -121,10 +119,8 @@ function functionConstant(lowering: Lowering, code: ConstantCode): Value {
       const wrapping = wrappingOf(lowering, code.from, code.to);
       return wrapping === undefined ? value : closureValue(wrapping, [value]);
     }
-    default: {
-      const unhandled: never = code;
-      return unhandled;
-    }
+    default:
+      return code satisfies never;
   }
 }
 

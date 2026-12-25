@@ -443,9 +443,7 @@ function spellingTextIn(printing: Printing, alias: WrittenSpelling): string {
       return associatedText(printing, alias.of, alias.name);
     case 'keyof':
       return `keyof(${textIn(printing, alias.of)})`;
-    default: {
-      const unhandled: never = alias;
-      return unhandled;
-    }
+    default:
+      return alias satisfies never;
   }
 }

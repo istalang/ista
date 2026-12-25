@@ -89,10 +89,8 @@ export class Decoder {
       case 'difference':
         this.#difference(form, json, path);
         return;
-      default: {
-        const unhandled: never = form;
-        unreachable(`No decoder for ${JSON.stringify(unhandled)}.`);
-      }
+      default:
+        unreachable(`No decoder for ${JSON.stringify(form satisfies never)}.`);
     }
   }
 

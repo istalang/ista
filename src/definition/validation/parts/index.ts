@@ -260,10 +260,8 @@ function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reache
     }
     case 'element':
       return elementType(scope, type);
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 

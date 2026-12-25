@@ -153,10 +153,8 @@ function stoppedBy(
         environment.writeError(`ista: ${path} has no top-level constant named '${name}'.\n`);
       }
       return { exit: exitCodes.problems };
-    default: {
-      const unhandled: never = compilation;
-      return unhandled;
-    }
+    default:
+      return compilation satisfies never;
   }
 }
 

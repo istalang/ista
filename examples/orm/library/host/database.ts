@@ -186,9 +186,7 @@ function dbErrorOf(failure: Failure): DbError {
       return { _type: 'Unavailable', message: failure.message };
     case 'uncertain':
       return { _type: 'Uncertain', message: failure.message };
-    default: {
-      const unhandled: never = failure;
-      return unhandled;
-    }
+    default:
+      return failure satisfies never;
   }
 }

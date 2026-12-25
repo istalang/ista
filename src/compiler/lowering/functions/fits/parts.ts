@@ -106,10 +106,8 @@ export function rebuilt(
       return register;
     case 'unresolved':
       return unreachable('A concrete conversion has a value form to rebuild.');
-    default: {
-      const unhandled: never = parts;
-      return unhandled;
-    }
+    default:
+      return parts satisfies never;
   }
 }
 

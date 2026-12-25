@@ -45,6 +45,7 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - A group is filled in place (`addToGroup`, `Map.groupBy`), never copied to append one item (`[...group, item]`), which makes filling it quadratic; only a persistent update, whose old map keeps its group, copies it.
 - Recursive walks over unbounded values or heap graphs use an explicit stack (`pushAll`, `stronglyConnected`), never the JS call stack.
 - An entry table whose entries ask for others of it along a program's graph (callers their callees) says so with `askedFirst`, never left to compute a chain one inside another (`src/foundation/structures/memo/entries/asked-first.ts`).
+- A closed `switch` over a union ends in `default: return value satisfies never;`, which fails to compile on a missing case; never a `const unhandled: never` block. A default that names the value in an `unreachable` message writes `value satisfies never` inside it.
 - Broken invariant → `unreachable`; invalid host call/text → `Refusal` / `FormatError`; language runtime failure → `Panic` or `Result`.
 - Comparing collections, grouping, bisecting, ordering or caching uses the unit here (`sameItems`, `addToGroup`, `lastIndexAtMost`, `compareOrdered`, `memo`), never a loop of your own; `docs/audit/dry-review-2026-11-13.md` finding 19 lists the copies to replace.
 - A partial table over node kinds is a `SomeHandlers` (`kind-table.ts`), never `{ [K in Kind]?: … }` with a cast at each site (six in `editor/`, finding 11).

@@ -66,10 +66,8 @@ export function declaredFieldOf(
       const type = checker.resolveType(module, node.type);
       return { name: node.name.text, type, declared: { kind: 'structural', node, module, type } };
     }
-    default: {
-      const unhandled: never = owner;
-      return unhandled;
-    }
+    default:
+      return owner satisfies never;
   }
 }
 

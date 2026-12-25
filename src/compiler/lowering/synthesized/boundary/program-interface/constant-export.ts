@@ -124,10 +124,8 @@ export function leavesIn(json: ExportedJson): readonly ConstantLeaf[] {
     case 'text':
     case 'null':
       return [];
-    default: {
-      const unhandled: never = json;
-      return unhandled;
-    }
+    default:
+      return json satisfies never;
   }
 }
 
@@ -174,10 +172,8 @@ class Walk {
       case 'primitive':
       case 'decimal':
         return this.#leaf({ form, type }, at);
-      default: {
-        const unhandled: never = form;
-        return unhandled;
-      }
+      default:
+        return form satisfies never;
     }
   }
 

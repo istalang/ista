@@ -77,10 +77,8 @@ export class Encoder {
       case 'difference':
         code.return(code.call(this.#codec(form.type.of), [value]));
         return;
-      default: {
-        const unhandled: never = form;
-        unreachable(`No encoder for ${JSON.stringify(unhandled)}.`);
-      }
+      default:
+        unreachable(`No encoder for ${JSON.stringify(form satisfies never)}.`);
     }
   }
 

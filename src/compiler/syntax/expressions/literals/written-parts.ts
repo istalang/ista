@@ -78,10 +78,8 @@ function entryIn(entries: readonly IndentedEntry[], step: DataStep): Expression 
     }
     case 'variantField':
       return undefined;
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 

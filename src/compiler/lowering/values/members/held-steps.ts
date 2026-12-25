@@ -56,10 +56,8 @@ export function readHeld(
         runs: (variant) => anyOf(variant) !== undefined,
       });
     }
-    default: {
-      const unhandled: never = holding;
-      return unhandled;
-    }
+    default:
+      return holding satisfies never;
   }
 }
 
@@ -123,9 +121,7 @@ export function heldSteps(context: CodeContext, given: Type, member: Type): Held
             cases: variants.map((variant) => ({ variant, steps: stepsIn(variant) })),
           };
     }
-    default: {
-      const unhandled: never = holding;
-      return unhandled;
-    }
+    default:
+      return holding satisfies never;
   }
 }

@@ -72,10 +72,8 @@ function problemsOf(root: string, copy: CopyPath, locked: Locked): readonly stri
       ];
     case 'intact':
       return misnamed(root, copy, locked);
-    default: {
-      const unhandled: never = state;
-      return unhandled;
-    }
+    default:
+      return state satisfies never;
   }
 }
 

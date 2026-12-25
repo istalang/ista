@@ -103,10 +103,8 @@ function computed(
     }
     case 'annotation':
       return annotationValue(context, computation, writer.typeOf(into), span);
-    default: {
-      const unhandled: never = computation;
-      return unhandled;
-    }
+    default:
+      return computation satisfies never;
   }
 }
 
@@ -180,10 +178,8 @@ function made(
       const value = closureOf(context, named, tables.types.reference(from), span);
       return fittedIn(context, { register: value, type: from }, type, span);
     }
-    default: {
-      const unhandled: never = what.kind;
-      return unhandled;
-    }
+    default:
+      return what.kind satisfies never;
   }
 }
 

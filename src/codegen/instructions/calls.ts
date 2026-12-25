@@ -62,10 +62,8 @@ function argumentsOf(scope: HolderScope, call: Call, handed: ReadonlyMap<number,
           return handed.get(at) ?? scope.nameOf(argument.register);
         case 'whenGiven':
           return `${scope.nameOf(argument.condition)} ? ${scope.nameOf(argument.register)} : undefined`;
-        default: {
-          const unhandled: never = argument;
-          return unreachable(`Unknown call argument ${String(unhandled)}.`);
-        }
+        default:
+          return unreachable(`Unknown call argument ${String(argument satisfies never)}.`);
       }
     })
     .join(', ');

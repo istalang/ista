@@ -310,10 +310,8 @@ export function partOfField(builder: FlowBuilder, read: FieldRead, key?: ValueId
       return key === undefined
         ? unreachable('A key of several names is read only by an index.')
         : { kind: 'keyed', key };
-    default: {
-      const unhandled: never = read;
-      return unhandled;
-    }
+    default:
+      return read satisfies never;
   }
 }
 

@@ -178,10 +178,8 @@ export class JsonSchemas {
         return this.schemaOf(form.type.of);
       case 'host':
         return anything;
-      default: {
-        const unhandled: never = form;
-        return unhandled;
-      }
+      default:
+        return form satisfies never;
     }
   }
 

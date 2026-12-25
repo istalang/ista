@@ -378,10 +378,8 @@ function failureReport(
       return unreachable('A variant has no pack to name.');
     case 'takesNoTrailing':
       return unreachable('A call pattern gives no trailing lambda.');
-    default: {
-      const unhandled: never = failure;
-      return unhandled;
-    }
+    default:
+      return failure satisfies never;
   }
 }
 

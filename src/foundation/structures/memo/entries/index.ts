@@ -443,10 +443,8 @@ export class Entries<Note> {
         return sameNotes(read.notes, this.#readNotes());
       case 'newNotes':
         return sameNotes(read.notes, this.newNotesRead());
-      default: {
-        const unhandled: never = read;
-        return unhandled;
-      }
+      default:
+        return read satisfies never;
     }
   }
 

@@ -33,10 +33,8 @@ export function rowOf(rules: AlgebraRules, own: Type, take: Take, whole: Type = 
       return memberShape(take.type, rowOf(rules, take.type, take.inner));
     case 'alternatives':
       return eitherOf(take.takes.map((each) => rowOf(rules, own, each, whole)));
-    default: {
-      const unhandled: never = take;
-      return unhandled;
-    }
+    default:
+      return take satisfies never;
   }
 }
 
@@ -64,10 +62,8 @@ export function surelyOf(
       );
     case 'shaped':
       return neverType;
-    default: {
-      const unhandled: never = take;
-      return unhandled;
-    }
+    default:
+      return take satisfies never;
   }
 }
 

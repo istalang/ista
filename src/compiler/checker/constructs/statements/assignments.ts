@@ -345,10 +345,8 @@ function assignPart(
       });
       return takenWhole(part);
     }
-    default: {
-      const unhandled: never = target;
-      return unhandled;
-    }
+    default:
+      return target satisfies never;
   }
 }
 

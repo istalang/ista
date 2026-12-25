@@ -73,10 +73,8 @@ export function explain(
     case 'arguments':
       explainMisfits(context, request, reason.misfits);
       return;
-    default: {
-      const unexplained: never = reason;
-      unreachable(`No explanation for ${JSON.stringify(unexplained)}.`);
-    }
+    default:
+      unreachable(`No explanation for ${JSON.stringify(reason satisfies never)}.`);
   }
 }
 
@@ -201,10 +199,8 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
         ? checkerDiagnostics.missingComma(at)
         : checkerDiagnostics.takesNoTrailing(at, name);
     }
-    default: {
-      const unhandled: never = reason;
-      return unhandled;
-    }
+    default:
+      return reason satisfies never;
   }
 }
 

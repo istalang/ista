@@ -140,10 +140,8 @@ export function boundForms(node: Call, call: FunctionCall, walk: FieldComputatio
       }
       case 'context':
         return refused(node);
-      default: {
-        const unhandled: never = source;
-        return unhandled;
-      }
+      default:
+        return source satisfies never;
     }
   }
   return { kind: 'bound', forms: bound };
@@ -217,9 +215,7 @@ function structField(
       const field = formAt(whole.form, [step], (type) => walk.scope.checker.fieldsOf(type));
       return field === undefined ? unknown : computed(field);
     }
-    default: {
-      const unhandled: never = source;
-      return unhandled;
-    }
+    default:
+      return source satisfies never;
   }
 }

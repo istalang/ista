@@ -190,10 +190,8 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
             return [argument.register];
           case 'whenGiven':
             return [argument.condition, argument.register];
-          default: {
-            const unhandled: never = argument;
-            return unreachable(`Unknown call argument ${String(unhandled)}.`);
-          }
+          default:
+            return unreachable(`Unknown call argument ${String(argument satisfies never)}.`);
         }
       }),
     ],
@@ -225,10 +223,8 @@ function instanceUse(operand: InstanceOperand): Partial<Operands> {
       return {};
     case 'slot':
       return { slots: slotUse(operand, 'instance') };
-    default: {
-      const unhandled: never = operand;
-      return unhandled;
-    }
+    default:
+      return operand satisfies never;
   }
 }
 

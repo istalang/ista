@@ -67,10 +67,8 @@ function stepText(step: HoldingStep): string {
       return `[${step.index}]`;
     case 'entry':
       return `[${keyText(step.key)}]`;
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 

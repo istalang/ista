@@ -66,10 +66,8 @@ export function packageLayoutOf(root: string, files: ProjectFiles = diskFiles): 
         ? staleLayout(manifest.value, stale)
         : layoutOf(root, resolution.graph, lock);
     }
-    default: {
-      const unhandled: never = resolution;
-      return unhandled;
-    }
+    default:
+      return resolution satisfies never;
   }
 }
 

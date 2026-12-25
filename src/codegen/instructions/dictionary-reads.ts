@@ -63,10 +63,8 @@ export function instanceRead(scope: InstanceScope, operand: InstanceOperand): In
       const entry = slotEntryOf(scope.dictionaries, scope.index, operand.slot);
       return entry === undefined ? { kind: 'closure', carried } : { kind: 'entry', entry, carried };
     }
-    default: {
-      const unhandled: never = operand;
-      return unhandled;
-    }
+    default:
+      return operand satisfies never;
   }
 }
 

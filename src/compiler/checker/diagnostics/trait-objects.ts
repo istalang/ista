@@ -71,10 +71,8 @@ export const traitObjectTemplates = {
           return `'${part}' is a field of a variant of ${type}, read where a test proved the variant, so it can't change: a variant's fields are read-only (§5.3).`;
         case 'union':
           return `'${part}' is read through whichever member of ${type} the value is, so it can't change: a field every member of a union names is read-only (§4.2).`;
-        default: {
-          const unhandled: never = through;
-          return unhandled;
-        }
+        default:
+          return through satisfies never;
       }
     },
   },

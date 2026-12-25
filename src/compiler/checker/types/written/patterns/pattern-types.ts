@@ -147,10 +147,8 @@ export function namesOwnType(named: PatternType, type: Type): boolean {
     case 'genericAlias':
     case 'none':
       return false;
-    default: {
-      const unhandled: never = named;
-      return unhandled;
-    }
+    default:
+      return named satisfies never;
   }
 }
 

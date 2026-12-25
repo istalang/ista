@@ -205,9 +205,7 @@ export function metBy(
       return endlessAt(site, search, type, traitBound);
     case 'failed':
       return 'failed';
-    default: {
-      const unhandled: never = witness;
-      return unhandled;
-    }
+    default:
+      return witness satisfies never;
   }
 }

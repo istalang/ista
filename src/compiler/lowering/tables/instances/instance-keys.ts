@@ -51,10 +51,8 @@ function bodyKey(keys: EntryKeys, owner: BodyOwner): string {
       return `${instanceKey(keys, owner.instance)}=`;
     case 'function':
       return instanceKey(keys, owner.instance);
-    default: {
-      const unhandled: never = owner;
-      return unhandled;
-    }
+    default:
+      return owner satisfies never;
   }
 }
 

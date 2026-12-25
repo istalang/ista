@@ -156,10 +156,8 @@ export function placeText(place: Placed): string {
       return 'a statement';
     case 'other':
       return place.description;
-    default: {
-      const unhandled: never = place;
-      return unhandled;
-    }
+    default:
+      return place satisfies never;
   }
 }
 

@@ -98,10 +98,8 @@ export function failureDiagnostic(
       return checkerDiagnostics.recursiveField(at, spelled(failure.use), failure.field);
     case 'expandsItself':
       return checkerDiagnostics.associatedItself(at, spellingText(failure.use));
-    default: {
-      const unhandled: never = failure;
-      return unhandled;
-    }
+    default:
+      return failure satisfies never;
   }
 }
 
