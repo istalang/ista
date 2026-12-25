@@ -270,3 +270,47 @@ which later checks leave alone, so the report naming the side that disagrees sta
 - After P15, which refactors the body records around the scopes; P19 follows it in
   `constructs/agreement/`.
 
+
+## P24 · Tracker rows: tests and tooling
+
+Decided by the human (2026-12-26): the tracker's small rows that need no ruling are folded in.
+Touches no production code P19 or P20 edits; runs beside them.
+- P78: `test/documents.test.ts` is sliced as the sweeps are (`test/slices.ts`).
+- Q263: `edit.bench.ts`'s 246-line case edits a call that stands, or derives the edit from the
+  text.
+- Q266: `npm run profile:check` loads; a test loads each `profile:*` entry.
+- Q265: `demandsOf` refuses a case with any other error; the 20 cases are fixed.
+- Q258: P9's `Two` and `Leaf`/`Tree` programs as conformance cases.
+- Q233: `src/live`'s tests share `mainOf`, `sizeOf` and the minify options.
+- Q261: `@types/node` on the 24 line.
+- Q55: `docs/arch`'s stale citations fixed; it joins `npm run citations`.
+- Q69: the lint's line rule counts as AGENTS' rule does (the rule only: a file it newly fails is
+  listed as an exception with its reason, none is split here).
+
+## P25 · Tracker rows: runtime, codegen, lowering, editor
+
+Decided by the human (2026-12-26). No file under `compiler/checker/`, the scanner, the parser's
+tables or the formatter; runs beside P19 and P20.
+- Q259: `ista/live`'s `start` picks its fields.
+- Q234: debug info goes through `literal`; `CompiledProgram`'s field names are tied to their type.
+- Q230: a written instruction's label is a `{ kind: 'label' }` variant.
+- Q229: a decoded snapshot's composites are built through `values/builders.ts`.
+- B940: `X` of `X.Data` is highlighted as a type.
+- B941: completion ranks a function for `confined fn`.
+- B904: a stray `{ … }` after a one-line body keeps the binder's entities stable.
+
+## P26 · Tracker rows: checker
+
+Decided by the human (2026-12-26). After P19, which owns `resolution/` and `constructs/`; beside
+P20. A failing conformance test first for each bug.
+- Q249, Q250: reading a type or members records nothing for tools; the handler records.
+- Q216: one outcome-codec lookup for the checker and lowering.
+- B932: 5180's offered constant takes a free name.
+- B945: `T: Tag<Int> & Tag<Int?>` meets `Tag<Int?>`.
+- B942: tuple-literal branches that disagree report 5005.
+- B931: a kept closure reading a parameter inside a template raises 5180.
+- Q267: durable keys read the joined body; `checked-bodies.ts` is deleted. The keys change (the
+  human, 2026-12-26: nothing built is in use, so no compatibility is owed).
+
+**P24–P26, each row:** one that turns out bigger than half a day, or that moves behaviour beyond
+its tracker row's text, is dropped back to the tracker with what was learned. QA on P25 and P26.

@@ -85,3 +85,15 @@ phases:
     title: A scope that fails to agree settles to the error type
     needs: [p15, p21]
     worktree: own
+  - id: p24
+    title: "Tracker rows: tests and tooling"
+    needs: [p2, p22]
+    worktree: own
+  - id: p25
+    title: "Tracker rows: runtime, codegen, lowering, editor"
+    needs: [p11, p13, p17]
+    worktree: own
+  - id: p26
+    title: "Tracker rows: checker"
+    needs: [p19]
+    worktree: own
