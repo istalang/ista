@@ -32,9 +32,9 @@ export const none = { codes: [], spanTexts: [] };
 export const orders = `
 struct Line { n: Int }
 struct Order { id: Int, lines: Array<Line> = [] }
-shared struct Slot { order: Order? = none }
-fn put(self: Slot, esc order: Order): self->order = order
+shared struct Shelf { order: Order? = none }
+fn put(self: Shelf, esc order: Order): self->order = order
 shared struct Cart { items: Array<Line> = [] }
-shared struct State { cart: Cart = Cart{}, orders: Array<Order> = [] }
+shared struct State { cart: Cart = new Cart{}, orders: Array<Order> = [] }
 fn log(n: Int): ()
 `;

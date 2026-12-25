@@ -52,7 +52,7 @@ describe('a second holder of a value a write copies', () => {
 
   it('kept by a call while the caller opens it (S5)', () => {
     expect(
-      demandsOf(`${orders}fn f(slot: Slot, l: Line):
+      demandsOf(`${orders}fn f(slot: Shelf, l: Line):
   let order = Order{id: 1}
   slot.put(order)
   order.lines.push(l)`),
