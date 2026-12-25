@@ -82,7 +82,7 @@ export function itemBreak(
     return 'continuation';
   }
   const spaced = next.kind !== 'lineBreak' && !next.firstOnLine && next.span.start > token.span.end;
-  if (!spaced && token.kind !== '/') {
+  if (!spaced) {
     return 'separator';
   }
   const at = cursor.listItemStart;

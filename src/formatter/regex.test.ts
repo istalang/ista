@@ -7,10 +7,11 @@ it.each([
   'a < B > /x/',
   '(value<Int>) / x',
   'f() > /x/',
-  'xs[12\n/ 3]',
+  'xs[12 /\n3]',
   '[12\n  /3/]',
+  '[\n  / ss/.test(a)\n  / tt/.test(b)\n]',
   '0..10 by (/x/.pattern.length())',
-  '`${12\n/ 3}`',
+  '`${12 /\n3}`',
   '{\n  a\n  /b/\n}',
 ])('preserves slash syntax when formatting %s', (expression) => {
   const { formatted, actual, expected } = roundTripOf(`fn main(): ${expression}\n`);
@@ -18,8 +19,8 @@ it.each([
   expect(actual).toEqual(expected);
 });
 
-/** First on its line with a space after it a slash divides, so a statement opening with such a
- * regex, after a `;` here, must not be printed bare on a line of its own. */
+/** First on its line a slash opens a regex, with a space after it too, so a statement opening
+ * with one, after a `;` here, prints on a line of its own as it is. */
 it.each([
   'x; / b/.test("a")',
   'x += 1; / b/.test("a")',

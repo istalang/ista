@@ -257,7 +257,8 @@ export function lineStartRole(kind: CursorKind, next: CursorKind): ListItemStart
   if (listItemOpeners.has(kind)) {
     return 'always';
   }
-  // A `/` first on its line divides only apart from what follows (§3.1): glued, it is a regex's.
+  // First on its line a `/` is no token: it opens a regex (§3.1), an item of its own. This row is
+  // the printed item's, which takes the comma a glued operator's does (parse.ts `needsLeadingComma`).
   if (kind === '/') {
     return 'glued';
   }

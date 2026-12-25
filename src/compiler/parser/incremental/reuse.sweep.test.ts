@@ -171,7 +171,7 @@ it('reclassifies slashes and raw text across revisions', () => {
     '[count / 2]',
     '[count, /x/i] # trailing comment',
     '[\n  /x/i\n  /y+/\n]',
-    '[\n  count\n  / 2\n]',
+    '[\n  count /\n  2\n]',
     '`${/[/]/.test("/")}`',
     '`${/[/.test("/")}`',
     '"""C:\\tmp"""',

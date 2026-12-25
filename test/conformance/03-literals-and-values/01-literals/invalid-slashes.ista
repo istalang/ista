@@ -1,5 +1,5 @@
-# A slash after a `>`, or first on its line glued to what follows, opens a regex: where a division
-# was meant, nothing closes it, and the regex is an operand of what stands before (spec §3.1).
+# A slash after a `>`, or first on its line, opens a regex: where a division was meant, nothing
+# closes it, and the regex is an operand or an item of its own (spec §3.1).
 
 fn pick<T>(x: T) -> T: x
 
@@ -11,6 +11,6 @@ const typed = pick<Int> / 2
 
 fn indexed(xs: Array<Int>) -> Int: xs[4
 #~^ 2002 `[`
-  /2]
-#~^ 1015 `/2]`
-#~^^ 2001 `/2]`
+  / 2]
+#~^ 1015 `/ 2]`
+#~^^ 2001 `/ 2]`

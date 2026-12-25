@@ -2,20 +2,16 @@
  * happens before interpreting a delimiter escape, so two backslashes leave the next slash free. */
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Token } from '../syntax/tokens/index.ts';
-import {
-  endsLine,
-  identifierRunEnd,
-  isInlineWhitespace,
-  letterRunEnd,
-} from '../syntax/tokens/lexical/characters.ts';
+import { endsLine, identifierRunEnd, letterRunEnd } from '../syntax/tokens/lexical/characters.ts';
 import { endsOperand } from '../syntax/tokens/operand-ends.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
 import type { ScannedLexeme } from './lexeme.ts';
 
 /**
  * Whether the slash at `start` opens a regex (§3.1): no operand stands before it, or it stands
- * first on its line glued to what follows. Elsewhere it divides. The text alone decides, so every
- * source tool reads a slash as the parser does.
+ * first on its line, as a list's item on a line of its own does. Elsewhere it divides, so a
+ * division continued past a line break ends its line with the slash. The text alone decides, so
+ * every source tool reads a slash as the parser does.
  */
 export function startsRegex(
   text: string,
@@ -26,18 +22,12 @@ export function startsRegex(
   if (text[start] !== '/' || text[start + 1] === '/') {
     return false;
   }
-  return !endsOperand(previous) || (firstOnLine && gluesSlash(text, start));
-}
-
-/** Whether the slash at `start` is glued to what follows it: first on its line it then opens a
- * regex whatever stands before, where one a space follows would divide. */
-export function gluesSlash(text: string, start: number): boolean {
-  return !(endsLine(text, start + 1) || isInlineWhitespace(text[start + 1]));
+  return firstOnLine || !endsOperand(previous);
 }
 
 /**
- * The regex whose opening slash is at `start`, after `previous`, unterminated where its line ends
- * first: after a `>` the report says how a division is written.
+ * The regex whose opening slash is at `start`, after `previous` on its line, unterminated where
+ * its line ends first: after a `>` the report says how a division is written.
  */
 export function scanRegex(
   text: string,

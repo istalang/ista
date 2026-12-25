@@ -1,5 +1,5 @@
-# The text alone decides what a slash is: a regex after what ends no operand, or first on its line
-# glued to what follows, and a division anywhere else (spec §3.1).
+# The text alone decides what a slash is: a regex after what ends no operand, or first on its
+# line, and a division anywhere else (spec §3.1).
 
 from '/std/testing' import assertEq, Suite, Test, test
 
@@ -7,11 +7,14 @@ fn afterOperands(xs: Array<Float>, by: Float) -> Float: xs[0] / by / (1.0) / 2.0
 
 fn afterAngle(n: Int) -> Bool: n > /xx/.pattern.length()
 
-fn spacedOnItsLine(a: Float, b: Float) -> Float: (a
-  / b)
+fn endingItsLine(a: Float, b: Float) -> Float: (a /
+  b)
 
-fn gluedOnItsLine() -> Int: [1
-  /x/.pattern.length()].length()
+fn itemsOnTheirLines() -> Array<Int>: [
+  1
+  /x/.pattern.length()
+  / yy/.pattern.length()
+]
 
 fn statement() -> Bool:
   const text = "x"
@@ -23,8 +26,8 @@ fn afterContextualWord() -> Array<Int>: [for i in 0..6 by (/xx/.pattern.length()
 fn suite() -> Array<Test>: [
   test("a slash after an operand divides, a contextual word among them", fn(): assertEq(afterOperands([12.0], 3.0), 2.0))
   test("a slash after an operator opens a regex, a `>` among them", fn(): assertEq(afterAngle(3), true))
-  test("first on its line with a space after it, a slash divides", fn(): assertEq(spacedOnItsLine(6.0, 3.0), 2.0))
-  test("first on its line glued to what follows, a slash opens a regex: an item", fn(): assertEq(gluedOnItsLine(), 2))
-  test("first on its line glued to what follows, a slash opens a regex: a statement", fn(): assertEq(statement(), true))
+  test("a division continued past a line break ends its line with the slash", fn(): assertEq(endingItsLine(6.0, 3.0), 2.0))
+  test("first on its line a slash opens a regex, with a space after it too: an item", fn(): assertEq(itemsOnTheirLines(), [1, 1, 3]))
+  test("first on its line a slash opens a regex: a statement", fn(): assertEq(statement(), true))
   test("a regex after a contextual word takes parentheses", fn(): assertEq(afterContextualWord(), [0, 2, 4]))
 ]

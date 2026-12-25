@@ -20,8 +20,8 @@ it('scans divisions next to literals and loses only the delimiter escape', () =>
   );
 });
 
-it('keeps adjacent regex items and a deeper division distinct', () => {
-  const source = '[\n  /a/\n  /b/\n    / count\n]';
+it('keeps adjacent regex items and a division ending its line distinct', () => {
+  const source = '[\n  /a/\n  /b/ /\n    count\n]';
   expect(lexemes(scanText(source)).map((t) => t.kind)).toEqual([
     '[',
     'regex',
@@ -95,12 +95,12 @@ it.each([
     ['f', '(', ')', '/', 'xs', '[', '0', ']', '/', 'a', '?', '/', 'b', '!', '/', '1'],
   ],
   ['{ a } / `t` / "s" / true', ['{', 'a', '}', '/', '`t`', '/', '"s"', '/', 'true']],
-  // First on its line after an operand: glued to what follows it is a regex, apart it divides.
-  ['xs[12\n/ 3]', ['xs', '[', '12', '/', '3', ']']],
+  // First on its line, whatever stands before it and after it: a division ends its line instead.
   ['xs[12\n/3/]', ['xs', '[', '12', regex('/3/'), ']']],
-  ['{\n a\n / b/\n}', ['{', 'a', '/', 'b', '/', '}']],
-  ['{\n a\n /b/\n}', ['{', 'a', regex('/b/'), '}']],
-  ['a\n/', ['a', '/']],
+  ['xs[12\n/ 3/]', ['xs', '[', '12', regex('/ 3/'), ']']],
+  ['xs[12 /\n3]', ['xs', '[', '12', '/', '3', ']']],
+  ['{\n a\n / b/\n}', ['{', 'a', regex('/ b/'), '}']],
+  ['[\n / s/.x\n / t/.y\n]', ['[', regex('/ s/'), '.', 'x', regex('/ t/'), '.', 'y', ']']],
 ])('reads each slash of %s by the text alone', (source, texts) => {
   const scanned = scanText(source);
   expect(scanned.diagnostics).toEqual([]);
@@ -121,22 +121,28 @@ it.each([
   expect(unclosed?.message).toContain(advice);
 });
 
-it('gives no such advice for an unclosed regex elsewhere', () => {
-  const [unclosed] = scanText('const r = /ab').diagnostics;
-  expect(unclosed?.message).toBe('A regex literal must close with / on the same line.');
-});
+it.each(['const r = /ab', 'pick<Int>\n/ 2'])(
+  'gives no such advice for the unclosed regex of %s',
+  (source) => {
+    const [unclosed] = scanText(source).diagnostics;
+    expect(unclosed?.message).toBe('A regex literal must close with / on the same line.');
+  },
+);
 
-it.each(['value<Int> / 2', 'xs[12\n/3]'])('reads %s as a regex nothing closes', (source) => {
-  const scanned = scanText(source);
-  expect(scanned.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
-    scannerDiagnostics.unterminatedRegex.code,
-  ]);
-  expect(lexemes(scanned).at(-1)).toMatchObject({ kind: 'regex' });
-});
+it.each(['value<Int> / 2', 'xs[12\n/3]', 'xs[12\n/ 3]', 'a\n/'])(
+  'reads %s as a regex nothing closes',
+  (source) => {
+    const scanned = scanText(source);
+    expect(scanned.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+      scannerDiagnostics.unterminatedRegex.code,
+    ]);
+    expect(lexemes(scanned).at(-1)).toMatchObject({ kind: 'regex' });
+  },
+);
 
 it.each([
-  ['`${12\n/ 3}`', ['integer', '/', 'integer', 'end']],
-  ['`${12\n/3/}`', ['integer', 'regex', 'end']],
+  ['`${12 /\n3}`', ['integer', '/', 'integer', 'end']],
+  ['`${12\n/ 3/}`', ['integer', 'regex', 'end']],
 ])('reads a slash on a new line of an interpolation as anywhere: %s', (source, kinds) => {
   const scanned = scanText(source);
   expect(scanned.diagnostics).toEqual([]);
