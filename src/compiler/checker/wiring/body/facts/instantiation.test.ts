@@ -4,26 +4,50 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Match } from '../../../../syntax/expressions/control/match.ts';
 import { casesOf } from '../../../../syntax/expressions/control/match.ts';
+import type { Block } from '../../../../syntax/statements/index.ts';
 import type { For } from '../../../../syntax/statements/loops.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
-import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
+import {
+  checkedApart,
+  checkedParameters,
+  functionNamed,
+  parameterTypesOf,
+} from '../../../check.test-kit.ts';
 import { namesBound } from '../../../surface/patterns/checked-pattern.ts';
 import type { PartStep } from '../../../surface/patterns/checked-steps.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
-import { checkProgram } from '../../program/program-checking.ts';
 import { instantiationBy } from './instantiation.ts';
 import { settlingBy } from './settling.ts';
+
+/** `text`'s function `name`, its first unnamed: the block it writes, and its body for type arguments. */
+function generic(text: string, name?: string) {
+  const { program, checker } = checkedParameters(text);
+  const declaration = functionNamed(program, name);
+  const { tree } = programModule(program, idOf('main.ista'));
+  const written = bodyOf(tree, declaration) ?? unreachable('The function has a block body.');
+  const body = checker.bodyOf(declaration) ?? unreachable('The function has a checked body.');
+  const instantiated = (...types: readonly Type[]) =>
+    body.instantiated(substitutionFor(declaration.typeParameters, types), checker);
+  return { checker, written, body, instantiated };
+}
+
+/** The `match` a block opens with. */
+function matchOpening(block: Block): Match {
+  const [statement] = block.statements;
+  return (statement?.kind === 'ExpressionStatement' ? statement.expression : statement) as Match;
+}
 
 describe('an instantiated body', () => {
   it('retains a recursive declaration root while unfolding an instantiated expression slot', () => {
@@ -46,15 +70,8 @@ describe('an instantiated body', () => {
   it("gives a loop's cursor the item type of its instantiation", () => {
     const text =
       'fn count<T>(xs: Array<T>) -> Int:\n  let n = 0\n  for x in xs:\n    n += 1\n  n\n';
-    const program = stdProgramOf({ 'main.ista': text });
-    const checker = checkProgram(program);
-    const { tree } = programModule(program, idOf('main.ista'));
-    const count = tree.root.items[0] as FunctionDeclaration;
-    const loop = bodyOf(tree, count)?.statements[1] as For;
-    const body = checker.bodyOf(count);
-    const form = body
-      ?.instantiated(substitutionFor(count.typeParameters, [intType]), checker)
-      .iterationOf(loop);
+    const { written, instantiated } = generic(text);
+    const form = instantiated(intType).iterationOf(written.statements[1] as For);
     expect(form?.kind === 'cursor' && typeText(form.item)).toBe('Int');
   });
 
@@ -66,16 +83,9 @@ describe('an instantiated body', () => {
       '    case _: none',
       '',
     ].join('\n');
-    const program = stdProgramOf({ 'main.ista': text });
-    const checker = checkProgram(program);
-    const { tree } = programModule(program, idOf('main.ista'));
-    const first = tree.root.items[0] as FunctionDeclaration;
-    const written = bodyOf(tree, first);
-    const instance = checker
-      .bodyOf(first)
-      ?.instantiated(substitutionFor(first.typeParameters, [intType]), checker);
-    const flow = written === undefined ? undefined : instance?.flowOf(written, checker);
-    const named = flow?.values.flatMap(({ type }) => (type === undefined ? [] : openKeysIn(type)));
+    const { checker, written, instantiated } = generic(text);
+    const flow = instantiated(intType).flowOf(written, checker);
+    const named = flow.values.flatMap(({ type }) => (type === undefined ? [] : openKeysIn(type)));
     expect(named).toEqual([]);
   });
 
@@ -87,21 +97,9 @@ describe('an instantiated body', () => {
       '    case _: none',
       '',
     ].join('\n');
-    const program = stdProgramOf({ 'main.ista': text });
-    const checker = checkProgram(program);
-    const { tree } = programModule(program, idOf('main.ista'));
-    const first = tree.root.items[0] as FunctionDeclaration;
-    const statement = bodyOf(tree, first)?.statements[0];
-    const match = (
-      statement?.kind === 'ExpressionStatement' ? statement.expression : statement
-    ) as Match;
-    const [alternatives] = casesOf(match);
-    const body = checker.bodyOf(first);
-    const checked =
-      alternatives &&
-      body
-        ?.instantiated(substitutionFor(first.typeParameters, [intType]), checker)
-        .patternOf(alternatives.pattern);
+    const { written, instantiated } = generic(text);
+    const [alternatives] = casesOf(matchOpening(written));
+    const checked = alternatives && instantiated(intType).patternOf(alternatives.pattern);
     expect(checked && namesBound(checked).map(({ type }) => typeText(type))).toEqual(['Int']);
   });
 
@@ -126,20 +124,11 @@ describe('an instantiated body', () => {
       '    case _: 0',
       '',
     ].join('\n');
-    const program = stdProgramOf({ 'main.ista': text });
-    const checker = checkProgram(program);
-    const { tree } = programModule(program, idOf('main.ista'));
-    const boxed = tree.root.items[1] as FunctionDeclaration;
-    const statement = bodyOf(tree, boxed)?.statements[0];
-    const match = (
-      statement?.kind === 'ExpressionStatement' ? statement.expression : statement
-    ) as Match;
-    const [taken] = casesOf(match);
-    const body = checker.bodyOf(boxed);
-    const read = (typeArgument: typeof intType) =>
+    const { written, instantiated } = generic(text, 'boxed');
+    const [taken] = casesOf(matchOpening(written));
+    const read = (typeArgument: Type) =>
       taken &&
-      body
-        ?.instantiated(substitutionFor(boxed.typeParameters, [typeArgument]), checker)
+      instantiated(typeArgument)
         .patternOf(taken.pattern)
         ?.bindings.map(({ path, own }) => ({
           path: path.map(stepRead),
@@ -166,21 +155,14 @@ describe('an instantiated body', () => {
       '  ()',
       '',
     ].join('\n');
-    const program = stdProgramOf({ 'main.ista': text });
-    const checker = checkProgram(program);
-    const { tree } = programModule(program, idOf('main.ista'));
-    const [sizeOf, kinds] = tree.root.items.slice(2) as FunctionDeclaration[];
-    const written = sizeOf && bodyOf(tree, sizeOf);
-    const access = written && (tailExpressionOf(written) as MemberAccess);
-    const body = sizeOf && checker.bodyOf(sizeOf);
+    const { checker, written, body, instantiated } = generic(text, 'sizeOf');
+    const access = tailExpressionOf(written) as MemberAccess;
+    const kinds = parameterTypesOf(checker, checker.program, 'kinds');
     const readFor = (index: number) => {
-      const type = kinds && checker.parametersOf(kinds)[index]?.type;
-      const substitution = sizeOf && type && substitutionFor(sizeOf.typeParameters, [type]);
-      return access && body && substitution
-        ? body.instantiated(substitution, checker).fieldReadOf(access)
-        : undefined;
+      const type = kinds[index];
+      return type === undefined ? undefined : instantiated(type).fieldReadOf(access);
     };
-    expect(access && body?.fieldReadOf(access)?.kind).toBe('required');
+    expect(body.fieldReadOf(access)?.kind).toBe('required');
     const onType = (index: number) => {
       const read = readFor(index);
       return read?.kind === 'required' ? read.on.kind : read?.kind;
