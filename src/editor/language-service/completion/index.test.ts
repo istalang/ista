@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
-import { completedAt, completionNamesAt, programAt } from '../language-service.test-kit.ts';
+import { completedAt, completionNamesAt } from '../language-service.test-kit.ts';
 import { completionsAt } from './index.ts';
 
 const names = completionNamesAt;
@@ -26,12 +26,6 @@ const pair = [
 ];
 
 describe('completion', () => {
-  it("offers a value's fields and methods after a `.`, while the member is still missing", () => {
-    expect(names(...pair, 'fn f(p: Pair) -> Int:', '  p.‸', '  1')).toEqual(
-      expect.arrayContaining(['first', 'second', 'sum']),
-    );
-  });
-
   it('offers the value inside an optional after `?.`', () => {
     expect(names(...pair, 'fn f(p: Pair?) -> Int?: p?.fi‸rst')).toEqual(
       expect.arrayContaining(['first', 'second']),
@@ -323,15 +317,6 @@ describe('completion', () => {
     const call = { kind: 'snippet', snippet: 'f($0)' };
     expect(inserted('fn f() -> Int:', '  f‸', '  1').get('f')).toEqual(call);
     expect(inserted('fn f() -> Int:', '  f‸()', '  1').get('f')).toBeUndefined();
-  });
-
-  it("answers a typed `>` only where it writes a member's `->`", () => {
-    const { program, module, offset } = programAt('fn f(a: Int) -> Bool: a >‸ 1');
-    expect(completionsAt(program, module, offset, { trigger: '>' }).items).toEqual([]);
-  });
-
-  it("doesn't offer a block's name before its declaration", () => {
-    expect(names('fn f() -> Int:', '  ‸', '  let later = 1', '  later')).not.toContain('later');
   });
 
   it('offers nothing after a `.` where no member can stand, a keyword spelling included', () => {

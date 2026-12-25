@@ -65,7 +65,7 @@ export function offerPattern(cursor: Cursor, place: PatternPlace): readonly Cand
   if (holder?.kind === 'NamedPatternArgument' && innermost === holder.name) {
     return fieldLabels(cursor, parsed, holder).names;
   }
-  const started = holder === undefined ? undefined : patternStartedBy(parsed.chain, holder);
+  const started = holder === undefined ? undefined : patternStartedBy(parsed.tree, holder);
   if (started !== undefined) {
     return patternStarts(cursor, place, started);
   }

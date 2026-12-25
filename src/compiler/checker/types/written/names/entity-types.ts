@@ -8,11 +8,11 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
-import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import {
   declaresCondition,
   type TypeAliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
+import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import { unparenthesizedType } from '../../../../syntax/types/readings.ts';

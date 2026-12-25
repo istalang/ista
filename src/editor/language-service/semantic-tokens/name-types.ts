@@ -10,7 +10,7 @@
  */
 
 import { isMethod } from '../../../compiler/syntax/declarations/function-roles.ts';
-import type { NamedKind } from '../../../compiler/syntax/declarations/index.ts';
+import type { NamedKind } from '../../../compiler/syntax/declared-names.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';

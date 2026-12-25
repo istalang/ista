@@ -21,17 +21,14 @@
  * as an Invalid node, so a tree never holds a top-level statement.
  */
 
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Parameter } from '../expressions/closures/parameters.ts';
 import type { Expression } from '../expressions/index.ts';
 import type { Annotatable } from '../items.ts';
 import type { VariableDeclaration } from '../statements/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
-import type { FieldEntry } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { AssociatedType, RequiredAssociatedType } from './associated-types.ts';
 import type { TypeBinder } from './binders.ts';
-import type { DeclaredField, DeclaringField, FieldSpread } from './fields.ts';
+import type { DeclaredField, FieldSpread } from './fields.ts';
 import type { FunctionDeclaration } from './functions.ts';
 import type { ImportItem, ModuleDirective } from './module-directives.ts';
 import type {
@@ -119,60 +116,3 @@ export type DeclarationPart =
   | AssociatedType
   | RequiredAssociatedType
   | Docstring;
-
-/** What declares a name: a declaration, or a part of one. A constant's name is its pattern's. */
-type NameDeclaring =
-  | Exclude<Declaration, ModuleDirective | ConstantDeclaration>
-  | AssociatedType
-  | RequiredAssociatedType
-  | TypeBinder
-  | Variant
-  | DeclaringField;
-
-/** What declares the name it holds as `name`; a parameter taking a pattern holds none. */
-type Named = Exclude<NameDeclaring, FieldEntry | RequiredAssociatedType> | Parameter;
-
-// biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-const namedKinds = {
-  FunctionDeclaration: true,
-  StructDeclaration: true,
-  SharedStructDeclaration: true,
-  ExternStructDeclaration: true,
-  ExternConstantDeclaration: true,
-  ContextConstantDeclaration: true,
-  EnumDeclaration: true,
-  TraitDeclaration: true,
-  ShapeDeclaration: true,
-  TypeAliasDeclaration: true,
-  AssociatedType: true,
-  TypeBinder: true,
-  Variant: true,
-  DeclaredField: true,
-  Parameter: true,
-} as const satisfies Record<Named['kind'], true>;
-// biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
-
-/** A kind of node declaring the name it holds as `name`: what a tool lists them by. */
-export type NamedKind = Named['kind'];
-
-/** Whether `node` declares the name it holds as `name`. */
-export function declaresItsName(node: { readonly kind: string }): node is Named {
-  return Object.hasOwn(namedKinds, node.kind);
-}
-
-/**
- * The name `node` declares: an associated type requirement's is its binder's, and a struct type's
- * entry's is its field, whatever its condition.
- */
-export function nameDeclaredBy(node: NameDeclaring): Identifier {
-  switch (node.kind) {
-    case 'RequiredAssociatedType':
-      return node.binder.name;
-    case 'FieldEntry':
-      return node.field.kind === 'Identifier'
-        ? node.field
-        : unreachable("A field's entry names its field.");
-    default:
-      return node.name;
-  }
-}

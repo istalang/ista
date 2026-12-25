@@ -29,23 +29,23 @@ import {
   parameterWords,
 } from '../../../../compiler/syntax/tokens/words/parameter-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
+import { parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
 import { receiverParameter } from '../../../../foundation/language/well-known/index.ts';
 import { textOf } from '../../../../foundation/text/span.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
 import type { ParsedPlace } from '../placeholder/index.ts';
 import { visibleNames } from '../visible.ts';
-import { holderIn } from './grammar/chain.ts';
 import { wordCandidates } from './grammar/words.ts';
 
 export function offerDeclaredName(
   cursor: Cursor,
   { parsed }: Extract<ParsedPlace, { readonly kind: 'declaredName' }>,
 ): readonly Candidate[] {
-  const { chain } = parsed;
+  const { tree, chain } = parsed;
   const name = chain.at(-1);
   const declaring = chain.at(-2);
-  const holder = declaring === undefined ? undefined : holderIn(chain, declaring);
+  const holder = declaring === undefined ? undefined : parentOf(tree, declaring);
   const afterModifier = headWordsAfter(cursor);
   switch (declaring?.kind) {
     case 'FunctionDeclaration':
@@ -66,7 +66,7 @@ export function offerDeclaredName(
         ...(holder?.kind === 'FunctionDeclaration' &&
         holder.parameters[0] === declaring &&
         !declaring.isRest &&
-        mayTakeSelf(holder, holderIn(chain, holder))
+        mayTakeSelf(holder, parentOf(tree, holder))
           ? [receiver]
           : []),
         ...wordCandidates(wordsBefore(cursor, declaring)),

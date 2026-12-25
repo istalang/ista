@@ -12,8 +12,6 @@ import {
   bindValue,
   isBinding,
 } from '../../../../compiler/checker/resolution/choosing/binding/binding.ts';
-import { signatureOf } from '../../../../compiler/checker/resolution/choosing/choice.ts';
-import { closureTypeOf } from '../../../../compiler/checker/resolution/choosing/function-values.ts';
 import type { VariantMember } from '../../../../compiler/checker/surface/declared/checked-layout.ts';
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected/index.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
@@ -29,7 +27,7 @@ import { fitsExpected, type Presenting, type Shown } from './presenting.ts';
 /**
  * Where a function value is expected, the expected type when `declaration` fits it as a value
  * (§6.4), at `typeArguments`: bound and typed as checking binds and types one
- * (resolution/choosing/function-values.ts), each parameter taken matching exactly. Nothing
+ * (`closureTypeOf`), each parameter taken matching exactly. Nothing
  * otherwise, a method among them, or a generic one given no arguments, whose instance only checking
  * finds.
  */
@@ -48,7 +46,10 @@ export function givenAsValue(
   ) {
     return [];
   }
-  const slots = signatureOf(checker, declaration).parameters;
+  const defaults = checker.lookup.parameterDefaultsOf(declaration);
+  const slots = checker
+    .parametersOf(declaration)
+    .map(({ rest }, index) => ({ hasDefault: defaults[index] === true, rest }));
   const binding = bindValue(
     { slots, takesContext: false },
     shape.parameters.map(() => ({})),
@@ -57,7 +58,7 @@ export function givenAsValue(
     return [];
   }
   const instance = { declaration, typeArguments, witnesses: new Map() };
-  const value = closureTypeOf(checker, { instance, binding });
+  const value = checker.closureTypeOf({ instance, binding });
   const takesExactly = value.parameters.every(({ type }, index) =>
     sameNormalForm(type, shape.parameters[index]?.type ?? errorType),
   );

@@ -13,7 +13,7 @@ import { isImplicitParameter } from '../../../compiler/binder/entities/implicit-
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
-import { declaresItsName, nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
+import { declaresItsName, nameDeclaredBy } from '../../../compiler/syntax/declared-names.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
 import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';

@@ -36,7 +36,7 @@ import {
   isGenericDeclaration,
 } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../../syntax/declared-names.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';

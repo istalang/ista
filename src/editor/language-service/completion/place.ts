@@ -17,7 +17,6 @@ import {
   type ParsedPlace,
   parsedPlaceAt,
 } from './placeholder/index.ts';
-import { type LiteralFieldPlace, literalFieldPlaceAt } from './places/literal-field.ts';
 import { type MemberPlace, memberPlaceAt } from './places/member.ts';
 
 /**
@@ -34,7 +33,7 @@ import { type MemberPlace, memberPlaceAt } from './places/member.ts';
  * - `patternField`: a struct pattern's item names its field;
  * - `import`, `annotation`: inside one.
  */
-export type Place = MemberPlace | LiteralFieldPlace | ParsedPlace | NothingPlace;
+export type Place = MemberPlace | ParsedPlace | NothingPlace;
 
 export type PlaceKind = Place['kind'];
 
@@ -42,5 +41,5 @@ export function placeAt(cursor: Cursor): Place {
   if (isInComment(cursor)) {
     return nothingPlace;
   }
-  return memberPlaceAt(cursor) ?? literalFieldPlaceAt(cursor) ?? parsedPlaceAt(cursor);
+  return memberPlaceAt(cursor) ?? parsedPlaceAt(cursor);
 }

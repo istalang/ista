@@ -23,11 +23,11 @@
 
 import { parse } from '../../../../compiler/parser/parse.ts';
 import { scan } from '../../../../compiler/scanner/scan.ts';
-import { declaresItsName } from '../../../../compiler/syntax/declarations/index.ts';
 import {
   isModuleDirective,
   type ModuleDirective,
 } from '../../../../compiler/syntax/declarations/module-directives.ts';
+import { declaresItsName } from '../../../../compiler/syntax/declared-names.ts';
 import type { Is, IsNot } from '../../../../compiler/syntax/expressions/control/match.ts';
 import {
   buildsShared,
@@ -61,7 +61,8 @@ type ParsedPlaceKind =
   | 'pattern'
   | 'patternField'
   | 'import'
-  | 'annotation';
+  | 'annotation'
+  | 'literalField';
 
 /**
  * The module parsed with the placeholder at the cursor, which providers read for the construct
@@ -90,6 +91,11 @@ export const nothingPlace: NothingPlace = { kind: 'nothing' };
 
 /** A name no program writes by chance; its value is never read. */
 const placeholder = 'completionPlaceholder';
+
+/** `name`'s text as the module writes it, the placeholder taken out: none for it alone. */
+export function writtenText(name: Identifier): string {
+  return name.text.replace(placeholder, '');
+}
 
 /** The placeholder cased as a type's name (§4.1). */
 const typePlaceholder = 'CompletionPlaceholder';
@@ -360,9 +366,17 @@ const roles: { readonly [Kind in SyntaxNode['kind']]?: Role<Extract<SyntaxNode, 
     CompareFieldPattern: ({ node, child }) =>
       child === node.value ? 'grammar' : fieldRole(node, child),
     NestedFieldPattern: ({ node, child }) => fieldRole(node, child),
-    FieldInitializer: ({ node, child }) => (child === node.value ? 'grammar' : undefined),
+    FieldInitializer: ({ node, child }) => (child === node.value ? 'grammar' : 'literalField'),
+    // A value given by position names a field while its first name is written: alone in a literal
+    // not closed yet, or going on as a call's or a member's (`Mirror{annotation‸<Table>()}`).
+    PositionalInitializer: ({ parsed: { tree, chain }, node }) =>
+      startOf(tree, chain.at(-1)) === startOf(tree, node) ? 'literalField' : undefined,
   };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
+
+function startOf(tree: SyntaxTree, node: SyntaxNode | undefined): number | undefined {
+  return node && spanIn(tree, node.span).start;
+}
 
 /** A struct pattern's item, where its field is named. */
 function fieldRole(

@@ -22,7 +22,7 @@ import { programModule } from '../program/modules.ts';
 import type { Files } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
-import { nameDeclaredBy } from '../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../syntax/declared-names.ts';
 import { type Identifier, isWrittenName } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
 import { bindProgram } from './bind.ts';

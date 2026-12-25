@@ -20,6 +20,7 @@ import {
   typeWords,
 } from '../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
+import { parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
 import {
   atNestedPosition,
   bareReadingOf,
@@ -33,7 +34,6 @@ import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
 import { followsNew, type ParsedPlace } from '../placeholder/index.ts';
 import { visibleNames } from '../visible.ts';
-import { holderIn } from './grammar/chain.ts';
 import { wordCandidates } from './grammar/words.ts';
 
 export function offerType(
@@ -62,14 +62,14 @@ export function offerType(
  * `relationsAt`), none elsewhere: `T: Shape & ‸` takes a trait, but no word.
  */
 function relationsStarting(
-  { chain, tree }: ParsedPlace['parsed'],
+  { tree }: ParsedPlace['parsed'],
   written: SyntaxNode,
   nested: boolean,
 ): readonly ConditionRelation[] {
   if (nested) {
     return conditionRelations;
   }
-  const holder = holderIn(chain, written);
+  const holder = parentOf(tree, written);
   return holder?.kind === 'ConditionPart' &&
     holder.relation === undefined &&
     bareReadingOf(tree, holder) !== 'type'
