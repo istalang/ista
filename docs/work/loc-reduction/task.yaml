@@ -1,0 +1,63 @@
+phases:
+  - id: p1
+    title: Exhaustive defaults, one spelling
+    worktree: own
+  - id: p2
+    title: Shared test kits
+    worktree: own
+  - id: p3
+    title: Scanner decides regex or division
+    needs: [p1, p2]
+    worktree: own
+  - id: p4
+    title: Frontend repeats
+    needs: [p3]
+    worktree: own
+  - id: p5
+    title: Editor
+    needs: [p1, p2]
+    worktree: own
+  - id: p6
+    title: Backend and validation by the schema walk
+    needs: [p1, p2]
+    worktree: own
+  - id: p7
+    title: Runtime and apps
+    needs: [p1, p2]
+    worktree: own
+  - id: p8
+    title: Checker body records
+    needs: [p1, p2]
+    worktree: own
+  - id: p9
+    title: Checker types
+    needs: [p1, p2]
+    worktree: own
+  - id: p10
+    title: Checker rules
+    needs: [p1, p2]
+    worktree: own
+  - id: p11
+    title: Checker resolution and constructs
+    needs: [p8]
+    worktree: own
+  - id: p12
+    title: Constructs through desugaring
+    needs: [p11]
+    worktree: own
+  - id: p13
+    title: Conditions, witnesses and lifetime defaults
+    needs: [p9, p10, p11]
+    worktree: own
+  - id: p14
+    title: Function aliases as forwarding functions
+    needs: [p11]
+    worktree: own
+  - id: p15a
+    title: "Spike: trait variance through witness fitting"
+    needs: [p9]
+    worktree: own
+  - id: p15
+    title: Trait instantiations met through witness fitting
+    needs: [p13, p15a]
+    worktree: own

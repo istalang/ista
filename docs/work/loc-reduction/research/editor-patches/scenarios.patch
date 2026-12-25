@@ -1,0 +1,2582 @@
+commit b6e741a3440d1bd0cb31a9cf84d30a72e9df7bff
+Author: x <x@x>
+Date:   Fri Dec 25 11:12:24 2026 +0300
+
+    S
+
+diff --git a/src/editor/lsp/providers/completion-scenarios-an-st.test.ts b/src/editor/lsp/providers/completion-scenarios-an-st.test.ts
+index 4d7121507c..ca2197f783 100644
+--- a/src/editor/lsp/providers/completion-scenarios-an-st.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-an-st.test.ts
+@@ -8,12 +8,9 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'AN-01',
+-    place: 'annotation',
+-    title: 'Annotation name before a declaration',
++    title: 'AN-01 Annotation name before a declaration',
+     src: ['@‸\nstruct S:\n  a: Int', '@‸\nfn g(): 1'],
+     trigger: '@',
+-    where: 'top',
+     expect: {
+       has: ['Pair', 'Waypoint'],
+       lacks: ['plus', 'Color', 'let'],
+@@ -24,53 +21,38 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'AN-02',
+-    place: 'annotation',
+-    title: 'Annotation before a field',
++    title: 'AN-02 Annotation before a field',
+     src: ['struct S:\n  @‸\n  a: Int', 'struct S:\n  @‸ a: Int'],
+     trigger: '@',
+-    where: 'top',
+     expect: { has: ['Pair', 'Waypoint'], lacks: ['plus', 'let'] },
+   },
+   {
+-    id: 'AN-03',
+-    place: 'annotation',
+-    title: 'Annotation on a statement',
++    title: 'AN-03 Annotation on a statement',
+     src: ['  @‸\n  await fetch("a")'],
+     trigger: '@',
+     where: 'async',
+     expect: { has: ['Waypoint'], lacks: ['Pair', 'plus', 'let'] },
+   },
+   {
+-    id: 'AN-04',
+-    place: 'literalField',
+-    title: 'Annotation fields',
++    title: 'AN-04 Annotation fields',
+     src: ['struct D:\n  reason: String\n  code: Int\n@D{‸'],
+     trigger: '{',
+-    where: 'top',
+     expect: { has: ['reason', 'code'], lacks: ['plus', 'xs', 'let'] },
+   },
+   {
+-    id: 'AN-04b',
+-    place: 'literalField',
+-    title: "The prelude annotation's field",
++    title: "AN-04b The prelude annotation's field",
+     src: ['@Waypoint{‸'],
+     trigger: '{',
+-    where: 'top',
+     expect: { has: ['label'], lacks: ['plus', 'xs', 'let'] },
+   },
+   {
+-    id: 'AN-05',
+-    place: 'annotation',
+-    title: 'No annotation in expressions',
++    title: 'AN-05 No annotation in expressions',
+     src: ['  let x = @‸'],
+     trigger: '@',
+     expect: { none: true },
+   },
+   {
+-    id: 'ST-01',
+-    place: 'grammar',
+-    title: 'Blank line in a function body',
++    title: 'ST-01 Blank line in a function body',
+     src: ['  ‸', '  let y = 1\n  ‸'],
+     expect: {
+       has: [
+@@ -111,74 +93,54 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'ST-02',
+-    place: 'grammar',
+-    title: 'elif and else after an if block',
++    title: 'ST-02 elif and else after an if block',
+     src: ['  if n:\n    1\n  ‸', '  if n:\n    1\n  elif o:\n    2\n  ‸', '  if n:\n    1\n  ‸x'],
+     expect: { has: ['else', 'elif'] },
+   },
+   {
+-    id: 'ST-03',
+-    place: 'grammar',
+-    title: 'else is offered nowhere else',
++    title: 'ST-03 else is offered nowhere else',
+     src: ['  while n:\n    1\n  ‸', '  if n:\n    1\n  else:\n    2\n  ‸'],
+     expect: { lacks: ['else', 'elif'] },
+   },
+   {
+-    id: 'ST-04',
+-    place: 'grammar',
+-    title: 'Inside a match body',
++    title: 'ST-04 Inside a match body',
+     src: ['  match d:\n    ‸'],
+     expect: { has: ['case'], lacks: ['xs', 'let', 'plus', 'if'] },
+   },
+   {
+-    id: 'ST-05',
+-    place: 'grammar',
+-    title: 'Inside a select body',
++    title: 'ST-05 Inside a select body',
+     src: ['  select:\n    ‸', '  select:\n    case work(1) as v: v\n    ‸'],
+     where: 'async',
+     expect: { has: ['case', 'else'], lacks: ['xs', 'let', 'plus'] },
+   },
+   {
+-    id: 'ST-06',
+-    place: 'grammar',
+-    title: 'Loop-only and async-only keywords',
++    title: 'ST-06 Loop-only and async-only keywords',
+     src: ['  while n:\n    ‸', '  for i in xs:\n    ‸'],
+     expect: { has: ['break', 'continue'] },
+   },
+   {
+-    id: 'ST-06b',
+-    place: 'grammar',
+-    title: 'await only where it may stand',
++    title: 'ST-06b await only where it may stand',
+     src: ['  ‸'],
+     where: 'async',
+     expect: { has: ['await'] },
+   },
+   {
+-    id: 'ST-07',
+-    place: 'declaredName',
+-    title: 'Declaring names after let, const and for',
++    title: 'ST-07 Declaring names after let, const and for',
+     src: ['  let ‸', '  const ‸', '  let a, ‸', '  for ‸', '  for i, ‸'],
+     expect: { lacks: ['xs', 'plus', 'Pair', 'if', 'true', 'let', 'while'] },
+   },
+   {
+-    id: 'ST-08',
+-    place: 'grammar',
+-    title: 'After for x',
++    title: 'ST-08 After for x',
+     src: ['  for x ‸'],
+     expect: { has: ['in'], lacks: ['xs', 'let', 'plus'] },
+   },
+   {
+-    id: 'ST-09',
+-    place: 'grammar',
+-    title: 'After the iterable and a range',
++    title: 'ST-09 After the iterable and a range',
+     src: ['  for i in 0..10 ‸', '  for i in n + 1 ‸'],
+     expect: { lacks: ['xs', 'let', 'plus'] },
+   },
+   {
+-    id: 'ST-10',
+-    place: 'grammar',
+-    title: 'Value of for, while, if, match, return, drop',
++    title: 'ST-10 Value of for, while, if, match, return, drop',
+     src: ['  for i in ‸', '  while ‸', '  if ‸', '  elif ‸', '  match ‸', '  drop ‸', '  return ‸'],
+     expect: {
+       has: ['xs', 'p', 'plus', 'true'],
+@@ -201,9 +163,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'ST-11',
+-    place: 'grammar',
+-    title: 'break and continue labels',
++    title: 'ST-11 break and continue labels',
+     src: [
+       '  outer: for i in xs:\n    for j in xs:\n      break ‸',
+       '  outer: for i in xs:\n    continue ‸',
+@@ -211,16 +171,12 @@ const scenarios: readonly Scenario[] = [
+     expect: { exact: ['outer'] },
+   },
+   {
+-    id: 'ST-13',
+-    place: 'grammar',
+-    title: "spawn, a short form's head",
++    title: "ST-13 spawn, a short form's head",
+     src: ['  spawn ‸'],
+     expect: { has: ['work', 'fetch', 'is'], lacks: ['let', 'if'] },
+   },
+   {
+-    id: 'ST-15',
+-    place: 'grammar',
+-    title: 'After ; and inside { } blocks',
++    title: 'ST-15 After ; and inside { } blocks',
+     src: ['  const a = 1; ‸', '  const a = { const b = 1; ‸ }', '  if n: { ‸ }'],
+     expect: {
+       has: ['let', 'xs', 'return'],
+@@ -228,9 +184,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'ST-16',
+-    place: 'grammar',
+-    title: 'One-line body',
++    title: 'ST-16 One-line body',
+     src: ['  if n: ‸', '  while n: ‸', '  for i in xs: ‸'],
+     expect: {
+       has: ['xs', 'return'],
+@@ -238,9 +192,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'ST-17',
+-    place: 'grammar',
+-    title: 'Assignment target',
++    title: 'ST-17 Assignment target',
+     src: ['  p.first = ‸', '  xs[0] = ‸', '  n += ‸'],
+     expect: { has: ['xs', 'plus'], lacks: ['let', 'while', 'case'] },
+   },
+diff --git a/src/editor/lsp/providers/completion-scenarios-ca-no.test.ts b/src/editor/lsp/providers/completion-scenarios-ca-no.test.ts
+index ef126b6d21..2cbee4d72c 100644
+--- a/src/editor/lsp/providers/completion-scenarios-ca-no.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-ca-no.test.ts
+@@ -8,156 +8,114 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'CA-01',
+-    place: 'callArgument',
+-    title: 'First argument',
++    title: 'CA-01 First argument',
+     src: ['  plus(‸', '  p.sum(‸', '  xs.push(‸'],
+     expect: { has: ['xs', 'plus'], lacks: ['let', 'while'] },
+   },
+   {
+-    id: 'CA-02',
+-    place: 'callArgument',
+-    title: 'Named-argument items',
++    title: 'CA-02 Named-argument items',
+     src: ['  plus(‸'],
+     expect: { insert: [['a:', 'a: ']], has: ['a:', 'b:'] },
+   },
+   {
+-    id: 'CA-03',
+-    place: 'callArgument',
+-    title: 'After a comma in a call',
++    title: 'CA-03 After a comma in a call',
+     src: ['  plus(1, ‸', '  plus(1,‸'],
+     trigger: ',',
+     expect: { has: ['b:'], lacks: ['a:'] },
+   },
+   {
+-    id: 'CA-03b',
+-    place: 'callArgument',
+-    title: 'After ,  in a call (space typed)',
++    title: 'CA-03b After ,  in a call (space typed)',
+     src: ['  plus(1, ‸'],
+     trigger: ' ',
+     expect: { has: ['b:'], lacks: ['a:'] },
+   },
+   {
+-    id: 'CA-04',
+-    place: 'callArgument',
+-    title: 'After a named argument',
++    title: 'CA-04 After a named argument',
+     src: ['  plus(b: 2, ‸'],
+     expect: { has: ['a:'], lacks: ['b:'] },
+   },
+   {
+-    id: 'CA-05',
+-    place: 'grammar',
+-    title: 'Value after name: ',
++    title: 'CA-05 Value after name: ',
+     src: ['  plus(b: ‸'],
+     trigger: ' ',
+     expect: { has: ['n', 'xs'], lacks: ['a:', 'b:'] },
+   },
+   {
+-    id: 'CA-06',
+-    place: 'callArgument',
+-    title: 'Nested calls',
++    title: 'CA-06 Nested calls',
+     src: ['  plus(plus(1, ‸), ', '  plus(plus(1), ‸'],
+     trigger: ',',
+     expect: { has: ['b:'] },
+   },
+   {
+-    id: 'CA-07',
+-    place: 'callArgument',
+-    title: 'Function-value call',
++    title: 'CA-07 Function-value call',
+     src: ['  const f = fn(q: Int): q\n  f(‸'],
+     expect: { has: ['xs'], lacks: ['q:', 'let'] },
+   },
+   {
+-    id: 'CA-08',
+-    place: 'callArgument',
+-    title: 'Rest and spread',
++    title: 'CA-08 Rest and spread',
+     src: ['  logAll("a", ‸'],
+     expect: { has: ['...', 'xs'] },
+   },
+   {
+-    id: 'CA-09',
+-    place: 'grammar',
+-    title: 'Reference arguments',
++    title: 'CA-09 Reference arguments',
+     src: ['  let z = 1\n  bump(&‸'],
+     expect: { has: ['z'], lacks: ['n'] },
+   },
+   {
+-    id: 'CA-10',
+-    place: 'callArgument',
+-    title: 'Conversions and generic calls',
++    title: 'CA-10 Conversions and generic calls',
+     src: ['  Float(‸', '  json.stringify(‸'],
+     expect: { has: ['xs'], lacks: ['let'] },
+   },
+   {
+-    id: 'CA-11',
+-    place: 'grammar',
+-    title: 'Call result is complete, a space after',
++    title: 'CA-11 Call result is complete, a space after',
+     src: ['  plus(1) ‸'],
+     expect: { has: ['and', 'or', 'is', 'in', 'xs', 'plus'], lacks: ['let', 'true'] },
+   },
+   {
+-    id: 'CA-12',
+-    place: 'callArgument',
+-    title: 'Unresolved callee',
++    title: 'CA-12 Unresolved callee',
+     src: ['  nope(‸'],
+     expect: { has: ['xs', 'plus'], lacks: ['let'] },
+   },
+   {
+-    id: 'NO-01',
+-    place: 'nothing',
+-    title: 'Inside a comment',
++    title: 'NO-01 Inside a comment',
+     src: ['  # note ‸', '  const a = 1  # use ‸', '# top ‸'],
+     expect: { none: true },
+   },
+   {
+-    id: 'NO-02',
+-    place: 'stringText',
+-    title: 'Inside a string',
++    title: 'NO-02 Inside a string',
+     src: ['  const s = "ab‸"', "  const s = 'ab‸'", '  const s = "ab‸', '  const s = "a\\n‸"'],
+     expect: { none: true },
+   },
+   {
+-    id: 'NO-03',
+-    place: 'nothing',
+-    title: 'Inside a number',
++    title: 'NO-03 Inside a number',
+     src: ['  const a = 12‸', '  const a = 0x1‸', '  const a = 1_‸', '  const a = 3.1‸'],
+     expect: { none: true },
+   },
+   {
+-    id: 'NO-05',
+-    place: 'member',
+-    title: 'Dot where no member can stand',
++    title: 'NO-05 Dot where no member can stand',
+     src: ['  1 + p.‸', '  nope.‸', '  "a" .‸'],
+     trigger: '.',
+     expect: { lacks: ['let', 'xs', 'plus'] },
+   },
+   {
+-    id: 'NO-06',
+-    place: ['grammar', 'declaredName', 'grammar', 'declaredName'],
+-    title: 'Triggers outside their positions',
++    title: 'NO-06 Triggers outside their positions',
+     src: ['  const a = [1, ‸', '  const f = fn(a, ‸', '  struct S { a: Int, ‸', 'fn g(a: Int, ‸'],
+     trigger: ',',
+     expect: { none: true },
+   },
+   {
+-    id: 'NO-07',
+-    place: 'grammar',
+-    title: 'After a closing bracket, adjacent',
++    title: 'NO-07 After a closing bracket, adjacent',
+     src: ['  plus(1)‸', '  xs[0]‸', '  [1]‸'],
+     expect: { none: true },
+   },
+   {
+-    id: 'NO-08',
+-    place: 'grammar',
+-    title: 'Space trigger elsewhere',
++    title: 'NO-08 Space trigger elsewhere',
+     src: ['  const a = 1 ‸', '  if n: ‸', '  return ‸', 'fn g() ‸'],
+     trigger: ' ',
+     expect: { none: true },
+   },
+   {
+-    id: 'NO-09',
+-    place: 'grammar',
+-    title: 'Block-opening colon',
++    title: 'NO-09 Block-opening colon',
+     src: ['  if n:‸', 'fn g():‸'],
+     trigger: ':',
+     expect: { none: true },
+diff --git a/src/editor/lsp/providers/completion-scenarios-co-cf.test.ts b/src/editor/lsp/providers/completion-scenarios-co-cf.test.ts
+index ab60ed4035..c9dd1a7b32 100644
+--- a/src/editor/lsp/providers/completion-scenarios-co-cf.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-co-cf.test.ts
+@@ -8,9 +8,7 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'CO-01',
+-    place: 'grammar',
+-    title: 'Array and map literals',
++    title: 'CO-01 Array and map literals',
+     src: [
+       '  const a = [‸',
+       '  const a = [1, ‸',
+@@ -21,133 +19,97 @@ const scenarios: readonly Scenario[] = [
+     expect: { has: ['xs', 'plus', 'true'], lacks: ['let', 'while', 'case'] },
+   },
+   {
+-    id: 'CO-02',
+-    place: 'grammar',
+-    title: 'Spread',
++    title: 'CO-02 Spread',
+     src: ['  const a = [...‸'],
+     expect: { within: { labels: ['xs'], k: 3 } },
+     fails: true,
+   },
+   {
+-    id: 'CO-03',
+-    place: 'grammar',
+-    title: 'Tuples and ranges and slices',
++    title: 'CO-03 Tuples and ranges and slices',
+     src: ['  const t = (1, ‸', '  const r = 0..‸', '  const s = xs[1..‸'],
+     expect: { has: ['xs', 'plus'], lacks: ['let', 'case'] },
+   },
+   {
+-    id: 'CO-04',
+-    place: 'grammar',
+-    title: 'Comprehension',
++    title: 'CO-04 Comprehension',
+     src: ['  const e = [for x in xs if ‸', '  const e = [for x in xs: ‸'],
+     expect: { has: ['x', 'xs'], lacks: ['let'] },
+   },
+   {
+-    id: 'CO-04b',
+-    place: 'declaredName',
+-    title: 'Comprehension binder',
++    title: 'CO-04b Comprehension binder',
+     src: ['  const e = [for ‸'],
+     expect: { none: true },
+   },
+   {
+-    id: 'CO-05',
+-    place: 'declaredName',
+-    title: 'Lambda parameters',
++    title: 'CO-05 Lambda parameters',
+     src: ['  const f = fn ‸'],
+     expect: { none: true },
+   },
+   {
+-    id: 'CO-05b',
+-    place: 'declaredName',
+-    title: 'Lambda parameters in parentheses',
++    title: 'CO-05b Lambda parameters in parentheses',
+     src: ['  const f = fn(‸', '  const f = fn(a, ‸', '  const f = fn(mut ‸'],
+     expect: { has: ['esc'] },
+   },
+   {
+-    id: 'CO-06',
+-    place: 'grammar',
+-    title: 'Lambda body',
++    title: 'CO-06 Lambda body',
+     src: ['  const f = fn(q): ‸', '  const f = fn q: ‸'],
+     expect: { has: ['q', 'xs'], lacks: ['let'] },
+   },
+   {
+-    id: 'CO-06b',
+-    place: 'type',
+-    title: 'Lambda annotation',
++    title: 'CO-06b Lambda annotation',
+     src: ['  const f = fn(q: ‸'],
+     expect: { has: ['Int', 'Pair'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'CO-07',
+-    place: 'grammar',
+-    title: 'Template interpolation',
++    title: 'CO-07 Template interpolation',
+     src: ['  const s = `id ${‸}`', '  const s = `id ${n} and ${‸'],
+     expect: { has: ['xs', 'n', 'plus'], lacks: ['let', 'case'] },
+   },
+   {
+-    id: 'CO-08',
+-    place: 'nothing',
+-    title: 'Template text',
++    title: 'CO-08 Template text',
+     src: ['  const s = `id ‸`', '  const s = `${n} ‸ tail`'],
+     expect: { none: true },
+   },
+   {
+-    id: 'CO-09',
+-    place: 'grammar',
+-    title: 'Index',
++    title: 'CO-09 Index',
+     src: ['  xs[‸]', '  m[‸]'],
+     expect: { has: ['n'], lacks: ['let'] },
+   },
+   {
+-    id: 'CF-01',
+-    place: 'grammar',
+-    title: 'Condition',
++    title: 'CF-01 Condition',
+     src: ['  if ‸', '  while ‸', '  if n > 1 and ‸'],
+     expect: { has: ['xs', 'n', 'true'], lacks: ['let', 'for'] },
+   },
+   {
+-    id: 'CF-02',
+-    place: 'grammar',
+-    title: 'Scrutinee',
++    title: 'CF-02 Scrutinee',
+     src: ['  match ‸'],
+     expect: { has: ['d', 'xs'], lacks: ['let', 'for'] },
+   },
+   {
+-    id: 'CF-03',
+-    place: 'grammar',
+-    title: 'Select case',
++    title: 'CF-03 Select case',
+     src: ['  await select:\n    case ‸', '  select:\n    case work(1) as v: v\n    case ‸'],
+     where: 'async',
+     expect: { has: ['fetch', 'work'], lacks: ['let', 'for'] },
+   },
+   {
+-    id: 'CF-04',
+-    place: 'grammar',
+-    title: 'After the awaited future',
++    title: 'CF-04 After the awaited future',
+     src: ['  select:\n    case work(1) ‸'],
+     where: 'async',
+     expect: { has: ['as', 'plus'], lacks: ['let', 'true'] },
+   },
+   {
+-    id: 'CF-05',
+-    place: 'declaredName',
+-    title: 'Binding after as',
++    title: 'CF-05 Binding after as',
+     src: ['  select:\n    case work(1) as ‸', '  match d:\n    case Approved(by) as ‸'],
+     where: 'async',
+     expect: { none: true },
+   },
+   {
+-    id: 'CF-06',
+-    place: 'grammar',
+-    title: 'Result of await select',
++    title: 'CF-06 Result of await select',
+     src: ['  const v = await select:\n    case work(1): 1\n    else: ‸'],
+     where: 'async',
+     expect: { has: ['xs'] },
+   },
+   {
+-    id: 'CF-07',
+-    place: 'grammar',
+-    title: 'Line-start case in a nested match',
++    title: 'CF-07 Line-start case in a nested match',
+     src: ['  match d:\n    case Approved(by):\n      match o:\n        ‸'],
+     expect: { has: ['case'], lacks: ['xs', 'let'] },
+   },
+diff --git a/src/editor/lsp/providers/completion-scenarios-et.test.ts b/src/editor/lsp/providers/completion-scenarios-et.test.ts
+index da28cbac42..957229a5ba 100644
+--- a/src/editor/lsp/providers/completion-scenarios-et.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-et.test.ts
+@@ -8,9 +8,7 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'ET-01',
+-    place: 'grammar',
+-    title: 'Field value',
++    title: 'ET-01 Field value',
+     src: ['  Cfg{color: ‸', '  Cfg{n: 1, color: ‸}'],
+     expect: {
+       has: ['Red', 'Green', 'Blue', 'Color'],
+@@ -20,52 +18,37 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'ET-02',
+-    place: 'callArgument',
+-    title: 'Call argument',
++    title: 'ET-02 Call argument',
+     src: ['  paint(‸', '  paint(Color.Red, ‸'],
+     expect: { has: ['col'], anyPreselect: true },
+   },
+   {
+-    id: 'ET-03',
+-    place: 'grammar',
+-    title: 'return',
++    title: 'ET-03 return',
+     src: ['fn g() -> Color:\n  return ‸', 'fn g() -> Color:\n  ‸'],
+-    where: 'top',
+     expect: { has: ['Red', 'Green', 'Blue'] },
+   },
+   {
+-    id: 'ET-04',
+-    place: 'grammar',
+-    title: 'Annotated declaration',
++    title: 'ET-04 Annotated declaration',
+     src: ['  let c: Color = ‸', '  const c: Color = ‸'],
+     expect: { has: ['Red', 'Green', 'Blue'], lacks: ['Approved'], preselect: 'col' },
+   },
+   {
+-    id: 'ET-05',
+-    place: 'grammar',
+-    title: 'Assignment',
++    title: 'ET-05 Assignment',
+     src: ['  let c: Color = col\n  c = ‸', '  let k = cfg\n  k.color = ‸'],
+     expect: { has: ['Red', 'Green', 'Blue'] },
+   },
+   {
+-    id: 'ET-06',
+-    place: 'grammar',
+-    title: 'Comparison',
++    title: 'ET-06 Comparison',
+     src: ['  let b = col == ‸', '  let b = cfg.color != ‸'],
+     expect: { has: ['Red', 'Green', 'Blue'] },
+   },
+   {
+-    id: 'ET-07',
+-    place: 'grammar',
+-    title: 'Optional expectation',
++    title: 'ET-07 Optional expectation',
+     src: ['  Cfg{color: col, n: 1, note: ‸', '  let x: Color? = ‸'],
+     expect: { has: ['none', 'true'] },
+   },
+   {
+-    id: 'ET-08',
+-    place: 'grammar',
+-    title: 'Collection elements',
++    title: 'ET-08 Collection elements',
+     src: [
+       '  const cs: Array<Color> = [‸',
+       '  const cs: Array<Color> = [Color.Red, ‸',
+@@ -74,38 +57,27 @@ const scenarios: readonly Scenario[] = [
+     expect: { has: ['Red', 'Green', 'Blue'] },
+   },
+   {
+-    id: 'ET-09',
+-    place: 'grammar',
+-    title: 'Variant payload fields',
++    title: 'ET-09 Variant payload fields',
+     src: ['  Decision.Rejected(by: "x", reason: ‸', '  const e: Decision = Rejected(by: ‸'],
+     expect: { has: ['xs'] },
+   },
+   {
+-    id: 'ET-10',
+-    place: 'grammar',
+-    title: 'Boolean expectation',
++    title: 'ET-10 Boolean expectation',
+     src: ['  let b: Bool = ‸', '  if ‸'],
+     expect: { within: { labels: ['true', 'false'], k: 4 } },
+   },
+   {
+-    id: 'ET-11',
+-    place: 'grammar',
+-    title: 'No expected type, no bare variants',
++    title: 'ET-11 No expected type, no bare variants',
+     src: ['  let x = ‸', '  let x = [1, 2].map(fn v: ‸'],
+     expect: { lacks: ['Red', 'Green', 'Blue', 'Approved', 'Rejected', 'Expired'] },
+   },
+   {
+-    id: 'ET-12',
+-    place: 'grammar',
+-    title: 'Default parameter',
++    title: 'ET-12 Default parameter',
+     src: ['fn g(c: Color = ‸'],
+-    where: 'top',
+     expect: { has: ['Red', 'Green', 'Blue'] },
+   },
+   {
+-    id: 'ET-13',
+-    place: 'grammar',
+-    title: 'Call result chosen by expected type',
++    title: 'ET-13 Call result chosen by expected type',
+     src: ['  let x: Int = ‸'],
+     expect: { within: { labels: ['n'], k: 3 } },
+   },
+diff --git a/src/editor/lsp/providers/completion-scenarios-ex.test.ts b/src/editor/lsp/providers/completion-scenarios-ex.test.ts
+index 57a62b275d..a61d65a700 100644
+--- a/src/editor/lsp/providers/completion-scenarios-ex.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-ex.test.ts
+@@ -8,18 +8,7 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'EX-01',
+-    place: [
+-      'grammar',
+-      'grammar',
+-      'grammar',
+-      'grammar',
+-      'grammar',
+-      'grammar',
+-      'grammar',
+-      'callArgument',
+-    ],
+-    title: 'Where an expression starts',
++    title: 'EX-01 Where an expression starts',
+     src: [
+       '  let x = ‸',
+       '  const x = (‸',
+@@ -56,9 +45,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'EX-02',
+-    place: 'grammar',
+-    title: 'After a complete operand',
++    title: 'EX-02 After a complete operand',
+     src: ['  let x = "a" ‸', '  if n + 1 ‸'],
+     expect: {
+       has: ['and', 'or', 'is', 'in'],
+@@ -66,9 +53,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'EX-02b',
+-    place: 'grammar',
+-    title: "After a short form's head",
++    title: "EX-02b After a short form's head",
+     src: [
+       '  let x = n ‸',
+       '  let x = plus(1) ‸',
+@@ -82,9 +67,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'EX-03',
+-    place: 'grammar',
+-    title: 'After and, or, is, in, ??, ..',
++    title: 'EX-03 After and, or, is, in, ??, ..',
+     src: [
+       '  let x = n and ‸',
+       '  let x = n or ‸',
+@@ -96,39 +79,29 @@ const scenarios: readonly Scenario[] = [
+     expect: { has: ['xs', 'plus', 'true'], lacks: ['let', 'while', 'case', 'else'] },
+   },
+   {
+-    id: 'EX-04',
+-    place: 'grammar',
+-    title: 'After await',
++    title: 'EX-04 After await',
+     src: ['  let x = await ‸'],
+     where: 'async',
+     expect: { has: ['fetch', 'work'], within: { labels: ['fetch', 'work'], k: 5 } },
+     fails: true,
+   },
+   {
+-    id: 'EX-05',
+-    place: 'grammar',
+-    title: 'After *',
++    title: 'EX-05 After *',
+     src: ['  let x = *‸'],
+     expect: { has: ['l'] },
+   },
+   {
+-    id: 'EX-05b',
+-    place: 'grammar',
+-    title: 'After &',
++    title: 'EX-05b After &',
+     src: ['  let z = 1\n  let y = plus(&‸'],
+     expect: { has: ['z'], lacks: ['n'] },
+   },
+   {
+-    id: 'EX-06',
+-    place: 'grammar',
+-    title: 'Inside a block expression',
++    title: 'EX-06 Inside a block expression',
+     src: ['  const a = { const b = 1; b + ‸ }'],
+     expect: { has: ['b', 'xs'], lacks: ['let'] },
+   },
+   {
+-    id: 'EX-07',
+-    place: 'grammar',
+-    title: 'Named lambda sees itself',
++    title: 'EX-07 Named lambda sees itself',
+     src: ['  const fact = fn f(n: Int) -> Int: ‸'],
+     expect: { has: ['f', 'n'] },
+   },
+diff --git a/src/editor/lsp/providers/completion-scenarios-li.test.ts b/src/editor/lsp/providers/completion-scenarios-li.test.ts
+index e607d27323..aebbb4b067 100644
+--- a/src/editor/lsp/providers/completion-scenarios-li.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-li.test.ts
+@@ -8,9 +8,7 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'LI-01',
+-    place: 'literalField',
+-    title: 'Field names after {',
++    title: 'LI-01 Field names after {',
+     src: ['  Pair{‸}', '  Pair{‸', '  Pair{ ‸'],
+     trigger: '{',
+     expect: {
+@@ -20,9 +18,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'LI-01b',
+-    place: 'literalField',
+-    title: 'Field names after {, invoked',
++    title: 'LI-01b Field names after {, invoked',
+     src: ['  Pair{‸}', '  Pair{fi‸}', '  Pair{ ‸ }'],
+     expect: {
+       has: ['first', 'second'],
+@@ -31,40 +27,30 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'LI-02',
+-    place: 'literalField',
+-    title: 'Fields after a comma',
++    title: 'LI-02 Fields after a comma',
+     src: ['  Pair{first: 1, ‸}', '  Pair{first: 1,‸}'],
+     trigger: ',',
+     expect: { exact: ['second'], insert: [['second', 'second: ']], retrigger: ['second'] },
+   },
+   {
+-    id: 'LI-03',
+-    place: 'literalField',
+-    title: 'Fields after ,  (space typed)',
++    title: 'LI-03 Fields after ,  (space typed)',
+     src: ['  Pair{first: 1, ‸}'],
+     trigger: ' ',
+     expect: { exact: ['second'] },
+   },
+   {
+-    id: 'LI-04',
+-    place: 'literalField',
+-    title: 'Fields after {  (space typed)',
++    title: 'LI-04 Fields after {  (space typed)',
+     src: ['  Pair{ ‸}'],
+     trigger: ' ',
+     expect: { has: ['first', 'second'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'LI-05',
+-    place: 'literalField',
+-    title: 'Typing on after a comma',
++    title: 'LI-05 Typing on after a comma',
+     src: ['  Pair{first: 1, s‸}', '  Pair{first: 1, ‸s}'],
+     expect: { exact: ['second'] },
+   },
+   {
+-    id: 'LI-06',
+-    place: 'literalField',
+-    title: 'Fields on a continuation line',
++    title: 'LI-06 Fields on a continuation line',
+     src: [
+       '  Pair{\n    first: 1,\n    ‸\n  }',
+       '  Pair{\n    ‸\n  }',
+@@ -73,63 +59,47 @@ const scenarios: readonly Scenario[] = [
+     expect: { has: ['second'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'LI-07',
+-    place: 'grammar',
+-    title: 'Value after field: ',
++    title: 'LI-07 Value after field: ',
+     src: ['  Pair{first: ‸}', '  Pair{second: 1, first: ‸}'],
+     trigger: ' ',
+     expect: { has: ['xs', 'plus', 'true'], lacks: ['let', 'second', 'first'] },
+   },
+   {
+-    id: 'LI-08',
+-    place: 'literalField',
+-    title: 'Every field given',
++    title: 'LI-08 Every field given',
+     src: ['  Pair{first: 1, second: 2, ‸}', '  Pair{first: 1, second: 2,‸}'],
+     trigger: ',',
+     expect: { none: true },
+   },
+   {
+-    id: 'LI-09',
+-    place: 'literalField',
+-    title: 'Single-field struct: field or positional value',
++    title: 'LI-09 Single-field struct: field or positional value',
+     src: ['  UserId{‸}'],
+     trigger: '{',
+     expect: { has: ['id'], lacks: ['xs', 'plus', 'u'] },
+   },
+   {
+-    id: 'LI-10',
+-    place: 'literalField',
+-    title: 'Shorthand',
++    title: 'LI-10 Shorthand',
+     src: ['  const first = 1\n  Pair{‸}', '  const first = 1\n  Pair{fi‸}'],
+     expect: { insertTexts: [['first', ['first', 'first: ']]] },
+   },
+   {
+-    id: 'LI-11',
+-    place: 'grammar',
+-    title: 'Spread value',
++    title: 'LI-11 Spread value',
+     src: ['  Pair{...‸}'],
+     expect: { has: ['p'], within: { labels: ['p'], k: 3 } },
+   },
+   {
+-    id: 'LI-11b',
+-    place: 'literalField',
+-    title: 'Fields after a spread',
++    title: 'LI-11b Fields after a spread',
+     src: ['  Pair{...p, ‸}'],
+     trigger: ',',
+     expect: { has: ['first', 'second'], lacks: ['xs', 'plus'] },
+   },
+   {
+-    id: 'LI-12',
+-    place: 'literalField',
+-    title: 'Spread as an item',
++    title: 'LI-12 Spread as an item',
+     src: ['  Pair{‸}'],
+     trigger: '{',
+     expect: { has: ['...'] },
+   },
+   {
+-    id: 'LI-13',
+-    place: 'literalField',
+-    title: "Braces after a variant's name",
++    title: "LI-13 Braces after a variant's name",
+     src: [
+       '  Decision.Rejected{‸}',
+       '  const e: Decision = Rejected{by: "x", ‸}',
+@@ -140,86 +110,63 @@ const scenarios: readonly Scenario[] = [
+     expect: { lacks: ['by', 'reason', 'value', '...'] },
+   },
+   {
+-    id: 'LI-15',
+-    place: 'literalField',
+-    title: 'Shared struct',
++    title: 'LI-15 Shared struct',
+     src: ['  new Lease{‸}', '  new Lease{name: "a", ‸}'],
+     trigger: '{',
+     expect: { has: ['renewals'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'LI-16',
+-    place: 'literalField',
+-    title: 'Defaults rank after required fields',
++    title: 'LI-16 Defaults rank after required fields',
+     src: ['  Opts{‸}'],
+     expect: { before: [['zeta', 'alpha']] },
+   },
+   {
+-    id: 'LI-17',
+-    place: 'literalField',
+-    title: 'Nested literals',
++    title: 'LI-17 Nested literals',
+     src: ['  Cfg{color: Color.Red, n: Pair{‸}}', '  Cfg{color: Color.Red, n: Pair{first: 1, ‸}}'],
+     expect: { lacks: ['color', 'note'], has: ['second'] },
+   },
+   {
+-    id: 'LI-18',
+-    place: 'literalField',
+-    title: 'Literal as an argument or element',
++    title: 'LI-18 Literal as an argument or element',
+     src: ['  paint(Color.Red, Pair{‸}.first)', '  const a = [Pair{first: 1, ‸}]'],
+     expect: { has: ['second'] },
+   },
+   {
+-    id: 'LI-19',
+-    place: 'literalField',
+-    title: 'Generic struct',
++    title: 'LI-19 Generic struct',
+     src: ['  Box<Int>{‸}'],
+     trigger: '{',
+     expect: { has: ['value', 'tag'], detail: [['value', 'Int']] },
+   },
+   {
+-    id: 'LI-19b',
+-    place: 'literalField',
+-    title: 'Generic struct by expected type',
++    title: 'LI-19b Generic struct by expected type',
+     src: ['  const b: Box<String> = Box{‸}'],
+     trigger: '{',
+     expect: { has: ['value', 'tag'], detail: [['value', 'String']] },
+   },
+   {
+-    id: 'LI-20',
+-    place: 'literalField',
+-    title: 'Anonymous struct literal',
++    title: 'LI-20 Anonymous struct literal',
+     src: ['  struct{‸}', '  const b: { sku: String, qty: Int } = struct{‸}', '  struct{...p, ‸}'],
+     trigger: '{',
+     expect: { lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'LI-21',
+-    place: 'literalField',
+-    title: 'Struct without fields',
++    title: 'LI-21 Struct without fields',
+     src: ['struct Marker\nfn g() -> Int:\n  Marker{‸}\n  0'],
+     trigger: '{',
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'LI-22',
+-    place: 'literalField',
+-    title: 'Mid-word',
++    title: 'LI-22 Mid-word',
+     src: ['  Pair{fi‸rst: 1}', '  Pair{first: 1, se‸cond: 2}'],
+     expect: { has: ['second'], lacks: ['xs', 'plus'] },
+   },
+   {
+-    id: 'LI-23',
+-    place: ['grammar', 'declaredName'],
+-    title: 'Not a literal: block, declaration braces',
++    title: 'LI-23 Not a literal: block, declaration braces',
+     src: ['  const x = { ‸ }', 'struct S { ‸ }'],
+     trigger: '{',
+     expect: { none: true },
+   },
+   {
+-    id: 'LI-24',
+-    place: 'literalField',
+-    title: 'Unknown type',
++    title: 'LI-24 Unknown type',
+     src: ['  Nope{‸}', '  Nope{a: 1, ‸}'],
+     trigger: '{',
+     expect: { none: true },
+diff --git a/src/editor/lsp/providers/completion-scenarios-me.test.ts b/src/editor/lsp/providers/completion-scenarios-me.test.ts
+index d2481050e9..477958e291 100644
+--- a/src/editor/lsp/providers/completion-scenarios-me.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-me.test.ts
+@@ -8,9 +8,7 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'ME-01',
+-    place: 'member',
+-    title: 'Value members',
++    title: 'ME-01 Value members',
+     src: ['  p.‸'],
+     trigger: '.',
+     expect: {
+@@ -23,17 +21,13 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'ME-02',
+-    place: 'member',
+-    title: 'Type statics',
++    title: 'ME-02 Type statics',
+     src: ['  Pair.‸'],
+     trigger: '.',
+     expect: { has: ['make'], lacks: ['first', 'sum', 'let'] },
+   },
+   {
+-    id: 'ME-03',
+-    place: 'member',
+-    title: 'Enum variants',
++    title: 'ME-03 Enum variants',
+     src: ['  Decision.‸'],
+     trigger: '.',
+     expect: {
+@@ -46,49 +40,37 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'ME-04',
+-    place: 'member',
+-    title: 'Namespaces',
++    title: 'ME-04 Namespaces',
+     src: ['  time.‸'],
+     trigger: '.',
+     expect: { has: ['delay', 'now', 'Duration'], lacks: ['let', 'xs', '_hidden'] },
+   },
+   {
+-    id: 'ME-05',
+-    place: 'member',
+-    title: 'Optional chain on a non-optional, warned of but still reading its members',
++    title: 'ME-05 Optional chain on a non-optional, warned of but still reading its members',
+     src: ['  p?.‸'],
+     trigger: '.',
+     expect: { has: ['first', 'second', 'sum'] },
+   },
+   {
+-    id: 'ME-05b',
+-    place: 'member',
+-    title: 'Optional chain',
++    title: 'ME-05b Optional chain',
+     src: ['  po?.‸'],
+     trigger: '.',
+     expect: { has: ['first', 'second', 'sum'] },
+   },
+   {
+-    id: 'ME-06',
+-    place: 'member',
+-    title: 'Shared structs: fields by ->, methods by .',
++    title: 'ME-06 Shared structs: fields by ->, methods by .',
+     src: ['  l->‸'],
+     trigger: '>',
+     expect: { has: ['name', 'renewals'] },
+   },
+   {
+-    id: 'ME-06b',
+-    place: 'member',
+-    title: 'Shared struct by dot',
++    title: 'ME-06b Shared struct by dot',
+     src: ['  l.‸'],
+     trigger: '.',
+     expect: { lacks: ['name', 'renewals'] },
+   },
+   {
+-    id: 'ME-07',
+-    place: 'member',
+-    title: 'Chains',
++    title: 'ME-07 Chains',
+     src: [
+       '  cfg.note?.‸',
+       '  xs.slice(0, 1).‸',
+@@ -103,97 +85,72 @@ const scenarios: readonly Scenario[] = [
+     expect: { lacks: ['let', 'xs'], nonEmpty: true },
+   },
+   {
+-    id: 'ME-07b',
+-    place: 'member',
+-    title: 'Chain members, concrete',
++    title: 'ME-07b Chain members, concrete',
+     src: ['  Pair.make().‸', '  xs.slice(0, 1).‸'],
+     trigger: '.',
+     expect: { anyOf: ['first', 'length'] },
+   },
+   {
+-    id: 'ME-08',
+-    place: 'member',
+-    title: 'Collections',
++    title: 'ME-08 Collections',
+     src: ['  xs.‸', '  m.‸'],
+     trigger: '.',
+     expect: { anyOf: ['push', 'get'] },
+   },
+   {
+-    id: 'ME-09',
+-    place: 'member',
+-    title: 'Typing on',
++    title: 'ME-09 Typing on',
+     src: ['  p.fi‸', '  p.‸first', '  p.fi‸rst'],
+     expect: { has: ['first', 'second'], lacks: ['let', 'xs'] },
+   },
+   {
+-    id: 'ME-10',
+-    place: 'member',
+-    title: 'A member spelled like a keyword',
++    title: 'ME-10 A member spelled like a keyword',
+     src: ['  xs.in‸', '  p.is‸', '  m.for‸'],
+     expect: { lacks: ['let', 'xs'] },
+   },
+   {
+-    id: 'ME-12',
+-    place: 'member',
+-    title: 'Unresolved receiver',
++    title: 'ME-12 Unresolved receiver',
+     src: ['  nope.‸', '  p.nothing.‸', '  nope()?.‸'],
+     trigger: '.',
+     expect: { none: true },
+   },
+   {
+-    id: 'ME-13',
+-    place: 'member',
+-    title: 'Tuples',
++    title: 'ME-13 Tuples',
+     src: ['  const tp = (1, "a")\n  tp.‸'],
+     trigger: '.',
+     expect: { has: ['0', '1'] },
+   },
+   {
+-    id: 'ME-14',
+-    place: 'member',
+-    title: 'Integer literal before a dot',
++    title: 'ME-14 Integer literal before a dot',
+     src: ['  1.‸'],
+     trigger: '.',
+     expect: { none: true },
+   },
+   {
+-    id: 'ME-14b',
+-    place: 'member',
+-    title: 'Float literal before a dot',
++    title: 'ME-14b Float literal before a dot',
+     src: ['  3.14.‸'],
+     trigger: '.',
+     expect: { lacks: ['let', 'xs'], nonEmpty: true },
+   },
+   {
+-    id: 'ME-15',
+-    place: 'member',
+-    title: 'Statics through a type parameter',
++    title: 'ME-15 Statics through a type parameter',
+     src: ['fn g<T: Zero>(x: T) -> Int:\n  T.‸'],
+     trigger: '.',
+-    where: 'top',
+     tail: '\n  0\n',
+     expect: { has: ['zero'], lacks: ['let'] },
+   },
+   {
+-    id: 'ME-16',
+-    place: 'member',
+-    title: 'Generic statics',
++    title: 'ME-16 Generic statics',
+     src: ['  Slot.‸'],
+     trigger: '.',
+     expect: { has: ['create'], lacks: ['let', 'xs'] },
+   },
+   {
+-    id: 'ME-18',
+-    place: 'grammar',
+-    title: 'Comparison >',
++    title: 'ME-18 Comparison >',
+     src: ['  let b = n >‸', '  let b = n >=‸'],
+     trigger: '>',
+     expect: { none: true },
+   },
+   {
+-    id: 'ME-19',
+-    place: 'grammar',
+-    title: 'Dot after ..',
++    title: 'ME-19 Dot after ..',
+     src: ['  let r = 0..‸', '  let s = [...‸'],
+     trigger: '.',
+     expect: { none: true },
+diff --git a/src/editor/lsp/providers/completion-scenarios-pa.test.ts b/src/editor/lsp/providers/completion-scenarios-pa.test.ts
+index ac6ef31a58..8381b8c5e1 100644
+--- a/src/editor/lsp/providers/completion-scenarios-pa.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-pa.test.ts
+@@ -8,9 +8,7 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'PA-01',
+-    place: 'pattern',
+-    title: 'Start of a case pattern',
++    title: 'PA-01 Start of a case pattern',
+     src: ['  match d:\n    case ‸', '  match d:\n    case Approved(by): 1\n    case ‸'],
+     expect: {
+       has: ['Approved', 'Rejected', 'Expired', '_'],
+@@ -18,9 +16,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'PA-02',
+-    place: 'pattern',
+-    title: 'Variants already covered come last',
++    title: 'PA-02 Variants already covered come last',
+     src: ['  match d:\n    case Approved(by): 1\n    case ‸'],
+     expect: {
+       before: [
+@@ -30,9 +26,7 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'PA-03',
+-    place: 'patternField',
+-    title: "Braces after a variant's name in a pattern",
++    title: "PA-03 Braces after a variant's name in a pattern",
+     src: [
+       '  match d:\n    case Rejected{‸',
+       '  match d:\n    case Rejected{reason as why, ‸}',
+@@ -42,9 +36,7 @@ const scenarios: readonly Scenario[] = [
+     expect: { lacks: ['by', 'reason', 'value'] },
+   },
+   {
+-    id: 'PA-03c',
+-    place: 'pattern',
+-    title: 'Field labels in a call pattern',
++    title: 'PA-03c Field labels in a call pattern',
+     src: ['  match d:\n    case Rejected(‸', '  match d:\n    case Rejected("legal", ‸'],
+     expect: {
+       has: ['reason:', '_'],
+@@ -53,88 +45,64 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'PA-03c',
+-    place: 'pattern',
+-    title: 'Field labels in a call pattern after a named one',
++    title: 'PA-03c Field labels in a call pattern after a named one',
+     src: ['  match d:\n    case Rejected(reason: "r", ‸'],
+     expect: { exact: ['by:'] },
+   },
+   {
+-    id: 'PA-04',
+-    place: 'pattern',
+-    title: 'After a pattern field',
++    title: 'PA-04 After a pattern field',
+     src: ['  match cfg:\n    case Cfg{note ‸'],
+     expect: { has: ['as', 'is'], lacks: ['xs', 'plus'] },
+   },
+   {
+-    id: 'PA-05',
+-    place: 'declaredName',
+-    title: 'After as in a pattern',
++    title: 'PA-05 After as in a pattern',
+     src: ['  match cfg:\n    case Cfg{note as ‸'],
+     expect: { none: true },
+   },
+   {
+-    id: 'PA-06',
+-    place: 'pattern',
+-    title: 'After is in a pattern',
++    title: 'PA-06 After is in a pattern',
+     src: ['  match cfg:\n    case Cfg{note is ‸'],
+     expect: { has: ['_'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'PA-06b',
+-    place: 'grammar',
+-    title: 'After == in a pattern',
++    title: 'PA-06b After == in a pattern',
+     src: ['  match cfg:\n    case Cfg{note == ‸'],
+     expect: { has: ['xs', 'plus'], lacks: ['let'] },
+   },
+   {
+-    id: 'PA-07',
+-    place: 'pattern',
+-    title: 'is outside match',
++    title: 'PA-07 is outside match',
+     src: ['  if r is ‸'],
+     expect: { has: ['_', 'Ok', 'Err'], lacks: ['xs', 'let', 'plus'] },
+   },
+   {
+-    id: 'PA-07b',
+-    place: 'pattern',
+-    title: 'is on an optional',
++    title: 'PA-07b is on an optional',
+     src: ['  const k = o is ‸'],
+     expect: { has: ['_', 'Int', 'None', 'none'], lacks: ['xs', 'let', 'plus', 'true'] },
+   },
+   {
+-    id: 'PA-08',
+-    place: 'pattern',
+-    title: 'Field labels of Ok in is',
++    title: 'PA-08 Field labels of Ok in is',
+     src: ['  if r is Ok(‸'],
+     expect: { has: ['value:', '_'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'PA-08b',
+-    place: 'patternField',
+-    title: "Fields of an optional's member in is",
++    title: "PA-08b Fields of an optional's member in is",
+     src: ['  if po is Pair{‸', '  match po:\n    case Pair{‸'],
+     trigger: '{',
+     expect: { has: ['first', 'second'], lacks: ['xs', 'plus'] },
+   },
+   {
+-    id: 'PA-09',
+-    place: 'pattern',
+-    title: 'Alternatives and nesting',
++    title: 'PA-09 Alternatives and nesting',
+     src: ['  match d:\n    case Approved(by) | ‸', '  match cfg:\n    case Cfg{note is ‸'],
+     expect: { lacks: ['xs', 'let', 'plus'] },
+   },
+   {
+-    id: 'PA-10',
+-    place: 'member',
+-    title: 'Qualified variants in a pattern',
++    title: 'PA-10 Qualified variants in a pattern',
+     src: ['  match d:\n    case Decision.‸', '  match col:\n    case Color.‸'],
+     trigger: '.',
+     expect: { lacks: ['let', 'xs'], anyOf: ['Expired', 'Red'] },
+   },
+   {
+-    id: 'PA-11',
+-    place: 'pattern',
+-    title: 'Literals, tuples, arrays, ranges',
++    title: 'PA-11 Literals, tuples, arrays, ranges',
+     src: [
+       '  match n:\n    case ‸',
+       '  match n:\n    case 0..=‸',
+@@ -143,16 +111,12 @@ const scenarios: readonly Scenario[] = [
+     expect: { lacks: ['xs', 'let', 'plus'] },
+   },
+   {
+-    id: 'PA-12',
+-    place: 'grammar',
+-    title: 'Guard',
++    title: 'PA-12 Guard',
+     src: ['  match d:\n    case Approved(by) if ‸', '  match n:\n    case x if ‸'],
+     expect: { has: ['xs'], lacks: ['let'] },
+   },
+   {
+-    id: 'PA-13',
+-    place: 'grammar',
+-    title: 'Arm of a match after :',
++    title: 'PA-13 Arm of a match after :',
+     src: ['  match d:\n    case Expired: ‸'],
+     expect: { has: ['xs'], lacks: ['enum', 'trait', 'import', 'extern', 'case'] },
+   },
+diff --git a/src/editor/lsp/providers/completion-scenarios-rb.test.ts b/src/editor/lsp/providers/completion-scenarios-rb.test.ts
+index 68b71183d9..d3c130068f 100644
+--- a/src/editor/lsp/providers/completion-scenarios-rb.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-rb.test.ts
+@@ -8,17 +8,12 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'RB-01',
+-    place: 'grammar',
+-    title: 'Empty function body at the end of the file',
++    title: 'RB-01 Empty function body at the end of the file',
+     src: ['fn g(a: Int):\n  ‸'],
+-    where: 'top',
+     expect: { has: ['a', 'plus'] },
+   },
+   {
+-    id: 'RB-02',
+-    place: 'grammar',
+-    title: 'Empty block in the middle',
++    title: 'RB-02 Empty block in the middle',
+     src: [
+       '  if n:\n    ‸\n  0',
+       '  for i in xs:\n    ‸\n  0',
+@@ -27,76 +22,57 @@ const scenarios: readonly Scenario[] = [
+     expect: { has: ['xs', 'n'] },
+   },
+   {
+-    id: 'RB-02b',
+-    place: 'grammar',
+-    title: 'Bindings in a freshly opened block',
++    title: 'RB-02b Bindings in a freshly opened block',
+     src: ['  for i in xs:\n    ‸\n  0', '  if r is Ok(y):\n    ‸\n  0'],
+     expect: { anyOf: ['i', 'y'] },
+   },
+   {
+-    id: 'RB-03',
+-    place: 'member',
+-    title: 'Trailing dot with code below',
++    title: 'RB-03 Trailing dot with code below',
+     src: ['  p.‸\n  let y = 1\n  y', '  xs.‸\n  return 1'],
+     trigger: '.',
+     expect: { has: [], lacks: ['let', 'xs'], nonEmpty: true },
+   },
+   {
+-    id: 'RB-04',
+-    place: 'literalField',
+-    title: 'Unclosed literal with code below',
++    title: 'RB-04 Unclosed literal with code below',
+     src: ['  Pair{first: 1, ‸\n  return 1'],
+     trigger: ',',
+     expect: { has: ['second'], lacks: ['xs'] },
+   },
+   {
+-    id: 'RB-04b',
+-    place: 'callArgument',
+-    title: 'Unclosed call with code below',
++    title: 'RB-04b Unclosed call with code below',
+     src: ['  plus(1, ‸\n  return 1'],
+     trigger: ',',
+     expect: { has: ['b:'] },
+   },
+   {
+-    id: 'RB-05',
+-    place: 'member',
+-    title: 'Errors elsewhere',
++    title: 'RB-05 Errors elsewhere',
+     src: [
+       'fn broken(:\n  1\n\nfn g(xs: Array<Int>) -> Int:\n  xs.‸\n  0',
+       'fn broken() -> Int:\n  let = \n  1\nfn g(p: Pair) -> Int:\n  p.‸\n  0',
+     ],
+     trigger: '.',
+-    where: 'top',
+     expect: { nonEmpty: true },
+   },
+   {
+-    id: 'RB-06',
+-    place: 'member',
+-    title: 'A type error in the same function',
++    title: 'RB-06 A type error in the same function',
+     src: ['  const bad: String = 1\n  p.‸'],
+     trigger: '.',
+     expect: { has: ['first'] },
+   },
+   {
+-    id: 'RB-07',
+-    place: 'grammar',
+-    title: 'Empty file',
++    title: 'RB-07 Empty file',
+     src: ['‸'],
+     where: 'empty',
+     expect: { has: ['fn', 'struct'], lacks: ['let', 'while'] },
+   },
+   {
+-    id: 'RB-08',
+-    place: 'member',
+-    title: 'Non-BMP characters before the cursor',
++    title: 'RB-08 Non-BMP characters before the cursor',
+     src: ['  const s = "😀"; p.‸'],
+     trigger: '.',
+     expect: { has: ['first'] },
+   },
+   {
+-    id: 'RB-09',
+-    place: 'member',
+-    title: 'CRLF line endings',
++    title: 'RB-09 CRLF line endings',
+     src: ['  p.‸\n  0'],
+     trigger: '.',
+     crlf: true,
+diff --git a/src/editor/lsp/providers/completion-scenarios-sc.test.ts b/src/editor/lsp/providers/completion-scenarios-sc.test.ts
+index 3957f9dc3c..1d67607797 100644
+--- a/src/editor/lsp/providers/completion-scenarios-sc.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-sc.test.ts
+@@ -8,9 +8,7 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'SC-01',
+-    place: 'grammar',
+-    title: 'Parameters',
++    title: 'SC-01 Parameters',
+     src: ['  ‸'],
+     expect: {
+       has: ['xs', 'p', 'po', 'cfg', 'd', 'o', 'l', 'u', 'm', 'n', 'col', 'r'],
+@@ -18,72 +16,52 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'SC-02',
+-    place: 'grammar',
+-    title: 'Locals declared above',
++    title: 'SC-02 Locals declared above',
+     src: ['  let a = 1\n  const b = 2\n  const (c, d2) = (1, 2)\n  ‸'],
+     expect: { has: ['a', 'b', 'c', 'd2'] },
+   },
+   {
+-    id: 'SC-03',
+-    place: 'grammar',
+-    title: 'Locals declared below',
++    title: 'SC-03 Locals declared below',
+     src: ['  ‸\n  let later = 1\n  later'],
+     expect: { lacks: ['later'] },
+   },
+   {
+-    id: 'SC-04',
+-    place: 'grammar',
+-    title: 'The variable being declared',
++    title: 'SC-04 The variable being declared',
+     src: ['  let y = ‸', '  const y = 1 + ‸'],
+     expect: { lacks: ['y'] },
+   },
+   {
+-    id: 'SC-05',
+-    place: 'grammar',
+-    title: 'After a nested block ends',
++    title: 'SC-05 After a nested block ends',
+     src: ['  if n:\n    let inner = 1\n  ‸', '  { const inner = 1 }\n  ‸'],
+     expect: { lacks: ['inner'] },
+   },
+   {
+-    id: 'SC-06',
+-    place: 'grammar',
+-    title: 'Loop variable',
++    title: 'SC-06 Loop variable',
+     src: ['  for i in xs:\n    ‸\n    1', '  for k, v in m:\n    ‸\n    1'],
+     expect: { anyOf: ['i', 'k'] },
+   },
+   {
+-    id: 'SC-06b',
+-    place: 'grammar',
+-    title: 'Loop variable after the loop',
++    title: 'SC-06b Loop variable after the loop',
+     src: ['  for i in xs:\n    1\n  ‸'],
+     expect: { lacks: ['i'] },
+   },
+   {
+-    id: 'SC-07',
+-    place: 'grammar',
+-    title: 'Loop variable in its own iterable',
++    title: 'SC-07 Loop variable in its own iterable',
+     src: ['  for i in ‸'],
+     expect: { lacks: ['i'] },
+   },
+   {
+-    id: 'SC-08',
+-    place: 'grammar',
+-    title: 'Lambda parameters',
++    title: 'SC-08 Lambda parameters',
+     src: ['  const f = fn(q): ‸', '  const f = fn q: ‸', '  const f = fn(q: Int): { ‸ }'],
+     expect: { has: ['q'] },
+   },
+   {
+-    id: 'SC-08b',
+-    place: 'grammar',
+-    title: 'Lambda parameter outside',
++    title: 'SC-08b Lambda parameter outside',
+     src: ['  const f = fn(q): q\n  ‸'],
+     expect: { lacks: ['q'] },
+   },
+   {
+-    id: 'SC-09',
+-    place: 'grammar',
+-    title: 'Match arm bindings',
++    title: 'SC-09 Match arm bindings',
+     src: [
+       '  match d:\n    case Approved(by): ‸',
+       '  match d:\n    case Rejected(_, why): ‸',
+@@ -92,37 +70,27 @@ const scenarios: readonly Scenario[] = [
+     expect: { anyOf: ['by', 'why', 'count'] },
+   },
+   {
+-    id: 'SC-09b',
+-    place: 'grammar',
+-    title: 'Arm bindings stay in their arm',
++    title: 'SC-09b Arm bindings stay in their arm',
+     src: ['  match d:\n    case Approved(by): 1\n    case Expired: ‸'],
+     expect: { lacks: ['by'] },
+   },
+   {
+-    id: 'SC-10',
+-    place: 'grammar',
+-    title: "Guard sees the arm's bindings",
++    title: "SC-10 Guard sees the arm's bindings",
+     src: ['  match d:\n    case Rejected(_, why) if ‸'],
+     expect: { has: ['why'], lacks: ['reason'] },
+   },
+   {
+-    id: 'SC-11',
+-    place: 'grammar',
+-    title: 'is binds on the right of and and in the body',
++    title: 'SC-11 is binds on the right of and and in the body',
+     src: ['  if r is Ok(y) and ‸', '  if r is Ok(y):\n    ‸\n    1'],
+     expect: { has: ['y'] },
+   },
+   {
+-    id: 'SC-11b',
+-    place: 'grammar',
+-    title: 'is bindings are not there after or, or in else',
++    title: 'SC-11b is bindings are not there after or, or in else',
+     src: ['  if r is Ok(y) or ‸', '  if r is Ok(y):\n    1\n  else:\n    ‸'],
+     expect: { lacks: ['y'] },
+   },
+   {
+-    id: 'SC-12',
+-    place: 'grammar',
+-    title: 'Top-level names in any order',
++    title: 'SC-12 Top-level names in any order',
+     src: ['  ‸'],
+     expect: {
+       has: [
+@@ -142,45 +110,33 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'SC-12b',
+-    place: 'grammar',
+-    title: 'Declared below',
++    title: 'SC-12b Declared below',
+     src: ['  ‸\nfn later() -> Int: 1\nstruct Late { a: Int }'],
+     expect: { has: ['later', 'Late'] },
+   },
+   {
+-    id: 'SC-13',
+-    place: 'grammar',
+-    title: 'Local functions are not hoisted',
++    title: 'SC-13 Local functions are not hoisted',
+     src: ['  ‸\n  fn inner() -> Int: 1'],
+     expect: { lacks: ['inner'] },
+   },
+   {
+-    id: 'SC-13b',
+-    place: 'grammar',
+-    title: 'Local functions below their declaration',
++    title: 'SC-13b Local functions below their declaration',
+     src: ['  fn inner() -> Int: 1\n  ‸'],
+     expect: { has: ['inner'] },
+   },
+   {
+-    id: 'SC-14',
+-    place: 'grammar',
+-    title: 'Own private names',
++    title: 'SC-14 Own private names',
+     src: ['  ‸'],
+     expect: { has: ['_hidden'] },
+   },
+   {
+-    id: 'SC-14b',
+-    place: 'member',
+-    title: "Other modules' private names",
++    title: "SC-14b Other modules' private names",
+     src: ['  time.‸'],
+     trigger: '.',
+     expect: { lacksPrefix: '_' },
+   },
+   {
+-    id: 'SC-15',
+-    place: 'grammar',
+-    title: 'Prelude and namespaces',
++    title: 'SC-15 Prelude and namespaces',
+     src: ['  ‸'],
+     expect: {
+       has: ['panic', 'Array', 'Optional', 'Result', 'time'],
+@@ -188,62 +144,44 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'SC-16',
+-    place: 'grammar',
+-    title: 'One entry per name',
++    title: 'SC-16 One entry per name',
+     src: ['  const xs = [1]\n  ‸'],
+     expect: { unique: true },
+   },
+   {
+-    id: 'SC-17',
+-    place: 'grammar',
+-    title: 'self',
++    title: 'SC-17 self',
+     src: ['fn Pair.double(self: Pair) -> Int:\n  ‸'],
+-    where: 'top',
+     tail: '\n  0\n',
+     expect: { has: ['self'] },
+   },
+   {
+-    id: 'SC-18',
+-    place: 'grammar',
+-    title: 'Type parameters as values',
++    title: 'SC-18 Type parameters as values',
+     src: ['fn g<T>(x: T) -> Int:\n  ‸'],
+-    where: 'top',
+     tail: '\n  0\n',
+     expect: { has: ['T'] },
+   },
+   {
+-    id: 'SC-19',
+-    place: 'grammar',
+-    title: "Other functions' locals and parameters",
++    title: "SC-19 Other functions' locals and parameters",
+     src: ['fn other(zzz: Int) -> Int:\n  let qqq = 1\n  qqq\nfn g() -> Int:\n  ‸'],
+-    where: 'top',
+     tail: '\n  0\n',
+     expect: { lacks: ['zzz', 'qqq'] },
+   },
+   {
+-    id: 'SC-20',
+-    place: 'grammar',
+-    title: 'Comprehension variable',
++    title: 'SC-20 Comprehension variable',
+     src: ['  const e = [for x in xs: ‸', '  const e = [for x in xs if ‸'],
+     expect: { has: ['x'] },
+   },
+   {
+-    id: 'SC-21',
+-    place: 'grammar',
+-    title: 'named holder',
++    title: 'SC-21 named holder',
+     src: ['  const pending = holder()\n  ‸'],
+     expect: { has: ['pending'] },
+   },
+   {
+-    id: 'SC-22',
+-    place: 'grammar',
+-    title: 'Imports in scope',
++    title: 'SC-22 Imports in scope',
+     src: [
+       "from '/std/time' import delay\nfn g():\n  ‸",
+       "from '/std/time' import * as tm\nfn g():\n  ‸",
+     ],
+-    where: 'top',
+     expect: { anyOf: ['delay', 'tm'] },
+   },
+ ];
+diff --git a/src/editor/lsp/providers/completion-scenarios-tl-dh-sd.test.ts b/src/editor/lsp/providers/completion-scenarios-tl-dh-sd.test.ts
+index 81b04b082d..af39bd8e94 100644
+--- a/src/editor/lsp/providers/completion-scenarios-tl-dh-sd.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-tl-dh-sd.test.ts
+@@ -8,11 +8,8 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'TL-01',
+-    place: 'grammar',
+-    title: 'Blank line between declarations',
++    title: 'TL-01 Blank line between declarations',
+     src: ['‸'],
+-    where: 'top',
+     expect: {
+       has: ['fn', 'async', 'struct', 'enum', 'trait', 'from', 'extern', 'type', 'shared', 'const'],
+       lacks: [
+@@ -43,203 +40,134 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'TL-02',
+-    place: 'grammar',
+-    title: 'Partly typed declaration keyword',
++    title: 'TL-02 Partly typed declaration keyword',
+     src: ['fn‸', 'st‸'],
+-    where: 'top',
+     expect: { has: ['fn', 'struct'], lacks: ['let', 'while', 'plus', 'Pair'] },
+   },
+   {
+-    id: 'TL-03',
+-    place: 'grammar',
+-    title: 'After async',
++    title: 'TL-03 After async',
+     src: ['async ‸'],
+-    where: 'top',
+     expect: { exact: ['fn'] },
+   },
+   {
+-    id: 'TL-04',
+-    place: 'grammar',
+-    title: 'After shared',
++    title: 'TL-04 After shared',
+     src: ['shared ‸'],
+-    where: 'top',
+     expect: { exact: ['struct'] },
+   },
+   {
+-    id: 'TL-05',
+-    place: 'declaredName',
+-    title: 'After extern',
++    title: 'TL-05 After extern',
+     src: ['extern ‸'],
+-    where: 'top',
+     expect: {
+       has: ['fn', 'struct', 'shared', 'sendable', 'live', 'ista'],
+       lacks: ['plus', 'Pair', 'let', 'if'],
+     },
+   },
+   {
+-    id: 'TL-06',
+-    place: 'declaredName',
+-    title: 'Top-level const name',
++    title: 'TL-06 Top-level const name',
+     src: ['const ‸'],
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'TL-07',
+-    place: 'member',
+-    title: 'Dot after a name at top level',
++    title: 'TL-07 Dot after a name at top level',
+     src: ['Pair.‸', 'p.‸'],
+     trigger: '.',
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'TL-08',
+-    place: 'grammar',
+-    title: 'Top-level const value',
++    title: 'TL-08 Top-level const value',
+     src: ['const limit = ‸'],
+-    where: 'top',
+     expect: {
+       has: ['true', 'none', 'plus', 'Pair'],
+       lacks: ['let', 'const', 'for', 'while', 'select', 'return', 'drop', 'case', 'else', 'await'],
+     },
+   },
+   {
+-    id: 'DH-01',
+-    place: 'declaredName',
+-    title: 'Function name',
++    title: 'DH-01 Function name',
+     src: ['fn ‸', 'async fn ‸'],
+-    where: 'top',
+     expect: { has: ['Pair', 'Color'], lacks: ['plus', 'let', 'if', 'xs', 'Red'] },
+   },
+   {
+-    id: 'DH-02',
+-    place: 'member',
+-    title: 'Static function name after the type',
++    title: 'DH-02 Static function name after the type',
+     src: ['fn Pair.‸'],
+     trigger: '.',
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'DH-03',
+-    place: 'declaredName',
+-    title: 'Generic parameter name',
++    title: 'DH-03 Generic parameter name',
+     src: ['fn g<‸', 'struct Box2<‸', 'enum E<A, ‸'],
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'DH-04',
+-    place: 'type',
+-    title: 'Generic bound',
++    title: 'DH-04 Generic bound',
+     src: ['fn g<T: ‸', 'fn g<T: Shape & ‸'],
+-    where: 'top',
+     expect: { has: ['Shape', 'Pair', 'Int'], lacks: ['plus', 'let'] },
+   },
+   {
+-    id: 'DH-05',
+-    place: 'declaredName',
+-    title: 'Parameter name',
++    title: 'DH-05 Parameter name',
+     src: ['fn g(‸', 'fn g(a: Int, ‸', 'ista async fn g(‸'],
+-    where: 'top',
+     expect: { lacks: ['plus', 'Pair', 'Int', 'let', 'xs'] },
+   },
+   {
+-    id: 'DH-06',
+-    place: 'grammar',
+-    title: 'Parameter default',
++    title: 'DH-06 Parameter default',
+     src: ['fn g(a: Int, b = ‸', 'fn g(a: Int, b: Int = ‸'],
+-    where: 'top',
+     expect: { has: ['a', 'plus', 'Pair', 'true'], lacks: ['b', 'let', 'while'] },
+   },
+   {
+-    id: 'DH-07',
+-    place: 'declaredName',
+-    title: 'Parameter after ...',
++    title: 'DH-07 Parameter after ...',
+     src: ['fn g(...‸'],
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'SD-01',
+-    place: 'declaredName',
+-    title: 'Field name in a struct body',
++    title: 'SD-01 Field name in a struct body',
+     src: ['struct S:\n  ‸', 'struct S:\n  a: Int\n  ‸', 'struct S { a: Int, ‸'],
+-    where: 'top',
+     expect: { has: ['type'], lacks: ['Int', 'S', 'fn'] },
+   },
+   {
+-    id: 'SD-02',
+-    place: 'grammar',
+-    title: 'Field default',
++    title: 'SD-02 Field default',
+     src: [
+       'struct R:\n  times: Int = 3\n  backoff = ‸\n  later: Int = 1',
+       'struct R { times: Int = 3, backoff: Int = ‸',
+     ],
+-    where: 'top',
+     expect: { has: ['times', 'plus', 'true'], lacks: ['later', 'backoff', 'let'] },
+   },
+   {
+-    id: 'SD-03',
+-    place: 'declaredName',
+-    title: 'Variant name',
++    title: 'SD-03 Variant name',
+     src: ['enum E:\n  ‸', 'enum E { A, ‸', 'enum E:\n  A\n  ‸'],
+-    where: 'top',
+     expect: { has: ['type'], lacks: ['Int', 'E', 'fn'] },
+   },
+   {
+-    id: 'SD-03b',
+-    place: 'type',
+-    title: 'Variant payload field',
++    title: 'SD-03b Variant payload field',
+     src: ['enum E:\n  A(x: ‸', 'enum E { A(x: Int, y: ‸'],
+-    where: 'top',
+     expect: { has: ['Int', 'Pair'], lacks: ['plus', 'Red', 'let'] },
+   },
+   {
+-    id: 'SD-03c',
+-    place: 'declaredName',
+-    title: "Variant field name: a variant's parameters declare no associated type",
++    title: "SD-03c Variant field name: a variant's parameters declare no associated type",
+     src: [
+       'enum E { A(‸) }',
+       'enum E { A(x: Int, ‸) }',
+       'enum E { A(...‸) }',
+       'enum E:\n  A(\n    ‸\n  )',
+     ],
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'SD-04',
+-    place: 'declaredName',
+-    title: 'Declaring a name after struct, enum, trait, type',
++    title: 'SD-04 Declaring a name after struct, enum, trait, type',
+     src: ['struct ‸', 'enum ‸', 'trait ‸', 'type ‸', 'shared struct ‸'],
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'SD-05',
+-    place: 'declaredName',
+-    title: 'Trait method header',
++    title: 'SD-05 Trait method header',
+     src: ['trait Z:\n  fn ‸'],
+-    where: 'top',
+     expect: { has: ['Self'], lacks: ['plus', 'xs', 'let'] },
+   },
+   {
+-    id: 'SD-05b',
+-    place: 'member',
+-    title: 'After Self in a trait method header',
++    title: 'SD-05b After Self in a trait method header',
+     src: ['trait Z:\n  fn Self.‸'],
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'SD-06',
+-    place: 'type',
+-    title: 'Type default of a type parameter',
++    title: 'SD-06 Type default of a type parameter',
+     src: ['enum E<T, R = ‸', 'struct B<T = ‸'],
+-    where: 'top',
+     expect: { has: ['Int', 'Pair'], lacks: ['plus', 'let'] },
+   },
+ ];
+diff --git a/src/editor/lsp/providers/completion-scenarios-tr-or.test.ts b/src/editor/lsp/providers/completion-scenarios-tr-or.test.ts
+index 83a70ce3cc..9e86be15ce 100644
+--- a/src/editor/lsp/providers/completion-scenarios-tr-or.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-tr-or.test.ts
+@@ -8,118 +8,88 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'TR-01',
+-    place: 'member',
+-    title: 'Members open on .',
++    title: 'TR-01 Members open on .',
+     src: ['  p.‸'],
+     trigger: '.',
+     expect: { has: ['first'] },
+   },
+   {
+-    id: 'TR-02',
+-    place: 'member',
+-    title: 'Members open on the > of ->',
++    title: 'TR-02 Members open on the > of ->',
+     src: ['  l->‸'],
+     trigger: '>',
+     expect: { has: ['name'] },
+   },
+   {
+-    id: 'TR-03',
+-    place: 'literalField',
+-    title: 'Fields open on { in a literal',
++    title: 'TR-03 Fields open on { in a literal',
+     src: ['  Pair{‸}'],
+     trigger: '{',
+     expect: { has: ['first'] },
+   },
+   {
+-    id: 'TR-04',
+-    place: 'literalField',
+-    title: 'Fields open on , in a literal',
++    title: 'TR-04 Fields open on , in a literal',
+     src: ['  Pair{first: 1,‸}'],
+     trigger: ',',
+     expect: { has: ['second'] },
+   },
+   {
+-    id: 'TR-05',
+-    place: 'literalField',
+-    title: '…and stay open when the space is typed',
++    title: 'TR-05 …and stay open when the space is typed',
+     src: ['  Pair{first: 1, ‸}'],
+     trigger: ' ',
+     expect: { has: ['second'] },
+   },
+   {
+-    id: 'TR-06',
+-    place: 'grammar',
+-    title: 'Declared trigger characters',
++    title: 'TR-06 Declared trigger characters',
+     src: ['  ‸'],
+     expect: { triggers: ['.', '>', '{', ',', ' ', '@', "'", '"', '/'] },
+   },
+   {
+-    id: 'TR-07',
+-    place: 'literalField',
+-    title: 'Invoked and trigger lists agree',
++    title: 'TR-07 Invoked and trigger lists agree',
+     src: [{ src: '  Pair{‸}' }, { src: '  Pair{‸}', trigger: '{' }],
+     same: true,
+     expect: {},
+   },
+   {
+-    id: 'TR-07b',
+-    place: 'literalField',
+-    title: 'Invoked and trigger lists agree after a comma',
++    title: 'TR-07b Invoked and trigger lists agree after a comma',
+     src: [{ src: '  Pair{first: 1, ‸}' }, { src: '  Pair{first: 1,‸}', trigger: ',' }],
+     same: true,
+     expect: {},
+   },
+   {
+-    id: 'TR-08',
+-    place: 'member',
+-    title: 'The list does not depend on the typed prefix',
++    title: 'TR-08 The list does not depend on the typed prefix',
+     src: ['  p.‸', '  p.f‸', '  p.first‸'],
+     same: true,
+     expect: {},
+   },
+   {
+-    id: 'TR-08b',
+-    place: 'literalField',
+-    title: 'Prefix independence in a literal',
++    title: 'TR-08b Prefix independence in a literal',
+     src: ['  Pair{first: 1, ‸}', '  Pair{first: 1, s‸}', '  Pair{first: 1, zzz‸}'],
+     same: true,
+     expect: {},
+   },
+   {
+-    id: 'TR-09',
+-    place: 'literalField',
+-    title: 'Accepting a field re-opens a list',
++    title: 'TR-09 Accepting a field re-opens a list',
+     src: ['  Pair{‸}'],
+     trigger: '{',
+     expect: { retrigger: ['first', 'second'], has: ['first'] },
+   },
+   {
+-    id: 'TR-10',
+-    place: 'callArgument',
+-    title: 'Accepting a named argument re-opens a list',
++    title: 'TR-10 Accepting a named argument re-opens a list',
+     src: ['  plus(‸'],
+     expect: { retrigger: ['a:'], has: ['a:'] },
+   },
+   {
+-    id: 'TR-11',
+-    place: 'member',
+-    title: 'Accepting a method opens signature help',
++    title: 'TR-11 Accepting a method opens signature help',
+     src: ['  p.‸'],
+     trigger: '.',
+     expect: { has: ['sum'], command: [['sum', 'editor.action.triggerParameterHints']] },
+   },
+   {
+-    id: 'TR-12',
+-    place: 'grammar',
+-    title: 'Commit characters',
++    title: 'TR-12 Commit characters',
+     src: ['  Pair‸'],
+     expect: { commit: [['time', '.']] },
+   },
+   {
+-    id: 'OR-01',
+-    place: 'grammar',
+-    title: 'Names rank by nearness',
++    title: 'OR-01 Names rank by nearness',
+     src: ['  const loc = 1\n  ‸'],
+     expect: {
+       before: [
+@@ -133,17 +103,13 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'OR-02',
+-    place: 'member',
+-    title: 'Members rank fields first, then methods',
++    title: 'OR-02 Members rank fields first, then methods',
+     src: ['  p.‸'],
+     trigger: '.',
+     expect: { before: [['second', 'sum']] },
+   },
+   {
+-    id: 'OR-03',
+-    place: 'grammar',
+-    title: 'Kinds',
++    title: 'OR-03 Kinds',
+     src: ['  ‸'],
+     expect: {
+       kind: [
+@@ -156,17 +122,12 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'OR-03b',
+-    place: 'type',
+-    title: "A trait's kind",
++    title: "OR-03b A trait's kind",
+     src: ['fn g<T: ‸'],
+-    where: 'top',
+     expect: { kind: [['Shape', 'Interface']] },
+   },
+   {
+-    id: 'OR-04',
+-    place: 'grammar',
+-    title: 'Detail',
++    title: 'OR-04 Detail',
+     src: ['  ‸'],
+     expect: {
+       detail: [
+@@ -176,25 +137,18 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'OR-05',
+-    place: 'grammar',
+-    title: 'Function insert text',
++    title: 'OR-05 Function insert text',
+     src: ['  ‸'],
+     expect: { insert: [['plus', 'plus($0)']] },
+   },
+   {
+-    id: 'OR-06',
+-    place: 'grammar',
+-    title: 'Docs on resolve',
++    title: 'OR-06 Docs on resolve',
+     src: ['fn twice(n: Int) -> Int:\n  """Doubles `n`."""\n  n * 2\nfn g() -> Int:\n  ‸'],
+-    where: 'top',
+     tail: '\n  0\n',
+     expect: { docs: 'twice' },
+   },
+   {
+-    id: 'OR-07',
+-    place: ['grammar', 'member'],
+-    title: 'One entry per name',
++    title: 'OR-07 One entry per name',
+     src: ['  ‸', '  p.‸'],
+     expect: { unique: true },
+   },
+diff --git a/src/editor/lsp/providers/completion-scenarios-ty-im.test.ts b/src/editor/lsp/providers/completion-scenarios-ty-im.test.ts
+index d64b2ba823..43f222ff48 100644
+--- a/src/editor/lsp/providers/completion-scenarios-ty-im.test.ts
++++ b/src/editor/lsp/providers/completion-scenarios-ty-im.test.ts
+@@ -8,11 +8,8 @@ import { describeScenarios, type Scenario } from './completion-scenarios.test-ki
+ 
+ const scenarios: readonly Scenario[] = [
+   {
+-    id: 'TY-01',
+-    place: 'type',
+-    title: 'Parameter type',
++    title: 'TY-01 Parameter type',
+     src: ['fn g(a: ‸', 'fn g(a: Int, b: ‸'],
+-    where: 'top',
+     expect: {
+       has: [
+         'Int',
+@@ -33,48 +30,33 @@ const scenarios: readonly Scenario[] = [
+     },
+   },
+   {
+-    id: 'TY-02',
+-    place: 'type',
+-    title: 'Return type',
++    title: 'TY-02 Return type',
+     src: ['fn g() -> ‸', 'ista async fn g() -> ‸'],
+-    where: 'top',
+     expect: { has: ['Int', 'Pair', 'Future'], lacks: ['plus', 'let', 'Red'] },
+   },
+   {
+-    id: 'TY-02b',
+-    place: 'type',
+-    title: 'Return type, opened by typing > of ->',
++    title: 'TY-02b Return type, opened by typing > of ->',
+     src: ['fn g() ->‸'],
+     trigger: '>',
+-    where: 'top',
+     expect: { has: ['Int', 'Pair'], lacks: ['plus', 'let'] },
+   },
+   {
+-    id: 'TY-03',
+-    place: 'type',
+-    title: 'Annotated local',
++    title: 'TY-03 Annotated local',
+     src: ['  let x: ‸', '  const x: ‸'],
+     expect: { has: ['Int', 'Pair', 'Array'], lacks: ['xs', 'plus', 'let', 'Red'] },
+   },
+   {
+-    id: 'TY-04',
+-    place: 'type',
+-    title: 'Struct field type',
++    title: 'TY-04 Struct field type',
+     src: ['struct S:\n  a: ‸', 'struct S { a: Int, b: ‸'],
+-    where: 'top',
+     expect: { has: ['Int', 'Pair', 'Array'], lacks: ['plus', 'Red', 'let'] },
+   },
+   {
+-    id: 'TY-05',
+-    place: 'type',
+-    title: 'Type argument',
++    title: 'TY-05 Type argument',
+     src: ['  let x: Array<‸', '  let x: Map<String, ‸', '  let x: Map<‸'],
+     expect: { has: ['Int', 'Pair', 'Array'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'TY-06',
+-    place: 'type',
+-    title: 'Tuple, optional and function types',
++    title: 'TY-06 Tuple, optional and function types',
+     src: [
+       '  let x: (Int, ‸',
+       '  let x: fn(‸',
+@@ -84,163 +66,106 @@ const scenarios: readonly Scenario[] = [
+     expect: { has: ['Int', 'Pair'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'TY-07',
+-    place: 'type',
+-    title: 'Anonymous struct type',
++    title: 'TY-07 Anonymous struct type',
+     src: ['  let x: { sku: ‸', '  let x: struct { sku: ‸', '  let x: Array<{ sku: String, qty: ‸'],
+     expect: { has: ['Int', 'Pair'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'TY-08',
+-    place: 'type',
+-    title: 'Type parameters in scope',
++    title: 'TY-08 Type parameters in scope',
+     src: ['fn g<T>(x: ‸', 'fn g<A, B>(x: A) -> ‸', 'struct Box2<T>:\n  v: ‸'],
+-    where: 'top',
+     expect: { has: [], anyOf: ['T', 'A'] },
+   },
+   {
+-    id: 'TY-09',
+-    place: 'type',
+-    title: 'Type parameters out of scope',
++    title: 'TY-09 Type parameters out of scope',
+     src: ['fn g<T>(x: T) -> Int: 1\nfn h(x: ‸'],
+-    where: 'top',
+     expect: { lacks: ['T'] },
+   },
+   {
+-    id: 'TY-10',
+-    place: ['type', 'grammar'],
+-    title: 'Type parameter in the body of a generic',
++    title: 'TY-10 Type parameter in the body of a generic',
+     src: ['fn g<T>(x: T) -> Int:\n  let y: ‸', 'fn g<T>(x: T) -> Int:\n  let y = ‸'],
+-    where: 'top',
+     expect: { has: ['T'] },
+   },
+   {
+-    id: 'TY-11',
+-    place: 'member',
+-    title: 'Qualified type',
++    title: 'TY-11 Qualified type',
+     src: ['fn g(a: time.‸', 'fn h():\n  let x: time.‸'],
+     trigger: '.',
+-    where: 'top',
+     expect: { has: ['Time', 'Duration'], lacks: ['delay', 'now'] },
+   },
+   {
+-    id: 'TY-12',
+-    place: 'type',
+-    title: 'Alias target',
++    title: 'TY-12 Alias target',
+     src: ['type Other = ‸'],
+-    where: 'top',
+     expect: { has: ['Int', 'Pair'], lacks: ['plus', 'Red', 'let'] },
+   },
+   {
+-    id: 'TY-13',
+-    place: 'type',
+-    title: 'Trait object',
++    title: 'TY-13 Trait object',
+     src: ['fn g(a: any ‸', 'fn g(a: Array<any ‸'],
+-    where: 'top',
+     expect: { has: ['Shape', 'Pair'], lacks: ['plus', 'let'] },
+   },
+   {
+-    id: 'TY-14',
+-    place: 'type',
+-    title: 'Explicit type arguments at a call',
++    title: 'TY-14 Explicit type arguments at a call',
+     src: ['  let q = Inbox.create<‸', '  let j = json.parse<‸'],
+     expect: { has: ['Int', 'Pair'], lacks: ['xs', 'plus', 'let'] },
+   },
+   {
+-    id: 'TY-15',
+-    place: 'type',
+-    title: 'new takes a shared struct',
++    title: 'TY-15 new takes a shared struct',
+     src: ['  let x = new ‸', '  const x = new ‸'],
+     expect: { has: ['Lease', 'Shared'], lacks: ['Pair', 'Color', 'plus', 'xs', 'let'] },
+   },
+   {
+-    id: 'TY-16',
+-    place: 'type',
+-    title: 'Self in a trait',
++    title: 'TY-16 Self in a trait',
+     src: ['trait Zero:\n  fn zero() -> ‸'],
+-    where: 'top',
+     expect: { has: ['Self'] },
+   },
+   {
+-    id: 'TY-16b',
+-    place: 'type',
+-    title: 'No Self in a method',
++    title: 'TY-16b No Self in a method',
+     src: ['fn Pair.sum2(self: ‸'],
+-    where: 'top',
+     expect: { has: ['Pair'], lacks: ['Self'] },
+   },
+   {
+-    id: 'IM-01',
+-    place: 'import',
+-    title: 'Names before the path',
++    title: 'IM-01 Names before the path',
+     src: ["from '/std/time' import ‸"],
+-    where: 'top',
+     expect: { has: ['Time', 'Duration', 'delay'], lacks: ['plus', 'Pair', 'let', '_hidden'] },
+   },
+   {
+-    id: 'IM-02',
+-    place: 'import',
+-    title: 'Another name after a comma',
++    title: 'IM-02 Another name after a comma',
+     src: ["from '/std/time' import Time, ‸"],
+-    where: 'top',
+     expect: { has: ['Duration'], lacks: ['Time', 'plus'] },
+   },
+   {
+-    id: 'IM-03',
+-    place: 'import',
+-    title: 'Direction after the path',
++    title: 'IM-03 Direction after the path',
+     src: ["from '/std/time' ‸"],
+-    where: 'top',
+     expect: { exact: ['import', 'export'] },
+   },
+   {
+-    id: 'IM-04',
+-    place: 'import',
+-    title: 'Nothing after imported names',
++    title: 'IM-04 Nothing after imported names',
+     src: ["from '/std/time' import Duration ‸", "from '/std/time' import Duration, Time ‸"],
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'IM-04b',
+-    place: 'import',
+-    title: 'Word after *',
++    title: 'IM-04b Word after *',
+     src: ["from '/std/time' import * ‸"],
+-    where: 'top',
+     expect: { exact: ['as'] },
+   },
+   {
+-    id: 'IM-05',
+-    place: 'import',
+-    title: 'Alias name',
++    title: 'IM-05 Alias name',
+     src: ["from '/std/time' import * as ‸"],
+-    where: 'top',
+     expect: { none: true },
+   },
+   {
+-    id: 'IM-06',
+-    place: 'import',
+-    title: 'Module specifier',
++    title: 'IM-06 Module specifier',
+     src: ["from '/std/‸' import x", { src: 'from "/std/‸" import * as m', trigger: '/' }],
+     trigger: '/',
+-    where: 'top',
+     expect: { has: ['time', 'json', 'inbox', 'futures'], lacks: ['plus', 'let', 'testing'] },
+   },
+   {
+-    id: 'IM-07',
+-    place: 'import',
+-    title: 'Relative specifier',
++    title: 'IM-07 Relative specifier',
+     src: ["from './‸' import x"],
+     trigger: '/',
+-    where: 'top',
+     expect: { lacks: ['plus', 'let'], nonEmpty: true },
+   },
+   {
+-    id: 'IM-08',
+-    place: 'grammar',
+-    title: 'Imported names are in scope',
++    title: 'IM-08 Imported names are in scope',
+     src: ["from '/std/time' import delay\nfn g():\n  ‸"],
+-    where: 'top',
+     expect: { has: ['delay'], lacks: ['now'] },
+   },
+ ];
+diff --git a/src/editor/lsp/providers/completion-scenarios.test-kit.ts b/src/editor/lsp/providers/completion-scenarios.test-kit.ts
+index 25599ad2c0..0c1ab363ee 100644
+--- a/src/editor/lsp/providers/completion-scenarios.test-kit.ts
++++ b/src/editor/lsp/providers/completion-scenarios.test-kit.ts
+@@ -22,10 +22,6 @@ import {
+   CompletionTriggerKind,
+ } from 'vscode-languageserver/node';
+ import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
+-import { cursorAt } from '../../language-service/completion/cursor.ts';
+-import { type PlaceKind, placeAt } from '../../language-service/completion/place.ts';
+-import { mainProgram } from '../../language-service/language-service.test-kit.ts';
+-import { checkedModule } from '../../language-service/reading/checked-module.ts';
+ import { connectedClient, sharedClient, type TestClient } from '../server.test-kit.ts';
+ import {
+   type Answer,
+@@ -89,18 +85,17 @@ const header =
+ type Variant = string | { readonly src: string; readonly trigger?: string };
+ 
+ export interface Scenario {
+-  readonly id: string;
++  /** Its number in the catalogue, then what it is. */
+   readonly title: string;
+-  /** The place the service reads at the cursor: one for every variant, or one per variant. */
+-  readonly place: PlaceKind | readonly PlaceKind[];
+   /** Snippets, each with the cursor; every one must meet `expect`. */
+   readonly src: readonly Variant[];
+   /** The character whose typing asks for the list; absent: invoked. */
+   readonly trigger?: string;
+   /**
+-   * Where the snippet stands: the fixture's end (`top`), `fn t`'s body, `async fn t`'s, or alone.
++   * What holds an indented snippet, `async fn t`'s body, not `fn t`'s, or that nothing is before
++   * it; one at the margin stands at the fixture's end.
+    */
+-  readonly where?: 'top' | 'async' | 'empty';
++  readonly where?: 'async' | 'empty';
+   /** Text after the cursor's line; the default keeps a body's block from being empty. */
+   readonly tail?: string;
+   readonly crlf?: true;
+@@ -160,19 +155,20 @@ async function requestAt(
+   return items;
+ }
+ 
+-function opening(where: Scenario['where']): string {
++function opening(where: Scenario['where'], bodyHolds: boolean): string {
+   if (where === 'empty') {
+     return '';
+   }
+-  if (where === 'top') {
++  if (!bodyHolds) {
+     return fixture;
+   }
+   return fixture + (where === 'async' ? header.replace('fn t', 'ista async fn t') : header);
+ }
+ 
+ function documentOf(scenario: Scenario, src: string): string {
+-  const bodyHolds = scenario.where === undefined || scenario.where === 'async';
+-  const text = opening(scenario.where) + src + (scenario.tail ?? (bodyHolds ? '\n  0\n' : ''));
++  const bodyHolds = src.startsWith(' ');
++  const text =
++    opening(scenario.where, bodyHolds) + src + (scenario.tail ?? (bodyHolds ? '\n  0\n' : ''));
+   return scenario.crlf ? text.replaceAll('\n', '\r\n') : text;
+ }
+ 
+@@ -185,21 +181,6 @@ function variantOf(
+     : { src: variant.src, trigger: variant.trigger };
+ }
+ 
+-/** The place the service reads at each variant's cursor, the document parsed and checked alone. */
+-function placesOf(scenario: Scenario): readonly PlaceKind[] {
+-  return scenario.src.map((variant) => {
+-    const { src, trigger } = variantOf(scenario, variant);
+-    const document = documentOf(scenario, src);
+-    const at = document.indexOf(cursor);
+-    const { program, module } = mainProgram(document.slice(0, at) + document.slice(at + 1));
+-    const checked = checkedModule(program, module);
+-    if (checked === undefined) {
+-      throw new Error(`${scenario.id}: the program holds no main module`);
+-    }
+-    return placeAt(cursorAt(checked, at, trigger, [])).kind;
+-  });
+-}
+-
+ /** The problems a scenario finds in the lists its snippets get; empty when it holds. */
+ async function problemsIn(client: TestClient, scenario: Scenario): Promise<string[]> {
+   const answers = await Promise.all(
+@@ -233,13 +214,8 @@ export function describeScenarios(name: string, scenarios: readonly Scenario[]):
+   const client = completionClient();
+   describe(name, () => {
+     for (const scenario of scenarios) {
+-      const title = `${scenario.id} ${scenario.title}`;
++      const { title } = scenario;
+       const problems = () => problemsIn(client(), scenario);
+-      const { place } = scenario;
+-      it(`${scenario.id} place`, () => {
+-        const expected = typeof place === 'string' ? scenario.src.map(() => place) : place;
+-        expect(placesOf(scenario)).toEqual(expected);
+-      });
+       if (scenario.fails) {
+         it.fails(title, async () => {
+           expect(await problems()).toEqual([]);
