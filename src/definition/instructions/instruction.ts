@@ -3,21 +3,16 @@
  * points at.
  *
  * `operandsOf` is a typed table with one entry per kind, so adding an instruction fails
- * compilation until its operands are listed. Everything that walks references (validation, the
- * ownership verifier, codegen's register analyses) uses it instead of knowing instruction shapes.
+ * compilation until its operands are listed. Everything that reads how an instruction uses its
+ * registers, labels and slots (the ownership verifier, codegen's register analyses) uses it
+ * instead of knowing instruction shapes.
  */
 
 import { z } from 'zod';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Label, Register } from '../operands.ts';
-import type { ConstantId, DictionaryId, FunctionId } from '../table-ids.ts';
-import {
-  type DictionaryItem,
-  type InstanceOperand,
-  isSlot,
-  type SlotRead,
-} from '../tables/dictionaries.ts';
+import { type DictionaryItem, isSlot, type SlotRead } from '../tables/dictionaries.ts';
 import { callInstructions } from './calls.ts';
 import { controlInstructions } from './control.ts';
 import { dataInstructions } from './data.ts';
@@ -42,19 +37,16 @@ type InstructionKind = Instruction['kind'];
 export type InstructionOf<Kind extends InstructionKind> = Extract<Instruction, { kind: Kind }>;
 
 /**
- * Everything an instruction refers to, by table; `read` are every register it reads, a slot read's
- * pass counter among them, `written` those it writes, `moved` those of `read` whose holder it
- * takes, which the ownership verifier and every backend read here.
+ * What an instruction does with what it refers to: `read` are every register it reads, a slot
+ * read's pass counter among them, `written` those it writes, `moved` those of `read` whose holder
+ * it takes, which the ownership verifier and every backend read here. Where its references sit,
+ * the tables' among them, is the schema walk's to say (../references.ts).
  */
 export interface Operands {
   readonly read: readonly Register[];
   readonly written: readonly Register[];
   readonly moved: readonly Register[];
   readonly labels: readonly Label[];
-  /** The entries its instance operands name with no dictionary: entries no instances share. */
-  readonly entries: readonly FunctionId[];
-  readonly constants: readonly ConstantId[];
-  readonly dictionaries: readonly DictionaryId[];
   /** The slots of the running entry's dictionary it reads, each with the item kind it expects. */
   readonly slots: readonly SlotUse[];
 }
@@ -86,10 +78,7 @@ function placeUse(place: Place): Partial<Operands> {
 }
 
 const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
-  constant: (_, i) =>
-    isSlot(i.constant)
-      ? { written: [i.dst], slots: slotUse(i.constant, 'constant') }
-      : { written: [i.dst], constants: [i.constant] },
+  constant: (_, i) => ({ written: [i.dst], slots: slotUse(i.constant, 'constant') }),
   move: (_, i) => ({ written: [i.dst], read: [i.src], moved: [i.src] }),
   copy: (_, i) => ({ written: [i.dst], read: [i.src] }),
   tuple: (_, i) => ({ written: [i.dst], read: i.elements, moved: i.elements }),
@@ -140,7 +129,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     written: [i.dst],
     read: i.captures,
     moved: i.captures,
-    ...instanceUse(i.instance),
+    slots: slotUse(i.instance, 'instance'),
   }),
   currentClosure: (_, i) => ({ written: [i.dst] }),
   tupleItem: (_, i) => ({ written: [i.dst], read: [i.src] }),
@@ -198,7 +187,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     moved: i.arguments.flatMap((argument) =>
       argument.kind === 'handed' ? [argument.register] : [],
     ),
-    ...(i.callee.kind === 'value' ? {} : instanceUse(i.callee)),
+    slots: slotUse(i.callee, 'instance'),
   }),
   currentCall: (_, i) => ({ written: [i.dst] }),
   given: (_, i) => ({ read: [i.parameter], labels: [i.target] }),
@@ -212,22 +201,6 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
   letGo: (_, i) => ({ read: i.registers }),
 };
 
-/** What an instance operand refers to: an entry, a dictionary, or a slot naming an instance. */
-function instanceUse(operand: InstanceOperand): Partial<Operands> {
-  switch (operand.kind) {
-    case 'entry':
-      return { entries: [operand.function] };
-    case 'instance':
-      return { dictionaries: [operand.dictionary] };
-    case 'own':
-      return {};
-    case 'slot':
-      return { slots: slotUse(operand, 'instance') };
-    default:
-      return operand satisfies never;
-  }
-}
-
 /** What an instruction refers to, by table. */
 export function operandsOf(subject: Instruction): Operands {
   const found = handlerOf(operandTable, subject)(undefined, subject);
@@ -239,9 +212,6 @@ export function operandsOf(subject: Instruction): Operands {
     written: found.written ?? [],
     moved: found.moved ?? [],
     labels: found.labels ?? [],
-    entries: found.entries ?? [],
-    constants: found.constants ?? [],
-    dictionaries: found.dictionaries ?? [],
     slots,
   };
 }

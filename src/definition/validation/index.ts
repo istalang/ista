@@ -2,10 +2,10 @@
  * What a Definition must hold beyond its shape, checked as it is read, so a backend trusts every
  * index it follows (docs/arch/definition.md, "Validation").
  *
- * - Every index lands in its table: the tables' own references to each other (./references.ts),
- *   a code entry's operands (registers, labels, functions, constants, dictionaries) and the
- *   purpose's; an entry named with no dictionary, in code or a table, is one no instances share
- *   (./references.ts). Every dictionary holds an item of the kind each slot its entry's code reads expects,
+ * - Every index lands in its table: the tables' own references to each other, a code entry's
+ *   operands (registers, labels, functions, constants, dictionaries) and the purpose's; an entry
+ *   named with no dictionary, in code or a table, is one no instances share (./references.ts, by
+ *   the schema's walk). Every dictionary holds an item of the kind each slot its entry's code reads expects,
  *   or a type where a shared extern's signature reads one; one a pass reads holds that item for each
  *   pass, as many as every other its pass counter reads. Every
  *   part code steps into lands among its type's parts, and a struct or variant is built in a
@@ -41,7 +41,7 @@ import { lendIssues } from './lends.ts';
 import { ownershipIssues } from './ownership.ts';
 import { partIssues } from './parts/index.ts';
 import type { PartScope } from './parts/scope.ts';
-import { outsideIssue, referenceIssues, sharedEntriesOf, sharedEntryIssue } from './references.ts';
+import { referenceIssues, sharedEntriesOf } from './references.ts';
 
 /** Every way `definition` breaks the rules above, each a message naming where. */
 export function validationIssues(definition: Definition): readonly string[] {
@@ -57,10 +57,6 @@ export function validationIssues(definition: Definition): readonly string[] {
   const { functions } = definition;
   const dictionariesOf = Map.groupBy(definition.dictionaries, (each) => each.function);
   for (const { function: called, caller, where } of purposeCalls(definition.purpose)) {
-    const outside = outsideIssue('function', called, functions.length);
-    if (outside !== undefined) {
-      issues.push(`${where}: ${outside}`);
-    }
     const entry = functions[called];
     if (entry !== undefined && !(entry.kind === 'code' && mayCall(caller, entry.mode))) {
       issues.push(`${where}: ${caller} code may not call ${entry.name}.`);
@@ -70,9 +66,7 @@ export function validationIssues(definition: Definition): readonly string[] {
     if (entry.kind === 'code') {
       const dictionaries = (dictionariesOf.get(index) ?? []).map(({ items }) => items);
       const where = `function ${String(index)} (${entry.name})`;
-      issues.push(
-        ...codeIssues({ entry, types: definition.types, dictionaries }, where, definition, shared),
-      );
+      issues.push(...codeIssues({ entry, types: definition.types, dictionaries }, where));
       issues.push(
         ...ownershipIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
         ...lendIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
@@ -84,37 +78,10 @@ export function validationIssues(definition: Definition): readonly string[] {
   return issues;
 }
 
-function codeIssues(
-  scope: PartScope,
-  where: string,
-  definition: Definition,
-  shared: ReadonlySet<number>,
-): readonly string[] {
+function codeIssues(scope: PartScope, where: string): readonly string[] {
   const { entry } = scope;
   const issues: string[] = [];
-  const { instructions, registers } = entry;
-  instructions.forEach((each, pc) => {
-    const operands = operandsOf(each);
-    const within = (what: string, indices: readonly number[], size: number, of?: string) => {
-      for (const index of indices) {
-        const outside = outsideIssue(what, index, size, of);
-        if (outside !== undefined) {
-          issues.push(`${atInstruction(where, pc, each)}: ${outside}`);
-        }
-      }
-    };
-    within('register', [...operands.read, ...operands.written], registers.length, 'frame');
-    within('label', operands.labels, instructions.length, 'code');
-    within('function', operands.entries, definition.functions.length);
-    within('constant', operands.constants, definition.constants.length);
-    within('dictionary', operands.dictionaries, definition.dictionaries.length);
-    for (const named of operands.entries) {
-      const issue = sharedEntryIssue(named, shared);
-      if (issue !== undefined) {
-        issues.push(`${atInstruction(where, pc, each)}: ${issue}`);
-      }
-    }
-  });
+  const { instructions } = entry;
   issues.push(...partIssues(scope, (pc, instruction) => atInstruction(where, pc, instruction)));
   const last = instructions.at(-1);
   if (last === undefined) {

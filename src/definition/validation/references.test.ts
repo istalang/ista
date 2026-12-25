@@ -142,7 +142,7 @@ describe("validation of the tables' references", () => {
 });
 
 describe('validation of the references no list named', () => {
-  const defaults = { runs: { kind: 'entry', function: 9 }, fields: [] } as const;
+  const defaults = { runs: { kind: 'entry' as const, function: 9 }, fields: [] };
 
   it.each<[string, Definition, string]>([
     [
