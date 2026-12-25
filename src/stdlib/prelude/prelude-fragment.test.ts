@@ -13,6 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { specCode } from '../../../test/spec-examples.ts';
+import { parserDiagnostics } from '../../compiler/parser/diagnostics.ts';
 import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../compiler/syntax/tree/positions.ts';
@@ -29,16 +30,38 @@ const [fragment = ''] = specCode('19.1 Prelude');
 const bodyOpening = /:[ \t]*$/mu;
 const layout = /\s+/gu;
 
-/** `text` formatted without its comments and docstrings. */
+/** The functions of `tree` the parser found without the body they need (2027). */
+function bodylessIn(tree: SyntaxTree) {
+  const named = new Set(
+    tree.diagnostics
+      .filter(({ code }) => code === parserDiagnostics.functionNeedsBody.code)
+      .map(({ span }) => span.start),
+  );
+  return nodesUnder(tree, tree.root).filter(
+    (node) => node.kind === 'FunctionDeclaration' && named.has(spanIn(tree, node.name.span).start),
+  );
+}
+
+/**
+ * `text` formatted without its comments and docstrings. The fragment shows headers alone, which
+ * don't parse, so each is given an empty body, which no header holds.
+ */
 function codeAlone(text: string): string {
   const tree = parseText(text);
   const docstrings = nodesUnder(tree, tree.root)
     .filter(({ kind }) => kind === 'Docstring')
     .map(({ span }) => spanIn(tree, span));
-  const code = applyEdits(
-    text,
-    [...tree.comments.map(({ span }) => span), ...docstrings].map((span) => ({ span, text: '' })),
-  );
+  const bodies = bodylessIn(tree).map(({ span }) => {
+    const { end } = spanIn(tree, span);
+    return { span: { start: end, end }, text: ': ()' };
+  });
+  const code = applyEdits(text, [
+    ...[...tree.comments.map(({ span }) => span), ...docstrings].map((span) => ({
+      span,
+      text: '',
+    })),
+    ...bodies,
+  ]);
   return formatText(code) ?? unreachable('What sets no code aside leaves code that parses.');
 }
 
