@@ -117,6 +117,27 @@ export interface CallRequest extends CallToMake<WrittenArgument> {
 }
 
 /**
+ * Resolves `call`, a call written, as one of `asked`'s candidates under its name: `resolveCall`,
+ * given the call's own arguments unless `asked` gives them, a receiver first.
+ */
+export function resolveWritten(
+  context: BodyContext,
+  call: WrittenCall,
+  asked: Pick<CallRequest, 'name' | 'candidates'> &
+    Partial<Pick<CallRequest, 'arguments' | 'receiver' | 'hint'>>,
+): Type {
+  return resolveCall(context, {
+    site: call.node,
+    recorded: call.node,
+    arguments: call.written,
+    typeArguments: call.typeArguments,
+    expected: call.expected,
+    form: 'call',
+    ...asked,
+  });
+}
+
+/**
  * Resolves `request`, joining the current constraint scope
  * (wiring/body/scopes/constraint-scope/index.ts), which records the call once it settles: what it
  * yields, open until then, or the error type after a report.

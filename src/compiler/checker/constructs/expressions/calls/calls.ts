@@ -50,7 +50,7 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
-  resolveCall,
+  resolveWritten,
   type WrittenArgument,
   type WrittenCall,
 } from '../../../resolution/calls/resolve/index.ts';
@@ -207,18 +207,9 @@ function callMethod(context: BodyContext, call: WrittenCall, read: MemberRead): 
     }
     return errorType;
   }
-  return resolveCall(context, {
-    site: call.node,
-    recorded: call.node,
-    name,
-    candidates,
-    arguments: [argument, ...call.written],
-    typeArguments: call.typeArguments,
-    expected: call.expected,
-    form: 'call',
-    receiver,
-    hint: insideReceiver,
-  });
+  const given = [argument, ...call.written];
+  const asked = { name, candidates, arguments: given, receiver, hint: insideReceiver };
+  return resolveWritten(context, call, asked);
 }
 
 function callEntity(
@@ -236,7 +227,7 @@ function callEntity(
         entity,
         call.written.map((argument) => argument.type),
       );
-      return resolve(context, call, name, candidates);
+      return resolveWritten(context, call, { name, candidates });
     }
     case undefined:
       return errorType;
@@ -281,23 +272,5 @@ function callStatic(context: BodyContext, call: WrittenCall, owner: Type, name: 
     const missed = { node: call.node, written, name, at: call.node.span };
     return missedStatic(context, missed, owner);
   }
-  return resolve(context, call, staticName(typeText(owner), name), candidates);
-}
-
-function resolve(
-  context: BodyContext,
-  call: WrittenCall,
-  name: string,
-  candidates: Parameters<typeof resolveCall>[1]['candidates'],
-): Type {
-  return resolveCall(context, {
-    site: call.node,
-    recorded: call.node,
-    name,
-    candidates,
-    arguments: call.written,
-    typeArguments: call.typeArguments,
-    expected: call.expected,
-    form: 'call',
-  });
+  return resolveWritten(context, call, { name: staticName(typeText(owner), name), candidates });
 }
