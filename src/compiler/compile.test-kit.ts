@@ -27,6 +27,7 @@ import { diagnose, mainOf } from './compile.ts';
 import { lowerStarts } from './lowering/lower.ts';
 import type { ModuleDiagnostics } from './module-diagnostics.ts';
 import { optimize } from './optimizer/index.ts';
+import { lines } from './parser/parse.test-kit.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { type Files, idOf } from './program/program.test-kit.ts';
 import type { Program } from './program/program.ts';
@@ -118,6 +119,11 @@ export function compiledEncoded(main: string, others: Files = {}): EncodedDefini
   return memo(compiledPrograms, filesKey({ main, ...others }), () =>
     validEncoded(definitionOf(main, others)),
   );
+}
+
+/** `compiledEncoded` of a `main` written as `source`'s lines. */
+export function encodedLines(...source: readonly string[]): EncodedDefinition {
+  return compiledEncoded(lines(...source));
 }
 
 /** The diagnostics of module `key` of `program`; throws when the program didn't load it. */

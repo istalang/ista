@@ -5,8 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { contextRun, runtimeImport } from '../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { lines } from '../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../compiler/compile.test-kit.ts';
 import { keyedTablesOf } from '../definition/run/program-identity.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
@@ -16,17 +15,15 @@ import { testRuntime, testSeed } from './runtime.test-kit.ts';
 
 describe('a start', () => {
   it('has its live run and each context it calls draw randoms of their own, from one seed', async () => {
-    const program = compiledEncoded(
-      lines(
-        "from '/std/random' import * as random",
-        runtimeImport,
-        'ista fn drawn() -> String: random.uuid()',
-        'live async fn main() -> Array<String>:',
-        '  const own = random.uuid()',
-        '  const a = await runtime.run("a") drawn()',
-        '  const b = await runtime.run("b") drawn()',
-        '  [own, a, b]',
-      ),
+    const program = encodedLines(
+      "from '/std/random' import * as random",
+      runtimeImport,
+      'ista fn drawn() -> String: random.uuid()',
+      'live async fn main() -> Array<String>:',
+      '  const own = random.uuid()',
+      '  const a = await runtime.run("a") drawn()',
+      '  const b = await runtime.run("b") drawn()',
+      '  [own, a, b]',
     );
     const binding = { natives: stdNatives, clock: new ManualClock(), seed: testSeed };
     const { end } = await startLive(
@@ -41,14 +38,12 @@ describe('a start', () => {
   });
 
   it('has its live run and the context named after it, as the usual `main` runs, draw apart (§17.1)', async () => {
-    const program = compiledEncoded(
-      lines(
-        "from '/std/random' import * as random",
-        runtimeImport,
-        'ista fn drawn() -> String: random.uuid()',
-        'live async fn main() -> Array<String>:',
-        `  [random.uuid(), ${contextRun('drawn()')}]`,
-      ),
+    const program = encodedLines(
+      "from '/std/random' import * as random",
+      runtimeImport,
+      'ista fn drawn() -> String: random.uuid()',
+      'live async fn main() -> Array<String>:',
+      `  [random.uuid(), ${contextRun('drawn()')}]`,
     );
     const binding = { natives: stdNatives, clock: new ManualClock(), seed: testSeed };
     const { end } = await startLive(
@@ -62,11 +57,9 @@ describe('a start', () => {
   });
 
   it('draws apart from an earlier start under the same name, on one host', async () => {
-    const program = compiledEncoded(
-      lines(
-        "from '/std/random' import * as random",
-        'live async fn main() -> String: random.uuid()',
-      ),
+    const program = encodedLines(
+      "from '/std/random' import * as random",
+      'live async fn main() -> String: random.uuid()',
     );
     const test = testRuntime();
     const deployed = test.runtime.deploy(program);

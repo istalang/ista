@@ -6,8 +6,7 @@
 
 import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
 import { embeddedOf } from '../../../../codegen/build/built-module.ts';
-import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../../../../compiler/compile.test-kit.ts';
 import { program as builtProgram } from '../../../../live/program.ts';
 import { compiledInProcess } from '../../../run/compiled/in-process.ts';
 import { type RecordingStore, recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
@@ -16,13 +15,11 @@ import type { DeployedProgram } from '../../entries/programs.ts';
 
 /** `source`'s program as a host deploys its Definition. */
 export function encoded(...source: readonly string[]) {
-  return compiledEncoded(
-    lines(
-      runtimeImport,
-      "from '/std/inbox' import Inbox",
-      ...source,
-      'live async fn main(): return',
-    ),
+  return encodedLines(
+    runtimeImport,
+    "from '/std/inbox' import Inbox",
+    ...source,
+    'live async fn main(): return',
   );
 }
 

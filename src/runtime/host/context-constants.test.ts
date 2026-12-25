@@ -8,31 +8,28 @@
 
 import { describe, expect, it } from 'vitest';
 import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { compiledEncoded, encodedLines } from '../../compiler/compile.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 import { heard, leases, messages } from './instance-ends.test-kit.ts';
 
 describe("an instance's context constants", () => {
   it('are disposed with what they hold once the instance ends, a host extern lease included', async () => {
-    const text = compiledEncoded(
-      lines(
-        runtimeImport,
-        'extern shared struct Lease',
-        'extern fn makeLease() -> Lease',
-        'extern fn dispose(self: Lease)',
-        'ista const lease = makeLease()',
-        'live async fn main() -> Int:',
-        '  _ = await runtime.run("a") _spawnReading()',
-        '  await runtime.run("a") _readLater()',
-        'ista fn _spawnReading() -> Instance<Int>: spawn _reads()',
-        'ista async fn _reads() -> Int:',
-        '  const held = lease',
-        '  0',
-        'ista async fn _readLater() -> Int:',
-        '  await runtime.commit()',
-        '  0',
-      ),
+    const text = encodedLines(
+      runtimeImport,
+      'extern shared struct Lease',
+      'extern fn makeLease() -> Lease',
+      'extern fn dispose(self: Lease)',
+      'ista const lease = makeLease()',
+      'live async fn main() -> Int:',
+      '  _ = await runtime.run("a") _spawnReading()',
+      '  await runtime.run("a") _readLater()',
+      'ista fn _spawnReading() -> Instance<Int>: spawn _reads()',
+      'ista async fn _reads() -> Int:',
+      '  const held = lease',
+      '  0',
+      'ista async fn _readLater() -> Int:',
+      '  await runtime.commit()',
+      '  0',
     );
     let disposed = 0;
     const test = testRuntime({
@@ -63,34 +60,32 @@ describe("an instance's context constants", () => {
           },
         },
       });
-      const text = compiledEncoded(
-        lines(
-          runtimeImport,
-          'shared struct Count:',
-          '  value: Int',
-          'ista const made = new Count{value: 0}',
-          'extern fn record(text: String)',
-          'shared struct Client:',
-          '  name: String',
-          'ista fn dispose(self: Client): record(`${self->name} ${made->value}`)',
-          'ista const client = new Client{name: "client"}',
-          'ista fn _finish():',
-          '  record(`finish ${made->value}`)',
-          'ista async fn _reads() -> Int:',
-          '  const cleanup = onExit _finish()',
-          `  const first = ${first}`,
-          `  const second = ${second}`,
-          '  made->value = 5',
-          '  0',
-          'live async fn main() -> Int:',
-          '  const child = await runtime.run("a") _spawned()',
-          '  await runtime.run("a") _awaited(child)',
-          'ista fn _spawned() -> Instance<Int>: spawn _reads()',
-          'ista async fn _awaited(child: Instance<Int>) -> Int:',
-          '  match await child.result():',
-          '    case Ok(value): value',
-          '    case Err(_): -1',
-        ),
+      const text = encodedLines(
+        runtimeImport,
+        'shared struct Count:',
+        '  value: Int',
+        'ista const made = new Count{value: 0}',
+        'extern fn record(text: String)',
+        'shared struct Client:',
+        '  name: String',
+        'ista fn dispose(self: Client): record(`${self->name} ${made->value}`)',
+        'ista const client = new Client{name: "client"}',
+        'ista fn _finish():',
+        '  record(`finish ${made->value}`)',
+        'ista async fn _reads() -> Int:',
+        '  const cleanup = onExit _finish()',
+        `  const first = ${first}`,
+        `  const second = ${second}`,
+        '  made->value = 5',
+        '  0',
+        'live async fn main() -> Int:',
+        '  const child = await runtime.run("a") _spawned()',
+        '  await runtime.run("a") _awaited(child)',
+        'ista fn _spawned() -> Instance<Int>: spawn _reads()',
+        'ista async fn _awaited(child: Instance<Int>) -> Int:',
+        '  match await child.result():',
+        '    case Ok(value): value',
+        '    case Err(_): -1',
       );
       expect(await startToEnd(test, text)).toEqual({ kind: 'finished', outcome: `${outcome}` });
       expect(records).toEqual(recorded);

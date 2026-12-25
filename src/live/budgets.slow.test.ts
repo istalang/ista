@@ -8,27 +8,25 @@
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
-import { compiledEncoded } from '../compiler/compile.test-kit.ts';
+import { encodedLines } from '../compiler/compile.test-kit.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 import type { LiveStart } from './program.ts';
 
-const { definition } = compiledEncoded(
-  [
-    "from '/std/strings' import * as strings",
-    'extern live async fn pause(n: Int) -> Int',
-    'live async fn waiting(rounds: Int, loops: Int) -> Int:',
-    '  let total = 0',
-    '  for _ in 0..rounds:',
-    '    let n = 0',
-    '    while n < loops:',
-    '      n += 1',
-    '    total += await pause(n)',
-    '  total',
-    'live async fn repeated(count: Int) -> Int:',
-    '  strings.repeat("x", count).utf16Length()',
-    'live async fn main(): return',
-    '',
-  ].join('\n'),
+const { definition } = encodedLines(
+  "from '/std/strings' import * as strings",
+  'extern live async fn pause(n: Int) -> Int',
+  'live async fn waiting(rounds: Int, loops: Int) -> Int:',
+  '  let total = 0',
+  '  for _ in 0..rounds:',
+  '    let n = 0',
+  '    while n < loops:',
+  '      n += 1',
+  '    total += await pause(n)',
+  '  total',
+  'live async fn repeated(count: Int) -> Int:',
+  '  strings.repeat("x", count).utf16Length()',
+  'live async fn main(): return',
+  '',
 );
 
 const externs = { '/pkg/main.pause(Int)': (n: bigint) => Promise.resolve(n) };

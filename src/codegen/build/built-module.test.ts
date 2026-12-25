@@ -7,7 +7,7 @@
 
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
+import { encodedLines } from '../../compiler/compile.test-kit.ts';
 import { FormatError } from '../../definition/formats/format.ts';
 import { programKeysOf } from '../../definition/run/program-keys.ts';
 import {
@@ -18,17 +18,15 @@ import {
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { builtModule, releaseModule } from './built-module.ts';
 
-const { definition } = compiledEncoded(
-  [
-    "from '/std/log' import * as log",
-    'struct Foo { a: Int }',
-    'struct Bar { b: Int }',
-    'struct Box<T> { value: T }',
-    'fn wrap<T>(value: T) -> Box<T>: Box{value: value}',
-    'live async fn main() -> Int:',
-    '  log.info("started")',
-    '  wrap(Foo{a: 1}).value.a + wrap(Bar{b: 2}).value.b',
-  ].join('\n'),
+const { definition } = encodedLines(
+  "from '/std/log' import * as log",
+  'struct Foo { a: Int }',
+  'struct Bar { b: Int }',
+  'struct Box<T> { value: T }',
+  'fn wrap<T>(value: T) -> Box<T>: Box{value: value}',
+  'live async fn main() -> Int:',
+  '  log.info("started")',
+  '  wrap(Foo{a: 1}).value.a + wrap(Bar{b: 2}).value.b',
 );
 
 /** The import of `ista/live`'s `program`, under whatever local name minifying gave it. */
@@ -72,12 +70,10 @@ it('keeps a frame of only the entries that start an execution', () => {
 });
 
 /** A program making instances: a context's call, waiting. */
-const persisting = compiledEncoded(
-  [
-    "from '/std/time' import * as time",
-    'ista async fn waiting(): await time.delay(1s)',
-    'live async fn main(): await time.delay(1s)',
-  ].join('\n'),
+const persisting = encodedLines(
+  "from '/std/time' import * as time",
+  'ista async fn waiting(): await time.delay(1s)',
+  'live async fn main(): await time.delay(1s)',
 ).definition;
 
 it('keeps the waits of ista frames alone, which a snapshot stands at', () => {

@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { programRunning } from '../../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { compiledEncoded, encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { keyedTablesOf } from '../../../definition/run/program-identity.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';
 import { ManualClock } from '../../clock.ts';
@@ -205,22 +205,20 @@ describe('a value given to a host again', () => {
   });
 
   it('is the same object when given to an extern and returned in the outcome, its codec running once', async () => {
-    const program = compiledEncoded(
-      [
-        "from '/std/json' import Json",
-        'struct Item { name: String }',
-        'struct Tree { total: Int, items: Array<Item>, fixed: Array<Int> }',
-        'extern fn note()',
-        'fn toJson(self: Item) -> Json:',
-        '  note()',
-        '  ["name": self.name]',
-        'extern fn show(tree: Tree)',
-        'live async fn main() -> (Tree, Item):',
-        '  const item = Item{name: "a"}',
-        '  const kept = Tree{total: 1, items: [item], fixed: [1, 2]}',
-        '  show(kept)',
-        '  (kept, item)',
-      ].join('\n'),
+    const program = encodedLines(
+      "from '/std/json' import Json",
+      'struct Item { name: String }',
+      'struct Tree { total: Int, items: Array<Item>, fixed: Array<Int> }',
+      'extern fn note()',
+      'fn toJson(self: Item) -> Json:',
+      '  note()',
+      '  ["name": self.name]',
+      'extern fn show(tree: Tree)',
+      'live async fn main() -> (Tree, Item):',
+      '  const item = Item{name: "a"}',
+      '  const kept = Tree{total: 1, items: [item], fixed: [1, 2]}',
+      '  show(kept)',
+      '  (kept, item)',
     );
     const seen: unknown[] = [];
     let encodedItems = 0;

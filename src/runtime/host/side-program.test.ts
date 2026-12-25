@@ -4,8 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../../compiler/compile.test-kit.ts';
 import type { LiveEnd } from '../../definition/run/live-ends.ts';
 import { keyedTablesOf } from '../../definition/run/program-identity.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
@@ -17,7 +16,7 @@ import { sideProgramRunner } from './side-program.ts';
 
 /** How `main` of the program `body` makes ends, each step given `fuel` when given. */
 async function mainEnded(body: readonly string[], fuel?: number): Promise<LiveEnd> {
-  const program = compiledEncoded(lines(...body));
+  const program = encodedLines(...body);
   const { end } = await startLive(
     keyedTablesOf(program),
     { natives: stdNatives, clock: new ManualClock(), seed: testSeed },
@@ -49,12 +48,10 @@ describe('a start ends', () => {
 
 describe("the side programs' runner", () => {
   it('ends each start on its own, in the order of its keys', () => {
-    const program = compiledEncoded(
-      lines(
-        'fn answer() -> Int: 6 * 7',
-        'fn refused() -> Int: panic("no")',
-        'live async fn main(): ()',
-      ),
+    const program = encodedLines(
+      'fn answer() -> Int: 6 * 7',
+      'fn refused() -> Int: panic("no")',
+      'live async fn main(): ()',
     );
     const keyOf = (name: string) =>
       keyedTablesOf(program).tables.starts.find(({ key }) => key.endsWith(`.${name}()`))?.key ?? '';
@@ -73,7 +70,7 @@ describe("the side programs' runner", () => {
 describe('a side run refuses', () => {
   /** How the side start of `name` in the program `body` ends. */
   const sideEnded = (body: readonly string[], name: string, fuel?: number): LiveEnd => {
-    const program = compiledEncoded(lines(...body, 'live async fn main(): ()'));
+    const program = encodedLines(...body, 'live async fn main(): ()');
     const key =
       keyedTablesOf(program).tables.starts.find((each) => each.key.endsWith(`.${name}()`))?.key ??
       '';
