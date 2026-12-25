@@ -47,12 +47,14 @@ Phases of a wave run in parallel, each in its own worktree; `task.yaml` holds th
   `types/conditions/**`, `resolution/**` and `test/computed/**`, which assert diagnostics on the
   cases touched, and changes no lowering. P8 is covered by `rules/lifetimes/**`,
   `rules/copies/**`, the corpus and the examples, and changes no lowering.
-- **Checks:** a phase runs typecheck, lint, knip, cohesion and the quick tier of its folders. The
-  lead runs `npm run verify` before each phase merge.
+- **Checks:** a phase runs typecheck, lint, knip, cohesion and the quick-tier tests of what it
+  changed, never the whole quick tier and never `npm run verify` (the human, 2026-12-25: verify
+  is heavy and runs as seldom as possible). A phase merges on its reviewer's approval and those
+  checks.
 - **Merge review:** mandatory, since phases run in parallel.
-- **Release:** incremental (the human, 2026-12-25). After each phase merge that leaves the task
-  branch green under `npm run verify`, the lead runs `herd task release` to put it on main; no
-  waiting for the whole task.
+- **Release:** incremental (the human, 2026-12-25), once a wave. When a wave's phases are merged,
+  the lead runs `npm run verify` once on the task branch and, green, `herd task release` puts it
+  on main; no waiting for the whole task. No other full verify runs.
 - **Tracker:** the lead removes the closed rows at each phase merge (design.md § Tracker rows).
 
 **Gates, every phase:** design.md § Invariants and § What may move. An item that breaks one is
