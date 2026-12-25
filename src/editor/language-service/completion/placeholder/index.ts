@@ -23,6 +23,7 @@
 
 import { parse } from '../../../../compiler/parser/parse.ts';
 import { scan } from '../../../../compiler/scanner/scan.ts';
+import { declaresItsName } from '../../../../compiler/syntax/declarations/index.ts';
 import {
   isModuleDirective,
   type ModuleDirective,
@@ -419,27 +420,6 @@ function opensTypeArguments(
   return node.operator === '<' && parsed.tree.source.text.startsWith('<', leftEnd);
 }
 
-/** Nodes declaring the name they hold as `name`. */
-const declaringKinds: ReadonlySet<string> = new Set([
-  'AsPattern',
-  'FunctionDeclaration',
-  'StructDeclaration',
-  'SharedStructDeclaration',
-  'ExternStructDeclaration',
-  'ExternConstantDeclaration',
-  'ContextConstantDeclaration',
-  'EnumDeclaration',
-  'Variant',
-  'TraitDeclaration',
-  'TypeAliasDeclaration',
-  'AssociatedType',
-  'RequiredAssociatedType',
-  'TypeBinder',
-  'Parameter',
-  'DeclaredField',
-  'Lambda',
-]);
-
 /** Whether `node` declares `child`, or names with it the type a static function is declared on. */
 function declaresName(node: SyntaxNode, child: SyntaxNode): boolean {
   if (node.kind === 'FunctionDeclaration' && node.owner === child) {
@@ -448,5 +428,6 @@ function declaresName(node: SyntaxNode, child: SyntaxNode): boolean {
   if (node.kind === 'FieldEntry') {
     return node.field === child;
   }
-  return declaringKinds.has(node.kind) && 'name' in node && node.name === child;
+  const binds = node.kind === 'AsPattern' || node.kind === 'Lambda' || declaresItsName(node);
+  return binds && node.name === child;
 }

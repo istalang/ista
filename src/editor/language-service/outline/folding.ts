@@ -23,6 +23,7 @@ import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { extentIn, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { lastIndexAtMost } from '../../../foundation/structures/collections/sorted.ts';
+import { handlerOrElse, type SomeHandlers } from '../../../foundation/structures/kind-table.ts';
 import { type LineMap, lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { closingBracketsOf, codeTokensOf } from '../reading/tokens.ts';
@@ -67,35 +68,27 @@ function bracketSpans(tree: SyntaxTree): readonly Span[] {
 /** Indented blocks and item lists, which fold by layout rather than by brackets. */
 function layoutSpans(tree: SyntaxTree, tokens: readonly Token[]): readonly Span[] {
   return nodesUnder(tree, tree.root).flatMap((node) => {
-    const start = layoutStart(tree, node, tokens);
+    const start = handlerOrElse(layoutStarts, node, () => undefined)(tree, node, tokens);
     return start === undefined ? [] : [{ start, end: extentIn(tree, node).end }];
   });
 }
 
-type LayoutStarts = {
-  readonly [Kind in SyntaxNode['kind']]?: (
-    node: Extract<SyntaxNode, { readonly kind: Kind }>,
-    tree: SyntaxTree,
-    tokens: readonly Token[],
-  ) => number | undefined;
-};
-
-const named = (node: { readonly name: Identifier }, tree: SyntaxTree) =>
+const named = (tree: SyntaxTree, node: { readonly name: Identifier }) =>
   spanIn(tree, node.name.span).start;
 
-const own = (node: SyntaxNode, tree: SyntaxTree) => spanIn(tree, node.span).start;
+const own = (tree: SyntaxTree, node: SyntaxNode) => spanIn(tree, node.span).start;
 
 /** The token before `node`, which ends the line that introduces it: a `:`, `=`, `return` or `-`. */
-const introduced = (node: SyntaxNode, tree: SyntaxTree, tokens: readonly Token[]) =>
-  tokens[lastIndexAtMost(tokens, (token) => token.span.end, own(node, tree))]?.span.start;
+const introduced = (tree: SyntaxTree, node: SyntaxNode, tokens: readonly Token[]) =>
+  tokens[lastIndexAtMost(tokens, (token) => token.span.end, own(tree, node))]?.span.start;
 
 /** Where each node that folds by layout starts its fold. */
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-const layoutStarts: LayoutStarts = {
+const layoutStarts: SomeHandlers<SyntaxTree, SyntaxNode, [readonly Token[]], number | undefined> = {
   // An indented block starts where its first statement does, after its `:`; a braced one is a
   // bracket pair, and a short form's block, its call after its head, folds as that call (§6.5).
-  Block: (node, tree, tokens) => {
-    const before = tokens[lastIndexAtMost(tokens, (token) => token.span.end, own(node, tree))];
+  Block: (tree, node, tokens) => {
+    const before = tokens[lastIndexAtMost(tokens, (token) => token.span.end, own(tree, node))];
     return node.statements[0]?.span.from === node.span.from && before?.kind === ':'
       ? before.span.start
       : undefined;
@@ -112,15 +105,3 @@ const layoutStarts: LayoutStarts = {
   Select: own,
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
-
-/** Where a fold of `node` by layout starts; undefined for a node that doesn't fold by layout. */
-function layoutStart(
-  tree: SyntaxTree,
-  node: SyntaxNode,
-  tokens: readonly Token[],
-): number | undefined {
-  const startOf = layoutStarts[node.kind] as
-    | ((node: SyntaxNode, tree: SyntaxTree, tokens: readonly Token[]) => number | undefined)
-    | undefined;
-  return startOf?.(node, tree, tokens);
-}

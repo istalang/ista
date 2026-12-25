@@ -27,6 +27,7 @@ import {
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
 import { staticName } from '../../../foundation/language/names/static-names.ts';
+import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 
 export type SymbolKind =
@@ -62,12 +63,6 @@ interface OutlineSymbol {
   readonly children: readonly OutlineSymbol[];
 }
 
-type SymbolsOf = {
-  readonly [Kind in Declaration['kind']]: (
-    declaration: Extract<Declaration, { readonly kind: Kind }>,
-  ) => readonly OutlineSymbol[];
-};
-
 /** The symbols of `node`, named `name`, or none when the parser found no name. */
 function symbol(
   name: Identifier,
@@ -93,13 +88,14 @@ function variantSymbols(variants: readonly (Variant | Invalid)[]): readonly Outl
 }
 
 const struct = (
+  _: undefined,
   declaration: SyntaxNode & {
     readonly name: Identifier;
     readonly fields?: readonly (DeclaredField | Invalid)[];
   },
 ) => symbol(declaration.name, 'struct', declaration, fieldSymbols(declaration.fields ?? []));
 
-function moduleDirectiveSymbols(declaration: ModuleDirective): OutlineSymbol[] {
+function moduleDirectiveSymbols(_: undefined, declaration: ModuleDirective): OutlineSymbol[] {
   const { path } = declaration;
   const names = declaration.items.flatMap((imported) => {
     switch (imported.kind) {
@@ -117,18 +113,18 @@ function moduleDirectiveSymbols(declaration: ModuleDirective): OutlineSymbol[] {
 }
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-const symbolsOfDeclaration: SymbolsOf = {
+const symbolsOfDeclaration: Handlers<undefined, Declaration, [], readonly OutlineSymbol[]> = {
   ImportDeclaration: moduleDirectiveSymbols,
   ExportDeclaration: moduleDirectiveSymbols,
   StructDeclaration: struct,
   SharedStructDeclaration: struct,
   ExternStructDeclaration: struct,
-  ExternConstantDeclaration: (declaration) => symbol(declaration.name, 'constant', declaration),
-  ContextConstantDeclaration: (declaration) => symbol(declaration.name, 'constant', declaration),
-  EnumDeclaration: (declaration) =>
+  ExternConstantDeclaration: (_, declaration) => symbol(declaration.name, 'constant', declaration),
+  ContextConstantDeclaration: (_, declaration) => symbol(declaration.name, 'constant', declaration),
+  EnumDeclaration: (_, declaration) =>
     symbol(declaration.name, 'enum', declaration, variantSymbols(declaration.variants)),
-  ShapeDeclaration: (declaration) => symbol(declaration.name, 'trait', declaration),
-  TraitDeclaration: (declaration) =>
+  ShapeDeclaration: (_, declaration) => symbol(declaration.name, 'trait', declaration),
+  TraitDeclaration: (_, declaration) =>
     symbol(
       declaration.name,
       'trait',
@@ -143,8 +139,8 @@ const symbolsOfDeclaration: SymbolsOf = {
             ),
       ),
     ),
-  TypeAliasDeclaration: (declaration) => symbol(declaration.name, 'typeAlias', declaration),
-  FunctionDeclaration: (declaration) => {
+  TypeAliasDeclaration: (_, declaration) => symbol(declaration.name, 'typeAlias', declaration),
+  FunctionDeclaration: (_, declaration) => {
     const { owner, name } = declaration;
     const kind = isMethod(declaration) ? 'method' : 'function';
     if (owner === undefined || isMissingName(owner) || isMissingName(name)) {
@@ -161,7 +157,7 @@ const symbolsOfDeclaration: SymbolsOf = {
       },
     ];
   },
-  VariableDeclaration: (declaration) =>
+  VariableDeclaration: (_, declaration) =>
     declaration.targets
       .flatMap(targetNames)
       .flatMap((name) => symbol(name, 'constant', declaration)),
@@ -174,10 +170,8 @@ export function symbolsOf(tree: SyntaxTree): readonly DocumentSymbol[] {
     if (item.kind === 'Invalid') {
       return [];
     }
-    const symbolsOfItem = symbolsOfDeclaration[item.kind] as (
-      declaration: Declaration,
-    ) => readonly OutlineSymbol[];
-    return symbolsOfItem(item).map((found) => placed(tree, found));
+    const symbolsOfItem = handlerOf(symbolsOfDeclaration, item);
+    return symbolsOfItem(undefined, item).map((found) => placed(tree, found));
   });
 }
 
