@@ -249,7 +249,7 @@ export class CodeWriter {
     if (
       at === undefined ||
       copy === undefined ||
-      'placed' in copy ||
+      copy.kind === 'label' ||
       copy.kind !== 'copy' ||
       copy.cause === 'clone'
     ) {
@@ -319,7 +319,7 @@ export class CodeWriter {
 
   /** Places `label` at the next instruction. */
   place(label: Label): void {
-    this.#code.push({ placed: label });
+    this.#code.push({ kind: 'label', placed: label });
   }
 
   jump(target: Label, span: AnchoredSpan): void {

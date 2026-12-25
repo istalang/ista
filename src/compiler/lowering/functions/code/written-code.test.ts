@@ -14,7 +14,7 @@ import { DroppedCode, type Label, placedCode, type Written } from './written-cod
 const span: AnchoredSpan = handMadeSpan(0);
 const label = (id: number): Label => ({ id });
 const jump = (target: number): Written => ({ kind: 'jump', span, target });
-const placed = (id: number): Written => ({ placed: label(id) });
+const placed = (id: number): Written => ({ kind: 'label', placed: label(id) });
 const stopped: Written = { kind: 'stopped', span };
 
 describe('placing written code', () => {
@@ -37,9 +37,12 @@ describe('placing written code', () => {
   });
 });
 
-const code: readonly Written[] = Array.from({ length: 8 }, (_, id) => ({ placed: { id } }));
+const code: readonly Written[] = Array.from({ length: 8 }, (_, id) => ({
+  kind: 'label',
+  placed: { id },
+}));
 const ids = (written: readonly Written[]) =>
-  written.map((each) => ('placed' in each ? each.placed.id : each.kind));
+  written.map((each) => (each.kind === 'label' ? each.placed.id : each.kind));
 
 describe('dropped code', () => {
   it('leaves out each range dropped, one enclosing another too, read whole or in part', () => {

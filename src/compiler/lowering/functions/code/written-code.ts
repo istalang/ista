@@ -40,8 +40,14 @@ export type WrittenInstruction = Instruction extends infer Each
     : never
   : never;
 
+/** A label placed between two instructions: a kind of its own, which no instruction has. */
+interface PlacedLabel {
+  readonly kind: 'label';
+  readonly placed: Label;
+}
+
 /** What the code is written as: instructions, and the labels placed between them. */
-export type Written = WrittenInstruction | { readonly placed: Label };
+export type Written = WrittenInstruction | PlacedLabel;
 
 /** An instruction going to one label. */
 export type Jumping = Extract<WrittenInstruction, { target: number }>;
@@ -60,7 +66,7 @@ export function placedCode(
   const positions = new Map<number, number>();
   const written: WrittenInstruction[] = [];
   for (const each of code) {
-    if ('placed' in each) {
+    if (each.kind === 'label') {
       positions.set(each.placed.id, written.length);
     } else {
       written.push(each);

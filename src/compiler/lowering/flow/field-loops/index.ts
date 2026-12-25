@@ -233,11 +233,11 @@ function contiguous(
 /** Whether the first pass's code goes back to where it begins, which then counts from 0 again. */
 function entersInside({ passes: [body = []] }: AlignedPasses): boolean {
   const entries = new Set(
-    leadingLabels(body).flatMap((each) => ('placed' in each ? [each.placed.id] : [])),
+    leadingLabels(body).flatMap((each) => (each.kind === 'label' ? [each.placed.id] : [])),
   );
   return body.some(
     (each) =>
-      !('placed' in each) &&
+      each.kind !== 'label' &&
       operandsOf(instructionOf(each)).labels.some((label) => entries.has(label)),
   );
 }
