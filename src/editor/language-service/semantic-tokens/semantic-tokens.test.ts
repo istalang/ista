@@ -102,6 +102,37 @@ describe('highlighting', () => {
     ]);
   });
 
+  it('shows what qualifies a name as the type it is, where the module says so', () => {
+    const qualifiers = (...lines: readonly string[]) =>
+      highlighted(...lines).filter(([text]) => text === 'X' || text === 'm');
+    // A type parameter in sight, of the function or of what holds it.
+    expect(qualifiers('fn f<X: T>(a: X.Data, b: m.Data): a')).toEqual([
+      ['X', 'typeParameter'],
+      ['X', 'typeParameter'],
+      ['m', 'namespace'],
+    ]);
+    // Out of its declaration a name is what it was: another module's, for all the tree says.
+    expect(qualifiers('fn f<X>(): 1', 'fn g(a: X.Data): a').at(-1)).toEqual(['X', 'namespace']);
+    // A declaration of the module, in a type and in a pattern.
+    expect(
+      qualifiers(
+        'enum X { A, B }',
+        'fn f(a: X.A) -> Int:',
+        '  match a:',
+        '    case X.A: 1',
+        '    case _: 2',
+      ),
+    ).toEqual([
+      ['X', 'enum'],
+      ['X', 'enum'],
+      ['X', 'enum'],
+    ]);
+    expect(qualifiers('trait X { type Data }', 'fn f(a: X.Data): a').at(-1)).toEqual([
+      'X',
+      'interface',
+    ]);
+  });
+
   it('shows an associated type as a type, declared, required or reached past type arguments', () => {
     const tokens = highlighted(
       'struct Field<T> { type Data = T }',

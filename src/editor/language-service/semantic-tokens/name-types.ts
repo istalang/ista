@@ -3,6 +3,9 @@
  * field, a parameter, a label. Highlighting has to answer for every keystroke, and a broken file
  * still has a tree, so it asks the tree alone, never the binder or the checker.
  *
+ * What qualifies a name, `X` of `X.Data`, is the one name read from further off: a type parameter a
+ * node holding it declares, or a type the module declares, is that type; any other is a namespace.
+ *
  * Only the nodes that give their names a role are listed; any other name is a variable. A node
  * decides for its own names before its descendants do, so a call's callee is a function even
  * though, as a member access, its name is a field. Names are keyed by where they start, which is
@@ -10,7 +13,7 @@
  */
 
 import { isMethod } from '../../../compiler/syntax/declarations/function-roles.ts';
-import type { NamedKind } from '../../../compiler/syntax/declared-names.ts';
+import { declaresItsName, type NamedKind } from '../../../compiler/syntax/declared-names.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
@@ -20,7 +23,7 @@ import {
   type QualifiedName,
 } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
+import { ancestorsOf, childrenOf, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import {
   type Handlers,
   handlerOrElse,
@@ -31,22 +34,88 @@ import type { SemanticType } from './semantic-types.ts';
 
 type Role = readonly [Identifier | undefined, SemanticType];
 
+/** What the tree says of the names in sight of a node, which a path's qualifier may be one of. */
+interface Sight {
+  /** What `qualifier`, the first name of a path written at `node`, is. */
+  readonly qualifierAt: (node: SyntaxNode, qualifier: Identifier) => SemanticType;
+}
+
 /** A role for every kind declaring its name, so a new one can't be left a variable unsaid. */
-type RolesOf = SomeHandlers<undefined, SyntaxNode, [], readonly Role[]> &
-  Handlers<undefined, Extract<SyntaxNode, { readonly kind: NamedKind }>, [], readonly Role[]>;
+type RolesOf = SomeHandlers<Sight, SyntaxNode, [], readonly Role[]> &
+  Handlers<Sight, Extract<SyntaxNode, { readonly kind: NamedKind }>, [], readonly Role[]>;
 
 const named =
   (type: SemanticType) =>
-  (_: undefined, node: { readonly name: Identifier }): readonly Role[] => [[node.name, type]];
+  (_: Sight, node: { readonly name: Identifier }): readonly Role[] => [[node.name, type]];
 
-const labelled = (
-  _: undefined,
-  node: { readonly label: Identifier | undefined },
-): readonly Role[] => [[node.label, 'label']];
+const labelled = (_: Sight, node: { readonly label: Identifier | undefined }): readonly Role[] => [
+  [node.label, 'label'],
+];
 
-/** A path's qualifiers as namespaces, and its last name as `last`. */
-function qualified(path: QualifiedName, last: SemanticType): readonly Role[] {
-  return path.map((part, index) => [part, index === path.length - 1 ? last : 'namespace']);
+/**
+ * A path's last name as `last`, and its qualifiers as what the first is in `sight` of `node`: a
+ * module's parts namespaces, a type's parts types.
+ */
+function qualified(
+  sight: Sight,
+  node: SyntaxNode,
+  path: QualifiedName,
+  last: SemanticType,
+): readonly Role[] {
+  const [first, ...rest] = path;
+  if (rest.length === 0) {
+    return [[first, last]];
+  }
+  const qualifier = sight.qualifierAt(node, first);
+  const inner = qualifier === 'namespace' ? 'namespace' : 'type';
+  return [
+    [first, qualifier],
+    ...rest.map((part, index): Role => [part, index === rest.length - 1 ? last : inner]),
+  ];
+}
+
+/** The kinds a declaration of a type names itself as: what a qualifier naming one is shown as. */
+const typeKinds: ReadonlySet<SemanticType> = new Set(['struct', 'interface', 'enum', 'type']);
+
+/**
+ * `tree`'s sight: a qualifier is the type parameter of that name a node holding it declares, else
+ * the module's own type of that name, else a namespace, which is all the tree says of a name
+ * declared elsewhere (an imported type is told from a module by the binder alone).
+ */
+function sightOf(tree: SyntaxTree): Sight {
+  const declared = new Map<string, SemanticType>();
+  const sight: Sight = {
+    qualifierAt: (node, { text }) => {
+      const binds = (holder: SyntaxNode) =>
+        childrenOf(tree, holder).some(
+          (child) => child.kind === 'TypeBinder' && child.name.text === text,
+        );
+      return ancestorsOf(tree, node).some(binds)
+        ? 'typeParameter'
+        : (declared.get(text) ?? 'namespace');
+    },
+  };
+  for (const item of tree.root.items) {
+    for (const [name, type] of rolesAt(sight, item)) {
+      if (
+        name !== undefined &&
+        typeKinds.has(type) &&
+        declaresItsName(item) &&
+        item.name === name
+      ) {
+        declared.set(name.text, type);
+      }
+    }
+  }
+  return sight;
+}
+
+/** The roles `node` gives its names; none for a kind giving none. */
+function rolesAt(sight: Sight, node: SyntaxNode): readonly Role[] {
+  return handlerOrElse<Sight, SyntaxNode, [], readonly Role[]>(rolesOf, node, () => [])(
+    sight,
+    node,
+  );
 }
 
 /** The name a call, or a template's tag, calls: a function's, or a method's after its receiver. */
@@ -98,13 +167,13 @@ const rolesOf: RolesOf = {
   NamedArgument: named('parameter'),
   FieldInitializer: named('property'),
   ImportedNamespace: (_, node) => [[node.alias, 'namespace']],
-  NamedType: (_, node) => qualified(node.path, 'type'),
-  NamePattern: (_, node) => {
+  NamedType: (sight, node) => qualified(sight, node, node.path, 'type'),
+  NamePattern: (sight, node) => {
     // Type arguments follow only a type's name (§11.3).
     if (node.typeArguments.length > 0) {
-      return qualified(node.path, 'type');
+      return qualified(sight, node, node.path, 'type');
     }
-    return node.path.length > 1 ? qualified(node.path, 'enumMember') : [];
+    return node.path.length > 1 ? qualified(sight, node, node.path, 'enumMember') : [];
   },
   BindFieldPattern: (_, node) => [[node.field, 'property']],
   CompareFieldPattern: (_, node) => [[node.field, 'property']],
@@ -138,13 +207,9 @@ export function nameTypesOf(tree: SyntaxTree): ReadonlyMap<number, SemanticType>
         found.set(start, found.get(start) ?? type);
       }
     };
+    const sight = sightOf(tree);
     for (const node of nodesUnder(tree, tree.root)) {
-      const rolesOfNode = handlerOrElse<undefined, SyntaxNode, [], readonly Role[]>(
-        rolesOf,
-        node,
-        () => [],
-      );
-      for (const [identifier, type] of rolesOfNode(undefined, node)) {
+      for (const [identifier, type] of rolesAt(sight, node)) {
         name(identifier, type);
       }
       if (node.kind === 'Identifier') {
