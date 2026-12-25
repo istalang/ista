@@ -53,7 +53,7 @@ import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { FunctionFlows } from '../surface/flow/function-flows.ts';
-import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
+import type { Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Condition, ConditionStage, Shape } from '../types/type/conditions/conditions.ts';
@@ -300,12 +300,6 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly rootGoals: RootGoals;
   /** What fitting a value where a type is expected asks of the program (§4.1). */
   readonly fitting: Fitting;
-  /**
-   * How `found` fits `expected`, by implicit conversions; undefined when nothing makes it (§4.1,
-   * §6.4).
-   */
-  readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
-  readonly fitValue: (producer: TypedProducer, expected: Type) => Fit | undefined;
   /**
    * What `binder` is declared to meet (§8.1, §8.2, §4.6): a type parameter's, an associated type
    * requirement's (each trait's `Self` the associated type of the trait's own `Self`), an `infer`

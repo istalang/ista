@@ -16,9 +16,9 @@
  *   union is expected is checked as the member it is built as when that is decided before it is
  *   checked (§4.2, `memberBuilt`); otherwise it goes in as fitting puts it, converted where its
  *   parts need.
- * - The facts the body's rules gather (variables, the functions it nests, struct literals) are
- *   units of their own, beside those rules; this class only composes them. What they record of a
- *   node is kept per pass of a field loop (passes.ts), so the body reads as each pass checked it. A
+ * - What the body records of its nodes is its `records` (contexts/body/body-records.ts), kept per
+ *   pass of a field loop (passes.ts), so the body reads as each pass checked it; what its rules do
+ *   over them (variables, nested functions) is units beside those rules, composed here. A
  *   lambda or local function is checked in this same body, in a function scope of its own
  *   (constructs/closures/), so its result, loops and asyncness are the innermost scope's, and a
  *   name used in it is captured where it is used (`useEntity`).
@@ -108,10 +108,7 @@ export class BodyChecker implements BodyContext {
   /** The passes field loops are checked in; every record of a node is kept per pass. */
   readonly #passes = new Passes();
   readonly records = bodyRecords(this.#passes);
-  /**
-   * `BodyContext.keep`: the one way a record holding what a scope settles later is written, so no
-   * table or unit holds the scope's handler.
-   */
+  /** The one way a record holding what a scope settles later is written (`BodyContext.keep`). */
   readonly keep: Keep = (table, key, type, record) => {
     const kept = (each: Type) => table.set(key, record(each));
     kept(type);

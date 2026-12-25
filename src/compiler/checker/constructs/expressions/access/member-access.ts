@@ -11,8 +11,8 @@
  *   `checkWrittenMember`); or, when it
  *   is a field of the value behind a handle, as to be read with `->` (§10.2); a call of one is a
  *   method call (../calls/calls.ts). How each read reaches its field is recorded for lowering
- *   (`FieldReads`, checked-field.ts), and a stored field reads as the tests known to hold there
- *   narrow it (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the
+ *   (`BodyRecords` `fieldReads`, checked-field.ts), and a stored field reads as the tests known to
+ *   hold there narrow it (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the
  *   fields all of those have with one type, read-only (Rule 3). A name on a type means one member
  *   (§5.2): a use finding a getter beside a field, or beside a method taking the receiver, is
  *   reported where it is used, the getters and methods counted being those taking the receiver, and

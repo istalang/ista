@@ -12,7 +12,7 @@
 import { unionOf } from '../../../algebra/index.ts';
 import { literalSetOf, unionStoodFor } from '../../../conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
-import { type Joining, joinOf } from '../../../fitting/join.ts';
+import { joinOf } from '../../../fitting/join.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
 import { type Substitution, substitute } from '../../../parts/substitution.ts';
 import { openKeysIn } from '../../../parts/type-parts.ts';
@@ -39,7 +39,6 @@ interface BindingTarget {
   readonly store: BoundStore;
   readonly notes: MatchNotes;
   readonly fitting: Fitting;
-  readonly joining: Joining;
   /** The call `variable` is one of the variables of, if it is one of the system's. */
   readonly callOf: (variable: OpenKey) => CallVariables | undefined;
   /** Whether a body's locals hold `variable` open for their uses (proposal 21, Rule 3). */
@@ -178,19 +177,19 @@ export class VariableBinding {
 
   /** The type `lower` bounds of `variable` join to (../../settling/fillings.ts). */
   join(variable: OpenKey, lower: readonly LowerBound[], upper: readonly Bound[]): Type | undefined {
-    const { joining } = this.#target;
+    const { fitting } = this.#target;
     const ranging = this.#rangingOf(variable);
-    const types = loweredTypes(variable, { lower, upper }, joining, ranging);
+    const types = loweredTypes(variable, { lower, upper }, fitting, ranging);
     switch (ranging) {
       case 'oneMember':
         return sameMember(types.map(({ type }) => type));
       case 'someLiterals':
         return unionOf(
           types.map(({ type }) => type),
-          joining.typeRules,
+          fitting,
         );
       default:
-        return joinOf(types, joining);
+        return joinOf(types, fitting);
     }
   }
 

@@ -34,7 +34,7 @@ import {
   patternPairs,
   type TypePair,
 } from '../../types/fitting/fit/paired-parts.ts';
-import { joiningOf, joinOf } from '../../types/fitting/join.ts';
+import { joinOf } from '../../types/fitting/join.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
@@ -289,7 +289,7 @@ function settledType(bounds: Bounds, matching: Matching): Type | undefined {
       ? lower[0]
       : joinOf(
           lower.map((type) => ({ type })),
-          joiningOf(fitting),
+          fitting,
         );
   }
   return meetOfAll(upper, typeRules);

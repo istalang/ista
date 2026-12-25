@@ -33,7 +33,8 @@ import type { BodyRecords } from '../../../contexts/body/body-records.ts';
 import type { Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { differenceOf, meetOf, optionalOf } from '../../../types/algebra/index.ts';
-import { type Joining, joinOf } from '../../../types/fitting/join.ts';
+import { type Fitting, matchConversion } from '../../../types/fitting/fit/index.ts';
+import { joinOf } from '../../../types/fitting/join.ts';
 import { numericEvidence, type TypedProducer } from '../../../types/fitting/producer.ts';
 import { besidePossibleNone, unwrapped } from '../../../types/fitting/unwrapped.ts';
 import { closed } from '../../../types/inference/variables.ts';
@@ -216,13 +217,13 @@ function nullishSides(context: BodyContext, node: Binary, known: Type | undefine
   ] as const;
   // The value inside, else the whole optional, where it holds `b`; else what the two join to.
   const direct = [inner, whole].find((each) => checker.fitValue(produced[1], each) !== undefined);
-  const own = direct ?? joinOf(produced, checker);
+  const own = direct ?? joinOf(produced, checker.fitting);
   const fits =
     own !== undefined && (known === undefined || checker.fitOf(own, known) !== undefined);
   const agreed =
-    numericResult(checker, produced[0], produced[1], known) ??
+    numericResult(checker.fitting, produced[0], produced[1], known) ??
     (fits ? own : undefined) ??
-    (known === undefined ? undefined : expectedHolder(known, produced, checker));
+    (known === undefined ? undefined : expectedHolder(known, produced, checker.fitting));
   return agreed === undefined
     ? { produced, fallback: own ?? inner }
     : { agreed: fitSides(context, node, produced, agreed) };
@@ -242,20 +243,20 @@ function fitSides(
 
 /** A numeric destination can construct either result while the optional still branches. */
 function numericResult(
-  checker: Joining,
+  fitting: Fitting,
   present: TypedProducer,
   fallback: TypedProducer,
   expected: Type | undefined,
 ): Type | undefined {
   if (
     expected === undefined ||
-    (numericEvidence(present, checker.fitting) === undefined &&
-      numericEvidence(fallback, checker.fitting) === undefined)
+    (numericEvidence(present, fitting) === undefined &&
+      numericEvidence(fallback, fitting) === undefined)
   ) {
     return undefined;
   }
-  const left = checker.fitValue(present, expected);
-  const right = checker.fitValue(fallback, expected);
+  const left = matchConversion(present, expected, fitting);
+  const right = matchConversion(fallback, expected, fitting);
   return left !== undefined &&
     right !== undefined &&
     (left.conversion.kind === 'numeric' || right.conversion.kind === 'numeric')

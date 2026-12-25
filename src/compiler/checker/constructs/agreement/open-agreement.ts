@@ -17,7 +17,8 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import { holdsEach, type Joining } from '../../types/fitting/join.ts';
+import type { Fitting } from '../../types/fitting/fit/index.ts';
+import { holdsEach } from '../../types/fitting/join.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { destinationIn, expectationIn } from '../../types/inference/system-reading.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
@@ -52,14 +53,14 @@ export type Agreeing = (settled: Substitution) => Type | undefined;
  * scope settles it as the producers agree once it does (settle.ts rule 5), `[(k1, 1), (k2, 2)]`
  * on `(String, Int)`.
  */
-export function agreedDefault(checker: Joining, produced: readonly Produced[]): Agreeing {
+export function agreedDefault(fitting: Fitting, produced: readonly Produced[]): Agreeing {
   return (settled) =>
     agreedType(
       produced.map((each) => ({
         ...each,
-        type: substitute(each.type, settled, checker.typeRules),
+        type: substitute(each.type, settled, fitting),
       })),
-      checker,
+      fitting,
     ).decided;
 }
 
@@ -95,11 +96,11 @@ export function openAgreement(
   if (expected !== undefined) {
     inference.match(expected, type);
   }
-  const agreeing = agreedDefault(context.checker, produced);
+  const agreeing = agreedDefault(context.checker.fitting, produced);
   const complete = () => {
     const settled = produced.map((each) => ({ ...each, type: inference.solved(each.type) }));
     const agreed = inference.solved(type);
-    const decided = agreementTarget(context.checker, inference, {
+    const decided = agreementTarget(context.checker.fitting, inference, {
       type,
       settled: agreed,
       produced: settled,
@@ -108,7 +109,8 @@ export function openAgreement(
   };
   const settling = {
     admits: () => true,
-    widenJoin: (_key: unknown, joined: Type) => inferredResult(joined, produced, context.checker),
+    widenJoin: (_key: unknown, joined: Type) =>
+      inferredResult(joined, produced, context.checker.fitting),
     defaultOf: (_key: unknown, settled: Substitution) => agreeing(settled),
   };
   return { type: scopes.join({ node: undefined, inference, type, settling, complete }), include };
@@ -129,14 +131,14 @@ interface Agreed {
  * reports what disagrees. Neither the error type nor a destination holding it says where they go.
  */
 export function agreementTarget(
-  checker: Joining,
+  fitting: Fitting,
   inference: Inference,
   { type, settled, produced }: Agreed,
 ): Type | undefined {
   const isSettled = settled !== undefined && settled.kind !== 'error';
   if (
     isSettled &&
-    (expectationIn(type, inference.reading) !== undefined || holdsEach(settled, produced, checker))
+    (expectationIn(type, inference.reading) !== undefined || holdsEach(settled, produced, fitting))
   ) {
     return settled;
   }

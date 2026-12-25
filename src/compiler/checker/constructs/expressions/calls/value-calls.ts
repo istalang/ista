@@ -124,10 +124,6 @@ export class ValueCalls implements ValueCallRecord {
     this.#calls.set(node, { binding });
   }
 
-  has(node: Call): boolean {
-    return this.#calls.has(node);
-  }
-
   readLocal(name: Identifier, declaration: FunctionDeclaration): void {
     this.#localReads.set(name, declaration);
   }

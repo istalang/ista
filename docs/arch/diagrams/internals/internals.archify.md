@@ -68,7 +68,7 @@ A `VariableOwner` is one of 15 node kinds: `VariableDeclaration`, `Parameter`, `
 | `VariableScope.#targets` | `TargetOwner` node, per pass | `TargetBinding[]` with `path` | `declareTargets` | lowering `bindTargets` |
 | `BodyChecker.#records.types` | every `Expression`, per pass | `Type` | `#record` after each handler | lowering `typeOf`, hover |
 | `BodyChecker.#records.fits` | `ValueSite`, per pass | `FitStep` (source, target and their fit) | `fit` | lowering `fitted` |
-| `CallRecords` (`BodyContext.calls`) | `ResolvedSite`, per pass | `ResolvedCall` | `calls.record` | lowering `closeCall`, signature help |
+| `BodyRecords` `calls` (`BodyContext.records`) | `ResolvedSite`, per pass | `ResolvedCall` | `records.calls.set` | lowering `closeCall`, signature help |
 | `FunctionScope.#captures` | declaring `Identifier` | `VariableEntity` | `noteUse` | `CheckedFunction.captures` |
 | lowering `Variables.#registers` | declaring `Identifier` | `Register` | `declareVariable` | `lowerNamed` via `registerOf(entity.name)` |
 

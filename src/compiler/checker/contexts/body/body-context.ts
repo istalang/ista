@@ -5,9 +5,11 @@
  * - `BodyContext` checks one body: it records every expression's type and every call's target for
  *   lowering (CheckedBody), and asks program-wide questions of its `CheckerContext`
  *   (../context.ts).
- * - The facts a body's own rules gather live in per-concern units beside those rules (variables,
- *   returns, loops), each declared here as the narrow interface construct modules use, so a
- *   feature adds a unit, not methods on the context. As the body's contract, it names nothing
+ * - What checking records of a node is a table of the body's `records` (body-records.ts), which
+ *   the construct checking it reads and writes directly. A unit beside a construct's rules is for
+ *   behaviour over those records (variables, returns, loops), each declared here as the narrow
+ *   interface construct modules use, so a feature adds a table or a unit, not methods on the
+ *   context. As the body's contract, it names nothing
  *   above the type model but inference, whose constraint scopes a body holds (scopes.ts), and only
  *   what checks a body imports it, never the type model (.dependency-cruiser.mjs).
  */

@@ -42,7 +42,7 @@
       "src/compiler/checker/wiring/body/body-checker/index.ts",
       "src/compiler/checker/wiring/body/body-checker/diagnose.ts",
       "src/compiler/checker/wiring/body/body-checker/roots.ts",
-      // Lists every unit's records of a checked body.
+      // What a checked body is read from: its records, and the two units facts ask.
       "src/compiler/checker/wiring/body/facts/recorded-body.ts",
       // The construct dispatchers: each wires every construct of its family.
       "src/compiler/checker/constructs/expressions/postponed.ts",
@@ -241,7 +241,11 @@
       // which the scan doesn't count.
       "src/runtime/host/index.ts",
       // The language service's entry (architecture, workspace contract).
-      "src/editor/language-service/workspace.ts"
+      "src/editor/language-service/workspace.ts",
+      // The fallible patterns' entry (§11.3): `match` and `is` are its only callers, both
+      // expressions, but it stands by construct with the walk it drives (patterns/walk/), as
+      // targets.ts does.
+      "src/compiler/checker/constructs/patterns/matching.ts"
     ],
     "unit": [
       // What a flow's operations let go of, one rule for lowering and the checker's rules: lowering
@@ -483,9 +487,6 @@
       // One feature (§16), checked from many constructs: must-use.ts admits a `drop` dropped.ts's
       // flow follows, and disposal-entries.ts caches disposal.ts.
       "src/compiler/checker/rules/disposal/",
-      // `checkPattern` is the one writer of the `CheckedPatterns` record lowering and tools read,
-      // so the record and its writer stay together.
-      "src/compiler/checker/constructs/patterns/matching.ts",
       // What a fallible construct hands the walk; `ruledOutLeaf` is the `Leaf` constant, kept
       // beside its type rather than in the one kind reading it.
       "src/compiler/checker/constructs/patterns/walk/outcomes/pattern-tests.ts",
@@ -501,8 +502,8 @@
       // Field loops and comprehensions both compute passes (`checkedFieldPasses`) and run them
       // (`inFieldPasses`), the pair one §11.2 rule.
       "src/compiler/checker/constructs/loops/field-passes.ts",
-      // `sourcesOf` builds the `FieldSource` list `StructLiterals` records and lowering reads, so
-      // the record and its one producer stay together.
+      // `sourcesOf` builds the `FieldSource` list a body records of each literal and lowering reads,
+      // and `defaultCalls` reads the calls out of it: the record's producer and its reader together.
       "src/compiler/checker/constructs/expressions/structs/literal-sources.ts",
       // Struct comprehensions (§5.2, §10.5): declared, fresh, opaque or lone, each gives its fields
       // by one per-field pass rule.
