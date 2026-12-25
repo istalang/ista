@@ -63,7 +63,7 @@ import { explainedItems } from './misfits/refused-items.ts';
 import { closedTraitCall, metThroughTraits } from './trait-calls.ts';
 
 /** An argument of a call to make: as choosing sees it, and the expression it is, if written. */
-export type AppliedArgument = CallArgument & { readonly node?: Expression | undefined };
+type AppliedArgument = CallArgument & { readonly node?: Expression | undefined };
 
 /**
  * What every call to make says, written (resolution/calls/resolve/index.ts) or made by the language
@@ -244,7 +244,7 @@ function choseOnBudget(
 function choiceOf(
   context: BodyContext,
   candidates: readonly Candidate[],
-  callArguments: CallApplication['arguments'],
+  callArguments: readonly AppliedArgument[],
   given: Choosing,
 ): Choice {
   const { checker } = context;
