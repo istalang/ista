@@ -2,18 +2,20 @@
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { parameterOfArgument } from '../../surface/calls/call-bindings.ts';
-import type { FlowFunction, OperationOf, Place } from '../../surface/flow/flow-ir.ts';
+import type { Argument, FlowCall, FlowFunction, Place } from '../../surface/flow/flow-ir.ts';
 import type { Passing } from '../../types/type/functions/passing.ts';
 
 /**
  * The parameter the argument at `index` of `call` fills: as checking bound it for a function's call,
  * in order for a function value's.
  */
-export function parameterFilledBy(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): number | undefined {
+export function parameterFilledBy(call: FlowCall, index: number): number | undefined {
   return call.op === 'callValue' ? index : parameterOfArgument(call.call.binding).get(index);
+}
+
+/** What `call` passes for its parameter at `parameter`: the first argument filling it. */
+export function argumentFilling(call: FlowCall, parameter: number): Argument | undefined {
+  return call.arguments.find((_, index) => parameterFilledBy(call, index) === parameter);
 }
 
 /** How a function's parameters take their arguments, as checking declared them. */
@@ -27,7 +29,7 @@ export type ParametersOf = (
  */
 export function argumentPassing(
   flow: FlowFunction,
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
+  call: FlowCall,
   index: number,
   parametersOf: ParametersOf,
 ): Passing | undefined {

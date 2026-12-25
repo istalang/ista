@@ -6,6 +6,7 @@
  * each read of it does with it (`readsOfBound`).
  */
 
+import { operationAt, operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../surface/flow/uses.ts';
 
@@ -19,8 +20,8 @@ export function boundTo(
 ): { readonly holders: ReadonlySet<ValueId>; readonly copies: ReadonlySet<ValueId> } {
   const holders = new Set([parameter]);
   const copies = new Set<ValueId>();
-  const copied = flow.blocks.flatMap(({ operations }) =>
-    operations.filter((operation): operation is OperationOf<'copy'> => operation.op === 'copy'),
+  const copied = operationsOf(flow).filter(
+    (operation): operation is OperationOf<'copy'> => operation.op === 'copy',
   );
   let grew = true;
   while (grew) {
@@ -57,9 +58,9 @@ export function readsOfBound(
   const { holders, copies } = boundTo(flow, parameter);
   const named = new Set([...holders, ...copies]);
   const reads = [...named].flatMap((value) =>
-    (usesOf(flow).reads.get(value) ?? []).map(({ block, index }) => ({
+    (usesOf(flow).reads.get(value) ?? []).map((at) => ({
       value,
-      operation: flow.blocks[block]?.operations[index],
+      operation: operationAt(flow, at),
     })),
   );
   return { holders, named, reads };

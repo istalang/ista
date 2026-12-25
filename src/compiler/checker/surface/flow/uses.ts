@@ -12,8 +12,9 @@
  *   no state an operation changes.
  */
 
+import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { valuesReadBy } from './flow-graph.ts';
+import { operationAt, valuesReadBy } from './flow-graph.ts';
 import type { BlockId, Exit, FlowFunction, Operation, ValueId } from './flow-ir.ts';
 
 /** An operation of a flow, or its block's exit (`index` past the last operation). */
@@ -57,6 +58,29 @@ export function positionKey({ block, index }: FlowPosition): string {
 /** How often `flow` writes `value` whole. */
 export function writeCountOf(flow: FlowFunction, value: ValueId): number {
   return usesOf(flow).writes.get(value)?.length ?? 0;
+}
+
+/** The operations of `flow` writing `value` whole: an assignment, or the operation computing it. */
+export function writesOf(flow: FlowFunction, value: ValueId): readonly Operation[] {
+  return (usesOf(flow).writes.get(value) ?? []).flatMap((at) => operationAt(flow, at) ?? []);
+}
+
+/** The one operation of `flow` writing `value` whole; none where several do, or none. */
+export function onlyWriteOf(flow: FlowFunction, value: ValueId): Operation | undefined {
+  const [only, ...more] = writesOf(flow, value);
+  return more.length > 0 ? undefined : only;
+}
+
+/**
+ * `value` and the values of `flow` its writes step back to, by `back`, at any depth: a variable's
+ * on each branch alike, each step as its reader chooses.
+ */
+export function walkedBack(
+  flow: FlowFunction,
+  value: ValueId,
+  back: (operation: Operation) => readonly ValueId[],
+): ReadonlySet<ValueId> {
+  return nodesReachedFrom([value], (next: ValueId) => writesOf(flow, next).flatMap(back));
 }
 
 /** The uses being found, which `FlowUses` reads once found. */

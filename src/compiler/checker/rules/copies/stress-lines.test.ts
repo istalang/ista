@@ -288,10 +288,10 @@ fn f(box: Box, l: Line):
 
   it('S13: a call writing a global input asks nothing', () => {
     expect(
-      demandsOf(`${orders}transient let current: Cart = new Cart{}
-fn now() -> Cart: current
+      demandsOf(`${orders}ista const current = new Cart{}
+ista fn now() -> Cart: current
 fn clearCart(c: Cart): c->items = []
-fn f(): clearCart(now())`),
+ista fn f(): clearCart(now())`),
     ).toEqual(none);
   });
 

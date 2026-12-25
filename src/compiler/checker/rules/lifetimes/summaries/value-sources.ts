@@ -11,6 +11,9 @@
  *   the argument filling the parameter the input is read out of; **unseen** where a function's
  *   summary isn't known. A requirement's call, its function known per instance, lists none. A
  *   handle given reaching an argument's own value keeps it in its state (`keptInResultState`).
+ * - **What a relation means** to each reader is asked here, beside the relations: whether the
+ *   result holds the argument, is read out of it, is a part of it, or shares its node, each with
+ *   which inputs count as the argument's own.
  * - **What a future gives** relates as what its async calls' summaries say it settles with
  *   (`Summary.gives`), as a call's result does: awaited or not, one value from one call; a part
  *   read out of a future of a function value nobody names.
@@ -22,7 +25,7 @@
  *
  * - **A walk back** over these steps to what each source names (`stepBack`), its reader choosing
  *   which kinds it steps through (`BackSteps`): a copy always, each other kind by its question;
- *   over every write of a value at any depth, ../analysis/state/flow-writes.ts.
+ *   over every write of a value at any depth, surface/flow/uses.ts `walkedBack`.
  *
  * Rejected: noting on each pair of the reach state the operation that added it, for blame to read
  * back. A middle temporary's rows go when it dies, long before the copy it blames, so an origin
@@ -32,6 +35,7 @@
 
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import type {
+  FlowCall,
   FlowFunction,
   Operation,
   OperationOf,
@@ -40,7 +44,7 @@ import type {
 } from '../../../surface/flow/flow-ir.ts';
 import { isBehindPart } from '../../flow/behind-parts.ts';
 import { futuresOf } from '../../flow/given-values.ts';
-import { parameterFilledBy } from '../../flow/passed-places.ts';
+import { argumentFilling } from '../../flow/passed-places.ts';
 import { type Input, isBehind, type WitnessInput } from '../input.ts';
 import type { Summary } from './summary.ts';
 import type { GivenValue, ResultRelation } from './summary-items.ts';
@@ -156,10 +160,7 @@ function resultSources(
 }
 
 /** How what `call` gives relates to its inputs as `result` says, its items' relations among them. */
-function relatedSources(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  result: GivenValue,
-): readonly ValueSource[] {
+function relatedSources(call: FlowCall, result: GivenValue): readonly ValueSource[] {
   const sourced = (items: boolean) => (relation: ResultRelation) => {
     const { input } = relation;
     const parameter = rootParameterOf(input);
@@ -167,7 +168,7 @@ function relatedSources(
       kind: 'result' as const,
       ...relation,
       parameter,
-      argument: parameter === undefined ? undefined : argumentFilling(call, parameter),
+      argument: parameter === undefined ? undefined : valueFilling(call, parameter),
       behind: isBehind(input),
       items,
       ...calledBy(call, input),
@@ -181,12 +182,12 @@ function relatedSources(
 
 /** The function input whose call gave a result related to `input`, as `ResultSource` names each. */
 function calledBy(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
+  call: FlowCall,
   input: Input,
 ): Pick<ResultSource, 'invoked' | 'invokedCapture' | 'witness'> {
   const called = input.kind === 'invocation' ? input.of : undefined;
   return {
-    invoked: called?.kind === 'parameter' ? argumentFilling(call, called.index) : undefined,
+    invoked: called?.kind === 'parameter' ? valueFilling(call, called.index) : undefined,
     invokedCapture: called?.kind === 'capture' ? called.index : undefined,
     witness: called?.kind === 'witness' ? called : undefined,
   };
@@ -230,6 +231,38 @@ export function isOwnInput(source: ResultSource): boolean {
   return ownParameterOf(source.input) !== undefined;
 }
 
+/** Whether a call's result holds the whole argument `source` passes inside (`[r]` of `wrap(r)`). */
+export function holdsArgument(source: ResultSource): boolean {
+  return source.input.kind === 'parameter' && source.relation === 'reaches';
+}
+
+/** Whether the argument `source` passes still holds the call's result, as its own value or a part. */
+export function isReadOutOfArgument(source: ResultSource): boolean {
+  return !source.items && source.relation !== 'movedFrom';
+}
+
+/**
+ * Whether a call's result is the whole argument `source` passes, a part of it, or something it
+ * reaches (`x` of `id(x)`, `s.xs` of a getter, `rows[0]`): never said which.
+ */
+export function isPartOfArgument(source: ResultSource): boolean {
+  return (
+    source.input.kind === 'parameter' &&
+    !source.items &&
+    (source.relation === 'reachedBy' || source.relation === 'aliases')
+  );
+}
+
+/** Whether a call's result and the own value of the argument `source` passes hold one node. */
+export function sharesArgumentNode(source: ResultSource): boolean {
+  return (
+    !(source.items || source.behind) &&
+    source.relation !== 'movedFrom' &&
+    source.relation !== 'shares' &&
+    isOwnInput(source)
+  );
+}
+
 /** The parameter whose own value `input` is, or a part inside its value, never behind a handle. */
 export function ownParameterOf(input: Input): number | undefined {
   if (input.kind === 'parameter') {
@@ -250,11 +283,7 @@ export function rootParameterOf(input: Input): number | undefined {
 }
 
 /** What `call` passes for its parameter at `index`: the value, where it passes one. */
-function argumentFilling(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): ValueId | undefined {
-  const position = call.arguments.findIndex((_, each) => parameterFilledBy(call, each) === index);
-  const argument = call.arguments[position];
+function valueFilling(call: FlowCall, index: number): ValueId | undefined {
+  const argument = argumentFilling(call, index);
   return argument?.kind === 'value' ? argument.value : undefined;
 }

@@ -17,9 +17,8 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { predecessorsOf, successorsOf } from './flow-graph.ts';
-import type { BlockId, FlowBlock, FlowFunction, ValueId } from './flow-ir.ts';
+import { blockAt, predecessorsOf, successorsOf } from './flow-graph.ts';
+import type { BlockId, FlowFunction, ValueId } from './flow-ir.ts';
 import { borrowsOf, type ReadFacts } from './held-reads.ts';
 import { type FlowPosition, usesOf } from './uses.ts';
 
@@ -177,8 +176,4 @@ function lifeOf({ flow, events }: Uses): Life {
   const isAliveAfter = ({ block, index }: FlowPosition) =>
     events.get(block)?.find((event) => event.index > index)?.uses ?? left.has(block);
   return { entered, left, isAliveAfter };
-}
-
-function blockAt(flow: FlowFunction, block: BlockId): FlowBlock {
-  return flow.blocks[block] ?? unreachable(`No block ${block}.`);
 }

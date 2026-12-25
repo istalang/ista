@@ -13,14 +13,11 @@
  * Both are read off the call's arguments: a `&` parameter is storage, no value whose nodes move.
  */
 
-import type { Argument, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import type { Argument, FlowCall, Place } from '../../../../surface/flow/flow-ir.ts';
 import { isLentPlace, parameterFilledBy } from '../../../flow/passed-places.ts';
-import { exactInputKey, type Input } from '../../input.ts';
+import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
-import { lentToCallKey } from '../../summaries/summary-items.ts';
 import type { At } from '../state/bindings.ts';
-
-type Call = OperationOf<'call'> | OperationOf<'callValue'>;
 
 /** What a call runs, as far as its lends go: its callee's summary, or the function input it calls. */
 export interface LendingCallee {
@@ -29,7 +26,7 @@ export interface LendingCallee {
 }
 
 /** Notes what `call` does with the places of this function's `&` parameters (the banner). */
-export function noteLends(at: At, call: Call, callee: LendingCallee): void {
+export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
   const { analysis } = at;
   if (!(analysis.context.policy.sumsLends && analysis.recording)) {
     return;
@@ -48,10 +45,10 @@ export function noteLends(at: At, call: Call, callee: LendingCallee): void {
     }
     const parameter = parameterFilledBy(call, index);
     if (givesFuture || (parameter !== undefined && toAsync.has(parameter))) {
-      analysis.lendsToAsync.set(exactInputKey(reference), reference);
+      analysis.noted.lendsToAsync.push(reference);
     }
     if (callee.invoked !== undefined && isLentPlace(argument.place)) {
-      noteLent(at, reference, callee.invoked);
+      analysis.noted.lendsToCalls.push({ place: reference, call: callee.invoked });
     }
   });
   for (const { place, call: function_ } of callee.summary?.lendsToCalls ?? []) {
@@ -60,14 +57,9 @@ export function noteLends(at: At, call: Call, callee: LendingCallee): void {
     const invoked =
       given?.kind === 'value' ? analysis.functionInputOf(at.state, given.value) : undefined;
     if (reference !== undefined && invoked !== undefined) {
-      noteLent(at, reference, invoked);
+      analysis.noted.lendsToCalls.push({ place: reference, call: invoked });
     }
   }
-}
-
-function noteLent(at: At, place: Input, call: Input): void {
-  const item = { place, call };
-  at.analysis.lendsToCalls.set(lentToCallKey(item), item);
 }
 
 /** The `&` parameter `place` is rooted at, as the input it is; undefined for any other root. */
@@ -85,7 +77,7 @@ function parameterIndex(input: Input): readonly number[] {
 }
 
 /** The argument filling each parameter of `call`. */
-function argumentsByParameter(call: Call): (parameter: number) => Argument | undefined {
+function argumentsByParameter(call: FlowCall): (parameter: number) => Argument | undefined {
   const byParameter = new Map<number, Argument>();
   call.arguments.forEach((argument, index) => {
     const parameter = parameterFilledBy(call, index);

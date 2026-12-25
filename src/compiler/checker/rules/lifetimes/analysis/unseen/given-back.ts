@@ -9,7 +9,7 @@
  *   which its caller binds to what the value it passed gives back (../state/bindings.ts).
  * - **Derived from the flow, never stored** (`givenBackOf`): a value gives back what each value it
  *   steps back to over copies, joins, part reads, a value's parts and a call's result read out of
- *   an argument (../state/flow-writes.ts `walkedBack`) was made as: a closure as its summary says over what it captured, a function
+ *   an argument (surface/flow/uses.ts `walkedBack`) was made as: a closure as its summary says over what it captured, a function
  *   named as a value as its own, an input what its caller's value may, and a value put into an
  *   `any` what the witnesses that puts in do (../../summaries/dispatch.ts `callsPutIn`),
  *   whichever requirement is called. A straight closure's call runs its summary instead, which
@@ -22,11 +22,11 @@
 
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Argument, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { walkedBack, writesOf } from '../../../../surface/flow/uses.ts';
 import { type Input, inputKey, isFunctionValueInput, rootInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import { type BackSteps, sourcesOf, stepBack } from '../../summaries/value-sources.ts';
 import type { BodyAnalysis } from '../body.ts';
-import { walkedBack, writesOf } from '../state/flow-writes.ts';
 
 /** An input a value may give back that no caller binds (the banner). */
 export type GivenBackInput = Extract<

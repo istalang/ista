@@ -29,13 +29,10 @@ import {
   type FunctionValueInput,
   type InvokedInput,
   inputKey,
-  invokedKey,
   type WitnessInput,
 } from '../../../input.ts';
-import { joinedArgument } from '../../../summaries/given-value.ts';
-import type { Invocation } from '../../../summaries/summary-items.ts';
 import { nodesAreValues } from '../../../type-facts/reach.ts';
-import { resultRelations } from '../../callers/result-relations.ts';
+import { inputRelations, resultRelations } from '../../callers/result-relations.ts';
 import { type At, functionBindings, nodesGiven } from '../../state/bindings.ts';
 import type { NodeId } from '../../state/node-numbering.ts';
 import { cellMayChange } from '../../state/value-change.ts';
@@ -261,25 +258,8 @@ function noteInvocation(
   const slots = analysis.nodes.inputs.filter((slot) => analysis.nodes.isTracked(slot.node));
   const argumentsGiven = args.map(({ nodes, taking }) => ({
     taking,
-    relations: slots.flatMap((slot) =>
-      nodes.flatMap((node) =>
-        resultRelations(state, node, analysis.inputNodeOf(slot)).map((relation) => ({
-          input: slot.input,
-          relation,
-        })),
-      ),
-    ),
+    relations: nodes.flatMap((node) => inputRelations(analysis, state, node, slots)),
     reachesItself: nodes.some((node) => state.reach.reaches(node, node)),
   }));
-  const key = invokedKey(of);
-  const known = analysis.invocations.get(key);
-  const invocation: Invocation = {
-    of,
-    result: type,
-    arguments: argumentsGiven.map((value, position) => {
-      const before = known?.arguments[position];
-      return before === undefined ? value : joinedArgument([before, value]);
-    }),
-  };
-  analysis.invocations.set(key, invocation);
+  analysis.noted.invocations.push({ of, result: type, arguments: argumentsGiven });
 }

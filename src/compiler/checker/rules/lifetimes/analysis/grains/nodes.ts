@@ -28,14 +28,14 @@ import type {
   OperationOf,
   Place,
 } from '../../../../surface/flow/flow-ir.ts';
+import { walkedBack } from '../../../../surface/flow/uses.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
 import {
   type BackSteps,
   holdsPartsInside,
-  isOwnInput,
   keptInResultState,
-  type ResultSource,
+  sharesArgumentNode,
   sourcesOf,
   stepBack,
 } from '../../summaries/value-sources.ts';
@@ -44,7 +44,6 @@ import { isInputRooted, opened, written } from '../callers/inputs.ts';
 import { namesState } from '../copy-openings/holders.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
-import { walkedBack } from '../state/flow-writes.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { partReadKindOf } from '../state/paths.ts';
 import { placeNodeOf, placeTarget } from '../state/places.ts';
@@ -246,16 +245,6 @@ function cameFrom(at: At, value: NodeId): ReadonlySet<NodeId> {
       ? [...sources, ...operation.parts]
       : sources;
   });
-}
-
-/** Whether a call's result and the own value of the argument `source` passes hold one node. */
-function sharesArgumentNode(source: ResultSource): boolean {
-  return (
-    !(source.items || source.behind) &&
-    source.relation !== 'movedFrom' &&
-    source.relation !== 'shares' &&
-    isOwnInput(source)
-  );
 }
 
 /** What shares a node with a value one step back (`cameFrom`): a call's result holding it inside. */

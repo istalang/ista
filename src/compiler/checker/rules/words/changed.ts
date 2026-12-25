@@ -10,6 +10,7 @@
  * flow says; one bound through anything else (a read part, a call's result) is a value of its own.
  */
 
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { writeCountOf } from '../../surface/flow/uses.ts';
 import { argumentPassing, type ParametersOf } from '../flow/passed-places.ts';
@@ -42,27 +43,25 @@ function changesValue(flow: FlowFunction, value: ValueId, parametersOf: Paramete
     return true;
   }
   const { holders, copies } = boundTo(flow, value);
-  return flow.blocks.some(({ operations }) =>
-    operations.some((operation) => {
-      switch (operation.op) {
-        case 'write':
-          return holders.has(operation.place.root);
-        case 'call':
-        case 'callValue':
-          return operation.arguments.some((argument, position) => {
-            if (argument.kind === 'place') {
-              return holders.has(argument.place.root);
-            }
-            const passing = argumentPassing(flow, operation, position, parametersOf);
-            return copies.has(argument.value) && passing?.kind === 'value' && passing.mut;
-          });
-        case 'make':
-          return capturesChanged(operation, holders, parametersOf);
-        default:
-          return false;
-      }
-    }),
-  );
+  return operationsOf(flow).some((operation) => {
+    switch (operation.op) {
+      case 'write':
+        return holders.has(operation.place.root);
+      case 'call':
+      case 'callValue':
+        return operation.arguments.some((argument, position) => {
+          if (argument.kind === 'place') {
+            return holders.has(argument.place.root);
+          }
+          const passing = argumentPassing(flow, operation, position, parametersOf);
+          return copies.has(argument.value) && passing?.kind === 'value' && passing.mut;
+        });
+      case 'make':
+        return capturesChanged(operation, holders, parametersOf);
+      default:
+        return false;
+    }
+  });
 }
 
 /** Whether the closure `make` makes changes a capture of one of `holders`, a cell it shares. */

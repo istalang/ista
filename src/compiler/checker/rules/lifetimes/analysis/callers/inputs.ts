@@ -27,7 +27,7 @@
 
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, inputKey } from '../../input.ts';
-import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
+import type { Opening, Requirement, Write } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { noteCopyOpenings } from '../copy-openings/index.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
@@ -232,7 +232,7 @@ interface Located {
 }
 
 /** Which of an analysis's items a node's holders are named in. */
-type Items = BodyAnalysis['opens'] | BodyAnalysis['writes'];
+type Items = (Opening | Write)[];
 
 /**
  * Notes that the inputs opening any of `named` opens (`openersOf`) have an unbounded `type` node
@@ -244,7 +244,7 @@ export function opened(
   { named, opener }: { readonly named: readonly NodeId[]; readonly opener?: NodeId | undefined },
   type: Type,
 ): void {
-  note(at, at.analysis.opens, openersOf(at.analysis, at.state, named), type);
+  note(at, at.analysis.noted.opens, openersOf(at.analysis, at.state, named), type);
   noteCopyOpenings(at, opener === undefined ? named : [opener], false);
 }
 
@@ -259,12 +259,12 @@ export function openedThroughAliases(at: Located, value: NodeId, type: Type): vo
   const aliased = candidatesIn(at.analysis, at.state).filter(
     ({ node }) => node === value || at.state.reach.aliases(node, value),
   );
-  note(at, at.analysis.opens, aliased, type);
+  note(at, at.analysis.noted.opens, aliased, type);
 }
 
 /** Notes that the inputs holding or reaching any of `nodes` have the state of a `type` written. */
 export function written(at: Located, nodes: readonly NodeId[], type: Type): void {
-  note(at, at.analysis.writes, holdersOf(at.analysis, at.state, nodes), type);
+  note(at, at.analysis.noted.writes, holdersOf(at.analysis, at.state, nodes), type);
   for (const node of nodes) {
     endPathsThrough(at.analysis.nodes, at.state, { node, exact: false });
   }
@@ -274,10 +274,7 @@ function note({ analysis }: Located, into: Items, holders: readonly Candidate[],
   if (!analysis.recording) {
     return;
   }
-  for (const { input } of holders) {
-    const item = { input, type };
-    into.set(nodeItemKey(item), item);
-  }
+  into.push(...holders.map(({ input }) => ({ input, type })));
 }
 
 /** The inputs, and parts read of them, that are, hold or reach one of `nodes`. */

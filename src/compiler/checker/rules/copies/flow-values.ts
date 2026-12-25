@@ -6,12 +6,16 @@
  */
 
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
-import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { FlowCall, FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
-import { parameterFilledBy } from '../flow/passed-places.ts';
-import { type BackSteps, sourcesOf, stepBack } from '../lifetimes/summaries/value-sources.ts';
+import { argumentFilling } from '../flow/passed-places.ts';
+import {
+  type BackSteps,
+  isReadOutOfArgument,
+  sourcesOf,
+  stepBack,
+} from '../lifetimes/summaries/value-sources.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { isReadOutOfArgument } from './result-arguments.ts';
 
 /** The variable or computed value `value` is read out of at its base, through copies and reads. */
 export function rootOf(copy: CopyFlow, value: ValueId): ValueId | undefined {
@@ -98,13 +102,8 @@ const temporarySteps: BackSteps = {
 const variableSteps: BackSteps = { ...temporarySteps, iterated: false, result: () => false };
 
 /** The value at the base of what `call` passes for its parameter at `index`, by value or `&`. */
-export function argumentRoot(
-  copy: CopyFlow,
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): ValueId | undefined {
-  const position = call.arguments.findIndex((_, each) => parameterFilledBy(call, each) === index);
-  const argument = call.arguments[position];
+export function argumentRoot(copy: CopyFlow, call: FlowCall, index: number): ValueId | undefined {
+  const argument = argumentFilling(call, index);
   if (argument === undefined) {
     return undefined;
   }

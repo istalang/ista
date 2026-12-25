@@ -15,6 +15,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { UnneededBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isCloneCall } from '../../surface/declared/language-functions.ts';
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
@@ -26,12 +27,10 @@ export function cloneUseDiagnostics(
   checker: CheckerContext,
   copy: CopyFlow,
 ): readonly Diagnostic<AnchoredSpan>[] {
-  return copy.flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) =>
-      operation.op === 'call' && isCloneCall(checker, operation)
-        ? unneededCloneOf(copy, operation)
-        : [],
-    ),
+  return operationsOf(copy.flow).flatMap((operation) =>
+    operation.op === 'call' && isCloneCall(checker, operation)
+      ? unneededCloneOf(copy, operation)
+      : [],
   );
 }
 
@@ -55,35 +54,13 @@ function unneededCloneOf(
   return copy.cloneHandsOn(operation) ? unneeded('handedOn') : [];
 }
 
-/** The `clone` calls the value `value` came from, through copies. */
-export function cloneSitesOf(
-  checker: CheckerContext,
-  copy: CopyFlow,
-  value: ValueId,
-): readonly AnchoredSpan[] {
-  const seen = new Set<ValueId>();
-  const sites: AnchoredSpan[] = [];
-  const visit = (each: ValueId) => {
-    if (seen.has(each)) {
-      return;
-    }
-    seen.add(each);
-    const writes =
-      copy.flow.values[each]?.kind === 'variable'
-        ? copy.writersOf(each).map(({ operation }) => operation)
-        : [copy.producerOf(each)];
-    for (const operation of writes) {
-      if (operation?.op === 'copy') {
-        visit(operation.from);
-      } else if (operation?.op === 'call' && isCloneCall(checker, operation)) {
-        sites.push(copy.siteOf(operation.into)?.span ?? operation.site.span);
-      }
-    }
-  };
-  if (copy.fromClone(value)) {
-    visit(value);
-  }
-  return sites;
+/** Where the `clone` calls the value `value` came from are written, through copies. */
+export function cloneSitesOf(copy: CopyFlow, value: ValueId): readonly AnchoredSpan[] {
+  return copy
+    .clonedBy(value)
+    .flatMap((call) =>
+      call.op === 'call' ? [copy.siteOf(call.into)?.span ?? call.site.span] : [],
+    );
 }
 
 /**

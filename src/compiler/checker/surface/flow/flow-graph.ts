@@ -2,6 +2,7 @@
 
 import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { argumentTaking } from '../../types/type/functions/argument-taking.ts';
 import { awaitedOf } from '../../types/type/functions/futures.ts';
@@ -11,12 +12,39 @@ import type {
   BlockId,
   ContextFill,
   Exit,
+  FlowBlock,
+  FlowCall,
   FlowFunction,
   Operation,
   Part,
   Place,
   ValueId,
 } from './flow-ir.ts';
+
+/** The block of `flow` numbered `block`, which a flow's own exits and positions always name. */
+export function blockAt(flow: FlowFunction, block: BlockId): FlowBlock {
+  return flow.blocks[block] ?? unreachable(`No block ${block}.`);
+}
+
+const operationsOfFlows = new WeakMap<FlowFunction, readonly Operation[]>();
+
+/** Every operation of `flow`, its blocks' in their order. */
+export function operationsOf(flow: FlowFunction): readonly Operation[] {
+  return memo(operationsOfFlows, flow, () => flow.blocks.flatMap(({ operations }) => operations));
+}
+
+/** The operation of `flow` at a position; none at a block's exit. */
+export function operationAt(
+  flow: FlowFunction,
+  { block, index }: { readonly block: BlockId; readonly index: number },
+): Operation | undefined {
+  return flow.blocks[block]?.operations[index];
+}
+
+/** Whether `operation` is a call, of a function or of a function value. */
+export function isFlowCall(operation: Operation | undefined): operation is FlowCall {
+  return operation?.op === 'call' || operation?.op === 'callValue';
+}
 
 const transientVariables = new WeakMap<FlowFunction, readonly ValueId[]>();
 

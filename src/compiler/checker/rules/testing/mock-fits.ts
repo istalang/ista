@@ -17,25 +17,24 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { languageModules } from '../../../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../../../foundation/language/well-known/testing.ts';
-import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { stdModuleId } from '../../../program/module-ids.ts';
-import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
+import type { CheckerContext, ModuleItems } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf } from '../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
-import type { NominalType, Type } from '../../types/type/index.ts';
-import { codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
+import type { Type } from '../../types/type/index.ts';
+import { codeFlowsOf, withNestedFlows } from '../flow/function-code.ts';
+import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import { madeOf } from '../flow/given-values.ts';
 import { type Input, rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
-import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
-import { typeRelations } from '../lifetimes/type-facts/relations.ts';
+import { mayAlias } from '../lifetimes/type-facts/relations.ts';
 import { isOwnPartOf, keepsParameter } from '../words/kept.ts';
 
 /** What the fit check reads of the checker and of static lifetimes. */
@@ -43,36 +42,26 @@ interface MockReader {
   readonly checker: CheckerContext;
   readonly summaryAt: (call: FunctionCall) => Summary;
   readonly closureSummaryOf: (closure: FlowFunction) => Summary | undefined;
-  readonly mayAlias: (first: NominalType, second: NominalType) => boolean;
 }
 
 /** The fit check as a module's rule: every `mock` call of its functions' code, closures included. */
 export class MockFits {
   readonly #checker: CheckerContext;
   readonly #lifetimes: MockLifetimes;
-  readonly #mayAlias: (first: NominalType, second: NominalType) => boolean;
-  readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
+  readonly #rule: FunctionRule;
 
   constructor(checker: CheckerContext, lifetimes: MockLifetimes) {
     this.#checker = checker;
     this.#lifetimes = lifetimes;
-    this.#mayAlias = typeRelations(checker, {
-      isUnbounded: (type) => isUnboundedSize(checker, type),
-    }).mayAlias;
-    this.#reports = checker.entries.table({
-      name: 'mock fit reports',
-      compute: (declaration: FunctionDeclaration, module: ModuleId) =>
-        this.#report(declaration, module),
-    });
+    this.#rule = functionRule(checker, 'mock fit reports', (declaration) =>
+      this.#found(declaration),
+    );
   }
 
   /** Reports the replacements in the functions of `items`, of `module`, that do more than their targets. */
   check(module: ModuleId, items: ModuleItems): void {
-    if (this.#mocks().length === 0) {
-      return;
-    }
-    for (const declaration of functionsOf({ items })) {
-      this.#reports.get(declaration, module);
+    if (this.#mocks().length > 0) {
+      this.#rule(module, items);
     }
   }
 
@@ -80,7 +69,7 @@ export class MockFits {
     return this.#checker.languageFunctions(languageModules.testing, testingFunctions.mock);
   }
 
-  #report(declaration: FunctionDeclaration, module: ModuleId): void {
+  #found(declaration: FunctionDeclaration): readonly Diagnostic<AnchoredSpan>[] {
     const checker = this.#checker;
     const mocks = this.#mocks();
     const lifetimes = this.#lifetimes;
@@ -88,18 +77,11 @@ export class MockFits {
       checker,
       summaryAt: (call) => lifetimes.summaryAt(call),
       closureSummaryOf: (closure) => lifetimes.closureSummaryOf(declaration, closure),
-      mayAlias: this.#mayAlias,
     };
-    const flows = codeFlowsOf(checker, declaration).flatMap((flow) => [
-      flow,
-      ...nestedFlowsOf(flow),
-    ]);
-    for (const flow of flows) {
-      const isMock = (call: FunctionCall) => mocks.includes(call.function);
-      for (const diagnostic of mockDiagnostics(reader, flow, isMock)) {
-        checker.report(module, diagnostic);
-      }
-    }
+    const isMock = (call: FunctionCall) => mocks.includes(call.function);
+    return withNestedFlows(codeFlowsOf(checker, declaration)).flatMap((flow) =>
+      mockDiagnostics(reader, flow, isMock),
+    );
   }
 }
 
@@ -112,14 +94,12 @@ function mockDiagnostics(
   flow: FlowFunction,
   isMock: (call: FunctionCall) => boolean,
 ): readonly Diagnostic<AnchoredSpan>[] {
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) => {
-      if (operation.op !== 'call' || operation.call.kind !== 'function') {
-        return [];
-      }
-      return isMock(operation.call) ? callDiagnostics(reader, flow, operation) : [];
-    }),
-  );
+  return operationsOf(flow).flatMap((operation) => {
+    if (operation.op !== 'call' || operation.call.kind !== 'function') {
+      return [];
+    }
+    return isMock(operation.call) ? callDiagnostics(reader, flow, operation) : [];
+  });
 }
 
 function callDiagnostics(
@@ -178,8 +158,7 @@ function doneMore(reader: MockReader, target: Summary, replacement: Summary): re
         isOwnState(input) ||
         isTestHandle(reader.checker, type) ||
         target.writes.some(
-          (each) =>
-            isHandleType(type) && isHandleType(each.type) && reader.mayAlias(type, each.type),
+          (each) => isHandleType(type) && isHandleType(each.type) && mayAlias(type, each.type),
         )
       ),
   );

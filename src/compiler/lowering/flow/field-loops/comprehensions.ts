@@ -13,6 +13,7 @@ import type { Place } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { operationAt } from '../../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowFunction, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../../checker/surface/flow/uses.ts';
 import { inFieldOrder } from '../../../checker/types/type/fields/field-order.ts';
@@ -89,8 +90,7 @@ export function passesGive(
   }
   const positions = [...readPast.values()].flat();
   const [position] = positions;
-  const made =
-    position === undefined ? undefined : flow.blocks[position.block]?.operations[position.index];
+  const made = position === undefined ? undefined : operationAt(flow, position);
   const one = positions.every(
     (each) => each.block === position?.block && each.index === position.index,
   );

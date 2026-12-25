@@ -19,10 +19,8 @@ import { joinedValue } from '../../summaries/given-value.ts';
 import { type Summary, summaryOf } from '../../summaries/summary.ts';
 import {
   type Effect,
-  effectKey,
   type GivenValue,
   type ResultRelation,
-  relationKey,
   unrelatedValue,
 } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
@@ -32,7 +30,12 @@ import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot, Nodes } from '../state/nodes.ts';
 import type { ReachState } from '../state/reach-state/index.ts';
 import { apart, type Candidate, candidatesIn, inExclusiveMembers } from './inputs.ts';
-import { givenRelations, readOfState, resultRelations } from './result-relations.ts';
+import {
+  givenRelations,
+  inputRelations,
+  readOfState,
+  resultRelations,
+} from './result-relations.ts';
 
 /** A state where the function returns, and the value it returns there. */
 export interface Return {
@@ -61,20 +64,9 @@ export function summarize(
     result,
     gives,
     requirements: [...analysis.requirements.values()],
-    always: [...analysis.always.values()],
     callReach: isAsync ? callReachOf(analysis, slots, ends.seen) : [],
-    leaks: [...analysis.leaks.values()],
     unseen: analysis.unseen,
-    calls: [...analysis.calls.values()],
-    reassigns: [...analysis.reassigns.values()],
-    access: [...analysis.access.values()],
-    holdable: [...analysis.holdable.values()],
-    conversions: [...analysis.conversions.values()],
-    opens: [...analysis.opens.values()],
-    writes: [...analysis.writes.values()],
-    invocations: [...analysis.invocations.values()],
-    lendsToAsync: [...analysis.lendsToAsync.values()],
-    lendsToCalls: [...analysis.lendsToCalls.values()],
+    ...analysis.noted,
   });
 }
 
@@ -146,21 +138,15 @@ function effectsOf(
     analysis.nodes.inputs.map((slot) => [inputKey(slot.input), analysis.inputNodeOf(slot)]),
   );
   const rootOf = (input: Input): NodeId | undefined => rootNodes.get(inputKey(rootInput(input)));
-  const effects = new Map<string, Effect>();
-  for (const from of named) {
-    for (const to of named) {
-      const effect = effectOf(analysis, { entry, joined }, { from, to }, rootOf);
-      if (effect !== undefined) {
-        effects.set(effectKey(effect), effect);
-      }
-    }
-  }
+  const effects = named.flatMap((from) =>
+    named.flatMap((to) => effectOf(analysis, { entry, joined }, { from, to }, rootOf) ?? []),
+  );
   const relatedWithin = new Set(
-    [...effects.values()].flatMap(({ from, to }) =>
+    effects.flatMap(({ from, to }) =>
       from.kind === 'path' && rootOf(from) === rootOf(to) ? [rootOf(from)] : [],
     ),
   );
-  return [...effects.values()].filter(
+  return effects.filter(
     ({ from, to }) =>
       !(from.kind !== 'path' && sameInput(from, to) && relatedWithin.has(rootOf(from))),
   );
@@ -226,32 +212,25 @@ function resultsOf(
   slots: readonly InputSlot[],
   isAsync: boolean,
 ): { readonly result: GivenValue; readonly gives: GivenValue } {
-  const result = new Map<string, ResultRelation>();
-  const gives = new Map<string, ResultRelation>();
+  const result: ResultRelation[] = [];
+  const gives: ResultRelation[] = [];
   const returned = exits.filter(
     (exit): exit is Return & { readonly value: ValueId } =>
       exit.value !== undefined && exit.state.reach.isLive(exit.value),
   );
-  const noted = (into: Map<string, ResultRelation>, relations: readonly ResultRelation[]) => {
-    for (const relation of relations) {
-      into.set(relationKey(relation), relation);
-    }
-  };
   for (const { state, value } of returned) {
+    (isAsync ? gives : result).push(
+      ...inputRelations(analysis, state, value, slots).map((relation) =>
+        readOfState(state, value, relation),
+      ),
+    );
+    const settled = isAsync ? [] : (state.gives.get(value)?.relations ?? []);
     for (const { input, node } of slots.map((slot) => ({
-      ...slot,
+      input: slot.input,
       node: analysis.inputNodeOf(slot),
     }))) {
-      noted(
-        isAsync ? gives : result,
-        resultRelations(state, value, node).map((relation) =>
-          readOfState(state, value, { input, relation }),
-        ),
-      );
-      const settled = isAsync ? [] : (state.gives.get(value)?.relations ?? []);
-      noted(
-        gives,
-        settled.flatMap((each) =>
+      gives.push(
+        ...settled.flatMap((each) =>
           givenRelations(state, each, node).map((relation) => ({ input, relation })),
         ),
       );
@@ -263,12 +242,12 @@ function resultsOf(
   );
   return {
     result: {
-      relations: [...result.values()],
+      relations: result,
       reachesItself: !isAsync && selfReaching,
       ...(isAsync ? {} : insideGiven(analysis, returned, slots)),
     },
     gives: {
-      relations: [...gives.values()],
+      relations: gives,
       reachesItself: isAsync ? selfReaching : settlesSelfReaching,
     },
   };
@@ -307,12 +286,7 @@ function partsGiven(
     const values = [...parts].map(([key, node]): [string, GivenValue] => [
       key,
       {
-        relations: slots.flatMap((slot) =>
-          resultRelations(state, node, analysis.inputNodeOf(slot)).map((relation) => ({
-            input: slot.input,
-            relation,
-          })),
-        ),
+        relations: inputRelations(analysis, state, node, slots),
         reachesItself: false,
       },
     ]);
@@ -335,7 +309,7 @@ function itemsGiven(
   if (!analysis.context.policy.itemsOfInputs) {
     return undefined;
   }
-  const items = new Map<string, ResultRelation>();
+  const items: ResultRelation[] = [];
   for (const { state, value } of returned) {
     const reached = state.reach.reachedFrom(value).filter((node) => node !== value);
     for (const slot of slots) {
@@ -345,15 +319,11 @@ function itemsGiven(
         state.reach.shares(input, value) &&
         !state.reach.reaches(value, input) &&
         !state.reach.aliases(value, input);
-      for (const relation of reachingOwn
-        ? [...itemRelations, 'reachedBy' as const]
-        : itemRelations) {
-        const toInput = { input: slot.input, relation };
-        items.set(relationKey(toInput), toInput);
-      }
+      const relations = reachingOwn ? [...itemRelations, 'reachedBy' as const] : itemRelations;
+      items.push(...relations.map((relation) => ({ input: slot.input, relation })));
     }
   }
-  return items.size === 0 ? undefined : { relations: [...items.values()], reachesItself: false };
+  return items.length === 0 ? undefined : { relations: items, reachesItself: false };
 }
 
 /**

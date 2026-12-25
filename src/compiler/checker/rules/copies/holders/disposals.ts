@@ -25,6 +25,7 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import { operationAt, operationsOf } from '../../../surface/flow/flow-graph.ts';
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
@@ -49,7 +50,7 @@ export function disposesAt(
     readonly at: FlowPosition;
   },
 ): boolean {
-  const operation = operationAt(copy, at);
+  const operation = operationAt(copy.flow, at);
   switch (operation?.op) {
     case 'write':
       return opening.letGo.every(({ holders }) => !heldElsewhere(copy, at, holders, false));
@@ -68,7 +69,7 @@ export function disposesAt(
 
 /** What a release or a returning exit at `at` lets go of. */
 export function lettingGoAt(copy: CopyFlow, at: FlowPosition): readonly ValueId[] {
-  const operation = operationAt(copy, at);
+  const operation = operationAt(copy.flow, at);
   if (operation !== undefined) {
     return operation.op === 'release' ? lettingGoOf(operation) : [];
   }
@@ -143,17 +144,13 @@ function reachesDisposable(copy: CopyFlow, value: ValueId): boolean {
 /** The kinds of made value that hold nothing but their parts (`reachesDisposable`). */
 const reachesByParts = new Set(['closure', 'function', 'array', 'map', 'tuple']);
 
-function operationAt(copy: CopyFlow, { block, index }: FlowPosition) {
-  return copy.flow.blocks[block]?.operations[index];
-}
-
 const taken = new WeakMap<CopyFlow, ReadonlySet<ValueId>>();
 
 /** The values another holder of `copy`'s flow took: copied out of, or kept (the banner). */
 function takenOf(copy: CopyFlow): ReadonlySet<ValueId> {
   return memo(taken, copy, () => {
-    const copied = copy.flow.blocks.flatMap(({ operations }) =>
-      operations.flatMap((operation) => (operation.op === 'copy' ? [operation.from] : [])),
+    const copied = operationsOf(copy.flow).flatMap((operation) =>
+      operation.op === 'copy' ? [operation.from] : [],
     );
     const kept = keepsByPosition(copy).map(({ value }) => value);
     return new Set([...copied, ...kept]);

@@ -11,36 +11,37 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../surface/flow/uses.ts';
+import { isFlowCall } from '../../surface/flow/flow-graph.ts';
+import type {
+  FlowCall,
+  FlowFunction,
+  Operation,
+  OperationOf,
+  ValueId,
+} from '../../surface/flow/flow-ir.ts';
+import { onlyWriteOf, usesOf, writesOf } from '../../surface/flow/uses.ts';
 import { entryValuesOf } from './entry-values.ts';
-
-/** A call giving a value: of a function, or of a function value. */
-export type GivingCall = OperationOf<'call'> | OperationOf<'callValue'>;
-
-type Call = GivingCall;
 
 /** The values the calls `gives` picks give `flow`, each with those calls behind it (the banner). */
 function valuesGivenBy(
   flow: FlowFunction,
-  gives: (call: Call) => boolean,
-): ReadonlyMap<ValueId, readonly Call[]> {
+  gives: (call: FlowCall) => boolean,
+): ReadonlyMap<ValueId, readonly FlowCall[]> {
   const entries = new Set(entryValuesOf(flow).map(({ value }) => value));
-  const cloned = new Map<ValueId, readonly Call[]>();
-  const writes = [...usesOf(flow).writes].map(([value, positions]) => ({
+  const cloned = new Map<ValueId, readonly FlowCall[]>();
+  const writes = [...usesOf(flow).writes.keys()].map((value) => ({
     value,
-    operations: positions.map(({ block, index }) => flow.blocks[block]?.operations[index]),
+    operations: writesOf(flow, value),
   }));
   for (let grew = true; grew; ) {
     grew = false;
     const pending = writes.filter(({ value }) => !(cloned.has(value) || entries.has(value)));
     for (const { value, operations } of pending) {
-      const calls = operations.map((operation): readonly Call[] | undefined => {
-        if (operation?.op === 'copy') {
+      const calls = operations.map((operation): readonly FlowCall[] | undefined => {
+        if (operation.op === 'copy') {
           return cloned.get(operation.from);
         }
-        const isCall = operation?.op === 'call' || operation?.op === 'callValue';
-        return isCall && gives(operation) ? [operation] : undefined;
+        return isFlowCall(operation) && gives(operation) ? [operation] : undefined;
       });
       if (calls.every((each) => each !== undefined)) {
         cloned.set(value, [...new Set(calls.flat())]);
@@ -57,9 +58,7 @@ function valuesGivenBy(
  * type allows (`callValue.async`), counting a plain function giving a future as async: a yes there
  * only keeps an argument held longer.
  */
-export function isAsyncCall(
-  operation: Operation | undefined,
-): operation is OperationOf<'call' | 'callValue'> {
+export function isAsyncCall(operation: Operation | undefined): operation is FlowCall {
   switch (operation?.op) {
     case 'call':
       return operation.call.function.qualifiers.async !== undefined;
@@ -70,14 +69,14 @@ export function isAsyncCall(
   }
 }
 
-const futures = new WeakMap<FlowFunction, ReadonlyMap<ValueId, readonly Call[]>>();
+const futures = new WeakMap<FlowFunction, ReadonlyMap<ValueId, readonly FlowCall[]>>();
 
 /** The futures of async calls `flow` holds, each with the calls behind it (`valuesGivenBy`). */
-export function futuresOf(flow: FlowFunction): ReadonlyMap<ValueId, readonly Call[]> {
+export function futuresOf(flow: FlowFunction): ReadonlyMap<ValueId, readonly FlowCall[]> {
   return memo(futures, flow, () => valuesGivenBy(flow, isAsyncCall));
 }
 
-const clones = new WeakMap<FlowFunction, ReadonlyMap<ValueId, readonly Call[]>>();
+const clones = new WeakMap<FlowFunction, ReadonlyMap<ValueId, readonly FlowCall[]>>();
 
 /**
  * The values `clone` gives `flow`, each with the `clone` calls behind it (`valuesGivenBy`);
@@ -86,7 +85,7 @@ const clones = new WeakMap<FlowFunction, ReadonlyMap<ValueId, readonly Call[]>>(
 export function clonesOf(
   flow: FlowFunction,
   isClone: (callee: FunctionDeclaration) => boolean,
-): ReadonlyMap<ValueId, readonly Call[]> {
+): ReadonlyMap<ValueId, readonly FlowCall[]> {
   return memo(clones, flow, () =>
     valuesGivenBy(flow, (call) => {
       const callee = calledFunctionOf(flow, call);
@@ -100,7 +99,7 @@ export function clonesOf(
  * value called was made of (`madeOf`); a test build's `clone` copies so, called or as a function
  * value.
  */
-function calledFunctionOf(flow: FlowFunction, call: Call): FunctionDeclaration | undefined {
+function calledFunctionOf(flow: FlowFunction, call: FlowCall): FunctionDeclaration | undefined {
   if (call.op === 'call') {
     return call.call.kind === 'function' ? call.call.function : undefined;
   }
@@ -112,17 +111,10 @@ function calledFunctionOf(flow: FlowFunction, call: Call): FunctionDeclaration |
 
 /** The `make` that made `value`, through the copies handing it on, each value written once. */
 export function madeOf(flow: FlowFunction, value: ValueId): OperationOf<'make'> | undefined {
-  const { writes } = usesOf(flow);
-  const writerOf = (each: ValueId): Operation | undefined => {
-    const [only, ...more] = writes.get(each) ?? [];
-    return only === undefined || more.length > 0
-      ? undefined
-      : flow.blocks[only.block]?.operations[only.index];
-  };
   const seen = new Set<ValueId>();
   for (let at: ValueId | undefined = value; at !== undefined && !seen.has(at); ) {
     seen.add(at);
-    const operation = writerOf(at);
+    const operation = onlyWriteOf(flow, at);
     if (operation?.op === 'make') {
       return operation;
     }

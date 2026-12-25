@@ -28,26 +28,22 @@ import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { givesFuture } from '../../surface/flow/flow-graph.ts';
-import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { FlowCall, FlowFunction, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
+import { argumentFilling, isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
 import { rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
-import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
+import { mayAlias } from '../lifetimes/type-facts/relations.ts';
 import { type ClosureSummaries, closureWrites } from './closure-writes.ts';
 import { placePathOf } from './place-paths.ts';
-
-/** A call of a flow: of a function, or of a function value. */
-export type FlowCall = OperationOf<'call'> | OperationOf<'callValue'>;
 
 /** What checking a call's lends reads, in one function's code. */
 export interface LendReader {
   readonly checker: CheckerContext;
   readonly lifetimes: Pick<Lifetimes, 'summaryAt'>;
-  readonly relations: Pick<TypeRelations, 'mayAlias'>;
   /** What the closures that function's code makes do. */
   readonly closureSummaryOf: ClosureSummaries;
 }
@@ -73,13 +69,13 @@ export function callLendDiagnostics(
   const lent = passed.filter(({ place }) => isLentPlace(place));
   const callee = calleeOf(reader, flow, call);
   return [
-    ...overlapDiagnostics(reader, callee, passed),
+    ...overlapDiagnostics(callee, passed),
     ...lent.flatMap((each) => [
       ...asyncDiagnostics(reader, callee, each),
       ...closureDiagnostics(reader, callee, each),
-      ...writeDiagnostics(reader, callee, each),
+      ...writeDiagnostics(callee, each),
     ]),
-    ...lentToCallDiagnostics(reader, callee, passed),
+    ...lentToCallDiagnostics(reader, callee),
   ];
 }
 
@@ -109,22 +105,21 @@ function calleeName(flow: FlowFunction, call: FlowCall): string {
 
 /** Two `&` arguments that overlap, the later one reported (the banner). */
 function overlapDiagnostics(
-  reader: LendReader,
   { flow, name }: Callee,
   passed: readonly Passed[],
 ): readonly CheckerDiagnostic[] {
   const paths = passed.map(({ place }) => placePathOf(flow, place));
-  const mayAlias = (
+  const handlesAlias = (
     first: { place: OverlapPath<ValueId> },
     second: { place: OverlapPath<ValueId> },
-  ) => handlesMayAlias(reader, handleOf(flow, first.place.root), handleOf(flow, second.place.root));
+  ) => handlesMayAlias(handleOf(flow, first.place.root), handleOf(flow, second.place.root));
   return passed.flatMap(({ place }, position) => {
     const path = paths[position] as OverlapPath<ValueId>;
     const earlier = paths.slice(0, position);
     if (earlier.some((other) => overlaps(other, path) !== 'none')) {
       return [checkerDiagnostics.placesOverlap(place.site.span, name)];
     }
-    return earlier.some((other) => overlaps(other, path, mayAlias) !== 'none')
+    return earlier.some((other) => overlaps(other, path, handlesAlias) !== 'none')
       ? [checkerDiagnostics.handlesMayAlias(place.site.span, name)]
       : [];
   });
@@ -143,14 +138,8 @@ function lentHandleOf(flow: FlowFunction, place: Place): Type | undefined {
 }
 
 /** Whether handles of `first` and `second` may be one; any handle of a type not known may. */
-function handlesMayAlias(
-  reader: LendReader,
-  first: Type | undefined,
-  second: Type | undefined,
-): boolean {
-  return first?.kind !== 'nominal' || second?.kind !== 'nominal'
-    ? true
-    : reader.relations.mayAlias(first, second);
+function handlesMayAlias(first: Type | undefined, second: Type | undefined): boolean {
+  return first?.kind !== 'nominal' || second?.kind !== 'nominal' ? true : mayAlias(first, second);
 }
 
 /** A place lent to an async call, or to a `&` parameter its callee passes on to one. */
@@ -193,7 +182,7 @@ function closureMayWrite(
   const handle = lentHandleOf(flow, place);
   return (
     handle !== undefined &&
-    (handles === 'anything' || handles.some((written) => handlesMayAlias(reader, written, handle)))
+    (handles === 'anything' || handles.some((written) => handlesMayAlias(written, handle)))
   );
 }
 
@@ -214,7 +203,6 @@ function closureDiagnostics(
  * place is behind, through an argument or of its own reaching; or the global the place is rooted at.
  */
 function writeDiagnostics(
-  reader: LendReader,
   { flow, name, function: function_, summary }: Callee,
   { place }: Passed,
 ): readonly CheckerDiagnostic[] {
@@ -226,7 +214,7 @@ function writeDiagnostics(
   const write =
     handle === undefined
       ? undefined
-      : summary.writes.find((each) => handlesMayAlias(reader, each.type, handle));
+      : summary.writes.find((each) => handlesMayAlias(each.type, handle));
   if (write !== undefined) {
     const root = rootInput(write.input);
     return [
@@ -260,26 +248,23 @@ function writeDiagnostics(
 function lentToCallDiagnostics(
   reader: LendReader,
   { flow, call, name, function: function_, summary }: Callee,
-  passed: readonly Passed[],
 ): readonly CheckerDiagnostic[] {
   if (function_ === undefined || summary === undefined) {
     return [];
   }
-  const fillingOf = (parameter: number) =>
-    call.arguments.findIndex((_, index) => parameterFilledBy(call, index) === parameter);
   return summary.lendsToCalls.flatMap(({ place, call: invoked }) => {
     if (place.kind !== 'parameter' || invoked.kind !== 'parameter') {
       return [];
     }
-    const reference = passed.find(({ index }) => index === fillingOf(place.index));
-    const given = call.arguments[fillingOf(invoked.index)];
-    if (reference === undefined || given?.kind !== 'value') {
+    const lent = argumentFilling(call, place.index);
+    const given = argumentFilling(call, invoked.index);
+    if (lent?.kind !== 'place' || given?.kind !== 'value') {
       return [];
     }
-    return closureMayWrite(reader, flow, { value: given.value, place: reference.place })
+    return closureMayWrite(reader, flow, { value: given.value, place: lent.place })
       ? [
           checkerDiagnostics.lentToFunction(
-            reference.place.site.span,
+            lent.place.site.span,
             name,
             parameterName(function_.function, invoked.index),
           ),

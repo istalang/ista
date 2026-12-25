@@ -20,7 +20,7 @@
  */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { type FlowPosition, positionKey } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
@@ -30,7 +30,7 @@ import { isOwnInput, sourcesOf, type ValueSource } from '../lifetimes/summaries/
 import { holderValues } from './events.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { readOutOf, rootOf } from './flow-values.ts';
-import { type KeptIn, keepsByPosition, keptValuesOf } from './keeps.ts';
+import { type KeptIn, keepsByPosition } from './keeps.ts';
 
 /** Where an extra holder appears: the expression a `clone` wraps, computing `value`. */
 export interface ExtraHolder {
@@ -357,22 +357,12 @@ function resultAppeared(
  * `holder` roots, and the values written into a place it roots.
  */
 function keptIn(copy: CopyFlow, holder: ValueId, visit: Visit): void {
-  for (const { operations } of copy.flow.blocks) {
-    for (const operation of operations) {
-      const at = copy.positionOf(operation);
-      for (const value of keptBy(copy, operation, holder)) {
-        visit(value, at);
-      }
+  for (const { value, into, position } of keepsByPosition(copy)) {
+    if (
+      (into.kind === 'value' && into.value === holder) ||
+      (into.kind === 'kept' && into.root === holder)
+    ) {
+      visit(value, position);
     }
   }
-}
-
-/** The values `operation` keeps in `holder`, a value of the flow or state it roots (keeps.ts). */
-function keptBy(copy: CopyFlow, operation: Operation, holder: ValueId): readonly ValueId[] {
-  return keptValuesOf(copy, operation).flatMap(({ value, into }) =>
-    (into.kind === 'value' && into.value === holder) ||
-    (into.kind === 'kept' && into.root === holder)
-      ? [value]
-      : [],
-  );
 }

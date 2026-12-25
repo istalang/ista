@@ -30,7 +30,11 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { isKeyedFit } from '../body/checked-fit.ts';
 import { isCloneCall } from '../declared/language-functions.ts';
 import {
+  blockAt,
   givesFuture,
+  isFlowCall,
+  operationAt,
+  operationsOf,
   predecessorsOf,
   successorsOf,
   transientsOf,
@@ -63,7 +67,7 @@ export function readFactsOf(
   checker: Pick<CheckerContext, 'wellKnownType' | 'languageFunctions' | 'reachesDisposable'>,
   references: ReadonlySet<ValueId>,
 ): ReadFacts {
-  const operations = flow.blocks.flatMap((block) => block.operations);
+  const operations = operationsOf(flow);
   const shared = new Set([
     ...flow.captures,
     ...transientsOf(flow),
@@ -73,8 +77,7 @@ export function readFactsOf(
   ]);
   const lent = new Set(
     operations.flatMap((operation) =>
-      (operation.op === 'call' || operation.op === 'callValue') &&
-      givesFuture(checker, flow.values[operation.into]?.type)
+      isFlowCall(operation) && givesFuture(checker, flow.values[operation.into]?.type)
         ? operation.arguments.flatMap((each) => (each.kind === 'place' ? [each.place.root] : []))
         : [],
     ),
@@ -234,10 +237,10 @@ function changedBeforeUse(
   changing: (operation: Operation) => boolean,
 ): boolean {
   if (used.every(({ block, index }) => block === at.block && index > at.index)) {
-    return changedBeforeUseInBlock(blockOf(flow, at.block), { at, used }, changing);
+    return changedBeforeUseInBlock(blockAt(flow, at.block), { at, used }, changing);
   }
   const usedAt = new Set(used.map(positionKey));
-  const after = nodesReachedFrom([at.block], (block) => successorsOf(blockOf(flow, block).exit));
+  const after = nodesReachedFrom([at.block], (block) => successorsOf(blockAt(flow, block).exit));
   const before = nodesReachedFrom(
     used.map(({ block }) => block),
     (block) => predecessorsOf(flow).get(block) ?? [],
@@ -250,7 +253,7 @@ function changedBeforeUse(
     const seenKey = `${positionKey(position)}:${String(changed)}`;
     if (positionKey(position) !== positionKey(at) && !seen.has(seenKey)) {
       seen.add(seenKey);
-      const operation = blockOf(flow, position.block).operations[position.index];
+      const operation = operationAt(flow, position);
       const changesHere = operation !== undefined && changing(operation);
       if (
         usedAt.has(positionKey(position)) &&
@@ -294,20 +297,16 @@ function changedBeforeUseInBlock(
 
 /** Whether `operation` may change what it reads while it still uses it: a call, a wait. */
 function runsWhileUsing(operation: Operation | undefined): boolean {
-  return operation?.op === 'call' || operation?.op === 'callValue' || operation?.op === 'suspend';
+  return isFlowCall(operation) || operation?.op === 'suspend';
 }
 
 /** Where control goes from `position`: the next operation, or where its block's exit goes. */
 function successors(flow: FlowFunction, { block, index }: FlowPosition): readonly FlowPosition[] {
-  const current = blockOf(flow, block);
+  const current = blockAt(flow, block);
   if (index < current.operations.length) {
     return [{ block, index: index + 1 }];
   }
   return successorsOf(current.exit).map((target) => ({ block: target, index: 0 }));
-}
-
-function blockOf(flow: FlowFunction, block: BlockId): FlowBlock {
-  return flow.blocks[block] ?? unreachable(`No block ${block}.`);
 }
 
 /** Whether `operation` may change what a read of `root` reads: releasing a computed root ends it. */

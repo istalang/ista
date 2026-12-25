@@ -17,7 +17,7 @@
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
 import type { Argument, ValueId } from '../../checker/surface/flow/flow-ir.ts';
-import { usesOf } from '../../checker/surface/flow/uses.ts';
+import { onlyWriteOf } from '../../checker/surface/flow/uses.ts';
 import type { ClosedCall } from '../calls/closed-calls.ts';
 import { runtimeFunctionsOf } from '../calls/runtime-functions.ts';
 import { listStart, startableOf } from '../synthesized/boundary/starts/starts.ts';
@@ -51,16 +51,14 @@ export function listKeyOfStart(
 
 /**
  * The function named as a value that `value` is, through the temporaries passing it on, each
- * written once (the flow's uses, usesOf); none for any other, and for a variable, whose function
+ * written once (`onlyWriteOf`); none for any other, and for a variable, whose function
  * only a run knows.
  */
 function functionNamedBy(writer: FlowWriter, value: ValueId): ResolvedCall | undefined {
-  const { flow } = writer;
-  const [only, ...more] = usesOf(flow).writes.get(value) ?? [];
-  if (writer.valueOf(value).kind === 'variable' || only === undefined || more.length > 0) {
+  if (writer.valueOf(value).kind === 'variable') {
     return undefined;
   }
-  const operation = flow.blocks[only.block]?.operations[only.index];
+  const operation = onlyWriteOf(writer.flow, value);
   if (operation?.op === 'make') {
     return operation.made.kind === 'function' ? operation.made.call : undefined;
   }
