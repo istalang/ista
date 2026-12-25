@@ -136,6 +136,20 @@ describe('a manifest', () => {
     });
   });
 
+  it("reports a program's bad entry beside its bad name, as a link's source beside its bad key", () => {
+    const text = manifestText(
+      ...required,
+      'programs:',
+      '  "tools/seed": Program{main: "tools/seed"}',
+      'links:',
+      '  "lib": Source.Path(dir: "/abs")',
+    );
+    expect(reported(text)).toEqual({
+      codes: [6006, 6007, 6008, 6021],
+      spanTexts: ['"tools/seed"', '"tools/seed"', '"lib"', '"/abs"'],
+    });
+  });
+
   it('reports, once its values are right, an entry naming no module of the package', () => {
     const text = manifestText(
       ...required,

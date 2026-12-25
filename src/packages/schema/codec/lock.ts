@@ -11,7 +11,7 @@ import {
   copyAt,
   linkKeyOf,
 } from '../../../foundation/language/names/package-paths.ts';
-import type { ConstantData, DataPath } from '../../../foundation/language/values/constant-data.ts';
+import type { ConstantData } from '../../../foundation/language/values/constant-data.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { isFullCommit, type Lock, type Locked, type Pinned } from '../../lock.ts';
 import { type Decoded, Decoding } from '../data-decoding.ts';
@@ -23,6 +23,12 @@ import { localFolder, repositoryFolder } from './source.ts';
 
 /** The constant a lockfile exports. */
 export const lockConstant = 'lock';
+
+/** A lock's key: the copy path its package is vendored at. */
+const copyPathAt = checked((text): CopyPath | undefined => {
+  const reading = linkKeyOf(text);
+  return reading.kind === 'key' ? copyAt(reading.key) : undefined;
+}, packageDiagnostics.invalidCopyPath);
 
 const sha256Hex = /^[0-9a-f]{64}$/u;
 
@@ -69,11 +75,4 @@ export function decodeLock(data: ConstantData): Decoded<Lock> {
 export function lockText(lock: Lock): string {
   const packages = new Map([...lock].sort(([first], [second]) => compareOrdered(first, second)));
   return schemaModuleText(lockConstant, lockCodec.write({ packages }));
-}
-
-function copyPathAt(decoding: Decoding, text: string, path: DataPath): CopyPath | undefined {
-  const reading = linkKeyOf(text);
-  return reading.kind === 'key'
-    ? copyAt(reading.key)
-    : decoding.report(path, (span) => packageDiagnostics.invalidCopyPath(span, text));
 }

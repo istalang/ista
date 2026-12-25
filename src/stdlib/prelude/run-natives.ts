@@ -24,7 +24,10 @@ const action = functionKey([], 'Unit');
 
 type RunNatives = Natives<NativeContext & WithRun>;
 
-/** A native that only has the run do something with what it was passed, and gives nothing. */
+/**
+ * A native that only has the run do something with what it was passed, and gives nothing. Loading
+ * made sure each argument its extern declares was passed (`given`), so none is checked again here.
+ */
 const doing = (act: (run: RunPrimitives, ...passed: Value[]) => void) =>
   fixed((passed: readonly Value[], { run }: WithRun) => {
     act(run, ...passed);

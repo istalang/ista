@@ -30,7 +30,7 @@ type StartBinding = Omit<HostBinding, 'store' | 'reports' | 'budget'>;
 
 /** What a start asks for (`StartRequest`), and the run's name, `run` without one. */
 export interface Start extends StartRequest {
-  readonly instance?: string;
+  readonly name?: string;
 }
 
 /** The code a start runs. */
@@ -54,8 +54,8 @@ export async function startLive(
   start: Start,
   live: LiveCode,
 ): Promise<StartRun> {
-  const { started, logs, instance, request } = deployedStart(keyed, binding, start, live);
-  return withLogs(await started.startRun(instance, request), logs);
+  const { started, logs, name, request } = deployedStart(keyed, binding, start, live);
+  return withLogs(await started.startRun(name, request), logs);
 }
 
 /**
@@ -68,8 +68,8 @@ export function startLiveNow(
   start: Start,
   live: LiveCode,
 ): StartRun {
-  const { started, logs, instance, request } = deployedStart(keyed, binding, start, live);
-  return withLogs(started.startRunNow(instance, request), logs);
+  const { started, logs, name, request } = deployedStart(keyed, binding, start, live);
+  return withLogs(started.startRunNow(name, request), logs);
 }
 
 /** `keyed`'s live code deployed as `start` asks, on a store of its own, its logs kept. */
@@ -82,7 +82,7 @@ function deployedStart(
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const { instance = 'run', ...request } = start;
+  const { name = 'run', ...request } = start;
   const entryWorlds = new EntryWorlds(
     {
       ...binding,
@@ -91,7 +91,7 @@ function deployedStart(
     },
     onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
-  return { started: deployed(entryWorlds, program), logs, instance, request };
+  return { started: deployed(entryWorlds, program), logs, name, request };
 }
 
 /** A start's end, with what the world logged before it and what its run logged. */
