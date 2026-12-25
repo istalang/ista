@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { manifestWith } from '../../project/packages/packages.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
@@ -17,16 +18,8 @@ function manifest(programs: Readonly<Record<string, string>> = {}): string {
   const lines = Object.entries(programs).map(
     ([name, entry]) => `    "${name}": Program{main: "${entry}"}`,
   );
-  return [
-    "from '/std/package' import Package, Program",
-    'const package = Package:',
-    '  name: "github.com/acme/tools"',
-    '  version: "1.2.3"',
-    '  ista: "*"',
-    '  license: "MIT"',
-    ...(lines.length === 0 ? [] : ['  programs:', ...lines]),
-    '',
-  ].join('\n');
+  const field = lines.length === 0 ? [] : ['  programs:', ...lines];
+  return manifestWith('github.com/acme/tools', '1.2.3', ...field);
 }
 
 /** A module whose `main` gives `value`. */

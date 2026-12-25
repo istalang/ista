@@ -10,22 +10,13 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { manifestWith } from '../../project/packages/packages.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 /** A manifest for the package `name`, with `extra` lines (already indented) after its fields. */
-function manifest(name: string, ...extra: string[]): string {
-  return [
-    "from '/std/package' import Package, Program",
-    'const package = Package:',
-    `  name: "github.com/acme/${name}"`,
-    '  version: "1.0.0"',
-    '  ista: "*"',
-    '  license: "MIT"',
-    ...extra,
-    '',
-  ].join('\n');
-}
+const manifest = (name: string, ...extra: string[]) =>
+  manifestWith(`github.com/acme/${name}`, '1.0.0', ...extra);
 
 /** A program printing its own package's name, read from its manifest as `/pkg/package`. */
 const namesItsPackage = [

@@ -21,18 +21,24 @@ import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 
-/** A package's manifest: its `name` and `version`, and its links as written lines. */
-export function manifest(name: string, version: string, ...links: string[]): string {
+/** A package's manifest: its `name` and `version`, then `fields` as lines written whole. */
+export function manifestWith(name: string, version: string, ...fields: string[]): string {
   return [
-    "from '/std/package' import Package, Source",
+    "from '/std/package' import Package, Program, Source",
     'const package = Package:',
     `  name: "${name}"`,
     `  version: "${version}"`,
     '  ista: "*"',
     '  license: "MIT"',
-    ...(links.length === 0 ? [] : ['  links:', ...links.map((link) => `    ${link}`)]),
+    ...fields,
     '',
   ].join('\n');
+}
+
+/** A package's manifest: its `name` and `version`, and its links as written lines. */
+export function manifest(name: string, version: string, ...links: string[]): string {
+  const field = links.length === 0 ? [] : ['  links:', ...links.map((link) => `    ${link}`)];
+  return manifestWith(name, version, ...field);
 }
 
 export const gitLink = (mount: string, url: string, ref = 'v1') =>
