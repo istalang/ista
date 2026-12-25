@@ -3,7 +3,8 @@
 # optional read further along the chain needs its own. A function's name before `?.(` or `->` is
 # its value, never the call of an enclosing async fn, which only a `.` reads (§16). The sides of
 # `??` join, or are both held by the expected type; where neither, the right side is reported,
-# beside the call left with nothing to infer from where they were its argument.
+# beside what their `match` twin reports where a scope was left with them: the call that can't
+# infer, the member or the template part reading a type that never settled.
 
 struct Address { city: String, tags: Array<String> }
 
@@ -48,9 +49,9 @@ fn overloaded(a: Int?, b: String) -> Int: sized(a ?? b)
 
 fn outsideCalls(a: Int?, b: String) -> String:
   const text = (a ?? b).toString()
-  #~^ 5001 `b`
+  #~^ 5001 `b` #~^ 5214 `toString`
   `${a ?? b}`
-  #~^ 5001 `b`
+  #~^ 5001 `b` #~^ 5060 `a ?? b`
 
 from '/std/runtime' import * as runtime
 live async fn main(): await runtime.run(runtime.id()) _main()

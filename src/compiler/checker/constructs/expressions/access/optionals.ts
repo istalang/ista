@@ -27,9 +27,7 @@ import {
 } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Binary } from '../../../../syntax/expressions/operators/nodes.ts';
-import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { BodyContext, Chains } from '../../../contexts/body/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -165,7 +163,7 @@ export function testsForNone(context: BodyContext, operand: StoppingOperand): vo
  *
  * Its sides settle on their own, with no scope current, as a boundary's do (scope-protocol.ts).
  * Only where they have no type of their own to agree on and nothing known is expected are they
- * left to the scope `??` is passed in as a call's argument, which settles what they agree on
+ * left to the scope `??` is checked in, a call still inferring, which settles what they agree on
  * (constructs/agreement/open-agreement.ts). Sides that join are never left to it: a program
  * accepted with their join keeps every type it recorded, and so its fingerprints.
  */
@@ -178,7 +176,7 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
     return sides.agreed;
   }
   const { produced, fallback } = sides;
-  if (known === undefined && isCallArgument(context, node)) {
+  if (known === undefined) {
     const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>
       checkerDiagnostics.typeMismatch(span, typeText(agreed), typeText(found));
     const open = openAgreement(context, { node, produced, expected, mismatch });
@@ -187,22 +185,6 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
     }
   }
   return scopes.suspended(() => fitSides(context, node, produced, fallback));
-}
-
-/**
- * Whether `node` is written as a call's argument, in parentheses or by name too. Only there are
- * sides with nothing to agree on left to the scope: a call's parameter may hold both, where a
- * member read or a template part would only report the unsettled type again.
- */
-function isCallArgument(context: BodyContext, node: Expression): boolean {
-  const tree = context.checker.inputs.treeOf(context.module);
-  let child: SyntaxNode = node;
-  let parent = parentOf(tree, child);
-  while (parent?.kind === 'Parenthesized' || parent?.kind === 'NamedArgument') {
-    child = parent;
-    parent = parentOf(tree, child);
-  }
-  return parent?.kind === 'Call' && parent.callee !== child;
 }
 
 /** The sides of a `??`: what they agreed on, or, where nothing held both, what each produced. */

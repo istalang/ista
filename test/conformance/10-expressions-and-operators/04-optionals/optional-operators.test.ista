@@ -159,6 +159,21 @@ ista async fn joinsSidesAsMatchTwinEverywhere() -> Array<String>:
 
 fn passedSide(a: Int?) -> Int?: a
 
+fn overs(v: Array<Int | String>) -> String: shown(v[0])
+
+fn two(v: (Int | String, Int)) -> String: shown(v.0)
+
+fn gen<T>(v: Array<T | Int | String>, w: T) -> Int: v.length()
+
+fn genPair<T>(v: (T | Int | String, T)) -> T: v.1
+
+struct Box<T> { v: T | Int | String, w: T }
+
+ista async fn joinsSidesInsideArgument(a: Int?, b: String, c: Bool) -> Array<String>:
+  const boxed = Box{v: a ?? b, w: true}
+  [overs([a ?? b]), two((a ?? b, 1)), shown(if c: a ?? b else: 1), String(gen([a ?? b], true)),
+   String(genPair((a ?? b, true))), String(boxed.w)]
+
 fn lettered(v: "a" | "b") -> String: v
 
 fn upcast(a: "a"?, b: "b") -> String: lettered((a ?? b) as "a" | "b")
@@ -168,6 +183,13 @@ fn tagOf(pair: (Int, "a") | (Int, "b")) -> String:
 
 @Suite{"optional-operators"}
 fn suite() -> Array<Test>: [
+  test(
+    "joins its sides inside an argument: an array, a tuple, a branch, a struct literal"
+    async fn(): assertEq(
+      await joinsSidesInsideArgument(none, "x", true)
+      ["text x", "text x", "text x", "1", "true", "true"]
+    )
+  )
   test(
     "joins its sides as its match twin does, under literal unions and as an argument"
     async fn(): assertEq(
