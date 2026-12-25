@@ -36,7 +36,7 @@ import { differenceOf, meetOf, optionalOf } from '../../../types/algebra/index.t
 import { type Joining, joinOf } from '../../../types/fitting/join.ts';
 import { numericEvidence, type TypedProducer } from '../../../types/fitting/producer.ts';
 import { besidePossibleNone, unwrapped } from '../../../types/fitting/unwrapped.ts';
-import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
+import { closed } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
@@ -169,8 +169,8 @@ export function testsForNone(context: BodyContext, operand: StoppingOperand): vo
  */
 export function checkNullish(context: BodyContext, node: Binary, expected: Type | undefined): Type {
   const { scopes } = context;
-  // What of `expected` no scope still holds open, which is all a side settling on its own reads.
-  const known = expected !== undefined && mentionsAnyVariable(expected) ? undefined : expected;
+  // Each side settles on its own, so reads of `expected` what a check outside a scope does.
+  const known = closed(expected);
   const sides = scopes.suspended(() => nullishSides(context, node, known));
   if (sides.agreed !== undefined) {
     return sides.agreed;
