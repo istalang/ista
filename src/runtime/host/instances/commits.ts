@@ -22,8 +22,8 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { utf8Length } from '../../../foundation/text/code-points.ts';
-import type { InstanceEnd } from '../../instance-state.ts';
 import { parkedFramesOf, traceText } from '../../run/compiled/traces.ts';
+import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostReports } from '../binding.ts';

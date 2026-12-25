@@ -14,16 +14,7 @@
  * committed segments wrote (§19.2 `log`), which no snapshot keeps.
  */
 
-import type { Value } from '../definition/values/values.ts';
-
-/**
- * How an instance ended: with what it gave, and that outcome's JSON as a host reads it
- * (`plainOfJson`) when a codec writes it, or with the panic that ended it. The run tells it, a
- * snapshot's status keeps it and a host reads it, each as this one shape.
- */
-export type InstanceEnd =
-  | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: unknown }
-  | { readonly kind: 'panicked'; readonly message: string; readonly trace: string };
+import type { InstanceEnd } from './run/instances/instances.ts';
 
 export type InstanceState =
   | { readonly kind: 'ready' }

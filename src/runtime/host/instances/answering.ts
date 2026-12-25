@@ -16,9 +16,8 @@ import { JsonError, jsonTypeOf, plainOfJson } from '../../../definition/values/j
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { InstanceEnd } from '../../instance-state.ts';
 import { Panic } from '../../natives/panic.ts';
-import type { InvocationEnd } from '../../run/instances/instances.ts';
+import type { InstanceEnd, InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
 
