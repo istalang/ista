@@ -67,7 +67,7 @@ phases:
     worktree: own
   - id: p19
     title: Checker resolution and constructs
-    needs: [p18]
+    needs: [p18, p23]
     worktree: own
   - id: p20
     title: Indented values are the literals they write
@@ -80,4 +80,8 @@ phases:
   - id: p22
     title: Minimum Node and the project test kit
     needs: [p2]
+    worktree: own
+  - id: p23
+    title: A scope that fails to agree settles to the error type
+    needs: [p15, p21]
     worktree: own

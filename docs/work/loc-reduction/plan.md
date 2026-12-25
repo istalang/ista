@@ -256,3 +256,17 @@ Decided by the human (2026-12-25).
   the site's pages state it once each.
 - With it `float_text` and its driver function go (B933's workaround), and B934 closes.
 
+## P23 · A scope that fails to agree settles to the error type
+
+Decided by the human (2026-12-25); tracker row B939. Producers left to a scope that fails to
+agree (`match`, `if`, `??`) leave an unsettled type, `_`, which whatever reads it reports on again
+(5100, 5002 "No 'sized' takes (_)", 5214 and 5060 on `_`). The result settles to the error type,
+which later checks leave alone, so the report naming the side that disagrees stands alone.
+- Failing conformance tests first, one per follow-up B939 lists, for `match` and for `??`.
+- The report lists every test and conformance program whose reports move; each must lose only a
+  follow-up on `_`, never the first report.
+- With it B938's nested half is asked again; taken only if no fingerprint of a program accepted
+  today moves.
+- After P15, which refactors the body records around the scopes; P19 follows it in
+  `constructs/agreement/`.
+
