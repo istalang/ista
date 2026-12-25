@@ -46,6 +46,7 @@ import type { PatternWord } from '../../../../../compiler/syntax/tokens/words/ty
 import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import { lastName } from '../../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
+import { parentOf } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { bindsInPattern } from '../../../../../foundation/language/names/naming.ts';
 import type { Candidate } from '../../candidate.ts';
 import { type Cursor, touchingBefore } from '../../cursor.ts';
@@ -128,7 +129,7 @@ function fieldLabels(
   parsed: Parsed,
   argument: SyntaxNode,
 ): { readonly names: readonly Candidate[]; readonly namedOnward: boolean } {
-  const call = parsed.chain[parsed.chain.indexOf(argument) - 1];
+  const call = parentOf(parsed.tree, argument);
   if (call?.kind !== 'VariantCallPattern') {
     return { names: [], namedOnward: false };
   }

@@ -9,11 +9,13 @@
  */
 
 import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
+import { nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
 import { expectedLiterals, expectedVariants, isBareVariant } from '../../expected.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
 import { visibleNames } from '../../visible.ts';
+import type { LiteralFieldPlace } from '../literal-field.ts';
 import { type Surroundings, surroundingsOf } from './surroundings.ts';
 import { operandWordsIn, wordCandidates } from './words.ts';
 
@@ -21,9 +23,15 @@ import { operandWordsIn, wordCandidates } from './words.ts';
  * What an expression written at `place` may start with: where a placeholder parses, in the body it
  * finds around it; at a literal's field, in the body around the literal as written.
  */
-export function expressionCandidates(cursor: Cursor, place: ParsedPlace): readonly Candidate[] {
-  const { tree, chain } = place.parsed;
-  return operandCandidates(cursor, place, surroundingsOf(tree, chain));
+export function expressionCandidates(
+  cursor: Cursor,
+  place: ParsedPlace | LiteralFieldPlace,
+): readonly Candidate[] {
+  const surroundings =
+    place.kind === 'literalField'
+      ? surroundingsOf(cursor.tree, nodesAt(cursor.tree, cursor.offset))
+      : surroundingsOf(place.parsed.tree, place.parsed.chain);
+  return operandCandidates(cursor, place, surroundings);
 }
 
 /**
@@ -31,7 +39,7 @@ export function expressionCandidates(cursor: Cursor, place: ParsedPlace): readon
  */
 export function operandCandidates(
   cursor: Cursor,
-  place: ParsedPlace,
+  place: ParsedPlace | LiteralFieldPlace,
   surroundings: Surroundings,
 ): readonly Candidate[] {
   return [

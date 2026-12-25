@@ -153,6 +153,18 @@ describe('what accepting an item writes', () => {
     expect(fitting('ista fn caller() -> Int: wrapped(‸)')).toContain('W');
   });
 
+  it('ranks no function whose context the expected function type does not give (§6.1)', () => {
+    const decls = [
+      'fn bare(a: Int) -> Int: a',
+      'fn reads(a: Int) using{view: Int} -> Int: view + a',
+    ];
+    const fitting = listed(...decls, 'const h: fn(Int) -> Int = ‸')
+      .filter(({ rank }) => rank?.fitsExpected === true)
+      .map(({ name }) => name);
+    expect(fitting).toContain('bare');
+    expect(fitting).not.toContain('reads');
+  });
+
   it('writes a function or a variant alone where a function value is expected (§6.4)', () => {
     const nothing = { insert: undefined, next: undefined };
     expect(insertOf('pl', 'fn t(xs: Array<Int>):', '  _ = xs.map(p‸)')).toEqual(nothing);

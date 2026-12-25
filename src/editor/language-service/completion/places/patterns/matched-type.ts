@@ -31,7 +31,7 @@ import type { ParsedPlace } from '../../placeholder/index.ts';
 type Parsed = ParsedPlace['parsed'];
 
 /**
- * The pattern the placeholder's name starts, its holder in `chain` being `holder`: a bare name,
+ * The pattern the placeholder's name starts, `holder` of `tree` holding it: a bare name,
  * or the struct or call pattern it names (`case Ok‸{value}`, `case Ok‸(v)`); undefined elsewhere.
  */
 export function patternStartedBy(tree: SyntaxTree, holder: SyntaxNode): HeadedPattern | undefined {

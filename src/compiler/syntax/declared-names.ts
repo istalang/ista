@@ -1,7 +1,9 @@
 /**
  * Which nodes declare a name, and the name each declares: one list for every tool that asks, so a
  * new kind of declaration fails to compile until it says whether it names itself (an editor's
- * completion, navigation and highlighting each kept a list of their own, and they drifted).
+ * completion, navigation and highlighting each kept a list of their own, and they drifted). A
+ * lambda's name and an `as` pattern's are bound by an expression and a pattern, not declared by a
+ * declaration or a part of one: a tool that takes them too says so beside its use.
  */
 
 import { unreachable } from '../../foundation/structures/unreachable.ts';
