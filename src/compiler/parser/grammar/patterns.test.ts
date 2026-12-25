@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { dumpClean, dumpOf, named, parseAs } from '../parse.test-kit.ts';
+import { dumpClean, dumpOf, named, parseAs, readsAs } from '../parse.test-kit.ts';
 
 describe('pattern forms', () => {
   it.each([
@@ -26,9 +26,7 @@ describe('pattern forms', () => {
     ['any(A & B)', '(AnyPattern (AnyType call [(NamedType [A] []) (NamedType [B] [])]))'],
     ['any', '(NamePattern [any] [])'],
     ['any(A) as v', '(AsPattern (AnyPattern (AnyType call [(NamedType [A] [])])) v)'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('pattern', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('pattern'));
 });
 
 describe('struct patterns', () => {
@@ -65,9 +63,7 @@ describe('struct patterns', () => {
       `(StructPattern ${named('Pair')} [(BindFieldPattern first _) (BindFieldPattern second _)] _)`,
     ],
     ['Ok{}', `(StructPattern ${named('Ok')} [] _)`],
-  ])('parses %j', (text, tree) => {
-    expect(dumpClean('pattern', text)).toBe(tree);
-  });
+  ])('parses %j', readsAs('pattern'));
 });
 
 describe('call patterns (§11.3)', () => {
@@ -98,9 +94,7 @@ describe('call patterns (§11.3)', () => {
       'Group(\n  v,\n  ...\n)',
       `(VariantCallPattern ${named('Group')} [${v} (OtherFieldsPattern)])`,
     ],
-  ])('parses %j', (text, tree) => {
-    expect(dumpClean('pattern', text)).toBe(tree);
-  });
+  ])('parses %j', readsAs('pattern'));
 });
 
 describe('patterns naming a generic type with its type arguments (§11.3)', () => {
@@ -117,9 +111,7 @@ describe('patterns naming a generic type with its type arguments (§11.3)', () =
       'Box<Int> | Box<String>',
       `(OrPattern [(NamePattern [Box] [${named('Int')}]) (NamePattern [Box] [${named('String')}])])`,
     ],
-  ])('parses %j', (text, tree) => {
-    expect(dumpClean('pattern', text)).toBe(tree);
-  });
+  ])('parses %j', readsAs('pattern'));
 
   it('leaves a `<` whose contents are no types to what holds the pattern', () => {
     expect(dumpClean('expression', 'x is P < y')).toBe('(Binary (Is x (NamePattern [P] [])) < y)');
@@ -162,7 +154,5 @@ describe('or, array and range patterns', () => {
     ['..5', '(RangePattern _ (LiteralPattern 5))'],
     ['5..', '(RangePattern (LiteralPattern 5) _)'],
     ['-3..=3', '(RangePattern (LiteralPattern (Unary - 3)) isInclusive (LiteralPattern 3))'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('pattern', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('pattern'));
 });
