@@ -20,11 +20,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { holdsEach } from '../../types/fitting/join.ts';
 import type { Inference } from '../../types/inference/infer.ts';
-import {
-  destinationIn,
-  expectationIn,
-  tentativeOf,
-} from '../../types/inference/system-reading.ts';
+import { destinationIn, expectationIn, tentativeOf } from '../../types/inference/system-reading.ts';
 import { mentionsAnyVariable, producesValue } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';

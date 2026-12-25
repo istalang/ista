@@ -40,13 +40,13 @@
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
 import type { PostponedMember, ScopeMember } from '../../../../contexts/body/scopes.ts';
 import { Inference } from '../../../../types/inference/infer.ts';
-import { producesValue } from '../../../../types/inference/variables.ts';
 import type { Settling, SettlingOf } from '../../../../types/inference/settling/settle.ts';
 import {
   fixedIn,
   unboundVariablesIn,
   waitsOn,
 } from '../../../../types/inference/system-reading.ts';
+import { producesValue } from '../../../../types/inference/variables.ts';
 import { noSubstitution } from '../../../../types/parts/substitution.ts';
 import { computedTypesIn, openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { formDecidedBy } from '../../../../types/type/computed/computed-types.ts';
