@@ -34,7 +34,7 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import { Refusal } from '../../refusal.ts';
 import { compiledInProcess } from '../../run/compiled/in-process.ts';
 import type { InstanceStore } from '../../store.ts';
-import { endAlone, type Snapshot } from '../instances/snapshot/format.ts';
+import type { Snapshot } from '../instances/snapshot/format.ts';
 import type { KnownPrograms, ReadSnapshot } from './known-programs.ts';
 import type { WorldProgram } from './program.ts';
 import { translated } from './translation/index.ts';
@@ -177,4 +177,25 @@ function legendOfRunning({ tables, keys }: WorldProgram): Legend {
     throw new Refusal('untranslatable', 'The program running makes no instances.');
   }
   return legendOf(tables, keys);
+}
+
+/**
+ * `snapshot` with how its instance stands and no more of what it keeps, for whoever reads only its
+ * end; its objects stay, which an outcome may name. A panic's replay is a retry's to run, and what
+ * encodes an outcome is done with one that has it.
+ */
+function endAlone({ encoder: _, ...snapshot }: Snapshot): Snapshot {
+  const { status: standing } = snapshot;
+  return {
+    ...snapshot,
+    status: standing.kind === 'panicked' ? { ...standing, replay: undefined } : standing,
+    live: [],
+    timers: [],
+    watches: [],
+    ready: [],
+    invocations: [],
+    contextConstants: [],
+    bindings: [],
+    ...(standing.kind === 'finished' ? {} : { objects: [] }),
+  };
 }

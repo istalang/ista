@@ -30,8 +30,6 @@ import { parkOf, type RunFrame } from '../../../../definition/run/run-frames.ts'
 import { bindingId, functionId, objectId, typeId } from '../../../../definition/table-ids.ts';
 import { instanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
-import type { Value } from '../../../../definition/values/values.ts';
-import { allOf } from '../../../../foundation/structures/stated-fields.ts';
 
 /** A step a reference's path takes (run/objects/reference.ts `Step`). */
 const step = z.strictObject({ kind: z.enum(['tuple', 'field']), index: count });
@@ -147,36 +145,8 @@ const status = z.discriminatedUnion('kind', [
 
 export type PersistedStatus = z.output<typeof status>;
 
-/** `status` with each value it holds, its outcome or what a retry calls again, as `map` gives it. */
-export function statusWith(given: PersistedStatus, map: (value: Value) => Value): PersistedStatus {
-  switch (given.kind) {
-    case 'finished': {
-      const { kind, outcome, encoded } = given;
-      return allOf<typeof given>({ kind, outcome: map(outcome), encoded });
-    }
-    case 'panicked': {
-      const { kind, message, trace, segmentStartedAt, replay: again } = given;
-      return allOf<typeof given>({
-        kind,
-        message,
-        trace,
-        segmentStartedAt,
-        replay: again && replayWith(again, map),
-      });
-    }
-    default:
-      return given;
-  }
-}
-
-function replayWith(again: Replay, map: (value: Value) => Value): Replay {
-  const call = map(again.call);
-  return again.kind === 'start'
-    ? allOf<typeof again>({ kind: again.kind, call })
-    : allOf<typeof again>({ kind: again.kind, call, passed: again.passed.map(map) });
-}
-
-const body = z.strictObject({
+/** A snapshot's schema, which says where each object, entry, type and value in it is. */
+export const snapshotBody = z.strictObject({
   definition: contentHashText,
   instance: z.string(),
   /** The instances it was spawned from, nearest first (§17.1). */
@@ -227,30 +197,9 @@ const body = z.strictObject({
   bindings: z.array(z.strictObject({ id: bindingId, target: functionId, bound: value })),
 });
 
-export type Snapshot = z.output<typeof body>;
-
-/**
- * `snapshot` with how its instance stands and no more of what it keeps, for whoever reads only its
- * end; its objects stay, which an outcome may name. A panic's replay is a retry's to run, and what
- * encodes an outcome is done with one that has it.
- */
-export function endAlone({ encoder: _, ...snapshot }: Snapshot): Snapshot {
-  const { status: standing } = snapshot;
-  return {
-    ...snapshot,
-    status: standing.kind === 'panicked' ? { ...standing, replay: undefined } : standing,
-    live: [],
-    timers: [],
-    watches: [],
-    ready: [],
-    invocations: [],
-    contextConstants: [],
-    bindings: [],
-    ...(standing.kind === 'finished' ? {} : { objects: [] }),
-  };
-}
+export type Snapshot = z.output<typeof snapshotBody>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
 const version = 14;
 
-export const snapshotFormat = defineFormat('ista-snapshot', version, body);
+export const snapshotFormat = defineFormat('ista-snapshot', version, snapshotBody);
