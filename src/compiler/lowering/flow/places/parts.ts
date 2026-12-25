@@ -97,10 +97,8 @@ export function partRead(
       return unreachable('An item is only ever appended.');
     case 'element':
       return elementRead(writer, { container: value, key: part.key, into }, span);
-    default: {
-      const unhandled: never = part;
-      return unhandled;
-    }
+    default:
+      return part satisfies never;
   }
 }
 
@@ -194,10 +192,8 @@ function stepRead(
     case 'item':
     case 'rest':
       return unreachable('An array step is a call of its own.');
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 

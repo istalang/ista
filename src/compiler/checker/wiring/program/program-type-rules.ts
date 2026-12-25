@@ -367,10 +367,8 @@ function partsOf(
           return typesNamedBy(checker.conditionOf(requirement.declaration.binder)).map(
             (type): HeldPart => ({ type, at: 'invariant' }),
           );
-        default: {
-          const unhandled: never = requirement;
-          return unhandled;
-        }
+        default:
+          return requirement satisfies never;
       }
     });
   }

@@ -146,10 +146,8 @@ export class ValueBuilders {
         }
         return made;
       }
-      default: {
-        const unhandled: never = placement;
-        return unhandled;
-      }
+      default:
+        return placement satisfies never;
     }
   };
 

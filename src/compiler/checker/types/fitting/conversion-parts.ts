@@ -204,10 +204,8 @@ export function partPairs(parts: ConversionParts): readonly PartPair[] {
     case 'opaque':
     case 'unresolved':
       return [];
-    default: {
-      const unhandled: never = parts;
-      return unhandled;
-    }
+    default:
+      return parts satisfies never;
   }
 }
 

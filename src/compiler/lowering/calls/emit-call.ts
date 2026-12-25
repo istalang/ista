@@ -225,10 +225,8 @@ function boundParameters(
       case 'context':
         // Filled apart, as every call's context is (`emitWithBoundParameters`).
         break;
-      default: {
-        const unhandled: never = source;
-        return unhandled;
-      }
+      default:
+        return source satisfies never;
     }
   }
   return parameters;

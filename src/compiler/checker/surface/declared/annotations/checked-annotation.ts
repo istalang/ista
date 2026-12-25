@@ -77,10 +77,8 @@ export function declarationPlace(
       return { kind: 'shape' };
     case 'TypeAliasDeclaration':
       return { kind: 'alias' };
-    default: {
-      const unhandled: never = declaration;
-      return unhandled;
-    }
+    default:
+      return declaration satisfies never;
   }
 }
 

@@ -54,10 +54,8 @@ function itemExpression(item: DictionaryItem, constants: readonly Value[]): stri
         : `I[${item.instance.dictionary}]`;
     case 'signatureType':
       return literal(item.type);
-    default: {
-      const unhandled: never = item;
-      return unhandled;
-    }
+    default:
+      return item satisfies never;
   }
 }
 

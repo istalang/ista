@@ -94,10 +94,8 @@ export function typeChildrenOf(
     case 'Missing':
     case 'Invalid':
       return [];
-    default: {
-      const unhandled: never = node;
-      return unhandled;
-    }
+    default:
+      return node satisfies never;
   }
 }
 

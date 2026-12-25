@@ -162,9 +162,7 @@ function valueDiagnostics<Value>(
         ? beyond(decoded.value, value.spanOf)
         : decoded.problems.map(({ path, diagnostic }) => diagnostic(value.spanOf(path)));
     }
-    default: {
-      const unhandled: never = value;
-      return unhandled;
-    }
+    default:
+      return value satisfies never;
   }
 }

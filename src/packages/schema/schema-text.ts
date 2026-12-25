@@ -77,10 +77,8 @@ function valueText(value: WrittenValue, indent: string): string {
       return value.entries.length === 0
         ? '[:]'
         : blockText(value.entries, `${indent}  `, stringLiteralOf);
-    default: {
-      const unhandled: never = value;
-      return unhandled;
-    }
+    default:
+      return value satisfies never;
   }
 }
 
@@ -112,9 +110,7 @@ function typesIn(value: WrittenValue): readonly SchemaType[] {
       return value.items.flatMap(typesIn);
     case 'map':
       return value.entries.flatMap(([, entry]) => typesIn(entry));
-    default: {
-      const unhandled: never = value;
-      return unhandled;
-    }
+    default:
+      return value satisfies never;
   }
 }

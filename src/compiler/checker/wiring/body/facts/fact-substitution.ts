@@ -169,10 +169,8 @@ function mappedPattern(checked: CheckedPattern, substituted: FactSubstitution): 
         return { ...patternTest, path: path(patternTest.path) };
       case 'never':
         return patternTest;
-      default: {
-        const unhandled: never = patternTest;
-        return unhandled;
-      }
+      default:
+        return patternTest satisfies never;
     }
   };
   return {
@@ -213,10 +211,8 @@ function mappedStep(step: PartStep, substituted: FactSubstitution): PartStep {
     case 'item':
     case 'rest':
       return step;
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 
@@ -251,9 +247,7 @@ function mappedRead(
       return namedFieldRead(checker, concrete(read.on), read.name);
     case 'keyed':
       return keyedFieldRead(checker, concrete(read.on), concrete(read.key));
-    default: {
-      const unhandled: never = read;
-      return unhandled;
-    }
+    default:
+      return read satisfies never;
   }
 }

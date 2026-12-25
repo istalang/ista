@@ -115,10 +115,8 @@ function checkedFieldTypes(reader: FieldReader, type: NominalType): readonly Typ
       return parts.variants.flatMap((variant) => variant.fields);
     case 'opaque':
       return type.arguments;
-    default: {
-      const unhandled: never = parts;
-      return unhandled;
-    }
+    default:
+      return parts satisfies never;
   }
 }
 

@@ -81,10 +81,8 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
       return operation.awaited;
     case 'release':
       return operation.values;
-    default: {
-      const unhandled: never = operation;
-      return unhandled;
-    }
+    default:
+      return operation satisfies never;
   }
 }
 

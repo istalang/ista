@@ -289,10 +289,8 @@ export class ValueTranslation {
         return variantValue(field.type, field.variant, []);
       case 'default':
         return null;
-      default: {
-        const unhandled: never = field;
-        return unhandled;
-      }
+      default:
+        return field satisfies never;
     }
   }
 }

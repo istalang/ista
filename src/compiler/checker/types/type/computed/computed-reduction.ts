@@ -43,10 +43,8 @@ export function reducedComputed(
     case 'match':
       // A type `match` use is reduced again, which finds it recursive or not.
       return rules.matchType(type.declaration, type.arguments.map(map));
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
+    default:
+      return type satisfies never;
   }
 }
 

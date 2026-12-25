@@ -136,10 +136,8 @@ export function heldIn(
       const held = heldInAny(context, { value: inside(), from: member, to: variant }, span);
       return memberValue(context, { union: holding.union, member: variant, held }, span);
     }
-    default: {
-      const unhandled: never = holding;
-      return unhandled;
-    }
+    default:
+      return holding satisfies never;
   }
 }
 

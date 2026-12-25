@@ -111,10 +111,8 @@ export class HeldCall implements Invocation {
         }
         return caller.lifetimes.adopt(future as unknown as Value);
       }
-      default: {
-        const unhandled: never = answered;
-        return unhandled;
-      }
+      default:
+        return answered satisfies never;
     }
   }
 

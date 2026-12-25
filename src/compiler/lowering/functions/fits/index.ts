@@ -134,10 +134,8 @@ function convertedValue(
     }
     case 'undecided':
       return unreachable('Lowering reads an instance, which fits its own types (`fitsAt`).');
-    default: {
-      const unhandled: never = conversion;
-      return unhandled;
-    }
+    default:
+      return conversion satisfies never;
   }
 }
 
@@ -343,10 +341,8 @@ export function fittedResult(
       );
     case 'resolved':
       return unreachable('Only an async entry returning a plain result makes its future.');
-    default: {
-      const unhandled: never = fit.kind;
-      return unhandled;
-    }
+    default:
+      return fit.kind satisfies never;
   }
 }
 

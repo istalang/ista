@@ -222,10 +222,8 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
       return checker.constantBodyOf(owner.declaration);
     case 'contextConstant':
       return checker.contextConstants.bodyOf(owner.declaration);
-    default: {
-      const unhandled: never = owner;
-      return unhandled;
-    }
+    default:
+      return owner satisfies never;
   }
 }
 

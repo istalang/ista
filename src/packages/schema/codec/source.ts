@@ -69,10 +69,8 @@ export function sourceValue(source: Source): WrittenVariant {
       return variant('Path', [['dir', source.dir]]);
     case 'symlink':
       return variant('Symlink', [['path', source.path]]);
-    default: {
-      const unhandled: never = source;
-      return unhandled;
-    }
+    default:
+      return source satisfies never;
   }
 }
 
@@ -86,10 +84,8 @@ export function linkKeyAt(decoding: Decoding, text: string, path: DataPath): Lin
       return decoding.report(path, (span) => packageDiagnostics.malformedLinkKey(span, text));
     case 'reservedRoot':
       return decoding.report(path, (span) => packageDiagnostics.reservedLinkKey(span, text));
-    default: {
-      const unhandled: never = reading;
-      return unhandled;
-    }
+    default:
+      return reading satisfies never;
   }
 }
 

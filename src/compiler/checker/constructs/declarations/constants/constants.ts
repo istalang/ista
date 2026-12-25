@@ -346,10 +346,8 @@ function failureDiagnostic(span: NodeOf<string>['span'], failure: ConstantFailur
       return checkerDiagnostics.constantCallOutOfFuel(span, failure.trace);
     case 'unconvertible':
       return checkerDiagnostics.constantCallUnconvertible(span, failure.what);
-    default: {
-      const unhandled: never = failure;
-      return unhandled;
-    }
+    default:
+      return failure satisfies never;
   }
 }
 
@@ -364,10 +362,8 @@ function refusalDiagnostic(span: NodeOf<string>['span'], why: CallRefusal) {
       return checkerDiagnostics.constantCallResult(span, typeText(why.type));
     case 'openInstance':
       return checkerDiagnostics.constantCallOpen(span);
-    default: {
-      const unhandled: never = why;
-      return unhandled;
-    }
+    default:
+      return why satisfies never;
   }
 }
 

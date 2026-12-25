@@ -135,9 +135,7 @@ function refusal(node: TypeNode, refused: Exclude<ShapeConversion, { kind: 'conv
       return checkerDiagnostics.othersNotConverted(node.span);
     case 'empty':
       return checkerDiagnostics.noFieldConverted(node.span);
-    default: {
-      const unhandled: never = refused;
-      return unhandled;
-    }
+    default:
+      return refused satisfies never;
   }
 }

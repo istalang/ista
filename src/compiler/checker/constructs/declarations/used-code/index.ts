@@ -397,9 +397,7 @@ function spanOf(note: CheckerNote): AnchoredSpan {
       return note.at;
     case 'check':
       return note.check.at;
-    default: {
-      const unhandled: never = note;
-      return unhandled;
-    }
+    default:
+      return note satisfies never;
   }
 }

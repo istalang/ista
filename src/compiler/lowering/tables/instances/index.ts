@@ -71,10 +71,8 @@ export function ownerNode(owner: BodyOwner): FunctionDeclaration | ConstantOwner
     case 'constant':
     case 'contextConstant':
       return owner.declaration;
-    default: {
-      const unhandled: never = owner;
-      return unhandled;
-    }
+    default:
+      return owner satisfies never;
   }
 }
 

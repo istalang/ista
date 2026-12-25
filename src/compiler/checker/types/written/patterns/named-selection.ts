@@ -165,10 +165,8 @@ export function selectionRefused(
       return checkerDiagnostics.typeArgumentsOutsideUnion(at.span, at.name);
     case 'open':
       return checkerDiagnostics.genericDowncast(at.span, at.name);
-    default: {
-      const unhandled: never = selection;
-      return unhandled;
-    }
+    default:
+      return selection satisfies never;
   }
 }
 

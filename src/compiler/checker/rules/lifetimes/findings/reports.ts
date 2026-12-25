@@ -96,10 +96,8 @@ export function diagnosticOf(
         ...checkerDiagnostics.cycleWitness(site.span, callee?.name.text, holder),
         related,
       };
-    default: {
-      const unhandled: never = violation;
-      return unhandled;
-    }
+    default:
+      return violation satisfies never;
   }
 }
 

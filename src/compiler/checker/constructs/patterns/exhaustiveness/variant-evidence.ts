@@ -94,10 +94,8 @@ function takenOf(shape: Shape, names: readonly string[]): readonly string[] {
       return shape.alternatives.flatMap((alternative) => takenOf(alternative, names));
     case 'array':
       return [];
-    default: {
-      const unhandled: never = shape;
-      return unhandled;
-    }
+    default:
+      return shape satisfies never;
   }
 }
 

@@ -22,10 +22,8 @@ export function typesIn(reference: TypeReference): readonly number[] {
       return [...reference.parameters, reference.result].flatMap(typesIn);
     case 'reference':
       return typesIn(reference.to);
-    default: {
-      const unhandled: never = reference;
-      return unhandled;
-    }
+    default:
+      return reference satisfies never;
   }
 }
 
@@ -45,10 +43,8 @@ export function reachesDisposable(types: readonly RunType[], reference: TypeRefe
       return reference.reachesDisposable;
     case 'reference':
       return reachesDisposable(types, reference.to);
-    default: {
-      const unhandled: never = reference;
-      return unhandled;
-    }
+    default:
+      return reference satisfies never;
   }
 }
 
@@ -91,10 +87,8 @@ export function lifetimeOf(types: readonly RunType[], reference: TypeReference):
         entry.kind === 'shared';
       return behindSeam ? 'plain' : 'counted';
     }
-    default: {
-      const unhandled: never = reference;
-      return unhandled;
-    }
+    default:
+      return reference satisfies never;
   }
 }
 
@@ -136,10 +130,8 @@ export function representationOf(
     case 'tuple':
     case 'function':
       return unreachable('A tuple or a function is never plain.');
-    default: {
-      const unhandled: never = reference;
-      return unhandled;
-    }
+    default:
+      return reference satisfies never;
   }
 }
 

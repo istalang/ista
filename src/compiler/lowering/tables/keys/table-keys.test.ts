@@ -129,10 +129,8 @@ function render(shape: Skeleton, choices: readonly number[]): string {
         );
         return renderFunction(slots, write(each.result), choose);
       }
-      default: {
-        const unhandled: never = each;
-        return unhandled;
-      }
+      default:
+        return each satisfies never;
     }
   };
   return write(shape);

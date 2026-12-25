@@ -96,10 +96,8 @@ export function referenceIssues(
           dictionaries: definition.dictionaries,
           shared,
         });
-      default: {
-        const unhandled: never = held;
-        return unhandled;
-      }
+      default:
+        return held satisfies never;
     }
   };
   return holdingsOf(definition).flatMap(({ where, held }) =>
@@ -154,10 +152,8 @@ function itemHoldings(item: DictionaryItem, at: string): readonly Holding[] {
     case 'placement':
     case 'field':
       return [];
-    default: {
-      const unhandled: never = item;
-      return unhandled;
-    }
+    default:
+      return item satisfies never;
   }
 }
 
@@ -187,10 +183,8 @@ function typeHoldings(entry: TypeDefinition, where: string): readonly Holding[] 
       ];
     case 'alias':
       return [...declared, typeAt(`${where} aliased`, entry.type)];
-    default: {
-      const unhandled: never = entry;
-      return unhandled;
-    }
+    default:
+      return entry satisfies never;
   }
 }
 
@@ -249,10 +243,8 @@ function instanceAt(where: string, instance: InstanceReference | undefined): rea
       return [{ where, held: { kind: 'entry', function: instance.function } }];
     case 'instance':
       return [indexAt(`${where} dictionary`, 'dictionary', instance.dictionary)];
-    default: {
-      const unhandled: never = instance;
-      return unhandled;
-    }
+    default:
+      return instance satisfies never;
   }
 }
 

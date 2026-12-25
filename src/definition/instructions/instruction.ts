@@ -225,10 +225,8 @@ function instanceUse(operand: InstanceOperand): Partial<Operands> {
       return {};
     case 'slot':
       return { slots: slotUse(operand, 'instance') };
-    default: {
-      const unhandled: never = operand;
-      return unhandled;
-    }
+    default:
+      return operand satisfies never;
   }
 }
 

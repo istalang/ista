@@ -69,10 +69,8 @@ export const declareMissingMembers: Fix<readonly unknown[]> = (_, { span }, site
       case 'field':
         fields.push(`${member.name}: ${typeTextAt('type', member.type, { naming })}`);
         break;
-      default: {
-        const unhandled: never = member;
-        return unhandled;
-      }
+      default:
+        return member satisfies never;
     }
   }
   if (members.length === 0) {

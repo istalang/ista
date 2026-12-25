@@ -269,10 +269,8 @@ export class JsonForms implements JsonCodecs {
       case 'SharedStructDeclaration':
       case 'ExternStructDeclaration':
         return this.#opaque(type);
-      default: {
-        const unhandled: never = declaration;
-        return unhandled;
-      }
+      default:
+        return declaration satisfies never;
     }
   }
 

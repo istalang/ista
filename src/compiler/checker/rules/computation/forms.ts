@@ -151,10 +151,8 @@ function convertedForm(
       return undefined;
     case 'undecided':
       return unreachable('Computing reads an instance, which fits its own types (`fitsAt`).');
-    default: {
-      const unhandled: never = conversion;
-      return unhandled;
-    }
+    default:
+      return conversion satisfies never;
   }
 }
 

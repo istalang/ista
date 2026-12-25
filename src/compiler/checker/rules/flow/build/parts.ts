@@ -194,10 +194,8 @@ function partTypeAt(
       return step.type;
     case 'downcast':
       return step.to;
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 
@@ -215,10 +213,8 @@ function offsetsOf(step: ArrayStep): readonly number[] {
       return [step.offset];
     case 'rest':
       return [step.before, step.after];
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 
@@ -315,10 +311,8 @@ function patternValueOf(builder: FlowBuilder, value: PatternValue, site: NodeOf<
       return builder.expression(value.node);
     case 'int':
       return builder.constant(site, intType, { kind: 'primitive', value: value.value });
-    default: {
-      const unhandled: never = value;
-      return unhandled;
-    }
+    default:
+      return value satisfies never;
   }
 }
 

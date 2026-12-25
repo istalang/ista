@@ -127,10 +127,8 @@ export function childValues(composite: CompositeValue): readonly Value[] {
     case 'extern':
     case 'handle':
       return [];
-    default: {
-      const unhandled: never = composite;
-      return unhandled;
-    }
+    default:
+      return composite satisfies never;
   }
 }
 
@@ -163,9 +161,7 @@ export function withChildValues(
     case 'extern':
     case 'handle':
       return composite;
-    default: {
-      const unhandled: never = composite;
-      return unhandled;
-    }
+    default:
+      return composite satisfies never;
   }
 }

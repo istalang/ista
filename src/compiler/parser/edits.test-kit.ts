@@ -100,10 +100,8 @@ export function applied(text: string, edit: Edit): string {
       const at = edit.at % (text.length + 1);
       return text.slice(0, at) + (typed[edit.typed] ?? '') + text.slice(at);
     }
-    default: {
-      const unhandled: never = edit;
-      return unhandled;
-    }
+    default:
+      return edit satisfies never;
   }
 }
 

@@ -97,10 +97,8 @@ function placeOf(item: Item): Place {
     case 'While':
     case 'Drop':
       return 'block';
-    default: {
-      const unhandled: never = item;
-      return unhandled;
-    }
+    default:
+      return item satisfies never;
   }
 }
 

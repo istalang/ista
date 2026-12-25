@@ -143,10 +143,8 @@ export function deeper(location: Location, steps: readonly PlaceStep[]): Locatio
       };
     case 'switched':
       return { ...location, path: [...location.path, ...steps] };
-    default: {
-      const unhandled: never = location;
-      return unhandled;
-    }
+    default:
+      return location satisfies never;
   }
 }
 

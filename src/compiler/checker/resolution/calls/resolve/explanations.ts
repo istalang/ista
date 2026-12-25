@@ -201,10 +201,8 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
         ? checkerDiagnostics.missingComma(at)
         : checkerDiagnostics.takesNoTrailing(at, name);
     }
-    default: {
-      const unhandled: never = reason;
-      return unhandled;
-    }
+    default:
+      return reason satisfies never;
   }
 }
 

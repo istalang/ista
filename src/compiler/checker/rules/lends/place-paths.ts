@@ -43,10 +43,8 @@ function stepsOf(flow: FlowFunction, part: Part): readonly OverlapStep[] {
     case 'inside':
     case 'given':
       return [];
-    default: {
-      const unhandled: never = part;
-      return unhandled;
-    }
+    default:
+      return part satisfies never;
   }
 }
 
@@ -66,9 +64,7 @@ function partStepsOf(step: PartStep): readonly OverlapStep[] {
     case 'member':
     case 'downcast':
       return [];
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }

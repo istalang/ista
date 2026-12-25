@@ -215,10 +215,8 @@ function endOf(status: PersistedStatus): InstanceEnd | undefined {
       return { kind: 'panicked', message: status.message, trace: status.trace };
     case 'active':
       return undefined;
-    default: {
-      const unhandled: never = status;
-      return unhandled;
-    }
+    default:
+      return status satisfies never;
   }
 }
 
