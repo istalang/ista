@@ -21,7 +21,7 @@ import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { spanIn } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
-import type { Type } from '../../../types/type/index.ts';
+import { membersOf } from '../../../types/type/index.ts';
 import { textMistakesIn } from './mistaken-text.ts';
 
 type Reading = Pick<
@@ -144,11 +144,6 @@ export class UnreadChoices {
       (item.returnType !== undefined && mentionsError(this.#checker.resultOf(item)))
     );
   }
-}
-
-/** The types a value of `type` may be of: a union's members, or itself. */
-function membersOf(type: Type): readonly Type[] {
-  return type.kind === 'union' ? type.members : [type];
 }
 
 /** Where `item`'s head ends: a function's own span covers no body. */

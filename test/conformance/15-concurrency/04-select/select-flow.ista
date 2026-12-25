@@ -38,3 +38,11 @@ ista async fn whatFollowsSelectJoinsCases() -> Int:
       const n = y
   got + 1
   #~^ 5016 `got + 1`
+
+# what every case that ends assigned holds after it
+ista async fn whatEveryEndingCaseAssignedHolds() -> Int:
+  let got: Int? = none
+  await select:
+    case a.receive() as x: { got = x; 0 }
+    case b.receive() as y: { got = y; 0 }
+  got + 1
