@@ -56,3 +56,27 @@ describe('the function a start names', () => {
     await expect(deployed.start('run')).resolves.toMatchObject({ state: { kind: 'finished' } });
   });
 });
+
+// A start's fields travel to the runtime under their own names, so one renamed on the way is lost
+// without a type error: every field of `LiveStart` is optional.
+describe('what else a start names', () => {
+  const { definition: named } = compiledEncoded(
+    lines(
+      "from '/std/runtime' import * as runtime",
+      'live async fn main() -> String: runtime.id()',
+    ),
+  );
+  const starting = program(embeddedOf(named), compiledInProcess(named));
+
+  it.each([
+    [undefined, '"run"'],
+    [{ name: undefined } as unknown as LiveStart, '"run"'],
+    [{ name: 'nightly' }, '"nightly"'],
+  ])("is the run's name, in the start %j", async (start, id) => {
+    await expect(starting.start(start)).resolves.toMatchObject({ encoded: { text: id } });
+  });
+
+  it("is its budget, which the run's fuel is held to", async () => {
+    expect(await ended({ budget: { fuel: 0 } })).toBe('failed');
+  });
+});
