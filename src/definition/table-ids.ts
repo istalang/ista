@@ -23,5 +23,4 @@ export const bindingId = index;
 
 export type FunctionId = z.output<typeof functionId>;
 export type TypeId = z.output<typeof typeId>;
-export type ConstantId = z.output<typeof constantId>;
 export type DictionaryId = z.output<typeof dictionaryId>;

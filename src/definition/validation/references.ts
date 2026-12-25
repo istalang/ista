@@ -89,8 +89,11 @@ const words: Readonly<Record<string, string>> = {
   'purpose.suites': 'suite {title}',
 };
 
-/** Where `path` leads in `definition`, in an issue's words. */
-function placeOf(definition: Definition, path: readonly (string | number)[]): string {
+/** The steps to a place in a Definition: each field's name, each item's index. */
+export type Path = readonly (string | number)[];
+
+/** Where `path` leads in `definition`, in an issue's words: the one way any check names a place. */
+export function placeOf(definition: Definition, path: Path): string {
   const named: string[] = [];
   let fields = '';
   let at: unknown = definition;
@@ -144,12 +147,22 @@ export function referenceIssues(
     }
     return given;
   };
-  /** What `issue` finds in the code entry whose instructions the walk is in, if it is in any's. */
-  const inCode = (issue: (entry: CodeFunction) => string | undefined) => {
+  /** What `issue` finds in the code entry whose instructions the walk is in; `elsewhere`, in none's. */
+  const inCode = (issue: (entry: CodeFunction) => string | undefined, elsewhere?: string) => {
     const [table, index, field] = path;
     const entry = table === 'functions' ? definition.functions[Number(index)] : undefined;
-    return field === 'instructions' && entry?.kind === 'code' ? issue(entry) : undefined;
+    return field === 'instructions' && entry?.kind === 'code' ? issue(entry) : elsewhere;
   };
+  /** A register or a label lands in the code it is in, in its `of`; outside any, it names nothing. */
+  const framed =
+    (what: string, of: string, size: (entry: CodeFunction) => number) => (id: number) =>
+      noted(
+        id,
+        inCode(
+          (entry) => outsideIssue(what, id, size(entry), of),
+          `${what} ${String(id)} is in no code entry.`,
+        ),
+      );
   renumbered(tables, definition, {
     path,
     ...Object.fromEntries(
@@ -161,16 +174,8 @@ export function referenceIssues(
         outside('function', id),
         inCode(() => sharedEntryIssue(id, shared)),
       ),
-    register: (id) =>
-      noted(
-        id,
-        inCode(({ registers }) => outsideIssue('register', id, registers.length, 'frame')),
-      ),
-    label: (id) =>
-      noted(
-        id,
-        inCode(({ instructions }) => outsideIssue('label', id, instructions.length, 'code')),
-      ),
+    register: framed('register', 'frame', ({ registers }) => registers.length),
+    label: framed('label', 'code', ({ instructions }) => instructions.length),
     instance: {
       reference: (reference) =>
         noted(

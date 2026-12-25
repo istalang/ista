@@ -39,7 +39,7 @@ export type CodeReferenceKind = 'register' | 'label';
 export type ClosureTarget = Pick<ClosureOf<unknown>, 'function' | 'dictionary'>;
 
 /** A reference a snapshot makes to one of its heap objects (table-ids.ts `objectId`). */
-export type HeapReferenceKind = 'object';
+type HeapReferenceKind = 'object';
 
 /**
  * The new number of each kind of reference, by its old one; a kind left out keeps its numbers.

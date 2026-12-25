@@ -26,12 +26,7 @@
 import { mayCall } from '../../foundation/language/call-rule.ts';
 import type { CodeMode } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import {
-  endsBlock,
-  type Instruction,
-  operandsOf,
-  type SlotUse,
-} from '../instructions/instruction.ts';
+import { endsBlock, operandsOf, type SlotUse } from '../instructions/instruction.ts';
 import { type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
 import type { FunctionDefinition } from '../tables/functions.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
@@ -41,7 +36,7 @@ import { lendIssues } from './lends.ts';
 import { ownershipIssues } from './ownership.ts';
 import { partIssues } from './parts/index.ts';
 import type { PartScope } from './parts/scope.ts';
-import { referenceIssues, sharedEntriesOf } from './references.ts';
+import { type Path, placeOf, referenceIssues, sharedEntriesOf } from './references.ts';
 
 /** Every way `definition` breaks the rules above, each a message naming where. */
 export function validationIssues(definition: Definition): readonly string[] {
@@ -56,17 +51,18 @@ export function validationIssues(definition: Definition): readonly string[] {
   ];
   const { functions } = definition;
   const dictionariesOf = Map.groupBy(definition.dictionaries, (each) => each.function);
-  for (const { function: called, caller, where } of purposeCalls(definition.purpose)) {
+  for (const { function: called, caller, at } of purposeCalls(definition.purpose)) {
     const entry = functions[called];
     if (entry !== undefined && !(entry.kind === 'code' && mayCall(caller, entry.mode))) {
+      const where = placeOf(definition, ['purpose', ...at]);
       issues.push(`${where}: ${caller} code may not call ${entry.name}.`);
     }
   }
   functions.forEach((entry, index) => {
     if (entry.kind === 'code') {
       const dictionaries = (dictionariesOf.get(index) ?? []).map(({ items }) => items);
-      const where = `function ${String(index)} (${entry.name})`;
-      issues.push(...codeIssues({ entry, types: definition.types, dictionaries }, where));
+      const at = (...within: Path) => placeOf(definition, ['functions', index, ...within]);
+      issues.push(...codeIssues({ entry, types: definition.types, dictionaries }, at));
       issues.push(
         ...ownershipIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
         ...lendIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
@@ -78,11 +74,13 @@ export function validationIssues(definition: Definition): readonly string[] {
   return issues;
 }
 
-function codeIssues(scope: PartScope, where: string): readonly string[] {
+/** The issues of `scope`'s entry's code; `at` names the entry, or a place within it. */
+function codeIssues(scope: PartScope, at: (...within: Path) => string): readonly string[] {
   const { entry } = scope;
   const issues: string[] = [];
   const { instructions } = entry;
-  issues.push(...partIssues(scope, (pc, instruction) => atInstruction(where, pc, instruction)));
+  const where = at();
+  issues.push(...partIssues(scope, (pc) => at('instructions', pc)));
   const last = instructions.at(-1);
   if (last === undefined) {
     issues.push(`${where}: it has no instruction to run.`);
@@ -104,11 +102,12 @@ function codeIssues(scope: PartScope, where: string): readonly string[] {
  * Dictionaries missing an item, or of another kind, a slot of their entry's code or extern
  * signature reads; or holding a pass's items, as many for each slot one pass counter reads.
  */
-function dictionaryIssues({ dictionaries, functions }: Definition): readonly string[] {
+function dictionaryIssues(definition: Definition): readonly string[] {
+  const { dictionaries, functions } = definition;
   // Each entry's, read once however many instances share it.
   const usesOf = new Map<number, readonly SlotUse[]>();
   return dictionaries.flatMap(({ function: shared, items }, at) => {
-    const where = `dictionary ${String(at)}`;
+    const where = placeOf(definition, ['dictionaries', at]);
     const entry = functions[shared];
     if (entry === undefined) {
       return [];
@@ -155,11 +154,6 @@ function slotIssue(
     : `for ${String(item.items.length)} passes, its counter for ${String(count)}`;
 }
 
-/** Where instruction `pc` of the entry at `where` is, for an issue. */
-function atInstruction(where: string, pc: number, { kind }: Instruction): string {
-  return `${where} at ${String(pc)} (${kind})`;
-}
-
 /** Starts a host can't tell apart by key, and a `main` naming none. */
 function startIssues({ starts, purpose, functions, dictionaries }: Definition): readonly string[] {
   const keys = starts.map(({ key }) => key);
@@ -195,7 +189,8 @@ function keyIssues(definition: Definition): readonly string[] {
  * Whether what each closure of an entry carries is named apart, and typed for each instance the
  * entry runs as, so another build finds each.
  */
-function captureIssues({ functions, dictionaries }: Definition): readonly string[] {
+function captureIssues(definition: Definition): readonly string[] {
+  const { functions, dictionaries } = definition;
   const namesOf = (entry: FunctionDefinition | undefined) =>
     entry?.kind === 'code' ? entry.captures : [];
   const typed = (where: string, names: readonly string[], types: readonly unknown[]) =>
@@ -207,16 +202,14 @@ function captureIssues({ functions, dictionaries }: Definition): readonly string
       repeatedIn(namesOf(entry)).map((name) => `${entry.name}: it captures two '${name}'s.`),
     ),
     ...dictionaries.flatMap(({ function: of, captures = [] }, at) =>
-      typed(`dictionary ${String(at)}`, namesOf(functions[of]), captures),
+      typed(placeOf(definition, ['dictionaries', at]), namesOf(functions[of]), captures),
     ),
   ];
 }
 
 /** Whether each ista instance, and no other, has a fingerprint: its entry's, or its dictionary's. */
-function fingerprintIssues(
-  { functions, dictionaries }: Definition,
-  shared: ReadonlySet<number>,
-): readonly string[] {
+function fingerprintIssues(definition: Definition, shared: ReadonlySet<number>): readonly string[] {
+  const { functions, dictionaries } = definition;
   const isIsta = (entry: FunctionDefinition | undefined) =>
     entry?.kind === 'code' && entry.mode === 'ista';
   const issue = (where: string, expected: boolean, held: boolean) =>
@@ -230,7 +223,11 @@ function fingerprintIssues(
       ),
     ),
     ...dictionaries.flatMap(({ function: of, fingerprint }, at) =>
-      issue(`dictionary ${String(at)}`, isIsta(functions[of]), fingerprint !== undefined),
+      issue(
+        placeOf(definition, ['dictionaries', at]),
+        isIsta(functions[of]),
+        fingerprint !== undefined,
+      ),
     ),
   ];
 }
@@ -257,20 +254,20 @@ function repeatedIn<Key>(keys: readonly Key[]): readonly Key[] {
 /** The entries `purpose` names, each with the mode of the code calling it and where it is named. */
 function purposeCalls(
   purpose: Purpose,
-): readonly { readonly function: number; readonly caller: CodeMode; readonly where: string }[] {
+): readonly { readonly function: number; readonly caller: CodeMode; readonly at: Path }[] {
   if (purpose.kind === 'program') {
     const { jobServer } = purpose;
     return jobServer === undefined
       ? []
-      : [{ function: jobServer, caller: 'live', where: 'job server' }];
+      : [{ function: jobServer, caller: 'live', at: ['jobServer'] }];
   }
   return [
-    { function: purpose.list, caller: 'ista', where: "tests' list" },
-    { function: purpose.run, caller: 'ista', where: "tests' runner" },
-    ...purpose.suites.map((suite) => ({
+    { function: purpose.list, caller: 'ista', at: ['list'] },
+    { function: purpose.run, caller: 'ista', at: ['run'] },
+    ...purpose.suites.map((suite, index) => ({
       function: suite.function,
       caller: 'ista' as const,
-      where: `suite ${suite.title}`,
+      at: ['suites', index],
     })),
   ];
 }

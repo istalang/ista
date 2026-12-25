@@ -166,6 +166,14 @@ describe('validation of the references no list named', () => {
       'type 0 (H) defaults: function 9 is outside',
     ],
     [
+      "an extern's signature reading a slot by a pass, with no code to count it",
+      {
+        ...valid,
+        functions: [entry, { ...externEntry, result: { kind: 'slot', slot: 0, pass: 0 } }],
+      },
+      'function 1 (main.e) result: register 0 is in no code entry.',
+    ],
+    [
       "a dictionary's captured type",
       { ...valid, dictionaries: [{ function: 0, items: [], captures: [outside] }] },
       'dictionary 0 capture 0: type 9 is outside',
