@@ -26,8 +26,8 @@ export function startsRegex(
 }
 
 /**
- * The regex whose opening slash is at `start`, after `previous`, unterminated where its line ends
- * first: after a `>` the report says how a division is written.
+ * The regex whose opening slash is at `start`, after `previous` on its line, unterminated where
+ * its line ends first: after a `>` the report says how a division is written.
  */
 export function scanRegex(
   text: string,

@@ -160,7 +160,7 @@ class Scanner {
     }
     this.#line.hasToken = true;
     const scanLexeme = asRegex
-      ? () => scanRegex(this.#text, start, previous, this.#diagnostics)
+      ? () => scanRegex(this.#text, start, firstOnLine ? undefined : previous, this.#diagnostics)
       : this.#lexemeScannerAt(start);
     const lexeme = scanLexeme === undefined ? this.#scanUnknownRun(start) : scanLexeme();
     this.#offset = lexeme.end;
