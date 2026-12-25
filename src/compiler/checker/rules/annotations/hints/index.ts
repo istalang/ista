@@ -16,6 +16,7 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
@@ -157,26 +158,23 @@ export class Hints {
  * here rather than kept on every type, outer first.
  */
 function emptyAliasUses(checker: CheckerContext, type: Type): readonly DiagnosticSubject[] {
-  const found: DiagnosticSubject[] = [];
-  const seen = new Set<Type>();
-  const pending = [type];
-  for (let part = pending.pop(); part !== undefined; part = pending.pop()) {
-    if (!seen.has(part)) {
-      seen.add(part);
-      const { alias } = part;
-      if (isPrimitive(part, 'Never') && alias?.kind === 'alias') {
-        const { declaration, arguments: given } = alias;
-        found.push(subjectOf(declaration, given));
-        const body = checker.aliasedType(declaration);
-        const substitution = substitutionFor(declaration.typeParameters, given);
-        pending.push(
-          ...typeChildren(part),
-          aliasInstance(declaration, body, substitution, checker.typeRules),
-        );
-      } else {
-        pending.push(...typeChildren(part));
-      }
+  const emptied = (part: Type) =>
+    isPrimitive(part, 'Never') && part.alias?.kind === 'alias' ? part.alias : undefined;
+  const parts = nodesReachedFrom([type], (part: Type) => {
+    const alias = emptied(part);
+    if (alias === undefined) {
+      return typeChildren(part);
     }
-  }
-  return found;
+    const { declaration } = alias;
+    const substitution = substitutionFor(declaration.typeParameters, alias.arguments);
+    const body = checker.aliasedType(declaration);
+    return [
+      ...typeChildren(part),
+      aliasInstance(declaration, body, substitution, checker.typeRules),
+    ];
+  });
+  return [...parts].flatMap((part) => {
+    const alias = emptied(part);
+    return alias === undefined ? [] : subjectOf(alias.declaration, alias.arguments);
+  });
 }

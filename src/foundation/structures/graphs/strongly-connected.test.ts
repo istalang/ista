@@ -6,22 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { cyclicEdges, type GraphEdge, stronglyConnected } from './strongly-connected.ts';
-
-/** Every node `start` reaches by one edge or more. */
-function reachedFrom(edges: readonly GraphEdge<number>[], start: number): ReadonlySet<number> {
-  const reached = new Set<number>();
-  const pending = [start];
-  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-    for (const edge of edges.filter(({ from }) => from === node)) {
-      if (!reached.has(edge.to)) {
-        reached.add(edge.to);
-        pending.push(edge.to);
-      }
-    }
-  }
-  return reached;
-}
+import { reachedOver } from './graphs.test-kit.ts';
+import { cyclicEdges, stronglyConnected } from './strongly-connected.ts';
 
 const graphs = fc.array(fc.record({ from: fc.nat(7), to: fc.nat(7) }), { maxLength: 20 });
 
@@ -35,7 +21,7 @@ describe('strongly connected components', () => {
           for (const second of nodes) {
             const mutual =
               first === second ||
-              (reachedFrom(edges, first).has(second) && reachedFrom(edges, second).has(first));
+              (reachedOver(edges, first).has(second) && reachedOver(edges, second).has(first));
             expect(componentOf(first) === componentOf(second)).toBe(mutual);
           }
         }
@@ -49,7 +35,7 @@ describe('strongly connected components', () => {
         const labelled = edges.map((edge, label) => ({ ...edge, label }));
         const { cyclic } = cyclicEdges(labelled);
         expect(cyclic).toEqual(
-          labelled.filter(({ from, to }) => from === to || reachedFrom(edges, to).has(from)),
+          labelled.filter(({ from, to }) => from === to || reachedOver(edges, to).has(from)),
         );
       }),
     );

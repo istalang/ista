@@ -4,7 +4,8 @@
  * edge) asks for the part its roots reach, never for every node of a program.
  *
  * The walk keeps its frontier on a stack of its own, so a long chain can't overflow the host's
- * stack, and visits each node once, so a cycle ends it.
+ * stack, and visits each node once, so a cycle ends it. A walk over some nodes only filters its
+ * roots and what `next` gives; none is written again beside these.
  */
 
 /**
@@ -36,18 +37,29 @@ export function edgesReachedFrom<Node, Edge>(
   return edges;
 }
 
-/** `roots`, and every node a path from them reaches going `next`. */
-export function nodesReachedFrom<Node>(
+/**
+ * `roots`, and every node a path from them reaches going `next`, each once, as it is reached: a
+ * search stops at the one it looks for, and `next` is asked of a node only once the walk goes on.
+ */
+export function* eachReachedFrom<Node>(
   roots: Iterable<Node>,
-  next: (node: Node) => readonly Node[],
-): Set<Node> {
+  next: (node: Node) => Iterable<Node>,
+): Generator<Node, void, undefined> {
   const reached = new Set<Node>();
   const pending = [...roots];
   for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
     if (!reached.has(node)) {
       reached.add(node);
+      yield node;
       pending.push(...next(node));
     }
   }
-  return reached;
+}
+
+/** `roots`, and every node a path from them reaches going `next`, in the order reached. */
+export function nodesReachedFrom<Node>(
+  roots: Iterable<Node>,
+  next: (node: Node) => Iterable<Node>,
+): Set<Node> {
+  return new Set(eachReachedFrom(roots, next));
 }

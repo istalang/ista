@@ -17,6 +17,7 @@
  *   it captured.
  */
 
+import { nodesReachedFrom } from '../../../../../../foundation/structures/graphs/reachable.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { exactInputKey } from '../../input.ts';
 import {
@@ -123,17 +124,14 @@ function accessFrom(
   state: FlowState,
   { given, confined = false }: UnseenCall,
 ): readonly NodeId[] {
-  const globals = confined ? [] : analysis.nodes.globalNodes;
-  const reached = new Set<NodeId>();
-  const pending = [...given, ...globals, ...(confined ? [] : state.reach.leaked())];
-  while (pending.length > 0) {
-    const node = pending.pop() as NodeId;
-    if (!reached.has(node) && state.reach.isLive(node)) {
-      reached.add(node);
-      pending.push(...state.reach.reachedFrom(node), ...state.reach.aliasesOf(node));
-    }
-  }
-  return [...reached];
+  const { reach } = state;
+  const live = (nodes: readonly NodeId[]) => nodes.filter((node) => reach.isLive(node));
+  const open = confined ? [] : [...analysis.nodes.globalNodes, ...reach.leaked()];
+  return [
+    ...nodesReachedFrom(live([...given, ...open]), (node: NodeId) =>
+      live([...reach.reachedFrom(node), ...reach.aliasesOf(node)]),
+    ),
+  ];
 }
 
 /**
