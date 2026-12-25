@@ -8,7 +8,7 @@
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
-import { parameterFilledBy } from '../flow/passed-places.ts';
+import { argumentFilling } from '../flow/passed-places.ts';
 import { type BackSteps, sourcesOf, stepBack } from '../lifetimes/summaries/value-sources.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { isReadOutOfArgument } from './result-arguments.ts';
@@ -103,8 +103,7 @@ export function argumentRoot(
   call: OperationOf<'call'> | OperationOf<'callValue'>,
   index: number,
 ): ValueId | undefined {
-  const position = call.arguments.findIndex((_, each) => parameterFilledBy(call, each) === index);
-  const argument = call.arguments[position];
+  const argument = argumentFilling(call, index);
   if (argument === undefined) {
     return undefined;
   }

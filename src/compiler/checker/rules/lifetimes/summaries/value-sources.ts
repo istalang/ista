@@ -22,7 +22,7 @@
  *
  * - **A walk back** over these steps to what each source names (`stepBack`), its reader choosing
  *   which kinds it steps through (`BackSteps`): a copy always, each other kind by its question;
- *   over every write of a value at any depth, ../analysis/state/flow-writes.ts.
+ *   over every write of a value at any depth, surface/flow/uses.ts `walkedBack`.
  *
  * Rejected: noting on each pair of the reach state the operation that added it, for blame to read
  * back. A middle temporary's rows go when it dies, long before the copy it blames, so an origin
@@ -40,7 +40,7 @@ import type {
 } from '../../../surface/flow/flow-ir.ts';
 import { isBehindPart } from '../../flow/behind-parts.ts';
 import { futuresOf } from '../../flow/given-values.ts';
-import { parameterFilledBy } from '../../flow/passed-places.ts';
+import { argumentFilling } from '../../flow/passed-places.ts';
 import { type Input, isBehind, type WitnessInput } from '../input.ts';
 import type { Summary } from './summary.ts';
 import type { GivenValue, ResultRelation } from './summary-items.ts';
@@ -167,7 +167,7 @@ function relatedSources(
       kind: 'result' as const,
       ...relation,
       parameter,
-      argument: parameter === undefined ? undefined : argumentFilling(call, parameter),
+      argument: parameter === undefined ? undefined : valueFilling(call, parameter),
       behind: isBehind(input),
       items,
       ...calledBy(call, input),
@@ -186,7 +186,7 @@ function calledBy(
 ): Pick<ResultSource, 'invoked' | 'invokedCapture' | 'witness'> {
   const called = input.kind === 'invocation' ? input.of : undefined;
   return {
-    invoked: called?.kind === 'parameter' ? argumentFilling(call, called.index) : undefined,
+    invoked: called?.kind === 'parameter' ? valueFilling(call, called.index) : undefined,
     invokedCapture: called?.kind === 'capture' ? called.index : undefined,
     witness: called?.kind === 'witness' ? called : undefined,
   };
@@ -250,11 +250,10 @@ export function rootParameterOf(input: Input): number | undefined {
 }
 
 /** What `call` passes for its parameter at `index`: the value, where it passes one. */
-function argumentFilling(
+function valueFilling(
   call: OperationOf<'call'> | OperationOf<'callValue'>,
   index: number,
 ): ValueId | undefined {
-  const position = call.arguments.findIndex((_, each) => parameterFilledBy(call, each) === index);
-  const argument = call.arguments[position];
+  const argument = argumentFilling(call, index);
   return argument?.kind === 'value' ? argument.value : undefined;
 }

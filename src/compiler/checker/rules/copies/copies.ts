@@ -69,9 +69,7 @@ export class Copies {
       });
       const openings = this.#lifetimes.copyOpeningsOf(declaration, subject.flow);
       const diagnostics = [
-        ...copyEventsOf(copy, openings).flatMap((event) =>
-          this.#eventDiagnostics(copy, event, module),
-        ),
+        ...copyEventsOf(copy, openings).flatMap((event) => eventDiagnostics(copy, event, module)),
         ...keptTwiceSites(copy).map((site) => checkerDiagnostics.keptTwice(site.span, site.span)),
         ...cloneUseDiagnostics(this.#checker, copy),
       ];
@@ -98,56 +96,56 @@ export class Copies {
   }
 
   readonly #summaryAt: SummaryAt = (call) => this.#lifetimes.summaryAt(call);
+}
 
-  /** What `event` is reported as: an uncaused copy's demands, a caused one's marks. */
-  #eventDiagnostics(
-    copy: CopyFlow,
-    event: CopyEvent,
-    module: ModuleId,
-  ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
-    const written = event.site.span;
-    if (event.caused) {
-      return this.#causedMarks(copy, event, module);
-    }
-    // One missing `clone` makes every later holder of the value an extra one; the first is where
-    // the fix goes, and fixing it fixes the rest.
-    const [first] = extraHoldersAt(copy, event);
-    if (first === undefined) {
-      return [checkerDiagnostics.uncausedCopy(written, event.by, reboundName(copy, event))];
-    }
-    const at = first.site.span;
-    const other = otherHolderText(copy, event);
-    return [
-      {
-        ...checkerDiagnostics.extraHolder(at, at, event.by, other),
-        related: [{ message: copyingNote[event.by], module, span: written }],
-      },
-    ];
+/** What `event` is reported as: an uncaused copy's demands, a caused one's marks. */
+function eventDiagnostics(
+  copy: CopyFlow,
+  event: CopyEvent,
+  module: ModuleId,
+): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
+  const written = event.site.span;
+  if (event.caused) {
+    return causedMarks(copy, event, module);
   }
+  // One missing `clone` makes every later holder of the value an extra one; the first is where
+  // the fix goes, and fixing it fixes the rest.
+  const [first] = extraHoldersAt(copy, event);
+  if (first === undefined) {
+    return [checkerDiagnostics.uncausedCopy(written, event.by, reboundName(copy, event))];
+  }
+  const at = first.site.span;
+  const other = otherHolderText(copy, event);
+  return [
+    {
+      ...checkerDiagnostics.extraHolder(at, at, event.by, other),
+      related: [{ message: copyingNote[event.by], module, span: written }],
+    },
+  ];
+}
 
-  /** The marks of a caused copy: at the write, and at each `clone` causing it. */
-  #causedMarks(
-    copy: CopyFlow,
-    event: CopyEvent,
-    module: ModuleId,
-  ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
-    const written = event.site.span;
-    const causes = [...new Set([...holderValues(event.holders), ...event.clones])];
-    const clones = causes.flatMap((value) => cloneSitesOf(this.#checker, copy, value));
-    if (clones.length === 0 || event.by === 'unseen' || event.by === 'disposal') {
-      return [];
-    }
-    return [
-      {
-        ...checkerDiagnostics.copyCausedByClone(written),
-        related: clones.map((span) => ({ message: 'The clone causing it', module, span })),
-      },
-      ...clones.map((span) => ({
-        ...checkerDiagnostics.cloneCausesCopy(span),
-        related: [{ message: 'The write paying it', module, span: written }],
-      })),
-    ];
+/** The marks of a caused copy: at the write, and at each `clone` causing it. */
+function causedMarks(
+  copy: CopyFlow,
+  event: CopyEvent,
+  module: ModuleId,
+): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
+  const written = event.site.span;
+  const causes = [...new Set([...holderValues(event.holders), ...event.clones])];
+  const clones = causes.flatMap((value) => cloneSitesOf(copy, value));
+  if (clones.length === 0 || event.by === 'unseen' || event.by === 'disposal') {
+    return [];
   }
+  return [
+    {
+      ...checkerDiagnostics.copyCausedByClone(written),
+      related: clones.map((span) => ({ message: 'The clone causing it', module, span })),
+    },
+    ...clones.map((span) => ({
+      ...checkerDiagnostics.cloneCausesCopy(span),
+      related: [{ message: 'The write paying it', module, span: written }],
+    })),
+  ];
 }
 
 /** What the related span of a second holder's demand says of where the copy is made. */

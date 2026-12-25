@@ -12,7 +12,7 @@
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../surface/flow/uses.ts';
+import { onlyWriteOf, usesOf, writesOf } from '../../surface/flow/uses.ts';
 import { entryValuesOf } from './entry-values.ts';
 
 /** A call giving a value: of a function, or of a function value. */
@@ -27,19 +27,19 @@ function valuesGivenBy(
 ): ReadonlyMap<ValueId, readonly Call[]> {
   const entries = new Set(entryValuesOf(flow).map(({ value }) => value));
   const cloned = new Map<ValueId, readonly Call[]>();
-  const writes = [...usesOf(flow).writes].map(([value, positions]) => ({
+  const writes = [...usesOf(flow).writes.keys()].map((value) => ({
     value,
-    operations: positions.map(({ block, index }) => flow.blocks[block]?.operations[index]),
+    operations: writesOf(flow, value),
   }));
   for (let grew = true; grew; ) {
     grew = false;
     const pending = writes.filter(({ value }) => !(cloned.has(value) || entries.has(value)));
     for (const { value, operations } of pending) {
       const calls = operations.map((operation): readonly Call[] | undefined => {
-        if (operation?.op === 'copy') {
+        if (operation.op === 'copy') {
           return cloned.get(operation.from);
         }
-        const isCall = operation?.op === 'call' || operation?.op === 'callValue';
+        const isCall = operation.op === 'call' || operation.op === 'callValue';
         return isCall && gives(operation) ? [operation] : undefined;
       });
       if (calls.every((each) => each !== undefined)) {
@@ -112,17 +112,10 @@ function calledFunctionOf(flow: FlowFunction, call: Call): FunctionDeclaration |
 
 /** The `make` that made `value`, through the copies handing it on, each value written once. */
 export function madeOf(flow: FlowFunction, value: ValueId): OperationOf<'make'> | undefined {
-  const { writes } = usesOf(flow);
-  const writerOf = (each: ValueId): Operation | undefined => {
-    const [only, ...more] = writes.get(each) ?? [];
-    return only === undefined || more.length > 0
-      ? undefined
-      : flow.blocks[only.block]?.operations[only.index];
-  };
   const seen = new Set<ValueId>();
   for (let at: ValueId | undefined = value; at !== undefined && !seen.has(at); ) {
     seen.add(at);
-    const operation = writerOf(at);
+    const operation = onlyWriteOf(flow, at);
     if (operation?.op === 'make') {
       return operation;
     }

@@ -28,6 +28,7 @@ import type {
   OperationOf,
   Place,
 } from '../../../../surface/flow/flow-ir.ts';
+import { walkedBack } from '../../../../surface/flow/uses.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
 import {
@@ -44,7 +45,6 @@ import { isInputRooted, opened, written } from '../callers/inputs.ts';
 import { namesState } from '../copy-openings/holders.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
-import { walkedBack } from '../state/flow-writes.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { partReadKindOf } from '../state/paths.ts';
 import { placeNodeOf, placeTarget } from '../state/places.ts';

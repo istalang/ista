@@ -18,13 +18,12 @@
  *   or the path leaves the flow, whose end lets go of both.
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { SignatureParameter } from '../../check.ts';
 import { parameterOfArgument } from '../calls/call-bindings.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
 import { handsOver, ownsParameter } from '../declared/parameters.ts';
-import { successorsOf } from './flow-graph.ts';
+import { blockAt, successorsOf } from './flow-graph.ts';
 import type { FlowFunction, OperationOf, ValueId } from './flow-ir.ts';
 import type { FlowPosition } from './uses.ts';
 
@@ -40,7 +39,7 @@ export function handsOverAt(
   { variable, at }: { readonly variable: ValueId; readonly at: FlowPosition },
   parametersOf: ParametersOf,
 ): boolean {
-  const { operations, exit } = flow.blocks[at.block] ?? unreachable(`No block ${at.block}.`);
+  const { operations, exit } = blockAt(flow, at.block);
   const operation = operations[at.index];
   const found = flow.values[variable];
   if (
@@ -197,7 +196,7 @@ function releasedNoEarlier(
   const seen = new Set<number>();
   const pending: FlowPosition[] = [{ block: at.block, index: at.index + 1 }];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    const { operations, exit } = flow.blocks[next.block] ?? unreachable(`No block ${next.block}.`);
+    const { operations, exit } = blockAt(flow, next.block);
     const released = operations
       .slice(next.index)
       .find(

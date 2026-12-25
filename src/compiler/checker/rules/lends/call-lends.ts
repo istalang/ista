@@ -32,7 +32,7 @@ import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/fl
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
+import { argumentFilling, isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
 import { rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -78,7 +78,7 @@ export function callLendDiagnostics(
       ...closureDiagnostics(reader, callee, each),
       ...writeDiagnostics(callee, each),
     ]),
-    ...lentToCallDiagnostics(reader, callee, passed),
+    ...lentToCallDiagnostics(reader, callee),
   ];
 }
 
@@ -251,26 +251,23 @@ function writeDiagnostics(
 function lentToCallDiagnostics(
   reader: LendReader,
   { flow, call, name, function: function_, summary }: Callee,
-  passed: readonly Passed[],
 ): readonly CheckerDiagnostic[] {
   if (function_ === undefined || summary === undefined) {
     return [];
   }
-  const fillingOf = (parameter: number) =>
-    call.arguments.findIndex((_, index) => parameterFilledBy(call, index) === parameter);
   return summary.lendsToCalls.flatMap(({ place, call: invoked }) => {
     if (place.kind !== 'parameter' || invoked.kind !== 'parameter') {
       return [];
     }
-    const reference = passed.find(({ index }) => index === fillingOf(place.index));
-    const given = call.arguments[fillingOf(invoked.index)];
-    if (reference === undefined || given?.kind !== 'value') {
+    const lent = argumentFilling(call, place.index);
+    const given = argumentFilling(call, invoked.index);
+    if (lent?.kind !== 'place' || given?.kind !== 'value') {
       return [];
     }
-    return closureMayWrite(reader, flow, { value: given.value, place: reference.place })
+    return closureMayWrite(reader, flow, { value: given.value, place: lent.place })
       ? [
           checkerDiagnostics.lentToFunction(
-            reference.place.site.span,
+            lent.place.site.span,
             name,
             parameterName(function_.function, invoked.index),
           ),

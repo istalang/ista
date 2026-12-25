@@ -55,35 +55,13 @@ function unneededCloneOf(
   return copy.cloneHandsOn(operation) ? unneeded('handedOn') : [];
 }
 
-/** The `clone` calls the value `value` came from, through copies. */
-export function cloneSitesOf(
-  checker: CheckerContext,
-  copy: CopyFlow,
-  value: ValueId,
-): readonly AnchoredSpan[] {
-  const seen = new Set<ValueId>();
-  const sites: AnchoredSpan[] = [];
-  const visit = (each: ValueId) => {
-    if (seen.has(each)) {
-      return;
-    }
-    seen.add(each);
-    const writes =
-      copy.flow.values[each]?.kind === 'variable'
-        ? copy.writersOf(each).map(({ operation }) => operation)
-        : [copy.producerOf(each)];
-    for (const operation of writes) {
-      if (operation?.op === 'copy') {
-        visit(operation.from);
-      } else if (operation?.op === 'call' && isCloneCall(checker, operation)) {
-        sites.push(copy.siteOf(operation.into)?.span ?? operation.site.span);
-      }
-    }
-  };
-  if (copy.fromClone(value)) {
-    visit(value);
-  }
-  return sites;
+/** Where the `clone` calls the value `value` came from are written, through copies. */
+export function cloneSitesOf(copy: CopyFlow, value: ValueId): readonly AnchoredSpan[] {
+  return copy
+    .clonedBy(value)
+    .flatMap((call) =>
+      call.op === 'call' ? [copy.siteOf(call.into)?.span ?? call.site.span] : [],
+    );
 }
 
 /**

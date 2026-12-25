@@ -12,9 +12,8 @@
  *   captured `let`'s cell or a captured value.
  */
 
-import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
-import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../surface/flow/uses.ts';
+import type { FlowFunction, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
+import { walkedBack, writesOf } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
 import { type Summary, writtenCaptures } from '../lifetimes/summaries/summary.ts';
 
@@ -50,20 +49,13 @@ export function closureWrites(
   return { captured, handles };
 }
 
-/** The operations writing `value` whole: an assignment, or the operation computing it. */
-function producersOf(flow: FlowFunction, value: ValueId): readonly Operation[] {
-  return (usesOf(flow).writes.get(value) ?? []).flatMap(
-    ({ block, index }) => flow.blocks[block]?.operations[index] ?? [],
-  );
-}
-
 /** The `make`s of the closures `value` may be (the banner). */
 function closuresOf(flow: FlowFunction, value: ValueId): readonly OperationOf<'make'>[] {
-  const copied = nodesReachedFrom([value], (each: ValueId) =>
-    producersOf(flow, each).flatMap((operation) => (operation.op === 'copy' ? operation.from : [])),
+  const copied = walkedBack(flow, value, (operation) =>
+    operation.op === 'copy' ? [operation.from] : [],
   );
   return [...copied].flatMap((each) =>
-    producersOf(flow, each).filter(
+    writesOf(flow, each).filter(
       (operation): operation is OperationOf<'make'> =>
         operation.op === 'make' && operation.made.kind === 'closure',
     ),
