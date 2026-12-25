@@ -99,17 +99,28 @@ export function agreedType(
 }
 
 /**
- * What `types` agree on where `expected` is expected: `expected` when it holds them all, else its
- * widening as an expected type when that does, else `expected`, against which the others are
- * reported.
+ * What `types` agree on where `expected` is expected: what of it holds them all, else `expected`,
+ * against which the others are reported.
  */
 function expectedAgreement(
   expected: Type,
   types: readonly TypedProducer[],
   checker: Joining,
 ): Type {
+  return expectedHolder(expected, types, checker) ?? expected;
+}
+
+/**
+ * What of `expected` holds every one of `types`: `expected` itself, else its widening as an
+ * expected type; undefined when neither does.
+ */
+export function expectedHolder(
+  expected: Type,
+  types: readonly TypedProducer[],
+  checker: Joining,
+): Type | undefined {
   const wide = widened(expected, 'expected', checker.typeRules);
-  return holdsEach(expected, types, checker) || !holdsEach(wide, types, checker) ? expected : wide;
+  return [expected, wide].find((holder) => holdsEach(holder, types, checker));
 }
 
 /**

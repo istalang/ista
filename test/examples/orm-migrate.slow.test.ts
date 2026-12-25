@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { sqliteDriver } from '../../examples/orm/library/host/sqlite/driver.ts';
 import { databasePath } from '../../examples/orm/library/library.test-kit.ts';
-import { tempProject } from '../../src/project/project.test-kit.ts';
 import { builtCli } from '../built-modules.test-kit.ts';
+import { tempProject } from '../project.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
 
 const shop = fileURLToPath(new URL('../../examples/orm/shop/', import.meta.url));

@@ -23,13 +23,13 @@ import { parseText } from '../src/compiler/parser/parse.test-kit.ts';
 import type { Program } from '../src/compiler/program/program.ts';
 import { formattableInputs } from '../src/formatter/format.test-kit.ts';
 import { formatTree } from '../src/formatter/format.ts';
-import { tempProject } from '../src/project/project.test-kit.ts';
 import { loadProject } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
 import { testSideRunner } from '../src/runtime/host/side-program.test-kit.ts';
 import type { Run } from './built-modules.test-kit.ts';
 import { sampledWithImports } from './conformance/harness/sample.ts';
 import { runPrograms } from './conformance/harness/tree.ts';
+import { tempProject } from './project.test-kit.ts';
 import { longTestTimeout } from './timeouts.ts';
 
 /**

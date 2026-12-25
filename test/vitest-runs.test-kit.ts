@@ -7,8 +7,8 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { removedProject, writtenProject } from '../src/project/project.test-kit.ts';
 import type { Run } from './built-modules.test-kit.ts';
+import { removedProject, writtenProject } from './project.test-kit.ts';
 import { whenTestDone } from './teardowns.ts';
 
 const vitest = resolve('node_modules/vitest/vitest.mjs');

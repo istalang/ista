@@ -88,7 +88,7 @@ fn types():
   const from = `from (select t1_0."a" as "a", t1_0."b" as "b", t1_0."c" as "c", t1_0."d" as "d", t1_0."e" as "e", t1_0."f" as "f", t1_0."g" as "g" from "each" as t1_0) as t2_0)`
   _says(
     all
-    `select (select json_group_array(json_object('a', cast(t2_0."a" as text), 'b', json(case t2_0."b" when 1 then 'true' when 0 then 'false' end), 'c', json(float_text(t2_0."c")), 'd', t2_0."d", 'e', t2_0."e", 'f', cast(t2_0."f" as text), 'g', json(t2_0."g"))) ${from} from "user" as t3_0`
+    `select (select json_group_array(json_object('a', cast(t2_0."a" as text), 'b', json(case t2_0."b" when 1 then 'true' when 0 then 'false' end), 'c', t2_0."c", 'd', t2_0."d", 'e', t2_0."e", 'f', cast(t2_0."f" as text), 'g', json(t2_0."g"))) ${from} from "user" as t3_0`
     `select cast((select coalesce(jsonb_agg(jsonb_build_object('a', cast(t2_0."a" as text), 'b', t2_0."b", 'c', t2_0."c", 'd', cast(t2_0."d" as text), 'e', t2_0."e", 'f', cast((extract(epoch from t2_0."f") * 1000)::bigint as text), 'g', t2_0."g")), '[]'::jsonb) ${from} as text) from "user" as t3_0`
   )
 

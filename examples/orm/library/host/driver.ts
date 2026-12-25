@@ -2,9 +2,6 @@
  * What each database implements (design.md §6). A driver knows nothing of tables, queries or
  * dialects' SQL, and converts no value: Ista writes every cell as its dialect holds it and
  * reads each back.
- *
- * What a dialect's SQL calls that its database lacks, a driver's connections define: on SQLite, `float_text(x)`, the
- * text of a number with every digit it takes to read it back, null for null.
  */
 
 /** A value as a database takes and gives it; a whole number is a bigint, a float a number. */

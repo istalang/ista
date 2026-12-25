@@ -12,7 +12,7 @@ tags: [architecture, compiler, runtime, tooling]
 
 ## Shape
 
-- One npm package, `ista`: ESM, Node ≥ 22, TypeScript 7.0 (stable), vitest + fast-check, Biome 2. M1.1 pins exact versions.
+- One npm package, `ista`: ESM, Node 24 from 24.19 or ≥ 26.4, TypeScript 7.0 (stable), vitest + fast-check, Biome 2. M1.1 pins exact versions.
 - Its root is also an npm workspace root holding one more package, `examples/`, which hosts every example (FormBuilder, hosted-app, orm) and depends on `ista` by path. Examples share only hosting: one Vite server serves each example's page apart from the others, mounts each one's backend, and lists them on one landing page (`npm run examples`); an example imports no other (dependency-cruiser), and is found by its folder's conventions, never listed (`examples/README.md`). One `npm install` installs both packages, and the root's `npm run verify` typechecks, lints and tests the examples too, so no checkout needs a second install. The root lockfile therefore holds the examples' React, Vite and Tailwind.
 - orm is a typed ORM written in Ista (examples/orm/README.md): tables read off structs in constants, conditions written with Ista's own operators, statements as values holding SQL fragments, writes from ista code that happen once, and migrations as values, replayed to know the tables they give.
   - **TypeScript passes cells.** `library/host/` is a driver per database behind one seam, `driver.ts`; what a value is in SQL, and every difference between dialects, is Ista's (`library/sql/dialects.ista`).

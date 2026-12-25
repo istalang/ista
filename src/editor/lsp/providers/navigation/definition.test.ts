@@ -6,7 +6,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DefinitionRequest, type LocationLink } from 'vscode-languageserver/node';
-import { tempProject } from '../../../../project/project.test-kit.ts';
+import { tempProject } from '../../../../../test/project.test-kit.ts';
 import { fileUriOf } from '../../diagnostics.test-kit.ts';
 import { connectedClient, sharedClient } from '../../server.test-kit.ts';
 

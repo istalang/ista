@@ -14,8 +14,8 @@ import {
   manifest,
   pathLockedOf,
 } from '../../../../src/project/packages/packages.test-kit.ts';
-import { tempProject } from '../../../../src/project/project.test-kit.ts';
 import { istaProcess } from '../../../../test/built-modules.test-kit.ts';
+import { tempProject } from '../../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { ValidatedForm } from './document.ts';
 import { libraryFor } from './generate.ts';

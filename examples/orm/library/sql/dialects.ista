@@ -5,8 +5,8 @@
 #   multiply in floats, and a product of either half is exact as far as its times go.
 # - Postgres is told each parameter's type, since it infers none for one that stands alone, and an ISO text would lose the
 #   years it writes otherwise.
-# - SQLite's JSON may round a float to 15 digits, so a nested one is written by `float_text`, a function every SQLite
-#   driver defines (host/driver.ts).
+# - SQLite writes a float into JSON as it is: since 3.53.2, which the minimum Node ships, with every digit it takes to
+#   read it back. An older SQLite rounds it to 15.
 
 from '/std/json' import * as json, Json
 from '/std/time' import Time
@@ -160,11 +160,7 @@ fn _sqliteColumn(type: ColumnType) -> ColumnForm:
       }
     case Integer:
       ColumnForm{..._asItIs("integer"), nested: _asText}
-    case Real:
-      ColumnForm{
-        ..._asItIs("real")
-        nested: fn of: `json(float_text(${of}))`
-      }
+    case Real: _asItIs("real")
     case ColumnType.Decimal:
       ColumnForm{
         ..._asItIs("text")

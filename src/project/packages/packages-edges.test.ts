@@ -7,11 +7,11 @@
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
-import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 import {
   app,

@@ -14,7 +14,7 @@ import {
 } from 'vscode-languageserver/node';
 import { brokenText } from '../../../../test/broken.ts';
 import { conformanceFiles } from '../../../../test/conformance/harness/tree.ts';
-import { tempProject } from '../../../project/project.test-kit.ts';
+import { tempProject } from '../../../../test/project.test-kit.ts';
 import { connectedClient } from '../server.test-kit.ts';
 
 const lineBreaks = /\r\n|\n/u;

@@ -8,10 +8,10 @@ import { chmodSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../test/project.test-kit.ts';
 import { type ModuleId, projectModuleId, stdModuleId } from '../compiler/program/module-ids.ts';
 import { fileLoader, locateFile } from './file-loader.ts';
 import { noPackages } from './packages/package-layout.ts';
-import { tempProject } from './project.test-kit.ts';
 
 const files = {
   'a.ista': 'fn a(): 1',

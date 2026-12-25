@@ -2,7 +2,7 @@
 
 import { expect, it } from 'vitest';
 import { textOf } from '../../src/foundation/text/span.ts';
-import { tempProject } from '../../src/project/project.test-kit.ts';
+import { tempProject } from '../../test/project.test-kit.ts';
 import type { Pass } from './pass.ts';
 import { rewriteRepository } from './repository.ts';
 

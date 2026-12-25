@@ -1,5 +1,5 @@
 /**
- * The CLI's tests run `ista` in-process on real projects on disk (project/project.test-kit.ts), so
+ * The CLI's tests run `ista` in-process on real projects on disk (test/project.test-kit.ts), so
  * tests exercise the file system the way users will; the built one, as a process of its own, is
  * test/built-modules.test-kit.ts's.
  */

@@ -41,11 +41,11 @@ import {
   StreamMessageReader,
   StreamMessageWriter,
 } from 'vscode-languageserver/node';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { whenFileDone } from '../../../test/teardowns.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { serveLanguage } from './server.ts';
 

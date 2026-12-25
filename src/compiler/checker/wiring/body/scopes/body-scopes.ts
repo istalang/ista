@@ -29,7 +29,7 @@ import type {
 } from '../../../contexts/body/scopes.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
-import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
+import { closed } from '../../../types/inference/variables.ts';
 import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
@@ -411,12 +411,4 @@ export class BodyScopes implements Scopes {
   #opening<Result>(scope: ConstraintScope, check: () => Result): Result {
     return this.#stack.inside(scope, check, () => scope.settle(this.#settling));
   }
-}
-
-/**
- * `expected` as an expression checked outside a scope reads it: none where it mentions a call's
- * variable, which only the scope holding it knows.
- */
-export function closed(expected: Type | undefined): Type | undefined {
-  return expected !== undefined && mentionsAnyVariable(expected) ? undefined : expected;
 }

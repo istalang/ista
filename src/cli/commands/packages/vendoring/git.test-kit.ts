@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { tempProject } from '../../../../project/project.test-kit.ts';
+import { tempProject } from '../../../../../test/project.test-kit.ts';
 
 /** A repository a test commits to and tags. */
 export interface TestRepository {

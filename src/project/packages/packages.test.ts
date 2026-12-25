@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { textOf } from '../../foundation/text/span.ts';
@@ -17,7 +18,6 @@ import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { moduleIdOfFile } from '../file-loader.ts';
 import { rootManifest } from '../package-root.ts';
-import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 import { packageLayoutOf } from './layout-reading.ts';
 import {

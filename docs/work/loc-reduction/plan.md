@@ -212,6 +212,10 @@ Q127, Q256. design.md § Decisions, "Flow lookups".
   if slower.
 - The unifier follows the design's table; the report lists every test and corpus program that
   reads differently, and QA examines that list against the spec.
+- **B936 (the human, 2026-12-25): §8.3 stands.** A trait parameter no requirement names is
+  covariant where a trait type is met or converted too, as a struct holding it already converts:
+  `any(Tag<Int>)` into `any(Tag<String>)` is refused, into `any(Tag<Int?>)` accepted. A failing
+  conformance test first.
 
 ## P19 · Checker resolution and constructs
 
@@ -240,3 +244,29 @@ a wrong program keeps its code, span and wording, 5406 included.
 - A conformance test under the spec section stating `??`, and the spec's sentence if it says
   otherwise.
 - Lands before P15, which refactors the body records around it.
+
+## P22 · Minimum Node and the project test kit
+
+Decided by the human (2026-12-25).
+- `tempProject` leaves `src/project/project.test-kit.ts` for `test/`, since the website's tests
+  import it; one kit, every importer updated.
+- The minimum Node rises to the lowest release on which every suite passes with no workaround: its
+  SQLite reads float literals right (B934) and `node:sqlite` prints no experimental warning. The
+  report names the release and how it was found. `package.json` `engines`, README, AGENTS.md and
+  the site's pages state it once each.
+- With it `float_text` and its driver function go (B933's workaround), and B934 closes.
+
+## P23 · A scope that fails to agree settles to the error type
+
+Decided by the human (2026-12-25); tracker row B939. Producers left to a scope that fails to
+agree (`match`, `if`, `??`) leave an unsettled type, `_`, which whatever reads it reports on again
+(5100, 5002 "No 'sized' takes (_)", 5214 and 5060 on `_`). The result settles to the error type,
+which later checks leave alone, so the report naming the side that disagrees stands alone.
+- Failing conformance tests first, one per follow-up B939 lists, for `match` and for `??`.
+- The report lists every test and conformance program whose reports move; each must lose only a
+  follow-up on `_`, never the first report.
+- With it B938's nested half is asked again; taken only if no fingerprint of a program accepted
+  today moves.
+- After P15, which refactors the body records around the scopes; P19 follows it in
+  `constructs/agreement/`.
+

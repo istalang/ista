@@ -123,8 +123,86 @@ ista async fn takesBoxedValueRightSideOnly2() -> Int:
     case Int as n: n
     case _: -1
 
+fn either(a: Int?, b: String) -> Int | String: a ?? b
+
+fn shown(value: Int | String) -> String:
+  match value:
+    case Int as n: `int ${n}`
+    case String as s: `text ${s}`
+
+fn wide(a: Int?, b: String) -> Int | String | Bool: a ?? b
+
+ista async fn joinsSidesOnlyExpectedUnionHolds() -> Array<String>:
+  const absent: Int? = none
+  const held: Int | String = absent ?? "b"
+  const sized = match wide(7, "c"):
+    case Int as n: n
+    case _: -1
+  [shown(either(3, "a")), shown(either(none, "a")), shown(held), String(sized)]
+
+fn letter(a: "a"?, b: "b") -> "a" | "b": a ?? b
+
+fn letterOrNone(a: "a"?, b: "b"?) -> "a" | "b" | None: a ?? b
+
+fn tagged(a: (Int, "a")?, b: (Int, "b")) -> (Int, "a") | (Int, "b"): a ?? b
+
+fn passed(a: Int?, b: String) -> String: shown(a ?? b)
+
+fn first<T>(value: T | Int | String, other: T) -> T | Int | String: value
+
+ista async fn joinsSidesAsMatchTwinEverywhere() -> Array<String>:
+  const inferred = match first(passedSide(none) ?? "s", true):
+    case String as s: s
+    case _: "other"
+  [letter(none, "b"), letter("a", "b"), letterOrNone(none, none) ?? "none", tagOf(tagged(none, (2, "b"))),
+   passed(4, "x"), passed(none, "x"), inferred, upcast(none, "b")]
+
+fn passedSide(a: Int?) -> Int?: a
+
+fn overs(v: Array<Int | String>) -> String: shown(v[0])
+
+fn two(v: (Int | String, Int)) -> String: shown(v.0)
+
+fn gen<T>(v: Array<T | Int | String>, w: T) -> Int: v.length()
+
+fn genPair<T>(v: (T | Int | String, T)) -> T: v.1
+
+struct Box<T> { v: T | Int | String, w: T }
+
+ista async fn joinsSidesInsideArgument(a: Int?, b: String, c: Bool) -> Array<String>:
+  const boxed = Box{v: a ?? b, w: true}
+  [overs([a ?? b]), two((a ?? b, 1)), shown(if c: a ?? b else: 1), String(gen([a ?? b], true)),
+   String(genPair((a ?? b, true))), String(boxed.w)]
+
+fn lettered(v: "a" | "b") -> String: v
+
+fn upcast(a: "a"?, b: "b") -> String: lettered((a ?? b) as "a" | "b")
+
+fn tagOf(pair: (Int, "a") | (Int, "b")) -> String:
+  if pair == tagged(none, (2, "b")): "b" else: "a"
+
 @Suite{"optional-operators"}
 fn suite() -> Array<Test>: [
+  test(
+    "joins its sides inside an argument: an array, a tuple, a branch, a struct literal"
+    async fn(): assertEq(
+      await joinsSidesInsideArgument(none, "x", true)
+      ["text x", "text x", "text x", "1", "true", "true"]
+    )
+  )
+  test(
+    "joins its sides as its match twin does, under literal unions and as an argument"
+    async fn(): assertEq(
+      await joinsSidesAsMatchTwinEverywhere()
+      ["b", "a", "none", "b", "int 4", "text x", "s", "b"]
+    )
+  )
+  test(
+    "joins sides only an expected union holds, as a match's arms"
+    async fn(): assertEq(
+      await joinsSidesOnlyExpectedUnionHolds(), ["int 3", "text a", "text b", "7"]
+    )
+  )
   test(
     "gives the value, never evaluating the fallback"
     async fn(): assertEq(await givesValueNeverEvaluatingFallback(), [5, 5, 0])
