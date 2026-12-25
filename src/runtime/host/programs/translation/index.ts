@@ -7,11 +7,14 @@
  *   diagnostic, so nothing half-translated is ever run or written.
  * - **Objects keep their ids,** so what shared an object, a cell or a handle still does. Only what
  *   the instance still reaches is translated: an object a dropped field alone held goes with it.
- * - **The format's schema says where each object, entry, type and value is** (`renumbered`,
- *   definition/references.ts), so a field added to it is read as its schema says. Stated by hand,
- *   every field of it (`allOf`), is what means more than its schema does: a parked call
- *   (frames.ts), a shared struct's cell, a weak reference, whose target it doesn't hold, and the
- *   context constants, kept only where the running program makes them.
+ * - **The format's schema says where each object, type, instance and value is** (`renumbered`,
+ *   definition/references.ts), so a field holding one is read as its schema says, with no line here.
+ * - **A bare entry, constant, module or dictionary is not carried:** the walk keeps a number it
+ *   isn't told of, the older program's, and an entry can't be told beside an instance, which the
+ *   walk would rename twice. A field holding one needs a line of its own, as `bindings` has.
+ * - **By hand is what means more than its schema:** a parked call (frames.ts), a shared struct's
+ *   value, a weak reference, whose target it doesn't hold, and the context constants, kept only
+ *   where the running program makes them.
  * - **What code alone can finish** is left to settle.ts: the fields a declaration computes, and what
  *   a dropped field held that disposing must see.
  */
@@ -110,15 +113,12 @@ const carriedObject = (values: ValueTranslation, object: PersistedObject) =>
 
 const translators: Handlers<ValueTranslation, PersistedObject, [], PersistedObject> = {
   cell: (values, cell) => {
-    const { kind, id, disposed, value, shared } = cell;
+    const { shared } = cell;
     return shared === undefined
       ? carriedObject(values, cell)
-      : allOf<ObjectOf<'cell'>>({
-          kind,
-          id,
-          disposed,
-          value: values.sharedValue(shared, value),
-          shared: values.type(shared),
+      : renumbered(snapshotBody.shape.objects.element, cell, {
+          ...values.renumbering,
+          value: (value) => values.sharedValue(shared, value),
         });
   },
   future: carriedObject,

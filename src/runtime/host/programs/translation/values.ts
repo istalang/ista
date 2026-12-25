@@ -130,7 +130,8 @@ export class ValueTranslation {
 
   /**
    * How a schema's walk reads a part of the snapshot (definition/references.ts): each object it
-   * names reached, each value, type and instance in the running program's terms.
+   * names reached, each value, type and instance in the running program's terms. Any other kind
+   * keeps the older program's number, so a part holding one isn't read by this alone (index.ts).
    */
   readonly renumbering: Renumbering = {
     object: this.object,
@@ -138,7 +139,7 @@ export class ValueTranslation {
     type: (type) => this.type(type),
     instance: {
       reference: (reference) => this.reference(reference),
-      closure: (target) => this.instance(target)?.runs ?? target,
+      closure: () => unreachable('A closure is in a value, which `value` takes whole.'),
     },
   };
 
