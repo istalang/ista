@@ -282,9 +282,6 @@
       // One `NumericSource` encoding of a literal's digits; checker and lowering read it through
       // the same `decimalDigits`, so a constant means one number.
       "src/compiler/syntax/expressions/literals/numbers.ts",
-      // A type `match`'s nodes and the walks over them (`matchPlaceOf`, `inferTypesIn`), pure syntax
-      // kept beside the nodes, though only the checker asks for the `infer`s a pattern holds.
-      "src/compiler/syntax/types/type-matches.ts",
       // One rule (§5.2, §5.3): a struct's defaults and a variant's fields read as one function's
       // parameters, for checker, lowering and editor.
       "src/compiler/syntax/declarations/field-defaults.ts",
