@@ -1,6 +1,6 @@
 /**
  * The tokens of a tree's source, for features that read text the tree doesn't keep: brackets,
- * keywords, operators. Trees retain only the selected regex sites. The complete token list is scanned once per tree.
+ * keywords, operators. Trees retain only their regex literals. The complete token list is scanned once per tree.
  *
  * Brackets pair as the parser pairs them (syntax/tokens/lexical/brackets.ts `pairBrackets`), so a
  * feature sees the groups the parser read: an unclosed bracket, as in code being typed, pairs with

@@ -108,7 +108,7 @@ export class Parser {
   #speculationDepth = 0;
   /** How many required names were found missing (`identifier`), each reported once. */
   #missingNames = 0;
-  readonly #nesting = { depth: 0 };
+  #nesting = 0;
   /** Where the parse stands among segments, and where each starts in the text. */
   readonly segments: SegmentPlaces;
   /** The body of each function parsed. */
@@ -202,12 +202,12 @@ export class Parser {
    * limit is reached (grammar/nesting.ts).
    */
   descend<Result>(parse: () => Result): Result | undefined {
-    if (this.#nesting.depth >= nestingLimit) {
+    if (this.#nesting >= nestingLimit) {
       return undefined;
     }
-    this.#nesting.depth += 1;
+    this.#nesting += 1;
     const result = parse();
-    this.#nesting.depth -= 1;
+    this.#nesting -= 1;
     return result;
   }
 

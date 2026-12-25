@@ -384,12 +384,12 @@ export class Cursor {
 
   /** Where the bracket whose region starts at `start` ends if no closer matches it. */
   #unclosedEnd(opener: number): number | undefined {
-    return this.#indentation?.unclosedEnds.get(this.#rawAt(opener).span.start);
+    return this.#indentation?.unclosedEnds.get(opener);
   }
 
   /** Whether `index` is at or past where a bracket no closer matches ends the current region. */
   #isPastEnd(index: number): boolean {
-    return isPastEnd(this.#rawAt(index), this.#current);
+    return isPastEnd(index, this.#current);
   }
 
   /**

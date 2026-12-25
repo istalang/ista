@@ -17,3 +17,15 @@ it.each([
   expect(formatted).not.toBe('');
   expect(actual).toEqual(expected);
 });
+
+/** First on its line with a space after it a slash divides, so a statement opening with such a
+ * regex, after a `;` here, must not be printed bare on a line of its own. */
+it.each([
+  'x; / b/.test("a")',
+  'x += 1; / b/.test("a")',
+  'return x; / b/',
+  `{ ${'y'.repeat(60)}; / ${'z'.repeat(60)}/ }`,
+])('keeps a regex opening with a space when a statement takes its own line: %s', (statements) => {
+  const { actual, expected } = roundTripOf(`fn main():\n  ${statements}\n`);
+  expect(actual).toEqual(expected);
+});

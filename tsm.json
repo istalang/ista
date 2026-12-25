@@ -304,8 +304,6 @@
       // One rule (§2.1): the lexical grammar's character classes, so the editor checks a name as
       // the scanner scans it.
       "src/compiler/syntax/tokens/lexical/characters.ts",
-      // Which brackets pair and where one left open ends: the parser's and the editor's one answer.
-      "src/compiler/syntax/tokens/lexical/brackets.ts",
       // `spanAcross` and `spanCovering` join only through `segmentOf`'s one-segment check, beside
       // the `AnchoredSpan` every phase holds.
       "src/compiler/syntax/tree/positions.ts",

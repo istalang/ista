@@ -1,11 +1,11 @@
-/** Lookahead over the scanned prefix. Both a completed file and a grammar-directed scan keep a
- * flat token list, with an end token for lookahead past the input. */
+/** Lookahead over a flat token list, a file's or a template value's, whose end token stands for
+ * all past the input. */
 import { lastIndexAtMost } from '../../../foundation/structures/collections/sorted.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
 
 export interface Indentation {
-  /** Recovery boundary offsets, keyed by the offset of each unpaired opening bracket. */
+  /** Each opener no closer matches, by index: the index of the token its bracket ends before. */
   readonly unclosedEnds: ReadonlyMap<number, number>;
   readonly columnOf: (token: Token) => number;
 }

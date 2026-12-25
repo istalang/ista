@@ -88,7 +88,8 @@ export function segmentText(tree: SyntaxTree, segment: Segment, to: number): Seg
   return { text: tree.source.text.slice(lineStart, end), column: start - lineStart };
 }
 
-/** A segment starts at a declaration's first word, so its text decides its tokens (§3.1). */
+/** A header starts at a declaration's first word, and a body is compared only once its header's
+ * text is alike (incremental/reuse.ts), so alike text reads as alike tokens (§3.1). */
 export function sameSegmentText(before: SegmentText, after: SegmentText): boolean {
   return before.text === after.text && before.column === after.column;
 }

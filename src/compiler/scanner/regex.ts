@@ -10,6 +10,7 @@ import {
 } from '../syntax/tokens/lexical/characters.ts';
 import { endsOperand } from '../syntax/tokens/operand-ends.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
+import type { ScannedLexeme } from './lexeme.ts';
 
 /**
  * Whether the slash at `start` opens a regex (§3.1): no operand stands before it, or it stands
@@ -25,33 +26,28 @@ export function startsRegex(
   if (text[start] !== '/' || text[start + 1] === '/') {
     return false;
   }
-  const glued = !(endsLine(text, start + 1) || isInlineWhitespace(text[start + 1]));
-  return !endsOperand(previous) || (firstOnLine && glued);
+  return !endsOperand(previous) || (firstOnLine && gluesSlash(text, start));
+}
+
+/** Whether the slash at `start` is glued to what follows it: first on its line it then opens a
+ * regex whatever stands before, where one a space follows would divide. */
+export function gluesSlash(text: string, start: number): boolean {
+  return !(endsLine(text, start + 1) || isInlineWhitespace(text[start + 1]));
 }
 
 /** The regex whose opening slash is at `start`, unterminated where its line ends first. */
-export function readRegex(
-  text: string,
-  start: number,
-  firstOnLine: boolean,
-  diagnostics: Diagnostic[],
-): Token & { readonly kind: 'regex'; readonly value: string } {
+export function scanRegex(text: string, start: number, diagnostics: Diagnostic[]): ScannedLexeme {
   const patternEnd = patternEndOf(text, start + 1);
   const end = text[patternEnd] === '/' ? letterRunEnd(text, patternEnd + 1) : patternEnd;
-  const span = { start, end };
   if (text[patternEnd] !== '/') {
-    diagnostics.push(scannerDiagnostics.unterminatedRegex(span));
+    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }));
   }
   const flags = readFlags(text.slice(patternEnd + 1, end), patternEnd + 1, diagnostics);
   const pattern = text
     .slice(start + 1, patternEnd)
     .replace(/\\[^\r\n]/gu, (pair) => (pair === '\\/' ? '/' : pair));
-  return {
-    kind: 'regex',
-    firstOnLine,
-    span,
-    value: flags.length === 0 ? pattern : `(?${flags})${pattern}`,
-  };
+  const value = flags.length === 0 ? pattern : `(?${flags})${pattern}`;
+  return { end, token: { kind: 'regex', value } };
 }
 
 /** Where the pattern from `from` ends: its closing slash, or its line's end if none closes it. */
