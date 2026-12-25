@@ -13,7 +13,7 @@ import { unionOf } from '../../../algebra/index.ts';
 import { literalSetOf, unionStoodFor } from '../../../conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
 import { joinOf } from '../../../fitting/join.ts';
-import { sameNormalForm } from '../../../identity/identity.ts';
+import { sameNormalForm, sameTypeOf } from '../../../identity/identity.ts';
 import { type Substitution, substitute } from '../../../parts/substitution.ts';
 import { openKeysIn } from '../../../parts/type-parts.ts';
 import { fillsPack, isPack } from '../../../type/functions/function-types.ts';
@@ -22,13 +22,7 @@ import { openKeyType } from '../../../type/index.ts';
 import { baseOf } from '../../../type/literals.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
 import { isReceiverMatch, type Matching } from '../../matching.ts';
-import {
-  type Filling,
-  fillingOf,
-  loweredTypes,
-  type Ranging,
-  sameMember,
-} from '../../settling/fillings.ts';
+import { type Filling, fillingOf, loweredTypes, type Ranging } from '../../settling/fillings.ts';
 import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
 import type { BoundStore } from './bounds/index.ts';
@@ -182,7 +176,7 @@ export class VariableBinding {
     const types = loweredTypes(variable, { lower, upper }, fitting, ranging);
     switch (ranging) {
       case 'oneMember':
-        return sameMember(types.map(({ type }) => type));
+        return sameTypeOf(types.map(({ type }) => type));
       case 'someLiterals':
         return unionOf(
           types.map(({ type }) => type),

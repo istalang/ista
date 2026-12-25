@@ -265,7 +265,7 @@ function instantiationsMet(
   const self = givenSubstitution((index) => !varies(index));
   // Where a call through `any` is made: every parameter sought at its argument.
   const called = givenSubstitution(() => true);
-  const unsought = parameters.filter((_, index) => given(index) === undefined);
+  const unsought = new Set(parameters.filter((_, index) => given(index) === undefined));
   const findings = [
     ...requiredFunctionsOf(checker, trait).map((required) =>
       candidateBindings(checker, found, {

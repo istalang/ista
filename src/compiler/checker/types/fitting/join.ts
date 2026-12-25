@@ -27,7 +27,7 @@
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { optionalOf } from '../algebra/index.ts';
 import { isBelow } from '../algebra/questions.ts';
-import { sameNormalForm } from '../identity/identity.ts';
+import { sameNormalForm, sameTypeOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import { argumentBoundOf, widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
@@ -85,7 +85,7 @@ function partwiseJoin(inputs: readonly TypedProducer[], fitting: Fitting): Type 
   for (const [index, child] of typeChildren(head).entries()) {
     const variance = paired[0]?.[index]?.variance;
     const at = [child, ...paired.map((pairs) => (pairs[index] as TypePair).second)];
-    const part = partJoin(at, variance?.kind === 'covariant', fitting);
+    const part = partJoin(at, variance === 'covariant', fitting);
     if (part === undefined) {
       return undefined;
     }
@@ -114,16 +114,14 @@ function withinArgumentBound(
 
 /** What `parts` at one position join to: their join where it is covariant, else the one they all are. */
 function partJoin(parts: readonly Type[], covariant: boolean, fitting: Fitting): Type | undefined {
-  const [first] = parts;
-  if (first !== undefined && parts.every((part) => sameNormalForm(part, first))) {
-    return first;
+  const same = sameTypeOf(parts);
+  if (same !== undefined || !covariant) {
+    return same;
   }
-  return covariant
-    ? joinOf(
-        parts.map((type) => ({ type })),
-        fitting,
-      )
-    : undefined;
+  return joinOf(
+    parts.map((type) => ({ type })),
+    fitting,
+  );
 }
 
 /** Candidate types may coincide while their producers differ in whether or how they convert. */

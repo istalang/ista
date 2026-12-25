@@ -7,10 +7,9 @@
  * fields are ../traits/fields/'s.
  */
 
-import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { Type } from '../type/index.ts';
 import { tupleElements } from '../type/tuples.ts';
-import { isLeafType, typeChildren, withChildrenAsWritten } from '../type/type-children.ts';
+import { holdsPart, typeChildren, withChildrenAsWritten } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { askLaidOut } from '../type/value-guarantees.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
@@ -41,17 +40,7 @@ export function withoutDifferences(type: Type, rules: TypeRules): Type {
 }
 
 /** Whether `type` is, or is built from, a difference. */
-function holdsDifference(type: Type): boolean {
-  if (type.kind === 'difference') {
-    return true;
-  }
-  return (
-    !isLeafType(type) && memo(differencesHeld, type, () => typeChildren(type).some(holdsDifference))
-  );
-}
-
-/** Whether each type holds a difference at any depth. */
-const differencesHeld = new WeakMap<Type, boolean>();
+const holdsDifference = holdsPart((type) => type.kind === 'difference');
 
 /**
  * The elements of the tuple a value of `type` is laid out as at its outer level, its parts' tuples

@@ -14,7 +14,6 @@
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import {
-  argumentVariance,
   argumentVariances,
   type FormPosition,
   type FormRole,
@@ -52,7 +51,7 @@ function pairedArguments(
         first: type,
         second: second[index] as Type,
         role: 'argument',
-        variance: variances[index] ?? argumentVariance(undefined),
+        variance: variances[index] ?? 'invariant',
       }))
     : undefined;
 }

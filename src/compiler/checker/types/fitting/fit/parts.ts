@@ -90,7 +90,7 @@ export function pairsFit(pairs: readonly TypePair[] | undefined, relation: Parts
 }
 
 function fitsPosition({ first, second, variance }: TypePair, relation: PartsRelation): boolean {
-  switch (variance.kind) {
+  switch (variance) {
     case 'covariant':
       return relation.fits(first, second);
     case 'contravariant':

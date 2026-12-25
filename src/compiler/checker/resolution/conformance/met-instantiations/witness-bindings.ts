@@ -9,7 +9,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
-import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import { wordsWithin } from '../../../types/type/functions/passing.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { openKeyType } from '../../../types/type/index.ts';
@@ -59,7 +59,7 @@ export function bindingsOf(
   const found = reported.flatMap((parameter) => {
     const type = inference.boundOf(parameter);
     const unsettled =
-      type === undefined || openKeysIn(type).some((each) => leftOpen?.has(each) === true);
+      type === undefined || (leftOpen !== undefined && mentionsAnyOf(type, leftOpen));
     return unsettled ? [] : [[parameter, type] as const];
   });
   return [new Map(found)];
@@ -90,7 +90,7 @@ interface Requirement {
   readonly required: SignatureShape;
   readonly called: SignatureShape;
   readonly open: readonly OpenKey[];
-  readonly unsought: readonly OpenKey[];
+  readonly unsought: ReadonlySet<OpenKey>;
   readonly free: readonly OpenKey[];
 }
 
@@ -154,7 +154,7 @@ function bindingAs(
   );
   const passes = called.parameters.every((slot, index) => {
     const given = own.parameters[index];
-    if (given === undefined || openKeysIn(slot.type).some((each) => unsought.includes(each))) {
+    if (given === undefined || mentionsAnyOf(slot.type, unsought)) {
       return true;
     }
     const passed = substitute(byValue(slot), openFound, checker.typeRules);

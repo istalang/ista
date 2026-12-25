@@ -1,0 +1,37 @@
+# A union pattern's members holding variables take the subject's members whatever order either is
+# written in (§4.6): each built of others takes the one member it could be, and a variable standing
+# whole what is left. Members that pair several ways, or two variables standing whole, split
+# nothing, so the case isn't taken.
+
+struct Box<T> { value: T }
+
+type Parts<X> = match X:
+  case Box<Box<infer A> | Array<infer B>>: (A, B)
+  case _: String
+
+type Swapped<X> = match X:
+  case Box<Array<infer B> | Box<infer A>>: (A, B)
+  case _: String
+
+type Rest<X> = match X:
+  case Box<Box<infer A> | infer R>: (A, R)
+  case _: String
+
+type Either<X> = match X:
+  case Box<Box<infer A> | Box<infer B>>: A
+  case _: String
+
+type Two<X> = match X:
+  case Box<infer A | infer B>: A
+  case _: String
+
+fn parts(x: Parts<Box<Box<Int> | Array<Bool>>>) -> (Int, Bool): x
+fn partsOtherWay(x: Parts<Box<Array<Bool> | Box<Int>>>) -> (Int, Bool): x
+fn swapped(x: Swapped<Box<Box<Int> | Array<Bool>>>) -> (Int, Bool): x
+fn rest(x: Rest<Box<Box<Int> | Bool | Float>>) -> (Int, Bool | Float): x
+fn either(x: Either<Box<Box<Int> | Box<Bool>>>) -> String: x
+fn eitherOtherWay(x: Either<Box<Box<Bool> | Box<Int>>>) -> String: x
+fn two(x: Two<Box<Int | Bool>>) -> String: x
+
+fn eitherFirst(x: Either<Box<Box<Int> | Box<Bool>>>) -> Int: x
+#~^ 5001 `x`

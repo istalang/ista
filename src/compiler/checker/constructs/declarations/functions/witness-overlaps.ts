@@ -138,12 +138,14 @@ function overlapBefore(
   if (required === undefined) {
     return undefined;
   }
+  const traitBound = selfBoundOf(trait);
   const signature = requiredSignatureOf(
     checker,
     required,
-    traitBoundSubstitution(selfBoundOf(trait), member),
+    traitBoundSubstitution(traitBound, member),
   );
-  const choice = chooseWitness(checker, member, signature, rootGoalsAt(searchSite(checker)));
+  const asked = { type: member, traitBound };
+  const choice = chooseWitness(checker, asked, signature, rootGoalsAt(searchSite(checker)));
   if (choice.kind !== 'several') {
     return undefined;
   }

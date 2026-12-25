@@ -24,6 +24,7 @@
  * aside where they disagree with what the call gives (settling/settle.ts).
  */
 
+import { addToGroup } from '../../../../../foundation/structures/collections/groups.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { anyOf } from '../../algebra/index.ts';
 import { guaranteedBy, holdingTypeOf } from '../../conditions/reading/guarantees.ts';
@@ -101,9 +102,9 @@ export function callConditionsOf(call: CallVariables, rules: ConditionRules): Ca
 
 /** `matches` as the types each subject's values are matched against. */
 function bySubject(matches: readonly ConditionMatch[]): ReadonlyMap<OpenKey, readonly Type[]> {
-  const types = new Map<OpenKey, readonly Type[]>();
+  const types = new Map<OpenKey, Type[]>();
   for (const { subject, type } of matches) {
-    types.set(subject, [...(types.get(subject) ?? []), type]);
+    addToGroup(types, subject, type);
   }
   return types;
 }

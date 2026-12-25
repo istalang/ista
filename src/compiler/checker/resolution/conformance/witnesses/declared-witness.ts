@@ -53,6 +53,8 @@ import {
   signatureOf,
 } from '../../choosing/choice.ts';
 import { fieldGetterCandidates, witnessCandidates } from '../../choosing/static-candidates.ts';
+import { throughStandingBound } from '../known-requirements.ts';
+import type { Meeting } from './meetings.ts';
 import {
   fieldGetterSignature,
   type RequiredSignature,
@@ -75,7 +77,7 @@ export function declaresWitness(
   const goals = rootGoalsAt(searchSite(checker));
   return requiredFunctionsOf(checker, traitBound.trait).some((declaration) => {
     const required = requiredSignatureOf(checker, declaration, substitution);
-    return chooseWitness(checker, type, required, goals).kind !== 'none';
+    return chooseWitness(checker, { type, traitBound }, required, goals).kind !== 'none';
   });
 }
 
@@ -89,7 +91,7 @@ export function declaresWitness(
  */
 export function chooseWitness(
   checker: CheckerContext,
-  type: Type,
+  { type, traitBound }: Pick<Meeting, 'type' | 'traitBound'>,
   required: Signature & RequiredSignature,
   goals: ArgumentGoals,
 ): Choice {
@@ -97,7 +99,7 @@ export function chooseWitness(
   const candidates = witnessCandidates(checker, type, {
     required: required.declaration,
     parameterTypes,
-  });
+  }).filter(throughStandingBound(checker, type, traitBound));
   const wanted = { type, signature: required };
   const ownCandidates = candidates.filter((candidate) => isOwnFor(checker, candidate, type));
   const own = chooseWitnessAmong(checker, ownCandidates, wanted, goals);

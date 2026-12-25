@@ -38,6 +38,7 @@
  *   argument the chosen function decides) reads it as open.
  */
 
+import { foundBy } from '../../../../foundation/structures/collections/found.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import type { Admits } from '../fitting/expected/member-taken.ts';
@@ -262,19 +263,14 @@ export class Inference {
    */
   guided(type: Type, settling: Settling): Type {
     const settled = this.settledIn(type);
-    const guide = new Map<OpenKey, Type>();
-    for (const parameter of openKeysIn(settled)) {
+    const guide = foundBy(openKeysIn(settled), (parameter) => {
       const variable = this.#variables.variableOf(parameter);
-      const open = this.#variables.typeOf(parameter);
       const choice =
         variable === undefined
           ? undefined
           : this.#system.expectedChoiceFor(variable, this.#variables.settlingFor(settling));
-      const guiding = choice ?? open;
-      if (guiding !== undefined) {
-        guide.set(parameter, guiding);
-      }
-    }
+      return choice ?? this.#variables.typeOf(parameter);
+    });
     return substitute(settled, guide, this.#fitting);
   }
 

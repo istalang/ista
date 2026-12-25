@@ -93,7 +93,7 @@ function widerPairIn(judge: WiderFitting, pair: PartPair): WiderPair | undefined
 
 /** `part` as its value flows: from the found side into the expected one, or back, as it varies. */
 function flowing({ first, second, variance }: TypePair): PartPair {
-  switch (variance.kind) {
+  switch (variance) {
     case 'covariant':
       return { found: first, expected: second, same: false };
     case 'contravariant':

@@ -11,6 +11,7 @@
  * `fixToward`).
  */
 
+import { foundBy } from '../../../../../foundation/structures/collections/found.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { substitute } from '../../parts/substitution.ts';
@@ -210,13 +211,9 @@ export function fixTowardIn(
 export function guidedThrough(fixing: Fixing, type: Type, settlingOf: SettlingOf): Type {
   const { reading } = fixing;
   const fixed = fixedIn(type, reading);
-  const guide = new Map<OpenKey, Type>();
-  for (const variable of openIn(fixed, reading)) {
-    const choice = expectedChoiceIn(fixing, variable, settlingOf(variable));
-    if (choice !== undefined) {
-      guide.set(variable, choice);
-    }
-  }
+  const guide = foundBy(openIn(fixed, reading), (variable) =>
+    expectedChoiceIn(fixing, variable, settlingOf(variable)),
+  );
   return guide.size === 0 ? fixed : substitute(fixed, guide, reading.fitting);
 }
 
@@ -253,16 +250,12 @@ function fixingToward(
     (mentionedNear.has(variable) ||
       mentionedBy(reading.boundsOf(variable)).some((key) => near.has(key))) &&
     knownAs(variable, reading) === undefined;
-  const fixing = new Map<OpenKey, Type>();
-  for (const variable of reading.variables()) {
+  return foundBy(reading.variables(), (variable) => {
     const type = isStuck(variable)
       ? settledByFree(variable, settlingOf(variable), { near, view, told: toldSoFar })
       : undefined;
-    if (type !== undefined && !openKeysIn(type).some(reading.isVariable)) {
-      fixing.set(variable, type);
-    }
-  }
-  return fixing;
+    return type === undefined || openKeysIn(type).some(reading.isVariable) ? undefined : type;
+  });
 }
 
 /**

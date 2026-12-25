@@ -61,6 +61,12 @@ export interface EndlessSearch {
 export type TraitLack =
   /** No function `name` as `bound`'s trait declares it. */
   | { readonly kind: 'noFunction'; readonly name: string; readonly bound: TraitBound }
+  /** The trait is met by what the type is, at instantiations that don't stand for `bound` (§8.3). */
+  | {
+      readonly kind: 'metAtAnother';
+      readonly bound: TraitBound;
+      readonly known: readonly TraitBound[];
+    }
   /** The function `witness` meets the requirement `name`, which is `confined`, and isn't (§6.1). */
   | {
       readonly kind: 'unconfined';

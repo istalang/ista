@@ -17,10 +17,10 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { conditionOf, shapeOf, unconstrained } from '../../conditions/condition/index.ts';
 import { implies } from '../../conditions/implication.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
-import { sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
+import { sameTraitBound, sameTypeOf } from '../../identity/identity.ts';
 import { isOpaque } from '../../type/computed/computed-types.ts';
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
-import type { FieldMember, Type } from '../../type/index.ts';
+import type { Type } from '../../type/index.ts';
 import { keyName } from '../../type/literals.ts';
 import { withKindBounds } from '../derived/kind-bounds.ts';
 import { keyMembers } from '../fields/struct-keys.ts';
@@ -34,7 +34,7 @@ import { rootImplying } from './implying.ts';
  */
 export function commonCondition(checker: CheckerContext, each: readonly Condition[]): Condition {
   const rules = checker.typeRules;
-  const shared = sharedExactly(each.map((condition) => guaranteedBy(condition).exactly));
+  const shared = sameTypeOf(each.map((condition) => guaranteedBy(condition).exactly));
   if (shared !== undefined) {
     return conditionOf([{ exactly: shared }], rules);
   }
@@ -46,15 +46,6 @@ export function commonCondition(checker: CheckerContext, each: readonly Conditio
     ),
   );
   return conditionOf([{ traits }], rules);
-}
-
-/** The one type every one of `types` is, where they are all one; else undefined. */
-function sharedExactly(types: readonly (Type | undefined)[]): Type | undefined {
-  const [shared] = types;
-  return shared !== undefined &&
-    types.every((type) => type !== undefined && sameNormalForm(type, shared))
-    ? shared
-    : undefined;
 }
 
 /**
@@ -106,8 +97,9 @@ function eachCandidate(
   return candidates === undefined ? undefined : allDefined(candidates.map(read));
 }
 
-function allDefined(types: readonly (Type | undefined)[]): readonly Type[] | undefined {
-  return types.every((type) => type !== undefined) ? types : undefined;
+/** `items` where each is one; else undefined. */
+function allDefined<Item>(items: readonly (Item | undefined)[]): readonly Item[] | undefined {
+  return items.every((item) => item !== undefined) ? items : undefined;
 }
 
 /**
@@ -123,7 +115,7 @@ export function candidatesCondition(
   candidates: readonly Type[],
 ): Condition {
   const rules = checker.typeRules;
-  const shared = sharedExactly(candidates);
+  const shared = sameTypeOf(candidates);
   if (shared !== undefined) {
     return conditionOf([{ exactly: shared }], rules);
   }
@@ -145,17 +137,11 @@ function commonFieldNames(
   checker: CheckerContext,
   types: readonly Type[],
 ): readonly string[] | undefined {
-  const fields = allFields(types.map((type) => checker.fieldsOf(type)));
+  const fields = allDefined(types.map((type) => checker.fieldsOf(type)));
   const [first, ...others] = fields ?? [];
   return first?.flatMap(({ name }) =>
     others.every((each) => each.some((field) => field.name === name)) ? [name] : [],
   );
-}
-
-function allFields(
-  fields: readonly (readonly FieldMember[] | undefined)[],
-): readonly (readonly FieldMember[])[] | undefined {
-  return fields.every((each) => each !== undefined) ? fields : undefined;
 }
 
 /** A condition asking `shape`, its entries' kinds bound, as any shape not a binder's is. */

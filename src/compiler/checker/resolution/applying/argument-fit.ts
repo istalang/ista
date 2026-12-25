@@ -7,11 +7,16 @@
  * - An argument with no node stands for no expression of its own (an implicit call's operand
  *   that isn't wrappable), so there is nothing to wrap and it isn't fitted.
  * - A spread's items are copied or iterated as they are (§6.1), so a spread isn't fitted either.
+ * - A `&` argument's place has the parameter's type exactly, asked here again of the settled
+ *   types: inference binds what it can and leaves the rest to settling, which fits values.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import { standsAsIs } from '../../types/fitting/as-is.ts';
+import { typeMismatchOf } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
+import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -23,7 +28,9 @@ import type { Application } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 
 /** An argument as fitting sees it; its type is undefined when the chosen function decides it. */
-interface FittedArgument extends Pick<CallArgument, 'type' | 'literal' | 'isSpread'> {
+interface FittedArgument
+  extends Pick<CallArgument, 'type' | 'literal' | 'isSpread'>,
+    Partial<Pick<CallArgument, 'passing'>> {
   readonly node?: Expression | undefined;
 }
 
@@ -72,18 +79,51 @@ export function fitArguments(
   expected: readonly (Type | undefined)[],
 ): void {
   argumentList.forEach((argument, index) => {
-    const { node, type, isSpread } = argument;
+    const { node, isSpread } = argument;
     const parameter = expected[index];
     if (node === undefined || parameter === undefined) {
       return;
     }
     if (isSpread !== true) {
-      // A decided argument judged already, a lambda or a `struct{…}`, keeps what it was checked to be.
-      const own = type ?? context.checkedTypeOf(node);
-      const checked = own === undefined || argument.literal !== undefined;
-      context.fit(checked ? context.expression(node, parameter) : own, parameter, node);
+      fitArgument(context, { ...argument, node }, parameter);
     }
   });
+}
+
+/** `argument`, no spread, fitted to the type `parameter` it fills (`fitArguments`). */
+function fitArgument(
+  context: BodyContext,
+  argument: FittedArgument & { readonly node: Expression },
+  parameter: Type,
+): void {
+  const { node, type } = argument;
+  // A decided argument judged already, a lambda or a `struct{…}`, keeps what it was checked to be.
+  const own = type ?? context.checkedTypeOf(node);
+  if (
+    own !== undefined &&
+    argument.passing === 'reference' &&
+    !isPlaceOf(context, own, parameter)
+  ) {
+    const place = node.kind === 'Reference' ? node.expression : node;
+    context.report(typeMismatchOf(place.span, parameter, own, context.checker.fitting.packageOf));
+    return;
+  }
+  const checked = own === undefined || argument.literal !== undefined;
+  context.fit(checked ? context.expression(node, parameter) : own, parameter, node);
+}
+
+/**
+ * Whether a place of `own` may be passed by `&` where `parameter` is taken: its type exactly
+ * (§8.1), judged again once the call's type arguments are settled, since a union's member a place
+ * left nothing for, or one found elsewhere, is decided only then; a type still holding a variable
+ * is left to what settles it.
+ */
+function isPlaceOf(context: BodyContext, own: Type, parameter: Type): boolean {
+  return (
+    mentionsAnyVariable(own) ||
+    mentionsAnyVariable(parameter) ||
+    standsAsIs(own, parameter, context.checker.fitting)
+  );
 }
 
 /**

@@ -127,7 +127,7 @@ function functionParts(rules: PartRules, from: FunctionType, to: FunctionType): 
       if (role === 'result') {
         return [result];
       }
-      switch (variance.kind) {
+      switch (variance) {
         case 'covariant':
           return [{ from: first, to: second }];
         case 'contravariant':

@@ -25,6 +25,15 @@ export function sameNormalForm(first: Type, second: Type): boolean {
   return first === second || typeKeys.typeKey(first) === typeKeys.typeKey(second);
 }
 
+/** The one type every one of `types` is, where each is one and all are one normal form. */
+export function sameTypeOf(types: readonly (Type | undefined)[]): Type | undefined {
+  const [first] = types;
+  return first !== undefined &&
+    types.every((type) => type !== undefined && sameNormalForm(type, first))
+    ? first
+    : undefined;
+}
+
 /** Whether two constraints are one trait with the same arguments. */
 export function sameTraitBound(first: TraitBound, second: TraitBound): boolean {
   return sameTraitBoundBy(first, second, sameNormalForm);

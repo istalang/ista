@@ -95,8 +95,8 @@ describe('a function type ending in a pack', () => {
     const base = packed([intType]);
     const first = functionType({ ...base, parameters: [{ type: intType, passing: byReference }] });
     const fixed = pairedParts(first, first);
-    expect(fixed?.map(({ role, variance }) => [role, variance.kind])).toEqual([
-      ['reference', 'same'],
+    expect(fixed?.map(({ role, variance }) => [role, variance])).toEqual([
+      ['reference', 'invariant'],
       ['pack', 'contravariant'],
       ['result', 'covariant'],
       ['mark', 'covariant'],

@@ -54,7 +54,6 @@ import { typeTextsTogether } from '../../text/type-text.ts';
 import { type Answer, budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { isOpaque } from '../../type/computed/computed-types.ts';
 import type { StructuralProjection } from '../../type/fields/field-projections.ts';
-import { argumentVariance } from '../../type/form-variance.ts';
 import type { Futures } from '../../type/functions/futures.ts';
 import type { AnyType, TraitBound, Type, UnionType } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
@@ -322,9 +321,7 @@ export function traitBoundFits(found: TraitBound, expected: TraitBound, fitting:
   return (
     sameTraitBound(found, expected) ||
     pairsFit(
-      pairedTraitBound(found, expected, () =>
-        fitting.varianceOf(found.trait).map(argumentVariance),
-      ),
+      pairedTraitBound(found, expected, () => fitting.varianceOf(found.trait)),
       rules,
     )
   );

@@ -103,6 +103,7 @@ describe('a relation depending on a variable', () => {
       isUnknown: agreeing.isUnknown,
       bind: () => true,
       meetError: () => undefined,
+      trial: (probe: () => boolean) => probe(),
     };
     expect(equalTypes(declared, intType, equating)).toBe(pendingAnswer);
   });

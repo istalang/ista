@@ -15,7 +15,6 @@ import type { Fitting } from '../../fitting/fit/index.ts';
 import { isOneMember } from '../../fitting/member-arguments.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { numericEvidence } from '../../fitting/producer.ts';
-import { sameNormalForm } from '../../identity/identity.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { mentionsAnyOf } from '../../parts/type-parts.ts';
@@ -126,14 +125,6 @@ function argumentGiven(
     return joined ?? type;
   }
   return widened(type, fresh ? 'joined' : 'inferred', fitting);
-}
-
-/** The one member a member parameter's lower bounds, of `types`, all are; undefined when they differ. */
-export function sameMember(types: readonly Type[]): Type | undefined {
-  const [first] = types;
-  return first !== undefined && types.every((type) => sameNormalForm(type, first))
-    ? first
-    : undefined;
 }
 
 /** The type argument made by a composite holding written literals, where it holds any.

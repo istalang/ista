@@ -36,7 +36,10 @@ fn takeOptionalArray(x: OfOptionalArray<Box<Array<Int>?>>) -> Int: x
 
 fn takeTree(x: OfTree<Tree<Int>>) -> Int: x
 
+# A subject not known yet may pair with the pattern another way once it is, so the use stays
+# unreduced.
 fn undecided<T>(x: T) -> OfTree<Tree<T>>: x
+#~^ 5001 `x`
 
 @Suite{"known subjects"}
 fn suite() -> Array<Test>: [
