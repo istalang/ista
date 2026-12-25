@@ -15,9 +15,9 @@ import type { OpenSpread } from '../../../surface/declared/checked-layout.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { withoutKeys } from '../../../types/traits/fields/struct-keys.ts';
-import { keyParameter, type NominalType, type Type } from '../../../types/type/index.ts';
-import { keyedFieldType, knownKeys } from '../../../types/type/type-rules.ts';
+import { fieldsLeftOf } from '../../../types/traits/fields/struct-keys.ts';
+import type { NominalType, Type } from '../../../types/type/index.ts';
+import { knownKeys } from '../../../types/type/type-rules.ts';
 
 /**
  * The struct type `...S` spreads among a struct declaration's own fields, as written in its module;
@@ -60,24 +60,8 @@ export function openSpread(
 ): OpenSpread | undefined {
   const rules = checker.typeRules;
   const node = declaration.spread ?? unreachable('A struct spreading a type writes its spread.');
-  const all = knownKeys(rules.keysOf(spread));
-  const keys =
-    all &&
-    withoutKeys(
-      rules,
-      all,
-      own.map((field) => field.name),
-    );
-  const row =
-    keys &&
-    rules.mappedType({
-      origin: node,
-      named: own,
-      parameter: node,
-      keys,
-      value: keyedFieldType(rules, spread, keyParameter(node, keys)),
-      keySources: [spread],
-    });
+  const without = own.map((field) => field.name);
+  const row = fieldsLeftOf(rules, spread, node, { named: own, without });
   return row && { own, spread, row };
 }
 

@@ -8,7 +8,11 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { primitiveOnceSpelled } from '../../../../../foundation/language/primitives.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { calledName, endsInShortForm } from '../../../../syntax/expressions/calls/readings.ts';
+import {
+  calledName,
+  endsInShortForm,
+  namedArgumentsOf,
+} from '../../../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { precedes } from '../../../../syntax/tree/span-order.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
@@ -219,8 +223,8 @@ function packReport(
 
 /** Where the argument named `name` is written; the call, if none is. */
 function namedAt(request: ExplainedCall, name: string): AnchoredSpan {
-  const named = request.arguments.findLast((argument) => argument.name?.text === name);
-  return named?.name?.span ?? request.site.span;
+  const named = namedArgumentsOf(request.site).findLast((argument) => argument.name.text === name);
+  return named?.name.span ?? request.site.span;
 }
 
 /**

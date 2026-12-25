@@ -11,7 +11,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
-  resolveCall,
+  resolveWritten,
   type WrittenArgument,
   type WrittenCall,
 } from '../../../resolution/calls/resolve/index.ts';
@@ -56,16 +56,11 @@ export function callStruct(
     context.report(checkerDiagnostics.receiverNotPlace(callee.span, name));
     return errorType;
   }
-  return resolveCall(context, {
-    site: call.node,
-    recorded: call.node,
-    form: 'call',
+  return resolveWritten(context, call, {
     name,
     candidates: callable,
     arguments: given,
     receiver: callee,
-    typeArguments: call.typeArguments,
-    expected: call.expected,
   });
 }
 

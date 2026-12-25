@@ -12,7 +12,6 @@
  *   argument whose parameter's type is still open expects nothing.
  */
 
-import { endsInTrailingLambda } from '../../../../syntax/expressions/calls/readings.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { Inference } from '../../../types/inference/infer.ts';
@@ -37,10 +36,7 @@ export function expectWrittenArguments(context: BodyContext, request: CallApplic
   const { checker } = context;
   const signature = candidateSignature(checker, candidate);
   const callArguments = request.arguments;
-  const binding = bindWrittenSoFar(
-    signature.parameters,
-    ...bindingInputs(callArguments, endsInTrailingLambda(request.node)),
-  );
+  const binding = bindWrittenSoFar(signature.parameters, ...bindingInputs(callArguments));
   if (!isBinding(binding)) {
     return;
   }

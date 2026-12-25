@@ -88,15 +88,6 @@ export function checkNamedLiteral(
   node: NamedLiteral,
   expected: Type | undefined,
 ): Type {
-  const type = namedLiteralType(context, node, expected);
-  return type;
-}
-
-function namedLiteralType(
-  context: BodyContext,
-  node: NamedLiteral,
-  expected: Type | undefined,
-): Type {
   const typeNode = node.type;
   const name = lastName(typeNode.path);
   const entity = context.entityOf(name);

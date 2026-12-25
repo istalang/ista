@@ -481,8 +481,8 @@
       // `preludeCall` and `implicitOperatorCall` go through `implicitCall`, which applies and
       // records, so every implicit call is made one way.
       "src/compiler/checker/resolution/applying/implicit.ts",
-      // Written, value and construct calls resolve through `resolveCall`, whose private helpers
-      // apply arguments by `appliedArgumentOf`, as value calls do.
+      // Written, value and construct calls resolve through `resolveCall`; a call written, through
+      // `resolveWritten`, its one request builder.
       "src/compiler/checker/resolution/calls/resolve/index.ts",
       // Diagnostic hints (§5.5), one feature: the codes each hint words, its texts' templates (which
       // the annotations' check validates) and their rendering where a module's diagnostics leave the

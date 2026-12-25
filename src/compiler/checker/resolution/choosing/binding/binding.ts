@@ -58,11 +58,13 @@ interface BoundParameters {
 }
 
 /**
- * What binding needs to know of an argument: its name, when named, whether it spreads, and what
- * (call-arguments.ts `CallArgument.spreadsStruct`).
+ * What binding needs to know of an argument: its name, when named, whether it spreads, and
+ * whether it spreads a struct, which fills a context whole (§6.1).
  */
 export interface BoundArgument {
   readonly name?: string | undefined;
+  /** Whether it is the call's trailing lambda (§6.5), its last argument. */
+  readonly trailing?: boolean | undefined;
   readonly isSpread?: boolean | undefined;
   readonly spreadsStruct?: boolean | undefined;
 }
@@ -97,13 +99,13 @@ export type Binder = (
 
 /**
  * `written`, a call's arguments as numbered, taken apart for a binder: the others, and the last
- * where it is the call's trailing lambda (`endsInTrailing`, §6.5).
+ * where it is the call's trailing lambda (§6.5).
  */
-export function bindingInputs<Argument>(
+export function bindingInputs<Argument extends BoundArgument>(
   written: readonly Argument[],
-  endsInTrailing: boolean,
 ): readonly [readonly Argument[], Argument | undefined] {
-  return endsInTrailing ? [written.slice(0, -1), written.at(-1)] : [written, undefined];
+  const last = written.at(-1);
+  return last?.trailing === true ? [written.slice(0, -1), last] : [written, undefined];
 }
 
 /**

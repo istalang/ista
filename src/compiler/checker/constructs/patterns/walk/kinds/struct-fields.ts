@@ -22,11 +22,11 @@ import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { declaredFieldAtKey } from '../../../../surface/fields/checked-field.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
-import { withoutKeys } from '../../../../types/traits/fields/struct-keys.ts';
-import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
+import { fieldsLeftOf } from '../../../../types/traits/fields/struct-keys.ts';
+import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-import { keyedFieldType, knownKeys } from '../../../../types/type/type-rules.ts';
+import { knownKeys } from '../../../../types/type/type-rules.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
 import type { Refusing } from '../outcomes/refusals.ts';
 import type { HeadName } from '../taking/covers.ts';
@@ -103,20 +103,7 @@ function restType(
   const rules = checker.typeRules;
   const fields = (checker.fieldsOf(of) ?? []).filter((field) => !named.includes(field.name));
   const without = [...named, ...fields.map((field) => field.name)];
-  const all = knownKeys(rules.keysOf(of));
-  const keys = all && withoutKeys(rules, all, without);
-  if (keys === undefined) {
-    return errorType;
-  }
-  const value = keyedFieldType(rules, of, keyParameter(rest, keys));
-  return rules.mappedType({
-    origin: rest,
-    named: fields,
-    parameter: rest,
-    keys,
-    value,
-    keySources: [of],
-  });
+  return fieldsLeftOf(rules, of, rest, { named: fields, without }) ?? errorType;
 }
 
 /**

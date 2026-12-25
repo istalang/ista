@@ -29,14 +29,10 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { isMethod } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
-import type { ContextReading } from '../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { withinBudget } from '../../types/algebra/emptiness/measures.ts';
-import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
-import type { Inference } from '../../types/inference/infer.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
 import {
   noSubstitution,
@@ -181,48 +177,16 @@ export function choose(
   checker: CheckerContext,
   candidates: readonly Candidate[],
   callArguments: readonly CallArgument[],
-  {
-    contextReading,
-    endsInTrailing,
-    written,
-    site,
-    scope,
-    fitting,
-    notesConflictingUses,
-    preferring,
-  }: {
-    /** How the body making the call reads contexts (`Given`). */
-    readonly contextReading?: ContextReading | undefined;
-    /** Whether the last of `callArguments` is the call's trailing lambda (§6.5). */
-    readonly endsInTrailing?: boolean | undefined;
-    readonly written?: readonly Type[] | undefined;
-    readonly site?: NodeOf<string> | undefined;
-    /** The constraint scope's inference each candidate's system starts as a copy of. */
-    readonly scope?: Inference | undefined;
-    /** What each candidate's arguments fit by: the checker's, unless a failed choice is asked again. */
-    readonly fitting?: Fitting | undefined;
-    /** Whether a use a body's local refuses is noted rather than failing (`Inference`). */
-    readonly notesConflictingUses?: boolean | undefined;
-    /** What the preference for candidates meeting their bounds judges by (`BoundGoals`). */
-    readonly preferring?: ArgumentGoals | undefined;
-  } = {},
+  { preferring, ...given }: Choosing = {},
 ): Choice {
-  return chosenAmong(
-    checker,
-    candidates,
-    {
-      callArguments,
-      contextReading,
-      endsInTrailing,
-      written,
-      binder: bindArguments,
-      site,
-      scope,
-      fitting,
-      notesConflictingUses,
-    },
-    { preferring },
-  );
+  const asked = { ...given, callArguments, binder: bindArguments };
+  return chosenAmong(checker, candidates, asked, { preferring });
+}
+
+/** What `choose` takes beside the arguments: `Given`'s, and what its preference judges by. */
+export interface Choosing extends Omit<Given, 'binder' | 'callArguments'> {
+  /** What the preference for candidates meeting their bounds judges by (`BoundGoals`). */
+  readonly preferring?: ArgumentGoals | undefined;
 }
 
 /**
@@ -236,7 +200,7 @@ export function chosenWithBudgetHolding(
   checker: CheckerContext,
   candidates: readonly Candidate[],
   callArguments: readonly CallArgument[],
-  given: Parameters<typeof choose>[3] = {},
+  given: Choosing = {},
 ): Choice | undefined {
   const types = [
     ...callArguments.flatMap(({ type }) => (type === undefined ? [] : [type])),
@@ -263,19 +227,16 @@ export function chooseAsValue(
   candidates: readonly Candidate[],
   callArguments: readonly CallArgument[],
   {
-    written,
-    site,
     boundGoals,
-  }: {
-    readonly written?: readonly Type[] | undefined;
-    readonly site?: NodeOf<string> | undefined;
+    ...given
+  }: Pick<Given, 'written' | 'site'> & {
     readonly boundGoals?: ArgumentGoals | undefined;
   } = {},
 ): Choice {
   return chosenAmong(
     checker,
     candidates,
-    { callArguments, written, binder: bindValue, site },
+    { ...given, callArguments, binder: bindValue },
     { preferring: boundGoals, ranking: boundGoals },
   );
 }

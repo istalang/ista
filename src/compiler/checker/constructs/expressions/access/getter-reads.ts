@@ -76,7 +76,6 @@ function readByCall(
       name: access.member.text,
       candidates,
       arguments: arguments_,
-      typeArguments: undefined,
       expected,
       form: 'call',
       receiver: access.target,

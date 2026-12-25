@@ -87,8 +87,6 @@ function takesAsDeclared(
   });
   const taken = takenBy(checker, wide.signature, {
     callArguments,
-    endsInTrailing: given.endsInTrailing,
-    written: undefined,
     binder: given.binder,
     fitting: given.fitting,
   });

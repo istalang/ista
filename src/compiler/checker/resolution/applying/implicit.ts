@@ -35,22 +35,10 @@ import type { MadeCall } from '../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import type { CallArgument } from '../choosing/binding/call-arguments.ts';
 import { type Candidate, topLevelCandidates } from '../choosing/candidates.ts';
-import { type AppliedCall, applyCall } from './applied-call.ts';
-import { judgedCall } from './call-marks.ts';
-import { calleeContextOf, captureProviders, fillCalleeContext } from './context-provisions.ts';
-
-/** Records `call` as the one the language makes at `node` in `role`, beside its other roles'. */
-export function recordImplicit(
-  context: BodyContext,
-  node: NodeOf<string>,
-  role: ImplicitRole,
-  call: ResolvedCall,
-): void {
-  const { implicit } = context.records;
-  implicit.set(node, new Map([...(implicit.get(node) ?? []), [role, call]]));
-}
+import { type AppliedCall, applyCall, type CallToMake } from './applied-call.ts';
+import { calleeContextOf, captureProviders } from './context-provisions.ts';
+import { recordCall } from './made-calls.ts';
 
 /** Every implicit call of `made`, a body's by construct, with its construct and role. */
 export function implicitCalls(
@@ -62,15 +50,11 @@ export function implicitCalls(
 }
 
 /** An implicit call: its construct and role, the function name, its candidates and arguments. */
-export interface ImplicitRequest {
+export interface ImplicitRequest extends CallToMake {
   readonly node: NodeOf<string>;
   readonly span?: AnchoredSpan;
   readonly role: ImplicitRole;
   readonly operator?: string;
-  readonly candidates: readonly Candidate[];
-  readonly arguments: readonly (CallArgument & { readonly node?: Expression | undefined })[];
-  /** The type the call is to give, which may decide its type arguments. */
-  readonly expected?: Type;
   /** What to report when no single function takes the arguments. */
   readonly failure: () => Diagnostic<AnchoredSpan>;
 }
@@ -164,34 +148,23 @@ export function applyImplicitCall(
   none: () => void = () => context.report(request.failure()),
 ): AppliedCall | undefined {
   return applyCall(context, {
-    node: request.node,
+    ...request,
     span: request.span ?? request.node.span,
     name: request.operator ?? request.candidates[0]?.declaration.name.text ?? request.role,
-    candidates: request.candidates,
-    arguments: request.arguments,
-    expected: request.expected,
     none,
   });
 }
 
-/** Judges the call `applied`, made as `request` asked, by its kind, and records it. */
+/**
+ * Judges the call `applied`, made as `request` asked, by its kind, and records it. Made at once, it
+ * captures what provides it only once chosen, unlike a written call; none passes a spread, so none
+ * fills a context of one.
+ */
 export function recordImplicitCall(
   context: BodyContext,
   request: Pick<ImplicitRequest, 'node' | 'span' | 'role'>,
-  { application, instantiation }: AppliedCall,
+  applied: AppliedCall,
 ): void {
-  const at = request.span ?? request.node.span;
-  const frame = context.functions.current;
-  const call = judgedCall(context, { at, frame, application, instantiation });
-  recordImplicit(context, request.node, request.role, call);
-  // Made at once, so it captures what provides it only once chosen, unlike a written call.
-  captureProviders(context, [calleeContextOf(context, { application, instantiation })]);
-  // No implicit call passes a spread, so none fills a context of one.
-  fillCalleeContext(context, {
-    site: request.node,
-    span: at,
-    application,
-    instantiation,
-    argumentOf: () => undefined,
-  });
+  captureProviders(context, [calleeContextOf(context, applied)]);
+  recordCall(context, { ...applied, ...request, span: request.span ?? request.node.span });
 }
