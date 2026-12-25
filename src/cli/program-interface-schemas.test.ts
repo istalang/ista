@@ -197,7 +197,7 @@ function echoing(main: string): {
     const started = startLive(
       keyed,
       { natives: stdNatives, clock: realTime, seed: new Uint8Array(32) },
-      { key, arguments: [value] },
+      { function: key, arguments: [value] },
       { code },
     );
     const { end } = await started.catch((error: unknown) => {

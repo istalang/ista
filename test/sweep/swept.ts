@@ -228,7 +228,8 @@ export function heldNamingItsFile(
  */
 export function reachedOf(subject: ProgramSubject): ReadonlySet<number> {
   const { definition, start } = compiledOf(subject);
-  const keys = start.key === undefined ? definition.starts.map(({ key }) => key) : [start.key];
+  const keys =
+    start.function === undefined ? definition.starts.map(({ key }) => key) : [start.function];
   return reachedFromStarts(definition, keys).functions;
 }
 

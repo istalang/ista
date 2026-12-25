@@ -37,7 +37,7 @@ export function sideProgramRunner(
       return keys.map((key) => {
         // Neither is read: a side run refuses both; a start binds them all the same.
         const binding = { natives, clock: realTime, seed: freshSeed(), refusing };
-        return startLiveNow(keyed, binding, { key, budget: { fuel } }, live).end;
+        return startLiveNow(keyed, binding, { function: key, budget: { fuel } }, live).end;
       });
     },
   };

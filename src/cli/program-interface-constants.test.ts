@@ -332,7 +332,7 @@ describe("an exported constant's walk", () => {
         const { end } = await startLive(
           keyedTablesOf({ definition }),
           { natives: stdNatives, clock: realTime, seed: new Uint8Array(32) },
-          { key: '/pkg/main.echoValue()' },
+          { function: '/pkg/main.echoValue()' },
           { code: compiledInProcess(definition) },
         );
         if (outcome.kind !== 'written') {

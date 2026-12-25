@@ -73,7 +73,7 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
         },
         {
           // Passed on as given, absent or undefined, which the start tells apart (`functionNamed`).
-          ...('function' in start ? { key: start.function } : {}),
+          ...('function' in start ? { function: start.function } : {}),
           ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
           ...(start.name === undefined ? {} : { instance: start.name }),
           ...(start.externs === undefined ? {} : { externs: start.externs }),

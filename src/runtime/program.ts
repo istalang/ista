@@ -14,9 +14,9 @@
  */
 
 import type { KeyedTables } from '../definition/run/run-tables.ts';
-import type { HostBinding, HostEntry } from './host/binding.ts';
+import type { HostBinding } from './host/binding.ts';
 import { EntryWorlds } from './host/entries/entry-worlds.ts';
-import { deployed, type StartRun } from './host/entries/programs.ts';
+import { deployed, type StartRequest, type StartRun } from './host/entries/programs.ts';
 import { onlyProgram } from './host/programs/known-programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
@@ -28,16 +28,9 @@ import { memoryStore } from './store.ts';
  */
 type StartBinding = Omit<HostBinding, 'store' | 'reports' | 'budget'>;
 
-/**
- * What a start names: its key, `main`'s without one, its arguments as JSON, the run's name; and
- * what it binds (`HostEntry`).
- */
-export interface Start extends HostEntry {
-  readonly key?: string | undefined;
-  readonly arguments?: readonly unknown[];
+/** What a start asks for (`StartRequest`), and the run's name, `run` without one. */
+export interface Start extends StartRequest {
   readonly instance?: string;
-  /** Whether the contexts it makes crash at every await (§18). */
-  readonly crashEveryAwait?: boolean;
 }
 
 /** The code a start runs. */
@@ -89,7 +82,7 @@ function deployedStart(
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const { key, instance = 'run', ...rest } = start;
+  const { instance = 'run', ...request } = start;
   const entryWorlds = new EntryWorlds(
     {
       ...binding,
@@ -98,8 +91,6 @@ function deployedStart(
     },
     onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
-  // A key given as undefined stays one: the start refuses it (entries/starts.ts `functionNamed`).
-  const request = { ...rest, ...('key' in start ? { function: key } : {}) };
   return { started: deployed(entryWorlds, program), logs, instance, request };
 }
 

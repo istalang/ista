@@ -282,7 +282,7 @@ function startIn(compiled: Compiled | undefined, key: string): CaseCompiled | un
   const start = compiled?.definition.starts.find((each) => each.key === `${idOf(key)}.main()`);
   return compiled === undefined || start === undefined
     ? undefined
-    : { ...compiled, start: { key: start.key } };
+    : { ...compiled, start: { function: start.key } };
 }
 
 /**
