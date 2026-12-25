@@ -16,12 +16,13 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { callsMadeWith, functionCallsWithin } from '../../../surface/calls/call-walks.ts';
 import type { FunctionCall, ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import { operationsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../../surface/flow/flow-ir.ts';
 import {
   codeBodiesOf,
   codeFlowsOf,
   nestedFlowsOf,
-  operationsOf,
+  withNestedFlows,
 } from '../../flow/function-code.ts';
 import { type DispatchRules, witnessesConvertedBy, witnessesOf } from '../summaries/dispatch.ts';
 import { hasCode } from './groups.ts';
@@ -54,7 +55,9 @@ export function callsMadeBy(checker: CheckerContext, caller: FunctionDeclaration
     callees: [...callees].filter(hasCode),
     unseen:
       witnesses.includes(undefined) ||
-      withNested(flows).some((flow) => operationsOf(flow).some(({ op }) => op === 'callValue')),
+      withNestedFlows(flows).some((flow) =>
+        operationsOf(flow).some(({ op }) => op === 'callValue'),
+      ),
     handed: handedBy(checker, flows, converted),
   };
 }
@@ -81,7 +84,7 @@ function handedBy(
   flows: readonly FlowFunction[],
   converted: readonly FunctionCall[],
 ): readonly FunctionDeclaration[] {
-  const named = withNested(flows)
+  const named = withNestedFlows(flows)
     .flatMap(operationsOf)
     .flatMap((operation) => {
       if (operation.op === 'make' && operation.made.kind === 'function') {
@@ -106,14 +109,9 @@ function functionsOf(calls: readonly ResolvedCall[]): readonly FunctionDeclarati
   return calls.flatMap((each) => (each.kind === 'function' ? [each.function] : []));
 }
 
-/** `flows` and the closures' flows they make, at any depth. */
-function withNested(flows: readonly FlowFunction[]): readonly FlowFunction[] {
-  return flows.flatMap((flow) => [flow, ...nestedFlowsOf(flow)]);
-}
-
 /** The witnesses `flow`'s copies put into an `any`, its nested functions' among them. */
 function witnessesConvertedIn(rules: DispatchRules, flow: FlowFunction): readonly FunctionCall[] {
-  return [flow, ...nestedFlowsOf(flow)].flatMap((each) =>
+  return withNestedFlows([flow]).flatMap((each) =>
     operationsOf(each).flatMap((operation) => witnessesConvertedBy(rules, each, operation)),
   );
 }

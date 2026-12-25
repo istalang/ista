@@ -26,6 +26,21 @@ export function blockAt(flow: FlowFunction, block: BlockId): FlowBlock {
   return flow.blocks[block] ?? unreachable(`No block ${block}.`);
 }
 
+const operationsOfFlows = new WeakMap<FlowFunction, readonly Operation[]>();
+
+/** Every operation of `flow`, its blocks' in their order. */
+export function operationsOf(flow: FlowFunction): readonly Operation[] {
+  return memo(operationsOfFlows, flow, () => flow.blocks.flatMap(({ operations }) => operations));
+}
+
+/** The operation of `flow` at a position; none at a block's exit. */
+export function operationAt(
+  flow: FlowFunction,
+  { block, index }: { readonly block: BlockId; readonly index: number },
+): Operation | undefined {
+  return flow.blocks[block]?.operations[index];
+}
+
 /** Whether `operation` is a call, of a function or of a function value. */
 export function isFlowCall(operation: Operation | undefined): operation is FlowCall {
   return operation?.op === 'call' || operation?.op === 'callValue';

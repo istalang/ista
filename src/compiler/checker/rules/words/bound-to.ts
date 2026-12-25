@@ -6,9 +6,9 @@
  * each read of it does with it (`readsOfBound`).
  */
 
+import { operationAt, operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../surface/flow/uses.ts';
-import { operationsOf } from '../flow/function-code.ts';
 
 /**
  * The variables holding `parameter`'s value, it among them, bound through copies, and the
@@ -58,9 +58,9 @@ export function readsOfBound(
   const { holders, copies } = boundTo(flow, parameter);
   const named = new Set([...holders, ...copies]);
   const reads = [...named].flatMap((value) =>
-    (usesOf(flow).reads.get(value) ?? []).map(({ block, index }) => ({
+    (usesOf(flow).reads.get(value) ?? []).map((at) => ({
       value,
-      operation: flow.blocks[block]?.operations[index],
+      operation: operationAt(flow, at),
     })),
   );
   return { holders, named, reads };

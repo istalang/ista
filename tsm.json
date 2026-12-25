@@ -721,6 +721,9 @@
       // The flow IR's node vocabulary: its ids, values, operations, blocks and function, and how a
       // call fills its context.
       "src/compiler/checker/surface/flow/flow-ir.ts=16",
+      // What every reader asks of a flow's graph: its blocks, operations, exits and what an
+      // operation reads and writes, each lookup written once for the rules and lowering.
+      "src/compiler/checker/surface/flow/flow-graph.ts=12",
       // The Shape union, its variants and their constructors.
       "src/compiler/checker/constructs/patterns/exhaustiveness/shape-forms.ts=12"
     ]

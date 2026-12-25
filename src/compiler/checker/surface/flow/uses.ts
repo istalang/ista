@@ -14,7 +14,7 @@
 
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { valuesReadBy } from './flow-graph.ts';
+import { operationAt, valuesReadBy } from './flow-graph.ts';
 import type { BlockId, Exit, FlowFunction, Operation, ValueId } from './flow-ir.ts';
 
 /** An operation of a flow, or its block's exit (`index` past the last operation). */
@@ -62,9 +62,7 @@ export function writeCountOf(flow: FlowFunction, value: ValueId): number {
 
 /** The operations of `flow` writing `value` whole: an assignment, or the operation computing it. */
 export function writesOf(flow: FlowFunction, value: ValueId): readonly Operation[] {
-  return (usesOf(flow).writes.get(value) ?? []).flatMap(
-    ({ block, index }) => flow.blocks[block]?.operations[index] ?? [],
-  );
+  return (usesOf(flow).writes.get(value) ?? []).flatMap((at) => operationAt(flow, at) ?? []);
 }
 
 /** The one operation of `flow` writing `value` whole; none where several do, or none. */

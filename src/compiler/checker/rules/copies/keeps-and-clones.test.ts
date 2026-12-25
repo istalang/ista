@@ -3,7 +3,7 @@ import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { reported } from '../../check.test-kit.ts';
+import { relatedReported, reported } from '../../check.test-kit.ts';
 import { codes, demandsOf, none, orders } from './copies.test-kit.ts';
 
 // The copy demands (proposal 25B, rule 2) on a value kept twice or sent to another instance,
@@ -293,6 +293,19 @@ describe('a clone', () => {
       [codes.causes, 'clone(xs)'],
       [codes.paid, 'zs.push(6)'],
     ]);
+  });
+
+  it('on each branch giving one value is a cause of its copy, each named once in source order', () => {
+    const source = `fn f(c: Bool) -> Int:
+  let xs = [1]
+  let ys = [2]
+  let b = if c: clone(xs) else: clone(ys)
+  b.push(1)
+  b.length() + xs.length() + ys.length()`;
+    expect(cloneMarksOf(source).filter(([code]) => code === codes.paid)).toEqual([
+      [codes.paid, 'b.push(1)'],
+    ]);
+    expect(relatedReported(source)).toContainEqual(['clone(xs)', 'clone(ys)']);
   });
 
   it('written into its own source causes the copy of the source', () => {

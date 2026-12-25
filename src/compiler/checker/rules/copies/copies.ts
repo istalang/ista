@@ -132,7 +132,11 @@ function causedMarks(
 ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
   const written = event.site.span;
   const causes = [...new Set([...holderValues(event.holders), ...event.clones])];
-  const clones = causes.flatMap((value) => cloneSitesOf(copy, value));
+  // Each cause once, in source order: several holders may come from one `clone`.
+  const sites = causes.flatMap((value) => cloneSitesOf(copy, value));
+  const clones = [...new Map(sites.map((span) => [spanKey(span), span])).values()].sort(
+    (first, second) => first.from - second.from,
+  );
   if (clones.length === 0 || event.by === 'unseen' || event.by === 'disposal') {
     return [];
   }
@@ -158,7 +162,11 @@ const copyingNote: Readonly<Record<CopiedBy, string>> = {
 
 /** What tells two diagnostics apart: their code and span. */
 function keyOf({ code, span }: Diagnostic<AnchoredSpan, ModuleId>): string {
-  return `${code}:${String(span.segment)}:${span.from}:${span.to}`;
+  return `${code}:${spanKey(span)}`;
+}
+
+function spanKey({ segment, from, to }: AnchoredSpan): string {
+  return `${String(segment)}:${from}:${to}`;
 }
 
 /**

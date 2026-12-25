@@ -16,9 +16,8 @@
  * - **What is noted** is kept as copy-record.ts says, until the run says where it was made.
  */
 
-import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
+import { operationsOf, transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
-import { operationsOf } from '../../../flow/function-code.ts';
 import { openedCaptures } from '../../summaries/summary.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';

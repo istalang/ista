@@ -28,13 +28,13 @@
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
+import { operationsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { namedReadEndsOf } from '../../../../surface/flow/releases.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { MemberStep } from '../../../../surface/patterns/checked-steps.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { entryValuesOf } from '../../../flow/entry-values.ts';
-import { operationsOf } from '../../../flow/function-code.ts';
 import { type Input, sameInput } from '../../input.ts';
 import { anyReach, type Grain, type HandleReach } from '../../type-facts/reach.ts';
 import type { NodeId } from './node-numbering.ts';

@@ -110,7 +110,6 @@ export function keptValuesOf(copy: CopyFlow, operation: Operation): readonly Kep
   }
 }
 
-/** A call with arguments: of a function by name, or of a function value. */
 /** What a call keeps of its arguments, as its callee's summary says, each holder once. */
 function callKeeps(copy: CopyFlow, call: OperationOf<'call'>): readonly KeptValue[] {
   const summary = call.call.kind === 'function' ? copy.summaryAt(call.call) : undefined;

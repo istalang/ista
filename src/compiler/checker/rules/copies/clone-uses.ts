@@ -15,10 +15,10 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { UnneededBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isCloneCall } from '../../surface/declared/language-functions.ts';
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
-import { operationsOf } from '../flow/function-code.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { heldInResult, keptValuesOf } from './keeps.ts';
 

@@ -11,9 +11,9 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
-import { isFlowCall } from '../../surface/flow/flow-graph.ts';
+import { isFlowCall, operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowCall, FlowFunction } from '../../surface/flow/flow-ir.ts';
-import { codeFlowsOf, hasBody, nestedFlowsOf, operationsOf } from '../flow/function-code.ts';
+import { codeFlowsOf, hasBody, withNestedFlows } from '../flow/function-code.ts';
 import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { callLendDiagnostics, type LendReader } from './call-lends.ts';
@@ -46,9 +46,9 @@ export class Lends {
       lifetimes: this.#lifetimes,
       closureSummaryOf: (closure) => this.#lifetimes.closureSummaryOf(declaration, closure),
     };
-    return codeFlowsOf(this.#checker, declaration)
-      .flatMap((own) => [own, ...nestedFlowsOf(own)])
-      .flatMap((flow) => callsOf(flow).flatMap((call) => callLendDiagnostics(reader, flow, call)));
+    return withNestedFlows(codeFlowsOf(this.#checker, declaration)).flatMap((flow) =>
+      callsOf(flow).flatMap((call) => callLendDiagnostics(reader, flow, call)),
+    );
   }
 }
 

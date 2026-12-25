@@ -24,10 +24,11 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext, ModuleItems } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf } from '../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { Type } from '../../types/type/index.ts';
-import { codeFlowsOf, nestedFlowsOf, operationsOf } from '../flow/function-code.ts';
+import { codeFlowsOf, withNestedFlows } from '../flow/function-code.ts';
 import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import { madeOf } from '../flow/given-values.ts';
 import { type Input, rootInput } from '../lifetimes/input.ts';
@@ -78,9 +79,9 @@ export class MockFits {
       closureSummaryOf: (closure) => lifetimes.closureSummaryOf(declaration, closure),
     };
     const isMock = (call: FunctionCall) => mocks.includes(call.function);
-    return codeFlowsOf(checker, declaration)
-      .flatMap((flow) => [flow, ...nestedFlowsOf(flow)])
-      .flatMap((flow) => mockDiagnostics(reader, flow, isMock));
+    return withNestedFlows(codeFlowsOf(checker, declaration)).flatMap((flow) =>
+      mockDiagnostics(reader, flow, isMock),
+    );
   }
 }
 

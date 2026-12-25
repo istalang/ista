@@ -10,8 +10,8 @@
  */
 
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
-import { operationsOf } from '../flow/function-code.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { boundTo } from './bound-to.ts';
@@ -35,11 +35,9 @@ export function keepSitesOf(
   }
   const { copies } = boundTo(flow, parameter);
   const uses = new Map<ValueId, AnchoredSpan>();
-  for (const { operations } of flow.blocks) {
-    for (const operation of operations) {
-      if (operation.op === 'copy' && copies.has(operation.into)) {
-        uses.set(operation.into, operation.site.span);
-      }
+  for (const operation of operationsOf(flow)) {
+    if (operation.op === 'copy' && copies.has(operation.into)) {
+      uses.set(operation.into, operation.site.span);
     }
   }
   return operationsOf(flow).flatMap((operation): readonly AnchoredSpan[] => {

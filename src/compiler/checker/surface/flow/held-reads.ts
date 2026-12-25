@@ -33,6 +33,8 @@ import {
   blockAt,
   givesFuture,
   isFlowCall,
+  operationAt,
+  operationsOf,
   predecessorsOf,
   successorsOf,
   transientsOf,
@@ -65,7 +67,7 @@ export function readFactsOf(
   checker: Pick<CheckerContext, 'wellKnownType' | 'languageFunctions' | 'reachesDisposable'>,
   references: ReadonlySet<ValueId>,
 ): ReadFacts {
-  const operations = flow.blocks.flatMap((block) => block.operations);
+  const operations = operationsOf(flow);
   const shared = new Set([
     ...flow.captures,
     ...transientsOf(flow),
@@ -251,7 +253,7 @@ function changedBeforeUse(
     const seenKey = `${positionKey(position)}:${String(changed)}`;
     if (positionKey(position) !== positionKey(at) && !seen.has(seenKey)) {
       seen.add(seenKey);
-      const operation = blockAt(flow, position.block).operations[position.index];
+      const operation = operationAt(flow, position);
       const changesHere = operation !== undefined && changing(operation);
       if (
         usedAt.has(positionKey(position)) &&

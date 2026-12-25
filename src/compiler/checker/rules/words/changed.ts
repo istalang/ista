@@ -10,9 +10,9 @@
  * flow says; one bound through anything else (a read part, a call's result) is a value of its own.
  */
 
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { writeCountOf } from '../../surface/flow/uses.ts';
-import { operationsOf } from '../flow/function-code.ts';
 import { argumentPassing, type ParametersOf } from '../flow/passed-places.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { boundTo } from './bound-to.ts';

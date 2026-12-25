@@ -24,7 +24,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { isCloneFunction, isLanguageFunction } from '../../surface/declared/language-functions.ts';
 import { ownsParameter } from '../../surface/declared/parameters.ts';
-import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
+import { operationAt, referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowCall,
@@ -37,6 +37,7 @@ import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { type FlowOwnership, holderKindOf } from '../../surface/flow/holder-kinds.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
+import { usesOf, writesOf } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
 import { elementSlotOf, wellKnownArguments } from '../../types/type/well-known.ts';
 import { clonesOf } from '../flow/given-values.ts';
@@ -152,7 +153,9 @@ export function copyFlowOf(
     readonly relations: Pick<TypeRelations, 'holdsUnbounded' | 'mayShare'>;
   },
 ): CopyFlow {
-  const { positions, producers, writers } = operationsOf(flow);
+  const positions = positionsOf(flow);
+  // A temporary several paths write is produced by the last of them, as the demands read it.
+  const producerOf = (value: ValueId) => writesOf(flow, value).at(-1);
   const runsBefore = runsBeforeIn(flow);
   const references = referenceParameters(flow, parameters ?? []);
   const facts = readFactsOf(flow, checker, references);
@@ -162,7 +165,7 @@ export function copyFlowOf(
   const kindOf = (value: ValueId) => holderKindOf(flow, value, ownership);
   const heldThroughout = (value: ValueId) => kindOf(value) === 'outside';
   const givesMade = (operation: Operation) =>
-    operation.op === 'copy' && isMade(producers.get(operation.from), summaryAt);
+    operation.op === 'copy' && isMade(producerOf(operation.from), summaryAt);
   // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
   let ends: HolderEnds | undefined;
   const holderEnds = () => {
@@ -177,8 +180,8 @@ export function copyFlowOf(
     flow,
     summaryAt,
     positionOf: (operation) => positions.get(operation),
-    producerOf: (value) => producers.get(value),
-    writersOf: (value) => writers.get(value) ?? [],
+    producerOf,
+    writersOf: (value) => writersOf(flow, value),
     liveAfter,
     ...typeFactsOf(checker, flow, relations),
     holdsAt: (value, at) => holderEnds().holdsAt(value, at),
@@ -196,10 +199,10 @@ export function copyFlowOf(
     cloneHandsOn: (call) => handsItsSourceOn(copy, call),
     givesMade,
     runsBefore,
-    sourceOf: (value) => sourceVariable(flow, writers, value),
+    sourceOf: (value) => sourceVariable(flow, value),
     elementReadBy: (call) => elementRead(checker, flow, call),
     valueCallOf: valueCall,
-    siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
+    siteOf: (value) => siteIn(flow, convertedFrom(producerOf(value)) ?? value),
   };
   return copy;
 }
@@ -273,21 +276,21 @@ function elementRead(
     : undefined;
 }
 
-/** `flow`'s operations by position, and each value's producer and writes. */
-function operationsOf(flow: FlowFunction) {
-  const positioned = flow.blocks.flatMap(({ operations }, block) =>
-    operations.map((operation, index) => ({ operation, at: { block, index } })),
+/** Where each of `flow`'s operations stands. */
+function positionsOf(flow: FlowFunction): ReadonlyMap<Operation, FlowPosition> {
+  return new Map(
+    flow.blocks.flatMap(({ operations }, block) =>
+      operations.map((operation, index) => [operation, { block, index }] as const),
+    ),
   );
-  const positions = new Map(positioned.map(({ operation, at }) => [operation, at] as const));
-  const producers = new Map<ValueId, Operation>();
-  const writers = new Map<ValueId, Positioned[]>();
-  for (const each of positioned) {
-    for (const value of valuesWritten(each.operation)) {
-      producers.set(value, each.operation);
-      memo(writers, value, () => []).push(each);
-    }
-  }
-  return { positions, producers, writers };
+}
+
+/** The operations of `flow` writing `value` whole, at their positions. */
+function writersOf(flow: FlowFunction, value: ValueId): readonly Positioned[] {
+  return (usesOf(flow).writes.get(value) ?? []).flatMap((at) => {
+    const operation = operationAt(flow, at);
+    return operation === undefined ? [] : [{ operation, at }];
+  });
 }
 
 /** Whether `from` may run before `to` in `flow`, on some path from one to the other. */
@@ -319,11 +322,6 @@ function convertedFrom(producer: Operation | undefined): ValueId | undefined {
   return producer?.op === 'copy' && producer.fit !== undefined ? producer.from : undefined;
 }
 
-/** The values `operation` writes whole. */
-function valuesWritten(operation: Operation): readonly ValueId[] {
-  return 'into' in operation ? [operation.into] : [];
-}
-
 /** What the demands know of a flow's holders: the parameters it owns, as their words say. */
 function ownershipOf(parameters: FlowParameters, held: ReadonlySet<ValueId>): FlowOwnership {
   return {
@@ -336,13 +334,8 @@ function ownershipOf(parameters: FlowParameters, held: ReadonlySet<ValueId>): Fl
 }
 
 /** The variable a temporary `value` copies at a name, if it does. */
-function sourceVariable(
-  flow: FlowFunction,
-  writers: ReadonlyMap<ValueId, readonly Positioned[]>,
-  value: ValueId,
-): ValueId | undefined {
-  const [written] = writers.get(value) ?? [];
-  const operation = written?.operation;
+function sourceVariable(flow: FlowFunction, value: ValueId): ValueId | undefined {
+  const [operation] = writesOf(flow, value);
   return operation?.op === 'copy' && flow.values[operation.from]?.kind === 'variable'
     ? operation.from
     : undefined;

@@ -23,7 +23,7 @@ import type { SignatureParameter } from '../../check.ts';
 import { parameterOfArgument } from '../calls/call-bindings.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
 import { handsOver, ownsParameter } from '../declared/parameters.ts';
-import { blockAt, isFlowCall, successorsOf } from './flow-graph.ts';
+import { blockAt, isFlowCall, operationAt, successorsOf } from './flow-graph.ts';
 import type { FlowCall, FlowFunction, OperationOf, ValueId } from './flow-ir.ts';
 import type { FlowPosition } from './uses.ts';
 
@@ -117,7 +117,7 @@ export function handedToCallAt(
   { value, at }: { readonly value: ValueId; readonly at: FlowPosition },
   parametersOf: ParametersOf,
 ): boolean {
-  const operation = flow.blocks[at.block]?.operations[at.index];
+  const operation = operationAt(flow, at);
   return (
     isFlowCall(operation) &&
     operation.arguments.some(
