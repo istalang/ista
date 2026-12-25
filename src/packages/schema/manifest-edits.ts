@@ -32,7 +32,7 @@ import {
 import type { Span } from '../../foundation/text/span.ts';
 import type { Source } from '../manifest.ts';
 import { manifestConstant } from './codec/manifest.ts';
-import { sourceValue } from './codec/source.ts';
+import { sourceCodec } from './codec/source.ts';
 import { bareVariantText } from './schema-text.ts';
 
 /** The links to drop from a root manifest, and those to add, each by its key. */
@@ -143,7 +143,7 @@ function entriesText(links: readonly (readonly [LinkKey, Source])[], indent: num
 }
 
 function entryText(key: LinkKey, source: Source, indent: number): string {
-  return `${' '.repeat(indent)}${stringLiteralOf(key)}: ${bareVariantText(sourceValue(source))}`;
+  return `${' '.repeat(indent)}${stringLiteralOf(key)}: ${bareVariantText(sourceCodec.write(source))}`;
 }
 
 /** The lines `span` covers, from the start of its first to the line break ending its last. */
