@@ -27,6 +27,7 @@ import { ownsParameter } from '../../surface/declared/parameters.ts';
 import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,
+  FlowCall,
   FlowFunction,
   Operation,
   OperationOf,
@@ -38,7 +39,7 @@ import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
 import { elementSlotOf, wellKnownArguments } from '../../types/type/well-known.ts';
-import { clonesOf, type GivingCall } from '../flow/given-values.ts';
+import { clonesOf } from '../flow/given-values.ts';
 import type { KnownValueCall } from '../lifetimes/analysis/copy-openings/copy-record.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
@@ -95,7 +96,7 @@ export interface CopyFlow {
    * The `clone` calls `value` came from (the banner), none where one of them hands its source on:
    * values from one share a node with no `clone` between them.
    */
-  readonly clonedBy: (value: ValueId) => readonly GivingCall[];
+  readonly clonedBy: (value: ValueId) => readonly FlowCall[];
   /**
    * Whether `operation` writes a variable a value made there: a literal, or a call's result holding
    * no input's node itself, at the top or as its items; never a `clone`'s, which shares.

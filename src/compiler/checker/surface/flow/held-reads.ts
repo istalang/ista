@@ -32,6 +32,7 @@ import { isCloneCall } from '../declared/language-functions.ts';
 import {
   blockAt,
   givesFuture,
+  isFlowCall,
   predecessorsOf,
   successorsOf,
   transientsOf,
@@ -74,8 +75,7 @@ export function readFactsOf(
   ]);
   const lent = new Set(
     operations.flatMap((operation) =>
-      (operation.op === 'call' || operation.op === 'callValue') &&
-      givesFuture(checker, flow.values[operation.into]?.type)
+      isFlowCall(operation) && givesFuture(checker, flow.values[operation.into]?.type)
         ? operation.arguments.flatMap((each) => (each.kind === 'place' ? [each.place.root] : []))
         : [],
     ),
@@ -295,7 +295,7 @@ function changedBeforeUseInBlock(
 
 /** Whether `operation` may change what it reads while it still uses it: a call, a wait. */
 function runsWhileUsing(operation: Operation | undefined): boolean {
-  return operation?.op === 'call' || operation?.op === 'callValue' || operation?.op === 'suspend';
+  return isFlowCall(operation) || operation?.op === 'suspend';
 }
 
 /** Where control goes from `position`: the next operation, or where its block's exit goes. */

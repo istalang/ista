@@ -6,7 +6,7 @@
  */
 
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
-import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { FlowCall, FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
 import { argumentFilling } from '../flow/passed-places.ts';
 import {
@@ -102,11 +102,7 @@ const temporarySteps: BackSteps = {
 const variableSteps: BackSteps = { ...temporarySteps, iterated: false, result: () => false };
 
 /** The value at the base of what `call` passes for its parameter at `index`, by value or `&`. */
-export function argumentRoot(
-  copy: CopyFlow,
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): ValueId | undefined {
+export function argumentRoot(copy: CopyFlow, call: FlowCall, index: number): ValueId | undefined {
   const argument = argumentFilling(call, index);
   if (argument === undefined) {
     return undefined;

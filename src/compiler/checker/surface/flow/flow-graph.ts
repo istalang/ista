@@ -13,6 +13,7 @@ import type {
   ContextFill,
   Exit,
   FlowBlock,
+  FlowCall,
   FlowFunction,
   Operation,
   Part,
@@ -23,6 +24,11 @@ import type {
 /** The block of `flow` numbered `block`, which a flow's own exits and positions always name. */
 export function blockAt(flow: FlowFunction, block: BlockId): FlowBlock {
   return flow.blocks[block] ?? unreachable(`No block ${block}.`);
+}
+
+/** Whether `operation` is a call, of a function or of a function value. */
+export function isFlowCall(operation: Operation | undefined): operation is FlowCall {
+  return operation?.op === 'call' || operation?.op === 'callValue';
 }
 
 const transientVariables = new WeakMap<FlowFunction, readonly ValueId[]>();

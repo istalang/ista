@@ -13,13 +13,11 @@
  * Both are read off the call's arguments: a `&` parameter is storage, no value whose nodes move.
  */
 
-import type { Argument, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import type { Argument, FlowCall, Place } from '../../../../surface/flow/flow-ir.ts';
 import { isLentPlace, parameterFilledBy } from '../../../flow/passed-places.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { At } from '../state/bindings.ts';
-
-type Call = OperationOf<'call'> | OperationOf<'callValue'>;
 
 /** What a call runs, as far as its lends go: its callee's summary, or the function input it calls. */
 export interface LendingCallee {
@@ -28,7 +26,7 @@ export interface LendingCallee {
 }
 
 /** Notes what `call` does with the places of this function's `&` parameters (the banner). */
-export function noteLends(at: At, call: Call, callee: LendingCallee): void {
+export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
   const { analysis } = at;
   if (!(analysis.context.policy.sumsLends && analysis.recording)) {
     return;
@@ -79,7 +77,7 @@ function parameterIndex(input: Input): readonly number[] {
 }
 
 /** The argument filling each parameter of `call`. */
-function argumentsByParameter(call: Call): (parameter: number) => Argument | undefined {
+function argumentsByParameter(call: FlowCall): (parameter: number) => Argument | undefined {
   const byParameter = new Map<number, Argument>();
   call.arguments.forEach((argument, index) => {
     const parameter = parameterFilledBy(call, index);

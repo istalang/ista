@@ -11,11 +11,12 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
-import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
+import { isFlowCall } from '../../surface/flow/flow-graph.ts';
+import type { FlowCall, FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { codeFlowsOf, hasBody, nestedFlowsOf } from '../flow/function-code.ts';
 import { type FunctionRule, functionRule } from '../flow/function-rule.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
-import { callLendDiagnostics, type FlowCall, type LendReader } from './call-lends.ts';
+import { callLendDiagnostics, type LendReader } from './call-lends.ts';
 
 export class Lends {
   readonly #checker: CheckerContext;
@@ -53,9 +54,5 @@ export class Lends {
 
 /** The calls `flow` makes, each a call of a function or of a function value. */
 function callsOf(flow: FlowFunction): readonly FlowCall[] {
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.filter(
-      (operation): operation is FlowCall => operation.op === 'call' || operation.op === 'callValue',
-    ),
-  );
+  return flow.blocks.flatMap(({ operations }) => operations.filter(isFlowCall));
 }

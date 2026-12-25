@@ -28,7 +28,7 @@ import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { givesFuture } from '../../surface/flow/flow-graph.ts';
-import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { FlowCall, FlowFunction, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -39,9 +39,6 @@ import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { mayAlias } from '../lifetimes/type-facts/relations.ts';
 import { type ClosureSummaries, closureWrites } from './closure-writes.ts';
 import { placePathOf } from './place-paths.ts';
-
-/** A call of a flow: of a function, or of a function value. */
-export type FlowCall = OperationOf<'call'> | OperationOf<'callValue'>;
 
 /** What checking a call's lends reads, in one function's code. */
 export interface LendReader {

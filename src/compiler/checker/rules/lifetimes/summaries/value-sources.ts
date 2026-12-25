@@ -35,6 +35,7 @@
 
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import type {
+  FlowCall,
   FlowFunction,
   Operation,
   OperationOf,
@@ -159,10 +160,7 @@ function resultSources(
 }
 
 /** How what `call` gives relates to its inputs as `result` says, its items' relations among them. */
-function relatedSources(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  result: GivenValue,
-): readonly ValueSource[] {
+function relatedSources(call: FlowCall, result: GivenValue): readonly ValueSource[] {
   const sourced = (items: boolean) => (relation: ResultRelation) => {
     const { input } = relation;
     const parameter = rootParameterOf(input);
@@ -184,7 +182,7 @@ function relatedSources(
 
 /** The function input whose call gave a result related to `input`, as `ResultSource` names each. */
 function calledBy(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
+  call: FlowCall,
   input: Input,
 ): Pick<ResultSource, 'invoked' | 'invokedCapture' | 'witness'> {
   const called = input.kind === 'invocation' ? input.of : undefined;
@@ -285,10 +283,7 @@ export function rootParameterOf(input: Input): number | undefined {
 }
 
 /** What `call` passes for its parameter at `index`: the value, where it passes one. */
-function valueFilling(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): ValueId | undefined {
+function valueFilling(call: FlowCall, index: number): ValueId | undefined {
   const argument = argumentFilling(call, index);
   return argument?.kind === 'value' ? argument.value : undefined;
 }

@@ -22,7 +22,13 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
+import type {
+  FlowCall,
+  Operation,
+  OperationOf,
+  Place,
+  ValueId,
+} from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
@@ -105,8 +111,6 @@ export function keptValuesOf(copy: CopyFlow, operation: Operation): readonly Kep
 }
 
 /** A call with arguments: of a function by name, or of a function value. */
-type Calling = OperationOf<'call'> | OperationOf<'callValue'>;
-
 /** What a call keeps of its arguments, as its callee's summary says, each holder once. */
 function callKeeps(copy: CopyFlow, call: OperationOf<'call'>): readonly KeptValue[] {
   const summary = call.call.kind === 'function' ? copy.summaryAt(call.call) : undefined;
@@ -147,7 +151,7 @@ function valueCallKeeps(copy: CopyFlow, call: OperationOf<'callValue'>): readonl
 
 /** What `call` keeps of its arguments as `summary` says, each in the holders `rootOf` finds. */
 function keptAs(
-  call: Calling,
+  call: FlowCall,
   reading: { readonly summary: Summary; readonly rootOf: RootOf },
 ): readonly KeptValue[] {
   return call.arguments.flatMap((argument, position) => {
@@ -171,7 +175,7 @@ function keptAs(
 type RootOf = (input: Input) => ValueId | undefined;
 
 /** What `call` passes for the parameter `input` is read out of, at its base. */
-function argumentRootOf(copy: CopyFlow, call: Calling, input: Input): ValueId | undefined {
+function argumentRootOf(copy: CopyFlow, call: FlowCall, input: Input): ValueId | undefined {
   const parameter = rootParameterOf(input);
   return parameter === undefined ? undefined : argumentRoot(copy, call, parameter);
 }
@@ -218,7 +222,7 @@ function ownCaptureOf(input: Input): number | undefined {
  * own input (`parameter`, where it is one), which is no holder beside it.
  */
 function holdersKeptIn(
-  call: Calling,
+  call: FlowCall,
   {
     summary,
     kept,
@@ -259,7 +263,7 @@ function holdersKeptIn(
 }
 
 /** Whether `call` passes for its parameter at `index` a place lying behind a handle. */
-function isPlacePassedBehind(call: Calling, index: number): boolean {
+function isPlacePassedBehind(call: FlowCall, index: number): boolean {
   return call.arguments.some(
     (argument, position) =>
       argument.kind === 'place' &&

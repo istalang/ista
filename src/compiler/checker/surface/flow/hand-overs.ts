@@ -23,8 +23,8 @@ import type { SignatureParameter } from '../../check.ts';
 import { parameterOfArgument } from '../calls/call-bindings.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
 import { handsOver, ownsParameter } from '../declared/parameters.ts';
-import { blockAt, successorsOf } from './flow-graph.ts';
-import type { FlowFunction, OperationOf, ValueId } from './flow-ir.ts';
+import { blockAt, isFlowCall, successorsOf } from './flow-graph.ts';
+import type { FlowCall, FlowFunction, OperationOf, ValueId } from './flow-ir.ts';
 import type { FlowPosition } from './uses.ts';
 
 /** How a declared function takes its parameters (check.ts `parametersOf`). */
@@ -119,7 +119,7 @@ export function handedToCallAt(
 ): boolean {
   const operation = flow.blocks[at.block]?.operations[at.index];
   return (
-    (operation?.op === 'call' || operation?.op === 'callValue') &&
+    isFlowCall(operation) &&
     operation.arguments.some(
       (argument, index) =>
         argument.kind === 'value' &&
@@ -136,10 +136,7 @@ export function handedToCallAt(
  */
 function handedArgument(
   flow: FlowFunction,
-  {
-    call,
-    index,
-  }: { readonly call: OperationOf<'call'> | OperationOf<'callValue'>; readonly index: number },
+  { call, index }: { readonly call: FlowCall; readonly index: number },
   parametersOf: ParametersOf,
 ): boolean {
   if (call.op === 'callValue') {
