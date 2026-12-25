@@ -109,8 +109,8 @@ function checkCallMade(
     if (argument === misplaced) {
       return { ...writtenArgument(context, argument, undefined), type: errorType };
     }
-    const read = writtenArgument(context, argument, known[index]);
-    return argument === node.trailing ? { ...read, trailing: true } : read;
+    const given = writtenArgument(context, argument, known[index]);
+    return argument === node.trailing ? { ...given, trailing: true } : given;
   });
   const call: WrittenCall = { node, expected, typeArguments, written };
   const type = calledBy(context, call, read);

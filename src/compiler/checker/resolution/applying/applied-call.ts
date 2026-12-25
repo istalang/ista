@@ -62,8 +62,24 @@ import { explainedCaptures } from './misfits/captured-sends.ts';
 import { explainedItems } from './misfits/refused-items.ts';
 import { closedTraitCall, metThroughTraits } from './trait-calls.ts';
 
+/** An argument of a call to make: as choosing sees it, and the expression it is, if written. */
+export type AppliedArgument = CallArgument & { readonly node?: Expression | undefined };
+
+/**
+ * What every call to make says, written (resolution/calls/resolve/index.ts) or made by the language
+ * (implicit.ts): what it may call, what it is given, and what it is to give.
+ */
+export interface CallToMake<Argument extends AppliedArgument = AppliedArgument> {
+  readonly candidates: readonly Candidate[];
+  /** As its binding numbers them: a trailing lambda last (§6.5). */
+  readonly arguments: readonly Argument[];
+  readonly typeArguments?: readonly Type[] | undefined;
+  /** The type the call is to give, which advises its type arguments once it is chosen. */
+  readonly expected?: Type | undefined;
+}
+
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */
-export interface CallApplication {
+export interface CallApplication extends CallToMake {
   readonly span: AnchoredSpan;
   /** The call's node, which its variables stand at (types/inference/variables.ts), if written. */
   readonly site?: NodeOf<string> | undefined;
@@ -71,11 +87,6 @@ export interface CallApplication {
   readonly node: NodeOf<string>;
   /** The function's name, or the operator, as an ambiguity names the call. */
   readonly name: string;
-  readonly candidates: readonly Candidate[];
-  readonly arguments: readonly (CallArgument & { readonly node?: Expression | undefined })[];
-  readonly typeArguments?: readonly Type[] | undefined;
-  /** The type the call is to give, which advises its type arguments once it is chosen. */
-  readonly expected?: Type | undefined;
   /**
    * The inference of the constraint scope the call joins
    * (wiring/body/scopes/constraint-scope/index.ts), which each candidate's system starts as a copy
@@ -86,7 +97,7 @@ export interface CallApplication {
    * Reports why no candidate takes `given`, its arguments as the choice read them, settled where it
    * settled them, given each candidate's reason.
    */
-  readonly none: (reasons: readonly Inapplicability[], given: CallApplication['arguments']) => void;
+  readonly none: (reasons: readonly Inapplicability[], given: readonly AppliedArgument[]) => void;
 }
 
 /** A call made: what was chosen and instantiated, what each argument fills, and what it gives. */

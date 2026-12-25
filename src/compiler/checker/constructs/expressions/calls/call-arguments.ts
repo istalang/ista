@@ -34,7 +34,7 @@ export function writtenArgument(
     case 'Spread':
       return spreadArgument(context, argument, known);
     case 'NamedArgument':
-      return { ...valueArgument(context, argument.value, known), name: argument.name };
+      return { ...valueArgument(context, argument.value, known), name: argument.name.text };
     default:
       return valueArgument(context, argument, known);
   }
@@ -61,10 +61,11 @@ function spreadArgument(
       passing: 'value',
       ...spreadArgumentType(context, argument, known),
       isSpread: true,
+      exact: true,
     };
   }
   recordIteration(context, argument, { kind: 'copied', item: items });
-  return { node: expression, passing: 'value', type: items, isSpread: true };
+  return { node: expression, passing: 'value', type: items, isSpread: true, exact: true };
 }
 
 /**

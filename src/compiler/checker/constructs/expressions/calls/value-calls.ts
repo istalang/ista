@@ -45,7 +45,6 @@ import { captureProviders, fillContext } from '../../../resolution/applying/cont
 import { explain } from '../../../resolution/calls/resolve/explanations.ts';
 import {
   abandonUnmade,
-  appliedArgumentOf,
   type WrittenArgument,
   type WrittenCall,
 } from '../../../resolution/calls/resolve/index.ts';
@@ -286,7 +285,7 @@ function takenFor(
   scope?: Inference,
 ): Taken | Inapplicability {
   return takenBy(context.checker, call.takes, {
-    callArguments: given.map(appliedArgumentOf),
+    callArguments: given,
     written: call.typeArguments,
     binder: bindArguments,
     scope,
@@ -310,7 +309,7 @@ function completeValueCall(
     return undefined;
   }
   const { typeRules } = context.checker;
-  const viewed = passedViews(context, given.map(appliedArgumentOf), taken);
+  const viewed = passedViews(context, given, taken);
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
   context.records.valueCalls.set(node, { binding: taken.binding });
   fillContext(context, {

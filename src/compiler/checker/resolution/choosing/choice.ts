@@ -29,13 +29,10 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { isMethod } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { withinBudget } from '../../types/algebra/emptiness/measures.ts';
-import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
-import type { Inference } from '../../types/inference/infer.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
 import {
   noSubstitution,
@@ -229,7 +226,10 @@ export function chooseAsValue(
   checker: CheckerContext,
   candidates: readonly Candidate[],
   callArguments: readonly CallArgument[],
-  { boundGoals, ...given }: Pick<Given, 'written' | 'site'> & {
+  {
+    boundGoals,
+    ...given
+  }: Pick<Given, 'written' | 'site'> & {
     readonly boundGoals?: ArgumentGoals | undefined;
   } = {},
 ): Choice {

@@ -62,7 +62,7 @@ import type { Application } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 
 /** A chosen function's call: where it is, what it chose, and how its binding numbers arguments. */
-interface CalleeCall extends Pick<ContextCall, 'site' | 'span'> {
+export interface CalleeCall extends Pick<ContextCall, 'site' | 'span'> {
   readonly application: Application;
   readonly instantiation: ChosenInstantiation;
   readonly argumentOf: (argument: number) => ContextArgument | undefined;
