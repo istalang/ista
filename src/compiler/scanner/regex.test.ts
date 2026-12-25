@@ -126,18 +126,16 @@ it('gives no such advice for an unclosed regex elsewhere', () => {
   expect(unclosed?.message).toBe('A regex literal must close with / on the same line.');
 });
 
-it.each([
-  'value<Int> / 2',
-  'xs[12\n/3]',
-  'xs[12\n/ 3]',
-  'a\n/',
-])('reads %s as a regex nothing closes', (source) => {
-  const scanned = scanText(source);
-  expect(scanned.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
-    scannerDiagnostics.unterminatedRegex.code,
-  ]);
-  expect(lexemes(scanned).at(-1)).toMatchObject({ kind: 'regex' });
-});
+it.each(['value<Int> / 2', 'xs[12\n/3]', 'xs[12\n/ 3]', 'a\n/'])(
+  'reads %s as a regex nothing closes',
+  (source) => {
+    const scanned = scanText(source);
+    expect(scanned.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+      scannerDiagnostics.unterminatedRegex.code,
+    ]);
+    expect(lexemes(scanned).at(-1)).toMatchObject({ kind: 'regex' });
+  },
+);
 
 it.each([
   ['`${12 /\n3}`', ['integer', '/', 'integer', 'end']],
