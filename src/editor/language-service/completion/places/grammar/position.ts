@@ -44,7 +44,7 @@ import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { adjoins, adjoinsBefore, type Cursor, touchingBefore, writingStart } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
 import { holderIn } from './chain.ts';
-import { itemStartedBy, ownStartOf, startsItem, startsItemOf } from './item-starts.ts';
+import { itemStartedBy, startsItem, startsItemOf } from './item-starts.ts';
 import { type Surroundings, surroundingsOf } from './surroundings.ts';
 
 export type GrammarPosition =
@@ -114,7 +114,7 @@ function positionAfter(
     return words([...followers[modifier.text], ...topLevel]);
   }
   if (node.kind === 'Invalid' && parent.kind === 'TraitDeclaration') {
-    return words(traitMemberWords(cursor, parsed, node));
+    return words(traitMemberWords(cursor, parsed));
   }
   if (iteratesOver(parent, node) && !writesIn(parsed, parent)) {
     return words(['in']);
@@ -219,18 +219,15 @@ function statement(
 
 /**
  * What a name the parser made nothing of in a trait may be. A trait has no fields (§8.2), so a name
- * starting its member is a requirement's first word or an associated type's: one where an item
- * starts, after the `,` parting members, or after the member's own annotations. Inside a refused
- * field or after one on its line, nothing.
+ * starting its member (`startsItemOf`) is a requirement's first word or an associated type's;
+ * inside a refused field or after one on its line, nothing.
  */
-function traitMemberWords(cursor: Cursor, { tree }: Parse, member: Invalid): readonly Word[] {
-  const { before } = cursor;
-  const starts =
-    ownStartOf(tree, member) === writingStart(cursor) &&
-    (startsItem(cursor) ||
-      before?.kind === ',' ||
-      (before !== undefined && before.span.start >= extentIn(tree, member).start));
-  return starts ? ['type', ...startsOf(headForms.requirement)] : [];
+function traitMemberWords(cursor: Cursor, { tree }: Parse): readonly Word[] {
+  const start = writingStart(cursor);
+  const name = codeTokensOf(tree).find(({ span }) => span.start === start);
+  return name !== undefined && startsItemOf('TraitDeclaration', tree, name)
+    ? ['type', ...startsOf(headForms.requirement)]
+    : [];
 }
 
 /** A name the parser could make nothing of, as `unplaced`, an item of what holds it. */
@@ -249,7 +246,7 @@ function unplacedIn(
     case 'Module':
       return words(startsItem(cursor) ? moduleItemWords : []);
     case 'TraitDeclaration':
-      return words(traitMemberWords(cursor, parsed, unplaced));
+      return words(traitMemberWords(cursor, parsed));
     default:
       if (parent !== undefined && startsItem(cursor)) {
         return statement(parsed, parent, unplaced, surroundings);

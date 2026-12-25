@@ -34,3 +34,13 @@ it.each(['size: ‸', 'size: Int ‸'])(
     expect(offers).not.toContain('type');
   },
 );
+
+it.each([
+  ['in braces', ['trait T { fn f(self: Self), ista ‸ }']],
+  ['on a line', ['trait T:', '  fn f(self: Self), ista ‸']],
+])(
+  'completion offers what goes on after a kind starting a member after a comma, %s',
+  (_title, lines) => {
+    expect(completionNamesAt(...lines)).toEqual(['fn', 'async']);
+  },
+);

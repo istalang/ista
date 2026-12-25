@@ -1,7 +1,8 @@
 /**
  * Where an item of a module, a block or a trait starts, as the placeholder's parse and the text
- * before a word read it: an item may start first on its line or after `;`, `:` or `{`, and the
- * parser reads one there, past the annotations it holds. The rest of a line the parser skipped past
+ * before a word read it: an item may start first on its line or after `;`, `:` or `{`, a trait's
+ * after the `,` parting its members too, and the parser reads one there, past the annotations it
+ * holds. The rest of a line the parser skipped past
  * an item it ended early is an item of the list too, an Invalid one, but starts none.
  */
 
@@ -34,8 +35,8 @@ const itemOpeners: ReadonlySet<string> = new Set([';', ':', '{']);
 
 /**
  * Whether `word` starts an item of a `holder` node, as the parser read the text holding it: the
- * item's own first token, past the annotations it holds, standing where an item may start (`opens`)
- * or after those annotations. An Invalid item counts too, but not the rest of a line the parser
+ * item's own first token, past the annotations it holds, standing where an item may start (`opens`,
+ * or a trait's after `,`) or after those annotations. An Invalid item counts too, but not the rest of a line the parser
  * skipped past an item it ended early (`type F = sendable ista`), which starts none.
  */
 export function startsItemOf(
@@ -52,13 +53,14 @@ export function startsItemOf(
       item !== undefined &&
       ownStartOf(tree, item) === word.span.start &&
       (opens(tree, previous, word.span.start) ||
+        (holder === 'TraitDeclaration' && previous?.kind === ',') ||
         (previous !== undefined && previous.span.start >= extentIn(tree, item).start))
     );
   });
 }
 
 /** Where `item`'s own text starts: its first token not inside one of its annotations. */
-export function ownStartOf(tree: SyntaxTree, item: SyntaxNode): number | undefined {
+function ownStartOf(tree: SyntaxTree, item: SyntaxNode): number | undefined {
   const annotations = ('annotations' in item ? item.annotations : undefined) ?? [];
   const annotated = annotations.map((annotation) => extentIn(tree, annotation));
   const { start } = extentIn(tree, item);
