@@ -13,7 +13,7 @@
  * - Recursive: a persisted value nests only so deep (definition/values/depth.ts).
  */
 
-import type { ClosureTarget } from '../../../../definition/references.ts';
+import type { ClosureTarget, Renumbering } from '../../../../definition/references.ts';
 import {
   type InstanceReference,
   instanceRunning,
@@ -126,6 +126,21 @@ export class ValueTranslation {
       }
     }
     return id;
+  };
+
+  /**
+   * How a schema's walk reads a part of the snapshot (definition/references.ts): each object it
+   * names reached, each value, type and instance in the running program's terms. Any other kind
+   * keeps the older program's number, so a part holding one isn't read by this alone (index.ts).
+   */
+  readonly renumbering: Renumbering = {
+    object: this.object,
+    value: (value) => this.value(value),
+    type: (type) => this.type(type),
+    instance: {
+      reference: (reference) => this.reference(reference),
+      closure: () => unreachable('A closure is in a value, which `value` takes whole.'),
+    },
   };
 
   /** `value` in the running program's terms. */
