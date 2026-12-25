@@ -47,7 +47,7 @@ Loading (scan, parse, resolve imports) belongs to `compiler/program/`, because f
 
 ## Folders (`src/`)
 
-The top level is split by toolchain feature. Inside a phase, folders are split by language construct. No file is longer than 400 lines. A file that grows past that becomes a folder of the same name: `parse.ts` becomes the folder `parse`, whose `index.ts` keeps the entry's real logic, with the extracted parts beside it.
+The top level is split by toolchain feature. Inside a phase, folders are split by language construct. No file is longer than 400 lines, counted as AGENTS.md says. A file that grows past that becomes a folder of the same name: `parse.ts` becomes the folder `parse`, whose `index.ts` keeps the entry's real logic, with the extracted parts beside it.
 
 ```
 src/
