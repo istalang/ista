@@ -19,7 +19,7 @@
  */
 
 import fc from 'fast-check';
-import { programRunning } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-programs.test-kit.ts';
 
 type Side = 'left' | 'right';
 

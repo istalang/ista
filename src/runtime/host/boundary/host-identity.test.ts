@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
 import { compiledEncoded, encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { keyedTablesOf } from '../../../definition/run/program-identity.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';

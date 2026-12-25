@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { embeddedOf } from '../../../codegen/build/built-module.ts';
 import { encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { program as builtProgram } from '../../../live/program.ts';

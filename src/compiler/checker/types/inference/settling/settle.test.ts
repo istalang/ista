@@ -7,7 +7,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning } from '../../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../../test/main-programs.test-kit.ts';
+import { definitionOf } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { blockUnder } from '../../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';

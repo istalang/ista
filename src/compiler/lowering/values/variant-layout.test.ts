@@ -8,7 +8,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programGives, programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
+import { definitionOf, programGives } from '../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 

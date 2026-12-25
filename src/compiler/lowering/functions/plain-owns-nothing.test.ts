@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { effectOf } from '../../../definition/instructions/effects.ts';
 import type { Definition } from '../../../definition/tables/index.ts';

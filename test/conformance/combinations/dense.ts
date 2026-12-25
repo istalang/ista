@@ -24,7 +24,7 @@
  */
 
 import fc from 'fast-check';
-import { programRunning } from '../../main-runs.test-kit.ts';
+import { programRunning } from '../../main-programs.test-kit.ts';
 import { indented } from './generated.ts';
 import { events, holderHelpers, holders, type Kind, kinds } from './holding.ts';
 import { contexts } from './templates/holders.ts';

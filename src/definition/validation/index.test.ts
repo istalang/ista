@@ -6,11 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  definitionOf,
-  programRunning,
-  testDefinitionOf,
-} from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-programs.test-kit.ts';
+import { definitionOf, testDefinitionOf } from '../../../test/main-runs.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import {
   codeEntry,

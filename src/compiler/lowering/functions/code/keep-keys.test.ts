@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { liveMain, runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { liveMain, runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { validationIssues } from '../../../../definition/validation/index.ts';
 import { formatTextWithin } from '../../../../formatter/format.ts';

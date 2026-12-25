@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import { builtCli } from '../../../test/built-modules.test-kit.ts';
-import { programRunning } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-programs.test-kit.ts';
 import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 

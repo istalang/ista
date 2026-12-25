@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning } from '../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../test/main-programs.test-kit.ts';
+import { definitionOf } from '../../test/main-runs.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime/runtime.test-kit.ts';
 import { encodeDefinition } from './definition.ts';
 import { type Renumbering, renumbered, tableKinds } from './references.ts';

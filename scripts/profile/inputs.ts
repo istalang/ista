@@ -22,7 +22,7 @@ import { findProjectSources, findSources } from '../../src/project/sources.ts';
 import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { stdModuleSources } from '../../src/stdlib/std-sources.ts';
 import { stdEnvironment } from '../../src/stdlib/stdlib-loader.ts';
-import { programRunning } from '../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../test/main-programs.test-kit.ts';
 
 export const repoRoot = resolve(import.meta.dirname, '../..');
 export const formBuilderDir = resolve(repoRoot, 'examples/FormBuilder');

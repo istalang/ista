@@ -12,7 +12,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programEnding, programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
+import { programEnding } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 import { lentPlaceChanged } from '../holders/lifetimes/lends.ts';

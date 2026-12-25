@@ -5,12 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  outcomesOf,
-  reportsOf,
-  runtimeImport,
-  testModule,
-} from '../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { outcomesOf, reportsOf, testModule } from '../../../test/main-runs.test-kit.ts';
 
 /** A test of the suite "seeded" failing with the uuid and the integer it drew. */
 const seededDraws = /^seeded › \w+: failed: [\da-f-]{36} \d+$/u;

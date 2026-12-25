@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { subsetOutcome, subsetSource } from '../../../test/subset.ts';
 import { ista } from '../cli.test-kit.ts';

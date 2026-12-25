@@ -5,7 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning } from '../main-runs.test-kit.ts';
+import { programRunning } from '../main-programs.test-kit.ts';
+import { definitionOf } from '../main-runs.test-kit.ts';
 
 describe('an extern taking a difference', () => {
   /** The keys of `main`'s externs, `declaration` called by `call` from a live `main`. */

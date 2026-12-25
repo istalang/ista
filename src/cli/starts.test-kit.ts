@@ -1,6 +1,6 @@
 /** What a build lists as starts, and what a host gets starting one, for tests of §17.3. */
 
-import { runtimeImport } from '../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../test/main-programs.test-kit.ts';
 import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';

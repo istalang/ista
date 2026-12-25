@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
