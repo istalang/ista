@@ -247,6 +247,8 @@ export async function deliveryOf(
     }),
     ({ declaration }) => declaration,
   );
+  // Not a module, as `releaseModule` minifies one: swc drops a module's unreferenced functions, and
+  // these are entries with nothing calling them.
   const minified = await minify(text, { compress: true, mangle: true });
   return {
     entries: { all: definition.functions.length, reached: reached.length, code: code.length },

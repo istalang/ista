@@ -7,9 +7,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { encodedLines } from '../compiler/compile.test-kit.ts';
-import { builtProgram } from './built-program.test-kit.ts';
+import { buildsOf, builtProgram } from './built-program.test-kit.ts';
 import type { LiveStart } from './program.ts';
 
 const { definition } = encodedLines(
@@ -31,19 +30,14 @@ const { definition } = encodedLines(
 
 const externs = { '/pkg/main.pause(Int)': (n: bigint) => Promise.resolve(n) };
 
-const builds = [
-  ['debug', () => builtModule(definition)],
-  ['release', () => releaseModule(definition)],
-] as const;
-
-describe.each(builds)('a %s build started with a budget', (_name, build) => {
+describe.each(buildsOf(definition))('a %s build started with a budget', (_name, text) => {
   /** How `function` ends with `args` under `budget`: its outcome text, or the panic's message. */
   async function ended(
     function_: string,
     args: readonly unknown[],
     budget?: LiveStart['budget'],
   ): Promise<string> {
-    const program = await builtProgram(build());
+    const program = await builtProgram(text);
     const end = await program.start({
       function: function_,
       arguments: args,

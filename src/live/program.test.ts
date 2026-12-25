@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../test/main-programs.test-kit.ts';
 import { embeddedOf } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { lines } from '../compiler/parser/parse.test-kit.ts';
