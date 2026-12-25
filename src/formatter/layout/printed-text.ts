@@ -17,11 +17,3 @@ function codeText(doc: builders.Doc): string | undefined {
 export function firstCodeText(doc: builders.Doc): string | undefined {
   return utils.findInDoc<string | undefined>(doc, codeText, undefined);
 }
-
-export function lastCodeText(doc: builders.Doc): string | undefined {
-  let last: string | undefined;
-  utils.traverseDoc(doc, (part) => {
-    last = codeText(part) ?? last;
-  });
-  return last;
-}

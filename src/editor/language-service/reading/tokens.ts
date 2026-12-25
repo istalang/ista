@@ -11,7 +11,7 @@
  * place, after the template, so a value's code is found like any other.
  */
 
-import { scan } from '../../../compiler/parser/parse.ts';
+import { scan } from '../../../compiler/scanner/scan.ts';
 import type { ScanResult, Token } from '../../../compiler/syntax/tokens/index.ts';
 import { isBracketOpener, pairBrackets } from '../../../compiler/syntax/tokens/lexical/brackets.ts';
 import { visitTokens } from '../../../compiler/syntax/tokens/walk.ts';

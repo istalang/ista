@@ -194,16 +194,3 @@ it('keeps short inline raw text on its header and preserves the doc slot when br
   expect(narrow).toBe(lines('fn f() -> String:', '  ("""value""")'));
   expect(formatTextWithin(narrow ?? '', 20)).toBe(narrow);
 });
-
-it.each(['-3', '/x/.pattern.length()'])(
-  'keeps two divisions after type arguments when joining lines before %s',
-  (divisor) => {
-    const input = lines('fn f(): [value<Int> / 2', `    / ${divisor}]`);
-    const result = roundTripOf(input);
-    expect(result.formatted).toContain('(value<Int>) / 2 /');
-    expect(result.actual).toEqual(result.expected);
-    const narrow = formatTextWithin(input, 20);
-    expect(narrow).toBeDefined();
-    expect(formatTextWithin(narrow ?? '', 20)).toBe(narrow);
-  },
-);

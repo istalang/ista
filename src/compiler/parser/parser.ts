@@ -108,17 +108,16 @@ export class Parser {
   #speculationDepth = 0;
   /** How many required names were found missing (`identifier`), each reported once. */
   #missingNames = 0;
-  readonly #nesting: { depth: number };
+  readonly #nesting = { depth: 0 };
   /** Where the parse stands among segments, and where each starts in the text. */
   readonly segments: SegmentPlaces;
   /** The body of each function parsed. */
   readonly bodies = new FunctionBodies();
 
-  constructor(source: SourceText, cursor: Cursor, grammar: Grammar, nesting = { depth: 0 }) {
+  constructor(source: SourceText, cursor: Cursor, grammar: Grammar) {
     this.#source = source;
     this.segments = new SegmentPlaces(source.path);
     this.#cursor = cursor;
-    this.#nesting = nesting;
     this.#grammar = grammar;
   }
 

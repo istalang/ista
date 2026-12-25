@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
-import type { Token } from '../../syntax/tokens/index.ts';
+import { scan } from '../../scanner/scan.ts';
 import { bodyOf, type SyntaxTree } from '../../syntax/tree/index.ts';
 import type { Segment } from '../../syntax/tree/positions.ts';
 import { spanIn } from '../../syntax/tree/positions.ts';
@@ -22,7 +22,7 @@ import {
   editSequences,
   sampledEditedTexts,
 } from '../edits.test-kit.ts';
-import { parse, scan } from '../parse.ts';
+import { parse } from '../parse.ts';
 
 function parsed(text: string, previous?: SyntaxTree): SyntaxTree {
   const source = createSourceText('main.ista', text);
@@ -184,30 +184,6 @@ it('reclassifies slashes and raw text across revisions', () => {
   }
 });
 
-it('checks the selected slash tokens before reusing an otherwise unchanged function body', () => {
-  const functionText = 'fn ok():\n  a\n  /b/.test("b")\n';
-  const source = createSourceText('edited.ista', functionText);
-  const scanned = scan(source);
-  // Supply the division tokenization of those same bytes, as a different enclosing region can.
-  const tokens = scanned.tokens.flatMap((token): readonly Token[] => {
-    if (token.kind !== 'regex') {
-      return [token];
-    }
-    const { start, end } = token.span;
-    return [
-      { kind: '/', firstOnLine: true, span: { start, end: start + 1 } },
-      { kind: 'identifier', firstOnLine: false, span: { start: start + 1, end: end - 1 } },
-      { kind: '/', firstOnLine: false, span: { start: end - 1, end } },
-    ];
-  });
-  const other = { ...scanned, tokens };
-  const divided = parse(source, other);
-  const regex = parse(source, scanned, divided);
-  expect(told(regex)).toEqual(told(parse(source, scanned)));
-  expect(told(parse(source, other, regex))).toEqual(told(divided));
-  expect(regex.root.items[0]).toBe(divided.root.items[0]);
-});
-
 it('agrees with a fresh tree when an unclosed index before a function is removed and restored', () => {
   const good = 'fn ok() -> Bool:\n  1\n  /b/.test("b")\n';
   const broken = `fn bad(): xs[\n${good}`;
@@ -216,19 +192,4 @@ it('agrees with a fresh tree when an unclosed index before a function is removed
     tree = parsed(source, tree);
     expect(told(tree)).toEqual(told(parsed(source)));
   }
-});
-
-it('restores a column-zero named lambda in an index when the preceding declaration is repaired', () => {
-  const good = 'fn ok(xs: Array<Int>, by: Int):\n  xs[\nfn named():\n  12\n  /3] / by\n  / ]/\n';
-  const broken = `fn bad(): xs[\n${good}`;
-  const clean = parsed(good);
-  expect(clean.diagnostics).toEqual([]);
-  expect(clean.root.items.map((item) => item.kind)).toEqual(['FunctionDeclaration']);
-  expect(clean.regexes.map((token) => token.value)).toEqual([' ]']);
-  let tree = clean;
-  for (const text of [broken, good, broken, good]) {
-    tree = parsed(text, tree);
-    expect(told(tree)).toEqual(told(parsed(text)));
-  }
-  expect(told(tree)).toEqual(told(clean));
 });

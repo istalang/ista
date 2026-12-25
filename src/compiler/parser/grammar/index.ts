@@ -7,7 +7,6 @@ import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { SourceText } from '../../../foundation/text/source-text.ts';
 import type { ScanResult, Token } from '../../syntax/tokens/index.ts';
 import { unclosedBracketEnds } from '../../syntax/tokens/lexical/brackets.ts';
-import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
 import { Cursor } from '../cursor/index.ts';
 import { type Grammar, Parser } from '../parser.ts';
 import { parseTopLevelDeclaration } from './declarations/declaration.ts';
@@ -48,33 +47,8 @@ const grammar: Grammar = {
 };
 
 /** A parser positioned at the first token of a scanned source. */
-export function createParser(
-  source: SourceText,
-  scanned: Pick<ScanResult, 'tokens'> | SlashGoals,
-  reading?: {
-    readonly valueOrigin?: number | undefined;
-    readonly nesting: { depth: number };
-    readonly recoveredEnds?: ReadonlyMap<number, number>;
-  },
-): Parser {
-  const { tokens } = scanned;
-  const valueOrigin = reading?.valueOrigin;
-  const goals = 'asRegex' in scanned ? scanned : undefined;
+export function createParser(source: SourceText, { tokens }: Pick<ScanResult, 'tokens'>): Parser {
   const columnOf = (token: Token) => lineMapOf(source).positionAt(token.span.start).column;
-  const indentation =
-    valueOrigin === undefined
-      ? {
-          columnOf,
-          unclosedEnds:
-            goals === undefined
-              ? unclosedBracketEnds(tokens, columnOf)
-              : (reading?.recoveredEnds ?? new Map<number, number>()),
-        }
-      : undefined;
-  return new Parser(
-    source,
-    new Cursor(tokens, valueOrigin, indentation, goals),
-    grammar,
-    reading?.nesting,
-  );
+  const indentation = { columnOf, unclosedEnds: unclosedBracketEnds(tokens, columnOf) };
+  return new Parser(source, new Cursor(tokens, undefined, indentation), grammar);
 }

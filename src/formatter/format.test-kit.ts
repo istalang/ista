@@ -8,7 +8,7 @@ import { conformanceFiles } from '../../test/conformance/harness/tree.ts';
 import { specExamples } from '../../test/spec-examples.ts';
 import { parsesClean } from '../compiler/parser/clean-examples.test-kit.ts';
 import { parseText } from '../compiler/parser/parse.test-kit.ts';
-import { scan } from '../compiler/parser/parse.ts';
+import { scan } from '../compiler/scanner/scan.ts';
 import {
   isBoundByAll,
   isModuleDirective,

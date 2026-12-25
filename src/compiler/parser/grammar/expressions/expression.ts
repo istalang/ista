@@ -172,7 +172,6 @@ const infixParselets: Partial<Record<CursorKind, InfixParselet>> = {
 
 /** An expression whose operators all bind at least as tightly as `minLevel`. */
 export function parseExpression(parser: Parser, minLevel: PrecedenceLevel): Expression {
-  parser.cursor.readRegex();
   const parselet = prefixParselets[parser.cursor.kind];
   const first =
     parselet === undefined
@@ -206,7 +205,7 @@ function extend(
     return undefined;
   }
   if (atPostfix(parser, '<')) {
-    const application = parseTypeApplication(parser, left, canFollowRegex);
+    const application = parseTypeApplication(parser, left);
     if (application !== undefined) {
       return application;
     }
@@ -233,31 +232,12 @@ function extend(
  */
 export function startsExpression(parser: Parser): boolean {
   const { cursor } = parser;
-  return (
-    cursor.provisionalSlash() ||
-    (prefixParselets[cursor.kind] !== undefined && !spellsBinary(cursor.kind, cursor.kindAt(1)))
-  );
+  return prefixParselets[cursor.kind] !== undefined && !spellsBinary(cursor.kind, cursor.kindAt(1));
 }
 
 /** `<…>` after a name in a pattern or an expression (parser.ts `nameTypeArguments`). */
 export function nameTypeArguments(parser: Parser): readonly TypeNode[] | undefined {
-  return parseNameTypeArguments(parser, canFollowRegex);
-}
-
-/** A second bare operand would be stranded. A literal takes no trailing lambda (`canTakeTrailing`)
- * and builds no struct. Only the two-word infix `not in` can follow, as startsExpression tests. */
-function canFollowRegex(parser: Parser): boolean {
-  const { cursor } = parser;
-  if (cursor.startsLineInList() || cursor.atFollowingClause || !parser.startsExpression()) {
-    return true;
-  }
-  const next = infixParselets[cursor.kind];
-  return (
-    next !== undefined &&
-    next !== shortFormParselet &&
-    next !== braceParselet &&
-    next !== notInParselet
-  );
+  return parseNameTypeArguments(parser);
 }
 
 /** Whether a word of `kind` spells a binary operator with the `next` token (`not in`). */
@@ -284,7 +264,7 @@ export function lineStartRole(kind: CursorKind, next: CursorKind): ListItemStart
   if (listItemOpeners.has(kind)) {
     return 'always';
   }
-  // Slash has two lexical goals: its prefix form is the entire regex token.
+  // A `/` first on its line divides only apart from what follows (§3.1): glued, it is a regex's.
   if (kind === '/') {
     return 'glued';
   }

@@ -88,8 +88,7 @@ export interface BracketPairs {
   readonly unclosedEnds: ReadonlyMap<number, number>;
 }
 
-/** Source offsets of each unpaired opener and its recovery boundary. Changing a slash's
- * token length during goal selection preserves both positions. */
+/** Source offsets of each unpaired opener and its recovery boundary. */
 export function unclosedBracketEnds(
   tokens: readonly Token[],
   columnOf: (token: Token) => number,

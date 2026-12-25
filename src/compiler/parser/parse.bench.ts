@@ -15,7 +15,8 @@ import { cleanModuleExamples } from './clean-examples.test-kit.ts';
 const { createSourceText } = await built<typeof import('../../foundation/text/source-text.ts')>(
   'foundation/text/source-text.js',
 );
-const { parse, scan } = await built<typeof import('./parse.ts')>('compiler/parser/parse.js');
+const { parse } = await built<typeof import('./parse.ts')>('compiler/parser/parse.js');
+const { scan } = await built<typeof import('../scanner/scan.ts')>('compiler/scanner/scan.js');
 
 const unit = cleanModuleExamples.map((example) => example.code).join('\n');
 const lineCount = 10_000;

@@ -17,9 +17,10 @@ import { sampledWithImports } from '../../../test/conformance/harness/sample.ts'
 import type { ConformanceFile } from '../../../test/conformance/harness/tree.ts';
 import type { Slice } from '../../../test/slices.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { parse, scan } from '../../compiler/parser/parse.ts';
+import { parse } from '../../compiler/parser/parse.ts';
 import { type ModuleId, stdModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
+import { scan } from '../../compiler/scanner/scan.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';

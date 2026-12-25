@@ -15,8 +15,6 @@
  */
 
 import { hashText } from '../../foundation/language/values/hashes.ts';
-import { lastIndexAtMost } from '../../foundation/structures/collections/sorted.ts';
-import { sameItems } from '../../foundation/structures/equality.ts';
 import { lineStartAt } from '../../foundation/text/line-map.ts';
 import type { Module } from '../syntax/declarations/index.ts';
 import type { TraitDeclaration } from '../syntax/declarations/type-declarations.ts';
@@ -41,7 +39,6 @@ export interface Run<Node extends Listed> {
 interface SegmentText {
   readonly text: string;
   readonly column: number;
-  readonly regexStarts: readonly number[];
 }
 
 /** `nodes`, a list of `tree`'s, as runs of consecutive nodes standing in one segment. */
@@ -88,28 +85,12 @@ export function memberRunsOf(tree: SyntaxTree, trait: TraitDeclaration): readonl
 export function segmentText(tree: SyntaxTree, segment: Segment, to: number): SegmentText {
   const { start, end } = spanIn(tree, { segment, from: 0, to });
   const lineStart = lineStartAt(tree.source.text, start);
-  const regexStarts: number[] = [];
-  const before = lastIndexAtMost(tree.regexes, (token) => token.span.start, lineStart - 1);
-  for (let i = before + 1; i < tree.regexes.length; i += 1) {
-    const token = tree.regexes[i];
-    if (token === undefined || token.span.start >= end) {
-      break;
-    }
-    regexStarts.push(token.span.start - lineStart);
-  }
-  return { text: tree.source.text.slice(lineStart, end), column: start - lineStart, regexStarts };
+  return { text: tree.source.text.slice(lineStart, end), column: start - lineStart };
 }
 
-const sameOffsets = sameItems<number>();
-
-/** A change before unchanged bytes may make a division slash into one quoted token. Matching
- * source and relative regex starts determines the entire tokenization of the segment. */
+/** A segment starts at a declaration's first word, so its text decides its tokens (§3.1). */
 export function sameSegmentText(before: SegmentText, after: SegmentText): boolean {
-  return (
-    before.text === after.text &&
-    before.column === after.column &&
-    sameOffsets(before.regexStarts, after.regexStarts)
-  );
+  return before.text === after.text && before.column === after.column;
 }
 
 /** The spelling of every segment of `tree` but the module's own (the banner). */
