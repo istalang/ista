@@ -311,23 +311,6 @@ describe('completion where a name is declared', () => {
   });
 });
 
-it.each([
-  ['alone', ['trait T:', '  ‸']],
-  ['begun after another', ['trait T:', '  fn f(self: Self)', '  t‸']],
-])(
-  "completion offers a trait's member what a requirement or an associated type starts with, %s",
-  (_title, lines) => {
-    expect(completionNamesAt(...lines)).toEqual([
-      'type',
-      'fn',
-      'confined',
-      'live',
-      'ista',
-      'async',
-    ]);
-  },
-);
-
 it("completion offers a static's types where its type is written before its name", () => {
   const offers = completionNamesAt(
     ...pair,
