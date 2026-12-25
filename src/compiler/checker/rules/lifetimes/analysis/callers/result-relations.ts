@@ -6,8 +6,10 @@
 
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { ResultRelation } from '../../summaries/summary-items.ts';
+import type { BodyAnalysis } from '../body.ts';
 import type { FlowState, Given } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
+import type { InputSlot } from '../state/nodes.ts';
 
 /**
  * `relation`, of the returned `value`, marked as a read of state (`ResultRelation.ofState`) where
@@ -43,6 +45,21 @@ export function givenRelations(
     return given.relation === 'reachedBy' ? ['shares'] : ['reaches'];
   }
   return state.reach.shares(given.node, node) ? ['shares'] : [];
+}
+
+/** How `value` relates to each input of `slots`, as `analysis` knows their nodes. */
+export function inputRelations(
+  analysis: Pick<BodyAnalysis, 'inputNodeOf'>,
+  state: FlowState,
+  value: NodeId,
+  slots: readonly InputSlot[],
+): readonly ResultRelation[] {
+  return slots.flatMap((slot) =>
+    resultRelations(state, value, analysis.inputNodeOf(slot)).map((relation) => ({
+      input: slot.input,
+      relation,
+    })),
+  );
 }
 
 /**

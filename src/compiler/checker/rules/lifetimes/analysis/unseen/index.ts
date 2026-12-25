@@ -19,7 +19,6 @@
 
 import { nodesReachedFrom } from '../../../../../../foundation/structures/graphs/reachable.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
-import { exactInputKey } from '../../input.ts';
 import {
   type HandleReach,
   mayHoldOne,
@@ -227,10 +226,9 @@ function separate(
   const candidates = candidatesIn(analysis, state);
   const inside = candidates.filter(({ node }) => reached.has(node));
   for (const { input, node } of inside.filter(({ input: each }) => each.kind !== 'path')) {
-    const key = exactInputKey(input);
-    analysis.access.set(key, input);
+    analysis.noted.access.push(input);
     if (!held.has(node)) {
-      analysis.holdable.set(key, input);
+      analysis.noted.holdable.push(input);
     }
   }
   const outside = candidates.filter(

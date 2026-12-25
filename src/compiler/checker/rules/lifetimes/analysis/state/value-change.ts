@@ -13,7 +13,6 @@ import { isKeyedFit, type WrittenFit } from '../../../../surface/body/checked-fi
 import type { OperationOf, Part } from '../../../../surface/flow/flow-ir.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
 import type { FlowState, Settled } from './flow-state/facts.ts';
@@ -194,7 +193,7 @@ function recordWrite(analysis: BodyAnalysis, { input, value }: InputSlot): void 
     input.kind === 'global' ||
     (input.kind === 'parameter' && analysis.references.has(value));
   if (analysis.recording && callerVisible) {
-    analysis.reassigns.set(exactInputKey(input), input);
+    analysis.noted.reassigns.push(input);
   }
 }
 

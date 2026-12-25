@@ -24,19 +24,13 @@ import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violated, Violation } from '../findings/finding.ts';
-import { exactInputKey, type Input, isFunctionValueInput } from '../input.ts';
+import { type Input, isFunctionValueInput } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { Summary } from '../summaries/summary.ts';
 import {
-  conversionKey,
-  cycleKey,
-  type Invocation,
-  type LentToCall,
-  type Opening,
   type Requirement,
   requirementPlaceKey,
   type TypedCycle,
-  type Write,
 } from '../summaries/summary-items.ts';
 import { liftedPairs, partWholes } from './callers/inputs.ts';
 import type { AnalysisContext } from './context.ts';
@@ -49,6 +43,21 @@ import { endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { link } from './state/reach-state/link.ts';
 import type { Via } from './state/reach-state/via.ts';
 import { runUnseen, type UnseenCall } from './unseen/index.ts';
+
+/** The lists of a summary a body's operations note as they run (`BodyAnalysis.noted`). */
+type NotedField =
+  | 'always'
+  | 'leaks'
+  | 'calls'
+  | 'reassigns'
+  | 'access'
+  | 'holdable'
+  | 'conversions'
+  | 'opens'
+  | 'writes'
+  | 'invocations'
+  | 'lendsToAsync'
+  | 'lendsToCalls';
 
 /** What analysing a nested function gives the body making its closure. */
 interface NestedResult {
@@ -82,24 +91,24 @@ export class BodyAnalysis {
    * are required to see to only where its findings rely on them (unseen/separation.ts).
    */
   readonly separations = new Map<string, Requirement>();
-  readonly always = new Map<string, TypedCycle>();
-  readonly leaks = new Map<string, Input>();
-  readonly calls = new Map<string, Input>();
-  readonly reassigns = new Map<string, Input>();
-  /** The unbounded nodes it may make writable, at the `nodes` grain (callers/inputs.ts). */
-  readonly opens = new Map<string, Opening>();
-  /** The handles whose state it may write, at the `nodes` grain (callers/inputs.ts). */
-  readonly writes = new Map<string, Write>();
   /**
-   * Its calls of its function parameters, by parameter, at the `nodes` grain (callers/inputs.ts).
+   * What its recording run notes of its summary's lists, each as found: the summary keeps every
+   * item once and joins the calls of one function input (summaries/summary.ts `summaryOf`).
    */
-  readonly invocations = new Map<string, Invocation>();
-  /** Its `&` parameters passed on to async calls, at the `nodes` grain (calls/lends.ts). */
-  readonly lendsToAsync = new Map<string, Input>();
-  /** Its `&` parameters' places lent to calls of its function inputs, at the `nodes` grain. */
-  readonly lendsToCalls = new Map<string, LentToCall>();
-  /** What it puts into an `any` whose witnesses only its instantiation names. */
-  readonly conversions = new Map<string, Conversion>();
+  readonly noted: { readonly [Field in NotedField]: Summary[Field][number][] } = {
+    always: [],
+    leaks: [],
+    calls: [],
+    reassigns: [],
+    access: [],
+    holdable: [],
+    conversions: [],
+    opens: [],
+    writes: [],
+    invocations: [],
+    lendsToAsync: [],
+    lendsToCalls: [],
+  };
   /**
    * The function whose own code it is, whose call is active while it runs; none for a nested
    * function or a constant's, which may run inside any call.
@@ -120,10 +129,6 @@ export class BodyAnalysis {
    * it is (unseen/index.ts); where not, such a call reaches everything escaped.
    */
   readonly separates: boolean;
-  /** The inputs code it runs unseen may reach. */
-  readonly access = new Map<string, Input>();
-  /** Those of `access` some unseen code may come to hold (`Summary.holdable`). */
-  readonly holdable = new Map<string, Input>();
   #recording = false;
   unseen = false;
 
@@ -296,7 +301,7 @@ export class BodyAnalysis {
   calledInput(state: FlowState, callee: NodeId): Input | undefined {
     const input = this.functionInputOf(state, callee);
     if (input !== undefined && this.recording) {
-      this.calls.set(exactInputKey(input), input);
+      this.noted.calls.push(input);
     }
     return input;
   }
@@ -376,17 +381,14 @@ export class BodyAnalysis {
         at.set(key, { ...violated, site, holderType, callee });
       }
     } else if (relevance === 'depends') {
-      const key = cycleKey(cycle);
-      if (!this.always.has(key)) {
-        this.always.set(key, cycle);
-      }
+      this.noted.always.push(cycle);
     }
   }
 
   /** Leaves `conversion`'s witnesses to each call instantiating this function to name and check. */
   liftConversion(conversion: Conversion): void {
     if (this.recording && this.context.policy.findsCycles) {
-      this.conversions.set(conversionKey(conversion), conversion);
+      this.noted.conversions.push(conversion);
     }
   }
 
@@ -398,7 +400,7 @@ export class BodyAnalysis {
     if (this.recording) {
       for (const slot of this.nodes.inputs) {
         if (state.reach.shares(node, this.inputNodeOf(slot))) {
-          this.leaks.set(exactInputKey(slot.input), slot.input);
+          this.noted.leaks.push(slot.input);
         }
       }
     }
