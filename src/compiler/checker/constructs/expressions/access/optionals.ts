@@ -38,6 +38,7 @@ import { besidePossibleNone, unwrapped } from '../../../types/fitting/unwrapped.
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
+import { expectedHolder } from '../../agreement/agreement.ts';
 import { type StoppingOperand, stoppedOperation } from '../stopped-operations.ts';
 
 /**
@@ -153,7 +154,7 @@ export function testsForNone(context: BodyContext, operand: StoppingOperand): vo
 
 /**
  * `a ?? b`: the value inside `a`, with `b` fitted to it, or to `a`'s own optional type where only
- * that holds it, else to what the two join to.
+ * that holds it, else to what the two join to, else to what of the expected type holds both.
  */
 export function checkNullish(context: BodyContext, node: Binary, expected: Type | undefined): Type {
   const { checker } = context;
@@ -172,10 +173,13 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
   const inner = optionalOperand(context, left, node.operator) ?? whole;
   const right = context.expression(node.right, expected ?? inner);
   const producer = checker.producerOf(context.module, node.right, right);
+  const sides = [{ type: inner }, producer] as const;
   const decided =
     numericResult(checker, { type: inner }, producer, expected) ??
     (checker.fitValue(producer, inner) === undefined
-      ? beside(inner, whole, producer, checker)
+      ? (beside(whole, sides, checker) ??
+        (expected === undefined ? undefined : expectedHolder(expected, sides, checker)) ??
+        inner)
       : inner);
   context.fit(right, decided, node.right);
   context.fit(inner, decided, node.left);
@@ -206,13 +210,16 @@ function numericResult(
 }
 
 /**
- * What `a ?? b` gives where `b`, of `right`, doesn't fit `inner`, the value inside `a`: `a`'s own
- * optional `whole` where that holds it, else what the two sides join to (§4.2, Rule 5), `"a"` and
- * `"b"` to `String`; `inner` where they join to nothing, which reports `b`.
+ * What the `sides` of `a ?? b` agree on where `b` doesn't fit the value inside `a`: `a`'s own
+ * optional `whole` where that holds `b`, else what the two join to (§4.2, Rule 5), `"a"` and `"b"`
+ * to `String`. Undefined where they join to nothing: the expected type then decides where it holds
+ * both, as it does a `match`'s arms (an `Int` and a `String` into `Int | String`), else `b` is
+ * reported against the value inside.
  */
-function beside(inner: Type, whole: Type, right: TypedProducer, checker: Joining): Type {
-  if (checker.fitValue(right, whole) !== undefined) {
-    return whole;
-  }
-  return joinOf([{ type: inner }, right], checker) ?? inner;
+function beside(
+  whole: Type,
+  sides: readonly [TypedProducer, TypedProducer],
+  checker: Joining,
+): Type | undefined {
+  return checker.fitValue(sides[1], whole) === undefined ? joinOf(sides, checker) : whole;
 }

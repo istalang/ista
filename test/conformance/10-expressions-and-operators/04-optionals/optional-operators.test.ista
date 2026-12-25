@@ -123,8 +123,31 @@ ista async fn takesBoxedValueRightSideOnly2() -> Int:
     case Int as n: n
     case _: -1
 
+fn either(a: Int?, b: String) -> Int | String: a ?? b
+
+fn shown(value: Int | String) -> String:
+  match value:
+    case Int as n: `int ${n}`
+    case String as s: `text ${s}`
+
+fn wide(a: Int?, b: String) -> Int | String | Bool: a ?? b
+
+ista async fn joinsSidesOnlyExpectedUnionHolds() -> Array<String>:
+  const absent: Int? = none
+  const held: Int | String = absent ?? "b"
+  const sized = match wide(7, "c"):
+    case Int as n: n
+    case _: -1
+  [shown(either(3, "a")), shown(either(none, "a")), shown(held), String(sized)]
+
 @Suite{"optional-operators"}
 fn suite() -> Array<Test>: [
+  test(
+    "joins sides only an expected union holds, as a match's arms"
+    async fn(): assertEq(
+      await joinsSidesOnlyExpectedUnionHolds(), ["int 3", "text a", "text b", "7"]
+    )
+  )
   test(
     "gives the value, never evaluating the fallback"
     async fn(): assertEq(await givesValueNeverEvaluatingFallback(), [5, 5, 0])

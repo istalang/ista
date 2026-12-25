@@ -1,7 +1,8 @@
 # A value read through `?.` is a copy (§10.4), so a chain is never assigned to, not even an element
 # of it, and calls no method taking `&self`. A `?.` or `?->` reaches inside one optional only: an
 # optional read further along the chain needs its own. A function's name before `?.(` or `->` is
-# its value, never the call of an enclosing async fn, which only a `.` reads (§16).
+# its value, never the call of an enclosing async fn, which only a `.` reads (§16). The sides of
+# `??` join, or are both held by the expected type; where neither, the right side is reported.
 
 struct Address { city: String, tags: Array<String> }
 
@@ -18,6 +19,17 @@ fn plain(n: Int) -> Int:
 ista async fn worker() -> Int:
   worker?.(1) ?? 0
   #~^ 5406 `worker` #~^ 5004 `worker?.(1)`
+
+fn unjoined(a: Int?, b: String) -> Int:
+  const read = a ?? b
+  #~^ 5001 `b`
+  0
+
+fn misfit(a: Int?) -> Int | String: a ?? true
+#~^ 5001 `true`
+
+fn unheld(a: Int?) -> String: a ?? true
+#~^ 5001 `true` #~^ 5001 `a ?? true`
 
 from '/std/runtime' import * as runtime
 live async fn main(): await runtime.run(runtime.id()) _main()
