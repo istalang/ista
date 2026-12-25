@@ -39,6 +39,19 @@ fn uninferred(a: Int?, b: String) -> Int:
   #~^ 5100 `same(a ?? b)` #~^ 5001 `b`
   0
 
+fn sized(v: Int) -> Int: v
+
+fn sized(v: String) -> Int: 0
+
+fn overloaded(a: Int?, b: String) -> Int: sized(a ?? b)
+#~^ 5002 `sized(a ?? b)` #~^ 5001 `b`
+
+fn outsideCalls(a: Int?, b: String) -> String:
+  const text = (a ?? b).toString()
+  #~^ 5001 `b`
+  `${a ?? b}`
+  #~^ 5001 `b`
+
 from '/std/runtime' import * as runtime
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():

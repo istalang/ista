@@ -155,9 +155,13 @@ ista async fn joinsSidesAsMatchTwinEverywhere() -> Array<String>:
     case String as s: s
     case _: "other"
   [letter(none, "b"), letter("a", "b"), letterOrNone(none, none) ?? "none", tagOf(tagged(none, (2, "b"))),
-   passed(4, "x"), passed(none, "x"), inferred]
+   passed(4, "x"), passed(none, "x"), inferred, upcast(none, "b")]
 
 fn passedSide(a: Int?) -> Int?: a
+
+fn lettered(v: "a" | "b") -> String: v
+
+fn upcast(a: "a"?, b: "b") -> String: lettered((a ?? b) as "a" | "b")
 
 fn tagOf(pair: (Int, "a") | (Int, "b")) -> String:
   if pair == tagged(none, (2, "b")): "b" else: "a"
@@ -168,7 +172,7 @@ fn suite() -> Array<Test>: [
     "joins its sides as its match twin does, under literal unions and as an argument"
     async fn(): assertEq(
       await joinsSidesAsMatchTwinEverywhere()
-      ["b", "a", "none", "b", "int 4", "text x", "s"]
+      ["b", "a", "none", "b", "int 4", "text x", "s", "b"]
     )
   )
   test(
