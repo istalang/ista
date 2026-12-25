@@ -24,6 +24,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import {
   calledName,
+  calleeNameOf,
   endsInShortForm,
   writtenArgumentsOf,
 } from '../../../../syntax/expressions/calls/readings.ts';
@@ -173,7 +174,7 @@ export function checkValueCall(
       at: call.node.span,
       frame: context.functions.current,
       calleeMark: calleeType.mark,
-      callee: valueNamed(callee),
+      callee: valueNamed(call.node),
     });
     captureProviders(context, [readContext(taken, readingOf(context.provisional))]);
   } else {
@@ -200,7 +201,7 @@ export function checkValueCall(
   }
   return applyValueCall(context, {
     node,
-    name: callee.kind === 'Identifier' ? callee.text : typeText(calleeType),
+    name: calleeNameOf(node)?.text ?? typeText(calleeType),
     written,
     typeArguments,
     takes: {
@@ -217,7 +218,7 @@ export function checkValueCall(
 /** A function value's call whose arguments can be judged: what judging and completing it read. */
 interface MadeValueCall {
   readonly node: Call;
-  /** The callee's name, or its type, as reports name the call. */
+  /** The callee's name as written (`calleeNameOf`), or its type, as reports name the call. */
   readonly name: string;
   readonly written: readonly WrittenArgument[];
   readonly typeArguments: readonly Type[] | undefined;
@@ -315,7 +316,7 @@ function completeValueCall(
   fillContext(context, {
     site: node,
     span: node.span,
-    callee: valueNamed(calledName(node)),
+    callee: valueNamed(node),
     through: local === undefined ? 'value' : 'direct',
     needed: readContext(call.takes.context, readingOf(context.provisional)),
     inferred: local && { callee: local, substitution: noSubstitution },
@@ -325,9 +326,10 @@ function completeValueCall(
   return call.type;
 }
 
-/** How a message names the function value a call calls. */
-function valueNamed(callee: Expression): string {
-  return callee.kind === 'Identifier' ? `'${callee.text}'` : 'a function value';
+/** How a message names the function value `node` calls: by its name as written, where it has one. */
+function valueNamed(node: Call): string {
+  const name = calleeNameOf(node)?.text;
+  return name === undefined ? 'a function value' : `'${name}'`;
 }
 
 /**
