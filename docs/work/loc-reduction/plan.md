@@ -26,10 +26,10 @@ the code they delete.
 | Wave | Phases |
 |---|---|
 | 1 | P1 exhaustive defaults, P2 test kits; then P3 trait fields (after P1) |
-| 2 | P4 scanner, P5 aliases, P6 desugaring, P7 conditions and witnesses, P8 lifetime defaults, P9 spike, P10 references, P11 runtime |
+| 2 | P8 lifetime defaults, P9 spike, P10 references, P11 runtime (these need only wave 1's P1 and P2); P4 scanner, P5 aliases, P6 desugaring, P7 conditions and witnesses (after P3) |
 | 3 | P12 frontend repeats, P13 editor, P14 trait instantiations, P15 body records, P17 snapshot translation |
 | 4 | P16 checker rules, P18 checker types |
-| 5 | P19 resolution and constructs, then P20 indented values |
+| 5 | P19 resolution and constructs (after P18), then P20 indented values |
 
 Phases of a wave run in parallel, each in its own worktree; `task.yaml` holds the exact edges.
 
@@ -96,7 +96,8 @@ design.md § Spec changes 1. `frontend #1`; Q153, P61.
 ## P5 · Function aliases as forwarding functions
 
 `research/checker-reductions-design.md` reduction 8, with its deletion list.
-- Starts on the human's answer about async aliases (design.md § Checker reductions carried over).
+- Starts on the human's answer about async aliases (design.md § Checker reductions carried over);
+  on a no the lead closes it unbuilt.
 - `alias-rewrites/` and its checker and editor branches are deleted.
 
 ## P6 · Constructs through desugaring
@@ -144,7 +145,7 @@ changes 4.
 
 ## P12 · Frontend repeats
 
-`frontend #3, #4, #6, #7` (not `#2`: P20; not `#5`: P3).
+`frontend #3, #4, #6, #7` (not `#2` nor `#4`'s `parseBlockValue` row: P20; not `#5`: P3).
 - A formatter or parser test is removed only when the report names the test that still covers its
   case.
 

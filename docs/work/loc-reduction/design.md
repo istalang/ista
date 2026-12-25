@@ -67,8 +67,10 @@ building, and drops what no longer holds.**
     whole value, handed over and not entered). `objectId` gets an `indexSchema()` of its own,
     since the walk tells kinds apart by schema identity and it shares `bindingId`'s today
     (`table-ids.ts`). A weak reference's `target` is not reached, and `instance` renaming is not
-    applied twice. The references phase adds these; the snapshot phase only uses them.
-- **Argument binding.** `resolution/choosing/binding.ts` `bindWrittenSoFar` returns the partial
+    applied twice. The references phase adds these; the snapshot phase only uses them. The
+    `value` leaf also hands each value to validation's own stack walk, so one mechanism serves
+    both.
+- **Argument binding.** `resolution/choosing/binding/binding.ts` `bindWrittenSoFar` returns the partial
   binding beside its failure (too many arguments, an unknown or repeated name). Signature help
   reads it and `writtenParameter` is deleted (closes Q132); a failing call still marks its
   parameter.
@@ -121,7 +123,7 @@ Order-independence beats acceptance:
 
 | Case | Decision |
 |---|---|
-| Several open union members | the only possible pairing, else not yet (`equalTypes`'s; first-match depends on written order, B126) |
+| Several open union members | the only possible pairing. With several possible: not yet while the subject isn't known, **no** once it is (the rule `relations.ts`'s banner states for two whole variables), so a known subject never waits. Patterns matched today by first-match stop matching; the phase lists them (B126) |
 | `any` trait bounds | as a set |
 | Two sides with no variable | one comparison; the phase shows the two never differ, or lists where |
 | Nothing left for the open member | stays a parameter of the caller (`infer T \| None` must bind something) |
@@ -173,13 +175,14 @@ plan's:
 | P5a, P5 (reduction 7) | P9, P14 |
 
 Open with the human, needed before P5 starts: async aliases (`futures.every`, `futures.some`) gain
-a frame and a future as forwarding functions.
+a frame and a future as forwarding functions. On a no, the lead closes P5 unbuilt and the phases
+after it go on; reduction 8 never ships for some aliases only, which would keep the machinery.
 
 ## Ownership of shared files
 
 - `docs/arch/architecture.md`: each phase edits only the section of its own folders ("a feature
   adds a unit": P15; the desugaring contract: P6; the alias-rewrites lines: P5).
-- `definition/references.ts`: P10. `resolution/meets/`: P18. `fitOf`/`fitValue` on the checker
+- `definition/references.ts`: P10. `lowering/synthesized/trait-objects.ts`: P10, then P14. `resolution/meets/`: P18. `fitOf`/`fitValue` on the checker
   context: P15. `constructs/desugaring/`, `surface/body/sugars.ts`, `scope-protocol.ts`: P6, then
   P20. The flow contract's lookups: P16.
 - `docs/reuse/*.md`: a phase updates the lines of the units it adds, moves or deletes, in the same
