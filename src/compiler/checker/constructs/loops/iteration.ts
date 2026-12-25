@@ -34,7 +34,6 @@ import { errorType } from '../../types/type/primitives.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 import { declareTargets } from '../patterns/targets.ts';
 
-/** How each iteration in one body runs. */
 /** Records how `iteration` runs, its item written again once its scope settles what it holds. */
 export function recordIteration(
   context: BodyContext,

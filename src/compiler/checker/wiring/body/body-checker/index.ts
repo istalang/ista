@@ -55,7 +55,6 @@ import {
 import type { BodyNarrowing } from '../../../constructs/narrowing/index.ts';
 import type { LoopTurns } from '../../../constructs/narrowing/loop-turns.ts';
 import { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
-import { LabelTargets } from '../../../constructs/statements/loops.ts';
 import { checkBlock, statementHandlers } from '../../../constructs/statements/statements.ts';
 import { VariableScope } from '../../../constructs/statements/variables.ts';
 import type { BodyContext, CheckedPasses, Standing } from '../../../contexts/body/body-context.ts';
@@ -123,7 +122,6 @@ export class BodyChecker implements BodyContext {
   readonly decisions = new FlowDecisions(this.records.decisions);
   readonly valueCalls = new ValueCalls(this.records.valueCalls);
   readonly chains = new OptionalChains(this.#passes, this.records.chains);
-  readonly labels = new LabelTargets();
   readonly recordField: BodyContext['recordField'];
   readonly recordKey: BodyContext['recordKey'];
   readonly inPass = (type: Type): Type => this.#passes.bound(type, this.checker.typeRules);
@@ -196,8 +194,8 @@ export class BodyChecker implements BodyContext {
     const result = this.#passes.settleBody(settlingBy(this.locals.settle(), this.checker), given);
     this.variables.warnUnchanged(this);
     const flows = { module: this.module, concrete: (type: Type) => type, roots };
-    const { records, labels, narrowedReads } = this;
-    const recorded = { records, labels, narrowedReads, result, flows };
+    const { records, narrowedReads } = this;
+    const recorded = { records, narrowedReads, result, flows };
     const body = checkedAt(recorded, this.#passes.root);
     diagnoseBody(this, body, roots);
     return body;

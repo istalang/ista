@@ -42,8 +42,6 @@
       "src/compiler/checker/wiring/body/body-checker/index.ts",
       "src/compiler/checker/wiring/body/body-checker/diagnose.ts",
       "src/compiler/checker/wiring/body/body-checker/roots.ts",
-      // What a checked body is read from: its records, and the two units facts ask.
-      "src/compiler/checker/wiring/body/facts/recorded-body.ts",
       // The construct dispatchers: each wires every construct of its family.
       "src/compiler/checker/constructs/expressions/postponed.ts",
       "src/compiler/checker/constructs/statements/statements.ts",

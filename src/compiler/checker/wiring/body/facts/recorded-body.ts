@@ -1,14 +1,13 @@
 /**
  * What checking a body recorded, as its facts are read from it (index.ts): its records
- * (contexts/body/body-records.ts), the two units whose records their own rules read (the loop each
- * exit names, the reads narrowing narrowed), what it produces, and the roots it was checked from;
+ * (contexts/body/body-records.ts), the reads narrowing narrowed, a unit whose rule reads its own
+ * records, what it produces, and the roots it was checked from;
  * and how a written node a desugaring rebuilt reads at its core. None of it reaches the checker
  * that checked the body, so a later revision takes the body over holding nothing of it.
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
-import type { LabelTargets } from '../../../constructs/statements/loops.ts';
 import type { BodyRecords } from '../../../contexts/body/body-records.ts';
 import type { Pass, PassRecords } from '../../../contexts/passes/passes.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';
@@ -17,7 +16,6 @@ import type { Type } from '../../../types/type/index.ts';
 /** What checking a body recorded (the banner). */
 export interface RecordedBody {
   readonly records: BodyRecords;
-  readonly labels: LabelTargets;
   readonly narrowedReads: NarrowedReads;
   readonly result: Type;
   /** What its flows are built from: the roots it was checked from. */

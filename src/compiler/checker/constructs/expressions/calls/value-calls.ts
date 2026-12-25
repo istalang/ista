@@ -61,7 +61,6 @@ import {
   type SignatureContext,
   signatureContext,
 } from '../../../resolution/choosing/binding/signature-contexts.ts';
-import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -116,14 +115,6 @@ export class ValueCalls implements ValueCallRecord {
     this.#calls = calls;
   }
 
-  record(node: Call): void {
-    this.#calls.set(node, { binding: undefined });
-  }
-
-  bind(node: Call, binding: Binding): void {
-    this.#calls.set(node, { binding });
-  }
-
   readLocal(name: Identifier, declaration: FunctionDeclaration): void {
     this.#localReads.set(name, declaration);
   }
@@ -175,7 +166,7 @@ export function checkValueCall(
   if (invoked !== undefined) {
     return invoked;
   }
-  context.valueCalls.record(call.node);
+  context.records.valueCalls.set(call.node, { binding: undefined });
   const local = context.valueCalls.localCalled(call.node);
   const taken =
     calleeType.kind === 'function' ? takenContext(context, local, calleeType) : undefined;
@@ -323,7 +314,7 @@ function completeValueCall(
   const { typeRules } = context.checker;
   const viewed = passedViews(context, given.map(appliedArgumentOf), taken);
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
-  context.valueCalls.bind(node, taken.binding);
+  context.records.valueCalls.set(node, { binding: taken.binding });
   fillContext(context, {
     site: node,
     span: node.span,

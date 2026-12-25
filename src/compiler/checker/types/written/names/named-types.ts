@@ -18,7 +18,6 @@ import type { Index, MemberAccess } from '../../../../syntax/expressions/access/
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { Checker } from '../../../check.ts';
-import type { BodyRecords } from '../../../contexts/body/body-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { isNominalEntity, membersOf, type NominalEntity, type Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -67,7 +66,9 @@ interface Naming {
   readonly entityOf: (name: Identifier) => Entity | undefined;
   readonly inPass: (type: Type) => Type;
   /** Where what a type named in an expression denotes is recorded, for tools. */
-  readonly records: Pick<BodyRecords, 'writtenTypes'>;
+  readonly records: {
+    readonly writtenTypes: { readonly set: (node: Expression, type: Type) => void };
+  };
 }
 
 /**

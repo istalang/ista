@@ -93,7 +93,7 @@ export interface ChainLink {
 export type FieldGiver = Identifier | PatternArgument;
 
 /** The loops one body's exits name, as lowering and the flow model read it. */
-export interface LabelResolution {
+interface LabelResolution {
   /** The scope `exit` leaves or goes on with; undefined where the checker found none. */
   readonly exitOf: (exit: Break | Continue) => Loop | undefined;
 }

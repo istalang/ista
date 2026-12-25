@@ -35,7 +35,7 @@ import { wholeBindingName } from '../../../syntax/statements/targets.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext, Variables } from '../../contexts/body/body-context.ts';
-import type { BodyRecords, Keep } from '../../contexts/body/body-records.ts';
+import type { ConstructRecords, Keep } from '../../contexts/body/body-records.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { Inference } from '../../types/inference/infer.ts';
@@ -52,7 +52,7 @@ import { teachAsRead, teachAssigned, variantsHeldBy } from './assignments.ts';
  * declaration's own keyword decides for them too.
  */
 export function isChangeable(
-  passings: BodyRecords['passings'],
+  passings: ConstructRecords['passings'],
   { name, owner }: VariableEntity,
 ): boolean {
   switch (owner.kind) {
@@ -72,13 +72,13 @@ export function isChangeable(
  * parameters pass; their types, bindings and parts are the body's records.
  */
 export class VariableScope implements Variables {
-  readonly #records: BodyRecords;
+  readonly #records: ConstructRecords;
   readonly #changed = new Set<Identifier>();
   /** What is told of each type a name is declared at: what the function declaring it handles. */
   readonly #handles: (type: Type) => void;
   readonly #keep: Keep;
 
-  constructor(records: BodyRecords, handles: (type: Type) => void, keep: Keep) {
+  constructor(records: ConstructRecords, handles: (type: Type) => void, keep: Keep) {
     this.#records = records;
     this.#handles = handles;
     this.#keep = keep;

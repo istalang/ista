@@ -1,4 +1,6 @@
 ---
 description: debts loc-reduction made or found, a line each, for the lead to settle into tracker rows before the task is done
 ---
-None open: P5 QA's is tracker row B937, P21's `_` cascade is B939.
+Settled: P5 QA's is tracker row B937, P21's `_` cascade is B939.
+
+- P15 review: `ProgramChecker`'s hand-written forwarders stay (the plan's bullet is unmet). P15 measured only the destructuring form; unmeasured is exposing the units as `json`, `keys` and `lookup` are (`checker.layouts.fieldsOf`), which drops each forwarder and its second declaration for mechanical call-site rewrites. Start with `Layouts` (ten members, about 70 call sites) and keep it only if the net is negative.

@@ -35,12 +35,12 @@ import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts'
 import type { CheckedModule } from '../context.ts';
 import type { Narrowing } from '../narrowing.ts';
 import type { FieldPassType } from '../passes/passes.ts';
-import type { BodyRecords, Keep } from './body-records.ts';
+import type { ConstructRecords, Keep } from './body-records.ts';
 import type { Enclosing, Functions, Returns } from './function-frames.ts';
 import type { Locals } from './locals.ts';
 import type { ContextRecorder } from './pass-records.ts';
 import type { Scopes } from './scopes.ts';
-import type { DecisionRecord, LabelRecord, ValueCallRecord } from './unit-records.ts';
+import type { DecisionRecord, ValueCallRecord } from './unit-records.ts';
 
 /**
  * Where an expression is written: as a statement of its own, or as an operand of another construct
@@ -56,7 +56,7 @@ export interface BodyContext extends CheckedModule {
    */
   readonly provisional: ContextRecorder | undefined;
   /** What checking records of the body's nodes, each read and written by the construct checking it. */
-  readonly records: BodyRecords;
+  readonly records: ConstructRecords;
   /**
    * Keeps in a table of `records` what a record makes of a type, made again once its scope solves
    * the type: how a record holding what a scope settles later is written, so no construct holds the
@@ -216,8 +216,6 @@ export interface BodyContext extends CheckedModule {
   readonly enclosing: Enclosing;
   readonly valueCalls: ValueCallRecord;
   readonly chains: Chains;
-  /** The loop each exit names, recorded as it is checked. */
-  readonly labels: LabelRecord;
 }
 
 /**

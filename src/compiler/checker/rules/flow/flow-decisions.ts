@@ -49,10 +49,6 @@ export class FlowDecisions implements DecisionRecord {
     this.test(node, all ? { holding: types, failing: [] } : { holding: [], failing: types });
   }
 
-  decisionOf(node: DecidedNode): Decision | undefined {
-    return this.#decisions.get(node);
-  }
-
   /** Records `part` of what is decided of `node`, keeping what was recorded of it before. */
   #record(node: DecidedNode, part: Partial<Decision>): void {
     this.#decisions.set(node, { ...undecided, ...this.#decisions.get(node), ...part });

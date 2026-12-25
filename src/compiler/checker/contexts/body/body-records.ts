@@ -28,7 +28,8 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
 import type { FieldsLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';
-import type { Assignment } from '../../../syntax/statements/index.ts';
+import type { Assignment, Break, Continue } from '../../../syntax/statements/index.ts';
+import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type {
   ChainLink,
@@ -60,11 +61,6 @@ import type {
 import type { Passing } from '../../types/type/functions/passing.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import type { FieldPassType, Pass, Passes } from '../passes/passes.ts';
-
-/** A field loop's pass as checked: its key and value, and the pass its records are kept in. */
-interface CheckedPass extends FieldPassType {
-  readonly pass: Pass;
-}
 
 /**
  * An element an assignment ends at (§10.2), as typing its target found it, which checking its place
@@ -112,7 +108,11 @@ function valueRecords(passes: Passes) {
     // and a field loop's passes are of a subject read settled (`BodyContext.settled`), so neither
     // records one of their variables.
     fits: passes.table<ValueSite, RecordedFit>(),
-    fieldPasses: passes.table<FieldLoopHeader, readonly CheckedPass[]>(),
+    /** Each field loop's passes as checked: its key and value, and the pass its records are in. */
+    fieldPasses: passes.table<
+      FieldLoopHeader,
+      readonly (FieldPassType & { readonly pass: Pass })[]
+    >(),
   };
 }
 
@@ -184,6 +184,8 @@ function variableRecords(passes: Passes) {
     ),
     /** Each nested function as checked (constructs/closures/functions.ts). */
     functions: passes.table<NestedFunction, CheckedFunction>((checked, by) => by.function(checked)),
+    /** The loop each exit names, as constructs/statements/loops.ts resolves it, in every pass. */
+    exits: new Map<Break | Continue, Loop>(),
     /** The variables living in a cell, whichever pass found it. */
     inCell: new Set<Identifier>(),
     /** How each parameter takes its argument: a `&` or `mut` one its own body may change (§6.1). */
@@ -202,3 +204,14 @@ export function bodyRecords(passes: Passes) {
 }
 
 export type BodyRecords = ReturnType<typeof bodyRecords>;
+
+/**
+ * The records a construct reads and writes directly. The rest are written by the context alone,
+ * whose write does more than `set`: a type is kept as its function handles it (`recordType`,
+ * `expectAt`, `recordLookedUpOn`, `fit`), a field's name is checked (`recordField`, `recordKey`),
+ * a loop's passes are checked (`fieldPasses`).
+ */
+export type ConstructRecords = Omit<
+  BodyRecords,
+  'types' | 'expected' | 'lookedUpOn' | 'givenFields' | 'keyFields' | 'fits' | 'fieldPasses'
+>;

@@ -293,7 +293,7 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     joined: everyListed,
   },
   labels: {
-    at: ({ labels }) => labels,
+    at: ({ records }) => ({ exitOf: (exit) => records.exits.get(exit) }),
     instantiated: asChecked,
     joined: firstPass,
   },

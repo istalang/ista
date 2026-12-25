@@ -53,6 +53,7 @@ import { errorType } from '../../../types/type/primitives.ts';
 import { keyedFieldType, knownKeys } from '../../../types/type/type-rules.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
+import { keepFieldRead } from './field-reads.ts';
 import { insideOptional } from './inside-optional.ts';
 
 export function checkIndex(context: BodyContext, node: Index, expected: Type | undefined): Type {
@@ -199,8 +200,7 @@ function reachedBy(context: BodyContext, node: Index, accessor: string): Reached
   }
   if (keys !== undefined && rules.isKeyOf(key, container)) {
     context.recordKey(node.index, selected);
-    const read = keyedFieldRead(context.checker, container, key);
-    context.keep(context.records.fieldReads, node, read.on, (on) => ({ ...read, on }));
+    keepFieldRead(context, node, keyedFieldRead(context.checker, container, key));
     return typed(keyedFieldType(rules, container, key));
   }
   if (expectedKey !== undefined && !indexed) {

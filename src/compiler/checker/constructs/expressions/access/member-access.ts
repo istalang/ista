@@ -52,6 +52,7 @@ import { errorType, isPrimitive, neverType } from '../../../types/type/primitive
 import { accessOwner, namedType, nameNodeOf } from '../../../types/written/names/named-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantValue } from '../structs/variants.ts';
+import { keepFieldRead } from './field-reads.ts';
 import { checkFunctionValue } from './function-values/function-values.ts';
 import { namedFunctions } from './function-values/naming.ts';
 import { type CalledRead, readGetter, readKeyed } from './getter-reads.ts';
@@ -243,8 +244,7 @@ export function recordFieldRead(
   access: MemberAccess,
   found: FoundField,
 ): void {
-  const { read } = found;
-  context.keep(context.records.fieldReads, access, read.on, (on) => ({ ...read, on }));
+  keepFieldRead(context, access, found.read);
   context.recordField(access.member, found.member, namedStorage(found.read.on, access.target));
 }
 

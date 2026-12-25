@@ -61,18 +61,18 @@ A `VariableOwner` is one of 15 node kinds: `VariableDeclaration`, `Parameter`, `
 | Store | Key | Value | Written by | Read by |
 | --- | --- | --- | --- | --- |
 | binder `variables` WeakMap | declaring `Identifier` | `VariableEntity` | `declareVariable` | every `entityOf` answer |
-| `VariableScope.#types` | declaring `Identifier`, per pass | `Type` | `declareTargets`, `declareParameter` | `typeOf(entity)`, `declaredTypeOf`, hover |
+| `BodyRecords` `declaredTypes` | declaring `Identifier`, per pass | `Type` | `declareTargets`, `declareParameter` | `typeOf(entity)`, `declaredTypeOf`, hover |
 | `VariableScope.#changed` | declaring `Identifier` | in set | assignments, `&` places | unused-`let` warning |
-| `VariableScope.#inCell` | declaring `Identifier` | in set | `noteReferenced`, `noteCaptured` | lowering: cell register |
-| `VariableScope.#references` | declaring `Identifier` | in set | `&` parameters | capture check, `isChangeable` |
-| `VariableScope.#targets` | `TargetOwner` node, per pass | `TargetBinding[]` with `path` | `declareTargets` | lowering `bindTargets` |
-| `BodyChecker.#records.types` | every `Expression`, per pass | `Type` | `#record` after each handler | lowering `typeOf`, hover |
-| `BodyChecker.#records.fits` | `ValueSite`, per pass | `FitStep` (source, target and their fit) | `fit` | lowering `fitted` |
+| `BodyRecords` `inCell` | declaring `Identifier` | in set | `noteReferenced`, `noteCaptured` | lowering: cell register |
+| `BodyRecords` `passings` | declaring `Identifier` | `Passing` | `declareParameter` | capture check, `isChangeable` |
+| `BodyRecords` `targets` | `TargetOwner` node, per pass | `TargetBinding[]` with `path` | `declareTargets` | lowering `bindTargets` |
+| `BodyRecords` `types` | every `Expression`, per pass | `Type` | `#record` after each handler | lowering `typeOf`, hover |
+| `BodyRecords` `fits` | `ValueSite`, per pass | `FitStep` (source, target and their fit) | `fit` | lowering `fitted` |
 | `BodyRecords` `calls` (`BodyContext.records`) | `ResolvedSite`, per pass | `ResolvedCall` | `records.calls.set` | lowering `closeCall`, signature help |
 | `FunctionScope.#captures` | declaring `Identifier` | `VariableEntity` | `noteUse` | `CheckedFunction.captures` |
 | lowering `Variables.#registers` | declaring `Identifier` | `Register` | `declareVariable` | `lowerNamed` via `registerOf(entity.name)` |
 
-A variable read gets its type in this order: an extern constant's written type, a top-level constant's checked type, a local function's type, else `VariableScope.#types` at the current pass.[](source:names)
+A variable read gets its type in this order: an extern constant's written type, a top-level constant's checked type, a local function's type, else `BodyRecords` `declaredTypes` at the current pass.[](source:names)
 
 ## One variable, from `let` to register {#variable-life}
 
@@ -101,7 +101,7 @@ The example is `let total = price * qty`, later read inside a lambda: `fn(): log
 | link | body | VariableEntity, recorded as input | return |
 | body | fns | noteUse: lambda reach misses decl |
 | fns | vars | noteCaptured: inCell gets decl name |
-| body | vars | typeOf(entity): #types.get(decl name) |
+| body | vars | typeOf(entity): records.declaredTypes.get(decl name) |
 | vars | body | Int, recorded on the use node | return |
 | phase | Lower one instance |
 | low | vars | targetsOf(decl), inCell(decl name) |
@@ -113,8 +113,8 @@ The example is `let total = price * qty`, later read inside a lambda: `fn(): log
 | vs-expect | expect | The block pre-pass notes `total` as pending, so `total` used above its `let` says "used before declaration". | variable-flow | scope |
 | vs-define | define | The entity's `name` is the declaring `Identifier` object itself; that object is the key everywhere after. | variable-flow | lb |
 | vs-input | entityOf | `useEntity` asks `Bindings.entityOf` through `recordedBindings`, so the answer joins the reads of the entry checking this body.[](source:inputs) | variable-flow | link |
-| vs-capture | noteUse | A frame captures the variable when its `reach` span does not enclose the declaring name's span; a captured `let` goes into `#inCell`.[](source:functions) | variable-flow | fns |
-| vs-type | typeOf | `readVariable` asks `declaredOutsideBodies` first, then `VariableScope.typeOf(entity)`, which reads `#types` by `entity.name`. | variable-flow | vars |
+| vs-capture | noteUse | A frame captures the variable when its `reach` span does not enclose the declaring name's span; a captured `let` goes into the records' `inCell`.[](source:functions) | variable-flow | fns |
+| vs-type | typeOf | `readVariable` asks `declaredOutsideBodies` first, then `VariableScope.typeOf(entity)`, which reads the records' `declaredTypes` by `entity.name`. | variable-flow | vars |
 | vs-lower | registerOf | the flow writer declares a variable's register on its first write, a cell when `inCell(decl name)`, by `entity.name`; a read of it at a name is that register.[](source:lowervars) | variable-flow | low |
 
 ## How does one node get a different type in each field-loop pass? {#pass-records}
@@ -145,7 +145,7 @@ A field loop over `{ id: Int, label: String }` checks its body once per field. T
 | tables | low | String | return |
 
 - A pass is just `{ outer }`. `PassTable.set` writes into the current pass's map; `get` walks `pass.outer` to the root, so a node outside the loop answers inside it.[](source:passes)
-- Facts every pass shares stay out of pass tables: `#changed`, `#inCell`, `#references`, label targets, and a function's returns.
+- Facts every pass shares stay out of pass tables: `#changed`, the records' `inCell`, `passings` and `exits`, and a function's returns.
 - A diagnostic made inside a pass is held, then reported once; a "never runs" diagnostic only when every pass made it.
 - A pass for fields a shape condition leaves unnamed is read through `CheckedBody.instantiated` with the field's key substituted.[](source:passbody)
 
@@ -153,10 +153,10 @@ A field loop over `{ id: Int, label: String }` checks its body once per field. T
 
 | Reader | Asks | Gets it from |
 | --- | --- | --- |
-| Lowering, a declaration | `targetsOf(owner)`, `inCell(name)` | `VariableScope.#targets`, `#inCell`, through `CheckedBody.instantiated` |
+| Lowering, a declaration | `targetsOf(owner)`, `inCell(name)` | `BodyRecords` `targets`, `inCell`, through `CheckedBody.instantiated` |
 | Lowering, a name read | `entityOf(name)`, then `registerOf(entity.name)` | binder, then lowering's own `#registers` |
 | Lowering, a closure | `functionOf(lambda).captures` | `FunctionScopes.#checked` |
-| Lowering, any value | `typeOf(node)`, `fitsAt(site)` | `BodyChecker.#records.types`, `#records.fits`, substituted per instance.[](source:bodyfacts) |
-| Hover and inlay hints | `declaredTypeOf(entity.name)` | `bodyHolding(...)` then `VariableScope.#types`[](source:denotations) |
+| Lowering, any value | `typeOf(node)`, `fitsAt(site)` | `BodyRecords` `types`, `fits`, substituted per instance.[](source:bodyfacts) |
+| Hover and inlay hints | `declaredTypeOf(entity.name)` | `bodyHolding(...)` then `BodyRecords` `declaredTypes`[](source:denotations) |
 | Completion | `visibleAt(module, offset)` | `VisibilityNotes` snapshot, then prelude, then variants |
-| The unused-`let` warning | `#types` entries without `#changed` | `VariableScope`, when the body finishes |
+| The unused-`let` warning | `declaredTypes` entries without `#changed` | `VariableScope`, when the body finishes |
