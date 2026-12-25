@@ -50,6 +50,9 @@ Phases of a wave run in parallel, each in its own worktree; `task.yaml` holds th
 - **Checks:** a phase runs typecheck, lint, knip, cohesion and the quick tier of its folders. The
   lead runs `npm run verify` before each phase merge.
 - **Merge review:** mandatory, since phases run in parallel.
+- **Release:** incremental (the human, 2026-12-25). After each phase merge that leaves the task
+  branch green under `npm run verify`, the lead runs `herd task release` to put it on main; no
+  waiting for the whole task.
 - **Tracker:** the lead removes the closed rows at each phase merge (design.md § Tracker rows).
 
 **Gates, every phase:** design.md § Invariants and § What may move. An item that breaks one is
