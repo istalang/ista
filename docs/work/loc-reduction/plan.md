@@ -113,9 +113,18 @@ Same design, § The desugaring contract and reductions 1–3; Q141.
 - **Gate on reduction 2:** dropped if the element type decided by uses disagrees with today's on
   any test.
 
+**Answer (2026-12-25): not taken** (`reports/p6.md`; the human's ruling). Desugared cores change
+Definition bytes or what a wrong program reports, and a comprehension runs slower. Reductions 1–3
+and the contract change are dropped; `constructs/desugaring/` stands as on the base. Q141 was
+closed by the base. P21 takes the one inconsistency the probes found.
+
 ## P7 · Conditions and witnesses through existing rules
 
 Same design, reductions 4 and 5.
+
+**Answer (2026-12-25): not taken** (`reports/p7.md`). Owner exactness is the rule union-cover
+witnesses lift, and a nested condition is already an `infer`-like key; neither is retried by P18
+or P19.
 
 ## P8 · Lifetime defaults through the call path
 
@@ -221,3 +230,13 @@ reader matches.
 - Tree dumps may change by node name only (design.md § What may move).
 - **Gate:** diagnostics, formatted text and Definitions are unchanged over the suites and sweeps;
   else dropped. QA runs the docs' and examples' indented values.
+
+## P21 · `??` joins its sides as a `match` joins its arms
+
+Decided by the human (2026-12-25). `a ?? b`, an `Int?` and a `String`, into `Int | String` is
+refused (5001) where `match a: case None: b case t: t` is accepted. `??` takes the join the
+`match` takes, by the rule `match` already has (no second join); every report `??` makes today on
+a wrong program keeps its code, span and wording, 5406 included.
+- A conformance test under the spec section stating `??`, and the spec's sentence if it says
+  otherwise.
+- Lands before P15, which refactors the body records around it.

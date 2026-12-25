@@ -43,6 +43,7 @@ building, and drops what no longer holds.**
 | Editor kind-list bugs | the two wrong answers | every other completion and token |
 | Package schema codec (P11; the human, 2026-12-25) | a manifest program whose name and entry are both wrong reports 6006 and 6007, where it reported 6006 alone: one `mapOf` reads an entry's value whatever its key, as links and lock entries did | every other package diagnostic; every fixture's bytes |
 | Trait fields (P3; the human, 2026-12-25) | a trait's `x: T` is an error (2402) naming the getter to write, where §8.2 accepted it and `ista fmt` rewrote it; completion inside the refused field offers nothing; the outline shows a getter requirement as a method | every other trait member |
+| `??` joins as `match` (P21; the human, 2026-12-25) | `a ?? b` whose sides join only as a union (`Int?` and `String` into `Int \| String`) is accepted, where it was refused with 5001 | every other report of `??`, 5406 included; Definition bytes of every program accepted today |
 | Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas
@@ -164,14 +165,14 @@ split files without removing lines.
 ## Checker reductions carried over
 
 The eight reductions of `research/checker-reductions-design.md` stand as designed and reviewed
-(plan review approved at `abb9a94c8`), including its desugaring contract. They delete code, so
+(plan review approved at `abb9a94c8`), including its desugaring contract; the table says which were taken. They delete code, so
 they run **before** the phases that refactor around it. That document's phase names map to this
 plan's:
 
 | There | Here |
 |---|---|
-| P1 (reductions 1–3) | P6 |
-| P2 (reductions 4, 5) | P7 |
+| P1 (reductions 1–3) | P6 (not taken: `reports/p6.md`) |
+| P2 (reductions 4, 5) | P7 (not taken: `reports/p7.md`) |
 | P3 (reduction 6) | P8 |
 | P4 (reduction 8) | P5 |
 | P5a, P5 (reduction 7) | P9 (no-go: not taken) |
@@ -182,9 +183,9 @@ forwarding functions too, and gain a frame and a future per call.
 ## Ownership of shared files
 
 - `docs/arch/architecture.md`: each phase edits only the section of its own folders ("a feature
-  adds a unit": P15; the desugaring contract: P6; the alias-rewrites lines: P5).
+  adds a unit": P15; the alias-rewrites lines: P5).
 - `definition/references.ts`: P10. `lowering/synthesized/trait-objects.ts`: P10. `resolution/meets/`: P18. `fitOf`/`fitValue` on the checker
-  context: P15. `constructs/desugaring/`, `surface/body/sugars.ts`, `scope-protocol.ts`: P6, then
+  context: P15. `constructs/desugaring/`, `surface/body/sugars.ts`, `scope-protocol.ts`: P21 (the `??` entry only), then
   P20. The flow contract's lookups: P16.
 - `docs/reuse/*.md`: a phase updates the lines of the units it adds, moves or deletes, in the same
   commit.
