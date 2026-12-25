@@ -16,7 +16,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { standsAsIs } from '../../types/fitting/as-is.ts';
 import { typeMismatchOf } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { isKnown } from '../../types/parts/knowing.ts';
+import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -115,12 +115,14 @@ function fitArgument(
 /**
  * Whether a place of `own` may be passed by `&` where `parameter` is taken: its type exactly
  * (§8.1), judged again once the call's type arguments are settled, since a union's member a place
- * left nothing for, or one found elsewhere, is decided only then; a type still open, or an error,
- * is left to what settles or reported it.
+ * left nothing for, or one found elsewhere, is decided only then; a type still holding a variable
+ * is left to what settles it.
  */
 function isPlaceOf(context: BodyContext, own: Type, parameter: Type): boolean {
   return (
-    !(isKnown(own) && isKnown(parameter)) || standsAsIs(own, parameter, context.checker.fitting)
+    mentionsAnyVariable(own) ||
+    mentionsAnyVariable(parameter) ||
+    standsAsIs(own, parameter, context.checker.fitting)
   );
 }
 

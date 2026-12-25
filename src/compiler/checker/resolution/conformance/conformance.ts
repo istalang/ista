@@ -76,7 +76,7 @@ import { derivationOf } from './derived/derived-traits.ts';
 import { neverRuns } from './derived/never-traits.ts';
 import {
   computedRequirement,
-  knownAtAnother,
+  heldToVariance,
   traitBoundRequirements,
 } from './known-requirements.ts';
 import { admitting } from './settling/admits.ts';
@@ -218,7 +218,6 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
     return conform({ ...meeting, type: outerLayoutOf(type) }, search);
   }
   const missing =
-    knownAtAnother(checker, type, traitBound) ??
     derivation?.lacking(site, type, traitBound) ??
     (meeting.onValues === true
       ? undefined
@@ -226,7 +225,8 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
   if (missing !== undefined) {
     return lacks(meeting, search, missing);
   }
-  return requirementWitnesses(meeting, search, requirementMeeting(meeting, search));
+  const witnesses = requirementWitnesses(meeting, search, requirementMeeting(meeting, search));
+  return heldToVariance(meeting, search, witnesses);
 }
 
 /** How `meeting`'s type meets each requirement of its trait in `search`, each on its own. */
