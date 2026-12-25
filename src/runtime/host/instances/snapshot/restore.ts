@@ -10,9 +10,11 @@
  *   hold each count once (`Lifetimes.adopt`), a run object where its holders are counted. A node the snapshot wrote as an object comes back as one node, which each
  *   of its holders counts; any other composite comes back as a tree, under the one holder it is
  *   read under. A disposed object holds nothing, its disposal having let go of it.
- * - **Every value read back is rebuilt** (`restored`), its handles named and each composite made by
- *   its builder (definition/values/builders.ts), never kept as the object the codec decoded: so a
- *   restored instance's values have the layout of those it builds, and its readers stay monomorphic.
+ * - **Every value read back into the run is rebuilt** (`restored`), its handles named and each
+ *   composite made by its builder (definition/values/builders.ts), never kept as the object the
+ *   codec decoded: so a restored run's values have the layout of those it builds, and its readers
+ *   stay monomorphic. What a snapshot keeps outside a run (a finished outcome) is copied, through
+ *   the same builders, where it enters one.
  * - **A borrowed register holds nothing:** what it reads comes back as the very node its source
  *   holds, which the snapshot wrote once for both (write.ts).
  */

@@ -102,34 +102,36 @@ describe('highlighting', () => {
     ]);
   });
 
-  it('shows what qualifies a name as the type it is, where the module says so', () => {
-    const qualifiers = (...lines: readonly string[]) =>
-      highlighted(...lines).filter(([text]) => text === 'X' || text === 'm');
-    // A type parameter in sight, of the function or of what holds it.
-    expect(qualifiers('fn f<X: T>(a: X.Data, b: m.Data): a')).toEqual([
-      ['X', 'typeParameter'],
-      ['X', 'typeParameter'],
-      ['m', 'namespace'],
+  it('shows what qualifies a name as a type where the module says it is one, as named alone', () => {
+    const named = (...lines: readonly string[]) =>
+      highlighted(...lines)
+        .filter(([text]) => text === 'X' || text === 'm' || text === 'Self')
+        .map(([text, kind]) => `${text} ${kind}`);
+    // A type parameter in sight, alone and qualifying; out of its declaration, another module's.
+    expect(named('fn f<X: T>(a: X, b: X.Data, c: m.Data): a', 'fn g(a: X.Data): a')).toEqual([
+      'X typeParameter',
+      'X type',
+      'X type',
+      'm namespace',
+      'X namespace',
     ]);
-    // Out of its declaration a name is what it was: another module's, for all the tree says.
-    expect(qualifiers('fn f<X>(): 1', 'fn g(a: X.Data): a').at(-1)).toEqual(['X', 'namespace']);
     // A declaration of the module, in a type and in a pattern.
     expect(
-      qualifiers(
+      named(
         'enum X { A, B }',
         'fn f(a: X.A) -> Int:',
         '  match a:',
         '    case X.A: 1',
         '    case _: 2',
       ),
-    ).toEqual([
-      ['X', 'enum'],
-      ['X', 'enum'],
-      ['X', 'enum'],
-    ]);
-    expect(qualifiers('trait X { type Data }', 'fn f(a: X.Data): a').at(-1)).toEqual([
-      'X',
-      'interface',
+    ).toEqual(['X enum', 'X type', 'X type']);
+    // An `infer` variable, in its case's type alone.
+    expect(
+      named('type In<B> = match B:', '  case Box<infer X extends S>: X.Data', '  case _: X.Data'),
+    ).toEqual(['X typeParameter', 'X type', 'X namespace']);
+    expect(named('trait X:', '  type Data', '  fn f(self: Self) -> Self.Data').slice(1)).toEqual([
+      'Self type',
+      'Self type',
     ]);
   });
 

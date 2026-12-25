@@ -196,29 +196,8 @@ function parseLine<Item extends SyntaxNode>(
   return parser.cursor.onOneLine(() => {
     const reported = parser.diagnostics.length;
     const step = parseLineItem(parser, rules, pending, headsSegment);
-    const skipped = skipToSeparator(parser, reported, rules.separator);
-    return {
-      ...step,
-      items: [...step.items, ...(headsSegment ? headedApart(parser, skipped) : skipped)],
-    };
-  });
-}
-
-/**
- * `skipped`, what recovery made of the rest of a heading item's line, in a header segment of its
- * own. An item's body may take a segment (a function's, on its line), and nothing may be anchored
- * to a header past a segment it holds: its place there would move with that body's text, so no
- * edit of the body could keep the header (incremental/reuse.ts).
- */
-function headedApart(parser: Parser, skipped: readonly Invalid[]): readonly Invalid[] {
-  const spans = skipped.map(({ span }) => parser.textSpanOf(span));
-  const [first] = spans;
-  if (first === undefined) {
-    return skipped;
-  }
-  return parser.segments.restoring(() => {
-    parser.segments.enter('header', first.start);
-    return spans.map((span): Invalid => ({ kind: 'Invalid', span: parser.anchor(span) }));
+    const skipped = skipToSeparator(parser, reported, rules.separator, headsSegment);
+    return { ...step, items: [...step.items, ...skipped] };
   });
 }
 
