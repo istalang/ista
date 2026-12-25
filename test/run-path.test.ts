@@ -88,8 +88,8 @@ function handRolledCodes(text: string): string | undefined {
 }
 
 const rules: Readonly<Record<string, Rule>> = {
-  'spells the live main running ista code in the main-runs kit alone': {
-    allowed: ['test/main-runs.test-kit.ts'],
+  'spells the live main running ista code in the main-programs kit alone': {
+    allowed: ['test/main-programs.test-kit.ts'],
     found: firstOf(
       /from\s*\\?['"]\/std\/runtime\\?['"]\s*import\s*\*\s*as\s+\w+/u,
       /\w+\.run\(\s*\w+\.id\(\s*\)\s*\)/u,
