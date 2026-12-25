@@ -96,8 +96,8 @@ design.md § Spec changes 1. `frontend #1`; Q153, P61.
 ## P5 · Function aliases as forwarding functions
 
 `research/checker-reductions-design.md` reduction 8, with its deletion list.
-- Starts on the human's answer about async aliases (design.md § Checker reductions carried over);
-  on a no the lead closes it unbuilt.
+- Async aliases forward too (decided; design.md § Checker reductions carried over). The report
+  measures a call of `futures.every` before and after.
 - `alias-rewrites/` and its checker and editor branches are deleted.
 
 ## P6 · Constructs through desugaring

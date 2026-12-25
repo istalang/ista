@@ -174,9 +174,8 @@ plan's:
 | P4 (reduction 8) | P5 |
 | P5a, P5 (reduction 7) | P9, P14 |
 
-Open with the human, needed before P5 starts: async aliases (`futures.every`, `futures.some`) gain
-a frame and a future as forwarding functions. On a no, the lead closes P5 unbuilt and the phases
-after it go on; reduction 8 never ships for some aliases only, which would keep the machinery.
+Decided by the human (2026-12-25): async aliases (`futures.every`, `futures.some`) become
+forwarding functions too, and gain a frame and a future per call.
 
 ## Ownership of shared files
 
