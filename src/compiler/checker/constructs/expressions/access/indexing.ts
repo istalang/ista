@@ -84,7 +84,6 @@ function readElement(
         { node: node.target, type: container, passing: 'receiver' },
         { node: node.index, type: key, passing: 'value', literal },
       ],
-      typeArguments: undefined,
       expected,
       form: 'operator',
       hint: () => insideOptional(node.target.span, container, '['),

@@ -85,7 +85,6 @@ export function resolveOperator(
     name: operator.spelling,
     candidates: topLevelCandidates(context.checker, context.module, operator.function, types),
     arguments: operands.map((operand) => ({ ...operand, passing: 'value' })),
-    typeArguments: undefined,
     expected,
     form: 'operator',
   });
@@ -125,7 +124,6 @@ export function resolveRecorded(
       passing: 'value',
       literal: writtenLiteral(unparenthesized(operand.node)),
     })),
-    typeArguments: undefined,
     expected,
     form: 'operator',
     receiver: recording.node,

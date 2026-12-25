@@ -115,13 +115,12 @@ export function fieldsLeftOf(
   }: { readonly named: readonly FieldMember[]; readonly without: readonly string[] },
 ): Type | undefined {
   const all = knownKeys(rules.keysOf(of));
-  const keys = all && withoutKeys(rules, all, without);
-  const value = keys && keyedFieldType(rules, of, keyParameter(at, keys));
-  return (
-    keys &&
-    value &&
-    rules.mappedType({ origin: at, named, parameter: at, keys, value, keySources: [of] })
-  );
+  if (all === undefined) {
+    return undefined;
+  }
+  const keys = withoutKeys(rules, all, without);
+  const value = keyedFieldType(rules, of, keyParameter(at, keys));
+  return rules.mappedType({ origin: at, named, parameter: at, keys, value, keySources: [of] });
 }
 
 /**

@@ -75,8 +75,6 @@ export function writeByCall(
         },
         value,
       ],
-      typeArguments: undefined,
-      expected: undefined,
       form: 'call',
       hint: () => refusedValue(context, element, value, node.value.span),
     });

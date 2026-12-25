@@ -58,7 +58,7 @@ import {
 import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
 import { noteChosenMark } from '../../applying/call-marks.ts';
 import { captureProviders } from '../../applying/context-provisions.ts';
-import { recordCall } from '../../applying/implicit.ts';
+import { recordCall } from '../../applying/made-calls.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import {
   type ReadContext,

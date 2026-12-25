@@ -30,31 +30,15 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { ImplicitRole, ResolvedSite } from '../../surface/calls/call-sites.ts';
+import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
 import type { MadeCall } from '../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { type Candidate, topLevelCandidates } from '../choosing/candidates.ts';
 import { type AppliedCall, applyCall, type CallToMake } from './applied-call.ts';
-import { judgedCall } from './call-marks.ts';
-import {
-  type CalleeCall,
-  calleeContextOf,
-  captureProviders,
-  fillCalleeContext,
-} from './context-provisions.ts';
-
-/** Records `call` as the one the language makes at `node` in `role`, beside its other roles'. */
-export function recordImplicit(
-  context: BodyContext,
-  node: NodeOf<string>,
-  role: ImplicitRole,
-  call: ResolvedCall,
-): void {
-  const { implicit } = context.records;
-  implicit.set(node, new Map([...(implicit.get(node) ?? []), [role, call]]));
-}
+import { calleeContextOf, captureProviders } from './context-provisions.ts';
+import { recordCall } from './made-calls.ts';
 
 /** Every implicit call of `made`, a body's by construct, with its construct and role. */
 export function implicitCalls(
@@ -183,41 +167,4 @@ export function recordImplicitCall(
 ): void {
   captureProviders(context, [calleeContextOf(context, applied)]);
   recordCall(context, { ...applied, ...request, span: request.span ?? request.node.span });
-}
-
-/**
- * A chosen function, instantiated, at the node calling it: a written call's, or any where the
- * language makes it, in the `role` it does (§10.2).
- */
-type MadeCallAt = Pick<AppliedCall, 'application' | 'instantiation'> & {
-  readonly span: AnchoredSpan;
-  /** A method call's receiver, recorded with the call, as lowering passes it first (§6.2). */
-  readonly receiver?: Expression | undefined;
-} & (
-    | { readonly node: ResolvedSite; readonly role?: ImplicitRole | undefined }
-    | { readonly node: NodeOf<string>; readonly role: ImplicitRole }
-  );
-
-/**
- * Records the call `made`, where its code's mark lets it make it (§9.1), the code being the
- * function checked, which settling a scope runs in again (wiring/body/scopes/body-scopes.ts), and
- * fills its function's context, a spread among its arguments (`argumentOf`, by number) filling one
- * whole. That it may be made at all, since only the runtime calls a `dispose` (§16), is checked
- * once the body is (rules/disposal/disposal.ts).
- */
-export function recordCall(
-  context: BodyContext,
-  made: MadeCallAt,
-  argumentOf: CalleeCall['argumentOf'] = () => undefined,
-): void {
-  const { span, receiver, application, instantiation } = made;
-  const frame = context.functions.current;
-  const call = judgedCall(context, { at: span, frame, application, instantiation });
-  const recorded = receiver === undefined ? call : { ...call, receiver };
-  if (made.role === undefined) {
-    context.records.calls.set(made.node, recorded);
-  } else {
-    recordImplicit(context, made.node, made.role, recorded);
-  }
-  fillCalleeContext(context, { site: made.node, span, application, instantiation, argumentOf });
 }

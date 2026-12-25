@@ -10,7 +10,7 @@ import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
 export type RequirementOrigin =
   | TraitBoundRequirement
   | MembersRequirement
-  | ThroughRequirement<'computed'>
+  | ComputedRequirement
   | KeyedRequirement;
 
 /**
@@ -53,4 +53,5 @@ export interface ThroughRequirement<Kind extends ThroughKind = ThroughKind> {
 
 type ThroughKind = 'members' | 'computed' | 'keyed';
 export type MembersRequirement = ThroughRequirement<'members'>;
+type ComputedRequirement = ThroughRequirement<'computed'>;
 export type KeyedRequirement = ThroughRequirement<'keyed'>;
