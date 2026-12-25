@@ -173,7 +173,7 @@ const scenarios: readonly Scenario[] = [
   {
     place: 'declaredName',
     title: 'SD-04 Declaring a name after struct, enum, trait, type',
-    src: ['struct ‸', 'enum ‸', 'trait ‸', 'type ‸', 'shared struct ‸'],
+    src: ['struct ‸', 'enum ‸', 'trait ‸', 'type ‸', 'shared struct ‸', 'shape ‸'],
     expect: { none: true },
   },
   {

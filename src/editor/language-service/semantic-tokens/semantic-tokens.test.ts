@@ -102,6 +102,19 @@ describe('highlighting', () => {
     ]);
   });
 
+  it('shows an associated type as a type, declared, required or reached past type arguments', () => {
+    const tokens = highlighted(
+      'struct Field<T> { type Data = T }',
+      'trait Stored { type Key: Stringable }',
+      'fn f(x: Field<Int>.Data): x',
+    );
+    expect(tokens.filter(([text]) => text === 'Data')).toEqual([
+      ['Data', 'type'],
+      ['Data', 'type'],
+    ]);
+    expect(tokens).toContainEqual(['Key', 'typeParameter']);
+  });
+
   it('shows a name given type arguments as the function it names, called or not', () => {
     const shown = highlighted('const f = g(listed<Int>, Box.of<Int>, h<Int>(1))');
     expect(shown.filter(([, type]) => type === 'function' || type === 'method')).toEqual([
