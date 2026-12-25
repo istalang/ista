@@ -7,7 +7,7 @@
   "author": "Arash Shakery",
   "type": "module",
   "engines": {
-    "node": ">=24.16.0"
+    "node": "^24.19.0 || >=26.4.0"
   },
   "workspaces": [
     "examples",

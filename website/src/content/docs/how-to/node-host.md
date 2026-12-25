@@ -21,7 +21,7 @@ next:
 
 ## 1. Set up a folder
 
-You need Node.js 24.16 or later. These commands make a package with `ista` in it, and a folder for compiled programs:
+You need Node.js 24.19 or later (of Node 26, 26.4 or later). These commands make a package with `ista` in it, and a folder for compiled programs:
 
 ```sh
 mkdir shop && cd shop

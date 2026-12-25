@@ -296,7 +296,7 @@ export function testValues({ name, made, earliest }: ValuesOf): void {
       );
     });
 
-    // SQLite's own JSON wrote 15 digits before 3.53, and these need 16 or 17.
+    // SQLite's own JSON wrote 15 digits before 3.53.2, and these need 16 or 17.
     it.each([
       0.1 + 0.2,
       1 / 3,
