@@ -44,7 +44,7 @@ import { mappedWith, substitutionFor } from '../../../types/parts/substitution-b
 import { mentionsAnyOf, mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundText } from '../../../types/text/type-text.ts';
 import { membersOf, parameterType, type Type } from '../../../types/type/index.ts';
-import type { MembersRequirement, TraitBoundRequirement } from '../call-requirements.ts';
+import type { ThroughRequirement, TraitBoundRequirement } from '../call-requirements.ts';
 import {
   type FunctionCall,
   mapMetCalls,
@@ -211,27 +211,15 @@ export function closedInside(
   );
   const witnesses = closedWitnesses(resolved, within, program);
   const origin = resolved.requirement;
-  if (origin.kind === 'computed' || origin.kind === 'keyed') {
+  if (origin.kind !== 'traitBound') {
     const on = substitute(origin.on, substitution, program.typeRules);
     const through = substituteAny(origin.through, substitution, program.typeRules);
-    const witness =
-      awaitsInstantiation(on) || mentionsError(on)
-        ? undefined
-        : memberWitness(program, { through, member: origin.member }, on);
-    if (witness === undefined) {
-      return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
-    }
-    return closedThrough(witness, { ...resolved, typeArguments, witnesses }, program);
-  }
-  if (origin.kind === 'members') {
-    const through = substituteAny(origin.through, substitution, program.typeRules);
-    const on = substitute(origin.on, substitution, program.typeRules);
-    const own =
-      origin.on.kind === 'meet' ? ownWitness(program, { ...origin, on, through }) : undefined;
-    if (own !== undefined) {
-      return closedThrough(own, { ...resolved, typeArguments, witnesses }, program);
-    }
-    return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
+    const closed = { ...origin, on, through };
+    const call = { ...resolved, typeArguments, witnesses };
+    const witness = closedOrigin(program, origin, closed);
+    return witness === undefined
+      ? { ...call, requirement: closed }
+      : closedThrough(witness, call, program);
   }
   const { on, traitBound } = origin;
   if (on.kind === 'any') {
@@ -248,6 +236,24 @@ export function closedInside(
     return call;
   }
   return closedThrough(witness, call, program);
+}
+
+/**
+ * The witness `closed`, `origin` as an instance makes it, is met with there: a meet's own, where
+ * `origin` is on one; a computed or keyed type's, once the instance makes it known; none for a
+ * union, whose members' witnesses its dispatch runs (`dispatchedWitnesses`).
+ */
+function closedOrigin(
+  program: Closer,
+  origin: ThroughRequirement,
+  closed: ThroughRequirement,
+): ResolvedCall | undefined {
+  if (origin.kind === 'members') {
+    return origin.on.kind === 'meet' ? ownWitness(program, closed) : undefined;
+  }
+  return awaitsInstantiation(closed.on) || mentionsError(closed.on)
+    ? undefined
+    : memberWitness(program, closed, closed.on);
 }
 
 /**
@@ -275,7 +281,7 @@ export function dispatchedWitnesses(
  */
 export function memberWitness(
   { traitObjects }: Pick<Checker, 'traitObjects'>,
-  origin: Pick<MembersRequirement, 'through' | 'member'>,
+  origin: Pick<ThroughRequirement, 'through' | 'member'>,
   type: Type,
 ): ResolvedCall | undefined {
   return witnessCallAt(traitObjects.memberWitnesses(origin.through, type), origin.member);
@@ -301,7 +307,7 @@ function closedThrough(
  * it meets the trait only through its variance, whose call converts as a union member's does:
  * `x.take("s")` on `any(Takes<String>) & T` at `T = Either`, a `Takes<Int | String>`.
  */
-function ownWitness(program: Closer, origin: MembersRequirement): ResolvedCall | undefined {
+function ownWitness(program: Closer, origin: ThroughRequirement): ResolvedCall | undefined {
   const { on, through } = origin;
   if (awaitsInstantiation(on)) {
     return undefined;
