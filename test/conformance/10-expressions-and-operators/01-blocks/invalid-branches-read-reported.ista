@@ -1,7 +1,7 @@
 # Branches that agree on no type (§10.1) leave their own error and no follow-up of the value they
-# left. What is wrong with the call reading that value whatever its type, a function no one declares
-# a count of arguments none takes
-# or another argument none takes, is no follow-up: it is still reported.
+# left. What is wrong with the call reading that value whatever its type, a function no one
+# declares, a count of arguments none takes or another argument none takes, is no follow-up: it is
+# still reported.
 
 fn one(v: Int) -> Int: v
 
