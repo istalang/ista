@@ -68,6 +68,8 @@ export type InScope = <Result>(check: () => Result) => Result;
 export interface Scopes {
   /** Whether a scope is current. */
   readonly isOpen: boolean;
+  /** Runs `check` with no scope current, as a boundary's parts are checked: what it gives. */
+  readonly suspended: <Result>(check: () => Result) => Result;
   /**
    * The scope current now, to check in again later, as a `return` deep in a lambda's statements
    * checks its value in the scope the lambda's result lives in.

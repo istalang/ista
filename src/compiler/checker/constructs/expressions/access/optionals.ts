@@ -27,6 +27,7 @@ import {
 } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Binary } from '../../../../syntax/expressions/operators/nodes.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext, Chains } from '../../../contexts/body/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -35,10 +36,12 @@ import { differenceOf, meetOf, optionalOf } from '../../../types/algebra/index.t
 import { type Joining, joinOf } from '../../../types/fitting/join.ts';
 import { numericEvidence, type TypedProducer } from '../../../types/fitting/producer.ts';
 import { besidePossibleNone, unwrapped } from '../../../types/fitting/unwrapped.ts';
+import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
-import { expectedHolder } from '../../agreement/agreement.ts';
+import { expectedHolder, type Produced, producedBy } from '../../agreement/agreement.ts';
+import { openAgreement } from '../../agreement/open-agreement.ts';
 import { type StoppingOperand, stoppedOperation } from '../stopped-operations.ts';
 
 /**
@@ -153,14 +156,53 @@ export function testsForNone(context: BodyContext, operand: StoppingOperand): vo
 }
 
 /**
- * `a ?? b`: the value inside `a`, with `b` fitted to it, or to `a`'s own optional type where only
- * that holds it, else to what the two join to, else to what of the expected type holds both.
+ * `a ?? b`: its two sides agree as a `match`'s arms do (§10.1), on the first of the value inside
+ * `a`, `a`'s own optional and what the two join to that holds both and fits what is expected; else
+ * on what of the expected type holds both (an `Int` and a `String` into `Int | String`). Where
+ * nothing holds both, `b` is reported against the value inside.
+ *
+ * Its sides settle on their own, with no scope current, as a boundary's do (scope-protocol.ts).
+ * Only where they have no type of their own to agree on and nothing known is expected are they
+ * left to the scope `??` is passed in, a call still inferring, which settles what they agree on
+ * (constructs/agreement/open-agreement.ts). Sides that join are never left to it: a program
+ * accepted with their join keeps every type it recorded, and so its fingerprints.
  */
 export function checkNullish(context: BodyContext, node: Binary, expected: Type | undefined): Type {
+  const { scopes } = context;
+  // What of `expected` no scope still holds open, which is all a side settling on its own reads.
+  const known = expected !== undefined && mentionsAnyVariable(expected) ? undefined : expected;
+  const sides = scopes.suspended(() => nullishSides(context, node, known));
+  if (sides.agreed !== undefined) {
+    return sides.agreed;
+  }
+  const { produced, fallback } = sides;
+  if (known === undefined) {
+    const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>
+      checkerDiagnostics.typeMismatch(span, typeText(agreed), typeText(found));
+    const open = openAgreement(context, { node, produced, expected, mismatch });
+    if (open !== undefined) {
+      return open.type;
+    }
+  }
+  return scopes.suspended(() => fitSides(context, node, produced, fallback));
+}
+
+/** The sides of a `??`: what they agreed on, or, where nothing held both, what each produced. */
+type NullishSides =
+  | { readonly agreed: Type }
+  | {
+      readonly agreed?: undefined;
+      readonly produced: readonly [Produced, Produced];
+      /** What they are fitted to where no scope takes them: their join, else the value inside. */
+      readonly fallback: Type;
+    };
+
+/** Checks both sides of `node`, fitting them to what they agree on with `known` expected. */
+function nullishSides(context: BodyContext, node: Binary, known: Type | undefined): NullishSides {
   const { checker } = context;
   const read = context.expression(
     node.left,
-    expected === undefined ? undefined : optionalOf(expected, checker.typeRules),
+    known === undefined ? undefined : optionalOf(known, checker.typeRules),
   );
   // Whether the left side is an optional decides what `??` does: chosen now (Rule 2).
   const whole = context.scopes.choosing(read, node);
@@ -168,21 +210,37 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
   const stopped = stoppedOperation(context, node, [left]);
   if (stopped !== undefined) {
     context.expression(node.right);
-    return stopped;
+    return { agreed: stopped };
   }
   const inner = optionalOperand(context, left, node.operator) ?? whole;
-  const right = context.expression(node.right, expected ?? inner);
-  const producer = checker.producerOf(context.module, node.right, right);
-  const sides = [{ type: inner }, producer] as const;
-  const decided =
-    numericResult(checker, { type: inner }, producer, expected) ??
-    (checker.fitValue(producer, inner) === undefined
-      ? (beside(whole, sides, checker) ??
-        (expected === undefined ? undefined : expectedHolder(expected, sides, checker)) ??
-        inner)
-      : inner);
-  context.fit(right, decided, node.right);
-  context.fit(inner, decided, node.left);
+  const right = context.expression(node.right, known ?? inner);
+  const produced = [
+    producedBy(context, node.left, inner),
+    producedBy(context, node.right, right),
+  ] as const;
+  // The value inside, else the whole optional, where it holds `b`; else what the two join to.
+  const direct = [inner, whole].find((each) => checker.fitValue(produced[1], each) !== undefined);
+  const own = direct ?? joinOf(produced, checker);
+  const fits =
+    own !== undefined && (known === undefined || checker.fitOf(own, known) !== undefined);
+  const agreed =
+    numericResult(checker, produced[0], produced[1], known) ??
+    (fits ? own : undefined) ??
+    (known === undefined ? undefined : expectedHolder(known, produced, checker));
+  return agreed === undefined
+    ? { produced, fallback: own ?? inner }
+    : { agreed: fitSides(context, node, produced, agreed) };
+}
+
+/** Fits both sides of `node` to `decided`, which it gives. */
+function fitSides(
+  context: BodyContext,
+  node: Binary,
+  [present, fallback]: readonly [Produced, Produced],
+  decided: Type,
+): Type {
+  context.fit(fallback.type, decided, node.right);
+  context.fit(present.type, decided, node.left);
   return decided;
 }
 
@@ -207,19 +265,4 @@ function numericResult(
     (left.conversion.kind === 'numeric' || right.conversion.kind === 'numeric')
     ? expected
     : undefined;
-}
-
-/**
- * What the `sides` of `a ?? b` agree on where `b` doesn't fit the value inside `a`: `a`'s own
- * optional `whole` where that holds `b`, else what the two join to (§4.2, Rule 5), `"a"` and `"b"`
- * to `String`. Undefined where they join to nothing: the expected type then decides where it holds
- * both, as it does a `match`'s arms (an `Int` and a `String` into `Int | String`), else `b` is
- * reported against the value inside.
- */
-function beside(
-  whole: Type,
-  sides: readonly [TypedProducer, TypedProducer],
-  checker: Joining,
-): Type | undefined {
-  return checker.fitValue(sides[1], whole) === undefined ? joinOf(sides, checker) : whole;
 }
