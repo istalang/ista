@@ -34,7 +34,7 @@ Elsewhere this is a status column, a queue, a scheduled job that looks for overd
 
 ## Install
 
-You need Node.js 22.18 or later.
+You need Node.js 24.16 or later.
 
 ```sh
 npm i -D ista

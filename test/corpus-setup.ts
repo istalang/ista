@@ -6,8 +6,8 @@
  */
 
 import type { TestProject } from 'vitest/node';
-import { removedProject, writtenProject } from '../src/project/project.test-kit.ts';
 import { sampledWithImports } from './conformance/harness/sample.ts';
+import { removedProject, writtenProject } from './project.test-kit.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {

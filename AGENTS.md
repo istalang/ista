@@ -1,6 +1,6 @@
 # Ista toolchain
 
-Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
+Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 24.16. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
 
 ## Commands
 

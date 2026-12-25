@@ -16,9 +16,9 @@ import {
 import { brokenText } from '../../../test/broken.ts';
 import { conformanceFiles } from '../../../test/conformance/harness/tree.ts';
 import { collectWhile } from '../../../test/garbage.ts';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { SideProgram, SideProgramRunner } from '../../definition/run/side-programs.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { checked, fileUriOf, projectProgram } from './diagnostics.test-kit.ts';
 import { connectedClient, openedMain } from './server.test-kit.ts';

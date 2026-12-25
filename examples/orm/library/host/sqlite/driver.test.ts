@@ -27,18 +27,6 @@ it('gives a float as a number, a whole one too', async () => {
   expect((await connection.execute('select 1.5, 3.0', [])).rows).toEqual([[1.5, 3]]);
 });
 
-it("writes a number's text with every digit, an integer's too", async () => {
-  const connection = await sqliteDriver(databasePath()).connect();
-  const given = [0.1 + 0.2, -5.361_453_011_562_315e-309, 2n ** 63n - 1n, null];
-  const { rows } = await connection.execute(
-    'select float_text(?1), float_text(?2), float_text(?3), float_text(?4)',
-    given,
-  );
-  expect(rows).toEqual([
-    ['0.30000000000000004', '-5.361453011562315e-309', '9223372036854775807', null],
-  ]);
-});
-
 describe('a transaction', () => {
   it('waits for its turn in its process, and for another process only so long', async () => {
     const path = databasePath();

@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ExitNotification, InitializeRequest, ShutdownRequest } from 'vscode-languageserver/node';
 import { builtCli } from '../../../test/built-modules.test-kit.ts';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { clientOf, initializeParams } from '../../cli/commands/lsp.test-kit.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
 import { serverExecutable } from './server-command.ts';
 
 describe('the language server the extension starts', () => {

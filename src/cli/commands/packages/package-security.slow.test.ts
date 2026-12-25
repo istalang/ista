@@ -9,8 +9,8 @@
 import { existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../../test/project.test-kit.ts';
 import { manifest } from '../../../project/packages/packages.test-kit.ts';
-import { tempProject } from '../../../project/project.test-kit.ts';
 import { ista, istaWith } from '../../cli.test-kit.ts';
 import { type TestRepository, testRepository } from './vendoring/git.test-kit.ts';
 import { licenseFile } from './vendoring/vendored.test-kit.ts';

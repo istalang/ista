@@ -11,8 +11,8 @@ import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { tempProject } from '../../src/project/project.test-kit.ts';
 import { builtCli, istaProcess } from '../../test/built-modules.test-kit.ts';
+import { tempProject } from '../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 
 const programs = import.meta.dirname;

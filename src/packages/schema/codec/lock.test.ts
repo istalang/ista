@@ -7,6 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { diagnose } from '../../../compiler/compile.ts';
 import { formatText } from '../../../formatter/format.ts';
@@ -15,7 +16,6 @@ import { copyAt } from '../../../foundation/language/names/package-paths.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { lockFileName, rootLock } from '../../../project/package-root.ts';
 import { readLock } from '../../../project/packages/manifests.ts';
-import { tempProject } from '../../../project/project.test-kit.ts';
 import { key } from '../../graph/packages.test-kit.ts';
 import type { Lock, Locked, Pinned } from '../../lock.ts';
 import { packageNameOf, versionOf } from '../../manifest.ts';

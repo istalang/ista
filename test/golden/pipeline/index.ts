@@ -25,7 +25,6 @@ import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import { failureMessage } from '../../../src/foundation/language/failure-messages.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
-import { tempProject } from '../../../src/project/project.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
 import {
@@ -41,6 +40,7 @@ import type { CompiledProgram } from '../../../src/runtime/run/compiled/instanti
 import type { HolderTestMode } from '../../../src/runtime/run/holders/lifetimes/index.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import { stdAlone } from '../../../src/stdlib/std-base.ts';
+import { tempProject } from '../../project.test-kit.ts';
 import { hostCallLine, logLine, type Observation, panicEnding } from '../observation.ts';
 
 /** A program to run: its module's text, at `path` in `directory`, and its host's module if any. */
