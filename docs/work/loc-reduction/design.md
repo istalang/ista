@@ -49,6 +49,8 @@ building, and drops what no longer holds.**
 | Second names (P5) | the std's nine second names are declarations: the std pages and the skill's `std.md` list each; hint 5146 and 5916 are gone with `@AliasFor`; `futures.every` and `futures.some` gain a frame a call | what each name does |
 | Unclosed regex after `>` (P12; the human, 2026-12-25) | 1015 at a slash that follows a `>` says to parenthesize the left side to divide | 1015 everywhere else |
 | Minimum Node (P22; the human, 2026-12-25) | the package refuses a Node older than the release P22 names; the orm writes a `Float` as SQLite reads it, with no `float_text` | every program's result |
+| Unused trait parameter (P18, B936; the human, 2026-12-25) | a trait parameter no requirement names is covariant in meeting and conversion, as §8.3 says: `any(Tag<Int>)` into `any(Tag<String>)`, and `T: Tag<Int>` for a `Tag<String>` asked, are refused where they were accepted | every trait whose requirements name its parameters |
+| Slash first on its line, reports and commas (P4; the human, 2026-12-25) | 1015 at a slash first on its line after an operand says to end the line before with the slash to divide; the formatter writes no comma before a regex item of a broken list, since a slash first on its line is no division | every other formatted text and report |
 | Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas

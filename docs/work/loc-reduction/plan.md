@@ -212,6 +212,10 @@ Q127, Q256. design.md § Decisions, "Flow lookups".
   if slower.
 - The unifier follows the design's table; the report lists every test and corpus program that
   reads differently, and QA examines that list against the spec.
+- **B936 (the human, 2026-12-25): §8.3 stands.** A trait parameter no requirement names is
+  covariant where a trait type is met or converted too, as a struct holding it already converts:
+  `any(Tag<Int>)` into `any(Tag<String>)` is refused, into `any(Tag<Int?>)` accepted. A failing
+  conformance test first.
 
 ## P19 · Checker resolution and constructs
 
