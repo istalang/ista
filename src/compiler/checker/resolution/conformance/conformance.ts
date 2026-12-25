@@ -366,7 +366,7 @@ function functionWitness(
     return callWitness(calledThrough(meeting, members, search));
   }
   site.seeksWitness({ type, traitBound, required: declaration });
-  return metBy(meeting, search, witnessOf(site, type, required, search), {
+  return metBy(meeting, search, witnessOf(site, meeting, required, search), {
     name: declaration.name.text,
     unmet: () => unmet(declaration),
   });
@@ -390,7 +390,7 @@ function getterWitness(
 /** The function declared to meet `required` for `type`, as a search chooses and instantiates it. */
 function witnessOf(
   site: UseSite,
-  type: Type,
+  { type, traitBound }: Meeting,
   required: RequiredFunction,
   search: Search,
 ): WitnessOutcome {
@@ -399,7 +399,12 @@ function witnessOf(
   }
   const signature = requiredSignatureOf(site.checker, required.declaration, required.substitution);
   const choosing = choosingWitnessOf(search, signature);
-  const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, choosing));
+  const choice = chooseWitness(
+    site.checker,
+    { type, traitBound },
+    signature,
+    candidateBoundGoals(site, choosing),
+  );
   const outcome = witnessChosen(site, choice, { type, signature }, choosing);
   return outcome.kind === 'call'
     ? (witnessMisfit(site.checker, signature, outcome.call) ?? outcome)
