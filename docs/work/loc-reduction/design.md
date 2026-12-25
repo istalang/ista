@@ -41,6 +41,7 @@ building, and drops what no longer holds.**
 | Indented values (`frontend #2`) | tree dumps, by node name only (`NewStructLiteral` → `StructLiteral`) | diagnostics, formatted text, Definitions |
 | Validation by the schema walk | Definitions with an out-of-range reference missed today are refused at load | every message `references.test.ts` asserts, word for word |
 | Editor kind-list bugs | the two wrong answers | every other completion and token |
+| Package schema codec (P11; the human, 2026-12-25) | a manifest program whose name and entry are both wrong reports 6006 and 6007, where it reported 6006 alone: one `mapOf` reads an entry's value whatever its key, as links and lock entries did | every other package diagnostic; every fixture's bytes |
 | Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas
