@@ -137,8 +137,11 @@ export function referenceIssues(
   const outside = outsideOf(definition);
   /** What `found` says is wrong where the walk is, noted, with `given` handed back as it was. */
   const noted = <Given>(given: Given, ...found: readonly (string | undefined)[]): Given => {
-    const where = placeOf(definition, path);
-    issues.push(...found.flatMap((issue) => (issue === undefined ? [] : [`${where}: ${issue}`])));
+    for (const issue of found) {
+      if (issue !== undefined) {
+        issues.push(`${placeOf(definition, path)}: ${issue}`);
+      }
+    }
     return given;
   };
   /** What `issue` finds in the code entry whose instructions the walk is in, if it is in any's. */
