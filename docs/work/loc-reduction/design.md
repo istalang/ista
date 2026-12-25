@@ -21,9 +21,9 @@ building, and drops what no longer holds.**
 
 ## Invariants
 
-1. **Nothing observable moves**, outside the spec changes below: no diagnostic code, message, span
-   or order, no Definition byte, no formatted text, no completion list. No existing test
-   expectation is edited to make a change pass.
+1. **Nothing observable moves** but what § What may move lists per item: no diagnostic code,
+   message, span or order, no Definition byte, no formatted text, no completion list. No other
+   test expectation is edited to make a change pass.
 2. **Net lines go down.** An item that ends up adding lines, counting tests, is dropped and
    reported, unless it fixes one of the bugs below.
 3. **The old mechanism is deleted in the commit that lands its replacement.** No item leaves two
@@ -32,6 +32,16 @@ building, and drops what no longer holds.**
    adapter over the copies.
 5. **No speed regression** on the checker's and the std's benches; an item gated on speed
    (value kinds, B71) is measured before and after.
+
+## What may move
+
+| Item | Moves | Held fixed |
+|---|---|---|
+| Spec changes (below) | what each row states | everything else |
+| Indented values (`frontend #2`) | tree dumps, by node name only (`NewStructLiteral` → `StructLiteral`) | diagnostics, formatted text, Definitions |
+| Validation by the schema walk | Definitions with an out-of-range reference missed today are refused at load | every message `references.test.ts` asserts, word for word |
+| Editor kind-list bugs | the two wrong answers | every other completion and token |
+| Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas
 
@@ -45,8 +55,31 @@ building, and drops what no longer holds.**
   directly. `architecture.md`'s "per-concern units" line is amended to say units own rules, and
   plain data is a table.
 - **References in a Definition.** `definition/references.ts`'s schema walk is the one way to find
-  them. Validation walks it and checks each range (closes Q81 and Q237, and the bug below);
-  `operandsOf`'s function and constant lists and snapshot translation (`renumbered`) read it too.
+  them, and the references phase owns that file:
+  - Validation calls `referencesIn` per table entry and checks each range (closes Q81, Q237 and
+    the bug below). Its labels come from the walk's path, so messages keep today's text
+    ("type 0 (S) field x").
+  - Validation keeps its own walk over values, on a stack of its own (Q81: the schema walk
+    recurses, and validation reads outside bytes). The closure and handle rules of `ownIssues`
+    stay; they are more than range checks. So the low figure (about −170) is the target.
+  - `operandsOf`'s `entries`, `constants` and `dictionaries`, read only by validation, go.
+  - The walk gains two leaf kinds for snapshots: `object` (a snapshot's object id) and `value` (a
+    whole value, handed over and not entered). `objectId` gets an `indexSchema()` of its own,
+    since the walk tells kinds apart by schema identity and it shares `bindingId`'s today
+    (`table-ids.ts`). A weak reference's `target` is not reached, and `instance` renaming is not
+    applied twice. The references phase adds these; the snapshot phase only uses them.
+- **Argument binding.** `resolution/choosing/binding.ts` `bindWrittenSoFar` returns the partial
+  binding beside its failure (too many arguments, an unknown or repeated name). Signature help
+  reads it and `writtenParameter` is deleted (closes Q132); a failing call still marks its
+  parameter.
+- **Flow lookups** (`producersOf`, `writesOf`, the argument filling a parameter, a flow's block by
+  number) have one home in the flow contract, owned by the checker-rules phase. The shell of the
+  per-function rules is `functionRule` (`checker-rules #3`, trialled); `cross-cutting #7`'s
+  `functionReports` design is not taken.
+- **Completion scenarios** keep `place`: a snippet does not state its place, so the field is the
+  expectation. Only `id` and `where` go (about −330, not −618).
+- **Cut by mechanism.** A mechanism seen by several reports has one owning phase (plan.md says
+  which); the other phases leave it alone.
 - **Test kits.** A helper used by two test files lives in the `*.test-kit.ts` of the code it
   probes, and is listed in `docs/reuse/testing.md`. Shared kits land first, so later phases use
   them instead of adding copies.
@@ -59,19 +92,45 @@ building, and drops what no longer holds.**
 | Completion after `shape` offers `or, and, in…` | the kind list derives from the syntax tables |
 | Associated types highlighted as variables, `X` of `X.Data` as a namespace | same |
 | `conformance.test.ts` joins two matchers with `&&`, so `'Point'` is never asserted | two assertions |
-| `settledCall` leaves a `members` requirement's types unsettled (reported as a question) | probe; fix or file |
+| `settledCall` leaves a `members` requirement's types unsettled (reported as a question) | probe; fix or file (resolution and constructs phase) |
 
 Each gets a failing test first.
 
 ## Spec changes taken
 
-| Change | Spec | Net |
+**1. The scanner alone decides regex or division** (§2.1 "Continuation", §3.1 "Regex literals",
+§8.1 "Parsing"; about −770). A slash is a regex when the token before it ends no operand
+(`endsOperand`), or when it stands first on its line glued to what follows. Otherwise it divides.
+The parser's probing, rewind, template caching and recovery re-reads go. Same reading at all 102
+slashes of the corpus, examples and docs. Four spellings change:
+
+| Written | Today | After |
 |---|---|---|
-| The scanner alone decides regex or division, from the token before the slash. The parser's probing, rewind and recovery re-reads go. Same result at all 102 slashes of the corpus and docs; a spelling like `value<Int> / 2` needs parentheses. Closes Q153 (the formatter's rule becomes the scanner's query). | §2 lexical grammar | ~770 |
-| A trait's `x: T` is a getter requirement, one spelling. | §8 traits | ~100 |
-| One exact unifier. Where the two disagree today, the behaviour that accepts more programs wins unless it is unsound; the phase lists every disagreement it finds before choosing. | §8 inference | ~80 |
-| Mixed `Int` operators of `Decimal` and `Float` are one generic overload pair in the std. | std docs | ~50 |
-| A function alias is an ordinary forwarding function (carried over). | §5.5 | ~500 |
+| `value<Int> / 2` | divides | regex; write `(value<Int>) / 2`, which the formatter prints |
+| `xs[12⏎/3]`, `` `${12⏎/3}` `` | divides | regex; write `/ 3` |
+| `{ a⏎ / b/ }` as a statement | regex `" b"` | division |
+| `0..10 by /x/.pattern.length()` | regex | division; parenthesize the step |
+
+Closes Q153 (the formatter asks the scanner's rule) and P61.
+
+**2. A trait's `x: T` is a getter requirement**, one spelling (§8; about −100). It reaches the
+parser, checker types, denotations and the editor's kind lists, so it lands early and alone.
+
+**3. One exact unifier** (§8 inference; about −80), taking `{ variableOf, bind, meetError, same }`.
+Order-independence beats acceptance:
+
+| Case | Decision |
+|---|---|
+| Several open union members | the only possible pairing, else not yet (`equalTypes`'s; first-match depends on written order, B126) |
+| `any` trait bounds | as a set |
+| Two sides with no variable | one comparison; the phase shows the two never differ, or lists where |
+| Nothing left for the open member | stays a parameter of the caller (`infer T \| None` must bind something) |
+
+**4. Mixed `Int` operators are one generic overload pair in the std** (about −50). Language
+visible: every user type with those traits gains the mixed operators, not only `Decimal` and
+`Float`. Gated: dropped if any 5003 message or the release size moves.
+
+**5. A function alias is an ordinary forwarding function** (§5.5; about −500; carried over).
 
 **Not taken:** "a future holds every transient its program may load" (rejects programs accepted
 today; a restriction, not a reduction).
@@ -81,7 +140,7 @@ today; a restriction, not a reduction).
 | Row | With |
 |---|---|
 | Q81, Q237 | validation by the schema walk |
-| Q153 | the scanner's slash rule |
+| Q153, P61 | the scanner's slash rule |
 | Q132 | editor: signature help reads `resolution/choosing/binding.ts` |
 | Q170 | editor: a place carries its written span (the literal-field reader) |
 | Q245 | constructs: callee naming, one home |
@@ -101,14 +160,28 @@ split files without removing lines.
 ## Checker reductions carried over
 
 The eight reductions of `research/checker-reductions-design.md` stand as designed and reviewed
-(plan review approved at `abb9a94c8`), including its desugaring contract. They run last, because
-they rewrite checker files the audit phases also touch, and each is re-checked against the new
-main first. Open with the human: async aliases (`futures.every`, `futures.some`) gain a frame and
-a future as forwarding functions.
+(plan review approved at `abb9a94c8`), including its desugaring contract. They delete code, so
+they run **before** the phases that refactor around it. That document's phase names map to this
+plan's:
+
+| There | Here |
+|---|---|
+| P1 (reductions 1–3) | P6 |
+| P2 (reductions 4, 5) | P7 |
+| P3 (reduction 6) | P8 |
+| P4 (reduction 8) | P5 |
+| P5a, P5 (reduction 7) | P9, P14 |
+
+Open with the human, needed before P5 starts: async aliases (`futures.every`, `futures.some`) gain
+a frame and a future as forwarding functions.
 
 ## Ownership of shared files
 
-- `docs/arch/architecture.md`: each phase edits only the section of its own folders.
+- `docs/arch/architecture.md`: each phase edits only the section of its own folders ("a feature
+  adds a unit": P15; the desugaring contract: P6; the alias-rewrites lines: P5).
+- `definition/references.ts`: P10. `resolution/meets/`: P18. `fitOf`/`fitValue` on the checker
+  context: P15. `constructs/desugaring/`, `surface/body/sugars.ts`, `scope-protocol.ts`: P6, then
+  P20. The flow contract's lookups: P16.
 - `docs/reuse/*.md`: a phase updates the lines of the units it adds, moves or deletes, in the same
   commit.
 - `docs/work/tracker.md`: only the lead edits it, at each phase merge, removing the rows closed.

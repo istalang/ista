@@ -1,5 +1,5 @@
 ---
-description: plan for loc-reduction — sixteen phases in four waves removing duplicated mechanisms across the toolchain; process, per-phase scope, gates and acceptance — read before forking or examining a loc-reduction phase
+description: plan for loc-reduction — twenty phases in five waves removing duplicated mechanisms across the toolchain, cut by mechanism with one owner each; process, per-phase scope, gates and acceptance — read before forking or examining a loc-reduction phase
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -11,22 +11,27 @@ tags: [plan, refactor, dry, loc]
 # LOC reduction — plan
 
 Target shape and decisions: `design.md`. Evidence: `research/<area>.md`, cited below as
-`area #n`. Expected net: about 6.5k lines from the audits and 1.5–2k from the carried-over checker
+`area #n`. Expected net: about 6k lines from the audits and 1.5–2k from the carried-over checker
 reductions, to be re-measured.
 
 ## Process
 
-**Start:** after `todo-backlog` is merged to main; the task branch is then rebased on it and this
-plan's numbers re-checked.
+**Start:** after `todo-backlog` is merged to main. The lead then rebases the task branch, and
+re-checks every wave edge and file owner below against the new tree, once, before any fork.
 
-**Waves.** Phases in a wave run in parallel, each in its own worktree; they share no folder.
+**Cut by mechanism.** A mechanism has one owning phase, across folders; a phase leaves alone what
+another owns (design.md § Ownership of shared files). Deletions run before the refactors around
+the code they delete.
 
 | Wave | Phases |
 |---|---|
-| 1 | P1 exhaustive defaults, P2 shared test kits (repo-wide, so they land before anything else) |
-| 2 | P3 scanner, P5 editor, P6 backend, P7 runtime, P8 checker records, P9 checker types, P10 checker rules |
-| 3 | P4 frontend repeats (after P3), P11 resolution and constructs (after P8), P15a spike (after P9) |
-| 4 | P12, P13, P14, then P15: the carried-over checker reductions |
+| 1 | P1 exhaustive defaults, P2 test kits; then P3 trait fields (after P1) |
+| 2 | P4 scanner, P5 aliases, P6 desugaring, P7 conditions and witnesses, P8 lifetime defaults, P9 spike, P10 references, P11 runtime |
+| 3 | P12 frontend repeats, P13 editor, P14 trait instantiations, P15 body records, P17 snapshot translation |
+| 4 | P16 checker rules, P18 checker types |
+| 5 | P19 resolution and constructs, then P20 indented values |
+
+Phases of a wave run in parallel, each in its own worktree; `task.yaml` holds the exact edges.
 
 **Every phase, first step:** re-validate each finding on its base (the audits predate
 `todo-backlog`), and record in its report which were dropped and why.
@@ -36,141 +41,179 @@ plan's numbers re-checked.
 **Verification:**
 
 - **Reviewer:** a cold reviewer on every phase.
-- **QA:** P3, P4 (trait fields), P7 (std operators), P9 (unifier), P12, P14, P15: they change the
-  spec or reach the runtime. The others change no behaviour and are held by the existing suites.
+- **QA:** P3, P4, P5, P6, P10, P11, P13, P14, P18, P20: they change the spec, reach the runtime,
+  change what is refused at load, or fix visible behaviour.
+- **No QA:** P1, P2, P12, P15, P16, P17, P19 change no behaviour. P7 is covered by
+  `types/conditions/**`, `resolution/**` and `test/computed/**`, which assert diagnostics on the
+  cases touched, and changes no lowering. P8 is covered by `rules/lifetimes/**`,
+  `rules/copies/**`, the corpus and the examples, and changes no lowering.
 - **Checks:** a phase runs typecheck, lint, knip, cohesion and the quick tier of its folders. The
   lead runs `npm run verify` before each phase merge.
 - **Merge review:** mandatory, since phases run in parallel.
 - **Tracker:** the lead removes the closed rows at each phase merge (design.md § Tracker rows).
 
-**Gates, every phase:** design.md § Invariants. An item that breaks one is dropped and reported,
-and the rest of the phase ships.
+**Gates, every phase:** design.md § Invariants and § What may move. An item that breaks one is
+dropped and reported, and the rest of the phase ships.
 
 ## P1 · Exhaustive defaults, one spelling
 
 design.md § Decisions, "Exhaustive default". `runtime-and-apps #1`, `checker-constructs #2`.
-- One `tsm grep` rewrite over `src/`; no hand edits beyond what the rewrite can't reach.
-- No five-line `never` block is left (a grep in the report shows zero); the one-way rule is in
-  `docs/reuse/structures-and-invariants.md`.
-- One commit, nothing else in it, so later phases rebase over it cleanly.
+- One `tsm grep` rewrite over `src/`, in one commit with nothing else in it.
+- No five-line `never` block is left but the four that use the variable in a message
+  (`calls.ts`, `instruction.ts`, `encoder.ts`, `decoder.ts`); the report's grep shows it.
+- The one-way rule is in `docs/reuse/structures-and-invariants.md`.
 
-## P2 · Shared test kits
+## P2 · Shared test kits and the reachability generator
 
-design.md § Decisions, "Test kits". `cross-cutting #1–#6, #8, #9`,
-`checker-resolution-wiring #2`, `runtime-and-apps #4, #5`, `backend #9`, `editor #4, #7`; Q70,
-Q244, Q233.
+design.md § Decisions, "Test kits". `cross-cutting #1–#6, #8`, `checker-resolution-wiring #2`,
+`runtime-and-apps #4, #5, #9`, `backend #9`, `editor #4, #7`; Q70, Q233, Q244.
 - Each helper has one home in a `*.test-kit.ts` and one line in `docs/reuse/testing.md`; every
   hand-written copy the reports list calls it.
-- `nodesReachedFrom` replaces the hand-written reachability loops (`cross-cutting #1`,
-  `runtime-and-apps #9`), production code included.
+- The only production change: `nodesReachedFrom` (`reachable.ts`) replaces the hand-written
+  reachability loops, `reachedAliases` included.
 - `conformance.test.ts` asserts both matchers (design.md § Bugs).
-- No test is deleted here; removing redundant tests belongs to the area phases.
+- Not here: the flow lookups of `cross-cutting #9` (P16), and deleting redundant tests (the area
+  phases).
 
-## P3 · Scanner decides regex or division
+## P3 · Trait fields are getter requirements
 
-design.md § Spec changes, row 1. `frontend #1`; Q153.
-- The spec states the lexical rule; the parser's slash probing, rewind, template caching and
-  recovery re-reads are deleted; the formatter asks the scanner's query.
+design.md § Spec changes 2. `frontend #5`.
+- Lands alone, before wave 2: it reaches the parser, checker types, denotations and the editor's
+  kind lists, which wave 2 and later phases own.
+- QA: every trait in the std, the corpus and the examples reads the same.
+
+## P4 · Scanner decides regex or division
+
+design.md § Spec changes 1. `frontend #1`; Q153, P61.
+- The spec states the whole rule, both halves; the parser's slash probing, rewind, template
+  caching and recovery re-reads are deleted; the formatter asks the scanner's rule.
 - A sweep test holds the rule to today's reading at every slash of the corpus, the std, the
-  examples and the docs; each spelling that changes is listed in the report with its fix.
-- QA probes hostile spellings: slashes after `>`, `)`, `]`, `}`, keywords, in templates and in
-  broken code.
+  examples and the docs. The four changed spellings each get a test; any other spelling that
+  changes, TypeScript test strings included, is listed in the report.
+- QA probes hostile spellings: slashes after `>`, `)`, `]`, `}`, keywords, first on a line, in
+  templates and in broken code.
 
-## P4 · Frontend repeats
+## P5 · Function aliases as forwarding functions
 
-`frontend #2–#7`. Spec change: design.md § Spec changes, row 2 (`frontend #5`).
-- **Gate on `frontend #2`** (indented value built directly, medium–high risk): it ships only if
-  the parser's and formatter's suites and the sweeps pass with no expectation edited; else it is
-  dropped and the rest ships.
-- A formatter or parser test is removed only when the report names the test that still covers its
-  case.
+`research/checker-reductions-design.md` reduction 8, with its deletion list.
+- Starts on the human's answer about async aliases (design.md § Checker reductions carried over).
+- `alias-rewrites/` and its checker and editor branches are deleted.
 
-## P5 · Editor
+## P6 · Constructs through desugaring
 
-`editor #1–#3, #5, #6, #8` and its small double standards; Q132, Q170.
-- The two kind-list bugs get failing tests first, then the lists derive from the syntax tables.
-- `research/editor-patches/` are a start, applied in the order given-as-value, scenarios,
-  literal-field. The scenarios patch drops the per-scenario place check: keep one test that every
-  scenario's place is the one its snippet implies.
-- **Gate on `editor #3`:** the literal-field reader ships only with its two differing edge cases
-  resolved to today's behaviour.
-- Signature help binds through `resolution/choosing/binding.ts`; `writtenParameter` is deleted.
-- The slow tier of `src/editor` passes with no expectation edited.
-
-## P6 · Backend and validation by the schema walk
-
-design.md § Decisions, "References in a Definition". `backend #1–#8, #10, #11`; Q81, Q237, Q231,
-Q232, Q238, Q243.
-- First commit: failing tests for each out-of-range reference validation lets through today.
-- `validation/references.ts`'s hand list is deleted; `operandsOf` reads the walk and the effects
-  table.
-- No Definition byte changes: the release-size and golden tests pass untouched.
-- Not taken: dropping the std lowering cache (`backend`, "Measured, and not recommended").
-
-## P7 · Runtime and apps
-
-`runtime-and-apps #2, #3, #6–#8, #10–#13`; Q60/Q155, Q235, Q236. Spec change: design.md § Spec
-changes, row 4.
-- The package schema codec is one field table read in both directions; snapshot translation reads
-  the schema walk (after P6's walk change if it needs it: then it rebases on P6).
-- No persisted format changes: every snapshot and package fixture decodes and re-encodes to the
-  same bytes.
-- The operator pair is written in `.ista`; QA runs each mixed operator both ways.
-
-## P8 · Checker body records
-
-design.md § Decisions, "Per-node records". `checker-resolution-wiring #1, #3, #5`,
-`checker-constructs #1`.
-- One `bodyRecords` per body; the per-table classes, interfaces and fact lambdas are deleted;
-  `ProgramChecker`'s hand-written forwarders go.
-- `architecture.md` is amended in the same commit.
-- The checker bench does not regress.
-
-## P9 · Checker types
-
-`checker-types #1–#8`; Q219. Spec change: design.md § Spec changes, row 3.
-- **Gate on `#1`** (value kinds through `walkedKindsOf`): bench before and after (B71); dropped
-  if slower.
-- The unifier: the report lists every program the two unifiers read differently before one is
-  deleted; QA examines that list against the spec.
-
-## P10 · Checker rules
-
-`checker-rules #2–#5`, `cross-cutting #7`; Q127, Q256.
-- This area moved most under `todo-backlog`: the phase re-audits it first and plans from what it
-  finds, with the report's items as leads.
-- Language-level tests of `rules/copies` move to `test/conformance/` under their spec section,
-  with no case lost (the report maps each).
-- Not taken: `checker-rules #1` (design.md § Spec changes), and removing lazy separation.
-
-## P11 · Checker resolution and constructs
-
-`checker-resolution-wiring #4, #6–#9`, `checker-constructs #3–#6`; Q140, Q245.
-- One call request shape, with the trailing lambda apart from the arguments; `choose` takes a
-  `Given`.
-- A callee's name for reports has one home.
-
-## P12 · Constructs through desugaring
-
-`research/checker-reductions-design.md` § The desugaring contract, reductions 1–3; Q141.
+Same design, § The desugaring contract and reductions 1–3; Q141.
 - The contract change is the first commit, alone, with every suite green.
 - QA exercises `?.`, `?->`, `?.[`, `?.(`, `??`, `!` over chains, and comprehensions, at run time.
 - **Gate on reduction 2:** dropped if the element type decided by uses disagrees with today's on
   any test.
 
-## P13 · Conditions, witnesses and lifetime defaults
+## P7 · Conditions and witnesses through existing rules
 
-Reductions 4–6 of the same design.
+Same design, reductions 4 and 5.
 
-## P14 · Function aliases as forwarding functions
+## P8 · Lifetime defaults through the call path
 
-Reduction 8, with its deletion list. Waits on the human's answer on async aliases (design.md
-§ Checker reductions carried over).
+Same design, reduction 6.
 
-## P15a · Spike: trait variance through witness fitting
+## P9 · Spike: trait variance through witness fitting
 
-Read-only; answers go or no-go for reduction 7 with the failing cases listed.
+Read-only; answers go or no-go for reduction 7, with the failing cases listed.
 
-## P15 · Trait instantiations met through witness fitting
+## P10 · Definition references by the schema walk
 
-Reduction 7, only on P15a's go.
+design.md § Decisions, "References in a Definition". `backend #1–#8, #10, #11`; Q81, Q237, Q231,
+Q232, Q238, Q243.
+- First commit: failing tests for each out-of-range reference validation lets through today.
+- `validation/references.ts`'s hand list is deleted; validation's own value walk and `ownIssues`'
+  closure and handle rules stay; `references.test.ts` passes with no message edited.
+- The walk gains the `object` and `value` leaf kinds and `objectId`'s own schema, with tests, for
+  P17.
+- No Definition byte changes: the release-size and golden tests pass untouched.
+- QA loads hostile Definitions: each reference kind out of range, and values nested to the depth
+  today's validation accepts.
+- Not taken: dropping the std lowering cache.
+
+## P11 · Runtime and apps
+
+`runtime-and-apps #2, #6–#8, #10–#13`; Q60/Q155, Q235, Q236. Spec change: design.md § Spec
+changes 4.
+- The package schema codec is one field table read in both directions; every package fixture
+  decodes and re-encodes to the same bytes.
+- **Gate on the operator pair:** written in `.ista`; dropped if a 5003 message or the release
+  size moves. QA runs each mixed operator both ways, on `Decimal`, `Float` and a user type.
+
+## P12 · Frontend repeats
+
+`frontend #3, #4, #6, #7` (not `#2`: P20; not `#5`: P3).
+- A formatter or parser test is removed only when the report names the test that still covers its
+  case.
+
+## P13 · Editor
+
+`editor #1–#3, #5, #6, #8` and its small double standards; Q132, Q170. design.md § Decisions,
+"Argument binding" and "Completion scenarios".
+- The two kind-list bugs get failing tests first, then the lists derive from the syntax tables.
+- `research/editor-patches/` are a start (order: given-as-value, scenarios, literal-field); the
+  scenarios patch is cut back to keep `place`.
+- **Gate on `editor #3`:** the literal-field reader ships only with its two differing edge cases
+  resolved to today's behaviour.
+- `bindWrittenSoFar` returns its partial binding beside a failure; then `writtenParameter` is
+  deleted. A test holds the parameter marked in each failing call.
+- The slow tier of `src/editor` passes with no expectation edited.
+
+## P14 · Trait instantiations met through witness fitting
+
+`research/checker-reductions-design.md` reduction 7, only on P9's go. On a no-go the lead closes
+the phase with the spike's report.
+
+## P15 · Checker body records
+
+design.md § Decisions, "Per-node records". `checker-resolution-wiring #1, #3, #5`,
+`checker-constructs #1`, `checker-types #7` (`Joining`, since it changes `fitOf`/`fitValue`).
+- One `bodyRecords` per body; the per-table classes, interfaces and fact lambdas are deleted;
+  `ProgramChecker`'s hand-written forwarders go.
+- `architecture.md` is amended in the same commit.
+- The checker bench does not regress.
+
+## P16 · Checker rules
+
+`checker-rules #2–#5`, the flow lookups of `cross-cutting #9` and `checker-resolution-wiring #9`;
+Q127, Q256. design.md § Decisions, "Flow lookups".
+- This area moved most under `todo-backlog`: the phase re-audits it first and plans from what it
+  finds, with the report's items as leads.
+- Language-level tests of `rules/copies` move to `test/conformance/` under their spec section,
+  with no case lost (the report maps each).
+- Not taken: `checker-rules #1`, removing lazy separation, `cross-cutting #7`.
+
+## P17 · Snapshot translation by the schema walk
+
+`runtime-and-apps #3`, over P10's leaf kinds.
+- No persisted format changes: every snapshot fixture translates to the same bytes.
+- What means more stays by hand: `execution`, a shared cell, context constants.
+
+## P18 · Checker types
+
+`checker-types #1–#6, #8`; Q219. Spec change: design.md § Spec changes 3. Owns
+`resolution/meets/`.
+- **Gate on `#1`** (value kinds through `walkedKindsOf`): bench before and after (B71); dropped
+  if slower.
+- The unifier follows the design's table; the report lists every test and corpus program that
+  reads differently, and QA examines that list against the spec.
+
+## P19 · Checker resolution and constructs
+
+`checker-resolution-wiring #4, #6–#8`, `checker-constructs #3–#6` (less what P2 and P16 own);
+Q140, Q245.
+- One call request shape, with the trailing lambda apart from the arguments; `choose` takes a
+  `Given`.
+- A callee's name for reports has one home.
+- `settledCall` is probed with a `members` requirement; fixed with a failing test first, or
+  filed.
+
+## P20 · Indented values are the literals they write
+
+`frontend #2`. Last: it deletes a sugar entry of P6's contract and the node P13's literal-field
+reader matches.
+- Tree dumps may change by node name only (design.md § What may move).
+- **Gate:** diagnostics, formatted text and Definitions are unchanged over the suites and sweeps;
+  else dropped. QA runs the docs' and examples' indented values.

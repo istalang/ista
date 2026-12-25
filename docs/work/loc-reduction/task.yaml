@@ -3,61 +3,77 @@ phases:
     title: Exhaustive defaults, one spelling
     worktree: own
   - id: p2
-    title: Shared test kits
+    title: Shared test kits and the reachability generator
     worktree: own
   - id: p3
-    title: Scanner decides regex or division
-    needs: [p1, p2]
+    title: Trait fields are getter requirements
+    needs: [p1]
     worktree: own
   - id: p4
-    title: Frontend repeats
-    needs: [p3]
+    title: Scanner decides regex or division
+    needs: [p1, p2, p3]
     worktree: own
   - id: p5
-    title: Editor
-    needs: [p1, p2]
+    title: Function aliases as forwarding functions
+    needs: [p1, p2, p3]
     worktree: own
   - id: p6
-    title: Backend and validation by the schema walk
-    needs: [p1, p2]
+    title: Constructs through desugaring
+    needs: [p1, p2, p3]
     worktree: own
   - id: p7
-    title: Runtime and apps
-    needs: [p1, p2]
+    title: Conditions and witnesses through existing rules
+    needs: [p1, p2, p3]
     worktree: own
   - id: p8
-    title: Checker body records
-    needs: [p1, p2]
+    title: Lifetime defaults through the call path
+    needs: [p1, p2, p3]
     worktree: own
   - id: p9
-    title: Checker types
-    needs: [p1, p2]
+    title: "Spike: trait variance through witness fitting"
+    needs: [p1, p2, p3]
     worktree: own
   - id: p10
-    title: Checker rules
+    title: Definition references by the schema walk
     needs: [p1, p2]
     worktree: own
   - id: p11
-    title: Checker resolution and constructs
-    needs: [p8]
+    title: Runtime and apps
+    needs: [p1, p2]
     worktree: own
   - id: p12
-    title: Constructs through desugaring
-    needs: [p11]
+    title: Frontend repeats
+    needs: [p4]
     worktree: own
   - id: p13
-    title: Conditions, witnesses and lifetime defaults
-    needs: [p9, p10, p11]
+    title: Editor
+    needs: [p4, p5, p6]
     worktree: own
   - id: p14
-    title: Function aliases as forwarding functions
-    needs: [p11]
-    worktree: own
-  - id: p15a
-    title: "Spike: trait variance through witness fitting"
-    needs: [p9]
+    title: Trait instantiations met through witness fitting
+    needs: [p7, p9]
     worktree: own
   - id: p15
-    title: Trait instantiations met through witness fitting
-    needs: [p13, p15a]
+    title: Checker body records
+    needs: [p5, p6, p7]
+    worktree: own
+  - id: p16
+    title: Checker rules
+    needs: [p8, p15]
+    worktree: own
+  - id: p17
+    title: Snapshot translation by the schema walk
+    needs: [p10, p11]
+    worktree: own
+  - id: p18
+    title: Checker types
+    needs: [p14, p15]
+    worktree: own
+  - id: p19
+    title: Checker resolution and constructs
+    needs: [p16, p18]
+    worktree: own
+  - id: p20
+    title: Indented values are the literals they write
+    needs: [p12, p13, p19]
     worktree: own
