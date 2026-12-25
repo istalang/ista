@@ -112,6 +112,20 @@ it.each([
   ).toEqual(texts);
 });
 
+it.each([
+  ['pick<Int> / 2', 'To divide, write the left side in parentheses, as in (pick<Int>) / 2.'],
+  ['x as Array<Int> / 2', 'To divide, write the left side in parentheses'],
+  ['pick<Array<Int>> / 2', 'To divide, write the left side in parentheses'],
+])('says how to divide where the unclosed regex of %s follows a `>`', (source, advice) => {
+  const [unclosed] = scanText(source).diagnostics;
+  expect(unclosed?.message).toContain(advice);
+});
+
+it('gives no such advice for an unclosed regex elsewhere', () => {
+  const [unclosed] = scanText('const r = /ab').diagnostics;
+  expect(unclosed?.message).toBe('A regex literal must close with / on the same line.');
+});
+
 it.each(['value<Int> / 2', 'xs[12\n/3]'])('reads %s as a regex nothing closes', (source) => {
   const scanned = scanText(source);
   expect(scanned.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([

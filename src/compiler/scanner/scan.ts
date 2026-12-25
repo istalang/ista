@@ -84,8 +84,9 @@ class Scanner {
         tokens.push(this.#endToken());
         return { tokens, end: this.#offset, closed };
       }
-      const asRegex = startsRegex(this.#text, this.#offset, tokens.at(-1), !this.#line.hasToken);
-      const token = this.#scanToken(asRegex);
+      const previous = tokens.at(-1);
+      const asRegex = startsRegex(this.#text, this.#offset, previous, !this.#line.hasToken);
+      const token = this.#scanToken(asRegex, previous);
       if (token.kind === '{') {
         braces += 1;
       } else if (token.kind === '}' && braces > 0) {
@@ -150,7 +151,7 @@ class Scanner {
     this.#comments.push({ span: { start, end: this.#offset } });
   }
 
-  #scanToken(asRegex: boolean): Token {
+  #scanToken(asRegex: boolean, previous: Token | undefined): Token {
     const start = this.#offset;
     const firstOnLine = !this.#line.hasToken;
     if (firstOnLine && this.#line.indentationTab !== undefined) {
@@ -159,7 +160,7 @@ class Scanner {
     }
     this.#line.hasToken = true;
     const scanLexeme = asRegex
-      ? () => scanRegex(this.#text, start, this.#diagnostics)
+      ? () => scanRegex(this.#text, start, previous, this.#diagnostics)
       : this.#lexemeScannerAt(start);
     const lexeme = scanLexeme === undefined ? this.#scanUnknownRun(start) : scanLexeme();
     this.#offset = lexeme.end;

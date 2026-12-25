@@ -3,8 +3,8 @@
  * and line breaks inside brackets.
  */
 
-import { describe, expect, it } from 'vitest';
-import { dumpClean } from '../../parse.test-kit.ts';
+import { describe, it } from 'vitest';
+import { readsAs } from '../../parse.test-kit.ts';
 
 describe('literals and names', () => {
   it.each([
@@ -25,9 +25,7 @@ describe('literals and names', () => {
     ['type', 'type'],
     ['from', 'from'],
     ['Self', 'Self'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 });
 
 describe('parentheses and tuples', () => {
@@ -38,9 +36,7 @@ describe('parentheses and tuples', () => {
     ['(x)', '(Parenthesized x)'],
     ['((x))', '(Parenthesized (Parenthesized x))'],
     ['(\n  a,\n  b,\n)', '(Tuple [a b])'],
-  ])('parses %j', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %j', readsAs('expression'));
 });
 
 describe('arrays and maps', () => {
@@ -57,9 +53,7 @@ describe('arrays and maps', () => {
     ['[...m, "a": 2]', '(MapLiteral [(Spread m) (MapEntry "a" 2)])'],
     ['[k + 1: v]', '(MapLiteral [(MapEntry (Binary k + 1) v)])'],
     ['[\n  1,\n  2\n]', '(ArrayLiteral [1 2])'],
-  ])('parses %j', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %j', readsAs('expression'));
 });
 
 describe('comprehensions', () => {
@@ -78,7 +72,5 @@ describe('comprehensions', () => {
       '(Comprehension [(NamePattern [r] [])] results (Is r (StructPattern (NamedType [Ok] []) [(BindFieldPattern value _)] _)) value)',
     ],
     ['[\n  for x in xs:\n    x\n]', '(Comprehension [(NamePattern [x] [])] xs _ x)'],
-  ])('parses %j', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %j', readsAs('expression'));
 });

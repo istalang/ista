@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { dumpClean, dumpOf, named, parseAs } from '../../../parse.test-kit.ts';
+import { dumpClean, dumpOf, named, parseAs, readsAs } from '../../../parse.test-kit.ts';
 
 const literal = (type: string, items: string) => `(StructLiteral ${type} [${items}])`;
 
@@ -38,9 +38,7 @@ describe('struct literal items', () => {
       'Pair{first: 1, second: 2,}',
       literal(named('Pair'), '(FieldInitializer first 1) (FieldInitializer second 2)'),
     ],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 
   it('parses a multi-line literal with nested anonymous literals and a trailing comma', () => {
     const text =
@@ -69,9 +67,7 @@ describe('the type before the braces', () => {
         '(FieldInitializer first 1)',
       ),
     ],
-  ])('parses %s (§3.1, §3.1)', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s (§3.1, §3.1)', readsAs('expression'));
 
   it('leaves the braces after 1{a: 1}, which is no name and takes no trailing lambda (§3.3, §6.5)', () => {
     const parsed = parseAs('expression', '1{a: 1}');
@@ -102,7 +98,5 @@ describe('new (§5.4)', () => {
     ['new Inbox{}.send(1)', `(Call (MemberAccess ${created(named('Inbox'), '')} send) [1])`],
     ['new', 'new'],
     ['new.x', '(MemberAccess new x)'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 });

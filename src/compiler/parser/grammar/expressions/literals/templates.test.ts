@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { dumpClean, dumpOf, parseAs } from '../../../parse.test-kit.ts';
+import { dumpClean, dumpOf, parseAs, readsAs } from '../../../parse.test-kit.ts';
 
 describe('templates', () => {
   it.each([
@@ -22,17 +22,13 @@ describe('templates', () => {
       '`${`${x}`}`',
       '(TemplateLiteral _ [(TemplateText ) (TemplateText )] [(TemplateLiteral _ [(TemplateText ) (TemplateText )] [x])])',
     ],
-  ])('parses %j', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %j', readsAs('expression'));
 
   it.each([
     ['sql`a ${x}`', '(TemplateLiteral sql [(TemplateText a ) (TemplateText )] [x])'],
     ['db.sql`q`', '(TemplateLiteral (MemberAccess db sql) [(TemplateText q)] [])'],
     ['f(x)`q`.size', '(MemberAccess (TemplateLiteral (Call f [x]) [(TemplateText q)] []) size)'],
-  ])('takes the expression before it as its tag: %j', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('takes the expression before it as its tag: %j', readsAs('expression'));
 
   it('binds its tag tighter than any operator', () => {
     expect(dumpClean('expression', 'a + t`q`')).toBe(

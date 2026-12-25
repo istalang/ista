@@ -48,8 +48,8 @@ import {
   enclosed,
   enclosedDoc,
   fieldList,
+  joined,
   parenthesized,
-  qualified,
   tupleList,
 } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
@@ -61,7 +61,7 @@ type TypeKind = Exclude<TypeNode | TypePart, { kind: 'Missing' | 'Invalid' }>;
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const typePrinters: Printers<TypeKind> = {
   NamedType: (printer, node) => [
-    qualified(printer, node.path),
+    joined(printer, '.', node.path),
     angled(printer, node.typeArguments),
   ],
   OptionalType: (printer, node) => [operandTighterThanDifference(printer, node.inner), '?'],
@@ -117,7 +117,7 @@ export const typePrinters: Printers<TypeKind> = {
   KeyofType: (printer, node) => ['keyof', enclosed(printer, node, ['(', ')'], node.owner)],
   TypeofType: (printer, node) => [
     'typeof',
-    enclosedDoc(printer, node, ['(', ')'], qualified(printer, node.path)),
+    enclosedDoc(printer, node, ['(', ')'], joined(printer, '.', node.path)),
   ],
   InferType: (printer, node) => [
     node.parameter.isPack ? '...' : '',
@@ -142,14 +142,6 @@ export const typePrinters: Printers<TypeKind> = {
   OtherFields: () => '[_]',
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
-
-/** `types` printed apart by `separator`, as a union's members or a meet's parts. */
-function joined(printer: Printer, separator: string, types: readonly TypeNode[]): builders.Doc {
-  return join(
-    separator,
-    types.map((type) => printer.print(type)),
-  );
-}
 
 /** `any(A & B)`, or a bare `any` printed as its grouping tells (the banner). */
 function anyDoc(printer: Printer, node: AnyType): builders.Doc {

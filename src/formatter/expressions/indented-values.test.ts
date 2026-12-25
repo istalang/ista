@@ -71,8 +71,6 @@ describe('formatting indented values as written (§1, note 4)', () => {
       '      schedule: "every day at midnight"',
     );
     expect(formatText(text)).toBe(text);
-    const { actual, expected } = roundTripOf(text);
-    expect(actual).toEqual(expected);
   });
 
   it('keeps entries written on one line on that line, and each line of entries as written', () => {
@@ -91,8 +89,6 @@ describe('formatting indented values as written (§1, note 4)', () => {
       '    - key: "k", count: 3',
     );
     expect(formatText(text)).toBe(text);
-    const { actual, expected } = roundTripOf(text);
-    expect(actual).toEqual(expected);
   });
 
   it("keeps a comment on an item's '-' line with the item, and one space before a comment after an opening", () => {
@@ -112,8 +108,6 @@ describe('formatting indented values as written (§1, note 4)', () => {
       '    times: 3',
     );
     expect(formatText(text)).toBe(text);
-    const { actual, expected } = roundTripOf(text);
-    expect(actual).toEqual(expected);
   });
 
   it('keeps a short braced value in braces, and an array or a map indented, with the struct holding it', () => {

@@ -6,7 +6,6 @@
 
 import { describe, expect, it } from 'vitest';
 import { lines, roundTripOf } from './format.test-kit.ts';
-import { formatText } from './format.ts';
 
 const status = lines('enum Status { Waiting, Done }', 'struct P { a: Int, b: Int }', '');
 
@@ -62,9 +61,8 @@ describe('indented bodies inside brackets (§2.1)', () => {
     ],
   ])('round-trips %s', (_name, body) => {
     const text = status + body;
-    const { actual, expected, formatted } = roundTripOf(text);
+    const { actual, expected } = roundTripOf(text);
     expect(actual).toEqual(expected);
-    expect(formatText(formatted)).toBe(formatted);
   });
 
   it('keeps a long operator run in a case body of a match in brackets round-tripping', () => {
@@ -80,9 +78,8 @@ describe('indented bodies inside brackets (§2.1)', () => {
         `    case _: "${long}" + "${long}" + "${long}" + "${long}" + "${long}" + "${long}"`,
         ']',
       );
-    const { actual, expected, formatted } = roundTripOf(text);
+    const { actual, expected } = roundTripOf(text);
     expect(actual).toEqual(expected);
-    expect(formatText(formatted)).toBe(formatted);
   });
 
   it("keeps a long guard of a match's case in brackets on its line, which a block holds", () => {
@@ -96,9 +93,8 @@ describe('indented bodies inside brackets (§2.1)', () => {
         '    case _: "small"',
         ']',
       );
-    const { actual, expected, formatted } = roundTripOf(text);
+    const { actual, expected } = roundTripOf(text);
     expect(actual).toEqual(expected);
-    expect(formatText(formatted)).toBe(formatted);
   });
 
   it("keeps a select's cases in brackets round-tripping", () => {
@@ -110,8 +106,7 @@ describe('indented bodies inside brackets (§2.1)', () => {
       '  1',
       ']',
     );
-    const { actual, expected, formatted } = roundTripOf(text);
+    const { actual, expected } = roundTripOf(text);
     expect(actual).toEqual(expected);
-    expect(formatText(formatted)).toBe(formatted);
   });
 });

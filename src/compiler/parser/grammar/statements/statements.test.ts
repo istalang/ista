@@ -13,6 +13,7 @@ import {
   ifThen,
   int,
   parseAs,
+  readsAs,
 } from '../../parse.test-kit.ts';
 
 describe('variables', () => {
@@ -27,9 +28,7 @@ describe('variables', () => {
       'let xs: Array<Int>= []',
       `(VariableDeclaration isMutable [(NamePattern [xs] [])] (NamedType [Array] [${int}]) (ArrayLiteral []))`,
     ],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('statement', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('statement'));
 });
 
 describe('destructuring declarations (§4.5)', () => {
@@ -50,9 +49,7 @@ describe('destructuring declarations (§4.5)', () => {
       'const _, max = pair',
       '(VariableDeclaration [(WildcardPattern) (NamePattern [max] [])] _ pair)',
     ],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('statement', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('statement'));
 });
 
 describe('assignments', () => {
@@ -78,9 +75,7 @@ describe('assignments', () => {
       'Id{(v)} = id',
       '(Assignment [(StructLiteral (NamedType [Id] []) [(PositionalInitializer (Parenthesized v))])] = id)',
     ],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('statement', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('statement'));
 
   it('leaves a comma to an enclosing call when no assignment follows', () => {
     expect(dumpClean('statement', 'f(if a: x, y)')).toBe(
@@ -101,9 +96,7 @@ describe('keyword statements', () => {
       `(For _ [(NamePattern [key] []) (NamePattern [value] [])] m ${bodyOf('(Call use [key])')})`,
     ],
     ['while pending: wait()', `(While _ pending ${bodyOf('(Call wait [])')})`],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('statement', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('statement'));
 });
 
 describe('fn and async at the start of a statement', () => {
@@ -123,9 +116,7 @@ describe('fn and async at the start of a statement', () => {
     ],
     ['fn x: x > 0', '(ExpressionStatement (Lambda _ [(Parameter _ x _ _ _)] _ (Binary x > 0)))'],
     ['struct{value: 1}', '(ExpressionStatement (StructLiteral _ [(FieldInitializer value 1)]))'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('statement', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('statement'));
 });
 
 describe('loop labels and compound assignments', () => {
@@ -144,9 +135,7 @@ describe('loop labels and compound assignments', () => {
     ['transient(x)', '(ExpressionStatement (Call transient [x]))'],
     ['x **= 2', '(Assignment [x] **= 2)'],
     ['x >>= 1', '(Assignment [x] >>= 1)'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('statement', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('statement'));
 
   it('parses what follows a misplaced label as the statement', () => {
     expect(dumpOf(parseAs('statement', 'outer: x = 1'))).toBe('(Assignment [x] = 1)');

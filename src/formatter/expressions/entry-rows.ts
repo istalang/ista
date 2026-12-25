@@ -3,14 +3,13 @@
  * sharing one, and one blank line where the source had any between two lines.
  */
 
-import { builders } from 'prettier/doc';
+import type { builders } from 'prettier/doc';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import { blankBetween } from '../layout/item-lines.ts';
+import { joined } from '../layout/lists.ts';
 import type { Printer } from '../printer.ts';
-
-const { join } = builders;
 
 /**
  * `entries` on the lines they were written on, `newline` between two lines: a hard line, or one
@@ -32,10 +31,7 @@ export function entryRows(
     }
   }
   return rows.map((row, index) => {
-    const printed = join(
-      ', ',
-      row.map((entry) => printer.print(entry)),
-    );
+    const printed = joined(printer, ', ', row);
     const above = rows[index - 1]?.at(-1);
     const [first] = row;
     if (above === undefined || first === undefined) {

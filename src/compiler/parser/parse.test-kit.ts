@@ -3,10 +3,12 @@
  *
  * Tests drive one grammar category at a time through the parsing context, exactly as the grammar
  * itself does, or a whole module through the parser's entry. Helpers return observations;
- * assertions stay in the tests. `rest` counts tokens the category left unparsed, so a test can tell
- * "parsed all of it" from "stopped early".
+ * assertions stay in the tests, but for `readsAs`, the one assertion every table of texts and
+ * trees ends in. `rest` counts tokens the category left unparsed, so a test can tell "parsed all of
+ * it" from "stopped early".
  */
 
+import { expect } from 'vitest';
 import { soupOf } from '../../../test/soup.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -82,6 +84,14 @@ export function dumpClean(category: Category, text: string): string {
     ...(parsed.rest > 0 ? [`${parsed.rest} tokens left unparsed`] : []),
   ];
   return problems.length === 0 ? dumpOf(parsed) : `NOT CLEAN: ${problems.join(' | ')}`;
+}
+
+/** A table's test: each text, parsed clean as `category`, dumps as the tree beside it. */
+export function readsAs(category: Category): (text: string, tree: string) => void {
+  return (text, tree) => {
+    // biome-ignore lint/suspicious/noMisplacedAssertion: this is the function an `it.each` runs.
+    expect(dumpClean(category, text)).toBe(tree);
+  };
 }
 
 /** Lines joined into one source text, so a test can show its layout line by line. */
