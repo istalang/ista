@@ -30,7 +30,8 @@ import { noMounts, type PackageMounts } from '../../foundation/language/names/im
 import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import type { LanguageModule } from '../../foundation/language/well-known/index.ts';
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
-import { parse, scan } from '../parser/parse.ts';
+import { parse } from '../parser/parse.ts';
+import { scan } from '../scanner/scan.ts';
 import {
   isModuleDirective,
   type ModuleDirective,

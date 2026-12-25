@@ -19,8 +19,9 @@ fn maps() -> Array<Test>: [
   })
   test("includes a key exactly when it has one", fn(): {
     const ages = ["ada": 36]
-    assert(ages.has("ada") and ages.has("ada") and not ages.has("bob"))
-    assert(ages.has("ada") and not ages.has("bob"))
+    assert(ages.has("ada") and ages.includes("ada") and not ages.includes("bob"))
+    assert(ages.contains("ada") and not ages.contains("bob"))
+    assert(ages.containsKey("ada") and not ages.containsKey("bob"))
   })
 ]
 

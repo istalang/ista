@@ -7,7 +7,7 @@ import type { ImportedName } from '../../../syntax/declarations/module-directive
 import { aliasName, introductionsOf } from '../../bindings.ts';
 import { binderDiagnostics } from '../../diagnostics.ts';
 import type { ModuleLinks } from '../module-links.ts';
-import { exportedName, type LinkedModules } from './exported.ts';
+import { type LinkedModules, nameFrom, written } from './exported.ts';
 
 export function checkReExports(modules: LinkedModules, links: ModuleLinks): void {
   reportConflicts(modules, links);
@@ -31,7 +31,7 @@ function bindExportName(
   source: ModuleId,
   item: ImportedName,
 ): void {
-  const bound = exportedName(modules, links, source, item.name);
+  const bound = nameFrom(modules, source, written(links, item.name));
   if (bound !== undefined) {
     links.resolved.set(item.name, bound);
   }

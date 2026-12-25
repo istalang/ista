@@ -49,8 +49,6 @@ import { atRegionEnd, type ItemSeparator, skipToSeparator } from './recovery.ts'
 
 /** How to parse one kind of item, what separates two of them, and how they take annotations. */
 export interface ItemRules<Item extends SyntaxNode> {
-  /** A module goal scan records failed items to confine bracket recovery to their text. */
-  readonly onMalformedItem?: (span: Span) => void;
   readonly parseItem: (parser: Parser) => Item | Invalid;
   readonly separator: ItemSeparator;
   /**
@@ -74,7 +72,10 @@ interface Lines<Item> {
   readonly separated: boolean;
 }
 
-/** One item on its line with the annotations there, as a one-line body: never any pending. */
+/**
+ * One item with the annotations before it, as a one-line body or a list's item: annotations with
+ * no item after them, before a `,` or the closer, are reported, never left pending.
+ */
 export function parseAnnotatedItems<Item extends SyntaxNode>(
   parser: Parser,
   rules: ItemRules<Item>,
@@ -131,22 +132,10 @@ export function parseItemEntries<Item extends SyntaxNode>(
   return parseList(parser, opener, () =>
     parseCommaSeparated(
       parser,
-      () => parseListItem(parser, rules),
+      () => parseAnnotatedItems(parser, rules),
       annotatedItemOpeners,
     ).items.flat(),
   );
-}
-
-/**
- * One item of a list with its annotations; annotations with no item after them, before a `,` or
- * the closer, are reported.
- */
-function parseListItem<Item extends SyntaxNode>(
-  parser: Parser,
-  rules: ItemRules<Item>,
-): Items<Item> {
-  const step = parseLineItem(parser, rules, [], false);
-  return [...step.items, ...rejectAnnotations(parser, step.pending, danglingAnnotation)];
 }
 
 /**
@@ -206,12 +195,8 @@ function parseLine<Item extends SyntaxNode>(
 ): LineItem<Item> {
   return parser.cursor.onOneLine(() => {
     const reported = parser.diagnostics.length;
-    const start = rules.onMalformedItem === undefined ? undefined : parser.cursor.token.span.start;
     const step = parseLineItem(parser, rules, pending, headsSegment);
     const skipped = skipToSeparator(parser, reported, rules.separator);
-    if (start !== undefined && parser.diagnostics.length > reported) {
-      rules.onMalformedItem?.({ start, end: parser.cursor.previousEnd });
-    }
     return { ...step, items: [...step.items, ...skipped] };
   });
 }

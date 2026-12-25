@@ -43,7 +43,11 @@ building, and drops what no longer holds.**
 | Editor kind-list bugs | the two wrong answers | every other completion and token |
 | Package schema codec (P11; the human, 2026-12-25) | a manifest program whose name and entry are both wrong reports 6006 and 6007, where it reported 6006 alone: one `mapOf` reads an entry's value whatever its key, as links and lock entries did | every other package diagnostic; every fixture's bytes |
 | Trait fields (P3; the human, 2026-12-25) | a trait's `x: T` is an error (2402) naming the getter to write, where §8.2 accepted it and `ista fmt` rewrote it; completion inside the refused field offers nothing; the outline shows a getter requirement as a method | every other trait member |
-| `??` joins as `match` (P21; the human, 2026-12-25) | `a ?? b` whose sides join only as a union (`Int?` and `String` into `Int \| String`) is accepted, where it was refused with 5001 | every other report of `??`, 5406 included; Definition bytes of every program accepted today |
+| `??` joins as `match` (P21; the human, 2026-12-25) | `a ?? b` is accepted wherever the expected type holds both sides, as its `match` twin is: sides that join only as a union (`Int?` and `String` into `Int \| String`), and sides whose join misses the expected type (`"a"?` and `"b"` into `"a" \| "b"`, tuples of literals); each was refused with 5001 | every other report of `??`, 5406 included; Definition bytes of every program accepted today |
+| Formatter after the scanner's slash rule (P4; the human, 2026-12-25) | nothing: it prints every operator at its line's end already | every formatted text |
+| A function needs a body (P5; the human, 2026-12-25) | a bodyless `fn f() -> Int` is parser error 2027, "Function 'f' needs a body", where the checker reported 5917, which is gone; `fn noBody` reports once, not 2001 and 5917; `ista fmt` refuses such a file as it does any syntax error | every other function diagnostic |
+| Second names (P5) | the std's nine second names are declarations: the std pages and the skill's `std.md` list each; hint 5146 and 5916 are gone with `@AliasFor`; `futures.every` and `futures.some` gain a frame a call | what each name does |
+| Unclosed regex after `>` (P12; the human, 2026-12-25) | 1015 at a slash that follows a `>` says to parenthesize the left side to divide | 1015 everywhere else |
 | Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas
@@ -105,15 +109,14 @@ Each gets a failing test first.
 
 **1. The scanner alone decides regex or division** (§2.1 "Continuation", §3.1 "Regex literals",
 §8.1 "Parsing"; about −770). A slash is a regex when the token before it ends no operand
-(`endsOperand`), or when it stands first on its line glued to what follows. Otherwise it divides.
+(`endsOperand`), or when it stands first on its line (the human, 2026-12-25: with a space after it too, so a list's item on its own line is a regex as its first is). Otherwise it divides; a division continued past a line break ends its line with the slash.
 The parser's probing, rewind, template caching and recovery re-reads go. Same reading at all 102
 slashes of the corpus, examples and docs. Four spellings change:
 
 | Written | Today | After |
 |---|---|---|
-| `value<Int> / 2` | divides | regex; write `(value<Int>) / 2`, which the formatter prints |
-| `xs[12⏎/3]`, `` `${12⏎/3}` `` | divides | regex; write `/ 3` |
-| `{ a⏎ / b/ }` as a statement | regex `" b"` | division |
+| `value<Int> / 2` | divides | regex; write `(value<Int>) / 2`, which the formatter keeps |
+| `xs[12⏎/3]`, `xs[12⏎/ 3]`, `` `${12⏎/3}` `` | divides | regex; end the line before with the slash |
 | `0..10 by /x/.pattern.length()` | regex | division; parenthesize the step |
 
 Closes Q153 (the formatter asks the scanner's rule) and P61.

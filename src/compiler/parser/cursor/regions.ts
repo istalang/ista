@@ -25,8 +25,8 @@ export interface Region {
   /** A block's column; undefined for any other region. */
   readonly column: number | undefined;
   /**
-   * Source offset where a bracket no closer matches ends the region, or ends a region around
-   * it (`entered`).
+   * The index of the token where a bracket no closer matches ends the region, or ends a region
+   * around it (`entered`).
    */
   readonly until: number | undefined;
   /**

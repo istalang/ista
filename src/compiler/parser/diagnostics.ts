@@ -108,6 +108,10 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "Only a variable or a shared struct's value ('*x'), a field, tuple element or index of one, or a tuple or struct of these can be assigned to.",
   },
+  functionNeedsBody: {
+    code: 2027,
+    message: (name: string) => `Function '${name}' needs a body (§6.1).`,
+  },
   externWithBody: {
     code: 2019,
     message: () => 'An extern function is implemented by the host, so it has no body.',

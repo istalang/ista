@@ -113,7 +113,6 @@ describe('a module of a package', () => {
       summary: undefined,
       details: '',
       belongsTo: undefined,
-      aliasFor: undefined,
     };
     expect(declarations).toEqual([
       {

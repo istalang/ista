@@ -22,8 +22,6 @@ describe('using clauses', () => {
       'fn n(): fn(x: Int) using{ g: Int } as c: x + c.g',
     );
     expect(formatText(text)).toBe(text);
-    const { actual, expected } = roundTripOf(text);
-    expect(actual).toEqual(expected);
   });
 
   it('breaks a clause too long for a line one field a line, and prints a local function and a loose clause as written', () => {

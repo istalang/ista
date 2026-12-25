@@ -3,8 +3,8 @@
  * reports for `??` mixed with `and`/`or` and for loose prefix operators in tight positions.
  */
 
-import { describe, expect, it } from 'vitest';
-import { dumpClean } from '../../parse.test-kit.ts';
+import { describe, it } from 'vitest';
+import { readsAs } from '../../parse.test-kit.ts';
 
 describe('levels and associativity', () => {
   it.each([
@@ -28,9 +28,7 @@ describe('levels and associativity', () => {
     ['(a ?? b) or c', '(Binary (Parenthesized (Binary a ?? b)) or c)'],
     ['a ?? (b or c)', '(Binary a ?? (Parenthesized (Binary b or c)))'],
     ['a < b == c', '(ChainedComparison [a b c] [< ==])'],
-  ])('groups %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('groups %s', readsAs('expression'));
 });
 
 describe('as', () => {
@@ -45,9 +43,7 @@ describe('as', () => {
     ['x as Int? ?? 0', '(Binary (Upcast x (OptionalType (NamedType [Int] []))) ?? 0)'],
     ['x as T ?? y', '(Binary (Upcast x (NamedType [T] [])) ?? y)'],
     ['(x as T) < y', '(Binary (Parenthesized (Upcast x (NamedType [T] []))) < y)'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 });
 
 describe('is and ranges', () => {
@@ -70,9 +66,7 @@ describe('is and ranges', () => {
     ['..', '(Range _ _ _)'],
     ['a..b + 1', '(Range a (Binary b + 1) _)'],
     ['a..b == c', '(Binary (Range a b _) == c)'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 });
 
 describe('bitwise operators, `**`, membership and chains', () => {
@@ -100,7 +94,5 @@ describe('bitwise operators, `**`, membership and chains', () => {
     ['0..10 by 2', '(Range 0 10 2)'],
     ['..10 by 2', '(Range _ 10 2)'],
     ['0.. by 2', '(Range 0 _ 2)'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 });

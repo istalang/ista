@@ -50,7 +50,6 @@ The field's name is written here, because `@Column{buyerColumn}` would mean a fi
 | `@JsonName{"…"}`, `@JsonSkip`, `@JsonBigInt` | a field | changes how it is [written as JSON](/reference/json-values/). From `/std/json` |
 | `@Suite{"…"}` | a function | makes it a [test suite](/reference/testing/). From `/std/testing` |
 | `@Waypoint{"…"}` | a line that waits | [names the place](/reference/testing-instances/) |
-| `@AliasFor{"…"}` | a function without a body | makes it [another name](/reference/overloads/) for a function |
 | `@Warn{"…"}`, `@BlocksRelease` | a function | [warns](/reference/own-messages/) wherever it is used |
 | `@MustUse{"…"}` | a struct or an enum | makes [ignoring a value](/reference/own-messages/) an error |
 | `@OnUnmet{message: "…"}` | a trait | [words the message](/reference/own-messages/) for a type that doesn't meet it |

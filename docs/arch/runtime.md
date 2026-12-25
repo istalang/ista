@@ -306,8 +306,12 @@ snapshot another program runs is `translated` into its terms.
 - `values.ts`, `frames.ts`, `index.ts`: the walk. A frame moves only to a function of an equal
   fingerprint, at the same site, its registers by keep key. A field no more is let go of; one added is
   what its declaration computes, else `none` where its type admits it. Objects keep their ids, so what
-  was shared still is. Each field of the format is stated (`allOf`), so one added later fails to
-  compile here until it says how it is read. A type that came to reach a disposable, or no longer
+  was shared still is. The format's schema says where each object, type, instance and value is
+  (`renumbered`, `definition/references.ts`), so a field holding one is read with no line here; by
+  hand stays what means more than its schema (a parked call, a shared struct's value, a weak
+  reference, the context constants). A field added later no longer fails to compile here: one
+  holding a bare entry, constant, module or dictionary keeps the older program's number until it
+  gets a line of its own, as `bindings` has. A type that came to reach a disposable, or no longer
   does, needs nothing: its holders are counted by the running program's types.
 - `settle.ts`: what only code can finish, in a run of the instance's own that reaches no other: the
   fields declarations compute, each as something first reads it, so a default sees what another

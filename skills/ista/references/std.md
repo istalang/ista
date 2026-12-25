@@ -1,6 +1,6 @@
 # The standard library
 
-What the std offers, by module, but for operators, second names of a function, and the text and JSON conversions the language
+What the std offers, by module, but for operators and the text and JSON conversions the language
 calls itself. Search this file for a name rather than reading it whole. The prelude needs no import, nor does
 a method declared beside its type, `text.trim()` say; the rest is imported: `from '/std/time' import * as time, Duration`.
 A default is written `…`.
@@ -140,6 +140,8 @@ struct Range:
 fn includes(self: Range, value: Int) -> Bool
 # Whether an item is equal to this one.
 fn includes<T>(self: Array<T>, item: T) -> Bool
+# As `has`.
+fn includes<K, V>(self: Map<K, V>, key: K) -> Bool
 # Stops the workflow for a bug, never for a failure you expect: that is a `Result`.
 fn panic(message: String) -> Never
 # Stands for code you haven't written yet, in a function of any type.
@@ -166,6 +168,8 @@ fn lastIndexOf<T>(self: Array<T>, item: T, from: Int? = …) -> Int
 fn unique<T>(self: Array<T>) -> Array<T>
 # As `includes`.
 fn contains<T>(self: Array<T>, item: T) -> Bool
+# As `has`.
+fn contains<K, V>(self: Map<K, V>, key: K) -> Bool
 # Reverses the array in place, giving nothing.
 fn reverse<T>(self: &Array<T>) -> Unit
 # One array of the items of all the arrays in this one, one level deep.
@@ -182,6 +186,8 @@ fn has<K, V>(self: Map<K, V>, key: K) -> Bool
 fn delete<K, V>(self: &Map<K, V>, key: K) -> Bool
 # Sets the value for `k`.
 fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V) -> Unit
+# As `has`.
+fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool
 # The keys, in the order they were first set.
 fn keys<K, V>(self: Map<K, V>) -> Array<K>
 # The values, in the order of their keys.
@@ -214,6 +220,16 @@ M fn findLastIndex<T, M: Persistence>(
   self: Array<T>
   test: Fn<(T,), Bool, M>
 ) -> Int
+# As `some`.
+M fn any<T, M: Persistence>(
+  self: Array<T>
+  predicate: Fn<(T,), Bool, M>
+) -> Bool
+# As `every`.
+M fn all<T, M: Persistence>(
+  self: Array<T>
+  predicate: Fn<(T,), Bool, M>
+) -> Bool
 # Whether `test` gives `true` for any item.
 M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool
 # Whether `test` gives `true` for every item.
@@ -312,8 +328,6 @@ struct OnEmpty { message: String }
 struct OnUnmet { message: String, note: String = "" }
 # On a struct or an enum, a compile error wherever a value of it is left unused.
 struct MustUse { message: String = "" }
-# On a function without a body, makes it another name for the function named.
-struct AliasFor { name: String }
 # On a statement that waits, a name for that wait, which tests and operators see: `@Waypoint{"approval"}`.
 struct Waypoint { label: String }
 # The annotation of type `A` on a struct's field, or `none`: `annotation<Column, User, "email">()`.
@@ -547,6 +561,14 @@ struct First<T, K in Persistence>:
   type Mode = K
 # The first of `futures` to arrive, with its position: `const (index, value) = await futures.first(calls)`.
 K fn first<T, K in Persistence>(futures: Array<Future<T, K>>) -> First<T, K>
+# As `all`.
+K async fn every<T, E, K in Persistence>(
+  futures: Array<Future<Result<T, E>, K>>
+) -> Result<Array<T>, E>
+# As `any`.
+K async fn some<T, E, K in Persistence>(
+  futures: Array<Future<Result<T, E>, K>>
+) -> Result<T, Array<E>>
 # Every value, in the order of the list, or the first `Err` as soon as one arrives.
 K async fn all<T, E, K in Persistence>(
   futures: Array<Future<Result<T, E>, K>>
@@ -834,6 +856,8 @@ fn length(self: String) -> Int
 fn at(self: String, index: Int) -> String?
 # Whether `search` stands anywhere in the string.
 fn includes(self: String, search: String) -> Bool
+# As `includes`.
+fn contains(self: String, search: String) -> Bool
 # Goes over the code points.
 fn iterate(self: String) -> fn() -> Step<String>
 # Any value's `toString`: `String(42)`.
@@ -905,6 +929,8 @@ shared struct WeakMap<K: Disposable, V>:
 ista fn get<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> V?
 # Whether the map has `key`.
 ista fn has<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
+# As `has`.
+ista fn includes<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
 # Sets the value for `key`.
 ista fn set<K: Disposable, V>(
   self: WeakMap<K, V>

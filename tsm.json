@@ -173,8 +173,6 @@
       "src/compiler/binder/function-names.ts",
       // The import and export directive nodes, which binding and formatting both read.
       "src/compiler/syntax/declarations/module-directives.ts",
-      // The scanner's entry, which the parser composes.
-      "src/compiler/scanner/scan.ts",
       // The Definition IR lowering writes (architecture, Layers: definition/ is a contract).
       // The signature an extern's native is bound by, which the code bakes and the run reads.
       "src/definition/tables/extern-signature.ts",
@@ -306,8 +304,6 @@
       // One rule (§2.1): the lexical grammar's character classes, so the editor checks a name as
       // the scanner scans it.
       "src/compiler/syntax/tokens/lexical/characters.ts",
-      // Which brackets pair and where one left open ends: the parser's and the editor's one answer.
-      "src/compiler/syntax/tokens/lexical/brackets.ts",
       // `spanAcross` and `spanCovering` join only through `segmentOf`'s one-segment check, beside
       // the `AnchoredSpan` every phase holds.
       "src/compiler/syntax/tree/positions.ts",

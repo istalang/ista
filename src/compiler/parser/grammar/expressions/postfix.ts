@@ -56,22 +56,15 @@ import { startsDeclaredTrailing } from './trailing-lambdas.ts';
  * `name<…>`, before its call's `(` or as a value, or `name<…>{…}`; undefined when the `<` is a
  * comparison.
  */
-export function parseTypeApplication(
-  parser: Parser,
-  left: Expression,
-  canFollowRegex: (parser: Parser) => boolean,
-): Expression | undefined {
-  return appliedName(parser, left, () => parseNameTypeArguments(parser, canFollowRegex));
+export function parseTypeApplication(parser: Parser, left: Expression): Expression | undefined {
+  return appliedName(parser, left, () => parseNameTypeArguments(parser));
 }
 
 /** `<…>` after a name, at the `<`, by the banner's rule; undefined when the `<` compares. */
-export function parseNameTypeArguments(
-  parser: Parser,
-  canFollowRegex: (parser: Parser) => boolean,
-): readonly TypeNode[] | undefined {
+export function parseNameTypeArguments(parser: Parser): readonly TypeNode[] | undefined {
   return parser.speculateCutShort(() => {
     const parsed = parser.typeArguments();
-    return namesTypesOnly(parsed) && endsTypeArguments(parser, canFollowRegex) ? parsed : undefined;
+    return namesTypesOnly(parsed) && endsTypeArguments(parser) ? parsed : undefined;
   });
 }
 
@@ -158,7 +151,7 @@ function typeNamesOf(node: SyntaxNode): readonly Identifier[] {
  * token no expression starts with, `)`, `,` or the line's end among them, but not what is left of a
  * `>>` or `>=` whose `>` closed them.
  */
-function endsTypeArguments(parser: Parser, canFollowRegex: (parser: Parser) => boolean): boolean {
+function endsTypeArguments(parser: Parser): boolean {
   if (
     parser.cursor.atFollowingClause ||
     atPostfix(parser, '(') ||
@@ -168,18 +161,7 @@ function endsTypeArguments(parser: Parser, canFollowRegex: (parser: Parser) => b
   ) {
     return true;
   }
-  const { cursor } = parser;
-  if (cursor.provisionalSlash()) {
-    const mark = cursor.mark();
-    if (!cursor.readRegex(true)) {
-      return true;
-    }
-    cursor.advance();
-    const compares = canFollowRegex(parser);
-    cursor.reset(mark);
-    return !compares;
-  }
-  return !(parser.startsExpression() || cursor.atRestAfterAngle);
+  return !(parser.startsExpression() || parser.cursor.atRestAfterAngle);
 }
 
 function parseCall(parser: Parser, callee: Expression, isOptional: boolean): Call {

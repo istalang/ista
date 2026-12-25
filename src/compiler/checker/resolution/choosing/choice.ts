@@ -102,13 +102,7 @@ export type Choice =
 /** What reading a signature asks of the checker. */
 export type SignatureReader = Pick<
   CheckerContext,
-  | 'functionAliasOf'
-  | 'parametersOf'
-  | 'declaredContextOf'
-  | 'contextParameterOf'
-  | 'resultOf'
-  | 'markOf'
-  | 'typeRules'
+  'parametersOf' | 'declaredContextOf' | 'contextParameterOf' | 'resultOf' | 'markOf' | 'typeRules'
 >;
 
 /**
@@ -123,18 +117,6 @@ export function signatureOf(
   substitution: Substitution = noSubstitution,
   inferred: readonly TypeBinder[] = [],
 ): Signature {
-  const target = checker.functionAliasOf(declaration);
-  if (target !== undefined) {
-    const signature = signatureOf(checker, target, substitution, inferred);
-    const labels = checker.parametersOf(declaration);
-    return {
-      ...signature,
-      parameters: signature.parameters.map((slot, index) => ({
-        ...slot,
-        name: slot.isReceiver ? undefined : labels[index]?.node.name?.text,
-      })),
-    };
-  }
   const { typeRules: rules } = checker;
   const parameters = checker.parametersOf(declaration);
   const receives = isMethod(declaration);

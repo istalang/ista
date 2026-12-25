@@ -13,6 +13,7 @@
  *   snapshot, so another program can still read it.
  */
 
+import { renumbered } from '../../../../definition/references.ts';
 import { mapValueOf } from '../../../../definition/values/kinds.ts';
 import { copied } from '../../../../definition/values/replacing.ts';
 import type { CompositeValue, Value } from '../../../../definition/values/values.ts';
@@ -23,7 +24,7 @@ import type { World } from '../../../run/instances/world.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import type { Run } from '../../../run/run.ts';
 import { invocationOf } from '../../instances/answering.ts';
-import { type Snapshot, statusWith } from '../../instances/snapshot/format.ts';
+import { type Snapshot, snapshotBody } from '../../instances/snapshot/format.ts';
 import { restore } from '../../instances/snapshot/restore.ts';
 import { snapshotOf } from '../../instances/snapshot/write.ts';
 import type { Translated, Unfinished } from './translated.ts';
@@ -62,7 +63,9 @@ export function settled(
   const { definition, crashEveryAwait, terminatesOnPanic, encoder } = snapshot;
   return snapshotOf(run, {
     definition,
-    status: statusWith(snapshot.status, (value) => copied(reading.restored(value))),
+    status: renumbered(snapshotBody.shape.status, snapshot.status, {
+      value: (value) => copied(reading.restored(value)),
+    }),
     crashEveryAwait,
     terminatesOnPanic,
     ...(encoder === undefined ? {} : { encoder }),

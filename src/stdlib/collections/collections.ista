@@ -52,9 +52,9 @@ ista fn has<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool:
   """Whether the map has `key`. `key in map` asks the same."""
   self->_store->entries.has(WeakRef(key))
 
-@AliasFor{"has"}
-ista fn includes<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
+ista fn includes<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool:
   """As `has`."""
+  self.has(key)
 
 ista fn set<K: Disposable, V>(self: WeakMap<K, V>, esc key: K, esc value: V):
   """Sets the value for `key`."""

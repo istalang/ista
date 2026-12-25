@@ -40,14 +40,14 @@ export function groupEnd(reading: GroupReading, opener: number): number {
       return index;
     }
     index += 1;
-    while (pending.length > 0 && isPastEnd(reading.tokenAt(index), pending.at(-1))) {
+    while (pending.length > 0 && isPastEnd(index, pending.at(-1))) {
       pending.pop();
     }
   } while (pending.length > 0);
   return index;
 }
 
-/** Whether `token` stands at or past where a bracket no closer matches ends `region`. */
-export function isPastEnd(token: Token, region: Region | undefined): boolean {
-  return region?.until !== undefined && token.span.start >= region.until;
+/** Whether `index` is at or past where a bracket no closer matches ends `region`. */
+export function isPastEnd(index: number, region: Region | undefined): boolean {
+  return region?.until !== undefined && index >= region.until;
 }

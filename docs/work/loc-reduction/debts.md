@@ -1,4 +1,4 @@
 ---
 description: debts loc-reduction made or found, a line each, for the lead to settle into tracker rows before the task is done
 ---
-- [ ] Producers left to a scope that fails to agree leave an unsettled type, `_`, which whatever reads them reports on again; `match`, `if` and `??` alike (P21 QA and review, 2026-12-25). For an `Int?` `a` and a `String` `b`, `??` or its `match` twin: `same(a ?? b)`, generic, adds 5100; `sized(a ?? b)`, overloaded, adds 5002 "No 'sized' takes (_)"; `(a ?? b).toString()` adds 5214 on `_`; a template part adds 5060 on `_`; each beside the report naming the side that disagrees. Cause: the result variable `openAgreement` joins to the scope (`constructs/agreement/open-agreement.ts`) is read by its consumers while the scope is open, and one whose bounds have no join settles to nothing. It should settle to the error type, which later checks leave alone; that is the scope's settling, not a few lines, and it moves `match`'s reports, so it needs a row of its own in "What may move". With it, B938's nested half can be asked again.
+None open: P5 QA's is tracker row B937, P21's `_` cascade is B939.

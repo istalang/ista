@@ -163,36 +163,10 @@ it('rechecks the importer after a re-export changes origin or disappears', () =>
   }
 });
 
-it('retokenizes a type application and comparison when a closing slash is added or removed', () => {
-  const main = idOf('main');
-  const { workspace } = workspaceOver({ main: '' });
-  for (const closed of [false, true, false]) {
-    const text = `fn main(): value<Int> /x${closed ? '/' : ''}\n`;
-    workspace.write(main, text);
-    const edited = workspace.treeOf(main);
-    const fresh = workspaceOver({ main: text }).workspace.treeOf(main);
-    expect(edited).toBeDefined();
-    expect(fresh).toBeDefined();
-    if (edited === undefined || fresh === undefined) {
-      throw new Error('missing module');
-    }
-    expect(edited.diagnostics).toEqual([]);
-    expect(codeTokensOf(edited)).toEqual(codeTokensOf(fresh));
-    expect(
-      codeTokensOf(edited)
-        .filter((t) => t.span.start === text.indexOf('/'))
-        .map((t) => t.kind),
-    ).toEqual([closed ? 'regex' : '/']);
-    const kinds = nodesUnder(edited, edited.root).map((node) => node.kind);
-    expect(kinds).toEqual(nodesUnder(fresh, fresh.root).map((node) => node.kind));
-    expect(kinds).toContain(closed ? 'RegexLiteral' : 'TypeApplication');
-  }
-});
-
 it('keeps a recovered function identical to a fresh workspace when an open index is removed and restored', () => {
   const main = idOf('main');
   const { workspace } = workspaceOver({ main: '' });
-  const ok = 'fn ok():\n  a\n  / ]/\n';
+  const ok = 'fn ok():\n  a\n  /]/\n';
   const broken = 'fn bad(): xs[1\n';
   for (const header of [broken, '', broken, 'fn bad(): xs[1]\n']) {
     const text = header + ok;
@@ -205,7 +179,7 @@ it('keeps a recovered function identical to a fresh workspace when an open index
     expect(edited.diagnostics).toEqual(fresh.diagnostics);
     expect(edited.diagnostics.filter((d) => d.span.start >= header.length)).toEqual([]);
     expect(codeTokensOf(edited)).toEqual(codeTokensOf(fresh));
-    expect(codeTokensOf(edited).at(-1)).toMatchObject({ kind: 'regex', value: ' ]' });
+    expect(codeTokensOf(edited).at(-1)).toMatchObject({ kind: 'regex', value: ']' });
     expect(nodesUnder(edited, edited.root).map((node) => node.kind)).toEqual(
       nodesUnder(fresh, fresh.root).map((node) => node.kind),
     );

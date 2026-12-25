@@ -55,24 +55,6 @@ export function callClashOf(kinds: NameKinds): NameClash | undefined {
   return fieldBesideGetter(kinds) ?? keyedBesideMember(kinds) ?? besideMethod(kinds);
 }
 
-/**
- * What gives `x.name` a value to read: the field, else a getter, else a keyed index; none for
- * methods alone.
- */
-export function valuedMember({
-  field,
-  getters,
-  keyed,
-}: NamedMembers): 'field' | 'getter' | 'keyed' | undefined {
-  if (field !== undefined) {
-    return 'field';
-  }
-  if (getters.met.length > 0) {
-    return 'getter';
-  }
-  return keyed.length > 0 ? 'keyed' : undefined;
-}
-
 /** Why reading `x.name` means two things on its receiver (`readClashOf`). */
 export function readClash(
   name: Identifier,

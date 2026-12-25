@@ -1,133 +1,79 @@
 /** A slash literal (§3.1) ends at the first unpaired slash outside a character class. Pairing
  * happens before interpreting a delimiter escape, so two backslashes leave the next slash free. */
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import { lineMapOf } from '../../foundation/text/line-map.ts';
-import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Token } from '../syntax/tokens/index.ts';
-import { identifierRunEnd, letterRunEnd } from '../syntax/tokens/lexical/characters.ts';
+import { endsLine, identifierRunEnd, letterRunEnd } from '../syntax/tokens/lexical/characters.ts';
 import { endsOperand } from '../syntax/tokens/operand-ends.ts';
-import { isContextualWord } from '../syntax/tokens/words/keywords.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
+import type { ScannedLexeme } from './lexeme.ts';
 
-/** Only the grammar can close type arguments, interpret a contextual word, or end a list item. */
-export function slashGoal(
+/**
+ * Whether the slash at `start` opens a regex (§3.1): no operand stands before it, or it stands
+ * first on its line, as a list's item on a line of its own does. Elsewhere it divides, so a
+ * division continued past a line break ends its line with the slash. The text alone decides, so
+ * every source tool reads a slash as the parser does.
+ */
+export function startsRegex(
   text: string,
   start: number,
   previous: Token | undefined,
   firstOnLine: boolean,
-): 'operator' | 'regex' | 'context' {
+): boolean {
   if (text[start] !== '/' || text[start + 1] === '/') {
-    return 'operator';
+    return false;
   }
-  if (
-    previous?.kind === '>' ||
-    previous?.kind === '>>' ||
-    (previous?.kind === 'identifier' &&
-      isContextualWord(text.slice(previous.span.start, previous.span.end)))
-  ) {
-    return 'context';
-  }
-  if (endsOperand(previous)) {
-    return firstOnLine ? 'context' : 'operator';
-  }
-  return 'regex';
+  return firstOnLine || !endsOperand(previous);
 }
 
-interface RegexEnd {
-  readonly patternEnd: number;
-  readonly end: number;
+/**
+ * The regex whose opening slash is at `start`, after `previous` on its line, unterminated where
+ * its line ends first: after a `>` the report says how a division is written.
+ */
+export function scanRegex(
+  text: string,
+  start: number,
+  previous: Token | undefined,
+  diagnostics: Diagnostic[],
+): ScannedLexeme {
+  const patternEnd = patternEndOf(text, start + 1);
+  const end = text[patternEnd] === '/' ? letterRunEnd(text, patternEnd + 1) : patternEnd;
+  if (text[patternEnd] !== '/') {
+    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }, closesAngle(previous)));
+  }
+  const flags = readFlags(text.slice(patternEnd + 1, end), patternEnd + 1, diagnostics);
+  const pattern = text
+    .slice(start + 1, patternEnd)
+    .replace(/\\[^\r\n]/gu, (pair) => (pair === '\\/' ? '/' : pair));
+  const value = flags.length === 0 ? pattern : `(?${flags})${pattern}`;
+  return { end, token: { kind: 'regex', value } };
 }
 
-/** Many type applications on one line can probe overlapping patterns. A backwards pass finds
- * every candidate delimiter in that line once, both inside and outside a class. */
-export class RegexLiterals {
-  readonly #source: SourceText;
-  readonly #ends = new Map<number, RegexEnd>();
+/** Whether `token` ends in a `>`: `>>` is one token here, which closes two lists of type arguments. */
+function closesAngle(token: Token | undefined): boolean {
+  return token?.kind === '>' || token?.kind === '>>';
+}
 
-  constructor(source: SourceText) {
-    this.#source = source;
+/** Where the pattern from `from` ends: its closing slash, or its line's end if none closes it. */
+function patternEndOf(text: string, from: number): number {
+  let at = from;
+  while (!endsLine(text, at) && text[at] !== '/') {
+    at = text[at] === '[' ? classEndOf(text, at) : afterUnit(text, at);
   }
+  return at;
+}
 
-  read(
-    start: number,
-    firstOnLine: boolean,
-    diagnostics: Diagnostic[],
-  ): Token & { readonly kind: 'regex'; readonly value: string } {
-    const { text } = this.#source;
-    const { patternEnd, end } = this.#end(start);
-    const span = { start, end };
-    if (this.#source.text[patternEnd] !== '/') {
-      diagnostics.push(scannerDiagnostics.unterminatedRegex(span));
-    }
-    const flags = readFlags(text.slice(patternEnd + 1, end), patternEnd + 1, diagnostics);
-    const pattern = text
-      .slice(start + 1, patternEnd)
-      .replace(/\\[^\r\n]/gu, (pair) => (pair === '\\/' ? '/' : pair));
-    return {
-      kind: 'regex',
-      firstOnLine,
-      span,
-      value: flags.length === 0 ? pattern : `(?${flags})${pattern}`,
-    };
+/** Past the class `opener` opens: past its `]`, or at its line's end if none closes it. */
+function classEndOf(text: string, opener: number): number {
+  let at = firstClassMember(text, opener);
+  while (!endsLine(text, at) && text[at] !== ']') {
+    at = text[at] === '[' ? afterClassBracket(text, at) : afterUnit(text, at);
   }
+  return endsLine(text, at) ? at : at + 1;
+}
 
-  /** A comparison probe needs only the width. Decode only if a reader asks for the value. */
-  probe(start: number, firstOnLine: boolean): Token | undefined {
-    const { patternEnd, end } = this.#end(start);
-    if (this.#source.text[patternEnd] !== '/') {
-      return undefined;
-    }
-    const literals = this;
-    return {
-      kind: 'regex',
-      span: { start, end },
-      firstOnLine,
-      get value() {
-        return literals.read(start, firstOnLine, []).value;
-      },
-    };
-  }
-
-  #end(start: number): RegexEnd {
-    const cached = this.#ends.get(start);
-    if (cached !== undefined) {
-      return cached;
-    }
-    const lines = lineMapOf(this.#source);
-    const line = lines.lineSpan(lines.positionAt(start).line);
-    const { text } = this.#source;
-    const unclosed = { patternEnd: line.end, end: line.end };
-    let outside = unclosed;
-    let skipOutside = outside;
-    const inside = new Array<RegexEnd>(line.end - line.start);
-    const inClassAt = (offset: number) => inside[offset - line.start] ?? unclosed;
-    for (let at = line.end - 1; at >= line.start; at -= 1) {
-      const after = outside;
-      let within = inClassAt(at + 1);
-      switch (text[at]) {
-        case '/':
-          this.#ends.set(at, outside);
-          outside = { patternEnd: at, end: letterRunEnd(text, at + 1) };
-          break;
-        case '[':
-          outside = inClassAt(firstClassMember(text, at));
-          within = inClassAt(afterClassBracket(text, at));
-          break;
-        case ']':
-          within = after;
-          break;
-        case '\\':
-          outside = skipOutside;
-          within = inClassAt(at + 2);
-          break;
-        default:
-          break;
-      }
-      inside[at - line.start] = within;
-      skipOutside = after;
-    }
-    return this.#ends.get(start) ?? unclosed;
-  }
+/** Past one character, or past a backslash and the character it pairs with. */
+function afterUnit(text: string, at: number): number {
+  return text[at] === '\\' && !endsLine(text, at + 1) ? at + 2 : at + 1;
 }
 
 /** A leading `]` is itself a class member, including after the negating caret. */

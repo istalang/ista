@@ -3,7 +3,7 @@
  * text the edit left alike (docs/work/done/m6-m7/incremental-checking.md §2).
  *
  * The module is scanned and parsed whole, since layout makes the bounds of an edited region subtle,
- * and then segments with the same text, indentation and relative regex positions keep the old
+ * and then segments with the same text and indentation keep the old
  * nodes. Spans are anchored to segments, so an old segment's nodes stand at their new place
  * once the tree gives that segment its new start, and everything keyed by them (bindings, checked
  * results) outlives the edit.

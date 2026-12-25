@@ -19,7 +19,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
 import { candidatesOf } from '../../../resolution/choosing/members/keyed-indexes.ts';
-import { callClash, valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
+import { callClash } from '../../../resolution/choosing/members/member-clashes.ts';
 import type { NamedMembers } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { LookedUpReceiver } from '../../../resolution/choosing/members/receivers.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -174,4 +174,22 @@ function calledMemberType(
     default:
       return field?.member.type;
   }
+}
+
+/**
+ * What gives `x.name` a value to read: the field, else a getter, else a keyed index; none for
+ * methods alone.
+ */
+export function valuedMember({
+  field,
+  getters,
+  keyed,
+}: NamedMembers): 'field' | 'getter' | 'keyed' | undefined {
+  if (field !== undefined) {
+    return 'field';
+  }
+  if (getters.met.length > 0) {
+    return 'getter';
+  }
+  return keyed.length > 0 ? 'keyed' : undefined;
 }

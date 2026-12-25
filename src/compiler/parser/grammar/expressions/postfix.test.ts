@@ -8,7 +8,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
-import { dumpClean, dumpOf, named, parseAs } from '../../parse.test-kit.ts';
+import { dumpClean, dumpOf, named, parseAs, readsAs } from '../../parse.test-kit.ts';
 
 describe('calls', () => {
   it.each([
@@ -21,9 +21,7 @@ describe('calls', () => {
     ['log("info", "a", ...more)', '(Call log ["info" "a" (Spread more)])'],
     ['Float(3)', '(Call Float [3])'],
     ['f(a)(b)', '(Call (Call f [a]) [b])'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 });
 
 const valueSpelling = /^[a-z][a-zA-Z0-9]{0,4}$/u;
@@ -78,9 +76,7 @@ describe('type arguments (§8.1)', () => {
       'Get<S, "region">{}',
       `(StructLiteral (NamedType [Get] [${named('S')} (LiteralType "region")]) [])`,
     ],
-  ])('reads %s as type arguments', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('reads %s as type arguments', readsAs('expression'));
 
   it.each([
     ['a < b', '(Binary a < b)'],
@@ -115,9 +111,7 @@ describe('type arguments (§8.1)', () => {
       '(ChainedComparison [a (MemberAccess (Parenthesized B) c) (Parenthesized d)] [< >])',
     ],
     ['[\n  a < b\n  c > d\n]', '(ArrayLiteral [(Binary a < b) (Binary c > d)])'],
-  ])('reads %s as comparisons, reporting nothing', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('reads %s as comparisons, reporting nothing', readsAs('expression'));
 
   it.each([
     [
@@ -141,38 +135,12 @@ describe('type arguments (§8.1)', () => {
       },
     ],
     [
-      'value<Int> / 2',
-      {
-        kind: 'Binary',
-        operator: '/',
-        left: { kind: 'TypeApplication' },
-        right: { kind: 'IntegerLiteral' },
-      },
-    ],
-    [
       '(value<Int>) / x',
       {
         kind: 'Binary',
         operator: '/',
         left: { kind: 'Parenthesized', expression: { kind: 'TypeApplication' } },
       },
-    ],
-    [
-      'value<Int> / x / y',
-      {
-        kind: 'Binary',
-        operator: '/',
-        left: { kind: 'Binary', operator: '/', left: { kind: 'TypeApplication' } },
-        right: { kind: 'Identifier', text: 'y' },
-      },
-    ],
-    [
-      'value<Int> / x / by',
-      { kind: 'Binary', operator: '/', right: { kind: 'Identifier', text: 'by' } },
-    ],
-    [
-      'value<Int> / x / { y; z }',
-      { kind: 'Binary', operator: '/', right: { kind: 'BlockExpression' } },
     ],
     [
       '[for y in a < B > /x/ if y: y]',
@@ -182,8 +150,7 @@ describe('type arguments (§8.1)', () => {
         condition: { kind: 'Identifier', text: 'y' },
       },
     ],
-    ['value<Array<Int>> / 2', { kind: 'Binary', operator: '/', left: { kind: 'TypeApplication' } }],
-  ])('resolves the slash after %s', (text, tree) => {
+  ])('takes the slash of %s as the scanner read it', (text, tree) => {
     const { node, diagnostics, scanDiagnostics, rest } = parseAs('expression', text);
     expect({ diagnostics, scanDiagnostics, rest }).toEqual({
       diagnostics: [],
@@ -222,9 +189,7 @@ describe('type arguments (§8.1)', () => {
       '[\n  parse<Int>\n  (x)\n]',
       `(ArrayLiteral [(TypeApplication parse [${named('Int')}]) (Parenthesized x)])`,
     ],
-  ])('reads %s as a value given type arguments', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('reads %s as a value given type arguments', readsAs('expression'));
 
   it("reads a list's comparisons of variables as comparisons, however they are laid out", () => {
     const layouts = fc.constantFrom(
@@ -335,9 +300,7 @@ describe('indexing, members and postfix operators', () => {
       '(MemberAccess (Dereference -> (MemberAccess (Dereference -> head) next) isOptional) value)',
     ],
     ['n?->0', '(TupleElement (Dereference -> n isOptional) 0)'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 });
 
 describe('tuple elements (§4.5)', () => {
@@ -348,9 +311,7 @@ describe('tuple elements (§4.5)', () => {
     ['t.1.0.2', '(TupleElement (TupleElement (TupleElement t 1) 0) 2)'],
     ['f().1.name', '(MemberAccess (TupleElement (Call f []) 1) name)'],
     ['p.pair.0', '(TupleElement (MemberAccess p pair) 0)'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 
   it('spans each element from the target to its own position', () => {
     const parsed = parseAs('expression', 't.10.2');
@@ -378,7 +339,5 @@ describe('`!` and named arguments', () => {
       '(Call f [(NamedArgument times 5) (NamedArgument backoff 2000ms)])',
     ],
     ['f(1, target: &x)', '(Call f [1 (NamedArgument target (Reference x))])'],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 });
