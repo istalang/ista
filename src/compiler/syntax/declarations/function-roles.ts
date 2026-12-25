@@ -32,8 +32,7 @@ import type { FunctionDeclaration } from './functions.ts';
 /**
  * What the rule reads of `declaration` itself, whatever its types say: whether its module's tree
  * holds a body for it (`bodyOf`, the tree's or the checker's input of it), which an extern has
- * none of. Lowering reads the rest off its types
- * (lowering/synthesized/boundary/starts/starts.ts).
+ * none of. Lowering reads the rest off its types (lowering/synthesized/boundary/starts/starts.ts).
  */
 export function declaredStartShapeOf(
   declaration: FunctionDeclaration,

@@ -66,7 +66,6 @@ function expectedAt(module: ModuleId, call: Call): Expected | undefined {
   if (resolved !== undefined) {
     const bound = parameterOfArgument(resolved.binding);
     const receivers = resolved.receiver === undefined ? 0 : 1;
-    // A call through an alias shows the alias, whose labels it is written with (§5.5).
     const written = resolved.function;
     const names = written.parameters.map((parameter) =>
       parameter.kind === 'Parameter'

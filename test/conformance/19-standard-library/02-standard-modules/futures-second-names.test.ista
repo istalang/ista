@@ -1,0 +1,88 @@
+# `every` and `some` are calls of their own around `all` and `any` (§19.2 "Second names"). The calls
+# handed to them are let go as they are by the first names: once the answer is in, and when the
+# combinator itself is stopped, one that nothing else holds does no more.
+
+from '/std/futures' import * as futures
+from '/std/runtime' import * as runtime
+from '/std/testing' import (
+  * as testing
+  assertEq, FakeClock, spawnCrashingEveryAwait, Suite, Test, test, withClock
+)
+from '/std/time' import * as time
+
+type Outcome = Result<Int, String>
+
+# Answers at once.
+ista async fn quick(outcome: Outcome) -> Outcome:
+  await runtime.commit()
+  outcome
+
+# Answers after an hour, telling `done` first, which a stopped call never does.
+ista async fn slow(done: Slot<Int>, outcome: Outcome) -> Outcome:
+  await time.delay(1h)
+  const pending = done.put(1)
+  drop pending
+  outcome
+
+ista fn told(done: Slot<Int>) -> Bool:
+  select:
+    case done.take(): true
+    else: false
+
+ista async fn everyFailing(done: Slot<Int>) -> Result<Array<Int>, String>:
+  await futures.every([slow(done, Ok(1)), quick(Err("no"))])
+
+ista async fn someSucceeding(done: Slot<Int>) -> Result<Int, Array<String>>:
+  await futures.some([slow(done, Err("late")), quick(Ok(2))])
+
+ista async fn everyTimedOut(done: Slot<Int>) -> Bool:
+  const limited = futures.timeout(futures.every([slow(done, Ok(1))]), 1m)
+  (await limited) is None
+
+ista async fn someTimedOut(done: Slot<Int>) -> Bool:
+  const limited = futures.timeout(futures.some([slow(done, Ok(1))]), 1m)
+  (await limited) is None
+
+# Passes the hour the slow call waits, then says whether it went on to tell.
+ista async fn wentOn(clock: FakeClock, done: Slot<Int>) -> Bool:
+  await runtime.commit()
+  clock.advance(2h)
+  await runtime.commit()
+  told(done)
+
+@Suite{"futures' second names"}
+ista fn suite() -> Array<Test>: [
+  test("every lets go of the calls still out once one failed", withClock, async fn clock: {
+    const done = Slot.create<Int>()
+    assertEq(await everyFailing(done), Err("no"))
+    assertEq(await wentOn(clock, done), false)
+  })
+  test("some lets go of the calls still out once one succeeded", withClock, async fn clock: {
+    const done = Slot.create<Int>()
+    assertEq(await someSucceeding(done), Ok(2))
+    assertEq(await wentOn(clock, done), false)
+  })
+  test("a stopped every stops the calls it was given", withClock, async fn clock: {
+    const done = Slot.create<Int>()
+    const run = everyTimedOut(done)
+    await runtime.commit()
+    clock.advance(1m)
+    assertEq(await run, true)
+    assertEq(await wentOn(clock, done), false)
+  })
+  test("a stopped some stops the calls it was given", withClock, async fn clock: {
+    const done = Slot.create<Int>()
+    const run = someTimedOut(done)
+    await runtime.commit()
+    clock.advance(1m)
+    assertEq(await run, true)
+    assertEq(await wentOn(clock, done), false)
+  })
+  test("a wait through every and some resumes from a snapshot", async fn(): {
+    const scenario = async fn(): (
+      await futures.every([quick(Ok(1)), quick(Ok(2))])
+      await futures.some([quick(Err("a")), quick(Ok(3))])
+    )
+    assertEq(await spawnCrashingEveryAwait(scenario).result(), Ok((Ok([1, 2]), Ok(3))))
+  })
+]

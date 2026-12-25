@@ -1,8 +1,8 @@
 /**
  * `ista build --release` refuses a program using a function marked `@BlocksRelease` (§17.3): each
- * use, in the program's own modules or a dependency's, through an alias too, is reported as an
- * error and nothing is written, while a debug build warns of it and builds. A `@Warn` alone never
- * blocks. Nothing runs what a build writes, so no built runtime is needed and this tier is quick.
+ * use, in the program's own modules or a dependency's, is reported as an error and nothing is
+ * written, while a debug build warns of it and builds. A `@Warn` alone never blocks. Nothing runs
+ * what a build writes, so no built runtime is needed and this tier is quick.
  */
 
 import { existsSync } from 'node:fs';

@@ -152,8 +152,8 @@ function checkedWhole(program: Program, id: ModuleId): boolean {
 /**
  * What `ista fmt` and an editor's formatting hand the formatter, which can't ask the checker, for
  * module `id`: how each bare `any` groups its names (§8.3) and how each condition is spelled
- * canonically (decision 23), where their names resolved. Every spelling
- * decision refers to the original syntax nodes, so comment placement and formatting share one tree.
+ * canonically (decision 23), where their names resolved. Every spelling decision refers to the
+ * original syntax nodes, so comment placement and formatting share one tree.
  */
 export function formattingOf(program: Program, id: ModuleId) {
   const written = {

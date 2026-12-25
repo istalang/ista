@@ -1,3 +1,7 @@
+/**
+ * Quick fixes through the protocol: each applies through a code action and leaves its diagnostic
+ * gone, and one that can't be made where it was asked is shown disabled, with its reason.
+ */
 import { expect, it } from 'vitest';
 import { CodeActionRequest } from 'vscode-languageserver/node';
 import { applyEdits } from '../../../../foundation/text/edits.ts';
@@ -56,4 +60,30 @@ it('offers nothing for a request that asks for another kind of action, or for a 
   const away = { start: { line: 1, character: 0 }, end: { line: 1, character: 5 } };
   expect(await ask(away, ['quickfix'])).toEqual([]);
   expect(await ask(diagnostic.range, ['quickfix'])).toHaveLength(1);
+});
+
+it("shows a fix that can't be made as a disabled action giving its reason, with no edit", async () => {
+  const { uri, client, diagnostics } = await openedMain(
+    "from './clock' import Ticks\nstruct Duration { n: Int }\nstruct T implements Ticks {}\n",
+    {
+      'clock.ista':
+        "from '/std/time' import Duration\ntrait Ticks { fn every(self: Self) -> Duration }\n",
+    },
+  );
+  const [diagnostic] = diagnostics;
+  if (diagnostic === undefined) {
+    throw new Error('No diagnostic.');
+  }
+  const actions = await client.connection.sendRequest(CodeActionRequest.type, {
+    textDocument: { uri },
+    range: diagnostic.range,
+    context: { diagnostics: [diagnostic], only: ['quickfix'] },
+  });
+  expect(actions).toEqual([
+    {
+      kind: 'quickfix',
+      title: 'Declare missing members',
+      disabled: { reason: "'Duration' names something else in this module." },
+    },
+  ]);
 });
