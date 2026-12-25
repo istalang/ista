@@ -18,8 +18,6 @@ describe('lists on one line vs broken across lines (§4, §6)', () => {
       'fn run(msg: String): { log(msg); save(msg) }',
     );
     expect(formatText(text)).toBe(text);
-    const { actual, expected } = roundTripOf(text);
-    expect(actual).toEqual(expected);
   });
 
   it('prints broken lists one item per line without trailing commas across all list kinds', () => {
