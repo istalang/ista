@@ -125,6 +125,19 @@ describe('a tree parsed after an edit', () => {
     );
   });
 
+  it('keeps a header whose one-line body changed before what recovery skipped of its line', () => {
+    const before = parsed('fn f(): _ = 1 { 2 }\nfn g(): 1\n');
+    const text = 'fn f(): _ = 3 { 2 }\nfn g(): 1\n';
+    const after = parsed(text, before);
+    expect(told(after)).toEqual(told(parsed(text)));
+    expect(after.root.items[0]).toBe(before.root.items[0]);
+    expect(after.root.items.at(-1)).toBe(before.root.items.at(-1));
+    // In a trait the skipped text is a member, and a trait is kept only with all of its members.
+    const member = 'trait T:\n  fn f(): _ = 3 { 2 }\n';
+    const edited = parsed(member, parsed('trait T:\n  fn f(): _ = 1 { 2 }\n'));
+    expect(told(edited)).toEqual(told(parsed(member)));
+  });
+
   it('keeps a header whose edited body starts or stops reading __caller, a fact of its check', () => {
     const reading = 'fn f() using{g: Int} -> Caller?: __caller\n';
     const notReading = 'fn f() using{g: Int} -> Caller?: none\n';

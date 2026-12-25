@@ -108,14 +108,12 @@ function passesLeft(
 
 /** The labels the first pass's code begins with, which code before the loop may go to. */
 export function leadingLabels(body: readonly Written[]): readonly Written[] {
-  const first = body.findIndex((each) => !('placed' in each));
+  const first = body.findIndex((each) => each.kind !== 'label');
   return body.slice(0, first < 0 ? body.length : first);
 }
 
 /** Where the loop's own code stands: at its first pass's first instruction. */
 function spanOf(body: readonly Written[]): AnchoredSpan {
-  const instruction = body.find((each) => !('placed' in each));
-  return instruction !== undefined && !('placed' in instruction)
-    ? instruction.span
-    : unreachable('A pass runs some instruction.');
+  const instruction = body.find((each) => each.kind !== 'label');
+  return instruction?.span ?? unreachable('A pass runs some instruction.');
 }

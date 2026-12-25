@@ -78,3 +78,28 @@ describe('what else a start names', () => {
     expect(await ended({ budget: { fuel: 0 } })).toBe('failed');
   });
 });
+
+// A start option of the runtime's is no field of a start, so a caller without types reaches none:
+// under `crashEveryAwait` the segment before the commit would run twice, and note twice.
+describe('what a start does not name', () => {
+  const { definition: noting } = compiledEncoded(
+    lines(
+      runtimeImport,
+      'extern fn note(text: String) -> Int',
+      'ista async fn work() -> Int:',
+      '  const n = note("a")',
+      '  await runtime.commit()',
+      '  n',
+      'live async fn main() -> Int: await runtime.run("k") work()',
+    ),
+  );
+  const starting = program(embeddedOf(noting), compiledInProcess(noting));
+
+  it('is not passed on to the run', async () => {
+    const notes: string[] = [];
+    const externs = { '/pkg/main.note(String)': (text: string) => BigInt(notes.push(text)) };
+    const start = { externs, crashEveryAwait: true } as LiveStart;
+    await expect(starting.start(start)).resolves.toMatchObject({ encoded: { text: '1' } });
+    expect(notes).toEqual(['a']);
+  });
+});

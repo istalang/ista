@@ -91,7 +91,7 @@ export function alignedPasses(
 export function sharedPasses({ passes }: AlignedPasses, sharing: Sharing): Written[] {
   const [first = unreachable('A loop has passes.')] = passes;
   return first.map((each, at) =>
-    'placed' in each
+    each.kind === 'label'
       ? each
       : ({
           ...sharedOf(
@@ -110,7 +110,7 @@ function ownRegisters({ registers }: WrittenPass, { shared }: PassTables): reado
 
 /** The labels placed in `pass`'s code, in order. */
 function placedLabels(pass: WrittenPass): readonly number[] {
-  return pass.code.flatMap((each) => ('placed' in each ? [each.placed.id] : []));
+  return pass.code.flatMap((each) => (each.kind === 'label' ? [each.placed.id] : []));
 }
 
 /**
@@ -149,9 +149,9 @@ function readAsFirst(
   const register = guarded(renumbering.register);
   const label = guarded(renumbering.label);
   const read = code.map((each): Written => {
-    if ('placed' in each) {
+    if (each.kind === 'label') {
       const placed: Label = { id: label(each.placed.id) };
-      return { placed };
+      return { kind: 'label', placed };
     }
     const { span, ...rest } = each;
     // Renumbering keeps the kind; the type system can't follow it through the union.
@@ -171,12 +171,12 @@ function readAsFirst(
 function alike(passes: readonly (readonly Written[])[], members: readonly MemberScope[]): boolean {
   const [first = []] = passes;
   const placedAt = (each: Written | undefined) =>
-    each !== undefined && 'placed' in each ? each.placed.id : undefined;
+    each !== undefined && each.kind === 'label' ? each.placed.id : undefined;
   if (!first.every((each, at) => passes.every((pass) => placedAt(pass[at]) === placedAt(each)))) {
     return false;
   }
   const code = passes.map((pass) =>
-    pass.flatMap((each) => ('placed' in each ? [] : [instructionOf(each)])),
+    pass.flatMap((each) => (each.kind === 'label' ? [] : [instructionOf(each)])),
   );
   const [firstCode = []] = code;
   if (firstCode.some(({ kind }) => refused.has(kind))) {
@@ -203,7 +203,7 @@ function memberOf(
 
 /** The instruction `written` is, without its span. */
 export function instructionOf(written: Written | undefined): Instruction {
-  if (written === undefined || 'placed' in written) {
+  if (written === undefined || written.kind === 'label') {
     return unreachable('Passes are alike, instruction for instruction.');
   }
   const { span: _, ...instruction } = written;

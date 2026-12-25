@@ -165,6 +165,22 @@ describe('what accepting an item writes', () => {
     expect(fitting).not.toContain('reads');
   });
 
+  it('ranks a function where a confined function is expected, as checking gives one (§6.4)', () => {
+    const decls = [
+      'fn plain(a: Int) -> Int: a',
+      'fn text(a: String) -> Int: 1',
+      'fn give(f: confined fn(Int) -> Int) -> Int: 1',
+    ];
+    const fitting = (...lines: readonly string[]) =>
+      listed(...decls, ...lines)
+        .filter(({ rank }) => rank?.fitsExpected === true)
+        .map(({ name }) => name);
+    for (const site of ['const n = give(f: ‸)', 'const n = give(‸)']) {
+      expect(fitting(site)).toContain('plain');
+      expect(fitting(site)).not.toContain('text');
+    }
+  });
+
   it('writes a function or a variant alone where a function value is expected (§6.4)', () => {
     const nothing = { insert: undefined, next: undefined };
     expect(insertOf('pl', 'fn t(xs: Array<Int>):', '  _ = xs.map(p‸)')).toEqual(nothing);

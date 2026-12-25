@@ -10,9 +10,10 @@
  *
  * - A header is reused when its text is alike from the start of the line it begins on, so the
  *   indentation layout reads is alike too. The run of a list's items standing in one header (an
- *   item and what recovery made of the rest of its line, or annotations waiting for their item) is
- *   reused whole. A trait heading its members' segments is reused only with all of them, since its
- *   node holds them.
+ *   item with a misplaced annotation after it, or annotations waiting for their item) is reused
+ *   whole. What recovery skipped of an item's line heads a segment of its own (grammar/layout/
+ *   recovery.ts `skipToSeparator`), so a header ends before its item's body does. A trait
+ *   heading its members' segments is reused only with all of them, since its node holds them.
  * - A body is reused when its text is alike and its function's header was, which decides the column
  *   it is laid out from. Its span runs to the last token its parse read, a separator recovery took
  *   after its last statement included (layout/bodies.ts). A reused header whose body changed keeps

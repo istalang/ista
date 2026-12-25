@@ -10,7 +10,7 @@
  * - **Sources** name each function, give the offsets its frames are located at, the entry's, then
  *   each instruction's, and where its body begins; each module's line starts turn an offset into
  *   a line and a column.
- * - Plain data, so a built module writes it as JSON (codegen/build/built-module.ts).
+ * - Plain data, so a built module writes it as a literal (codegen/build/built-module.ts).
  * - Shared by the code that writes it and the run that reads it, as the calling convention is, so
  *   it imports types alone.
  */
@@ -39,6 +39,16 @@ export interface ProgramDebug {
   readonly functions: readonly FunctionSource[];
   /** By module: the offset each of its lines starts at. */
   readonly lineStarts: readonly (readonly number[])[];
+}
+
+/**
+ * A program's code by field: what instantiates it, as `Instantiate`, and its debug information,
+ * which a release build lacks. One shape for the module writing each field as text
+ * (build/built-module.ts) and the run reading each as a value (runtime's `CompiledProgram`).
+ */
+export interface CompiledCode<Instantiate> {
+  readonly instantiate: Instantiate;
+  readonly debug?: ProgramDebug;
 }
 
 /** The frame instruction `pc` of `entry`, function `index`, shows on its line; null for none. */

@@ -102,6 +102,39 @@ describe('highlighting', () => {
     ]);
   });
 
+  it('shows what qualifies a name as a type where the module says it is one, as named alone', () => {
+    const named = (...lines: readonly string[]) =>
+      highlighted(...lines)
+        .filter(([text]) => text === 'X' || text === 'm' || text === 'Self')
+        .map(([text, kind]) => `${text} ${kind}`);
+    // A type parameter in sight, alone and qualifying; out of its declaration, another module's.
+    expect(named('fn f<X: T>(a: X, b: X.Data, c: m.Data): a', 'fn g(a: X.Data): a')).toEqual([
+      'X typeParameter',
+      'X type',
+      'X type',
+      'm namespace',
+      'X namespace',
+    ]);
+    // A declaration of the module, in a type and in a pattern.
+    expect(
+      named(
+        'enum X { A, B }',
+        'fn f(a: X.A) -> Int:',
+        '  match a:',
+        '    case X.A: 1',
+        '    case _: 2',
+      ),
+    ).toEqual(['X enum', 'X type', 'X type']);
+    // An `infer` variable, in its case's type alone.
+    expect(
+      named('type In<B> = match B:', '  case Box<infer X extends S>: X.Data', '  case _: X.Data'),
+    ).toEqual(['X typeParameter', 'X type', 'X namespace']);
+    expect(named('trait X:', '  type Data', '  fn f(self: Self) -> Self.Data').slice(1)).toEqual([
+      'Self type',
+      'Self type',
+    ]);
+  });
+
   it('shows an associated type as a type, declared, required or reached past type arguments', () => {
     const tokens = highlighted(
       'struct Field<T> { type Data = T }',

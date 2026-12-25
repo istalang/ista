@@ -3,7 +3,8 @@
  * to, where each segment starts in the text, and where the item of a header segment starts, past
  * its annotations. Layout starts a header segment for each item of a module or a trait standing on
  * lines of its own; such an item's function body, or its members, take segments of their own, as
- * nothing nested in it does (parser.ts `inFunctionBody`).
+ * nothing nested in it does (parser.ts `inFunctionBody`). What recovery skips of such an item's
+ * line heads a segment too (grammar/layout/recovery.ts), so no header holds a node past a body.
  *
  * - **A segment's spelling** (syntax/tree/positions.ts) is given once the parse ended (`seal`),
  *   from the finished tree (segment-texts.ts `spellingsOf`), since a header's text is known only

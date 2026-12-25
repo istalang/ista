@@ -154,7 +154,7 @@ export class Parser {
     return this.segments.anchor(span);
   }
 
-  /** Starts a header segment at the next token, where a module's or a trait's item starts. */
+  /** Starts a header segment at the next token: a module's or a trait's item, or what recovery skips after one. */
   startHeader(): void {
     this.segments.enter('header', this.cursor.token.span.start);
   }

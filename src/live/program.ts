@@ -10,6 +10,8 @@
  * - A start names a function by key, `main` without one (a key that is undefined names none), with
  *   its arguments as JSON and the host's externs written against JSON (`HostExterns`,
  *   runtime/host/boundary/host-natives.ts). What doesn't fit refuses it before anything runs.
+ * - A start passes on the fields it declares and no other, so the runtime's own start options, a
+ *   test's `crashEveryAwait` among them, are out of a host's reach here.
  * - It settles at the run's end with how it ended, with the records it logged. It reaches no Node
  *   built-in, so a browser runs it as a process does: time is the platform's clock, and its seed
  *   the platform's random bytes unless the host gives one.
@@ -21,7 +23,7 @@ import { type Clock, realTime } from '../runtime/clock.ts';
 import type { Budget, HostEntry } from '../runtime/host/binding.ts';
 import type { WorldProgram } from '../runtime/host/programs/program.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
-import { startLive } from '../runtime/program.ts';
+import { type Start, startLive } from '../runtime/program.ts';
 import { freshSeed } from '../runtime/random-draws.ts';
 import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../stdlib/natives.ts';
@@ -57,18 +59,40 @@ export interface LiveProgram {
   readonly compiled: WorldProgram;
 }
 
+/** The fields of a start that the run is asked with, each under its own name. */
+const requested = {
+  function: true,
+  arguments: true,
+  name: true,
+  externs: true,
+  budget: true,
+} satisfies Record<Exclude<keyof LiveStart, 'clock' | 'seed'>, true>;
+
+/**
+ * What `start` asks the run for: its own fields only, so nothing else a caller hands in reaches
+ * the run (a test option of the runtime's, say). A field left out stays out, apart from one given
+ * as undefined, which the start tells apart for `function` (`functionNamed`).
+ */
+function requestOf(start: LiveStart): Start {
+  return Object.fromEntries(
+    Object.entries(start).filter(([field]) => Object.hasOwn(requested, field)),
+  );
+}
+
 /** The program a built module's `embedded` run tables and its `code` make, started by a host. */
 export function program(embedded: EmbeddedTables, code: CompiledProgram): LiveProgram {
   const keyed = embeddedTables(embedded);
   return {
     starts: keyed.tables.starts.map(({ key }) => key),
     compiled: { ...keyed, code },
-    start: async ({ clock = realTime, seed = freshSeed(), ...request } = {}) => {
-      // The request is passed on as given, so a function given as undefined stays apart from one
-      // left out, which the start tells apart (`functionNamed`).
-      const { end, logs } = await startLive(keyed, { natives: stdNatives, clock, seed }, request, {
-        code,
-      });
+    start: async (start = {}) => {
+      const { clock = realTime, seed = freshSeed() } = start;
+      const { end, logs } = await startLive(
+        keyed,
+        { natives: stdNatives, clock, seed },
+        requestOf(start),
+        { code },
+      );
       return { ...end, logs };
     },
   };

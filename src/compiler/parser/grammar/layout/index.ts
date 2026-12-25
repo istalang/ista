@@ -196,7 +196,7 @@ function parseLine<Item extends SyntaxNode>(
   return parser.cursor.onOneLine(() => {
     const reported = parser.diagnostics.length;
     const step = parseLineItem(parser, rules, pending, headsSegment);
-    const skipped = skipToSeparator(parser, reported, rules.separator);
+    const skipped = skipToSeparator(parser, reported, rules.separator, headsSegment);
     return { ...step, items: [...step.items, ...skipped] };
   });
 }

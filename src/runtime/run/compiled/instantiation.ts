@@ -5,7 +5,7 @@
  * host in process makes it from the emitted text (in-process.ts).
  */
 
-import type { ProgramDebug } from '../../../codegen/program-debug.ts';
+import type { CompiledCode } from '../../../codegen/program-debug.ts';
 import type { Run } from '../run.ts';
 
 /**
@@ -19,7 +19,4 @@ export type Instantiator = (rt: Run) => {
 };
 
 /** A program's code: its instantiator, and its debug information, which a release build lacks. */
-export interface CompiledProgram {
-  readonly instantiate: Instantiator;
-  readonly debug?: ProgramDebug;
-}
+export type CompiledProgram = CompiledCode<Instantiator>;
