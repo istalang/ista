@@ -11,7 +11,7 @@ tags: [optimizer, compiler, definition, lifetimes]
 # Optimizer
 
 `optimize(definition) → Definition` (`compiler/optimizer/index.ts`) runs on every Definition the
-compiler gives, after `lowerStarts` and `lowerTests` (`compiler/compile.ts`, the
+compiler gives, after `lowerStarts` and `lowerTests` (`compiler/lowering/lower.ts`; `compiler/compile.ts` is the
 coordinator), before it is encoded and hashed. The optimized Definition is the program: debug and
 release builds of one program share one hash, and snapshots only ever pin optimized registers and
 labels. Its shape and format are lowering's; only its code is smaller. Tests build through it
