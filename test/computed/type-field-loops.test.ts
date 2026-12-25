@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverCodeAt } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 import { declaredPlacesAt } from './computed.test-kit.ts';
 
 describe('a loop over a type in an editor', () => {

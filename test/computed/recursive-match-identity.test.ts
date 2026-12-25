@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compareWrittenTypes, hoverCodeAt } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
+import { compareWrittenTypes } from '../written-types.test-kit.ts';
 import { sameComputedType } from './computed.test-kit.ts';
 
 describe('a recursive type `match` use', () => {

@@ -17,7 +17,12 @@ import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts
 import type { Identifier } from '../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Span } from '../../foundation/text/span.ts';
+import { cursorAt } from './completion/cursor.ts';
+import { completionsAt } from './completion/index.ts';
+import { hoverAt } from './hover/index.ts';
+import { checkedModule } from './reading/checked-module.ts';
 
 /** `lines` joined as a module's text, parsed. */
 export function treeOf(...lines: readonly string[]): SyntaxTree {
@@ -110,4 +115,29 @@ export function nameSelectedByTypes(node: SyntaxNode): Identifier | undefined {
   return head !== undefined && head.path.length === 1 && head.typeArguments.length > 0
     ? head.path[0]
     : undefined;
+}
+
+/** What completion offers at the `‸` cursor in `lines`. */
+export function completedAt(...lines: readonly string[]) {
+  const { program, module, offset } = programAt(...lines);
+  return completionsAt(program, module, offset).items;
+}
+
+/** The names completion offers at the `‸` cursor in `lines`. */
+export const completionNamesAt = (...lines: readonly string[]): readonly string[] =>
+  completedAt(...lines).map(({ name }) => name);
+
+/** The hover at the `‸` cursor in `lines`, as `main.ista` beside the std modules. */
+export function hoveredAt(...lines: readonly string[]) {
+  const { program, module, offset } = programAt(...lines);
+  return hoverAt(program, module, offset);
+}
+
+/** The code lines of the hover at the `‸` cursor in `lines`. */
+export const hoverCodeAt = (...lines: readonly string[]) => hoveredAt(...lines)?.code;
+
+/** The completion cursor at `offset` of `main`'s module, as `trigger` opened it. */
+export function cursorOf({ program, module }: MainProgram, offset: number, trigger?: string) {
+  const checked = checkedModule(program, module) ?? unreachable('The program holds a main module.');
+  return cursorAt(checked, offset, trigger, []);
 }

@@ -4,18 +4,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { Program } from '../../../compiler/program/program.ts';
-import type { NamePlace } from './declarations.ts';
-import { spanOfUse } from './declarations.ts';
-import { navigable, renamed } from './navigation.test-kit.ts';
-import { renamingAt } from './rename.ts';
+import { navigable, refusalOf, renamed } from './navigation.test-kit.ts';
 
 const pair = 'struct Pair:\n  first: Int\n  second: Int\n';
-
-function refusalOf(program: Program, use: NamePlace): string | undefined {
-  const renaming = renamingAt(program, use.module, spanOfUse(program, use).start);
-  return renaming?.kind === 'refused' ? renaming.reason : undefined;
-}
 
 describe('renaming', () => {
   it("spells a loop's label anew at the exits naming it, not another loop's (§11.1)", () => {

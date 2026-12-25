@@ -5,23 +5,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { completionsAt } from './completion/index.ts';
-import { hoverAt } from './hover/index.ts';
-import { programAt } from './language-service.test-kit.ts';
+import { completionNamesAt, hoveredAt, programAt } from './language-service.test-kit.ts';
 import { nameAt } from './navigation/declarations.ts';
 import { referencesAt } from './navigation/references.ts';
 import { renameEdits } from './navigation/rename.ts';
 import { signatureHelpAt } from './signatures/signature-help.ts';
-
-function completed(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
-
-function hover(...lines: readonly string[]) {
-  const { program, module, offset } = programAt(...lines);
-  return hoverAt(program, module, offset);
-}
 
 describe('hover on parameter patterns (note 9)', () => {
   it('shows parameter patterns in function hover signatures and binds their names in the body', () => {
@@ -30,14 +18,14 @@ describe('hover on parameter patterns (note 9)', () => {
       'fn norm(Point{x, y}) -> Int: x + y',
       'fn length(Point{x, y} as self) -> Int: self.x + y',
     ];
-    expect(hover(...decls, 'fn main() -> Int: no‸rm(Point{x: 1, y: 2})')?.code).toEqual([
+    expect(hoveredAt(...decls, 'fn main() -> Int: no‸rm(Point{x: 1, y: 2})')?.code).toEqual([
       'fn norm(Point{x, y}) -> Int',
     ]);
-    expect(hover(...decls, 'fn main(p: Point) -> Int: p.len‸gth()')?.code).toEqual([
+    expect(hoveredAt(...decls, 'fn main(p: Point) -> Int: p.len‸gth()')?.code).toEqual([
       'fn length(Point{x, y} as self) -> Int',
     ]);
     expect(
-      hover('struct Point { x: Int, y: Int }', 'fn norm(Point{x, y}) -> Int: ‸x + y')?.code,
+      hoveredAt('struct Point { x: Int, y: Int }', 'fn norm(Point{x, y}) -> Int: ‸x + y')?.code,
     ).toEqual(['(variable) x: Int']);
   });
 });
@@ -45,14 +33,16 @@ describe('hover on parameter patterns (note 9)', () => {
 describe('hover on the parts a parameter pattern takes (note 9)', () => {
   it("shows a field shorthand's field and the part's own type, not the whole parameter's", () => {
     const point = 'struct Point { x: Float, y: Float }';
-    expect(hover(point, 'fn norm(Point{‸x, y}) -> Float: x + y')?.code).toEqual([
+    expect(hoveredAt(point, 'fn norm(Point{‸x, y}) -> Float: x + y')?.code).toEqual([
       '(field) x: Float',
       '(variable) x: Float',
     ]);
-    expect(hover(point, 'fn norm(Point{‸x as a, y}) -> Float: a + y')?.code).toEqual([
+    expect(hoveredAt(point, 'fn norm(Point{‸x as a, y}) -> Float: a + y')?.code).toEqual([
       '(field) x: Float',
     ]);
-    expect(hover('fn sum((‸a, b): (Int, String)) -> Int: a')?.code).toEqual(['(variable) a: Int']);
+    expect(hoveredAt('fn sum((‸a, b): (Int, String)) -> Int: a')?.code).toEqual([
+      '(variable) a: Int',
+    ]);
   });
 });
 
@@ -60,15 +50,15 @@ describe('completion inside parameter patterns (note 9)', () => {
   const point = 'struct Point { x: Int, y: Int }';
 
   it("offers the fields a pattern hasn't named, in declared functions and lambdas", () => {
-    expect(completed(point, 'fn f(Point{x, ‸}) -> Int: x')).toEqual(['y']);
-    expect(completed(point, 'fn f({x, ‸}: Point) -> Int: x')).toEqual(['y']);
-    expect(completed(point, 'fn f(ps: Array<Point>) -> Array<Int>: ps.map(fn({x, ‸}): x)')).toEqual(
-      ['y'],
-    );
+    expect(completionNamesAt(point, 'fn f(Point{x, ‸}) -> Int: x')).toEqual(['y']);
+    expect(completionNamesAt(point, 'fn f({x, ‸}: Point) -> Int: x')).toEqual(['y']);
+    expect(
+      completionNamesAt(point, 'fn f(ps: Array<Point>) -> Array<Int>: ps.map(fn({x, ‸}): x)'),
+    ).toEqual(['y']);
   });
 
   it('offers nothing where a pattern declares a new name', () => {
-    expect(completed('fn f((a, ‸): (Int, Int)) -> Int: a')).toEqual([]);
+    expect(completionNamesAt('fn f((a, ‸): (Int, Int)) -> Int: a')).toEqual([]);
   });
 });
 

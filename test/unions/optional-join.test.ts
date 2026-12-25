@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverCodeAt, spelledTypeOf } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
+import { spelledTypeOf } from '../written-types.test-kit.ts';
 
 describe('the optional join, as a hover shows it (§4.2)', () => {
   it('joins `T` and `none` into `T?` in either order', () => {

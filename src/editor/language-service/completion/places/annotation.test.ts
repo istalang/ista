@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programAt } from '../../language-service.test-kit.ts';
+import { completionNamesAt, programAt } from '../../language-service.test-kit.ts';
 import { completionsAt } from '../index.ts';
 
 const declarations = [
@@ -19,10 +19,7 @@ const declarations = [
   '',
 ];
 
-function names(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...declarations, ...lines);
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
+const names = (...lines: readonly string[]) => completionNamesAt(...declarations, ...lines);
 
 describe('completion in an annotation', () => {
   it("offers a declaration's or a field's every struct, and the namespaces reaching more", () => {

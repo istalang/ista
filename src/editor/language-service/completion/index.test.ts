@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
-import { programAt } from '../language-service.test-kit.ts';
+import { completionNamesAt, programAt } from '../language-service.test-kit.ts';
 import { completionsAt } from './index.ts';
 
-function names(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
+const names = completionNamesAt;
 
 /** The fields offered, leaving out what else a literal's item may start with. */
 function fields(...lines: readonly string[]): readonly string[] {

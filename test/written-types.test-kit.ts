@@ -14,9 +14,6 @@ import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import { checkProgram } from '../src/compiler/checker/wiring/program/program-checking.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../src/compiler/syntax/declarations/functions.ts';
-import { completionsAt } from '../src/editor/language-service/completion/index.ts';
-import { hoverAt } from '../src/editor/language-service/hover/index.ts';
-import { programAt } from '../src/editor/language-service/language-service.test-kit.ts';
 
 /** A checked program with `declarations` and a probe function `fn _probe(...parameters)`. */
 interface ProbedTypes {
@@ -97,16 +94,4 @@ export function spelledTypeOf(
 /** A String template giving each of `calls`, joined by `|`: a `mainGives` body running them all. */
 export function joinedCalls(calls: readonly string[]): string {
   return `\`${calls.map((call) => `\${${call}}`).join('|')}\``;
-}
-
-/** The hover's code lines at the `‸` cursor in `lines`, as `main.ista` beside the std modules. */
-export function hoverCodeAt(...lines: readonly string[]): readonly string[] | undefined {
-  const { program, module, offset } = programAt(...lines);
-  return hoverAt(program, module, offset)?.code;
-}
-
-/** Completion item names offered at the `‸` cursor in `lines`. */
-export function completionNamesAt(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }

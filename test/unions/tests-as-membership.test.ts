@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { decidedValuesOf, diagnosedMain } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { hoverCodeAt } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 
 /** The hover of the binder `name` a case of `match x` binds, after `cases` on `x: type`. */
 function binderOf(

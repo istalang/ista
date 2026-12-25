@@ -13,14 +13,17 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { completionNamesAt } from '../../../../../../test/written-types.test-kit.ts';
 import { parserDiagnostics } from '../../../../../compiler/parser/diagnostics.ts';
 import { parse, scan } from '../../../../../compiler/parser/parse.ts';
 import { keywords } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { createSourceText } from '../../../../../foundation/text/source-text.ts';
-import { type MainProgram, mainProgram } from '../../../language-service.test-kit.ts';
+import {
+  completionNamesAt,
+  type MainProgram,
+  mainProgram,
+} from '../../../language-service.test-kit.ts';
 import { completionsAt } from '../../index.ts';
 import { ifClauseWords, wordNeeds } from './words.ts';
 

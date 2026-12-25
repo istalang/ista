@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { diagnosedMain } from '../../src/compiler/checker/check.test-kit.ts';
-import { hoverCodeAt } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 
 const declarations = [
   'struct Bad<T>:',

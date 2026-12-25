@@ -5,20 +5,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programAt } from '../language-service.test-kit.ts';
-import { checkedModule } from '../reading/checked-module.ts';
-import { cursorAt } from './cursor.ts';
+import { cursorOf, programAt } from '../language-service.test-kit.ts';
 import { type PlaceKind, placeAt } from './place.ts';
 
 const decision = ['enum Decision:', '  Approved(by: String)', '  Expired', ''];
 
 function placeIn(...lines: readonly string[]): PlaceKind {
-  const { program, module, offset } = programAt(...lines);
-  const checked = checkedModule(program, module);
-  if (checked === undefined) {
-    throw new Error('the program holds no main module');
-  }
-  return placeAt(cursorAt(checked, offset, undefined, [])).kind;
+  const at = programAt(...lines);
+  return placeAt(cursorOf(at, at.offset)).kind;
 }
 
 const generics = [

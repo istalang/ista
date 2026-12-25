@@ -6,13 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { checkProgram } from '../../../../../compiler/checker/wiring/program/program-checking.ts';
 import { stdModuleSources } from '../../../../../stdlib/std-sources.ts';
-import { mainProgram, programAt } from '../../../language-service.test-kit.ts';
-import { completionsAt } from '../../index.ts';
+import { completionNamesAt, mainProgram } from '../../../language-service.test-kit.ts';
 
-function names(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
+const names = completionNamesAt;
 
 describe('completion in an import', () => {
   it('offers what a std module exports, each imported cleanly when written in', () => {

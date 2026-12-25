@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverCodeAt } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 
 describe('a field loop in an editor', () => {
   it("hovers its key and value as every pass's, joined", () => {
