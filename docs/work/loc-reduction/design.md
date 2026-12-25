@@ -43,7 +43,7 @@ building, and drops what no longer holds.**
 | Editor kind-list bugs | the two wrong answers | every other completion and token |
 | Package schema codec (P11; the human, 2026-12-25) | a manifest program whose name and entry are both wrong reports 6006 and 6007, where it reported 6006 alone: one `mapOf` reads an entry's value whatever its key, as links and lock entries did | every other package diagnostic; every fixture's bytes |
 | Trait fields (P3; the human, 2026-12-25) | a trait's `x: T` is an error (2402) naming the getter to write, where §8.2 accepted it and `ista fmt` rewrote it; completion inside the refused field offers nothing; the outline shows a getter requirement as a method | every other trait member |
-| `??` joins as `match` (P21; the human, 2026-12-25) | `a ?? b` whose sides join only as a union (`Int?` and `String` into `Int \| String`) is accepted, where it was refused with 5001 | every other report of `??`, 5406 included; Definition bytes of every program accepted today |
+| `??` joins as `match` (P21; the human, 2026-12-25) | `a ?? b` is accepted wherever the expected type holds both sides, as its `match` twin is: sides that join only as a union (`Int?` and `String` into `Int \| String`), and sides whose join misses the expected type (`"a"?` and `"b"` into `"a" \| "b"`, tuples of literals); each was refused with 5001 | every other report of `??`, 5406 included; Definition bytes of every program accepted today |
 | Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas
