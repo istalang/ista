@@ -357,8 +357,8 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   },
   traitField: {
     code: 2402,
-    message: (getter: string) =>
-      `A trait has no fields: write the getter requirement '${getter}', which a getter or a field meets (§8.2).`,
+    message: (name: string) =>
+      `A trait has no fields: write the getter requirement 'fn get ${name}(self: Self) -> T', which a getter or a field meets (§8.2).`,
   },
   conditionEndsInLambda: {
     code: 2142,

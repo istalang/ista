@@ -32,3 +32,10 @@ trait Bare { size }
 
 trait Untyped { size: }
 #~^ 2001 `}`
+
+# a field over an indented block of fields is one field, reported once
+trait Nested:
+  data:
+  #~^ 2402 `data:`
+    x: Int
+    y: Int

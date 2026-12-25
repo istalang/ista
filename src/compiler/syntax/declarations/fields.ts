@@ -66,8 +66,8 @@ export function isRestField(field: DeclaringField | Invalid): boolean {
 }
 
 /** The fields among `fields` the parser made whole, in declaration order. */
-export function validFields<Written extends DeclaredField>(
-  fields: readonly (Written | Invalid)[],
-): readonly Written[] {
-  return fields.filter((field): field is Written => field.kind !== 'Invalid');
+export function validFields(
+  fields: readonly (DeclaredField | Invalid)[],
+): readonly DeclaredField[] {
+  return fields.filter((field) => field.kind !== 'Invalid');
 }
