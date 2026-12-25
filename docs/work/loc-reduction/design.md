@@ -45,6 +45,8 @@ building, and drops what no longer holds.**
 | Trait fields (P3; the human, 2026-12-25) | a trait's `x: T` is an error (2402) naming the getter to write, where §8.2 accepted it and `ista fmt` rewrote it; completion inside the refused field offers nothing; the outline shows a getter requirement as a method | every other trait member |
 | `??` joins as `match` (P21; the human, 2026-12-25) | `a ?? b` is accepted wherever the expected type holds both sides, as its `match` twin is: sides that join only as a union (`Int?` and `String` into `Int \| String`), and sides whose join misses the expected type (`"a"?` and `"b"` into `"a" \| "b"`, tuples of literals); each was refused with 5001 | every other report of `??`, 5406 included; Definition bytes of every program accepted today |
 | Formatter after the scanner's slash rule (P4) | a regex with a space after its slash that opens a statement after the first prints in parentheses, since unparenthesized it now divides; `(value<Int>) / 2` is kept as written, not printed for the writer | every other formatted text |
+| A function needs a body (P5; the human, 2026-12-25) | a bodyless `fn f() -> Int` is a parser error saying a function needs a body, where the checker reported 5917, which is gone; `fn noBody` reports once, not 2001 and 5917; `ista fmt` refuses such a file as it does any syntax error | every other function diagnostic |
+| Unclosed regex after `>` (P12; the human, 2026-12-25) | 1015 at a slash that follows a `>` says to parenthesize the left side to divide | 1015 everywhere else |
 | Signature help | nothing: see "Argument binding" | the parameter marked in a call that fails to bind |
 
 ## Decisions that cross areas
