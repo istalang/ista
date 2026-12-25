@@ -1,7 +1,7 @@
 # Branches that agree on no type (§10.1) are the one error where their value is read before a call
 # settles it: the branch that disagrees is reported, and nothing more of the value they left, not
 # by the generic call that would infer from it, the overloads choosing by it, a member read of it
-# or a template writing it. Items of a literal that agree on no type are the one error too.
+# or a template writing it.
 
 fn same<T>(x: T) -> T: x
 
@@ -48,9 +48,20 @@ fn ifTemplate(c: Bool, n: Int, b: String) -> String:
 fn nested(c: Bool, n: Int, b: String) -> Int: same(sized(if c: n else: b))
 #~^ 5005 `b`
 
-fn ids<T>(xs: Array<T>) -> Array<T>: xs
+fn literalChoosing(c: Bool, b: String) -> Int: sized(if c: 1 else: b)
+#~^ 5005 `b`
 
-fn itemsInferred() -> Int:
-  const read = ids([[1], ["x"]])
-  #~^ 5301 `["x"]`
-  0
+fn literalMember(c: Bool, b: String) -> String:
+  const text = (if c: 1 else: b).toString()
+  #~^ 5005 `b`
+  text
+
+fn literalTemplate(c: Bool, b: String) -> String:
+  `${if c: 1 else: b}`
+  #~^ 5005 `b`
+
+# Branches holding branches that disagree end the check all the same; the call no function takes
+# still says so of them.
+fn nestedBranches(c: Bool, n: Int, b: String, q: Bool) -> Int:
+  sized(if c: (if c: q else: q) else: (if c: n else: b))
+  #~^ 5002 `sized(if c: (if c: q else: q) else: (if c: n else: b))` #~^ 5005 `b`

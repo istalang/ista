@@ -6,7 +6,7 @@
  * lambda's tail and `return`s while its result is. Their type is a result variable of the scope,
  * each producer a lower bound of it and what is expected an upper bound, so what they agree on is
  * what the scope settles it to, as agreement decides where settling's own rules can't
- * (`agreedDefault`); once the scope is solved, they are fitted to it, which reports what doesn't
+ * (`reportedDefault`); once the scope is solved, they are fitted to it, which reports what doesn't
  * fit. A producer checked only as the scope settles, such as a `?` exit inside a bare variant's
  * call, which the scope judges once it knows what is expected of it, is included then: the scope
  * solves every variable after judging every placeholder. Producers of one generic type are linked
@@ -17,11 +17,15 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import { type Fitting, matchConversion } from '../../types/fitting/fit/index.ts';
+import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { holdsEach } from '../../types/fitting/join.ts';
 import type { Inference } from '../../types/inference/infer.ts';
-import { destinationIn, expectationIn } from '../../types/inference/system-reading.ts';
-import { mentionsAnyVariable } from '../../types/inference/variables.ts';
+import {
+  destinationIn,
+  expectationIn,
+  tentativeOf,
+} from '../../types/inference/system-reading.ts';
+import { mentionsAnyVariable, producesValue } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -53,34 +57,61 @@ export type Agreeing = (settled: Substitution) => Type | undefined;
  * What producers agree on once what they mention is `settled`, as agreement decides it
  * (agreement.ts): a variable they bound settles so where settling's own rules can't decide, so a
  * scope settles it as the producers agree once it does (settle.ts rule 5), `[(k1, 1), (k2, 2)]`
- * on `(String, Int)`. Where they disagree (`disagree`), it settles to the error type: completing
- * them reports the one that does, so whatever reads the value they left, a call inferring from it
- * or choosing by it, a member, a template, says nothing more.
+ * on `(String, Int)`.
  */
 export function agreedDefault(fitting: Fitting, produced: readonly Produced[]): Agreeing {
+  return (settled) => agreedType(settledProducers(fitting, produced, settled), fitting).decided;
+}
+
+/** `produced`, each type with what is `settled` in place. */
+function settledProducers(
+  fitting: Fitting,
+  produced: readonly Produced[],
+  settled: Substitution,
+): readonly Produced[] {
+  return produced.map((each) => ({ ...each, type: substitute(each.type, settled, fitting) }));
+}
+
+/**
+ * `agreedDefault` for producers whose value something may read before they are reported, the
+ * branches of an `if` or a `match`, the sides of a `??`, a lambda's `return`s: where one of them
+ * can't be a value of what the others agree on, the error type. Completing them reports that one
+ * (agreement.ts `settleProduced`), so whatever reads the value they left, a call inferring from it
+ * or choosing by it, a member, a template, says nothing more. That is judged by `known`, each
+ * producer as its own value reads (`ownValue`), and only once every type there is known, one still
+ * open may yet settle on what the others are; and only by a producer the agreement itself reports,
+ * a `?` exit being reported at its `?` against what the others agree on.
+ */
+function reportedDefault(
+  fitting: Fitting,
+  produced: readonly Produced[],
+  known: readonly Produced[],
+): Agreeing {
+  const agreeing = agreedDefault(fitting, produced);
   return (settled) => {
-    const each = produced.map((one) => ({ ...one, type: substitute(one.type, settled, fitting) }));
-    return disagree(each, fitting) ? errorType : agreedType(each, fitting).decided;
+    const each = settledProducers(fitting, known, settled);
+    const { decided } = agreedType(each, fitting);
+    const sited = each.filter(({ site }) => site !== undefined);
+    const disagree =
+      decided !== undefined &&
+      !each.some(({ type }) => mentionsAnyVariable(type)) &&
+      !holdsEach(decided, sited, fitting);
+    return disagree ? errorType : agreeing(settled);
   };
 }
 
 /**
- * Whether one of `produced` can't be a value of what the others agree on with nothing expected,
- * which settling them reports (agreement.ts `settleProduced`). Only once every type is known: one
- * still open may yet settle on what the others are. A `?` exit, with no node of its own, is
- * reported at its `?` against what the others agree on, so it never says they disagree.
+ * `produced` as its own value reads so far in `inference`'s system: a literal written in place,
+ * whose type is a variable of the scope until it knows where the literal goes
+ * (placeholders.ts `freshPartOf`), by what was written, as its bounds join; any other as it is.
  */
-function disagree(produced: readonly Produced[], fitting: Fitting): boolean {
-  if (produced.some(({ type }) => mentionsAnyVariable(type))) {
-    return false;
-  }
-  const { decided } = agreedType(produced, fitting);
-  return (
-    decided !== undefined &&
-    produced.some(
-      (each) => each.site !== undefined && matchConversion(each, decided, fitting) === undefined,
-    )
-  );
+function ownValue(inference: Inference, produced: Produced): Produced {
+  const { type } = produced;
+  const own =
+    type.kind === 'variable' && producesValue(type.variable)
+      ? tentativeOf(type.variable, inference.reading)
+      : undefined;
+  return own === undefined ? produced : { ...produced, type: own };
 }
 
 /**
@@ -100,9 +131,11 @@ export function openAgreement(
   }
   const { inference, type } = placeholderOf(context, node);
   const produced: Produced[] = [];
+  const known: Produced[] = [];
   const shared = new SharedInstance(context, node);
   const add = (each: Produced) => {
     produced.push(each);
+    known.push(ownValue(inference, each));
     inference.matchArgument(type, each);
     shared.note(each);
   };
@@ -115,7 +148,7 @@ export function openAgreement(
   if (expected !== undefined) {
     inference.match(expected, type);
   }
-  const agreeing = agreedDefault(context.checker.fitting, produced);
+  const agreeing = reportedDefault(context.checker.fitting, produced, known);
   const complete = () => {
     const settled = produced.map((each) => ({ ...each, type: inference.solved(each.type) }));
     const agreed = inference.solved(type);

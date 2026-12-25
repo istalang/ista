@@ -117,11 +117,10 @@ export interface Scopes {
   /**
    * `types`, what a call no candidate takes is given, with what they hold settled for it to choose
    * again (§7.1, §8.1): each variable by its own policy, a local's by its uses so far, as a choice
-   * made now (`settledNow`), and so a value's own type its producers settle, branches that agree or
-   * a literal written in place, which no call decides; a scope's other variables only where a
-   * default alone decides one, as it will settle (`pickArr(empty())` for
-   * `fn empty<T = Int>() -> Array<T>` chooses as `Array<Int>`); undefined where they hold nothing
-   * so settled.
+   * made now (`settledNow`), a scope's only where a default alone decides it, as it will settle
+   * (`pickArr(empty())` for `fn empty<T = Int>() -> Array<T>` chooses as `Array<Int>`), or where
+   * it is the value of producers that disagree, which settles to the error type; undefined where
+   * they hold nothing so settled.
    */
   readonly settledToChoose: (
     types: readonly (Type | undefined)[],
