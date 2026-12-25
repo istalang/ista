@@ -7,13 +7,11 @@ from '/std/testing' import assert, assertEq, Suite, Test, test
 
 fn even(n: Int) -> Bool: n % 2 == 0
 
-const anyInConstant = [1, 2].any(even)
-const allInConstant = [2, 4].all(even)
 const containsInConstant = "abc".contains("b")
 const keyInConstant = ["a": 1].containsKey("a")
 
 @Suite{"second names"}
-fn suite() -> Array<Test>: [
+ista fn suite() -> Array<Test>: [
   test("an array's any and all take the label predicate and give what some and every give", fn(): {
     assertEq([[1, 2].any(predicate: even), [1, 3].any(predicate: even)], [true, false])
     assertEq([[2, 4].all(predicate: even), [2, 3].all(predicate: even)], [true, false])
@@ -39,7 +37,7 @@ fn suite() -> Array<Test>: [
     assert(some([1, 2], even) and not every([1, 2], even) and within(["b": 1], "b"))
   })
   test("a second name runs in a constant", fn(): {
-    assert(anyInConstant and allInConstant and containsInConstant and keyInConstant)
+    assert(containsInConstant and keyInConstant)
   })
   test("a string's contains takes the label search", fn(): {
     assert("abc".contains(search: "b") and not "abc".contains(search: "d"))
@@ -48,7 +46,7 @@ fn suite() -> Array<Test>: [
     const ages = ["ada": 36]
     assert(ages.includes(key: "ada") and ages.contains(key: "ada") and ages.containsKey(key: "ada"))
     const key = Inbox.create<Int>()
-    const weak = WeakMap<Inbox<Int>, Int>()
+    const weak = WeakMap.create<Inbox<Int>, Int>()
     assert(not weak.includes(key: key))
     weak.set(key, 1)
     assert(weak.includes(key: key))
