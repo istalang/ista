@@ -22,7 +22,6 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { directFunction } from '../../../binder/function-names.ts';
-import { endsInTrailingLambda } from '../../../syntax/expressions/calls/readings.ts';
 import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -44,6 +43,7 @@ import type { Candidate } from '../choosing/candidates.ts';
 import {
   type Application,
   type Choice,
+  type Choosing,
   choose,
   chosenWithBudgetHolding,
 } from '../choosing/choice.ts';
@@ -114,10 +114,9 @@ export type CallChoice =
   | { readonly kind: 'none' | 'several'; readonly report: () => void };
 
 /** What choosing for `request` takes beside its arguments: how they end, and where it stands. */
-function choosingOf(context: BodyContext, request: CallApplication): Parameters<typeof choose>[3] {
+function choosingOf(context: BodyContext, request: CallApplication): Choosing {
   return {
     contextReading: readingOf(context.provisional),
-    endsInTrailing: endsInTrailingLambda(request.node),
     written: request.typeArguments,
     site: request.site,
     scope: request.scope,
@@ -196,7 +195,7 @@ function explainedByProducers(
   context: BodyContext,
   candidates: readonly Candidate[],
   request: CallApplication,
-  given: Parameters<typeof choose>[3],
+  given: Choosing,
 ): boolean {
   const reported = context.scopes.reportedAlready(request.arguments.map(({ type }) => type));
   if (reported === undefined) {
@@ -235,7 +234,7 @@ function choiceOf(
   context: BodyContext,
   candidates: readonly Candidate[],
   callArguments: CallApplication['arguments'],
-  given: Parameters<typeof choose>[3],
+  given: Choosing,
 ): Choice {
   const { checker } = context;
   const choice = choose(checker, candidates, callArguments, given);
@@ -394,8 +393,9 @@ function ambiguity(
  * arities, which only its declared parameters could tell apart.
  */
 function blockAritiesDiffer(request: CallApplication, tied: readonly Application[]): boolean {
-  const index = endsInTrailingLambda(request.node) ? request.arguments.length - 1 : -1;
-  const block = request.arguments[index]?.node;
+  const index = request.arguments.length - 1;
+  const last = request.arguments[index];
+  const block = last?.trailing === true ? last.node : undefined;
   if (block?.kind !== 'Lambda' || !isBlockLambda(block)) {
     return false;
   }

@@ -12,7 +12,7 @@ import type { ExactMatch, Inference } from '../../../types/inference/infer.ts';
 import { mentions, openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
-import type { ArgumentSlot, BindingFailure } from './binding.ts';
+import type { ArgumentSlot, BindingFailure, BoundArgument } from './binding.ts';
 import type { SignatureContext } from './signature-contexts.ts';
 
 /**
@@ -56,7 +56,7 @@ export type ArgumentPassing = 'value' | 'reference' | 'receiver';
  * where a parameter expects one (§4.3, types/inference/infer.ts `literalType`), its type being its
  * base's.
  */
-export interface CallArgument extends Omit<WrittenProducer, 'type'> {
+export interface CallArgument extends Omit<WrittenProducer, 'type'>, BoundArgument {
   readonly type: Type | undefined;
   readonly passing: ArgumentPassing;
   /**
@@ -64,10 +64,6 @@ export interface CallArgument extends Omit<WrittenProducer, 'type'> {
    * or a spread's items, which are copied or iterated as they are (§6.1).
    */
   readonly exact?: boolean;
-  readonly name?: string | undefined;
-  readonly isSpread?: boolean | undefined;
-  /** For a spread, whether it spreads a struct, which fills a context whole (§6.1). */
-  readonly spreadsStruct?: boolean | undefined;
   /**
    * A `&` argument naming a variable narrowing narrowed: its declared type, which a parameter of it
    * takes instead of the narrowed one, the variable then passed whole (proposal 19, Rule 2).

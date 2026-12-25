@@ -64,9 +64,7 @@ import { readContext } from './signature-contexts.ts';
  */
 export interface Given {
   readonly callArguments: readonly CallArgument[];
-  /** Whether the last of `callArguments` is the call's trailing lambda (§6.5). */
-  readonly endsInTrailing?: boolean | undefined;
-  readonly written: readonly Type[] | undefined;
+  readonly written?: readonly Type[] | undefined;
   readonly binder: Binder;
   /**
    * How the body making the call reads contexts (choosing/binding/signature-contexts.ts), which
@@ -110,7 +108,6 @@ export function takenBy(
   takes: Takes,
   {
     callArguments,
-    endsInTrailing = false,
     written,
     binder,
     contextReading = 'declared',
@@ -130,7 +127,7 @@ export function takenBy(
     taken?.kind === 'inferred'
       ? callArguments.some(({ spreadsStruct }) => spreadsStruct === true)
       : taken !== undefined;
-  const bound = boundArguments(takes, binder, callArguments, { endsInTrailing, takesContext });
+  const bound = boundArguments(takes, binder, callArguments, takesContext);
   if (!('binding' in bound)) {
     return bound;
   }
@@ -164,14 +161,11 @@ function boundArguments(
   takes: Takes,
   binder: Binder,
   callArguments: readonly CallArgument[],
-  {
-    endsInTrailing,
-    takesContext,
-  }: { readonly endsInTrailing: boolean; readonly takesContext: boolean },
+  takesContext: boolean,
 ): ArgumentBinding | BindingFailure {
   const bind = (): ArgumentBinding | BindingFailure => {
     const parameters = { slots: takes.parameters, takesContext };
-    const binding = binder(parameters, ...bindingInputs(callArguments, endsInTrailing));
+    const binding = binder(parameters, ...bindingInputs(callArguments));
     return isBinding(binding)
       ? {
           binding,
@@ -182,7 +176,7 @@ function boundArguments(
   };
   const byBinder = memo(ownBindings, takes.parameters, () => new Map());
   const byShape = memo(byBinder, binder, () => new Map());
-  const shape = `${argumentShape(callArguments, endsInTrailing)}${takesContext ? '@' : ''}`;
+  const shape = `${argumentShape(callArguments)}${takesContext ? '@' : ''}`;
   return memo(byShape, shape, bind);
 }
 
@@ -200,11 +194,12 @@ const ownBindings = new WeakMap<
 >();
 
 /** What binding reads of `callArguments`: each one's name or spread, and a trailing lambda. */
-function argumentShape(callArguments: readonly CallArgument[], endsInTrailing: boolean): string {
+function argumentShape(callArguments: readonly CallArgument[]): string {
   const shapes = callArguments.map(({ name, isSpread }) =>
     isSpread === true ? '...' : (name ?? ''),
   );
-  return `${callArguments.length}:${shapes.join(',')}${endsInTrailing ? ';' : ''}`;
+  const ends = callArguments.at(-1)?.trailing === true ? ';' : '';
+  return `${callArguments.length}:${shapes.join(',')}${ends}`;
 }
 
 /**
