@@ -55,6 +55,7 @@ import {
 import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
 import { judgedCall, noteChosenMark } from '../../applying/call-marks.ts';
 import { captureProviders, fillCalleeContext } from '../../applying/context-provisions.ts';
+import { recordImplicit } from '../../applying/implicit.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import {
   type ReadContext,
@@ -300,7 +301,7 @@ function noteCandidates(context: BodyContext, request: CallRequest): void {
     context,
     request.candidates.map((each) => providedNeedOf(context, each)),
   );
-  context.calls.recordCandidates(
+  context.records.candidates.set(
     request.site,
     request.candidates.map(({ declaration }) => ({
       function: declaration,
@@ -401,9 +402,9 @@ function recordChosen(context: BodyContext, chosen: Chosen): void {
   const call = judgedCall(context, { at: site.span, frame, application, instantiation });
   const recorded = receiver === undefined ? call : { ...call, receiver };
   if (role === undefined) {
-    context.calls.record(site, recorded);
+    context.records.calls.set(site, recorded);
   } else {
-    context.implicit.record(site, role, recorded);
+    recordImplicit(context, site, role, recorded);
   }
   fillCalleeContext(context, {
     site,

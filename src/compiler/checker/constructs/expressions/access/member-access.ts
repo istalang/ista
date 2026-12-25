@@ -30,8 +30,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { type Identifier, isMissingName, type NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { FieldReadRecord } from '../../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   candidatesOf,
@@ -44,7 +42,7 @@ import {
   membersOfAccess,
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
-import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
+import type { FoundField } from '../../../surface/fields/checked-field.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -184,7 +182,7 @@ export function missedStatic(
   owner: Type,
 ): Type {
   if (isPrimitive(owner, 'Never')) {
-    context.decisions.stopAt(missed.node, []);
+    context.records.stops.set(missed.node, []);
     return neverType;
   }
   if (owner.kind !== 'error') {
@@ -245,25 +243,9 @@ export function recordFieldRead(
   access: MemberAccess,
   found: FoundField,
 ): void {
-  context.recordFieldRead(access, found.read);
+  const { read } = found;
+  context.keep(context.records.fieldReads, access, read.on, (on) => ({ ...read, on }));
   context.recordField(access.member, found.member, namedStorage(found.read.on, access.target));
-}
-
-/** The field reads of one body, by name or by key, recorded as each is checked. */
-export class FieldReads implements FieldReadRecord {
-  readonly #reads: PassTable<FieldReading, FieldRead>;
-
-  constructor(passes: Passes) {
-    this.#reads = passes.table((read, by) => by.fieldRead(read));
-  }
-
-  set(reading: FieldReading, read: FieldRead): void {
-    this.#reads.set(reading, read);
-  }
-
-  of(reading: FieldReading, pass?: Pass): FieldRead | undefined {
-    return this.#reads.get(reading, pass);
-  }
 }
 
 /**

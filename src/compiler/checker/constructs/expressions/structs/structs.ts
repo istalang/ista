@@ -375,7 +375,10 @@ function freshAnonymous(
   const ordered = built.items;
   const comprehended = freshComprehended(context, node, new Set(ordered.map(({ name }) => name)));
   if (fits && comprehended !== undefined) {
-    context.literals.record(node, [...ordered.map((each) => each.source), ...comprehended.sources]);
+    context.records.literalSources.set(node, [
+      ...ordered.map((each) => each.source),
+      ...comprehended.sources,
+    ]);
   }
   return anonymousStructType(node, [
     ...ordered.map((each) => each.field),

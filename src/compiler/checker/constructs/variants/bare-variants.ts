@@ -9,7 +9,6 @@
  */
 
 import { staticName } from '../../../../foundation/language/names/static-names.ts';
-import type { Entity } from '../../../binder/entities/index.ts';
 import type {
   VariantEntity,
   VariantNaming,
@@ -18,6 +17,7 @@ import type {
 import type { EnumDeclaration, Variant } from '../../../syntax/declarations/type-declarations.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { BodyRecords } from '../../contexts/body/body-records.ts';
 import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -26,7 +26,7 @@ import { enumsExpected } from '../../types/written/names/named-types.ts';
 
 /** Where a bare variant is chosen: the module's, which reports and records the variant chosen. */
 interface VariantChoosing extends CheckedModule {
-  readonly recordChosen: (name: Identifier, entity: Entity) => void;
+  readonly records: Pick<BodyRecords, 'chosenEntities'>;
 }
 
 /**
@@ -51,7 +51,7 @@ export function chooseVariant(
     }
     return undefined;
   }
-  context.recordChosen(at.name, chosen);
+  context.records.chosenEntities.set(at.name, chosen);
   return { enum: chosen.enum, variant: chosen.variant };
 }
 

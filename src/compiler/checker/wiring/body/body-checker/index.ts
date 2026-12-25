@@ -43,43 +43,36 @@ import { inferLambda } from '../../../constructs/closures/lambdas.ts';
 import { usedEntity } from '../../../constructs/closures/name-uses.ts';
 import { ownProvided } from '../../../constructs/closures/provided-contexts.ts';
 import { ReturnScope } from '../../../constructs/closures/returns.ts';
-import { Desugarings } from '../../../constructs/desugaring/index.ts';
-import { FieldReads } from '../../../constructs/expressions/access/member-access.ts';
+import { checkSugar, Desugarings } from '../../../constructs/desugaring/index.ts';
 import { OptionalChains } from '../../../constructs/expressions/access/optionals.ts';
 import { ValueCalls } from '../../../constructs/expressions/calls/value-calls.ts';
-import { CollectionForms } from '../../../constructs/expressions/collections/collections.ts';
 import { expressionHandlers } from '../../../constructs/expressions/expressions.ts';
 import {
   memberBuilt,
   postponed,
   postponedAdmits,
 } from '../../../constructs/expressions/postponed.ts';
-import { StructLiterals } from '../../../constructs/expressions/structs/literal-sources.ts';
-import { Iterations } from '../../../constructs/loops/iteration.ts';
 import type { BodyNarrowing } from '../../../constructs/narrowing/index.ts';
 import type { LoopTurns } from '../../../constructs/narrowing/loop-turns.ts';
 import { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
-import { CheckedPatterns } from '../../../constructs/patterns/matching.ts';
 import { LabelTargets } from '../../../constructs/statements/loops.ts';
 import { checkBlock, statementHandlers } from '../../../constructs/statements/statements.ts';
 import { VariableScope } from '../../../constructs/statements/variables.ts';
 import type { BodyContext, CheckedPasses, Standing } from '../../../contexts/body/body-context.ts';
+import { bodyRecords, type Keep } from '../../../contexts/body/body-records.ts';
 import type { Enclosing, Returns } from '../../../contexts/body/function-frames.ts';
 import { type ContextRecorder, contextRecorder } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FieldPassType, PassTable } from '../../../contexts/passes/passes.ts';
 import { keyBinding, Passes } from '../../../contexts/passes/passes.ts';
 import { handledBy } from '../../../resolution/applying/call-marks.ts';
-import { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
-import { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
-import type { CheckedBody, ContextProvisions } from '../../../surface/body/checked-body.ts';
+import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import type { ValueSite } from '../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../surface/body/chosen-names.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
 import { statementPlace } from '../../../surface/declared/annotations/checked-annotation.ts';
-import type { FieldRead, FieldReading } from '../../../surface/fields/checked-field.ts';
 import { collectionTarget } from '../../../types/fitting/expected/index.ts';
 import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
@@ -88,9 +81,7 @@ import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { type BodyKind, ownScopeOf } from '../body-kinds.ts';
-import { bodyRecords, type Keep } from '../body-records.ts';
 import { checkedAt } from '../facts/index.ts';
-import { unitsRecorded } from '../facts/recorded-body.ts';
 import { settlingBy } from '../facts/settling.ts';
 import { reportedFit } from '../reported-fits.ts';
 import { BodyLocals } from '../scopes/body-locals.ts';
@@ -98,7 +89,7 @@ import { BodyScopes } from '../scopes/body-scopes.ts';
 import { hereOf } from '../scopes/here.ts';
 import { variableReportingOf } from '../scopes/undecided.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
-import { WrittenTypes } from '../written-types.ts';
+import { resolvedWritten } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';
 import { bodyNarrowing } from './narrowing.ts';
 import { BodyRoots } from './roots.ts';
@@ -114,32 +105,30 @@ export class BodyChecker implements BodyContext {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
   readonly provisional: ContextRecorder | undefined;
-  /** The passes field loops are checked in; every record of a node below is kept per pass. */
+  /** The passes field loops are checked in; every record of a node is kept per pass. */
   readonly #passes = new Passes();
-  /** Writes a record again once what its type holds open has settled (`Scopes.recorded`). */
-  readonly #recorded: BodyScopes['recorded'] = (type, write) => this.scopes.recorded(type, write);
+  readonly records = bodyRecords(this.#passes);
+  /**
+   * `BodyContext.keep`: the one way a record holding what a scope settles later is written, so no
+   * table or unit holds the scope's handler.
+   */
+  readonly keep: Keep = (table, key, type, record) => {
+    const kept = (each: Type) => table.set(key, record(each));
+    kept(type);
+    this.scopes.recorded(type, kept);
+  };
   readonly variables = new VariableScope(
-    this.#passes,
+    this.records,
     (type) => handledBy(this.checker, this.functions.current, type),
-    this.#recorded,
+    this.keep,
   );
   readonly functions: FunctionScopes;
-  readonly literals = new StructLiterals(this.#passes);
-  readonly implicit = new ImplicitCalls(this.#passes);
-  readonly calls = new CallRecords(this.#passes);
-  readonly decisions = new FlowDecisions(this.#passes);
-  readonly collections = new CollectionForms(this.#passes);
-  readonly valueCalls = new ValueCalls(this.#passes);
-  readonly iterations = new Iterations(this.#passes, this.#recorded);
-  readonly patterns = new CheckedPatterns(this.#passes);
-  readonly chains = new OptionalChains(this.#passes);
-  readonly fieldReads = new FieldReads(this.#passes);
+  readonly decisions = new FlowDecisions(this.records.decisions);
+  readonly valueCalls = new ValueCalls(this.records.valueCalls);
+  readonly chains = new OptionalChains(this.#passes, this.records.chains);
   readonly labels = new LabelTargets();
-  readonly #records = bodyRecords(this.#passes);
   readonly recordField: BodyContext['recordField'];
   readonly recordKey: BodyContext['recordKey'];
-  readonly writtenTypes = new WrittenTypes(this.#passes);
-  readonly recordWritten = (node: Expression, type: Type) => this.writtenTypes.record(node, type);
   readonly inPass = (type: Type): Type => this.#passes.bound(type, this.checker.typeRules);
   readonly sugars = new Desugarings(this.#passes);
   readonly roots: BodyRoots;
@@ -155,8 +144,8 @@ export class BodyChecker implements BodyContext {
     this.provisional = kind.reading === 'declared' ? contextRecorder() : undefined;
     ({ recordField: this.recordField, recordKey: this.recordKey } = writtenFieldNames(
       this,
-      this.#records,
-      this.#keep,
+      this.records,
+      this.keep,
     ));
     this.narrowing = bodyNarrowing(checker, module, this, turns);
     const here = () => hereOf(this);
@@ -182,7 +171,7 @@ export class BodyChecker implements BodyContext {
         ? ownProvided(checker, module, kind.declaration, kind.reading)
         : undefined;
     const root = rootScope({ ...ownScopeOf(this.checker, kind), provides }, returns);
-    this.functions = new FunctionScopes(root, this.#passes);
+    this.functions = new FunctionScopes(root);
     this.roots = new BodyRoots(this, returns, (roots, type) => this.#finished(roots, type));
   }
 
@@ -210,7 +199,8 @@ export class BodyChecker implements BodyContext {
     const result = this.#passes.settleBody(settlingBy(this.locals.settle(), this.checker), given);
     this.variables.warnUnchanged(this);
     const flows = { module: this.module, concrete: (type: Type) => type, roots };
-    const recorded = { records: this.#records, units: unitsRecorded(this), result, flows };
+    const { records, labels, narrowedReads } = this;
+    const recorded = { records, labels, narrowedReads, result, flows };
     const body = checkedAt(recorded, this.#passes.root);
     diagnoseBody(this, body, roots);
     return body;
@@ -223,7 +213,7 @@ export class BodyChecker implements BodyContext {
   expression(node: Expression, given?: Type, standing: Standing = 'operand'): Type {
     return this.sugars.checking(node, () => {
       if (isSugar(node)) {
-        return this.sugars.check(this, node, given);
+        return checkSugar(this, node, given);
       }
       const admits = postponedAdmits(this, node);
       const type = this.scopes.checking(
@@ -232,7 +222,7 @@ export class BodyChecker implements BodyContext {
         (expected) => this.#checked(node, { given: expected, admits, standing }),
         admits !== undefined,
       );
-      return this.#records.types.get(node) ?? type;
+      return this.records.types.get(node) ?? type;
     });
   }
 
@@ -299,34 +289,19 @@ export class BodyChecker implements BodyContext {
    */
   #record(node: Expression, value: Type): Type {
     const type = this.chains.linked(this, node, value);
-    this.#keepType(this.#records.types, node, type);
+    this.recordType(node, type);
     return type;
   }
 
   /** Records that `expected` is what `site` is expected to be, solved once its scope is. */
   expectAt(site: ValueSite, expected: Type): void {
-    this.#keepType(this.#records.expected, site, expected);
+    this.#keepType(this.records.expected, site, expected);
   }
 
-  /**
-   * Keeps in `table` what `record` makes of `type` for `key`, made again once its scope solves
-   * `type`: the one way a record holding what a scope settles later is written, so no table or unit
-   * holds the scope's handler, which reaches the checker a later revision must let go of.
-   */
-  readonly #keep: Keep = (table, key, type, record) => {
-    const kept = (each: Type) => table.set(key, record(each));
-    kept(type);
-    this.scopes.recorded(type, kept);
-  };
-
-  /** Keeps `type` for `key` (`#keep`), as the function checked handles it. */
+  /** Keeps `type` for `key` (`keep`), as the function checked handles it. */
   #keepType<K>(table: Pick<PassTable<K, Type>, 'set'>, key: K, type: Type): void {
     const frame = this.functions.current;
-    this.#keep(table, key, type, (each) => handledBy(this.checker, frame, each));
-  }
-
-  recordFieldRead(reading: FieldReading, read: FieldRead): void {
-    this.#keep(this.fieldReads, reading, read.on, (on) => ({ ...read, on }));
+    this.keep(table, key, type, (each) => handledBy(this.checker, frame, each));
   }
 
   typeOf(node: Expression): Type {
@@ -334,16 +309,16 @@ export class BodyChecker implements BodyContext {
   }
 
   checkedTypeOf(node: Expression): Type | undefined {
-    const core = isSugar(node) ? this.sugars.coreOf(node) : undefined;
-    return this.#records.types.get(core ?? node);
+    const core = isSugar(node) ? this.records.cores.get(node) : undefined;
+    return this.records.types.get(core ?? node);
   }
 
   recordType(node: Expression, type: Type): void {
-    this.#keepType(this.#records.types, node, type);
+    this.#keepType(this.records.types, node, type);
   }
 
   recordLookedUpOn(access: MemberAccess, type: Type): void {
-    this.#keepType(this.#records.lookedUpOn, access, type);
+    this.#keepType(this.records.lookedUpOn, access, type);
   }
 
   expect(node: Expression, expected: Type | undefined): Type {
@@ -363,7 +338,7 @@ export class BodyChecker implements BodyContext {
     const producer = this.checker.producerOf(this.module, site, found);
     const step = reportedFit(this, producer, expected, { at, site, node: site });
     if (step === 'misfit' || !isExact(step.fit)) {
-      this.#records.fits.set(site, step);
+      this.records.fits.set(site, step);
     }
   }
 
@@ -394,7 +369,7 @@ export class BodyChecker implements BodyContext {
   }
 
   resolveType(node: TypeNode): Type {
-    return this.writtenTypes.resolved(this, node);
+    return resolvedWritten(this, this.#passes, this.records.writtenTypes, node);
   }
 
   entityOf(name: Identifier): Entity | undefined {
@@ -414,21 +389,13 @@ export class BodyChecker implements BodyContext {
       (diagnostic) => this.report(diagnostic),
       (pass) => keyBinding(header, pass),
     );
-    this.#records.fieldPasses.set(header, checked);
+    this.records.fieldPasses.set(header, checked);
     return {
       inEach: (run) => inEach((pass, index) => this.scopes.suspended(() => run(pass, index))),
     };
   }
 
-  recordChosen(name: Identifier, entity: Entity): void {
-    this.#records.chosenEntities.set(name, entity);
-  }
-
-  recordProvisions(site: NodeOf<string>, provisions: ContextProvisions): void {
-    this.#records.provisions.set(site, provisions);
-  }
-
   chosenEntityOf(name: Identifier): Entity | undefined {
-    return this.#records.chosenEntities.get(name);
+    return this.records.chosenEntities.get(name);
   }
 }

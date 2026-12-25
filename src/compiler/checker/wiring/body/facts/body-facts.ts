@@ -9,7 +9,11 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FieldLoopHeader } from '../../../../syntax/expressions/collections.ts';
-import type { Pass } from '../../../contexts/passes/passes.ts';
+import { defaultCalls } from '../../../constructs/expressions/structs/literal-sources.ts';
+import { isChangeable } from '../../../constructs/statements/variables.ts';
+import type { BodyRecords } from '../../../contexts/body/body-records.ts';
+import type { Pass, PassTable } from '../../../contexts/passes/passes.ts';
+import { implicitCalls } from '../../../resolution/applying/implicit.ts';
 import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.ts';
 import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
@@ -43,6 +47,13 @@ export type FactName = keyof BodyFacts;
 /** How a body answers one fact, and how tools read it across passes if they do. */
 export type FactEntry<Name extends FactName> = BodyFact<BodyFacts[Name]> & ToolRead<Name>;
 
+/** A fact read straight from the table `table` picks of a body's records, as a pass sees it. */
+function recordAt<Key, Value>(
+  table: (records: BodyRecords) => PassTable<Key, Value>,
+): (recorded: RecordedBody, pass: Pass) => (key: Key) => Value | undefined {
+  return ({ records }, pass) => table(records).at(pass).get;
+}
+
 /** A fact an instantiation reads as checked: nothing it answers holds a type. */
 function asChecked<Fact>(fact: Fact): Fact {
   return fact;
@@ -62,19 +73,13 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     listed: (answers) => everyDistinct(answers, sameNormalForm),
   },
   lookedUpOn: {
-    at:
-      ({ records }, pass) =>
-      (access) =>
-        records.lookedUpOn.get(access, pass),
+    at: recordAt((records) => records.lookedUpOn),
     instantiated: (lookedUpOn, by) => readThrough(lookedUpOn, by.concrete),
     joined: typesJoined,
     listed: (answers) => everyDistinct(answers, sameNormalForm),
   },
   writtenTypeOf: {
-    at:
-      ({ units }, pass) =>
-      (node) =>
-        units.writtenTypes.of(node, pass),
+    at: recordAt((records) => records.writtenTypes),
     instantiated: (writtenTypeOf, by) => readThrough(writtenTypeOf, by.concrete),
     joined: typesJoined,
     listed: (answers) => everyDistinct(answers, sameNormalForm),
@@ -87,55 +92,56 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     joined: typesJoined,
   },
   resolved: {
-    at: (recorded, pass) => throughCore(recorded, pass, recorded.units.calls.at(pass)),
+    at: (recorded, pass) => throughCore(recorded, pass, recorded.records.calls.at(pass)),
     instantiated: asChecked,
     listed: distinctCallees,
   },
   functionValues: {
-    at: (recorded, pass) => recorded.units.calls.valuesAt(pass),
+    at: ({ records }, pass) => records.functionValues.at(pass),
     instantiated: asChecked,
     listed: distinctCallees,
   },
   valueCalls: {
-    at: (recorded, pass) => throughCore(recorded, pass, recorded.units.valueCalls.at(pass)),
+    at: (recorded, pass) => throughCore(recorded, pass, recorded.records.valueCalls.at(pass)),
     instantiated: asChecked,
     joined: firstRecorded,
   },
   madeCalls: {
     at:
-      ({ units }) =>
+      ({ records }) =>
       () => [
-        ...units.calls.entries().map(([site, call]) => ({ kind: 'call', site, call }) as const),
-        ...units.calls
-          .valueEntries()
+        ...records.calls.entries().map(([site, call]) => ({ kind: 'call', site, call }) as const),
+        ...records.functionValues
+          .entries()
           .map(([site, call]) => ({ kind: 'value', site, call }) as const),
-        ...units.implicit.made(),
-        ...units.literals.made(),
+        ...implicitCalls(records.implicit.entries()),
+        ...defaultCalls(records.literalSources.entries()),
       ],
     instantiated: asChecked,
     joined: firstPass,
   },
   madeTypes: {
     at:
-      ({ records, units }) =>
+      ({ records }) =>
       () =>
         [
           ...records.types.entries(),
           ...records.expected.entries(),
-          ...units.variables.declaredTypes(),
+          ...records.declaredTypes.entries(),
         ].map(([site, type]) => ({ site, type })),
     instantiated: asChecked,
   },
   madeFits: {
     at:
-      ({ records, units }) =>
+      ({ records }) =>
       () => [
         ...records.fits
           .entries()
           .flatMap(([site, step]) => (step === 'misfit' ? [] : [{ site, step }])),
         // A value assigned converts where it is written into its place, recorded with the place.
-        ...units.variables
-          .assignedParts()
+        ...records.assigned
+          .entries()
+          .flatMap(([, parts]) => parts)
           .flatMap(({ target, fits }) =>
             (isKeyedFit(fits) ? fits.fields : fits).map((step) => ({ site: target, step })),
           ),
@@ -144,23 +150,21 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
   },
   implicitCallOf: {
     at:
-      ({ units }, pass) =>
+      ({ records }, pass) =>
       (node, role) =>
-        units.implicit.of(node, role, pass),
+        records.implicit.get(node, pass)?.get(role),
     instantiated: asChecked,
   },
   collectionFormOf: {
     at:
-      ({ units }, pass) =>
+      ({ records }, pass) =>
       (literal) =>
-        units.collections.of(literal, pass),
+        records.collectionForms.get(literal, pass) ??
+        (literal.kind === 'MapLiteral' ? 'map' : 'array'),
     instantiated: asChecked,
   },
   iterationOf: {
-    at:
-      ({ units }, pass) =>
-      (iteration) =>
-        units.iterations.formOf(iteration, pass),
+    at: recordAt((records) => records.iterations),
     instantiated: (iterationOf, by) => readThrough(iterationOf, by.iteration),
   },
   fitsAt: {
@@ -180,110 +184,80 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
   },
   targetsOf: {
     at:
-      ({ units }, pass) =>
+      ({ records }, pass) =>
       (owner) =>
-        units.variables.targetsOf(owner, pass),
+        records.targets.get(owner, pass) ?? [],
     instantiated: (targetsOf, by) => (owner) => targetsOf(owner).map(by.target),
   },
   assignedOf: {
     at:
-      ({ units }, pass) =>
+      ({ records }, pass) =>
       (assignment) =>
-        units.variables.assignedOf(assignment, pass),
+        records.assigned.get(assignment, pass) ?? [],
     instantiated: (assignedOf, by) => (assignment) => assignedOf(assignment).map(by.assigned),
   },
   inCell: {
     at:
-      ({ units }) =>
+      ({ records }) =>
       (name) =>
-        units.variables.inCell(name),
+        records.inCell.has(name),
     instantiated: asChecked,
   },
   isChangeable: {
     at:
-      ({ units }) =>
+      ({ records }) =>
       (variable) =>
-        units.variables.isChangeable(variable),
+        isChangeable(records.passings, variable),
     instantiated: asChecked,
     joined: firstPass,
   },
   functionOf: {
-    at:
-      ({ units }, pass) =>
-      (node) =>
-        units.functions.checkedOf(node, pass),
+    at: recordAt((records) => records.functions),
     instantiated: (functionOf, by) => readThrough(functionOf, by.function),
     listed: (answers) =>
       everyDistinct(answers, (one, other) => sameNormalForm(one.type, other.type)),
   },
   sourcesOf: {
-    at:
-      ({ units }, pass) =>
-      (literal) =>
-        units.literals.sourcesOf(literal, pass),
+    at: recordAt((records) => records.literalSources),
     instantiated: asChecked,
   },
   literalFieldsOf: {
-    at:
-      ({ units }, pass) =>
-      (literal) =>
-        units.literals.fieldsOf(literal, pass),
+    at: recordAt((records) => records.literalFields),
     instantiated: (fieldsOf, by) => readThrough(fieldsOf, (fields) => fields.map(by.field)),
     joined: firstFound,
   },
   patternOf: {
-    at:
-      ({ units }, pass) =>
-      (pattern) =>
-        units.patterns.patternOf(pattern, pass),
+    at: recordAt((records) => records.patterns),
     instantiated: (patternOf, by) => readThrough(patternOf, by.pattern),
     joined: firstFound,
   },
   matchedTypeOf: {
-    at:
-      ({ units }, pass) =>
-      (node) =>
-        units.patterns.matchedTypeOf(node, pass),
+    at: recordAt((records) => records.matchedTypes),
     instantiated: (matchedTypeOf, by) => readThrough(matchedTypeOf, by.concrete),
     joined: typesJoined,
   },
   patternFieldsOf: {
-    at:
-      ({ units }, pass) =>
-      (pattern) =>
-        units.patterns.fieldsOf(pattern, pass),
+    at: recordAt((records) => records.patternFields),
     instantiated: (fieldsOf, by) => readThrough(fieldsOf, (fields) => fields.map(by.field)),
     joined: firstFound,
   },
   chainOf: {
-    at:
-      ({ units }, pass) =>
-      (link) =>
-        units.chains.chainOf(link, pass),
+    at: recordAt((records) => records.chains),
     instantiated: (chainOf, by) => readThrough(chainOf, by.chain),
     joined: firstFound,
   },
   fieldReadOf: {
-    at:
-      ({ units }, pass) =>
-      (reading) =>
-        units.fieldReads.of(reading, pass),
+    at: recordAt((records) => records.fieldReads),
     instantiated: (fieldReadOf, by) => readThrough(fieldReadOf, by.fieldRead),
     joined: firstFound,
   },
   declaredTypeOf: {
-    at:
-      ({ units }, pass) =>
-      (name) =>
-        units.variables.declaredTypeOf(name, pass),
+    at: recordAt((records) => records.declaredTypes),
     instantiated: (declaredTypeOf, by) => readThrough(declaredTypeOf, by.concrete),
     joined: typesJoined,
   },
   fieldGivenBy: {
-    at:
-      ({ records }, pass) =>
-      (giver) =>
-        records.givenFields.get(giver, pass),
+    at: recordAt((records) => records.givenFields),
     instantiated: (fieldGivenBy, by) => readThrough(fieldGivenBy, by.field),
     joined: firstFound,
   },
@@ -296,18 +270,12 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     joined: everyListed,
   },
   coreOf: {
-    at:
-      ({ units }, pass) =>
-      (node) =>
-        units.sugars.coreOf(node, pass),
+    at: recordAt((records) => records.cores),
     instantiated: asChecked,
     joined: firstFound,
   },
   chosenEntityOf: {
-    at:
-      ({ records }, pass) =>
-      (name) =>
-        records.chosenEntities.get(name, pass),
+    at: recordAt((records) => records.chosenEntities),
     instantiated: asChecked,
     joined: firstFound,
   },
@@ -320,12 +288,12 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
   },
   candidatesAt: {
     at: (recorded, pass) => (site) =>
-      recorded.units.calls.candidatesAt(coreAt(recorded, pass, site), pass),
+      recorded.records.candidates.get(coreAt(recorded, pass, site), pass) ?? [],
     instantiated: asChecked,
     joined: everyListed,
   },
   labels: {
-    at: ({ units }) => units.labels,
+    at: ({ labels }) => labels,
     instantiated: asChecked,
     joined: firstPass,
   },
@@ -343,42 +311,33 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     },
   },
   decisionOf: {
-    at:
-      ({ units }, pass) =>
-      (node) =>
-        units.decisions.decisionOf(node, pass),
+    at: recordAt((records) => records.decisions),
     instantiated: (decisionOf, by) =>
       readThrough(decisionOf, (decision) =>
         instantiatedDecision(decision, { concrete: by.concrete, rules: by.checker.typeRules }),
       ),
   },
   stopsAt: {
-    at:
-      ({ units }, pass) =>
-      (operation) =>
-        units.decisions.stopsAt(operation, pass),
+    at: recordAt((records) => records.stops),
     instantiated: asChecked,
   },
   propagationOf: {
-    at:
-      ({ units }, pass) =>
-      (node) =>
-        units.decisions.propagationOf(node, pass),
+    at: recordAt((records) => records.propagations),
     instantiated: (read, by) =>
       readThrough(read, (propagation) => mappedPropagation(propagation, by.concrete)),
   },
   narrowedFrom: {
     at:
-      ({ units }, pass) =>
+      ({ narrowedReads }, pass) =>
       (read) =>
-        units.narrowedReads.narrowedFrom(read, pass),
+        narrowedReads.narrowedFrom(read, pass),
     instantiated: (narrowedFrom, by) => readThrough(narrowedFrom, by.concrete),
   },
   variantsOf: {
     at:
-      ({ units }, pass) =>
+      ({ narrowedReads }, pass) =>
       (read) =>
-        units.narrowedReads.variantsOf(read, pass),
+        narrowedReads.variantsOf(read, pass),
     instantiated: asChecked,
     joined: firstFound,
   },

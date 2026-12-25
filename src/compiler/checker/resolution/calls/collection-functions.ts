@@ -23,7 +23,7 @@ import { type Expression, unparenthesized } from '../../../syntax/expressions/in
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { EndElement } from '../../contexts/body/unit-records.ts';
+import type { EndElement } from '../../contexts/body/body-records.ts';
 import { bodySite, silent } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
@@ -73,7 +73,10 @@ export function writeElement(context: BodyContext, write: ElementWrite): boolean
 function madeElementWrite(context: BodyContext, write: ElementWrite): boolean {
   const { node, role } = write;
   const made = implicitCall(context, setIndexRequest(context, write));
-  return made !== undefined && runsAtOnce(context, context.implicit.of(node, role), node.span);
+  return (
+    made !== undefined &&
+    runsAtOnce(context, context.records.implicit.get(node)?.get(role), node.span)
+  );
 }
 
 /** An element an assignment ends at, before what writes it is known. */

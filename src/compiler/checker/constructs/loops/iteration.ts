@@ -23,8 +23,6 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { For } from '../../../syntax/statements/loops.ts';
 import type { Checker } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { IterationRecord } from '../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkCallMark } from '../../resolution/applying/call-marks.ts';
 import { implicitCall } from '../../resolution/applying/implicit.ts';
@@ -37,41 +35,13 @@ import { wellKnownArguments } from '../../types/type/well-known.ts';
 import { declareTargets } from '../patterns/targets.ts';
 
 /** How each iteration in one body runs. */
-/** What a body recorded of its iterations, read without the scopes that recorded them. */
-export interface IterationsRecorded {
-  readonly formOf: (iteration: Iteration, pass?: Pass) => IterationForm | undefined;
-}
-
-export class Iterations implements IterationRecord {
-  readonly #forms: PassTable<Iteration, IterationForm>;
-  /** Writes a type again once what it holds open has settled (`Scopes.recorded`). */
-  readonly #recorded: (type: Type, write: (solved: Type) => void) => void;
-  /**
-   * What it recorded, over its table alone: a checked body keeps this, never the iterations, whose
-   * way of writing again reaches the checker.
-   */
-  readonly recorded: IterationsRecorded;
-
-  constructor(
-    passes: Passes,
-    recorded: (type: Type, write: (solved: Type) => void) => void = () => undefined,
-  ) {
-    const forms = passes.table<Iteration, IterationForm>((form, by) => by.iteration(form));
-    this.#forms = forms;
-    this.#recorded = recorded;
-    this.recorded = { formOf: (iteration, pass) => forms.get(iteration, pass) };
-  }
-
-  /** Records `form`, its item written again once its scope settles what it holds. */
-  record(iteration: Iteration, form: IterationForm): void {
-    this.#forms.set(iteration, form);
-    this.#recorded(form.item, (item) => this.#forms.set(iteration, { ...form, item }));
-  }
-
-  /** The form recorded for `iteration`; undefined for one never checked. */
-  formOf(iteration: Iteration, pass?: Pass): IterationForm | undefined {
-    return this.#forms.get(iteration, pass);
-  }
+/** Records how `iteration` runs, its item written again once its scope settles what it holds. */
+export function recordIteration(
+  context: BodyContext,
+  iteration: Iteration,
+  form: IterationForm,
+): void {
+  context.keep(context.records.iterations, iteration, form.item, (item) => ({ ...form, item }));
 }
 
 /**
@@ -121,7 +91,7 @@ export function iteratedItem(
     });
   }
   if (item !== undefined) {
-    context.iterations.record(node, { kind: 'cursor', item });
+    recordIteration(context, node, { kind: 'cursor', item });
     // Its test for a next item holds learning an item, which an instantiation by `Never` leaves
     // none of: then the loop's body runs on no path (surface/body/decisions.ts).
     context.decisions.test(node, { holding: [item], failing: [] });

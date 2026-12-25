@@ -6,13 +6,13 @@
 
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { BodyRecords, Keep } from '../../contexts/body/body-records.ts';
 import type { CheckedModule } from '../../contexts/context.ts';
 import { checkFieldName, checkKeyName } from '../../types/written/keys/field-visibility.ts';
-import type { bodyRecords, Keep } from './body-records.ts';
 
 export function writtenFieldNames(
   where: CheckedModule,
-  records: ReturnType<typeof bodyRecords>,
+  records: BodyRecords,
   keep: Keep,
 ): Pick<BodyContext, 'recordKey' | 'recordField'> {
   return {

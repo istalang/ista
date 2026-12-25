@@ -15,6 +15,7 @@ import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { recordIteration } from '../../loops/iteration.ts';
 import { spreadArgumentType } from '../collections/collections.ts';
 
 /**
@@ -62,7 +63,7 @@ function spreadArgument(
       isSpread: true,
     };
   }
-  context.iterations.record(argument, { kind: 'copied', item: items });
+  recordIteration(context, argument, { kind: 'copied', item: items });
   return { node: expression, passing: 'value', type: items, isSpread: true };
 }
 

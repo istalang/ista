@@ -110,7 +110,7 @@ export function implicitParameterUse(context: BodyContext, name: Identifier): En
   if (declared !== undefined || nearest.outer.some((each) => each.block?.implicit !== undefined)) {
     context.report(checkerDiagnostics.itHides(name.span));
   }
-  context.recordChosen(name, nearest.found.it);
+  context.records.chosenEntities.set(name, nearest.found.it);
   return nearest.found.it;
 }
 

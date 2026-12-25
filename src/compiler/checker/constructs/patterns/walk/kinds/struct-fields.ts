@@ -166,7 +166,7 @@ function namedFields(
 ): readonly FieldMember[] | undefined {
   const fields = structParts(walk, name, part.type, node.span);
   if (fields !== undefined) {
-    walk.context.patterns.recordFields(node, fields);
+    walk.context.records.patternFields.set(node, fields);
   }
   return fields;
 }

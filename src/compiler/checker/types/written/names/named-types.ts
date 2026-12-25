@@ -18,6 +18,7 @@ import type { Index, MemberAccess } from '../../../../syntax/expressions/access/
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { Checker } from '../../../check.ts';
+import type { BodyRecords } from '../../../contexts/body/body-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { isNominalEntity, membersOf, type NominalEntity, type Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -65,8 +66,8 @@ interface Naming {
   readonly checker: CheckerContext;
   readonly entityOf: (name: Identifier) => Entity | undefined;
   readonly inPass: (type: Type) => Type;
-  /** Records what a type named in an expression denotes, for tools (`recordWritten`). */
-  readonly recordWritten: (node: Expression, type: Type) => void;
+  /** Where what a type named in an expression denotes is recorded, for tools. */
+  readonly records: Pick<BodyRecords, 'writtenTypes'>;
 }
 
 /**
@@ -87,7 +88,7 @@ export function namedType(context: Naming, node: Expression): Type | undefined {
     return undefined;
   }
   const named = context.inPass(type);
-  context.recordWritten(node, named);
+  context.records.writtenTypes.set(node, named);
   return named;
 }
 
@@ -113,7 +114,7 @@ function indexedNamed(context: Naming, node: Index): Type | undefined {
     return undefined;
   }
   const field = context.checker.typeRules.fieldType(owner, key) ?? errorType;
-  context.recordWritten(node, field);
+  context.records.writtenTypes.set(node, field);
   return field;
 }
 
@@ -130,7 +131,7 @@ function associatedNamed(context: Naming, access: MemberAccess): Type | undefine
   if (associated === undefined || associated.kind === 'error') {
     return undefined;
   }
-  context.recordWritten(access, associated);
+  context.records.writtenTypes.set(access, associated);
   return associated;
 }
 

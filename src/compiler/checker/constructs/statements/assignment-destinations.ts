@@ -16,7 +16,7 @@ import {
   isUnnamedTarget,
 } from '../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { EndElement } from '../../contexts/body/unit-records.ts';
+import type { EndElement } from '../../contexts/body/body-records.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 import { anonymousStructPlaceholder, placeholderOf } from '../agreement/placeholders.ts';

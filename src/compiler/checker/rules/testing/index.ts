@@ -118,7 +118,7 @@ function checkTarget(
   mock: FunctionCall,
 ): FunctionNaming | undefined {
   const { argument, target, recorded } = writtenTarget(site, mock);
-  const named = recorded === undefined ? undefined : context.calls.valueOf(recorded);
+  const named = recorded === undefined ? undefined : context.records.functionValues.get(recorded);
   const names = named?.kind === 'function' && constructedVariant(named.function) === undefined;
   if (target === undefined || recorded === undefined || !names) {
     context.report(checkerDiagnostics.mockTarget((argument ?? site).span));

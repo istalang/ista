@@ -74,7 +74,7 @@ function comprehensionPasses<Given>(
       const { visits } = pass;
       if (node.header.kind === 'TypeBinder') {
         // The brackets name the pass's key, as its header does.
-        context.recordWritten(node.key, pass.key);
+        context.records.writtenTypes.set(node.key, pass.key);
       }
       if (visits.kind === 'none') {
         context.expression(node.value);
@@ -299,7 +299,10 @@ export function checkOpaqueComprehended(
   if (subject.kind !== 'error' && !givesKeysOf(context, named.keys, subject, expected)) {
     context.report(checkerDiagnostics.comprehendedFields(node.span, typeText(expected)));
   } else if (fits) {
-    context.literals.record(node, [...named.sources, comprehensionSource(comprehension)]);
+    context.records.literalSources.set(node, [
+      ...named.sources,
+      comprehensionSource(comprehension),
+    ]);
   }
   return expected;
 }

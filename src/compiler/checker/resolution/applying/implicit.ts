@@ -29,8 +29,6 @@ import { binaryOperators } from '../../../syntax/expressions/operators/index.ts'
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { ImplicitRecord } from '../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
 import type { MadeCall } from '../../surface/calls/call-walks.ts';
@@ -43,32 +41,24 @@ import { type AppliedCall, applyCall } from './applied-call.ts';
 import { judgedCall } from './call-marks.ts';
 import { calleeContextOf, captureProviders, fillCalleeContext } from './context-provisions.ts';
 
-/** The implicit calls of one body, by construct and role. */
-export class ImplicitCalls implements ImplicitRecord {
-  readonly #calls: PassTable<NodeOf<string>, ReadonlyMap<ImplicitRole, ResolvedCall>>;
+/** Records `call` as the one the language makes at `node` in `role`, beside its other roles'. */
+export function recordImplicit(
+  context: BodyContext,
+  node: NodeOf<string>,
+  role: ImplicitRole,
+  call: ResolvedCall,
+): void {
+  const { implicit } = context.records;
+  implicit.set(node, new Map([...(implicit.get(node) ?? []), [role, call]]));
+}
 
-  constructor(passes: Passes) {
-    this.#calls = passes.table(
-      (calls, by) => new Map([...calls].map(([role, call]) => [role, by.call(call)] as const)),
-    );
-  }
-
-  record(node: NodeOf<string>, role: ImplicitRole, call: ResolvedCall): void {
-    this.#calls.set(node, new Map([...(this.#calls.get(node) ?? []), [role, call]]));
-  }
-
-  of(node: NodeOf<string>, role: ImplicitRole, pass?: Pass): ResolvedCall | undefined {
-    return this.#calls.get(node, pass)?.get(role);
-  }
-
-  /** Every call recorded, with its construct. */
-  made(): readonly MadeCall[] {
-    return this.#calls
-      .entries()
-      .flatMap(([site, roles]) =>
-        [...roles.entries()].map(([role, call]) => ({ kind: 'call', site, call, role }) as const),
-      );
-  }
+/** Every implicit call of `made`, a body's by construct, with its construct and role. */
+export function implicitCalls(
+  made: readonly (readonly [NodeOf<string>, ReadonlyMap<ImplicitRole, ResolvedCall>])[],
+): readonly MadeCall[] {
+  return made.flatMap(([site, roles]) =>
+    [...roles.entries()].map(([role, call]) => ({ kind: 'call', site, call, role }) as const),
+  );
 }
 
 /** An implicit call: its construct and role, the function name, its candidates and arguments. */
@@ -193,7 +183,7 @@ export function recordImplicitCall(
   const at = request.span ?? request.node.span;
   const frame = context.functions.current;
   const call = judgedCall(context, { at, frame, application, instantiation });
-  context.implicit.record(request.node, request.role, call);
+  recordImplicit(context, request.node, request.role, call);
   // Made at once, so it captures what provides it only once chosen, unlike a written call.
   captureProviders(context, [calleeContextOf(context, { application, instantiation })]);
   // No implicit call passes a spread, so none fills a context of one.

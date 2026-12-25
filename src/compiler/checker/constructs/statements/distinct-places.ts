@@ -86,7 +86,7 @@ function stepName(context: BodyContext, step: PlaceStep): string | undefined {
     case 'TupleElement':
       return String(step.element);
     default:
-      return context.fieldReads.of(step) === undefined
+      return context.records.fieldReads.get(step) === undefined
         ? undefined
         : keyName(context.typeOf(step.index));
   }

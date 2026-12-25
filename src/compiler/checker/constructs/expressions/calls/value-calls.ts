@@ -31,9 +31,9 @@ import {
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { BodyRecords } from '../../../contexts/body/body-records.ts';
 import { readingOf } from '../../../contexts/body/pass-records.ts';
 import type { ValueCallRecord } from '../../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassRecords, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   filledTypes,
@@ -62,7 +62,6 @@ import {
   signatureContext,
 } from '../../../resolution/choosing/binding/signature-contexts.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
-import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -110,11 +109,11 @@ export function valueParameterTypes(
 
 /** The calls of function values in one body, recorded as each is checked. */
 export class ValueCalls implements ValueCallRecord {
-  readonly #calls: PassTable<Call, ValueCallMade>;
+  readonly #calls: BodyRecords['valueCalls'];
   readonly #localReads = new Map<Identifier, FunctionDeclaration>();
 
-  constructor(passes: Passes) {
-    this.#calls = passes.table();
+  constructor(calls: BodyRecords['valueCalls']) {
+    this.#calls = calls;
   }
 
   record(node: Call): void {
@@ -162,11 +161,6 @@ export class ValueCalls implements ValueCallRecord {
   localCalled(node: Call): FunctionDeclaration | undefined {
     const callee = calledName(node);
     return callee.kind === 'Identifier' ? this.#localReads.get(callee) : undefined;
-  }
-
-  /** The calls as `pass` sees them. */
-  at(pass: Pass): PassRecords<Call, ValueCallMade> {
-    return this.#calls.at(pass);
   }
 }
 

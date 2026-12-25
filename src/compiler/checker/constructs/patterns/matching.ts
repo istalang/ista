@@ -4,60 +4,13 @@
  * (walk/kinds/); this module declares what they bind and keeps what lowering reads of them.
  */
 
-import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';
+import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { PatternRecord } from '../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
-import {
-  type CheckedPattern,
-  type FieldsPattern,
-  namesBound,
-} from '../../surface/patterns/checked-pattern.ts';
-import type { FieldMember, Type } from '../../types/type/index.ts';
+import { namesBound } from '../../surface/patterns/checked-pattern.ts';
+import type { Type } from '../../types/type/index.ts';
 import { unfolded } from '../../types/type/recursive-types.ts';
 import { type WalkedPattern, walkPattern } from './walk/index.ts';
 import { knownAs } from './walk/taking/parts.ts';
-
-/**
- * The patterns of one body as checked: for lowering, and what tools read of a pattern being
- * written, the type each pattern and part was matched against and the fields a struct or call
- * pattern names.
- */
-export class CheckedPatterns implements PatternRecord {
-  readonly #patterns: PassTable<Pattern, CheckedPattern>;
-  readonly #matched: PassTable<Pattern | PatternPart, Type>;
-  readonly #fields: PassTable<FieldsPattern, readonly FieldMember[]>;
-
-  constructor(passes: Passes) {
-    this.#patterns = passes.table((checked, by) => by.pattern(checked));
-    this.#matched = passes.table((type, by) => by.type(type));
-    this.#fields = passes.table((fields, by) => fields.map(by.field));
-  }
-
-  record(pattern: Pattern, checked: CheckedPattern): void {
-    this.#patterns.set(pattern, checked);
-  }
-
-  recordMatched(node: Pattern | PatternPart, type: Type): void {
-    this.#matched.set(node, type);
-  }
-
-  recordFields(pattern: FieldsPattern, fields: readonly FieldMember[]): void {
-    this.#fields.set(pattern, fields);
-  }
-
-  patternOf(pattern: Pattern, pass?: Pass): CheckedPattern | undefined {
-    return this.#patterns.get(pattern, pass);
-  }
-
-  matchedTypeOf(node: Pattern | PatternPart, pass?: Pass): Type | undefined {
-    return this.#matched.get(node, pass);
-  }
-
-  fieldsOf(pattern: FieldsPattern, pass?: Pass): readonly FieldMember[] | undefined {
-    return this.#fields.get(pattern, pass);
-  }
-}
 
 /** A pattern's subject: its type, what earlier cases left of it, and its type before narrowing. */
 interface CheckedSubject {
@@ -95,6 +48,6 @@ export function checkPattern(
   for (const { name, type } of namesBound(walked)) {
     context.variables.declare(name, type);
   }
-  context.patterns.record(pattern, walked);
+  context.records.patterns.set(pattern, walked);
   return walked;
 }

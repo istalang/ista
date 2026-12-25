@@ -37,7 +37,7 @@ export function checkPropagate(context: BodyContext, node: Propagate): Type {
     return propagated(context, node, carrier.value, { kind: 'none' });
   }
   reportRedundant(context, operand, '?');
-  context.decisions.recordPropagation(node, { kind: 'present' });
+  context.records.propagations.set(node, { kind: 'present' });
   return type;
 }
 
@@ -48,7 +48,7 @@ function propagated(
   value: Type,
   exit: PropagationExit,
 ): Type {
-  context.decisions.recordPropagation(node, exit);
+  context.records.propagations.set(node, exit);
   context.returns.propagate(context, exit, node.span);
   return value;
 }

@@ -34,7 +34,7 @@ import {
   wellKnownOf,
 } from '../../../types/type/well-known.ts';
 import type { Produced } from '../../agreement/agreement.ts';
-import { iteratedItem } from '../../loops/iteration.ts';
+import { iteratedItem, recordIteration } from '../../loops/iteration.ts';
 import { agreeOn, checkDeclaredLiteral, itemsOf, pairOf, producedValue } from './collections.ts';
 import { openCollection } from './empty-collections.ts';
 
@@ -158,7 +158,7 @@ export function settleMapSpread(
   }
   const fit = checker.fitOf(pair, target);
   if (fit !== undefined && isExact(fit)) {
-    context.iterations.record(spread, { kind: 'copied', item: pair });
+    recordIteration(context, spread, { kind: 'copied', item: pair });
   } else {
     iteratedItem(context, spread, spread.expression, context.typeOf(spread.expression));
   }
@@ -171,7 +171,7 @@ export function checkArrayLiteral(
 ): Type {
   const target = collectionTarget(context.checker, expected);
   if (node.elements.length === 0 && target?.kind === 'map') {
-    context.collections.record(node, 'map');
+    context.records.collectionForms.set(node, 'map');
     return target.type;
   }
   if (node.elements.length === 0 && target?.kind === 'declared') {

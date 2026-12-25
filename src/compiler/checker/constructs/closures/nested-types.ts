@@ -149,7 +149,7 @@ export function recordedNested(
   if (name !== undefined) {
     context.variables.declare(name, recorded);
   }
-  context.functions.record(node, {
+  context.records.functions.set(node, {
     type: recorded,
     result: produces,
     parameters,

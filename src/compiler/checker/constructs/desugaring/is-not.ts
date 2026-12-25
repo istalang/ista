@@ -24,7 +24,7 @@ export const isNots: Desugar<IsNot> = {
   },
   wording: {
     [checkerDiagnostics.decidedCondition.code]: (context, diagnostic, { sugar }) => {
-      const core = context.sugars.coreOf(sugar);
+      const core = context.records.cores.get(sugar);
       const decided =
         core?.kind === 'Unary' ? context.decisions.decisionOf(core.operand)?.value : undefined;
       if (decided === undefined) {

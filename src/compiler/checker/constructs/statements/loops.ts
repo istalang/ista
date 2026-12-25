@@ -37,7 +37,7 @@ export function checkWhile(context: BodyContext, node: While): Type {
 
 /** Whether `condition`, as checking checked it, is the literal `true`. */
 function isWrittenTrue(context: BodyContext, condition: Expression): boolean {
-  const checked = checkedCondition(condition, context.sugars);
+  const checked = checkedCondition(condition, context.records.cores.get);
   return checked.kind === 'BooleanLiteral' && checked.value;
 }
 

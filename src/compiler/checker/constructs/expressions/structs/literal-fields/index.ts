@@ -140,7 +140,7 @@ function completeLiteral(context: BodyContext, checked: CheckedLiteral): Type {
   const { node, shape, inference } = items;
   const completed = complete(context, items, settling);
   const found = completed?.substitution ?? inference.solution();
-  context.literals.recordFields(
+  context.records.literalFields.set(
     node,
     shape.fields.map((field) => ({
       ...field,
@@ -184,7 +184,7 @@ function completeLiteral(context: BodyContext, checked: CheckedLiteral): Type {
     comprehended: comprehendedFields,
   });
   if (items.fits && sources !== undefined) {
-    context.literals.record(node, sources);
+    context.records.literalSources.set(node, sources);
   }
   return type;
 }

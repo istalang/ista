@@ -29,9 +29,9 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Binary } from '../../../../syntax/expressions/operators/nodes.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext, Chains } from '../../../contexts/body/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
+import type { BodyRecords } from '../../../contexts/body/body-records.ts';
+import type { Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { ChainLink } from '../../../surface/body/checked-body.ts';
 import { differenceOf, meetOf, optionalOf } from '../../../types/algebra/index.ts';
 import { type Joining, joinOf } from '../../../types/fitting/join.ts';
 import { numericEvidence, type TypedProducer } from '../../../types/fitting/producer.ts';
@@ -61,12 +61,12 @@ export class OptionalChains implements Chains {
   /** The type each link's step works on, recorded when its handler reads its target. */
   readonly #bases: PassTable<Expression, Type>;
   readonly #carried: PassTable<Expression, Type>;
-  readonly #links: PassTable<Expression, ChainLink>;
+  readonly #links: BodyRecords['chains'];
 
-  constructor(passes: Passes) {
+  constructor(passes: Passes, links: BodyRecords['chains']) {
     this.#bases = passes.table((type, by) => by.type(type));
     this.#carried = passes.table((type, by) => by.type(type));
-    this.#links = passes.table((link, by) => by.chain(link));
+    this.#links = links;
   }
 
   target(context: BodyContext, link: Expression): Type {
@@ -99,10 +99,6 @@ export class OptionalChains implements Chains {
     return value.kind === 'error' || unwrapped(value, context.checker.typeRules) !== undefined
       ? value
       : optionalOf(value, context.checker.typeRules);
-  }
-
-  chainOf(link: Expression, pass?: Pass): ChainLink | undefined {
-    return this.#links.get(link, pass);
   }
 
   #baseOf(context: BodyContext, step: ChainStep, targetType: Type): Type {

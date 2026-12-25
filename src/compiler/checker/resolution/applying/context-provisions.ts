@@ -280,7 +280,7 @@ function provideSolved(
           ),
     );
   }
-  context.recordProvisions(
+  context.records.provisions.set(
     site,
     new Map([...provided].map(([name, { holder }]) => [name, holder] as const)),
   );

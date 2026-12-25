@@ -4,6 +4,7 @@
  * the language made the call or the function value will be invoked later.
  */
 
+import type { ValueCalls } from '../../../constructs/expressions/calls/value-calls.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { noteFunctionUses } from '../../../rules/annotations/uses.ts';
 import { checkDisposeUses } from '../../../rules/disposal/disposal.ts';
@@ -11,15 +12,14 @@ import { checkDropped } from '../../../rules/disposal/dropped.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import { checkTestingCalls } from '../../../rules/testing/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
-import type { BodyUnits } from '../facts/recorded-body.ts';
 
 export function diagnoseBody(
-  context: BodyContext & Pick<BodyUnits, 'calls' | 'valueCalls'>,
+  context: BodyContext & { readonly valueCalls: ValueCalls },
   body: CheckedBody,
   roots: readonly FlowRoot[],
 ): void {
-  const calls = context.calls.entries();
-  const named = [...calls, ...context.calls.valueEntries()];
+  const calls = context.records.calls.entries();
+  const named = [...calls, ...context.records.functionValues.entries()];
   checkDisposeUses(context, named, checkTestingCalls(context, calls));
   const made = body.madeCalls();
   noteFunctionUses(context, made, context.valueCalls.localUses());

@@ -50,7 +50,7 @@ import { type Expression, unparenthesized } from '../../../syntax/expressions/in
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { EndElement } from '../../contexts/body/unit-records.ts';
+import type { EndElement } from '../../contexts/body/body-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
@@ -142,11 +142,13 @@ function changePlace(
   const steps = start === -1 ? reached : reached.slice(start);
   const read = steps.find(
     (step) =>
-      step.kind === 'MemberAccess' && context.calls.of(step) !== undefined && step !== end?.node,
+      step.kind === 'MemberAccess' &&
+      context.records.calls.get(step) !== undefined &&
+      step !== end?.node,
   );
   if (read?.kind === 'MemberAccess') {
     const { span, text } = read.member;
-    const isGetter = context.calls.of(read)?.function.isGetter === true;
+    const isGetter = context.records.calls.get(read)?.function.isGetter === true;
     context.report(
       isGetter
         ? checkerDiagnostics.getterNotPlace(span, text)
@@ -294,7 +296,7 @@ function partWritten(
   switch (step.kind) {
     case 'MemberAccess': {
       const target = context.typeOf(step.target);
-      const read = context.fieldReads.of(step);
+      const read = context.records.fieldReads.get(step);
       const link = linkedHandleOf(context, step.target);
       const write = fieldWriteOf(checker, { given: target, name: step.member.text, read, link });
       return { span: step.member.span, part: step.member.text, target, write };

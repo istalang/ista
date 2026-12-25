@@ -226,7 +226,7 @@ function recordWritten(
   parts: readonly WrittenPart[],
 ): void {
   const record = (solved: (type: Type) => Type) =>
-    context.variables.recordAssigned(
+    context.records.assigned.set(
       node,
       parts.map((part) => fittedPart(context, part, solved)),
     );
