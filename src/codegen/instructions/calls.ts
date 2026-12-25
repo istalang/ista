@@ -11,7 +11,7 @@ import type { InstructionOf } from '../../definition/instructions/instruction.ts
 import { type FunctionDefinition, startsExecution } from '../../definition/tables/functions.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { closureCallHelper, directCallArities } from '../calling-convention.ts';
-import { type InstanceRead, type InstanceScope, instanceRead } from './dictionary-reads.ts';
+import { type InstanceRead, type InstanceScope, instanceRead } from './dictionaries.ts';
 import { type HolderScope, holdsCounted } from './holders.ts';
 
 type Call = InstructionOf<'call'>;

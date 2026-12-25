@@ -75,7 +75,7 @@ Validation (`src/definition/validation/`) runs where bytes come from outside the
 or a file (`readDefinition`), and as an assertion in the compile test kit, so a bad Definition is
 refused at load, never midway through an instance. It refuses:
 
-- an index outside its table, in code and in the tables alike (`references.ts`);
+- an index outside its table, in code and in the tables alike (`references.ts`), each found by the schema's walk (`src/definition/references.ts`), so a reference a table or an instruction comes to hold is checked as it is declared;
 - an entry instances share named with no dictionary (a call's or closure's instance, a table's
   instance reference, a constant closure carrying none): its code would read a real argument as
   its closure's dictionary (`references.ts`);

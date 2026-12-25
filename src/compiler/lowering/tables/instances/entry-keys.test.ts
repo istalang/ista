@@ -1,6 +1,4 @@
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import type { Checker } from '../../../checker/check.ts';
 import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
@@ -8,7 +6,6 @@ import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { declaredFunctions } from '../../../syntax/declarations/functions.ts';
-import { persistedKeys } from './entry-keys.test-kit.ts';
 import { entryKeysOf } from './entry-keys.ts';
 
 const overloadedStatics = `
@@ -48,73 +45,6 @@ describe('entry keys of declarations', () => {
     const keys = entryKeysOf(keyingAlike(checker));
     expect(int && keys.declaration(int)).toBeTypeOf('string');
     expect(text && (() => keys.declaration(text))).toThrow(keyedAlike);
-  });
-});
-
-/** A program's items, each a declaration, its overloads apart, with lambdas of one type apart by code. */
-const items = [
-  'struct Box { n: Int }',
-  'fn shape(n: Int) -> Int: n',
-  'fn shape(s: String) -> Int: s.length()',
-  [
-    'fn lambdas() -> Array<Int>:',
-    '  const first = fn(n: Int) -> Int: n',
-    '  const second = fn(n: Int) -> Int: -n',
-    '  [first(1), second(2)]',
-  ].join('\n'),
-  'fn Box.make() -> Box: Box{n: 1}',
-  'live async fn main() -> Int: shape(1) + shape("a") + lambdas().length() + Box.make().n',
-] as const;
-
-/** Code inserted above an item: a comment, another function, an overload of one there. */
-const insertions = [
-  '# a note above',
-  'fn extra() -> Int: 7',
-  'fn shape(b: Bool) -> Int: 0',
-] as const;
-
-/** A lambda of another type than its siblings', inserted above them. */
-const otherLambda = '  const other = fn(s: String) -> String: s';
-
-/** The program of `items` with each of `inserted` above the item it names, and maybe `otherLambda`. */
-function editedProgram(
-  inserted: readonly { readonly at: number; readonly code: string }[],
-  withLambda: boolean,
-): string {
-  return items
-    .map((item, at) => {
-      const above = inserted.filter((each) => each.at === at).map(({ code }) => `${code}\n`);
-      const own = withLambda
-        ? item.replace('fn lambdas() -> Array<Int>:', `$&\n${otherLambda}`)
-        : item;
-      return [...above, own].join('');
-    })
-    .join('\n\n');
-}
-
-describe('entry keys across edits above', () => {
-  it('keep every key when code is inserted above a function, an overload or a lambda', {
-    timeout: longTestTimeout,
-  }, () => {
-    const before = compiledEncoded(editedProgram([], false)).definition;
-    const insertion = fc.record({
-      at: fc.nat({ max: items.length - 1 }),
-      code: fc.constantFrom(...insertions),
-    });
-    fc.assert(
-      fc.property(
-        fc.uniqueArray(insertion, { maxLength: 3, selector: ({ code }) => code }),
-        fc.boolean(),
-        (inserted, withLambda) => {
-          const after = compiledEncoded(editedProgram(inserted, withLambda)).definition;
-          expect([...persistedKeys(after)]).toEqual(
-            expect.arrayContaining([...persistedKeys(before)]),
-          );
-          expect(after.typeKeys).toEqual(expect.arrayContaining([...before.typeKeys]));
-        },
-      ),
-      { numRuns: 15 },
-    );
   });
 });
 

@@ -19,7 +19,7 @@ import { transientKeysOf } from '../../definition/tables/functions.ts';
 import type { Handlers } from '../../foundation/structures/kind-table.ts';
 import { type Edges, when } from '../control/edges.ts';
 import { literal } from '../literal.ts';
-import { operandRead } from './dictionary-reads.ts';
+import { operandRead } from './dictionaries.ts';
 import type { EntryScope } from './entry-scope.ts';
 import { assigned, emptiedAfter, held, holdsCounted, movedOut } from './holders.ts';
 

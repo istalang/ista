@@ -1,26 +1,90 @@
 /**
- * What an instruction's code reads of a dictionary (../dictionaries.ts makes the tables, `I` and
- * `D`): a slot's item from the running entry's dictionary `d`, and the instance an operand names, a
- * fixed instance's closure from `I`, a slot's from `d`, the running entry's own from `cl`.
+ * A shared entry's dictionary in compiled code (definition/tables/dictionaries.ts), made and read
+ * in this one module, so the names it goes by are spelled here alone.
  *
+ * - **Made once:** the program makes every instance's closure and every dictionary's items as it
+ *   is instantiated (`I`, `D`), so the run reads no table of them. Instances' closures are the
+ *   run's (`instance`, runtime/run/compiled/instances.ts), so a closure a table names, a type's
+ *   `dispose` or a start's encoder, is the one code holds. Dictionaries refer to each other in
+ *   cycles, so every instance's closure is made before any item names one.
+ * - **Read as it runs:** an entry reading a slot takes its own dictionary's items from the closure
+ *   it runs as (`cl`), `d`, as it enters; an operand naming an instance reads a fixed instance's
+ *   closure from `I`, a slot's from `d`, the running entry's own from `cl`.
  * - **The entry an instance runs** is derived, never stored beside its dictionary: a dictionary's
  *   own, the running entry for `own`, and for a slot the one entry every instance its items name
  *   runs, where there is one, so a call through it stays a direct call.
  */
 
+import { operandsOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import {
   type Dictionary,
+  type DictionaryItem,
   type InstanceOperand,
   instanceEntry,
   isSlot,
   type SlotRead,
 } from '../../definition/tables/dictionaries.ts';
+import type { CodeFunction } from '../../definition/tables/functions.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { constantExpression, literal } from '../literal.ts';
 import type { RegisterSpelling } from '../registers/names.ts';
 import { builtInto, type HolderScope, holdsCounted } from './holders.ts';
+
+/** The items of the dictionary the closure `closure` spells carries. */
+export const itemsOf = (closure: string): string => `D[${closure}.dictionary]`;
+
+/** The lines making `dictionaries`' instances, `I`, then their items, `D`, by dictionary and slot. */
+export function dictionaryTableLines(
+  dictionaries: readonly Dictionary[],
+  constants: readonly Value[],
+): readonly string[] {
+  const entries = dictionaries.map((each) => each.function);
+  const items = dictionaries.map(
+    ({ items: each }) => `[${each.map((item) => itemExpression(item, constants)).join(', ')}]`,
+  );
+  return [`const I = instances(${literal(entries)});`, `const D = [${items.join(', ')}];`];
+}
+
+/**
+ * `item` as code reads it from `d`: an index, a switch's order, a placement, a value, an instance's
+ * closure, a type an extern's signature reads; a field loop's, each pass's item by the pass.
+ */
+function itemExpression(item: DictionaryItem, constants: readonly Value[]): string {
+  switch (item.kind) {
+    case 'field':
+      return String(item.field);
+    case 'passes':
+      return `[${item.items.map((each) => itemExpression(each, constants)).join(', ')}]`;
+    case 'type':
+      return String(item.type);
+    case 'variant':
+      return String(item.variant);
+    case 'targets':
+      return literal(item.targets);
+    case 'placement':
+      return literal(item.placement);
+    case 'constant':
+      return constantExpression(constants, item.constant);
+    case 'instance':
+      return item.instance.kind === 'entry'
+        ? `instance(${item.instance.function})`
+        : `I[${item.instance.dictionary}]`;
+    case 'signatureType':
+      return literal(item.type);
+    default:
+      return item satisfies never;
+  }
+}
+
+/** The line taking the running entry's dictionary, where some instruction of it reads a slot. */
+export function dictionaryPrologue(entry: CodeFunction): readonly string[] {
+  const reads = entry.instructions.some((each) => operandsOf(each).slots.length > 0);
+  return reads ? [`  const d = ${itemsOf('cl')};`] : [];
+}
 
 /** What reading an instance operand in an entry takes: the entry's index and the dictionaries. */
 export interface InstanceScope extends RegisterSpelling {

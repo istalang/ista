@@ -50,10 +50,7 @@ export class Decoder {
 
   read(form: DerivedForm): void {
     const code = this.#code;
-    const [json, path] = code.parameters;
-    if (json === undefined || path === undefined) {
-      unreachable('A decoder takes the Json it reads and its path.');
-    }
+    const [json, path] = [code.parameter(0), code.parameter(1)];
     switch (form.kind) {
       case 'host': {
         const decode = this.#helper(codecHelpers.decodeHandle, [form.type]);
