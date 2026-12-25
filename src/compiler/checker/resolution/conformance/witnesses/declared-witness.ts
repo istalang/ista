@@ -31,7 +31,6 @@ import { searchSite } from '../../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { equivalent } from '../../../types/algebra/questions.ts';
-import { traitBoundFits } from '../../../types/fitting/fit/index.ts';
 import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable } from '../../../types/marks/marks.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
@@ -76,7 +75,7 @@ export function declaresWitness(
   const goals = rootGoalsAt(searchSite(checker));
   return requiredFunctionsOf(checker, traitBound.trait).some((declaration) => {
     const required = requiredSignatureOf(checker, declaration, substitution);
-    return chooseWitness(checker, { type, traitBound }, required, goals).kind !== 'none';
+    return chooseWitness(checker, type, required, goals).kind !== 'none';
   });
 }
 
@@ -90,7 +89,7 @@ export function declaresWitness(
  */
 export function chooseWitness(
   checker: CheckerContext,
-  { type, traitBound }: { readonly type: Type; readonly traitBound: TraitBound },
+  type: Type,
   required: Signature & RequiredSignature,
   goals: ArgumentGoals,
 ): Choice {
@@ -98,7 +97,7 @@ export function chooseWitness(
   const candidates = witnessCandidates(checker, type, {
     required: required.declaration,
     parameterTypes,
-  }).filter((candidate) => standsFor(checker, candidate, traitBound));
+  });
   const wanted = { type, signature: required };
   const ownCandidates = candidates.filter((candidate) => isOwnFor(checker, candidate, type));
   const own = chooseWitnessAmong(checker, ownCandidates, wanted, goals);
@@ -126,21 +125,6 @@ export function coveredUnion(
 ): UnionType | undefined {
   const received = receivedUnion(checker, declaration);
   return received?.generic === false ? received.union : undefined;
-}
-
-/**
- * Whether `candidate` may meet a requirement of `traitBound`: a function the type's own trait bound
- * requires, of the trait asked, only where that instantiation stands for the one asked as the
- * trait's variance says (§8.3), so a parameter no requirement names, which no signature shows,
- * varies as the spec says: an `any(Tag<Int>)` is no `any(Tag<String>)`.
- */
-function standsFor(checker: CheckerContext, candidate: Candidate, traitBound: TraitBound): boolean {
-  const origin = candidate.requirement?.origin;
-  return (
-    origin?.kind !== 'traitBound' ||
-    origin.traitBound.trait !== traitBound.trait ||
-    traitBoundFits(origin.traitBound, traitBound, checker.fitting)
-  );
 }
 
 /**

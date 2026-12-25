@@ -9,11 +9,10 @@
  *   holding none is matched as the type.
  * - A union matches as its members do, whatever order either is written in (B126). Those holding
  *   no variable are among the type's members. One member holding variables takes what is left, as
- *   one union. Of several, each built of others takes the one member left it could be, or of
- *   several the one it surely is, a variable standing whole then what is left over: where the
- *   members pair several ways, or several variables stand whole, nothing tells them apart
- *   (`severalWays`), and where no way pairs them they don't match. A member no part is left for is
- *   the asker's to judge (`nothingLeft`).
+ *   one union. Of several, each built of others takes the one member left it could be, a variable
+ *   standing whole then what is left over: where the members pair several ways, or several
+ *   variables stand whole, nothing tells them apart (`severalWays`), and where no way pairs them
+ *   they don't match. A member no part is left for is the asker's to judge (`nothingLeft`).
  * - An `any` type's trait bounds are a set (§8.3), paired as a union's members are.
  * - A recursive type is matched as what it unfolds to, on either side, a pair met again holding
  *   (../../identity/unfolding-pairs.ts); a variable is bound to one as written, never to its
@@ -32,22 +31,20 @@ import { partitionMembers, remainingMembers } from '../../parts/union-partition.
 import {
   type Answer,
   answerFor,
-  budgetReadingOf,
   everyAnswer,
-  mayHold,
   noAnswer,
   pendingAnswer,
   yesAnswer,
 } from '../../type/answers.ts';
 import { wordsWithin } from '../../type/functions/passing.ts';
 import type { AnyType, FunctionType, OpenKey, TraitBound, Type } from '../../type/index.ts';
-import { membersOf } from '../../type/index.ts';
+import { membersOf, openKeyOf } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import {
-  matchFunctionParts,
   pairedParts,
   pairedTraitBound,
   pairsByHead,
+  patternPairs,
   type TypePair,
 } from './paired-parts.ts';
 
@@ -147,21 +144,13 @@ function variableOf(type: Type, { isVariable }: ExactMatching): OpenKey | undefi
   return key !== undefined && isVariable(key) ? key : undefined;
 }
 
-function openKeyOf(type: Type): OpenKey | undefined {
-  if (type.kind === 'variable') {
-    return type.variable;
-  }
-  return type.kind === 'parameter' ? type.declaration : undefined;
-}
-
 function holdsVariable(type: Type, { isVariable }: ExactMatching): boolean {
   return openKeysIn(type).some(isVariable);
 }
 
 /**
- * Two function types: their words, then their parts as `matchFunctionParts` aligns them, a pack
- * bound to the other's remaining parameters. Each part's answer is kept, so one not yet decided
- * stays so.
+ * Two function types: their words, then their parts as a pattern's pair with its subject's
+ * (`patternPairs`), a pack bound to the other's remaining parameters.
  */
 function exactlyFunction(
   pattern: FunctionType,
@@ -176,21 +165,11 @@ function exactlyFunction(
   ) {
     return noAnswer;
   }
-  const answers: Answer[] = [];
-  const aligned = matchFunctionParts(
-    pattern,
-    type,
-    ({ first, second }) => {
-      const answer = exactly(first, second, matching);
-      answers.push(answer);
-      return mayHold(answer, budgetReadingOf(matching.rules));
-    },
-    'bindPack',
-  );
-  if (aligned === 'waits') {
+  const pairs = patternPairs(pattern, type, pairedParts);
+  if (pairs === 'waits') {
     return pendingAnswer;
   }
-  return aligned === 'aligned' ? everyAnswer(answers, (answer) => answer) : noAnswer;
+  return everyPair(pairs === 'differs' ? undefined : pairs, matching);
 }
 
 /** A union pattern's `members` against `type`, as the banner says. */
@@ -213,7 +192,7 @@ function exactlyUnion(members: readonly Type[], type: Type, matching: ExactMatch
   }
   const whole = open.filter((member) => variableOf(member, matching) !== undefined);
   const built = open.filter((member) => !whole.includes(member));
-  const pairing = surestPairing(built, left, (member, other) =>
+  const pairing = onlyPairing(built, left, sameHead, (member, other) =>
     matching.probed(() => exactly(member, other, matching)),
   );
   if (typeof pairing === 'string') {
@@ -246,8 +225,11 @@ function exactlyTraitBounds(pattern: AnyType, type: AnyType, matching: ExactMatc
   }
   const paired = (bound: TraitBound, other: TraitBound) =>
     everyPair(pairedTraitBound(bound, other), matching);
-  const pairing = surestPairing(pattern.traitBounds, type.traitBounds, (bound, other) =>
-    matching.probed(() => paired(bound, other)),
+  const pairing = onlyPairing(
+    pattern.traitBounds,
+    type.traitBounds,
+    (bound, other) => bound.trait === other.trait,
+    (bound, other) => matching.probed(() => paired(bound, other)),
   );
   if (typeof pairing === 'string') {
     return pairing === 'none' ? noAnswer : matching.severalWays(type);
@@ -255,56 +237,83 @@ function exactlyTraitBounds(pattern: AnyType, type: AnyType, matching: ExactMatc
   return everyAnswer(pairing, ([bound, other]) => paired(bound, other));
 }
 
+/**
+ * Whether `member`, built of other types, and `other` may pair at all, by their heads alone: two
+ * that pair part by part are of one kind, two nominal types of one declaration; any other may be
+ * anything yet.
+ */
+function sameHead(member: Type, other: Type): boolean {
+  if (!(pairsByHead(member) && pairsByHead(other))) {
+    return true;
+  }
+  return member.kind === 'nominal' && other.kind === 'nominal'
+    ? member.entity === other.entity
+    : member.kind === other.kind;
+}
+
 /** Members of a pattern, or trait bounds, each with the one of the type it takes. */
 type Pairs<Item> = readonly (readonly [Item, Item])[];
 
 /**
- * Each of `members` paired with one of `candidates`, no candidate twice, as `probe` answers of a
- * pair with nothing bound: the one way they could pair; where they could several ways, the one way
- * they surely do, as a subject not known yet leaves a member it might be beside the one it is.
- */
-function surestPairing<Item>(
-  members: readonly Item[],
-  candidates: readonly Item[],
-  probe: (member: Item, candidate: Item) => Answer,
-): Pairs<Item> | 'several' | 'none' {
-  const could = onlyPairing(members, candidates, (answer) => answer.kind !== 'no', probe);
-  if (could !== 'several') {
-    return could;
-  }
-  const sure = onlyPairing(members, candidates, (answer) => answer.kind === 'yes', probe);
-  return sure === 'none' ? 'several' : sure;
-}
-
-/**
- * The one way each of `members` pairs with a candidate whose probe `holds`, or that there are
- * several, or none. Tried member by member, stopping at the second found, so neither side's order
- * decides.
+ * The one way each of `members` pairs with a candidate of its own: one `alike` it, and where
+ * several are, one `probe`, asked once of each such pair with nothing bound, doesn't refuse; or
+ * that there are several ways, or none. No way is searched
+ * for by trying them: a member with one candidate left takes it, which leaves the others one
+ * fewer, and where a way exists but every member left has two candidates or more, another does
+ * too (swap along the members' second choices). So neither side's order decides, and a wide union
+ * costs its pairs, not its orderings.
  */
 function onlyPairing<Item>(
   members: readonly Item[],
   candidates: readonly Item[],
-  holds: (answer: Answer) => boolean,
+  alike: (member: Item, candidate: Item) => boolean,
   probe: (member: Item, candidate: Item) => Answer,
 ): Pairs<Item> | 'several' | 'none' {
-  const found: Pairs<Item>[] = [];
-  const pairFrom = (index: number, left: readonly Item[], pairs: Pairs<Item>) => {
-    const member = members[index];
-    if (member === undefined) {
-      found.push(pairs);
-      return;
-    }
-    for (const other of left) {
-      if (found.length < 2 && holds(probe(member, other))) {
-        const rest = left.filter((each) => each !== other);
-        pairFrom(index + 1, rest, [...pairs, [member, other]]);
-      }
-    }
-  };
-  pairFrom(0, candidates, []);
-  const [only, another] = found;
-  if (only === undefined) {
+  const choices = members.map((member) => {
+    const looking = candidates.filter((other) => alike(member, other));
+    // One candidate of its look is matched once, where it is taken: probing it too would match
+    // every level of a nested union twice.
+    return new Set(
+      looking.length < 2 ? looking : looking.filter((other) => probe(member, other).kind !== 'no'),
+    );
+  });
+  if (!pairsEach(choices)) {
     return 'none';
   }
-  return another === undefined ? only : 'several';
+  const taken = new Map<number, Item>();
+  for (;;) {
+    const forced = choices.findIndex((left, index) => !taken.has(index) && left.size === 1);
+    if (forced === -1) {
+      break;
+    }
+    const [candidate] = choices[forced] as Set<Item>;
+    taken.set(forced, candidate as Item);
+    for (const [index, left] of choices.entries()) {
+      if (index !== forced) {
+        left.delete(candidate as Item);
+      }
+    }
+  }
+  return taken.size === members.length
+    ? members.map((member, index) => [member, taken.get(index) as Item] as const)
+    : 'several';
+}
+
+/** Whether each member can take a candidate among its `choices`, no candidate twice (Kuhn's). */
+function pairsEach<Item>(choices: readonly ReadonlySet<Item>[]): boolean {
+  const holder = new Map<Item, number>();
+  const place = (member: number, seen: Set<Item>): boolean => {
+    for (const candidate of choices[member] ?? []) {
+      if (!seen.has(candidate)) {
+        seen.add(candidate);
+        const held = holder.get(candidate);
+        if (held === undefined || place(held, seen)) {
+          holder.set(candidate, member);
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  return choices.every((_, member) => place(member, new Set()));
 }

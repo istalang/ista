@@ -74,7 +74,11 @@ import type { Application, Choice, Signature } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { derivationOf } from './derived/derived-traits.ts';
 import { neverRuns } from './derived/never-traits.ts';
-import { computedRequirement, traitBoundRequirements } from './known-requirements.ts';
+import {
+  computedRequirement,
+  knownAtAnother,
+  traitBoundRequirements,
+} from './known-requirements.ts';
 import { admitting } from './settling/admits.ts';
 import { instantiated } from './settling/instantiated.ts';
 import { headKindSettledAt } from './settling/mark-settling.ts';
@@ -214,6 +218,7 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
     return conform({ ...meeting, type: outerLayoutOf(type) }, search);
   }
   const missing =
+    knownAtAnother(checker, type, traitBound) ??
     derivation?.lacking(site, type, traitBound) ??
     (meeting.onValues === true
       ? undefined
@@ -366,7 +371,7 @@ function functionWitness(
     return callWitness(calledThrough(meeting, members, search));
   }
   site.seeksWitness({ type, traitBound, required: declaration });
-  return metBy(meeting, search, witnessOf(site, meeting, required, search), {
+  return metBy(meeting, search, witnessOf(site, type, required, search), {
     name: declaration.name.text,
     unmet: () => unmet(declaration),
   });
@@ -390,7 +395,7 @@ function getterWitness(
 /** The function declared to meet `required` for `type`, as a search chooses and instantiates it. */
 function witnessOf(
   site: UseSite,
-  { type, traitBound }: Meeting,
+  type: Type,
   required: RequiredFunction,
   search: Search,
 ): WitnessOutcome {
@@ -399,12 +404,7 @@ function witnessOf(
   }
   const signature = requiredSignatureOf(site.checker, required.declaration, required.substitution);
   const choosing = choosingWitnessOf(search, signature);
-  const choice = chooseWitness(
-    site.checker,
-    { type, traitBound },
-    signature,
-    candidateBoundGoals(site, choosing),
-  );
+  const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, choosing));
   const outcome = witnessChosen(site, choice, { type, signature }, choosing);
   return outcome.kind === 'call'
     ? (witnessMisfit(site.checker, signature, outcome.call) ?? outcome)

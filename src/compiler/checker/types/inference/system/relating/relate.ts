@@ -66,6 +66,7 @@ import type {
   Type,
   UnionType,
 } from '../../../type/index.ts';
+import { openKeyOf } from '../../../type/index.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
 import { givesNothing } from './equal.ts';
 import { relatedThroughParts, waitsOnFinding } from './through-parts.ts';
@@ -161,7 +162,8 @@ function mentionsVariable(type: Type, relating: Relating): boolean {
 
 /** The variable `type` is, if it is one of the call's. */
 function variableOf(type: Type, relating: Relating): OpenKey | undefined {
-  return type.kind === 'variable' && relating.isUnknown(type.variable) ? type.variable : undefined;
+  const key = openKeyOf(type);
+  return key !== undefined && relating.isUnknown(key) ? key : undefined;
 }
 
 /**

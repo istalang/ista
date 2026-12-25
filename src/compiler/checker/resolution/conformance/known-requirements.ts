@@ -11,11 +11,13 @@
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { traitBoundFits } from '../../types/fitting/fit/index.ts';
 import { traitAsAny } from '../../types/parts/substitution.ts';
 import { knownTraitsOf } from '../../types/traits/conditions/known.ts';
 import { type Requirement, traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
 import type { ComputedType } from '../../types/type/computed/computed-types.ts';
+import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import {
   type AnyType,
   type MeetType,
@@ -79,4 +81,22 @@ export function computedRequirement(
     substitution: traitBoundSubstitution(traitBound, on),
     origin: { kind, on, through: traitAsAny(traitBound, on), member },
   };
+}
+
+/**
+ * What `type` lacks where it is known to meet `traitBound`'s trait, by what it is, only at
+ * instantiations that don't stand for the one asked, as the trait's variance says (§8.3): an
+ * `any(Tag<Int>)` is no `any(Tag<String>)`, whatever `Tag` requires. Asked of the meeting, before
+ * its requirements: a parameter no requirement names shows in no witness's signature, and a trait
+ * may require none.
+ */
+export function knownAtAnother(
+  checker: CheckerContext,
+  type: Type,
+  bound: TraitBound,
+): Shortfall | undefined {
+  const known = knownTraitsOf(checker, type).filter((each) => each.trait === bound.trait);
+  return known.length === 0 || known.some((each) => traitBoundFits(each, bound, checker.fitting))
+    ? undefined
+    : { kind: 'metAtAnother', bound, known };
 }

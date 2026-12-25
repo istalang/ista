@@ -34,7 +34,7 @@ import {
 } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
-import type { OpenKey, Type } from '../../types/type/index.ts';
+import { type OpenKey, openKeyOf, type Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 
 /** A question's variables, and what they have bound so far. */
@@ -94,9 +94,8 @@ function attemptedOn<Outcome extends Answer>(
 
 /** Whether `type` is one of the question's variables, standing whole. */
 export function variableOf(matching: Matching, type: Type): OpenKey | undefined {
-  return type.kind === 'parameter' && matching.variables.has(type.declaration)
-    ? type.declaration
-    : undefined;
+  const key = openKeyOf(type);
+  return key !== undefined && matching.variables.has(key) ? key : undefined;
 }
 
 /** Whether `type` mentions one of the question's variables. */

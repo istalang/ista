@@ -1,0 +1,15 @@
+# A union pattern's members pair with a subject not known yet only once it is (§4.6): `T` beside
+# `Array<Int>` may be an array too, so the use stays unreduced in the generic body, and no
+# instantiation takes another case than the body was checked with.
+
+struct Box<T> { value: T }
+
+type Un<X> = match X:
+  case Box<Array<infer A> | infer R>: A
+  case _: String
+
+struct Kept<X> { u: Un<X> }
+
+fn asInt<T>(h: Kept<Box<T | Array<Int>>>) -> Int: h.u
+#~^ 5001 `h.u`
+fn known(h: Kept<Box<Bool | Array<Int>>>) -> Int: h.u
