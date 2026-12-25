@@ -21,7 +21,6 @@ import { statementPlace } from '../../surface/declared/annotations/checked-annot
 import type { Type } from '../../types/type/index.ts';
 import { isPrimitive, neverType, unitType } from '../../types/type/primitives.ts';
 import { checkLocalFunction } from '../closures/nested-functions.ts';
-import { checkFunctionHeader } from '../declarations/functions/function-aliases.ts';
 import { unreachable } from '../narrowing/facts.ts';
 import { checkAssignment } from './assignments.ts';
 import { checkFieldLoop, checkFor, checkLoopExit, checkWhile } from './loops.ts';
@@ -51,10 +50,7 @@ export const statementHandlers: Handlers<
   Break: checkLoopExit,
   Continue: checkLoopExit,
   While: checkWhile,
-  FunctionDeclaration: (context, node) => {
-    checkFunctionHeader(context.checker, context.module, node, 'local');
-    return checkLocalFunction(context, node);
-  },
+  FunctionDeclaration: checkLocalFunction,
   For: checkFor,
   FieldLoop: checkFieldLoop,
   Drop: checkDrop,

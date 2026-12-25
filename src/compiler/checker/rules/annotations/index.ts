@@ -175,18 +175,6 @@ export class Annotations implements AnnotationChecks {
     return suite === undefined ? undefined : this.textsOf(suite).get('title');
   }
 
-  aliasOf(declaration: FunctionDeclaration) {
-    const alias = this.namedOn(declaration, known.aliasFor);
-    const name = alias === undefined ? undefined : this.textsOf(alias).get('name');
-    return alias !== undefined && name !== undefined
-      ? {
-          name,
-          node: alias.node,
-          warned: this.namedOn(declaration, known.warn) !== undefined,
-        }
-      : undefined;
-  }
-
   /** The String fields of `annotation`, by name. */
   textsOf(annotation: CheckedAnnotation): ReadonlyMap<string, string> {
     const { form, type } = annotation;

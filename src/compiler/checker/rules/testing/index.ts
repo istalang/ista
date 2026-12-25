@@ -40,7 +40,11 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { childrenRunning } from '../../surface/body/sugars.ts';
 import { passesAll } from '../../surface/calls/call-bindings.ts';
-import type { FunctionNaming, ResolvedSite } from '../../surface/calls/call-sites.ts';
+import {
+  type FunctionNaming,
+  isCalling,
+  type ResolvedSite,
+} from '../../surface/calls/call-sites.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { isHostExtern, isHostType } from '../../surface/declared/host-externs.ts';
@@ -66,7 +70,7 @@ export function checkTestingCalls(
   const [handle] = checker.languageFunctions(languageModules.testing, testingFunctions.handle);
   const targets = new Set<NodeOf<string>>();
   for (const [site, call] of calls) {
-    if (isWrittenCall(site) && call.kind === 'function') {
+    if (isCalling(site) && call.kind === 'function') {
       if (mocks.includes(call.function)) {
         const target = checkTarget(context, site, call);
         if (target !== undefined) {
@@ -143,11 +147,6 @@ function checkHandle(context: BodyContext, site: Call, made: Type | undefined): 
   if (made !== undefined && made.kind !== 'error' && !isHostType(context.checker, made)) {
     context.report(checkerDiagnostics.handleOfNonExtern(site.span, typeText(made)));
   }
-}
-
-/** Whether `site` is a call written as one, `f(…)`, rather than an operator's or a name's. */
-function isWrittenCall(site: NodeOf<string>): site is Call {
-  return site.kind === 'Call';
 }
 
 /** Checks the suite function `declaration` of `module`. */

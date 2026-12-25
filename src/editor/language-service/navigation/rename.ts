@@ -56,7 +56,6 @@ import { entryFunction, receiverParameter } from '../../../foundation/language/w
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
-import { aliasRenameRefusal } from './alias-renames.ts';
 import { ambiguousRenameRefusal } from './ambiguous-renames.ts';
 import {
   type DeclaredAt,
@@ -107,18 +106,13 @@ export function renamingAt(
     targets: [target, ...others],
   } = named;
   if (target === undefined || others.length > 0) {
-    const [first] = named.declarations;
     return refused(
       target === undefined
-        ? ((first && aliasRenameRefusal(program, first)) ??
-            `\`${spelledName(name)}\` names no declaration that can be renamed.`)
+        ? `\`${spelledName(name)}\` names no declaration that can be renamed.`
         : `\`${spelledName(name)}\` names several declarations here; rename one where it is declared.`,
     );
   }
-  const reason =
-    aliasRenameRefusal(program, target) ??
-    ambiguousRenameRefusal(program, target) ??
-    targetRefusal(program, target);
+  const reason = ambiguousRenameRefusal(program, target) ?? targetRefusal(program, target);
   return reason === undefined ? { kind: 'renamable', name, target } : refused(reason);
 }
 

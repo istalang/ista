@@ -14,13 +14,11 @@ const bodyOf = (slug: string) => pages.find((page) => page.slug === slug)?.body 
 const sentence = /\.$/u;
 
 describe('the std’s pages', () => {
-  it('show each declaration once, but another name of one, which its page names', () => {
+  it('show each declaration once', () => {
     // Heads one after another share the line break between them, so each is doubled to be counted.
     const doubled = (text: string) => text.replaceAll('\n', '\n\n');
     const bodies = doubled(pages.map(({ body }) => body).join('\n'));
-    const offered = describeStd()
-      .flatMap(({ declarations }) => declarations)
-      .filter(({ aliasFor }) => aliasFor === undefined);
+    const offered = describeStd().flatMap(({ declarations }) => declarations);
     const shownTimes = (head: string) => bodies.split(`\n${doubled(head)}\n`).length - 1;
     // Two modules may each declare a function of one head, such as `create()`.
     const homes = Map.groupBy(offered, ({ head }) => head);

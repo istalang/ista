@@ -1,8 +1,6 @@
 /** Every fix in the table, applied, leaves its module free of the diagnostic that offered it. */
 import { describe, expect, it } from 'vitest';
 import { codesOf } from '../../../compiler/checker/check.test-kit.ts';
-import { diagnoseModule } from '../../../compiler/compile.ts';
-import { isProblem } from '../../../foundation/diagnostics/diagnostic.ts';
 import { applyEdits } from '../../../foundation/text/edits.ts';
 import { mainProgram } from '../language-service.test-kit.ts';
 import { quickFixesAt } from './quick-fixes.ts';
@@ -79,11 +77,6 @@ describe('a quick fix', () => {
       'fn f() -> Array<Int>: { const xs = [1]; clone(xs) }\n',
       'fn f() -> Array<Int>: { const xs = [1]; xs }\n',
     ],
-    [
-      5146,
-      'fn f(xs: Array<Int>) -> Bool: xs.any(predicate: fn n: n == 2)\n',
-      'fn f(xs: Array<Int>) -> Bool: xs.some(test: fn n: n == 2)\n',
-    ],
   ])('for %i rewrites the text so the diagnostic is gone', (code, text, fixed) => {
     expect(codesOf(text)).toContain(code);
     const [fix, ...others] = fixesIn(text);
@@ -129,63 +122,5 @@ describe('a quick fix', () => {
     expect(fixes[0]?.kind === 'edits' && fixes[0].edits[0]?.span.start).toBe(
       text.lastIndexOf('let'),
     );
-  });
-});
-
-describe('the alias hint a fix answers', () => {
-  const text = 'fn f(xs: Array<Int>) -> Bool: xs.any(predicate: fn n: n == 2)\n';
-
-  it('is a hint on the alias name alone, so the CLI, which reports problems, leaves it out', () => {
-    const { program, module } = mainProgram(text);
-    const hints = diagnoseModule(program, module).diagnostics.filter(({ code }) => code === 5146);
-    expect(hints.map(({ severity, span }) => [severity, text.slice(span.start, span.end)])).toEqual(
-      [['hint', 'any']],
-    );
-    expect(hints.some(isProblem)).toBe(false);
-  });
-
-  it('is offered no fix away from the call', () => {
-    const { program, module } = mainProgram(text);
-    expect(quickFixesAt(program, module, { start: 0, end: 4 })).toEqual([]);
-  });
-
-  it('stays in a file with a syntax error, its fix refused', () => {
-    const broken = `${text}fn g(\n`;
-    const { program, module } = mainProgram(broken);
-    expect(quickFixesAt(program, module, { start: 0, end: broken.length })).toEqual([
-      expect.objectContaining({ kind: 'refused', title: "Use 'some' for 'any'" }),
-    ]);
-  });
-
-  it('stands once at each call spelling the alias, wherever it sits, each with one fix entry', () => {
-    const everywhere = `fn original(value: Int) -> Int: value
-@AliasFor{"original"} fn old(item: Int) -> Int
-struct Cell { n: Int = old(1) }
-const top = fn(n: Int) -> Int: old(n)
-fn generic<T>(x: T, xs: Array<Int>) -> Bool: xs.any(fn n: old(n) == 3) and xs.any(fn n: n > 0)
-fn loops(xs: Array<Int>) -> Int: {
-  let total = 0
-  for x in xs: total = total + old(x)
-  while total < 3: total = old(total) + 1
-  total
-}
-fn withDefault(a: Int = old(4)) -> Int: a
-fn nested(xs: Array<Array<Int>>) -> Bool: xs.any(fn row: row.any(fn n: n > 1))
-fn templated(n: Int) -> String: \`a \${old(n)} b \${n}\`\n`;
-    const { program, module } = mainProgram(everywhere);
-    const { diagnostics } = diagnoseModule(program, module);
-    expect(diagnostics.filter(isProblem)).toEqual([]);
-    const hints = diagnostics.filter(({ code }) => code === 5146);
-    // Every `old(` call and `.any(` method call, except the declaration `fn old(`.
-    const written = [...everywhere.matchAll(/(?<!fn )\bold\(|\.any\(/gu)].map(
-      (m) => (m.index ?? 0) + (m[0].startsWith('.') ? 1 : 0),
-    );
-    expect(written).toHaveLength(11);
-    expect(hints.map(({ span }) => span.start).toSorted((a, b) => a - b)).toEqual(written);
-    for (const { span } of hints) {
-      const fixes = quickFixesAt(program, module, span);
-      expect(fixes).toHaveLength(1);
-      expect(fixes[0]?.title).toContain("Use '");
-    }
   });
 });

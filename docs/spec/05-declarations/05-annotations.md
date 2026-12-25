@@ -71,17 +71,3 @@ struct GithubUser:
   ```
 
   `TypeName`, a prelude struct of one `String` field, is answered for every declared struct and enum by the compiler, never written: `annotation<TypeName, User>()` is `TypeName{"User"}`, the declaration's own name, with no module and no type arguments (`Box<Int>` gives `"Box"`). Writing `@TypeName` anywhere is a compile error (5903).
-
-## Function aliases
-
-A module can give one of its functions another spelling with a bodyless `@AliasFor` header. The target name must identify one original declaration in the same module, with the same owner for static functions. A missing name, a target that is itself an alias or an overloaded target is an error (5916). The checker counts all declarations with that spelling on the same owner before testing the signature. Ordinary methods on different receivers can therefore make the target ambiguous.
-
-```ista
-fn next(n: Int, step: Int = 1) -> Int: n + step
-@AliasFor{"next"} fn advance(value: Int, by: Int) -> Int
-fn answer() -> Int: advance(value: 41)
-```
-
-The two signatures agree on the receiver, getter or static form, parameter types and modes, result, asyncness, mark and generic bounds. Type parameters can be renamed consistently. Calls accept the alias’s labels. The target supplies the defaults, body, witnesses and any `@Warn` message, including when the alias is acquired as a function value. Place `@Warn` and `@BlocksRelease` on the implementation; an alias's uses inherit both. An alias declares a source spelling only. The ordinary function owns its host start key, and `main`, `@Suite` and the runtime’s `dispose` must be declared on their implementations.
-
-For a written method or namespace-qualified call, the formatter and editor can change the name and corresponding labels when ordinary lookup identifies a single accessible target. For example, `xs.any(predicate: f)` can become `xs.some(test: f)`. A competing overload disables the explicit rewrite and formatting preserves the call. Unqualified calls, optional calls, a trailing lambda's short form (§6.5), calls inside a field loop, and function values keep their spelling. Method calls with reference or spread arguments also keep it. Syntax-only formatting preserves every spelling. Ordinary functions support editor rename through their references. The editor declines whole-symbol renames of linked alias declarations, targets and their argument labels.

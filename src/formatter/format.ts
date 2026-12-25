@@ -77,7 +77,7 @@ const printers: Printers<SyntaxNode> = {
   ...patternPrinters,
   ...typePrinters,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.
-  Identifier: (printer, node) => printer.facts.replacements?.get(node) ?? node.text,
+  Identifier: (_, node) => node.text,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.
   Missing: errorNode,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.

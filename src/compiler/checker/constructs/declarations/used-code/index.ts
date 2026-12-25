@@ -315,11 +315,9 @@ export class UsedCode implements UsedCodeQueries {
       const redeclaring = [module, ...(declaring === undefined ? [] : [declaring])].flatMap((at) =>
         this.#choices.redeclaring(at, name).map((each) => ({ item: each, module: at })),
       );
-      const aliases = this.#choices.aliasesIn(entity).map((each) => this.#itemOf(each));
       return [
         ...(node === undefined || declaring === undefined ? [] : [this.#holding(declaring, node)]),
         ...redeclaring,
-        ...aliases,
       ];
     });
     return [...declared, ...called];

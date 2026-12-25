@@ -131,11 +131,7 @@ export class Hints {
   /** The warning a use of a function marked `@Warn` makes, its message a template naming nothing. */
   #warning({ span, declaration }: AnnotatedUse): readonly Diagnostic<AnchoredSpan>[] {
     const { annotations } = this.#checker;
-    // Only invalid headers can survive here as aliases; reporting their own warning would cascade.
-    const warn =
-      annotations.aliasOf(declaration) === undefined
-        ? annotations.namedOn(declaration, known.warn)
-        : undefined;
+    const warn = annotations.namedOn(declaration, known.warn);
     const message = warn === undefined ? undefined : annotations.textsOf(warn).get('message');
     return message === undefined
       ? []

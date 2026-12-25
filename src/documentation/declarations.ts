@@ -24,7 +24,6 @@ import { optionalInner } from '../compiler/checker/types/identity/identity.ts';
 import type { Type } from '../compiler/checker/types/type/index.ts';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { isInternalModule, programModule } from '../compiler/program/modules.ts';
-import { declaredFunctionName } from '../compiler/syntax/declarations/field-defaults.ts';
 import { isMethod } from '../compiler/syntax/declarations/function-roles.ts';
 import {
   declaredFunctions,
@@ -75,8 +74,6 @@ interface OfferedDeclaration {
   readonly doc: string | undefined;
   /** The type a function belongs to (banner); undefined for one of no type, and for the others. */
   readonly belongsTo: string | undefined;
-  /** The name of the function this one is another name of (`@AliasFor`, §5.5). */
-  readonly aliasFor: string | undefined;
   /** Whether it is a function an operator calls (§10.2), which a reader looks up by its symbol. */
   readonly isOperator: boolean;
 }
@@ -142,7 +139,7 @@ function staticsOf(
   );
 }
 
-const plain = { belongsTo: undefined, aliasFor: undefined, isOperator: false } as const;
+const plain = { belongsTo: undefined, isOperator: false } as const;
 
 /** What `entity`, exported as `name`, declares: a function set each of its overloads. */
 function describedEntity(
@@ -189,7 +186,6 @@ function describedFunction(
   name: string,
   declaration: FunctionDeclaration,
 ): OfferedDeclaration {
-  const original = checker.functionAliasOf(declaration);
   return {
     kind: 'function',
     name,
@@ -197,7 +193,6 @@ function describedFunction(
     head: signatureCode(checker, declaration),
     doc: documentationOf(checker, { kind: 'function', declaration }),
     belongsTo: typeOfFunction(checker, declaration),
-    aliasFor: original && declaredFunctionName(original),
     isOperator: operatorNames.has(declaration.name.text),
   };
 }
