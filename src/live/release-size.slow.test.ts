@@ -48,11 +48,10 @@
  * named `ista` and std's own `clone`s (todo-backlog P10, P11): 549,223 and 54,403.
  */
 
-import { brotliCompressSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { releaseModule } from '../codegen/build/built-module.ts';
-import { supplierDemo } from './bench-programs.test-kit.ts';
+import { sizeOf, supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
 const limits = { raw: 549_300, brotli: 54_500 };
@@ -61,7 +60,7 @@ it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,
 }, () => {
   const text = releaseModule(supplierDemo(['supplierForm']));
-  const size = { raw: Buffer.byteLength(text), brotli: brotliCompressSync(text).byteLength };
+  const size = sizeOf(text);
   expect(size.raw).toBeLessThanOrEqual(limits.raw);
   expect(size.brotli).toBeLessThanOrEqual(limits.brotli);
 });

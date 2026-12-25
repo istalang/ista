@@ -192,7 +192,8 @@ interface Size {
   readonly brotli: number;
 }
 
-function sizeOf(text: string): Size {
+/** `text`'s bytes, as written and as brotli sends them. */
+export function sizeOf(text: string): Size {
   return { raw: Buffer.byteLength(text), brotli: brotliCompressSync(text).byteLength };
 }
 
