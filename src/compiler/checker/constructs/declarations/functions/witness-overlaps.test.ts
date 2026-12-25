@@ -10,6 +10,7 @@ import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../program/program.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
+import { checkedRevision } from '../../../revisions.test-kit.ts';
 import type { ProgramChecker } from '../../../wiring/program/program-checker.ts';
 
 const main = idOf('main.ista');
@@ -39,12 +40,8 @@ function overlapsCheckedAfter(previous: ProgramChecker, program: Program): reado
   return checked;
 }
 
-/** A checker of `program` made afresh, its main module checked. */
-function checkedFirst(program: Program): ProgramChecker {
-  const checker = checkedApart(program);
-  checker.diagnosticsOf(main);
-  return checker;
-}
+/** A checker of `program` made afresh, its module checked. */
+const checkedFirst = (program: Program) => checkedRevision(program, () => [main]);
 
 describe('after an edit in another module', () => {
   it("adding an item but leaving the traits requiring each name alike, checks none of main's overlaps again", () => {

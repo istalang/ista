@@ -10,7 +10,6 @@ import { checkedEntry } from '../../../compile.test-kit.ts';
 import { lowerStarts } from '../../lower.ts';
 import { StdLowering } from '../../tables/std/std-lowering.ts';
 
-/** The entry of `program`'s `main`; throws when it doesn't compile. */
 /**
  * Writes an `Int?`, which the json module's codec of `T?` writes as `T - None` at `T = Int`: the
  * only way this program writes an `Int`.

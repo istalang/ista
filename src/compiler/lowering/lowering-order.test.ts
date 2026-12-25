@@ -54,7 +54,6 @@ const main = programRunning(
   'const held: Array<any(Named)> = [Sms{number: "p"}]',
 );
 
-/** The program's checker, made once; throws where the program has an error. */
 describe('a program lowered', () => {
   it('gives one Definition whichever pending entry lowering takes next', {
     timeout: longTestTimeout,

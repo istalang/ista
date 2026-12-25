@@ -5,9 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { completionsAt } from './completion/index.ts';
-import { hoverAt } from './hover/index.ts';
-import { programAt } from './language-service.test-kit.ts';
+import { completedAt, hoverCodeAt } from './language-service.test-kit.ts';
 import { nameAt, spanOfUse } from './navigation/declarations.ts';
 import { navigable, placeOf } from './navigation/navigation.test-kit.ts';
 
@@ -24,9 +22,8 @@ const scope = [
 
 describe('a keyed member in the editor', () => {
   it('is offered after a value as a field, each key of the type its read gives', () => {
-    const at = programAt(...scope, 'fn read(d: Reads<Model>) -> Unit:', '  _ = d.‸');
-    const offered = completionsAt(at.program, at.module, at.offset).items.filter((item) =>
-      ['city', 'size'].includes(item.name),
+    const offered = completedAt(...scope, 'fn read(d: Reads<Model>) -> Unit:', '  _ = d.‸').filter(
+      (item) => ['city', 'size'].includes(item.name),
     );
     expect(offered.map(({ name, kind, detail }) => ({ name, kind, detail }))).toEqual([
       { name: 'city', kind: 'field', detail: 'String' },
@@ -35,8 +32,7 @@ describe('a keyed member in the editor', () => {
   });
 
   it('shows the index its read calls when hovered', () => {
-    const at = programAt(...scope, 'fn read(d: Reads<Model>) -> Int: d.si‸ze');
-    expect(hoverAt(at.program, at.module, at.offset)?.code).toEqual([
+    expect(hoverCodeAt(...scope, 'fn read(d: Reads<Model>) -> Int: d.si‸ze')).toEqual([
       'fn op_index<S: {}, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]',
     ]);
   });

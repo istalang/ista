@@ -40,6 +40,23 @@ const forms150Folder = /^github.com\/owner\/forms@1.5.0-[0-9a-f]{8}$/u;
 
 const app = () => tempProject({ 'package.ista': manifest('github.com/acme/app', '0.1.0') });
 
+/** `forms` tagged at 1.4.0 and at 1.7.0, and a `router` 2.0.0 linking the first. */
+function routerOverForms() {
+  const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
+  forms.tag('v1.4.0');
+  forms.commit({ 'package.ista': manifest('github.com/owner/forms', '1.7.0') });
+  forms.tag('v1.7.0');
+  const router = testRepository({
+    ...packageFiles('github.com/owner/router', '2.0.0'),
+    'package.ista': manifest(
+      'github.com/owner/router',
+      '2.0.0',
+      `"/lib/forms": Git(url: "${forms.url}", ref: "v1.4.0")`,
+    ),
+  });
+  return { forms, router };
+}
+
 describe('ista add', { timeout: longTestTimeout }, () => {
   it('pins the latest semver tag when no ref is given, and writes it to the manifest', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
@@ -116,18 +133,7 @@ describe('ista add', { timeout: longTestTimeout }, () => {
   });
 
   it('shares compatible deep copies with the root mount and prints the renames', async () => {
-    const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
-    forms.tag('v1.4.0');
-    forms.commit({ 'package.ista': manifest('github.com/owner/forms', '1.7.0') });
-    forms.tag('v1.7.0');
-    const router = testRepository({
-      ...packageFiles('github.com/owner/router', '2.0.0'),
-      'package.ista': manifest(
-        'github.com/owner/router',
-        '2.0.0',
-        `"/lib/forms": Git(url: "${forms.url}", ref: "v1.4.0")`,
-      ),
-    });
+    const { forms, router } = routerOverForms();
     const root = app();
     expect((await ista(root, 'add', '/lib/forms', `${forms.url}#v1.7.0`)).code).toBe(0);
     const run = await ista(root, 'add', '/lib/router', `${router.url}#main`);
@@ -324,18 +330,7 @@ describe('ista verify agreement with the manifest', { timeout: longTestTimeout }
 
 describe('ista remove with sharing', { timeout: longTestTimeout }, () => {
   it('drops the symlinks to the removed mount and prunes what only it reached', async () => {
-    const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
-    forms.tag('v1.4.0');
-    forms.commit({ 'package.ista': manifest('github.com/owner/forms', '1.7.0') });
-    forms.tag('v1.7.0');
-    const router = testRepository({
-      ...packageFiles('github.com/owner/router', '2.0.0'),
-      'package.ista': manifest(
-        'github.com/owner/router',
-        '2.0.0',
-        `"/lib/forms": Git(url: "${forms.url}", ref: "v1.4.0")`,
-      ),
-    });
+    const { forms, router } = routerOverForms();
     const root = app();
     expect((await ista(root, 'add', '/lib/forms', `${forms.url}#v1.7.0`)).code).toBe(0);
     expect((await ista(root, 'add', '/lib/router', `${router.url}#main`)).code).toBe(0);

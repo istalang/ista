@@ -1,11 +1,11 @@
 /**
  * Black-box probes of written types, shared by the union (docs/proposals/3-union-types.md) and
  * computed-type (docs/proposals/4-computed-types.md) tests: resolving written types through the
- * checker, comparing their identity, keys and assignability, and querying hover and completion.
+ * checker, and comparing their identity, keys and assignability.
  */
 
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
-import { codesOf } from '../src/compiler/checker/check.test-kit.ts';
+import { codesOf, parameterTypesOf } from '../src/compiler/checker/check.test-kit.ts';
 import type { Checker } from '../src/compiler/checker/check.ts';
 import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../src/compiler/checker/types/identity/type-keys/index.ts';
@@ -13,7 +13,6 @@ import { typeText } from '../src/compiler/checker/types/text/type-text.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import { checkProgram } from '../src/compiler/checker/wiring/program/program-checking.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../src/compiler/syntax/declarations/functions.ts';
 
 /** A checked program with `declarations` and a probe function `fn _probe(...parameters)`. */
 interface ProbedTypes {
@@ -39,12 +38,7 @@ export function resolveWrittenTypes(
   const program = stdProgramOf({ 'main.ista': source });
   const checker = checkProgram(program);
   const mod = program.modules.get(idOf('main.ista'));
-  const items = mod?.tree.root.items ?? [];
-  const probe = items.at(-1);
-  const types =
-    probe?.kind === 'FunctionDeclaration'
-      ? checker.parametersOf(probe as FunctionDeclaration).map((param) => param.type)
-      : [];
+  const types = parameterTypesOf(checker, program, '_probe');
   const syntaxErrors = (mod?.tree.diagnostics ?? []).map((d) => d.code);
   const diagnosticCodes = codesOf(source);
   return { checker, types, syntaxErrors, diagnosticCodes };

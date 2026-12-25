@@ -12,7 +12,12 @@ import { checkProgram } from '../../../../compiler/checker/wiring/program/progra
 import type { FieldsLiteral } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';
-import { type MainProgram, mainProgram, programAt } from '../../language-service.test-kit.ts';
+import {
+  completedAt,
+  type MainProgram,
+  mainProgram,
+  programAt,
+} from '../../language-service.test-kit.ts';
 import { completionsAt } from '../index.ts';
 
 /**
@@ -80,12 +85,10 @@ describe('field completion offers exactly what a literal may set', () => {
   });
 
   it("leaves out a one-field struct's field once an item gives it by position", () => {
-    const fieldsOffered = (...lines: readonly string[]) => {
-      const { program, module, offset } = programAt('struct Box:', '  value: Int', ...lines);
-      return completionsAt(program, module, offset)
-        .items.filter(({ kind }) => kind === 'field')
+    const fieldsOffered = (...lines: readonly string[]) =>
+      completedAt('struct Box:', '  value: Int', ...lines)
+        .filter(({ kind }) => kind === 'field')
         .map(({ name }) => name);
-    };
     expect(fieldsOffered('fn t(v: Int):', '  let b = Box{5, ‸}', '  0')).toEqual([]);
     expect(fieldsOffered('fn t(v: Int):', '  let b = Box{(v), ‸}', '  0')).toEqual([]);
     expect(fieldsOffered('fn t(v: Int):', '  let b = Box{‸}', '  0')).toEqual(['value']);
@@ -93,19 +96,15 @@ describe('field completion offers exactly what a literal may set', () => {
 
   it("offers the fields an assignment's struct target may take apart (§4.5)", () => {
     // A target takes no spread (§4.5), so it offers its fields and the variables they shorthand.
-    const offered = (...lines: readonly string[]) => {
-      const { program, module, offset } = programAt(
+    const offered = (...lines: readonly string[]) =>
+      completedAt(
         'struct Pair:',
         '  name: String',
         '  second: Int',
         'fn t(s: Pair):',
         '  let name = ""',
         ...lines,
-      );
-      return completionsAt(program, module, offset).items.map(
-        ({ kind, name }) => `${kind} ${name}`,
-      );
-    };
+      ).map(({ kind, name }) => `${kind} ${name}`);
     expect(offered('  Pair{na‸} = s')).toEqual(['variable name', 'field name', 'field second']);
     expect(offered('  struct { name, ‸ } = s')).toEqual(['field second']);
     expect(offered('  (struct { ‸ }, _) = (s, 1)')).toEqual([
@@ -116,15 +115,14 @@ describe('field completion offers exactly what a literal may set', () => {
   });
 
   it("offers a one-field struct's unnamed value as an operand's start: no statement's word", () => {
-    const { program, module, offset } = programAt(
+    const words = completedAt(
       'struct Box:',
       '  value: Int',
       'fn t(v: Int):',
       '  let b = Box{‸}',
       '  0',
-    );
-    const words = completionsAt(program, module, offset)
-      .items.filter(({ kind }) => kind === 'keyword')
+    )
+      .filter(({ kind }) => kind === 'keyword')
       .map(({ name }) => name);
     expect(words).toEqual(expect.arrayContaining(['if', 'true', 'none']));
     expect(words).not.toEqual(expect.arrayContaining(['return']));
@@ -136,8 +134,7 @@ describe('field completion offers exactly what a literal may set', () => {
 describe("completion at a struct literal's item offers `for` where a struct comprehension may stand", () => {
   const offersFor = (...lines: readonly string[]) => {
     const declared = ['struct Pair:', '  first: Int', '  second: Int', 'fn t(q: Pair) -> Pair:'];
-    const { program, module, offset } = programAt(...declared, ...lines);
-    return completionsAt(program, module, offset).items.some(
+    return completedAt(...declared, ...lines).some(
       ({ name, kind }) => name === 'for' && kind === 'keyword',
     );
   };

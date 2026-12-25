@@ -5,22 +5,20 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverAt } from './hover/index.ts';
-import { programAt } from './language-service.test-kit.ts';
+import { hoverCodeAt } from './language-service.test-kit.ts';
 import { spanOfUse } from './navigation/declarations.ts';
 import { navigable, placeOf, renamed } from './navigation/navigation.test-kit.ts';
 import { referencesAt } from './navigation/references.ts';
 
 describe('an implements clause in the editor', () => {
   it('shows the trait it names on hover', () => {
-    const at = programAt(
-      'trait Shows { fn show(self: Self) -> String }',
-      'struct Plain implements Sh‸ows { n: Int }',
-      'fn show(self: Plain) -> String: "plain"',
-    );
-    expect(hoverAt(at.program, at.module, at.offset)?.code).toEqual([
-      'trait Shows { fn show(self: Self) -> String }',
-    ]);
+    expect(
+      hoverCodeAt(
+        'trait Shows { fn show(self: Self) -> String }',
+        'struct Plain implements Sh‸ows { n: Int }',
+        'fn show(self: Plain) -> String: "plain"',
+      ),
+    ).toEqual(['trait Shows { fn show(self: Self) -> String }']);
   });
 
   it('counts among the references of the trait it names', () => {

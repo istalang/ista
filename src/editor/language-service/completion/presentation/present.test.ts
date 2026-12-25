@@ -5,8 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programAt } from '../../language-service.test-kit.ts';
-import { completionsAt } from '../index.ts';
+import { completedAt } from '../../language-service.test-kit.ts';
 import { type Completion, ranksBefore } from './item.ts';
 
 const declarations = [
@@ -22,10 +21,7 @@ const declarations = [
 
 /** The completions at the cursor in `lines`, in the order the list shows them. */
 function listed(...lines: readonly string[]): readonly Completion[] {
-  const { program, module, offset } = programAt(...declarations, ...lines);
-  return completionsAt(program, module, offset).items.toSorted((a, b) =>
-    ranksBefore(a, b) ? -1 : 1,
-  );
+  return completedAt(...declarations, ...lines).toSorted((a, b) => (ranksBefore(a, b) ? -1 : 1));
 }
 
 function preselected(...lines: readonly string[]): string | undefined {

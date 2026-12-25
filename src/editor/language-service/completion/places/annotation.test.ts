@@ -4,8 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { completionNamesAt, programAt } from '../../language-service.test-kit.ts';
-import { completionsAt } from '../index.ts';
+import { completedAt, completionNamesAt } from '../../language-service.test-kit.ts';
 
 const declarations = [
   "from '/std/json' import * as json",
@@ -74,13 +73,12 @@ describe('completion in an annotation', () => {
     expect(names('@json.JsonName{‸')).toEqual(expect.arrayContaining(['...', 'plus']));
     const box = names('struct Box<T>:', '  value: T', '@Box<Array<Int>>{‸');
     expect(box).toEqual(expect.arrayContaining(['value', 'plus']));
-    const { program, module, offset } = programAt(
+    const value = completedAt(
       ...declarations,
       'struct Box<T>:',
       '  value: T',
       '@Box<Array<Int>>{‸',
-    );
-    const value = completionsAt(program, module, offset).items.find(({ name }) => name === 'value');
+    ).find(({ name }) => name === 'value');
     expect(value?.detail).toBe('Array<Int>');
   });
 });

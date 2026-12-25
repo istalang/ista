@@ -300,12 +300,24 @@ export function callMadeBy(checker: Checker, name: string): ResolvedCall {
  * `main.ista` written `main` beside the std, checked by `check`: its checker, its first function
  * and the types of that function's parameters.
  */
-export function checkedParameters<Checked extends Checker = Checker>(
+export function checkedParameters<Checked extends Checker>(
   main: string,
-  check: (program: Program) => Checked = checkProgram as (program: Program) => Checked,
-) {
+  check: (program: Program) => Checked,
+): CheckedParameters<Checked>;
+export function checkedParameters(main: string): CheckedParameters<Checker>;
+export function checkedParameters(
+  main: string,
+  check: (program: Program) => Checker = checkProgram,
+): CheckedParameters<Checker> {
   const program = stdProgramOf({ 'main.ista': main });
   const checker = check(program);
   const fn = functionNamed(program);
   return { program, checker, fn, types: parameterTypesOf(checker, program) };
+}
+
+interface CheckedParameters<Checked> {
+  readonly program: Program;
+  readonly checker: Checked;
+  readonly fn: FunctionDeclaration;
+  readonly types: readonly Type[];
 }

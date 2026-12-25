@@ -5,8 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programAt } from '../../../language-service.test-kit.ts';
-import { completionsAt } from '../../index.ts';
+import { completedAt } from '../../../language-service.test-kit.ts';
 import { decision, labelsAt } from './pattern.test-kit.ts';
 
 describe("a struct pattern's braces", () => {
@@ -15,8 +14,7 @@ describe("a struct pattern's braces", () => {
     expect(labelsAt(...struct, '  match p:', '    case Pair{first, ‸')).toEqual(['second']);
     expect(labelsAt(...struct, '  match p:', '    case struct{‸')).toEqual(['first', 'second']);
     // A parameter's pattern is completed before its function has a body.
-    const bodiless = programAt(...struct.slice(0, 3), 'fn g(Pair{‸})');
-    const offered = completionsAt(bodiless.program, bodiless.module, bodiless.offset).items;
+    const offered = completedAt(...struct.slice(0, 3), 'fn g(Pair{‸})');
     expect(offered.map(({ name }) => name)).toEqual(['first', 'second']);
   });
 
