@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { parseText } from '../compiler/parser/parse.test-kit.ts';
 import { nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import type { AnyType } from '../compiler/syntax/types/any-types.ts';
-import { lines, roundTripOf } from './format.test-kit.ts';
+import { lines } from './format.test-kit.ts';
 import { formatText, formatTree } from './format.ts';
 
 describe('meets, differences and call-like forms', () => {
@@ -28,8 +28,6 @@ describe('meets, differences and call-like forms', () => {
       '    case any: false',
     );
     expect(formatText(text)).toBe(text);
-    const { actual, expected } = roundTripOf(text);
-    expect(actual).toEqual(expected);
   });
 });
 

@@ -47,11 +47,11 @@ fn op_add(left: Time, right: Duration) -> Time:     # Time + Duration
     Time{value: left.value + right.value}
 ```
 
-## Standard function aliases
+## Second names
 
-The array and future predicate/combinator spellings and the unique membership targets use `@AliasFor` (§5.5). The prelude’s `includes` has several declarations, so `Array.contains` is an ordinary forwarding method. Array predicates and future combinators use opposite canonical names. The `in` operator keeps its operator spelling (§10.2).
+Some std functions have a second name. Each is an ordinary function whose body calls the first, with parameter names, a docstring and a place among the overloads of its own; an `async` one is a call of its own in the run. Array predicates and future combinators use opposite first names. The `in` operator keeps its operator spelling (§10.2).
 
-| Receiver or module | Alias | Target |
+| Receiver or module | Second name | Calls |
 | --- | --- | --- |
 | `Array<T>` | `any(predicate)`, `all(predicate)` | `some(test)`, `every(test)` |
 | `Array<T>`, `String` | `contains` | `includes` |

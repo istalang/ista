@@ -6,7 +6,7 @@ import type { ModuleBindings } from '../../module/module-bindings.ts';
 import type { ModuleLinks } from '../module-links.ts';
 import { localBinding } from '../module-links.ts';
 import { checkReExports } from './export-directives.ts';
-import { importedName, type LinkedModules } from './exported.ts';
+import { type LinkedModules, nameFrom, written } from './exported.ts';
 import { checkImportsAllowed, meetPrelude } from './rules.ts';
 import { linkStarImports, outerBinding } from './star-imports.ts';
 
@@ -35,7 +35,7 @@ export function linkTopLevel(
     const entity =
       module === undefined
         ? undefined
-        : importedName(modules, links, module, placeholder.imported.name);
+        : nameFrom(modules, module, written(links, placeholder.imported.name), links.module);
     if (entity !== undefined) {
       links.imports.set(placeholder, entity);
     }

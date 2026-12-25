@@ -123,7 +123,6 @@ export const wellKnown = {
    */
   annotation: { role: 'prelude', name: 'annotation' },
   typeName: { role: 'prelude', name: 'TypeName' },
-  aliasFor: { role: 'prelude', name: 'AliasFor' },
   warn: { role: 'prelude', name: 'Warn' },
   blocksRelease: { role: 'prelude', name: 'BlocksRelease' },
   /** Hints (§5.5): what a declaration says about the diagnostics it causes. */

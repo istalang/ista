@@ -16,7 +16,7 @@ export type ResolvedSite = NodeOf<
   'Call' | 'Binary' | 'Unary' | 'Assignment' | 'Index' | 'MemberAccess'
 >;
 
-/** Whether `site` calls what it resolves to, as a call does. */
+/** Whether `site` is a call written as one, `f(…)`, rather than an operator's or a name's. */
 export function isCalling(site: NodeOf<string>): site is Call {
   return site.kind === 'Call';
 }

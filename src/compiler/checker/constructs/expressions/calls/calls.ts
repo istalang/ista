@@ -56,7 +56,6 @@ import {
 } from '../../../resolution/calls/resolve/index.ts';
 import { staticTargetOf } from '../../../resolution/choosing/argument-homes.ts';
 import { callableThrough } from '../../../resolution/choosing/candidates.ts';
-import { valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
 import { staticCandidates } from '../../../resolution/choosing/static-candidates.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -71,7 +70,13 @@ import { missingMember } from '../access/unimported-members.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantCall } from '../structs/variants.ts';
 import { writtenArgument } from './call-arguments.ts';
-import { type CalleeRead, calleeRead, type MemberRead, type NamedEntity } from './callee-reads.ts';
+import {
+  type CalleeRead,
+  calleeRead,
+  type MemberRead,
+  type NamedEntity,
+  valuedMember,
+} from './callee-reads.ts';
 import { methodsFor } from './method-receivers.ts';
 import { checkValueCall, valueParameterTypes } from './value-calls.ts';
 

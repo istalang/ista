@@ -25,12 +25,20 @@ export function startsRegex(
   return firstOnLine || !endsOperand(previous);
 }
 
-/** The regex whose opening slash is at `start`, unterminated where its line ends first. */
-export function scanRegex(text: string, start: number, diagnostics: Diagnostic[]): ScannedLexeme {
+/**
+ * The regex whose opening slash is at `start`, after `previous`, unterminated where its line ends
+ * first: after a `>` the report says how a division is written.
+ */
+export function scanRegex(
+  text: string,
+  start: number,
+  previous: Token | undefined,
+  diagnostics: Diagnostic[],
+): ScannedLexeme {
   const patternEnd = patternEndOf(text, start + 1);
   const end = text[patternEnd] === '/' ? letterRunEnd(text, patternEnd + 1) : patternEnd;
   if (text[patternEnd] !== '/') {
-    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }));
+    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }, closesAngle(previous)));
   }
   const flags = readFlags(text.slice(patternEnd + 1, end), patternEnd + 1, diagnostics);
   const pattern = text
@@ -38,6 +46,11 @@ export function scanRegex(text: string, start: number, diagnostics: Diagnostic[]
     .replace(/\\[^\r\n]/gu, (pair) => (pair === '\\/' ? '/' : pair));
   const value = flags.length === 0 ? pattern : `(?${flags})${pattern}`;
   return { end, token: { kind: 'regex', value } };
+}
+
+/** Whether `token` ends in a `>`: `>>` is one token here, which closes two lists of type arguments. */
+function closesAngle(token: Token | undefined): boolean {
+  return token?.kind === '>' || token?.kind === '>>';
 }
 
 /** Where the pattern from `from` ends: its closing slash, or its line's end if none closes it. */

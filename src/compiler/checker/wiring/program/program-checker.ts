@@ -198,8 +198,6 @@ export class ProgramChecker implements CheckerContext {
   readonly annotations: Annotations;
   /** Each annotation's value, checked in two passes as any body is. */
   readonly #annotationBodies: BodyPasses<Annotation, ModuleId>;
-  readonly functionAliasOf: CheckerContext['functionAliasOf'] = (declaration) =>
-    this.#functions.functionAliasOf(declaration);
   readonly json: JsonForms;
   readonly traitObjects: TraitObjects;
   readonly rootGoals: RootGoals;

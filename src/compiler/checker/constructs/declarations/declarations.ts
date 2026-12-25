@@ -65,7 +65,6 @@ import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
 import { checkImplementsClause } from './conditions/head-clauses/implements-clauses.ts';
 import { enteredByHost } from './functions/contexts/contexts.ts';
-import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
 import { checkRecording } from './functions/members/recording-functions.ts';
@@ -111,15 +110,10 @@ function checkPack(
   }
 }
 
-function checkFunction(
-  checker: CheckerContext,
-  node: FunctionDeclaration,
-  place: 'module' | 'trait' = 'module',
-): void {
+function checkFunction(checker: CheckerContext, node: FunctionDeclaration): void {
   const module = checker.moduleOf(node);
   checkTypeParameters(checker, node);
   checker.annotations.of(module, node, functionPlace(node));
-  checkFunctionHeader(checker, module, node, place);
   checker.parametersOf(node);
   checker.defaultsOf(node);
   checker.resultOf(node);
@@ -261,7 +255,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     checker.extendedTraitsOf(node);
     for (const member of node.members) {
       if (member.kind === 'FunctionDeclaration') {
-        checkFunction(checker, member, 'trait');
+        checkFunction(checker, member);
         refuseRequiredDefaults(checker, module, member);
         refusePatterns(checker, module, member, "a trait's requirement");
         if (member.isGetter) {

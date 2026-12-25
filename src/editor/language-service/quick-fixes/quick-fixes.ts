@@ -18,7 +18,6 @@ import { programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../foundation/text/span.ts';
-import { respellAlias } from './alias-calls.ts';
 import { dropClone, rebindClone, writeClone } from './clones.ts';
 import { declareMissingMembers } from './missing-members.ts';
 import { cloneKept, dropWord, escOrClone, writeConfined, writeEsc } from './parameter-words.ts';
@@ -31,7 +30,6 @@ const fixes: ReadonlyMap<number, ListedFix> = new Map([
   fixing(parserDiagnostics.misplacedParameterWords, removeWrittenWords),
   fixing(parserDiagnostics.referenceWords, removeWrittenWords),
   fixing(checkerDiagnostics.letNeverReassigned, declareConst),
-  fixing(checkerDiagnostics.aliasSpelled, respellAlias),
   fixing(checkerDiagnostics.keptPlainParameter, escOrClone),
   fixing(checkerDiagnostics.lambdaKeepsParameter, cloneKept),
   fixing(checkerDiagnostics.restParameterKept, cloneKept),

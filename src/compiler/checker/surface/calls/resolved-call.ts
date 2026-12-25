@@ -8,7 +8,6 @@ import type { NameOrigin } from '../../../binder/bindings.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { Binding } from './call-bindings.ts';
@@ -35,43 +34,7 @@ export type ResolvedCall = FunctionCall | RequirementCall;
 export interface CallCandidate {
   /** The executable declaration, or the required function for a trait call. */
   readonly function: FunctionDeclaration;
-  /** The alias supplying the labels at this site, when written through one. */
-  readonly alias?: FunctionDeclaration;
   readonly receiver?: Expression | undefined;
-}
-
-/** Incomplete calls and resolved calls share the same executable target and source spelling. */
-export function callCandidate(
-  written: FunctionDeclaration,
-  target: FunctionDeclaration,
-  receiver?: Expression,
-): CallCandidate {
-  return written === target
-    ? { function: target, receiver }
-    : { function: target, alias: written, receiver };
-}
-
-/** The declaration that supplies the argument labels at a written use. */
-export function writtenFunctionOf(call: CallCandidate): FunctionDeclaration {
-  return call.alias ?? call.function;
-}
-
-/**
- * The function `call` runs where `name`, its written callee, spells it through one of an alias's
- * spellings, its own or an import's (§5.5); undefined where `name` spells the function itself.
- */
-export function aliasTargetOf(
-  call: ResolvedCall,
-  name: Identifier,
-): FunctionDeclaration | undefined {
-  const { alias } = call;
-  const spelled =
-    call.kind === 'function' &&
-    alias !== undefined &&
-    call.origins.some(
-      (origin) => (origin === 'declaration' ? alias.name : origin.name).text === name.text,
-    );
-  return spelled ? call.function : undefined;
 }
 
 /** What every resolved call may carry about how it was written. */

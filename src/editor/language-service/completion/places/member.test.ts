@@ -22,7 +22,6 @@ import {
   parentOf,
 } from '../../../../compiler/syntax/tree/traversal.ts';
 import {
-  completedAt,
   completionNamesAt,
   insideReportedError,
   type MainProgram,
@@ -217,17 +216,6 @@ function corpusSite(name: string, written: string): MemberSite {
 
 describe('member completion offers only what resolves there', () => {
   const corpusSites = corpus.flatMap(({ name, text }) => memberSites(name, mainProgram(text)));
-
-  it('shows a generic getter and its alias at the concrete receiver type', () => {
-    const offered = completedAt(
-      'struct Box<T> { value: T }',
-      'fn get actual<T>(self: Box<T>) -> T: self.value',
-      '@AliasFor{"actual"} fn get old<U>(self: Box<U>) -> U',
-      'fn read(x: Box<Int>): x.‸',
-    );
-    expect(offered.find(({ name }) => name === 'actual')?.detail).toBe('Int');
-    expect(offered.find(({ name }) => name === 'old')?.detail).toBe('Int');
-  });
 
   it("offers a call's result the members its read found, though the call fails once settled", () => {
     const offered = completionNamesAt(

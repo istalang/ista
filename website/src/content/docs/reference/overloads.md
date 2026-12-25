@@ -85,18 +85,3 @@ fn fee(cents: Int) -> Float: 0.5
 - A function declared inside another can't be overloaded.
 
 A call can ask for another overload than the closest one. `show(5 as Int?)` reads the number as an `Int?` and so takes the second `show`. `show<Int>(5)` gives a type argument, which only the generic one takes.
-
-## Another name for a function
-
-`@AliasFor` gives a function a second name. A library uses it to rename a function without breaking the code that calls it by the old name:
-
-```ista
-fn next(day: Int, step: Int = 1) -> Int: day + step
-@AliasFor{"next"} fn advance(from: Int, by: Int) -> Int
-
-fn tomorrow(today: Int) -> Int: advance(from: today)
-```
-
-`advance` has no body. A call to it runs `next`, with the default that `next` has. The types must be those of the original, while the parameters may have other names. The original stands in the same file and has no overloads.
-
-`ista fmt` rewrites a call through the second name to the original one where it is sure what is meant.

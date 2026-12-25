@@ -29,12 +29,12 @@ import {
   type ModifierWord,
   strongerOf,
 } from '../../../syntax/tokens/words/modifiers.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../syntax/types/index.ts';
 import { namedTypeText } from '../../../syntax/types/readings.ts';
 import type { CursorToken } from '../../cursor/tokens.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
+import { namedTypeFrom, parseQualifiedName } from './names.ts';
 
 /** A head ahead of the cursor, looked over without reading it. */
 interface HeadAhead {
@@ -159,7 +159,8 @@ function readModifier(parser: Parser, form: HeadForm, word: ModifierWord, head: 
 
 /** The mark's name at the cursor, kept in `head` unless it names one or writes a kind already. */
 function readMark(parser: Parser, head: HeadRead): void {
-  const name = parseMarkName(parser);
+  // `markNameLength` saw every name of it, so none is missing.
+  const name = namedTypeFrom(parser, parseQualifiedName(parser), []);
   const held = head.mark === undefined ? head.modifiers.kind : namedTypeText(head.mark);
   if (held === undefined) {
     head.mark = name;
@@ -192,22 +193,6 @@ function markNameLength(parser: Parser, ahead: number): number {
     cursor.kindAt(ahead + length - 1) === 'identifier' &&
     (after === 'fn' || modifierAt(parser, ahead + length) !== undefined);
   return closes ? length : 0;
-}
-
-/** A mark's name at the cursor, as the type it names. */
-function parseMarkName(parser: Parser): NamedType {
-  const { start } = parser.cursor.token.span;
-  const first = parser.identifier('a mark');
-  const rest: Identifier[] = [];
-  while (parser.cursor.eat('.') !== undefined) {
-    rest.push(parser.identifier('a mark'));
-  }
-  return {
-    kind: 'NamedType',
-    span: parser.spanFrom(start),
-    path: [first, ...rest],
-    typeArguments: [],
-  };
 }
 
 /** The modifier the token `ahead` tokens on spells, a keyword or a contextual word. */

@@ -1225,14 +1225,17 @@ fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V):
   """Sets the value for `k`. Write `map[k] = v` instead."""
   self[k] = v
 
-@AliasFor{"has"}
-fn includes<K, V>(self: Map<K, V>, key: K) -> Bool
+fn includes<K, V>(self: Map<K, V>, key: K) -> Bool:
+  """As `has`."""
+  self.has(key)
 
-@AliasFor{"has"}
-fn contains<K, V>(self: Map<K, V>, key: K) -> Bool
+fn contains<K, V>(self: Map<K, V>, key: K) -> Bool:
+  """As `has`."""
+  self.has(key)
 
-@AliasFor{"has"}
-fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool
+fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool:
+  """As `has`."""
+  self.has(key)
 
 fn keys<K, V>(self: Map<K, V>) -> Array<K>:
   """The keys, in the order they were first set."""
@@ -1287,11 +1290,13 @@ M fn findLastIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -
   while position >= 0 and not test(self[position]): position -= 1
   position
 
-@AliasFor{"some"}
-M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool:
+  """As `some`."""
+  self.some(predicate)
 
-@AliasFor{"every"}
-M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool:
+  """As `every`."""
+  self.every(predicate)
 
 M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   """Whether `test` gives `true` for any item. It is `false` for an empty array."""
@@ -1594,10 +1599,6 @@ struct MustUse:
   it matters.
   """
   message: String = ""
-
-struct AliasFor:
-  """On a function without a body, makes it another name for the function named."""
-  name: String
 
 struct Waypoint:
   """

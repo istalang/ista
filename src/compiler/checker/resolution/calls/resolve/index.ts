@@ -32,9 +32,11 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { readingOf } from '../../../contexts/body/pass-records.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { ImplicitRole, ResolvedSite } from '../../../surface/calls/call-sites.ts';
-import { isCalling } from '../../../surface/calls/call-sites.ts';
-import { callCandidate } from '../../../surface/calls/resolved-call.ts';
+import {
+  type ImplicitRole,
+  isCalling,
+  type ResolvedSite,
+} from '../../../surface/calls/call-sites.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { reachesError } from '../../../types/inference/system-reading.ts';
@@ -300,13 +302,10 @@ function noteCandidates(context: BodyContext, request: CallRequest): void {
   );
   context.calls.recordCandidates(
     request.site,
-    request.candidates.map(({ declaration }) =>
-      callCandidate(
-        declaration,
-        context.checker.functionAliasOf(declaration) ?? declaration,
-        request.receiver,
-      ),
-    ),
+    request.candidates.map(({ declaration }) => ({
+      function: declaration,
+      receiver: request.receiver,
+    })),
   );
 }
 

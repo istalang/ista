@@ -52,12 +52,6 @@ export const layers = {
     'formatter',
   ],
   'compiler/optimizer': ['definition'],
-  'compiler/alias-rewrites': [
-    'foundation/text',
-    'compiler/checker',
-    'compiler/program',
-    'compiler/syntax',
-  ],
   'compiler/module-diagnostics': [
     'foundation/text',
     'foundation/diagnostics',
@@ -76,7 +70,6 @@ export const layers = {
   'compiler/compile': [
     'compiler/compiled-by-use',
     'compiler/module-diagnostics',
-    'compiler/alias-rewrites',
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',
@@ -113,7 +106,6 @@ export const layers = {
     'compiler/checker',
     'compiler/compile',
     'compiler/module-diagnostics',
-    'compiler/alias-rewrites',
     'formatter',
   ],
   'editor/lsp': [
