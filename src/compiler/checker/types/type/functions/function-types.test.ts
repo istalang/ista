@@ -7,10 +7,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
+import { checkedParameters } from '../../../check.test-kit.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import { typeText } from '../../text/type-text.ts';
 
@@ -30,15 +28,10 @@ const written: fc.Arbitrary<string> = fc.letrec<{ type: string }>((tie) => ({
 })).type;
 
 /** The types of a function's parameters written `types`, and what checking it reported. */
-function resolved(types: readonly string[]) {
-  const parameters = types.map((type, index) => `p${index}: ${type}`).join(', ');
-  const program = stdProgramOf({ 'main.ista': `fn f(${parameters}):\n  ()\n` });
-  const checker = checkProgram(program);
-  const [declaration] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
-  return {
-    types: checker.parametersOf(declaration as FunctionDeclaration).map(({ type }) => type),
-    diagnostics: checker.diagnosticsOf(idOf('main.ista')),
-  };
+function resolved(each: readonly string[]) {
+  const parameters = each.map((type, index) => `p${index}: ${type}`).join(', ');
+  const { checker, types } = checkedParameters(`fn f(${parameters}):\n  ()\n`);
+  return { types, diagnostics: checker.diagnosticsOf(idOf('main.ista')) };
 }
 
 describe('the two spellings of an async function type', () => {

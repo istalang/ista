@@ -256,20 +256,41 @@ export function diagnosticsOf(checker: Checker, modules: readonly ModuleId[]) {
   return new Map(modules.map((module) => [module, checker.diagnosticsOf(module)]));
 }
 
-/** The types of the parameters of the function `name` that module `key` of `program` declares. */
-export function parameterTypesOf(
-  checker: Checker,
+/** The function `name` that module `key` of `program` declares; its first function, unnamed. */
+export function functionNamed(
   program: Program,
-  name: string,
+  name?: string,
   key = 'main.ista',
-): readonly Type[] {
+): FunctionDeclaration {
   const declaration = program.modules
     .get(idOf(key))
     ?.tree.root.items.find(
       (item): item is FunctionDeclaration =>
-        item.kind === 'FunctionDeclaration' && item.name.text === name,
+        item.kind === 'FunctionDeclaration' && (name === undefined || item.name.text === name),
     );
-  return declaration === undefined
-    ? unreachable(`${key} declares no function '${name}'.`)
-    : checker.parametersOf(declaration).map((parameter) => parameter.type);
+  return declaration ?? unreachable(`${key} declares no function '${name ?? ''}'.`);
+}
+
+/** The types of the parameters of the function `name` that module `key` of `program` declares. */
+export function parameterTypesOf(
+  checker: Checker,
+  program: Program,
+  name?: string,
+  key = 'main.ista',
+): readonly Type[] {
+  return checker.parametersOf(functionNamed(program, name, key)).map(({ type }) => type);
+}
+
+/**
+ * `main.ista` written `main` beside the std, checked by `check`: its checker, its first function
+ * and the types of that function's parameters.
+ */
+export function checkedParameters<Checked extends Checker = Checker>(
+  main: string,
+  check: (program: Program) => Checked = checkProgram as (program: Program) => Checked,
+) {
+  const program = stdProgramOf({ 'main.ista': main });
+  const checker = check(program);
+  const fn = functionNamed(program);
+  return { program, checker, fn, types: parameterTypesOf(checker, program) };
 }

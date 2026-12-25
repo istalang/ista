@@ -11,14 +11,8 @@ import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
-import { programModule } from '../../../program/modules.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
-import type { Type } from '../type/index.ts';
+import { checkedParameters } from '../../check.test-kit.ts';
 import { unfoldRecursive } from '../type/recursive-types.ts';
 import { wellKnownArguments } from '../type/well-known.ts';
 import { sameNormalForm } from './identity.ts';
@@ -90,22 +84,6 @@ const kinds: readonly BodyKind[] = [
     ),
   },
 ];
-
-/** `main.ista`'s checker, and the parameter types of its first function. */
-function checkedParameters(main: string): {
-  readonly checker: Checker;
-  readonly types: readonly Type[];
-} {
-  const program = stdProgramOf({ 'main.ista': main });
-  const checker = checkProgram(program);
-  const check = programModule(program, idOf('main.ista')).tree.root.items.find(
-    (item): item is FunctionDeclaration => item.kind === 'FunctionDeclaration',
-  );
-  return {
-    checker,
-    types: check === undefined ? [] : checker.parametersOf(check).map((p) => p.type),
-  };
-}
 
 describe('a recursive use and what it unfolds to', () => {
   it('are one type by key, whatever the body kind, alone and inside a container', () => {
