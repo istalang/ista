@@ -14,7 +14,7 @@
  * committed segments wrote (§19.2 `log`), which no snapshot keeps.
  */
 
-import type { Value } from '../definition/values/values.ts';
+import type { InstanceEnd } from './run/instances/instances.ts';
 
 export type InstanceState =
   | { readonly kind: 'ready' }
@@ -23,8 +23,7 @@ export type InstanceState =
       readonly until: bigint | undefined;
       readonly watching: readonly string[];
     }
-  | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: unknown }
-  | { readonly kind: 'panicked'; readonly message: string; readonly trace: string }
+  | InstanceEnd
   | { readonly kind: 'terminated'; readonly message: string; readonly trace: string };
 
 /** A finished instance's state: its outcome, and that outcome's JSON when a codec writes it. */

@@ -139,7 +139,7 @@ function untraced(shown: object): unknown {
 
 async function endsAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   const { definition, start } = compiledOf(subject);
-  const module = start.key?.slice(0, -'main()'.length);
+  const module = start.function?.slice(0, -'main()'.length);
   const isOwn = ({ key }: { readonly key: string }) =>
     module === undefined || key.startsWith(module);
   const own = definition.starts.filter(isOwn);

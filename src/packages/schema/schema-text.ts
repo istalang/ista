@@ -1,7 +1,7 @@
 /**
  * Writing a module of the `/std/package` schema from values (proposal 18): the one writer of the
  * source the toolchain makes, a lockfile or a starter manifest, and the inverse of what the codec
- * reads (codec.ts). It writes the one constant as an indented value, importing exactly the schema
+ * reads (codec/codec.ts). It writes the one constant as an indented value, importing exactly the schema
  * types the value names, and leaves the layout to the formatter, so the text is canonical: written
  * again from the same value it is the same, and a changed value is a reviewable diff.
  */
@@ -13,10 +13,10 @@ import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 
 /** A type `/std/package` declares. */
-type SchemaType = 'Package' | 'Program' | 'Source' | 'Lock' | 'Locked' | 'Pinned';
+export type SchemaType = 'Package' | 'Program' | 'Source' | 'Lock' | 'Locked' | 'Pinned';
 
 /** A struct's or a variant's fields, by name, in the order they are written. */
-type WrittenFields = readonly (readonly [string, WrittenValue])[];
+export type WrittenFields = readonly (readonly [string, WrittenValue])[];
 
 /**
  * A value of the schema as source writes it. It is the codec's (codec/) output, beside the
@@ -25,10 +25,17 @@ type WrittenFields = readonly (readonly [string, WrittenValue])[];
  */
 export type WrittenValue =
   | { readonly kind: 'string'; readonly value: string }
-  | { readonly kind: 'struct'; readonly type: SchemaType; readonly fields: WrittenFields }
+  | WrittenStruct
   | WrittenVariant
   | { readonly kind: 'list'; readonly items: readonly WrittenValue[] }
   | { readonly kind: 'map'; readonly entries: readonly (readonly [string, WrittenValue])[] };
+
+/** A struct the schema declares, as source writes it. */
+export interface WrittenStruct {
+  readonly kind: 'struct';
+  readonly type: SchemaType;
+  readonly fields: WrittenFields;
+}
 
 /** A variant of an enum the schema declares, as source writes it. */
 export interface WrittenVariant {
@@ -39,10 +46,7 @@ export interface WrittenVariant {
 }
 
 /** The formatted source of a module exporting `const <constant> = <value>`. */
-export function schemaModuleText(
-  constant: string,
-  value: Extract<WrittenValue, { kind: 'struct' }>,
-): string {
+export function schemaModuleText(constant: string, value: WrittenStruct): string {
   const types = [...new Set(typesIn(value))].sort(compareOrdered);
   const directive = directiveText('ImportDeclaration', '/std/package', types);
   const text = `${directive}\n\nconst ${constant} = ${valueText(value, '')}\n`;

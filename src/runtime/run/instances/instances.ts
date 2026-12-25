@@ -20,8 +20,9 @@ import type { Future } from '../objects/future.ts';
 import { ContextConstants } from './context-constants.ts';
 
 /**
- * An instance's state: running, or ended with what it gave, and that outcome's JSON as a host reads
- * it (`plainOfJson`) when a codec writes it, or the panic that ended it.
+ * How an instance ended: with what it gave, and that outcome's JSON as a host reads it
+ * (`plainOfJson`) when a codec writes it, or with the panic that ended it. The run tells it, a
+ * snapshot's status keeps it and a host reads it, each as this one shape.
  */
 export type InstanceEnd =
   | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: unknown }

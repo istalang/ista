@@ -47,7 +47,7 @@ export async function startedGives(
   const { end } = await startLive(
     keyedTablesOf({ definition }),
     binding,
-    { key, arguments: args },
+    { function: key, arguments: args },
     { code: compiledInProcess(definition) },
   );
   return end.kind === 'finished' ? end.encoded?.outcome : end;

@@ -67,10 +67,10 @@ function committedState(committed: Snapshot | undefined): InstanceState {
   const { status, timers, watches } = committed;
   switch (status.kind) {
     case 'finished':
-      return { kind: 'finished', outcome: status.outcome, encoded: status.encoded };
-    case 'panicked':
     case 'terminated':
-      return { kind: status.kind, message: status.message, trace: status.trace };
+      return status;
+    case 'panicked':
+      return { kind: 'panicked', message: status.message, trace: status.trace };
     default:
       return {
         kind: 'waiting',

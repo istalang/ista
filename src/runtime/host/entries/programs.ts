@@ -53,7 +53,7 @@ import { functionNamed, jsonIn, jsonOut, startOf } from './starts.ts';
  * What a host asks a start for: which function, with what JSON arguments, how it runs, and what it
  * binds (`HostEntry`).
  */
-interface StartRequest extends StartOptions, HostEntry {
+export interface StartRequest extends StartOptions, HostEntry {
   readonly function?: string | undefined;
   readonly arguments?: readonly unknown[];
 }

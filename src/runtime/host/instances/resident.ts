@@ -205,11 +205,7 @@ function receivedIn(run: Run, value: Value): Value {
 function endOf(status: PersistedStatus): InstanceEnd | undefined {
   switch (status.kind) {
     case 'finished':
-      return {
-        kind: 'finished',
-        outcome: status.outcome,
-        ...(status.encoded === undefined ? {} : { encoded: status.encoded }),
-      };
+      return status;
     case 'panicked':
     case 'terminated':
       return { kind: 'panicked', message: status.message, trace: status.trace };

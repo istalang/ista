@@ -63,24 +63,12 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
   return {
     starts: keyed.tables.starts.map(({ key }) => key),
     compiled: { ...keyed, code },
-    start: async (start = {}) => {
-      const { end, logs } = await startLive(
-        keyed,
-        {
-          natives: stdNatives,
-          clock: start.clock ?? realTime,
-          seed: start.seed ?? freshSeed(),
-        },
-        {
-          // Passed on as given, absent or undefined, which the start tells apart (`functionNamed`).
-          ...('function' in start ? { key: start.function } : {}),
-          ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
-          ...(start.name === undefined ? {} : { instance: start.name }),
-          ...(start.externs === undefined ? {} : { externs: start.externs }),
-          ...(start.budget === undefined ? {} : { budget: start.budget }),
-        },
-        { code },
-      );
+    start: async ({ clock = realTime, seed = freshSeed(), ...request } = {}) => {
+      // The request is passed on as given, so a function given as undefined stays apart from one
+      // left out, which the start tells apart (`functionNamed`).
+      const { end, logs } = await startLive(keyed, { natives: stdNatives, clock, seed }, request, {
+        code,
+      });
       return { ...end, logs };
     },
   };
