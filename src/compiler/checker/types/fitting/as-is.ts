@@ -110,7 +110,7 @@ function neverFutureInto(source: Type, target: Type, rules: AsIsRules): boolean 
     return (
       other !== undefined &&
       (sameNormalForm(argument, other) ||
-        (variances[index]?.kind === 'futureValue' && isPrimitive(argument, 'Never')))
+        (variances[index] === 'futureValue' && isPrimitive(argument, 'Never')))
     );
   });
 }

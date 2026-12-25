@@ -19,8 +19,15 @@ export function joined(first: Usage, second: Usage): Usage {
   return first === 'unused' ? second : 'invariant';
 }
 
-/** Where a position stands inside one at `outer`, when the declaration there makes it `inner`. */
-export function composed(outer: Variance, inner: Usage): Usage {
+/**
+ * Where a position stands inside one at `outer`, when the declaration or form there makes it
+ * `inner`; a future's value, which a variable takes as the very type, as an invariant one.
+ */
+export function composed<Inner extends Usage | 'futureValue'>(
+  outer: Variance,
+  inner: Inner,
+): Inner extends 'unused' ? Usage : Variance;
+export function composed(outer: Variance, inner: Usage | 'futureValue'): Usage {
   switch (inner) {
     case 'unused':
       return 'unused';

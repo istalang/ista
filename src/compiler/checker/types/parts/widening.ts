@@ -159,10 +159,10 @@ export function argumentBoundOf(
 
 /** Whether a part related by `variance` widens in a value of `origin` (Rule 11). */
 function widensAt(variance: FormVariance | undefined, origin: WideningOrigin): boolean {
-  switch (variance?.kind) {
+  switch (variance) {
     case 'covariant':
       return true;
-    case 'same':
+    case 'invariant':
       return origin === 'built';
     default:
       return false;

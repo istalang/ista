@@ -24,7 +24,6 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { distinctTraitBounds } from '../identity/trait-bound-sets.ts';
 import { type Answer, mustHold, negatedAnswer } from '../type/answers.ts';
 import {
-  argumentVariance,
   argumentVariances,
   childVariances,
   type FormVariance,
@@ -203,7 +202,7 @@ function metChildren(
 ): Type | undefined {
   const others = typeChildren(second);
   const met = typeChildren(first).map((child, index) =>
-    metAt(variances[index] ?? argumentVariance(undefined), [child, others[index] ?? child], rules),
+    metAt(variances[index] ?? 'invariant', [child, others[index] ?? child], rules),
   );
   return met.every((each) => each !== undefined) ? withTypeChildren(first, met) : undefined;
 }
@@ -215,16 +214,14 @@ function metAt(
   rules: AlgebraRules,
 ): Type | undefined {
   const [first = neverType] = types;
-  switch (variance.kind) {
+  switch (variance) {
     case 'covariant':
       return meetOfAll(types, rules);
     case 'contravariant':
       return unionOf(types, rules);
     case 'futureValue':
       // A future of `Never` is one of every future of its kind (Rule 14.6).
-      return (
-        types.find((each) => isPrimitive(each, 'Never')) ?? metAt({ kind: 'same' }, types, rules)
-      );
+      return types.find((each) => isPrimitive(each, 'Never')) ?? metAt('invariant', types, rules);
     default:
       return types.every((each) => mustHold(equivalent(each, first, rules), 'fails'))
         ? first

@@ -21,7 +21,6 @@ import { relatedAt } from '../algebra/questions.ts';
 import { isWithin } from '../conditions/implication.ts';
 import { sameTraitBound } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
-import { argumentVariance } from '../type/form-variance.ts';
 import { simpleMark } from '../type/functions/code-marks.ts';
 import { sendableSend, sendType } from '../type/functions/function-qualifiers.ts';
 import type { AnyType, TraitBound, Type } from '../type/index.ts';
@@ -67,7 +66,7 @@ export function traitsImply(
     (each) =>
       everyAnswer(each.arguments.entries(), ([index, argument]) =>
         relatedAt(
-          argumentVariance(variances[index]),
+          variances[index] ?? 'invariant',
           argument,
           needed.arguments[index] ?? argument,
           typeRules,

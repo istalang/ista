@@ -58,7 +58,6 @@ import {
   pendingAnswer,
   yesAnswer,
 } from '../../../type/answers.ts';
-import { argumentVariance } from '../../../type/form-variance.ts';
 import type {
   AnyType,
   DifferenceType,
@@ -373,7 +372,7 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
   }
   const { fitting } = relating;
   return everyAnswer(target.traitBounds, (traitBound) => {
-    const variances = fitting.varianceOf(traitBound.trait).map(argumentVariance);
+    const variances = fitting.varianceOf(traitBound.trait);
     const sought = traitBoundOn(traitBound, found, fitting);
     const relates = ({ self, traitBound: met }: ProposedInstantiation) =>
       (sameNormalForm(self, found) || relating.equal(self, found)) &&

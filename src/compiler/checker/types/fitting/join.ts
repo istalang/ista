@@ -85,7 +85,7 @@ function partwiseJoin(inputs: readonly TypedProducer[], fitting: Fitting): Type 
   for (const [index, child] of typeChildren(head).entries()) {
     const variance = paired[0]?.[index]?.variance;
     const at = [child, ...paired.map((pairs) => (pairs[index] as TypePair).second)];
-    const part = partJoin(at, variance?.kind === 'covariant', fitting);
+    const part = partJoin(at, variance === 'covariant', fitting);
     if (part === undefined) {
       return undefined;
     }

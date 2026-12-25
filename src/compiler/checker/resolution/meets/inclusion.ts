@@ -46,11 +46,10 @@ import {
   pendingAnswer,
   yesAnswer,
 } from '../../types/type/answers.ts';
-import { argumentVariance, type FormVariance } from '../../types/type/form-variance.ts';
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { flipped, type Variance } from '../../types/type/variance-lattice.ts';
+import { composed, type Variance } from '../../types/type/variance-lattice.ts';
 import { bindToError, type Matching, mentionsVariable, variableOf } from './matching.ts';
 import { relatesExactly } from './relations.ts';
 
@@ -74,7 +73,7 @@ export function relatesWithin(
   }
   return relatesPairs(
     matching,
-    [{ first: pattern, second: subject, variance: { kind: 'covariant' } }],
+    [{ first: pattern, second: subject, variance: 'covariant' }],
     rules,
   );
 }
@@ -90,9 +89,7 @@ export function relatesTraitBound(
   rules: TypeRules,
 ): Answer {
   const pattern = substituteTraitBound(written, matching.bound, rules);
-  const pairs = pairedTraitBound(pattern, met, () =>
-    rules.varianceOf(pattern.trait).map(argumentVariance),
-  );
+  const pairs = pairedTraitBound(pattern, met, () => rules.varianceOf(pattern.trait));
   return pairs === undefined ? noAnswer : relatesPairs(matching, pairs, rules);
 }
 
@@ -293,17 +290,4 @@ function settledType(bounds: Bounds, matching: Matching): Type | undefined {
         );
   }
   return meetOfAll(upper, typeRules);
-}
-
-/** Where a part at `variance` stands, inside a position at `at`. */
-function composed(at: Variance, variance: FormVariance): Variance {
-  switch (variance.kind) {
-    case 'covariant':
-      return at;
-    case 'contravariant':
-      return flipped(at);
-    default:
-      // Invariant, and the orders of marks and futures, which a variable takes as the very type.
-      return 'invariant';
-  }
 }

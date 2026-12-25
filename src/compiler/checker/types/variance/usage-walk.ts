@@ -7,7 +7,7 @@
  */
 
 import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
-import { type FormVariance, formPositions, type StructuralForm } from '../type/form-variance.ts';
+import { formPositions, type StructuralForm } from '../type/form-variance.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
 import type { ParameterKey, Type, TypeParameterType } from '../type/index.ts';
 import {
@@ -18,7 +18,7 @@ import {
 import type { Trait } from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { Variance } from '../type/variance-lattice.ts';
-import { composed, flipped, joined, type Usage } from '../type/variance-lattice.ts';
+import { composed, joined, type Usage } from '../type/variance-lattice.ts';
 
 /** One walk over a declaration's parts, noting where each of its parameters is met. */
 export class UsageWalk {
@@ -95,9 +95,9 @@ export class UsageWalk {
   #positions(form: StructuralForm, at: Variance): void {
     for (const { type, role, variance } of formPositions(form)) {
       if (role === 'result') {
-        this.#result(type, usageAt(at, variance));
+        this.#result(type, composed(at, variance));
       } else {
-        this.walk(type, usageAt(at, variance));
+        this.walk(type, composed(at, variance));
       }
     }
   }
@@ -134,17 +134,5 @@ export class UsageWalk {
     for (const type of types) {
       this.walk(type, at);
     }
-  }
-}
-
-/** Where a part of a form at a position of `variance` is met, the form met at `at`. */
-function usageAt(at: Variance, variance: FormVariance | undefined): Variance {
-  switch (variance?.kind) {
-    case 'covariant':
-      return at;
-    case 'contravariant':
-      return flipped(at);
-    default:
-      return 'invariant';
   }
 }
