@@ -1,0 +1,26 @@
+# a call on a union's trait whose union holds what a local's uses still decide
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+trait Named:
+  fn name(self: Self) -> String
+fn name(self: String) -> String: "str"
+fn name<T>(self: Array<T>) -> String: "arr"
+fn either<T>(a: Array<T>, b: String) -> Array<T> | String: a
+
+# is recorded with the union as the local's later uses settled it
+fn settledAfterTheCall() -> String:
+  let xs = []
+  xs.push(1)
+  const v = either(xs, "s")
+  const named = v.name()
+  xs.push(2)
+  named
+
+@Suite{"a call on a union's trait whose union holds what a local's uses still decide"}
+fn suite() -> Array<Test>: [
+  test(
+    "is recorded with the union as the local's later uses settled it"
+    fn(): assertEq(settledAfterTheCall(), "arr")
+  )
+]
