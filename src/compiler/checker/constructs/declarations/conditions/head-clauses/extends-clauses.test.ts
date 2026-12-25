@@ -5,12 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { diagnosedMain } from '../../../../check.test-kit.ts';
-
-/** The message of each diagnostic `main` reports. */
-function messagesOf(main: readonly string[]): readonly string[] {
-  return diagnosedMain(main).diagnostics.map(({ message }) => message);
-}
+import { messagesOf } from '../../../../check.test-kit.ts';
 
 const declarations = [
   '@OnUnmet{message: "{Self} can\'t be shown", note: "declare toString for it"}',

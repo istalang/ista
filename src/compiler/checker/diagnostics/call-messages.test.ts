@@ -8,17 +8,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codesOf, diagnosedMain } from '../check.test-kit.ts';
+import { codesOf, messagesOf } from '../check.test-kit.ts';
 
 const bareMismatch = /Expected K\b/u;
-
-/** The messages `text` is reported with, as module `main.ista` beside the modules `others`. */
-function messagesOf(
-  text: string,
-  others: Readonly<Record<string, string>> = {},
-): readonly string[] {
-  return diagnosedMain(text, others).diagnostics.map(({ message }) => message);
-}
 
 describe('the messages', () => {
   const keyed = [

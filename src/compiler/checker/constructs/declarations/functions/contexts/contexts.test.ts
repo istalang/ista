@@ -14,6 +14,7 @@ import { idOf } from '../../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
+import { functionNamed } from '../../../../check.test-kit.ts';
 import type { Checker } from '../../../../check.ts';
 import { contextFieldsOf } from '../../../../types/fitting/fit/conversions/contexts.ts';
 import { checkProgram } from '../../../../wiring/program/program-checking.ts';
@@ -79,21 +80,9 @@ function revised(main: string, previous?: Program) {
   return { program, checker, checked };
 }
 
-/** `main`'s function `name` in `program`. */
-function functionNamed(program: Program, name: string): FunctionDeclaration {
-  const found = programModule(program, idOf('main')).tree.root.items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === name,
-  );
-  if (found === undefined) {
-    throw new Error(`'${name}' is declared.`);
-  }
-  return found;
-}
-
 /** The names of the context `name` takes, as `checker` solves it. */
 function solvedNames(checker: Checker, program: Program, name: string): readonly string[] {
-  const context = checker.contextParameterOf(functionNamed(program, name))?.type;
+  const context = checker.contextParameterOf(functionNamed(program, name, 'main'))?.type;
   return (contextFieldsOf(context) ?? []).map((field) => field.name);
 }
 
@@ -128,7 +117,7 @@ it('checks a body again where its provisional pass read an inferred context, apa
     'fn reads() using{x: Int} -> Int: x\nfn f() -> Array<Int>: [1].map(fn(n): reads())\n';
   // The provisional pass captures no context its open frame would provide: only the final one does.
   const { program, checker } = revised(main);
-  const f = functionNamed(program, 'f');
+  const f = functionNamed(program, 'f', 'main');
   const body = checker.bodyOf(f);
   const lambda = nodesUnder(programModule(program, idOf('main')).tree, f).find(
     (node) => node.kind === 'Lambda',

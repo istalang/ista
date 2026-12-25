@@ -8,11 +8,11 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { functionNamed } from '../../src/compiler/checker/check.test-kit.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import { substitute, substituteKept } from '../../src/compiler/checker/types/parts/substitution.ts';
 import { intType } from '../../src/compiler/checker/types/type/primitives.ts';
 import { unfoldRecursive } from '../../src/compiler/checker/types/type/recursive-types.ts';
-import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
 import { mainGives } from '../main-runs.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
 import { resolveWrittenTypes, spelledTypeOf } from '../written-types.test-kit.ts';
@@ -32,15 +32,9 @@ describe('recursive type `match` uses under substitution', () => {
       ['Int'],
       [...dataDecls, 'fn gen<T>(x: Data<Node<T>>): ()'],
     );
-    const module = [...checker.program.modules.values()].find((each) =>
-      each.tree.root.items.some((item) => item.kind === 'FunctionDeclaration'),
-    );
-    const gen = module?.tree.root.items.find(
-      (item): item is FunctionDeclaration =>
-        item.kind === 'FunctionDeclaration' && item.name.text === 'gen',
-    );
-    const [parameter] = gen === undefined ? [] : checker.parametersOf(gen);
-    const [typeParameter] = gen?.typeParameters ?? [];
+    const gen = functionNamed(checker.program, 'gen');
+    const [parameter] = checker.parametersOf(gen);
+    const [typeParameter] = gen.typeParameters ?? [];
     expect(parameter?.type.kind).toBe('recursive');
     if (parameter?.type.kind !== 'recursive' || typeParameter?.kind !== 'TypeBinder') {
       return;

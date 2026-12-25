@@ -30,6 +30,7 @@ import type { Checker } from './check.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';
 import { itemHolding } from './lookup/holders.ts';
+import type { ResolvedCall } from './surface/calls/resolved-call.ts';
 import type { Type } from './types/type/index.ts';
 import { namedPathOf } from './types/written/names/named-paths.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
@@ -58,6 +59,14 @@ export function reportedMessages(...lines: readonly string[]) {
     codes: diagnostics.map((diagnostic) => diagnostic.code),
     messages: diagnostics.map((diagnostic) => diagnostic.message),
   };
+}
+
+/** The message of each diagnostic `text` reports as module `main.ista`, beside `others`. */
+export function messagesOf(
+  text: string | readonly string[],
+  others: Readonly<Record<string, string>> = {},
+): readonly string[] {
+  return diagnosedMain(text, others).diagnostics.map(({ message }) => message);
 }
 
 /** What each diagnostic reported for `text` as module `main.ista` names beside its span, as text. */
@@ -279,6 +288,12 @@ export function parameterTypesOf(
   key = 'main.ista',
 ): readonly Type[] {
   return checker.parametersOf(functionNamed(program, name, key)).map(({ type }) => type);
+}
+
+/** The one call the body of `checker`'s function `name` makes. */
+export function callMadeBy(checker: Checker, name: string): ResolvedCall {
+  const [made] = checker.bodyOf(functionNamed(checker.program, name))?.madeCalls() ?? [];
+  return made?.call ?? unreachable(`${name} makes a call`);
 }
 
 /**
