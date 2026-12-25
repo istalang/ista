@@ -26,19 +26,35 @@ export function startsRegex(
 }
 
 /**
- * The regex whose opening slash is at `start`, after `previous` on its line, unterminated where
- * its line ends first: after a `>` the report says how a division is written.
+ * How a division is written where a slash after `previous` opens a regex instead: in parentheses
+ * after a `>` on its line (`>>` is one token here, closing two lists of type arguments), ending
+ * the line before where the slash is first on its line after an operand; undefined where the
+ * regex was surely meant.
+ */
+export function divisionSpelling(
+  previous: Token | undefined,
+  firstOnLine: boolean,
+): 'inParentheses' | 'endingItsLine' | undefined {
+  if (firstOnLine) {
+    return endsOperand(previous) ? 'endingItsLine' : undefined;
+  }
+  return previous?.kind === '>' || previous?.kind === '>>' ? 'inParentheses' : undefined;
+}
+
+/**
+ * The regex whose opening slash is at `start`, unterminated where its line ends first: the report
+ * then says how the `division` likely meant there is written, if one is.
  */
 export function scanRegex(
   text: string,
   start: number,
-  previous: Token | undefined,
+  division: ReturnType<typeof divisionSpelling>,
   diagnostics: Diagnostic[],
 ): ScannedLexeme {
   const patternEnd = patternEndOf(text, start + 1);
   const end = text[patternEnd] === '/' ? letterRunEnd(text, patternEnd + 1) : patternEnd;
   if (text[patternEnd] !== '/') {
-    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }, closesAngle(previous)));
+    diagnostics.push(scannerDiagnostics.unterminatedRegex({ start, end }, division));
   }
   const flags = readFlags(text.slice(patternEnd + 1, end), patternEnd + 1, diagnostics);
   const pattern = text
@@ -46,11 +62,6 @@ export function scanRegex(
     .replace(/\\[^\r\n]/gu, (pair) => (pair === '\\/' ? '/' : pair));
   const value = flags.length === 0 ? pattern : `(?${flags})${pattern}`;
   return { end, token: { kind: 'regex', value } };
-}
-
-/** Whether `token` ends in a `>`: `>>` is one token here, which closes two lists of type arguments. */
-function closesAngle(token: Token | undefined): boolean {
-  return token?.kind === '>' || token?.kind === '>>';
 }
 
 /** Where the pattern from `from` ends: its closing slash, or its line's end if none closes it. */

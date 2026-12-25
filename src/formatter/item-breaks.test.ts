@@ -159,11 +159,11 @@ describe('property: formatting generated short and broken lists reparses to the 
   });
 });
 
-it('shows list item boundaries before glued operators and regexes when the list breaks', () => {
+it('shows list item boundaries before glued operators, and none before a regex, when the list breaks', () => {
   const pad = `"${'a'.repeat(96)}"`;
   const text = lines(`const xs = [${pad}, -1, *p, ..2, /x+/, /y/i]`);
   expect(formatText(text)).toBe(
-    lines('const xs = [', `  ${pad},`, '  -1,', '  *p,', '  ..2,', '  /x+/,', '  /y/i', ']'),
+    lines('const xs = [', `  ${pad},`, '  -1,', '  *p,', '  ..2', '  /x+/', '  /y/i', ']'),
   );
   expect(formatText('const xs = [/x/, /y/i]')).toBe('const xs = [/x/, /y/i]\n');
 });

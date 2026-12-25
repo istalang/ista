@@ -45,5 +45,5 @@ Blocks are defined by indentation, as in Python. Comments start with `#` and run
           * 2                      # `*` and a space: the item goes on
   )
   ```
-- **Trailing commas** are allowed in every comma-separated list; in a list broken over lines the formatter keeps a comma before an item beginning with a glued `-`, `*`, `**`, `&`, `..`, `..=` or a slash literal.
+- **Trailing commas** are allowed in every comma-separated list; in a list broken over lines the formatter keeps a comma before an item beginning with a glued `-`, `*`, `**`, `&`, `..` or `..=`.
 - **Identifiers** are ASCII letters, digits and `_`, not starting with a digit. Strings and comments may hold any Unicode.
