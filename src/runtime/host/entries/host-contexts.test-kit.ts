@@ -60,10 +60,3 @@ export function recording(): { externs: HostExterns; seen: Seen[] } {
   };
   return { externs, seen };
 }
-
-export const call = (id: string, start: string, given: readonly unknown[] = [], create = true) => ({
-  id,
-  start: `/pkg/main.${start}`,
-  arguments: given,
-  create,
-});

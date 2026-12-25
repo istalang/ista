@@ -11,7 +11,7 @@ import { embeddedOf } from '../../../codegen/build/built-module.ts';
 import { encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { program as builtProgram } from '../../../live/program.ts';
 import { compiledInProcess } from '../../run/compiled/in-process.ts';
-import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
+import { call, recordingStore, testRuntime } from '../../runtime.test-kit.ts';
 import { type InstanceStore, memoryStore } from '../../store.ts';
 import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
 
@@ -63,13 +63,6 @@ const stubs: HostExterns = {
 
 /** A host of `cases`, answering each extern unless `externs` say otherwise. */
 const hosted = (externs: HostExterns = {}) => testRuntime({ externs: { ...stubs, ...externs } });
-
-const call = (id: string, start: string, given: readonly unknown[] = []) => ({
-  id,
-  start: `/pkg/main.${start}`,
-  arguments: given,
-  create: true,
-});
 
 describe('an activation', () => {
   it('answers a host call in the activation it ends in, a later one', async () => {

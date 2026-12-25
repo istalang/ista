@@ -7,8 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { encodedLines } from '../../../compiler/compile.test-kit.ts';
-import { testRuntime } from '../../runtime.test-kit.ts';
-import { call } from './host-contexts.test-kit.ts';
+import { call, testRuntime } from '../../runtime.test-kit.ts';
 
 /** An order that ships once it is paid, and panics with no shelf to ship from. */
 const orders = [

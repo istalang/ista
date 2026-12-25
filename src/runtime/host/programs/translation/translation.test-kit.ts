@@ -9,7 +9,12 @@ import { embeddedOf } from '../../../../codegen/build/built-module.ts';
 import { encodedLines } from '../../../../compiler/compile.test-kit.ts';
 import { program as builtProgram } from '../../../../live/program.ts';
 import { compiledInProcess } from '../../../run/compiled/in-process.ts';
-import { type RecordingStore, recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
+import {
+  call,
+  type RecordingStore,
+  recordingStore,
+  testRuntime,
+} from '../../../runtime.test-kit.ts';
 import type { HostExterns } from '../../boundary/host-natives.ts';
 import type { DeployedProgram } from '../../entries/programs.ts';
 
@@ -28,13 +33,6 @@ export function built(...source: readonly string[]) {
   const { definition } = encoded(...source);
   return builtProgram(embeddedOf(definition), compiledInProcess(definition)).compiled;
 }
-
-export const call = (id: string, start: string, given: readonly unknown[] = []) => ({
-  id,
-  start: `/pkg/main.${start}`,
-  arguments: given,
-  create: true,
-});
 
 export type Built = ReturnType<typeof built>;
 

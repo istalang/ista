@@ -4,7 +4,8 @@
  */
 
 import { expect, it } from 'vitest';
-import { built, call, upgraded } from './translation.test-kit.ts';
+import { call } from '../../../runtime.test-kit.ts';
+import { built, upgraded } from './translation.test-kit.ts';
 
 const watching = (...extra: readonly string[]) =>
   built(

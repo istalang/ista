@@ -12,18 +12,10 @@ import { embeddedOf } from '../../../../codegen/build/built-module.ts';
 import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
 import { legendFormat } from '../../../../definition/run/legend.ts';
 import { Refusal } from '../../../refusal.ts';
-import { recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
+import { call, recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
 import { snapshotFormat } from '../../instances/snapshot/format.ts';
 
-import {
-  answered,
-  type Built,
-  built,
-  call,
-  encoded,
-  upgraded,
-  waiting,
-} from './translation.test-kit.ts';
+import { answered, type Built, built, encoded, upgraded, waiting } from './translation.test-kit.ts';
 
 const asking = [
   ...waiting,

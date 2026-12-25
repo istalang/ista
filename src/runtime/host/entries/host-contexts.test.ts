@@ -6,9 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
+import { call, recordingStore, testRuntime } from '../../runtime.test-kit.ts';
 import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
-import { call, compiled, recording, type Seen } from './host-contexts.test-kit.ts';
+import { compiled, recording, type Seen } from './host-contexts.test-kit.ts';
 
 describe('a host calling ista starts into contexts', () => {
   it('answers a panicking start with the panic, and refuses a start it does not list', async () => {

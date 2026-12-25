@@ -5,9 +5,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { call } from '../../../runtime.test-kit.ts';
 import type { DeployedProgram } from '../../entries/programs.ts';
 
-import { type Built, built, call, upgraded, waiting } from './translation.test-kit.ts';
+import { type Built, built, upgraded, waiting } from './translation.test-kit.ts';
 
 describe('an instance another watches', () => {
   /** A parent waiting on a child it spawned, the child holding `field` and waiting too. */
