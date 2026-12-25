@@ -3,7 +3,7 @@
  * step or the host heard logged.
  */
 
-import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { LogRecord } from '../instance-state.ts';
 import { testRuntime } from '../runtime.test-kit.ts';
 

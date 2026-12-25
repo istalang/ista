@@ -12,7 +12,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import { withReferencedConstants } from '../../definition/tables/referenced-constants.ts';

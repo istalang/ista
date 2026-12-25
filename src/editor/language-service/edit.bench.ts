@@ -5,9 +5,11 @@
  * The budget is docs/work/done/m6-m7/incremental-checking.md's (Acceptance, 7A.7): the median of 30
  * edits inside one function's body, from the new text to the edited module's diagnostics, on an
  * Apple M2 Max, is at most 5 ms for a 246-line module and 15 ms for a 2,098-line one. The modules
- * are project test modules over the shipped std: `prelude.test.ista`, and `decimal.test.ista` seven
- * times over, its declarations renamed in each copy. Each edit goes through the workspace, as an
- * editor's does, and changes a call's argument back and forth, so every iteration is an edit.
+ * are project test modules over the shipped std, which have grown a little since:
+ * `prelude.test.ista`, and `decimal.test.ista` seven times over, its declarations renamed in each
+ * copy. Each edit goes through the workspace, as an editor's does, and changes a call's argument
+ * back and forth, so every iteration is an edit. The argument is found in the text (`digitArgument`),
+ * never quoted from it: a quoted call went when its test was rewritten, and the bench failed unseen.
  *
  * A cold open is timed too: a new workspace's first diagnostics of the module, which check every
  * std body its functions reach (static lifetimes' summaries, docs/work/done/static-lifetimes/design.md
@@ -61,8 +63,13 @@ function workspace() {
 /** A top-level declaration's name, but a static function's owner. */
 const declaredName = /^(?:fn|struct|enum|type|const|trait) (?<name>[A-Za-z_]\w*)\b(?!\.)/gmu;
 
-/** The last digit of a text, which an edit changes. */
-const lastDigit = /\d(?=\D*$)/u;
+/** The first one-digit argument of a call inside a body, which an edit changes. */
+const digitArgument = /(?<=^ {2}.*[(,] ?)\d(?=[,)])/mu;
+
+/** `text` with that argument another digit. */
+function editedOf(text: string): string {
+  return text.replace(digitArgument, (digit) => (digit === '7' ? '8' : '7'));
+}
 
 /** How many copies of `decimal.test.ista` make the larger module. */
 const decimalCopies = 7;
@@ -85,24 +92,14 @@ function repeated(text: string, times: number): string {
 }
 
 const fixtures = [
-  {
-    title: 'a 246-line module',
-    text: preludeTests,
-    from: 'assertEq(groups.size(), 2)',
-    budget: 5,
-  },
-  {
-    title: 'a 2,098-line module',
-    text: repeated(decimalTests, decimalCopies),
-    from: 'String(d3(x).round(2, mode))',
-    budget: 15,
-  },
-];
+  { text: preludeTests, budget: 5 },
+  { text: repeated(decimalTests, decimalCopies), budget: 15 },
+].map((fixture) => ({ ...fixture, title: `a ${fixture.text.split('\n').length}-line module` }));
 
 it.for(fixtures)(
   'an edit inside one body of $title',
-  async ({ text, from, budget }, { annotate, bench, expect }) => {
-    const edited = text.replace(from, from.replace(lastDigit, '7'));
+  async ({ text, budget }, { annotate, bench, expect }) => {
+    const edited = editedOf(text);
     const open = workspace();
     open.write(module, text);
     expect(edited).not.toBe(text);

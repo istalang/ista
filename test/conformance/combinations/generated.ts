@@ -23,7 +23,7 @@
  */
 
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
-import { contextRun, runtimeImport } from '../../main-runs.test-kit.ts';
+import { contextRun, runtimeImport } from '../../main-programs.test-kit.ts';
 import type { StatedEnding } from '../harness/tree.ts';
 
 /** The seed every draw of the engine is drawn from: dense programs, drawn sets. Another draws others. */

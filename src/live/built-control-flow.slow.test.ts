@@ -8,9 +8,8 @@
 
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { endedAs } from './built-program.test-kit.ts';
+import { endedInBoth } from './built-program.test-kit.ts';
 
 const source = [
   'struct Item { name: String, qty: Int }',
@@ -132,9 +131,7 @@ const externs = { '/pkg/main.pause(Int)': (n: bigint) => Promise.resolve(n) };
 it('reaches the same places from a debug and a release build as the program computes', {
   timeout: longTestTimeout,
 }, async () => {
-  const debug = await endedAs(builtModule(definition), externs);
-  expect(JSON.parse(debug)).toEqual(expectedOutputs());
-  expect(await endedAs(releaseModule(definition), externs)).toBe(debug);
+  expect(JSON.parse(await endedInBoth(definition, externs))).toEqual(expectedOutputs());
 });
 
 const panicking = [
@@ -158,7 +155,5 @@ it('unwinds a panic through held values the same in a debug and a release build'
   timeout: longTestTimeout,
 }, async () => {
   const { definition: broken } = compiledEncoded(panicking);
-  const debug = await endedAs(builtModule(broken), undefined);
-  expect(debug).toMatch(panickedRun);
-  expect(await endedAs(releaseModule(broken), undefined)).toBe(debug);
+  expect(await endedInBoth(broken, undefined)).toMatch(panickedRun);
 });

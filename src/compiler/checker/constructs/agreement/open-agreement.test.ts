@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../test/main-programs.test-kit.ts';
 import { messagesOf as mainMessages } from '../../check.test-kit.ts';
 
 const id = 'fn id<T>(x: T) -> T: x';

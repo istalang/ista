@@ -6,10 +6,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning } from '../../../../../test/main-programs.test-kit.ts';
 import {
   definitionOf,
   outcomesOf,
-  programRunning,
   reportsOf,
   testModule,
 } from '../../../../../test/main-runs.test-kit.ts';

@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { istaProcess } from '../../../test/built-modules.test-kit.ts';
-import { programRunning } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-programs.test-kit.ts';
 import { tempProject as project } from '../../../test/project.test-kit.ts';
 
 const nodeWarning = /unsettled top-level await/u;

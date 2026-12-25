@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { distRoot } from '../../test/built-modules.test-kit.ts';
 import { whenFileDone } from '../../test/teardowns.ts';
+import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
+import type { Definition } from '../definition/tables/index.ts';
 import { failureMessage } from '../foundation/language/failure-messages.ts';
 import type { LiveProgram, LiveStart } from './program.ts';
 
@@ -31,4 +33,26 @@ export async function endedAs(text: string, externs: LiveStart['externs']): Prom
     return ended.encoded?.text ?? 'unencoded';
   }
   return ended.kind === 'failed' ? `panicked: ${failureMessage(ended.failure)}` : ended.kind;
+}
+
+/** The modules of `definition`'s two builds, each under its name: what must hold of both runs over them. */
+export function buildsOf(definition: Definition) {
+  return [
+    ['debug', builtModule(definition)],
+    ['release', releaseModule(definition)],
+  ] as const;
+}
+
+/** How `main` ends in both builds of `definition` (`endedAs`); it throws where they end apart. */
+export async function endedInBoth(
+  definition: Definition,
+  externs: LiveStart['externs'],
+): Promise<string> {
+  const [[, debug], [, release]] = buildsOf(definition);
+  const ended = await endedAs(debug, externs);
+  const releaseEnded = await endedAs(release, externs);
+  if (releaseEnded !== ended) {
+    throw new Error(`The release build ended as ${releaseEnded}, the debug build as ${ended}.`);
+  }
+  return ended;
 }

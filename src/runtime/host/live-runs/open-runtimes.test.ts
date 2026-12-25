@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 import { memoryStore } from '../../store.ts';

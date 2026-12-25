@@ -12,7 +12,8 @@
 
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { programEnding, programRunning } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-programs.test-kit.ts';
+import { programEnding } from '../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 
 /** Each operation, as the expression giving an Int that runs it over `n` items. */

@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { call, testRuntime } from '../../runtime.test-kit.ts';
 

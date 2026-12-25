@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { valueSemanticsWays } from '../golden/pipeline/index.ts';
-import { programGives, programRunning } from '../main-runs.test-kit.ts';
+import { programRunning } from '../main-programs.test-kit.ts';
+import { programGives } from '../main-runs.test-kit.ts';
 
 describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)', () => {
   it('converts `Array<Int>` into `Array<Int?>`, persists across a commit, and round-trips through JSON', async () => {

@@ -9,7 +9,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../test/main-programs.test-kit.ts';
+import { definitionOf, mainGives } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { entriesNamed, sharedEntries } from './folding.test-kit.ts';

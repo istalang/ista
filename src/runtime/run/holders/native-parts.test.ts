@@ -9,7 +9,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { valueSemanticsWays } from '../../../../test/golden/pipeline/index.ts';
-import { programGives, programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
+import { programGives } from '../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 
 /** A case: the `ista` function body returning an `Array<Int>`, and what it must give. */

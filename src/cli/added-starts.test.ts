@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../test/main-programs.test-kit.ts';
 import { built } from './program-interface.test-kit.ts';
 import { framework, openKey, renderKey, startedGives, startKeys } from './starts.test-kit.ts';
 

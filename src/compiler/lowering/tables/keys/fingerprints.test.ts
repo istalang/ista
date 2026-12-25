@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { contextRun, liveMain, runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { contextRun, liveMain, runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { validationIssues } from '../../../../definition/validation/index.ts';

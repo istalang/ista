@@ -12,7 +12,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 - `npm run lint`, `npm run fix` (format plus safe fixes).
 - `npm run site`: builds `website/` from the toolchain's last build, with its programs, templates, examples and links checked; verify ends with it.
 - `npm run cohesion`: `tsm cohesion` over the root's and the examples' TypeScript projects, against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).
-- `npm run citations`: `tsm mentions --stale docs/reuse`, failing on a citation whose path or symbol no longer exists; verify runs it.
+- `npm run citations`: `tsm mentions --stale docs/reuse docs/arch`, failing on a citation whose path or symbol no longer exists; verify runs it.
 - `npm run skill-std`: writes the skill's `references/std.md` from the std's docstrings; run it after changing one.
 - `npm run skill-bench -- verify | run | report`: how well models write Ista taught by one text or another (`scripts/skill-bench/main.ts` says how). Run by hand; no test checks its tasks, so `verify` them after a language change and before a run whose results you quote. DeepSeek costs money, up to the cap it holds itself to.
 
@@ -29,7 +29,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 ## Principles
 
 - **Folders are by feature.** Inside a phase, they are by language construct.
-- **400 lines per file at most,** an `.ista` file's docstrings not counted. A file that outgrows the limit becomes `name/index.ts`, which keeps the entry's real logic, with the extracted parts beside it.
+- **400 lines per file at most,** as the lint counts them (Biome's `noExcessiveLinesPerFile`): a comment or a template of several lines is one line, and an `.ista` file's docstrings are none. A file that outgrows the limit becomes `name/index.ts`, which keeps the entry's real logic, with the extracted parts beside it.
 - **No barrels or re-exports.** Import from the module that defines the thing.
 - **Every file opens with a banner comment** giving the decisions and their reasons, never what the code already says. TSDoc on a function is 1–3 lines.
 - **DRY.** Every rule has one home, search for existence of similar impl before a new one. Before hand-rolling a subsystem, search for a maintained library.

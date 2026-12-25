@@ -8,10 +8,9 @@
 
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import type { HostCall } from '../runtime/host/boundary/host-natives.ts';
-import { endedAs } from './built-program.test-kit.ts';
+import { endedInBoth } from './built-program.test-kit.ts';
 
 const source = [
   "from '/std/json' import * as json",
@@ -94,7 +93,5 @@ const expected = [
 it('gives the same results from a debug and a release build, constants of every kind included', {
   timeout: longTestTimeout,
 }, async () => {
-  const debug = await endedAs(builtModule(definition), externs);
-  expect(JSON.parse(debug)).toEqual(expected);
-  expect(await endedAs(releaseModule(definition), externs)).toBe(debug);
+  expect(JSON.parse(await endedInBoth(definition, externs))).toEqual(expected);
 });

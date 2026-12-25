@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { liveMain, runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import { roundTripOf } from '../format.test-kit.ts';
 import { formatText } from '../format.ts';

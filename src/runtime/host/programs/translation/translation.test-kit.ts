@@ -4,7 +4,7 @@
  * then the newer in a fresh runtime over that store.
  */
 
-import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import { embeddedOf } from '../../../../codegen/build/built-module.ts';
 import { encodedLines } from '../../../../compiler/compile.test-kit.ts';
 import { program as builtProgram } from '../../../../live/program.ts';

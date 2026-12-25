@@ -5,7 +5,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import {
   reportedNothing,
   reportedOnce,

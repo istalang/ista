@@ -1,0 +1,36 @@
+# A type meeting a trait at several instantiations converts into the `any` of one they stand for,
+# through the closest of them, and it must be the only closest (§8.3).
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+# every requirement agrees on one instantiation: `Two<Int?>`, though `a` alone has two that fit
+trait Two<T>:
+  fn a(self: Self, x: T) -> Int
+  fn b(self: Self, x: T) -> Int
+struct W { k: Int }
+fn a(self: W, x: Int?) -> Int: 1
+fn a(self: W, x: Int | String) -> Int: 2
+fn b(self: W, x: Int?) -> Int: 3
+fn agreed(w: W) -> any(Two<Int>): w
+
+# a recursive trait, whose own question is asked while it is answered
+# `wider(l).kids()` is B946, held in lowering/synthesized/trait-objects.test.ts.
+trait Tree<T>:
+  fn kids(self: Self) -> Array<any(Tree<T>)>
+  fn leaf(self: Self) -> T
+struct Leaf { n: Int }
+fn kids(self: Leaf) -> Array<any(Tree<Int>)>: []
+fn leaf(self: Leaf) -> Int: self.n
+fn wider(l: Leaf) -> any(Tree<Int?>): l
+
+@Suite{"the closest instantiation"}
+fn suite() -> Array<Test>: [
+  test(
+    "calls the witnesses of the one instantiation every requirement agrees on"
+    fn(): assertEq((agreed(W{k: 0}).a(1), agreed(W{k: 0}).b(1)), (1, 3))
+  )
+  test(
+    "converts a recursive trait's instantiation into a wider one"
+    fn(): assertEq(wider(Leaf{n: 4}).leaf(), 4)
+  )
+]

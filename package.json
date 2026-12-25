@@ -95,7 +95,7 @@
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
     "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p website/tsconfig.json cohesion",
-    "citations": "stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
+    "citations": "stale=$(tsm mentions --stale docs/reuse docs/arch) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
     "sweep:comments": "node --import ./scripts/ista-text-hook.ts scripts/formatter-comment-sweep.ts",
     "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
@@ -106,7 +106,7 @@
   "devDependencies": {
     "@arash16/tsm": "0.1.1",
     "@biomejs/biome": "2.6.2",
-    "@types/node": "22.20.5",
+    "@types/node": "24.19.5",
     "@types/semver": "7.8.0",
     "@types/vscode": "1.91.0",
     "covertable": "3.4.0",

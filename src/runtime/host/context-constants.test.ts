@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { compiledEncoded, encodedLines } from '../../compiler/compile.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 import { heard, leases, messages } from './instance-ends.test-kit.ts';

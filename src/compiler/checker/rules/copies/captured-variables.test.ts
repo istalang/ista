@@ -7,6 +7,7 @@ import { codes, demandsOf, none } from './copies.test-kit.ts';
 
 const declarations = `shared struct Keep { f: fn() }
 fn callIt(f: fn()): f()
+fn print(n: Int): ()
 `;
 
 /** The demands of `body`, a `fn f() -> Int`'s, below the declarations. */

@@ -324,7 +324,7 @@ ista async fn f(r: Line):
       demandsOf(`shared struct Node { edges: Array<Int> = [] }
 fn f(n: Node): n->edges.sort()`),
     ).toEqual(none);
-    expect(demandsOf('fn f(xs: &Array<Int>): xs.swapAt(0, 1)')).toEqual(none);
+    expect(demandsOf('fn f(xs: &Array<Int>): xs.reverse()')).toEqual(none);
   });
 
   it('S24: a callback given handle state it may change', () => {

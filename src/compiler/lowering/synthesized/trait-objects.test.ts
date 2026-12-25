@@ -9,7 +9,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
+import { definitionOf } from '../../../../test/main-runs.test-kit.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 
 const named = [
@@ -68,5 +69,21 @@ describe('lowering trait objects', () => {
       '#/pkg/main.Email<>',
       '#/pkg/main.Sms<>',
     ]);
+  });
+
+  // B946: the witness's `Array<any(Tree<Int>)>` isn't converted into the wider instantiation's.
+  it.fails("calls a recursive trait's member through a wider instantiation", () => {
+    expect(() =>
+      compiled(
+        ['wider(Leaf{n: 4}).kids().length()'],
+        'trait Tree<T>:',
+        '  fn kids(self: Self) -> Array<any(Tree<T>)>',
+        '  fn leaf(self: Self) -> T',
+        'struct Leaf { n: Int }',
+        'fn kids(self: Leaf) -> Array<any(Tree<Int>)>: []',
+        'fn leaf(self: Leaf) -> Int: self.n',
+        'fn wider(l: Leaf) -> any(Tree<Int?>): l',
+      ),
+    ).not.toThrow();
   });
 });

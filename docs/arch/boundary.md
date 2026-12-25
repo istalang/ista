@@ -35,7 +35,7 @@ path):
   only so or as `T | None`, through the `json` module's codecs of `T?`: any other union's member
   would need a tag JSON doesn't carry, so it has neither (spec §17.4). The checker decides its derived form once (`checker/rules/boundary/json-forms.ts`,
   memoized per type key; the model is `checker/surface/declared/json-form.ts`, which later phases read through
-  `Checker.json`): field names after `@JsonName`, `@JsonBigInt` fields, what a `@JsonSkip` field
+  `Checker`'s `json`): field names after `@JsonName`, `@JsonBigInt` fields, what a `@JsonSkip` field
   reads back as (its field initializer or its type's `Default` witness). Its parts cross through their own codecs, and
   witnesses are coherent (spec §8.2): found beside the types they take or the trait, never where
   they are asked for, so a derived codec belongs to its type alone. Conformance takes a derived

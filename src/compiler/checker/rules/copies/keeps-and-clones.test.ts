@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
@@ -149,7 +149,7 @@ fn f(before: Array<M>, values: Array<Int>) -> Array<M>: [
       codes.twice,
     ]);
     expect(
-      f('let grid = [[a]]\nlet inner = [a]\ninner = [[1]][0]\ngrid.push(inner)\ngrid'),
+      f('let grid = [[a]]\nlet inner = [a]\ninner = [[[1]]][0]\ngrid.push(inner)\ngrid'),
     ).toEqual([]);
   });
 
@@ -180,16 +180,16 @@ fn f(ys: Array<Int>) -> Array<Int>: pick(false, ys, ys)`),
   it('asks for a clone of a variable kept each pass that held another value before the loop', () => {
     // Where the paths meet at the loop's top, `state` may still hold `before` (the banner).
     const stepped = (kept: string) =>
-      demandsOf(`struct Step { before: Array<Int>, after: Array<Int> }
+      demandsOf(`struct Move { before: Array<Int>, after: Array<Int> }
 fn next(xs: Array<Int>) -> Array<Int>?: if xs.length() < 3: [...xs, 1] else: none
-fn f(before: Array<Int>) -> Array<Step>:
-  let steps: Array<Step> = []
+fn f(before: Array<Int>) -> Array<Move>:
+  let steps: Array<Move> = []
   let state = before
   for _ in 0..3:
     match next(state):
       case None: return steps
       case after:
-        steps.push(Step{before: ${kept}, after})
+        steps.push(Move{before: ${kept}, after})
         state = after
   steps`).codes;
     expect(stepped('state')).toEqual([codes.twice]);
@@ -218,8 +218,8 @@ fn f(first: Array<Int>) -> Array<Array<Int>>:
 
   it('is no error for a holder made of the key of each pass of a field loop', () => {
     expect(
-      demandsOf(`struct Cases<C> { cases: C }
-fn f<C>(self: Cases<C>) -> Int:
+      demandsOf(`struct Cases<C: {}> { cases: C }
+fn f<C: {}>(self: Cases<C>) -> Int:
   let ids: Array<(String, keyof(C))> = []
   for k, c in ...self.cases: ids.push(("id", k))
   ids.length()`),

@@ -117,7 +117,7 @@ refused at load, never midway through an instance. It refuses:
   decided for lands in `dst`; a call stopping as it is disposed goes to `stop`, its stop landing,
   which lets go of what the frame holds and ends with `stopped`. Lowering emits `_parking(wait)`
   before it and the cases' landings after it (docs/arch/runtime.md, waits).
-- **A park says what it stands at and keeps, by meaning** (docs/work/stable-persistence/design.md):
+- **A park says what it stands at and keeps, by meaning** (docs/work/done/stable-persistence/design.md):
   `site` is its `await`'s or `select`'s position in the function's normalized code
   (formatter/normalized-code.ts), and `keeps` lists every register its code goes on to need
   (analysis/kept.ts), each with its key (lowering/functions/code/keep-keys.ts). Kept registers are
@@ -276,7 +276,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Anonymous struct type: `struct { … }`, an indented field block (§5.2) | a nameless `struct` type entry, one per anonymous struct: every place writing equal fields shares it, its fields in name order |
 | Recursive types (§5.2) | type references by index, so a type can name itself through the table |
 | `enum` declaration, `Result`, `Error` (§5.3, §12) | an `enum` type entry per instantiation, with, for `json.Json`, its `role`; `Error` is a `struct` entry |
-| Union `A \| B`, `T?`, literal types (§4.2) | an `enum` type entry per union, named by its table key, one variant per member, ordered and named by the member's table key, so no two variants share a name and the runtime finds a member's variant by it: a member with values holds the field `value`, a literal or `None` member nothing, a literal's variant stating its `literal` (lowering/values/members/); a lone literal type is its base's value, a union of literals read as its base by `literalOf` |
+| Union `A \| B`, `T?`, literal types (§4.2) | an `enum` type entry per union, named by its table key, one variant per member, ordered and named by the member's table key, so no two variants share a name and the runtime finds a member's variant by it: a member with values holds the field `value`, a literal or `None` member nothing, a literal's variant stating its literal (lowering/values/members/); a lone literal type is its base's value, a union of literals read as its base by `literalOf` |
 | `extern struct`, `extern shared/sendable/live struct` (§17.2, §19.1) | an `extern` type entry per instantiation, with its declared `dispose` entry (§16) and, for `Array`, `Map`, `_Cell`, `WeakRef`, `Instance` and `_Call`, its `role`; which handle it is stays the checker's, since the runtime reads only its `dispose` and role |
 | `shared struct X` (§5.4) | a `shared` type entry per instantiation: `value`, the anonymous struct entry of its fields behind the handle, and its declared `dispose` entry |
 | Traits and shapes, `T: A & B`, `Sendable`, `Disposable` as conditions (§8.5, §8.6) | nothing at runtime: the checker resolves every constrained call per instantiation |

@@ -12,7 +12,8 @@ import { diagnosedMain } from '../src/compiler/checker/check.test-kit.ts';
 import { isCycle } from '../src/compiler/checker/rules/lifetimes/lifetimes.test-kit.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { cyclicPrograms } from './cyclic-programs/index.ts';
-import { programGives, programRunning } from './main-runs.test-kit.ts';
+import { programRunning } from './main-programs.test-kit.ts';
+import { programGives } from './main-runs.test-kit.ts';
 import { longTestTimeout } from './timeouts.ts';
 
 const declarations = [

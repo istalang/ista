@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
+import { definitionOf } from '../../../../test/main-runs.test-kit.ts';
 import { parseAs } from '../../parser/parse.test-kit.ts';
 import { childrenOf } from '../tree/traversal.ts';
 import { fieldsFunctionsOf, isFieldsFunction } from './field-defaults.ts';

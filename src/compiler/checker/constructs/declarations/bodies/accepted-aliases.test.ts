@@ -7,7 +7,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { batchOf } from '../../../../../../test/conformance/harness/batch.ts';
-import { programRunning } from '../../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { parameterTypesOf } from '../../../check.test-kit.ts';
 import { computedTypesIn, errorIn } from '../../../types/parts/type-parts.ts';

@@ -11,7 +11,8 @@ import {
   hoverCodeAt,
 } from '../../src/editor/language-service/language-service.test-kit.ts';
 import { formatText } from '../../src/formatter/format.ts';
-import { definitionOf, programRunning } from '../main-runs.test-kit.ts';
+import { programRunning } from '../main-programs.test-kit.ts';
+import { definitionOf } from '../main-runs.test-kit.ts';
 
 describe('extern keys, hover, completion, and formatter (notes 8, 10, 11)', () => {
   it('keeps `prelude.Optional<T>` in extern keys for `T?` and `T | None`', () => {
