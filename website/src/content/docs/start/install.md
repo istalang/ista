@@ -14,7 +14,7 @@ Everything you need comes with one npm package, `ista`. There is no server to se
 
 ## Add the package
 
-You need Node.js 24.19 or later (of Node 26, 26.4 or later). Make a folder and install the package in it:
+You need Node.js 24 from 24.19, or 26.4 or later. Make a folder and install the package in it:
 
 ```sh
 mkdir hello && cd hello
