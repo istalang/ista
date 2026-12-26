@@ -328,7 +328,7 @@ export class ConstraintScope {
     for (const part of computed) {
       const waited = formDecidedBy(part);
       this.#placeholders.judge(waited, true);
-      const gifts = this.#placeholders.gifts();
+      const gifts = () => this.#placeholders.gifts();
       if (root.isBoundedIn(waited) && !waitsOn(waited, gifts, root.reading)) {
         root.fixIn(waited, this.#settlingOf());
       }

@@ -170,7 +170,8 @@ export class ScopePlaceholders {
     if (root === undefined || waited === undefined) {
       return false;
     }
-    const given = waiting.flatMap((other) => (other === member ? [] : [this.#givenBy(other)]));
+    const given = () =>
+      waiting.flatMap((other) => (other === member ? [] : [this.#givenBy(other)]));
     return waitsOn(waited, given, root.reading);
   }
 
@@ -180,7 +181,7 @@ export class ScopePlaceholders {
    */
   #gives(member: PostponedMember, waited: Type): boolean {
     const root = this.#scope.root();
-    const given = [member.type, this.#givenBy(member)];
+    const given = () => [member.type, this.#givenBy(member)];
     return root !== undefined && waitsOn(waited, given, root.reading);
   }
 
