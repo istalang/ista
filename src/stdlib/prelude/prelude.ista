@@ -4,9 +4,10 @@
 # (§17.2). Primitive declarations keep their language representation (§4.1). The prelude
 # exports the numeric and string names from their home modules (§13.1).
 #
-# `Holds` says what a value of a runtime handle holds, and `HoldsAlive` which parameter of a native
-# comes to hold which, neither of which code shows (§5.5): a handle holds its type arguments, and a
-# native's parameters hold nothing but through `&`, unless they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
+# `Holds` says what a value of a runtime handle holds, and `HoldsAlive` which parameter of a
+# function comes to hold which, where no code the analysis follows shows it (§5.5): a handle holds
+# its type arguments, and a native's parameters hold nothing but through `&`, unless they say so.
+# `UnboundedSize` marks the containers whose natives change them in place.
 """
 Everything a program can use without importing it: the built-in types and their methods, futures,
 slots, `spawn`, errors, and the traits behind the language's syntax.

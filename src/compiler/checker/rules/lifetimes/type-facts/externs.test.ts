@@ -79,15 +79,15 @@ describe('what a value of an extern type holds', () => {
 
 describe('what an extern function keeps', () => {
   it("is its @HoldsAlive', by position: a slot's put keeps the value put", () => {
-    expect(checker.keepsOf(preludeMethod('put', 'slot'))).toEqual([{ holder: 0, kept: [1] }]);
+    expect(checker.heldAliveOf(preludeMethod('put', 'slot'))).toEqual([{ holder: 0, kept: [1] }]);
   });
 
   it('is, without one, what each & parameter may store: every other', () => {
-    expect(checker.keepsOf(preludeMethod('push', 'array'))).toEqual([{ holder: 0, kept: [1] }]);
+    expect(checker.heldAliveOf(preludeMethod('push', 'array'))).toEqual([{ holder: 0, kept: [1] }]);
   });
 
   it('is nothing for one taking nothing by &', () => {
-    expect(checker.keepsOf(preludeMethod('take', 'slot'))).toEqual([]);
+    expect(checker.heldAliveOf(preludeMethod('take', 'slot'))).toEqual([]);
   });
 });
 

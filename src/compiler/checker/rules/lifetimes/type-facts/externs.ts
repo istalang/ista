@@ -101,9 +101,9 @@ export function sends(
  * every other its words let it keep, one taken by `&` or written `esc` (proposal 25B, rule 4): the
  * words say whether a parameter is kept, `@HoldsAlive` where.
  */
-export function keepsOf(checker: Reader, declaration: FunctionDeclaration): readonly Kept[] {
-  const keeps = checker.annotations.namedOn(declaration, wellKnown.holdsAlive);
-  if (keeps === undefined) {
+export function heldAliveOf(checker: Reader, declaration: FunctionDeclaration): readonly Kept[] {
+  const claim = checker.annotations.namedOn(declaration, wellKnown.holdsAlive);
+  if (claim === undefined) {
     const parameters = checker.parametersOf(declaration);
     const keepable = ({ passing }: (typeof parameters)[number]) =>
       argumentTaking(passing) !== 'read';
@@ -114,7 +114,7 @@ export function keepsOf(checker: Reader, declaration: FunctionDeclaration): read
     );
   }
   const positions = positionsOf(checker, declaration);
-  return keptNames(keeps).flatMap(([holderName, kept]) => {
+  return namesClaimed(claim).flatMap(([holderName, kept]) => {
     const holder = positions.get(holderName);
     const keptPositions = kept.flatMap((name) => positions.get(name) ?? []);
     return holder === undefined ? [] : [{ holder, kept: keptPositions }];
@@ -127,19 +127,19 @@ export function keepsOf(checker: Reader, declaration: FunctionDeclaration): read
  * constants.
  */
 export function checkHoldsAlive(checker: Reader, declaration: FunctionDeclaration): void {
-  const keeps = checker.annotations.namedOn(declaration, wellKnown.holdsAlive);
-  if (keeps === undefined) {
+  const claim = checker.annotations.namedOn(declaration, wellKnown.holdsAlive);
+  if (claim === undefined) {
     return;
   }
   const positions = positionsOf(checker, declaration);
-  const named = keptNames(keeps).flatMap(([holder, kept]) => [holder, ...kept]);
+  const named = namesClaimed(claim).flatMap(([holder, kept]) => [holder, ...kept]);
   const module = checker.moduleOf(declaration);
-  const spellings = nodesUnder(checker.inputs.treeOf(module), keeps.node.value);
+  const spellings = nodesUnder(checker.inputs.treeOf(module), claim.node.value);
   for (const name of new Set(named.filter((each) => !positions.has(each)))) {
     const spelled = spellings.filter(
       (node) => node.kind === 'StringLiteral' && node.value === name,
     );
-    for (const { span } of spelled.length > 0 ? spelled : [keeps.node]) {
+    for (const { span } of spelled.length > 0 ? spelled : [claim.node]) {
       checker.report(
         module,
         checkerDiagnostics.holdsAliveUnknownParameter(span, name, declaration.name.text),
@@ -172,8 +172,8 @@ function positionsOf(checker: Reader, declaration: FunctionDeclaration): Map<str
 }
 
 /** The names a `@HoldsAlive` lists: each holder's, with the names of what it keeps. */
-function keptNames(keeps: CheckedAnnotation): readonly (readonly [string, readonly string[]])[] {
-  const [into] = keeps.form.kind === 'struct' ? keeps.form.fields : [];
+function namesClaimed(claim: CheckedAnnotation): readonly (readonly [string, readonly string[]])[] {
+  const [into] = claim.form.kind === 'struct' ? claim.form.fields : [];
   if (into?.kind !== 'map') {
     return [];
   }

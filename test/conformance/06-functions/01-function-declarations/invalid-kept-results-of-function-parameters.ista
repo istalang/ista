@@ -27,3 +27,11 @@ fn passingOneGivingAFreshValue(s: Shelf):
   let row = [1]
   through(s, fresh, row)
   row.push(2)
+
+fn forwarding(s: Shelf, f: fn(Array<Int>) -> Array<Int>, row: Array<Int>): through(s, f, row)
+
+fn passingThroughAForwarder(s: Shelf):
+  let row = [1]
+  forwarding(s, same, row)
+  row.push(2)
+  #~^ 5231 `row.push(2)`
