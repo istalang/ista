@@ -48,7 +48,7 @@ Each test runs in a workflow of its own. The function marked `@Suite` only build
 from '/std/json' import * as json, Encodable
 from '/std/time' import * as time, Duration, Time
 from '/std/inbox' import Inbox, Revertible
-from '/std/lifetimes' import Keeps, Sends
+from '/std/lifetimes' import HoldsAlive, Sends
 
 struct Suite:
   """Marks the function that gives a suite's tests: `@Suite{"approvals"}`."""
@@ -147,7 +147,7 @@ extern fn _unbind(binding: Int)
 # It keeps neither: the run's binding holds the replacement until the mock is let go of. The calls
 # the replacement records are kept apart from both, so they hold what they recorded with no cycle
 # through them, which the analysis of lifetimes can't tell from its body (§16).
-@Keeps{[:]}
+@HoldsAlive{[:]}
 fn mock<...A, R, M: Persistence = Never>(
   target: Fn<A, R, M>
   replacement: Fn<A, R, M>

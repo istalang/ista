@@ -52,7 +52,7 @@ import {
   checkDeclaredKinds,
 } from '../../rules/kinds/data-kinds.ts';
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
-import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
+import { checkHoldsAlive } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
@@ -129,7 +129,7 @@ function checkFunction(checker: CheckerContext, node: FunctionDeclaration): void
     refusePatterns(checker, module, node, 'an extern function');
   }
   checkHostCalledClause(checker, module, node);
-  checkKeeps(checker, node);
+  checkHoldsAlive(checker, node);
   if (checker.annotations.suiteTitleOf(module, node) !== undefined) {
     checkSuite(checker, module, node);
   }

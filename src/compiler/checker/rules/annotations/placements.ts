@@ -90,11 +90,11 @@ export const placements: Record<
     }
     return place.isExtern && isStd ? undefined : (at) => checkerDiagnostics.holdsOutsideStd(at);
   },
-  keeps: (place, { isStd }) => {
+  holdsAlive: (place, { isStd }) => {
     if (place.kind !== 'function') {
       return 'elsewhere';
     }
-    return isStd ? undefined : (at) => checkerDiagnostics.keepsOutsideStd(at);
+    return isStd ? undefined : (at) => checkerDiagnostics.holdsAliveOutsideStd(at);
   },
   unboundedSize: (place, { isStd }) => {
     if (place.kind !== 'struct') {

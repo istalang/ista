@@ -4,9 +4,10 @@
 # (§17.2). Primitive declarations keep their language representation (§4.1). The prelude
 # exports the numeric and string names from their home modules (§13.1).
 #
-# `Holds` and `Keeps` say what the runtime's handles hold and its natives keep, which no code shows
-# (§5.5): a handle holds its type arguments, and a native keeps nothing but through `&`, unless
-# they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
+# `Holds` says what a value of a runtime handle holds, and `HoldsAlive` which parameter of a
+# function comes to hold which, where no code the analysis follows shows it (§5.5): a handle holds
+# its type arguments, and a native's parameters hold nothing but through `&`, unless they say so.
+# `UnboundedSize` marks the containers whose natives change them in place.
 """
 Everything a program can use without importing it: the built-in types and their methods, futures,
 slots, `spawn`, errors, and the traits behind the language's syntax.
@@ -28,7 +29,7 @@ such as `Shared`, is one thing with many handles.
 """
 
 from '/std/_endings' import resultOfEnding
-from '/std/lifetimes' import Holds, Keeps, Sends, Takes, UnboundedSize
+from '/std/lifetimes' import Holds, HoldsAlive, Sends, Takes, UnboundedSize
 from '/std/math' import Float, Int
 from '/std/strings' import String
 
@@ -130,7 +131,7 @@ trait Awaitable<T>:
   type Mode in Persistence
   Self.Mode fn onAwait(self: Self, done: Resolver<T, Self.Mode>)
 
-@Keeps{["self": ["done"]]}
+@HoldsAlive{["self": ["done"]]}
 K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   """
   Has `done` resolved with the future's value once it is there. `await` and `select` call this.
@@ -149,7 +150,7 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
 
 # Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
 # `future`.
-@Keeps{["future": ["done"]]}
+@HoldsAlive{["future": ["done"]]}
 K fn _registeredOn<T, K in Persistence>(
   future: Future<T, K>
   done: Resolver<T, K>
@@ -224,7 +225,7 @@ K fn _pruned<T, K in Persistence>(waiters: _Waiters<T, K>) -> Bool:
 # Whether `future` was given up on: pending, a case waiting on it lost, and nothing that may still
 # decide waits on it, so a slot passes it over (§15.4). It keeps nothing: what a follower's standing
 # runs (`_converted`) is code the analysis of lifetimes can't follow.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
   const found = _waitersOf(future)
   if _settled(future) or found.length() == 0: return false
@@ -236,19 +237,19 @@ K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
 # (`_followed`), or a resolver registered on it that may decide. A take
 # nothing waits on so yet, or only lost cases do, keeps its place in its slot, taking nothing (§15.1,
 # §15.4). It keeps nothing, as `_givenUp` doesn't.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn _taken<T, K in Persistence>(future: Future<T, K>) -> Bool:
   if _followed(future): return true
   const found = _waitersOf(future)
   found.length() == 1 and _pruned(found[0])
 
 # Has `run` run each time something comes to wait on `future`, while it is pending.
-@Keeps{["future": ["run"]]}
+@HoldsAlive{["future": ["run"]]}
 K fn _whenAwaited<T, K in Persistence>(future: Future<T, K>, esc run: Fn<(), Unit, K>):
   _waitersMade(future)->awaited.push(run)
 
 # Has `future` hold `kept` until it settles, or let go of it at once as it is disposed first.
-@Keeps{["future": ["kept"]]}
+@HoldsAlive{["future": ["kept"]]}
 K fn _keeps<T, K in Persistence>(future: Future<T, K>, esc kept: Fn<(), Unit, K>):
   _waitersMade(future)->kept.push(kept)
 
@@ -399,14 +400,14 @@ K fn _decidedBy<K in Persistence>(resolution: _Resolution<K>) -> _Resolution<K>:
     case At(done): _decidedBy(done)
     case _: resolution
 
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn resolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T):
   """Ends the wait with `value`. Panics if it was resolved before; `tryResolve` doesn't."""
   if _wasResolved(self->resolution->state):
     panic("A resolver was resolved twice.")
   _ = _decides(self, value)
 
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn tryResolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T) -> Bool:
   """Ends the wait with `value`, and says whether it did: `false` when it was decided before."""
   _decides(self, value)
@@ -500,7 +501,7 @@ K fn _stillWaiting<K in Persistence>(wait: _Wait<K>?) -> Bool:
 # Cancels `resolution`, still pending or resolved to no effect, running its `onCancel` callbacks;
 # `withdrawn` by a `select` that didn't wait. It keeps nothing of the resolution, which a resolver
 # let go of passes it.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn _cancel<K in Persistence>(resolution: _Resolution<K>, withdrawn: Bool = false):
   if _cancellable(resolution->state):
     resolution->state = if withdrawn: Withdrawn else: Cancelled
@@ -647,7 +648,7 @@ extern K fn _cameToWait<T, K in Persistence>(
 # as it is disposed first, as code its disposal runs: what that lets go of is disposed at once (§16).
 # `awaited` is what the run calls as something of its own comes to wait on `future`, as a function
 # another instance holds is followed (`_whenAwaited`).
-@Keeps{["future": ["waiters", "arrived", "disposed", "awaited"]]}
+@HoldsAlive{["future": ["waiters", "arrived", "disposed", "awaited"]]}
 extern K fn _wait<T, K in Persistence>(
   future: Future<T, K>
   waiters: _Waiters<T, K>
@@ -669,7 +670,7 @@ extern fn _unpark(call: _Call, position: Int)
 # cases' chains are registered on (§16), and a trace after it names `call` as awaiting each (§12).
 # The run holds it, as a future may reach what its callbacks do, so no value could hold it without a
 # cycle the analysis of lifetimes refuses.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 extern K fn _awaiting<T, K in Persistence>(call: _Call, future: Future<T, K>)
 
 # Lets go of what `call` holds for its wait (`_awaiting`).
@@ -791,7 +792,7 @@ ista fn Slot.create<T>() -> Slot<T>:
   """An empty slot."""
   new Slot<T>{}
 
-@Keeps{["self": ["value"]]}
+@HoldsAlive{["self": ["value"]]}
 ista fn put<T>(self: Slot<T>, esc value: T) -> Future<Unit, Ista>:
   """
   Fills the slot, once it is empty. On an empty slot this happens at once, even without an `await`.
@@ -826,7 +827,7 @@ ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
 # lifetimes can't follow. Taking only once awaited, never as it is called, is what lets a take that
 # loses a `select` consume nothing (§15.4): the case awaited first decides the wait before a later
 # case's take is served, which the slot then passes over as given up on.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 @Takes
 ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
   """
@@ -838,7 +839,7 @@ ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
   _whenAwaited(future, _serving(self))
   future
 
-@Keeps{[:]}
+@HoldsAlive{[:]}
 ista fn read<T>(self: Slot<T>) -> Future<T, Ista>:
   """Waits for a value and leaves it there, so everyone who reads gets it."""
   const future = _pendingFuture<T, Ista>()

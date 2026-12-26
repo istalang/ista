@@ -75,7 +75,7 @@ import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { DurableKeys } from '../../rules/durable-keys/index.ts';
 import { programFlows } from '../../rules/flow/function-code.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
-import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
+import { externHeldOf, heldAliveOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { StartInstance, StartName } from '../../surface/calls/start-names.ts';
@@ -151,7 +151,8 @@ export class ProgramChecker implements CheckerContext {
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
-  readonly keepsOf: CheckerContext['keepsOf'] = (declaration) => keepsOf(this, declaration);
+  readonly heldAliveOf: CheckerContext['heldAliveOf'] = (declaration) =>
+    heldAliveOf(this, declaration);
   readonly bodyFlowOf: CheckerContext['bodyFlowOf'];
   readonly defaultFlowsOf: CheckerContext['defaultFlowsOf'];
   readonly markOf: CheckerContext['markOf'];

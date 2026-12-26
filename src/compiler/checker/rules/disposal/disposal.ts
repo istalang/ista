@@ -226,7 +226,7 @@ export function checkDisposeDeclaration(
 
 /**
  * Reports each use of `dispose`'s `self` other than `*self` or an argument of a call its callers
- * read off its declaration (an extern's, or a std function's `@Keeps`), in the code as checked.
+ * read off its declaration (an extern's, or a std function's `@HoldsAlive`), in the code as checked.
  */
 function checkSelfStays(
   checker: CheckerContext,

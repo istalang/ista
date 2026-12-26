@@ -10,7 +10,7 @@
  *   of `S`, and a literal type given as a type argument for a parameter ranging over a struct's
  *   keys, `Entry<Settings, "region">`, is a key of the struct the instantiation makes it.
  *
- * A literal in an extern function's `@Keeps` names one of its parameters (§5.5), so it denotes
+ * A literal in an extern function's `@HoldsAlive` names one of its parameters (§5.5), so it denotes
  * that parameter instead, which its annotation's check reads by name.
  */
 
@@ -38,7 +38,7 @@ import { argumentKeyType, keyTypeOperands } from '../types/written/keys/key-type
 
 /**
  * The field the String literal `literal` of `module` names as a key, or the parameter it names in a
- * `@Keeps`; none where it is neither.
+ * `@HoldsAlive`; none where it is neither.
  */
 export function keyDenotationsOf(
   checker: CheckerContext,
@@ -56,7 +56,7 @@ export function keyDenotationsOf(
 }
 
 /**
- * The parameter `literal` names when it stands in the `@Keeps` of a function, none for a name no
+ * The parameter `literal` names when it stands in the `@HoldsAlive` of a function, none for a name no
  * parameter has; undefined where it stands anywhere else.
  */
 function keptParameterDenotations(
@@ -70,7 +70,7 @@ function keptParameterDenotations(
   if (annotation?.kind !== 'Annotation' || declaration?.kind !== 'FunctionDeclaration') {
     return undefined;
   }
-  const keeps = checker.wellKnownEntity(wellKnown.keeps);
+  const keeps = checker.wellKnownEntity(wellKnown.holdsAlive);
   const checked = checker.annotations.of(module, declaration, functionPlace(declaration));
   if (!checked.some(({ node, type }) => node === annotation && type.entity === keeps)) {
     return undefined;

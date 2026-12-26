@@ -1,6 +1,6 @@
 /**
  * What the std's externs hold, keep and take (§5.5), which no code shows: `lifetimes`' `@Holds` and
- * `@UnboundedSize` on an extern struct, `@Keeps` and `@Takes` on a function, read here for every
+ * `@UnboundedSize` on an extern struct, `@HoldsAlive` and `@Takes` on a function, read here for every
  * reader, what a value holds (types/properties/value-walk.ts) among them. Where each may stand is
  * rules/annotations/'s.
  *
@@ -8,7 +8,7 @@
  *   or `X` alone where it is no tuple. Without it, a value holds its type arguments. Like a field's
  *   type, it names no instance of its own type that grows (§8.1), so every walk over what values
  *   hold meets finitely many types.
- * - `@Keeps` names parameters, each reported where it names none of the function's. Without it, a
+ * - `@HoldsAlive` names parameters, each reported where it names none of the function's. Without it, a
  *   parameter taken by `&` keeps every other: writing through it may store any of them (§7.3).
  *   On a std function with a body it stands for the body, which calls code the analysis can't
  *   follow: the prelude's resolvers decide through the closures they hold, the case chain an
@@ -74,7 +74,7 @@ export function isUnboundedSize(checker: Pick<Reader, 'annotations'>, type: Nomi
 
 /**
  * Whether the function `declaration` claims to give what it removed from its arguments (`@Takes`,
- * §5.5): a removed value moves (proposal 25B, rule 5). Trusted as `@Keeps` is, on the std alone:
+ * §5.5): a removed value moves (proposal 25B, rule 5). Trusted as `@HoldsAlive` is, on the std alone:
  * no body is checked against it.
  */
 export function takes(
@@ -96,14 +96,14 @@ export function sends(
 }
 
 /**
- * What each parameter of the extern function `declaration` comes to keep: its `@Keeps`, a name no
- * parameter has keeping nothing (`checkKeeps` reports it); without one, each `&` parameter keeps
+ * What each parameter of the extern function `declaration` comes to keep: its `@HoldsAlive`, a name no
+ * parameter has keeping nothing (`checkHoldsAlive` reports it); without one, each `&` parameter keeps
  * every other its words let it keep, one taken by `&` or written `esc` (proposal 25B, rule 4): the
- * words say whether a parameter is kept, `@Keeps` where.
+ * words say whether a parameter is kept, `@HoldsAlive` where.
  */
-export function keepsOf(checker: Reader, declaration: FunctionDeclaration): readonly Kept[] {
-  const keeps = checker.annotations.namedOn(declaration, wellKnown.keeps);
-  if (keeps === undefined) {
+export function heldAliveOf(checker: Reader, declaration: FunctionDeclaration): readonly Kept[] {
+  const claim = checker.annotations.namedOn(declaration, wellKnown.holdsAlive);
+  if (claim === undefined) {
     const parameters = checker.parametersOf(declaration);
     const keepable = ({ passing }: (typeof parameters)[number]) =>
       argumentTaking(passing) !== 'read';
@@ -114,7 +114,7 @@ export function keepsOf(checker: Reader, declaration: FunctionDeclaration): read
     );
   }
   const positions = positionsOf(checker, declaration);
-  return keptNames(keeps).flatMap(([holderName, kept]) => {
+  return namesClaimed(claim).flatMap(([holderName, kept]) => {
     const holder = positions.get(holderName);
     const keptPositions = kept.flatMap((name) => positions.get(name) ?? []);
     return holder === undefined ? [] : [{ holder, kept: keptPositions }];
@@ -122,41 +122,42 @@ export function keepsOf(checker: Reader, declaration: FunctionDeclaration): read
 }
 
 /**
- * Reports each name the `@Keeps` of `declaration` gives that none of its parameters has, at each
+ * Reports each name the `@HoldsAlive` of `declaration` gives that none of its parameters has, at each
  * String literal spelling it, or at the annotation where none does, its value computed from
  * constants.
  */
-export function checkKeeps(checker: Reader, declaration: FunctionDeclaration): void {
-  const keeps = checker.annotations.namedOn(declaration, wellKnown.keeps);
-  if (keeps === undefined) {
+export function checkHoldsAlive(checker: Reader, declaration: FunctionDeclaration): void {
+  const claim = checker.annotations.namedOn(declaration, wellKnown.holdsAlive);
+  if (claim === undefined) {
     return;
   }
   const positions = positionsOf(checker, declaration);
-  const named = keptNames(keeps).flatMap(([holder, kept]) => [holder, ...kept]);
+  const named = namesClaimed(claim).flatMap(([holder, kept]) => [holder, ...kept]);
   const module = checker.moduleOf(declaration);
-  const spellings = nodesUnder(checker.inputs.treeOf(module), keeps.node.value);
+  const spellings = nodesUnder(checker.inputs.treeOf(module), claim.node.value);
   for (const name of new Set(named.filter((each) => !positions.has(each)))) {
     const spelled = spellings.filter(
       (node) => node.kind === 'StringLiteral' && node.value === name,
     );
-    for (const { span } of spelled.length > 0 ? spelled : [keeps.node]) {
+    for (const { span } of spelled.length > 0 ? spelled : [claim.node]) {
       checker.report(
         module,
-        checkerDiagnostics.keepsUnknownParameter(span, name, declaration.name.text),
+        checkerDiagnostics.holdsAliveUnknownParameter(span, name, declaration.name.text),
       );
     }
   }
 }
 
 /**
- * Whether `declaration`'s callers read what it does off its declaration: a native, or `@Keeps`'s.
+ * Whether `declaration`'s callers read what it does off its declaration: a native, or `@HoldsAlive`'s.
  */
 export function summarizedByDeclaration(
   checker: Pick<Reader, 'annotations'>,
   declaration: FunctionDeclaration,
 ): boolean {
   return (
-    declaration.isExtern || checker.annotations.namedOn(declaration, wellKnown.keeps) !== undefined
+    declaration.isExtern ||
+    checker.annotations.namedOn(declaration, wellKnown.holdsAlive) !== undefined
   );
 }
 
@@ -170,9 +171,9 @@ function positionsOf(checker: Reader, declaration: FunctionDeclaration): Map<str
   );
 }
 
-/** The names a `@Keeps` lists: each holder's, with the names of what it keeps. */
-function keptNames(keeps: CheckedAnnotation): readonly (readonly [string, readonly string[]])[] {
-  const [into] = keeps.form.kind === 'struct' ? keeps.form.fields : [];
+/** The names a `@HoldsAlive` lists: each holder's, with the names of what it keeps. */
+function namesClaimed(claim: CheckedAnnotation): readonly (readonly [string, readonly string[]])[] {
+  const [into] = claim.form.kind === 'struct' ? claim.form.fields : [];
   if (into?.kind !== 'map') {
     return [];
   }

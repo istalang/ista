@@ -66,10 +66,10 @@ export const lifetimeTemplates = {
     message: () =>
       "'@Holds' stands only on an extern struct of the std: any other type shows what its values hold, and a host's hold no language values (§5.5).",
   },
-  keepsOutsideStd: {
+  holdsAliveOutsideStd: {
     code: 5751,
     message: () =>
-      "'@Keeps' stands only on a function of the std: any other function shows what it keeps, and a host's keep no language values (§5.5).",
+      "'@HoldsAlive' stands only on a function of the std: any other function shows what its parameters come to hold, and a host's hold no language values (§5.5).",
   },
   unboundedSizeOutsideStd: {
     code: 5753,
@@ -81,10 +81,10 @@ export const lifetimeTemplates = {
     message: (name: string) =>
       `'@${name}' stands only on a function of the std, a claim about natives: any other function shows what it does (§5.5).`,
   },
-  keepsUnknownParameter: {
+  holdsAliveUnknownParameter: {
     code: 5752,
     message: (name: string, function_: string) =>
-      `'${function_}' has no parameter '${name}' for '@Keeps' to name (§5.5).`,
+      `'${function_}' has no parameter '${name}' for '@HoldsAlive' to name (§5.5).`,
   },
 } as const;
 

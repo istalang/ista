@@ -56,7 +56,7 @@ export function clonedSummary(
 type DeclarationReader = CheckerContext;
 
 /**
- * What a function without a body of its own to analyse does, at `grain`: a native's or `@Keeps`'s
+ * What a function without a body of its own to analyse does, at `grain`: a native's or `@HoldsAlive`'s
  * declaration, a host extern's fixed summary, or a fields function's construction.
  */
 export function bodilessSummary(
@@ -78,7 +78,7 @@ const declaredByGrain: Readonly<
     const awaited = awaitedOf(checker, checker.resultOf(native))?.value;
     return nativeSummary(checker, native, {
       leaks: watchedParameters(checker, parameters, checker.resultOf(native)),
-      requirements: keptRequirements(parameters, checker.keepsOf(native)),
+      requirements: keptRequirements(parameters, checker.heldAliveOf(native)),
       result: givenValueOf(handleResult(checker, native)),
       gives: givenValueOf(awaited === undefined ? [] : handleGives(checker, native, awaited)),
     });
@@ -94,8 +94,8 @@ const declaredByGrain: Readonly<
       ...nodeItems(parameters),
       leaks: watchedParameters(checker, parameters, result),
       effects: [
-        ...keptEffects(checker.keepsOf(native)),
-        ...escapingEffects(parameters, checker.keepsOf(native)),
+        ...keptEffects(checker.heldAliveOf(native)),
+        ...escapingEffects(parameters, checker.heldAliveOf(native)),
       ],
       result: nodeValues(checker, native, result),
       gives: awaited === undefined ? givenValueOf([]) : nodeValues(checker, native, awaited),
@@ -128,13 +128,13 @@ function nativeSummary(
     reassigns: parameters.flatMap((slot, index) =>
       slot.passing.kind === 'reference' ? [parameter(index)] : [],
     ),
-    effects: keptEffects(checker.keepsOf(native)),
+    effects: keptEffects(checker.heldAliveOf(native)),
     ...own,
   });
 }
 
 /** The effects of what `kept` says each parameter keeps: behind the handle keeping it (§5.5). */
-function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly Effect[] {
+function keptEffects(kept: ReturnType<DeclarationReader['heldAliveOf']>): readonly Effect[] {
   return kept.flatMap(({ holder, kept: values }) =>
     values.map((value) => ({
       from: parameter(holder),
@@ -148,13 +148,13 @@ function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly E
 
 /**
  * At the `nodes` grain, what a native keeps of each parameter it claims `esc` on that `kept` (its
- * `@Keeps`) doesn't place (proposal 25B, rule 4: the word says whether, `@Keeps` where): kept in
+ * `@HoldsAlive`) doesn't place (proposal 25B, rule 4: the word says whether, `@HoldsAlive` where): kept in
  * each handle and each place by `&` it is given, where it may put it: behind the handle, or behind
  * the collection a place holds, as its items.
  */
 function escapingEffects(
   parameters: readonly SignatureParameter[],
-  kept: ReturnType<DeclarationReader['keepsOf']>,
+  kept: ReturnType<DeclarationReader['heldAliveOf']>,
 ): readonly Effect[] {
   const placed = new Set(kept.flatMap(({ kept: values }) => values));
   const holders = parameters.flatMap(({ type, passing }, index) =>
@@ -256,7 +256,7 @@ function watchedValue(
 /** What a native writing what its `kept` say requires of its callers, at the `handles` grain. */
 function keptRequirements(
   parameters: readonly SignatureParameter[],
-  kept: ReturnType<DeclarationReader['keepsOf']>,
+  kept: ReturnType<DeclarationReader['heldAliveOf']>,
 ): readonly Requirement[] {
   return kept.flatMap(({ holder, kept: values }) => {
     const holderType = parameters[holder]?.type;

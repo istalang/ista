@@ -102,7 +102,7 @@ Everything above them is Ista in the prelude:
   take nothing waits on keeps its place, and one only a losing case waited on consumes nothing
   (§15.4), whichever operation serves the slot meanwhile.
   Reads at the head are one event and a take after them the next, so a `select` the reads decide
-  has cancelled a losing take before it is reached. `put`, `take` and `read` carry `@Keeps` (below).
+  has cancelled a losing take before it is reached. `put`, `take` and `read` carry `@HoldsAlive` (below).
 - **Instance ends** cross as a plain `(Array<R>, String, String)` ending; `Instance.result()` and
   `runtime._ended` are Ista wrappers making the `Result`. No native builds an optional, a
   `Result` or an enum: natives speak primitives (decision 8; `stdlib/values/results.ts`).
@@ -114,7 +114,7 @@ Everything above them is Ista in the prelude:
   is too deep to persist. `outcomeText` writes `encoded` as JSON text, and a plain outcome's text
   where there is none.
 
-`@Keeps` stands on a std function with a body when its body calls code the lifetime analysis can't
+`@HoldsAlive` stands on a std function with a body when its body calls code the lifetime analysis can't
 follow (closures held in a resolver; a slot's queue read back through weak references): callers read
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
 
