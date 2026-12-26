@@ -230,7 +230,7 @@ runs, a call.
   the heap look of `research/spike-memory-bound.md` is not built, `heap-growth.ts` and its seam deleted): where the
   host has one (the CLI, the language server), the runner handed in at the composition root runs side programs in a
   worker of a fixed memory limit, behind the same synchronous `SideProgramRunner` seam, nothing above it changed. A
-  run passing the limit is 5970 at the constant, the same on every run, the toolchain alive and the next constant
+  run growing without end is 5970 at the constant on every run (one keeping about as much as the limit passes or not, by the collector), the toolchain alive and the next constant
   computed: a string joined then read and kept, Ints of 125 KB kept, Ints of 16 MB made in a burst, a test each; the
   big-Int line of `debts.md` is paid by it. A browser composes the in-process runner and has fuel and its charges
   only; §14 says so.
