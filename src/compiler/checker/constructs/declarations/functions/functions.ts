@@ -56,11 +56,14 @@ export class FunctionChecks {
     this.#checker = checker;
     this.#checkBody = checkBody;
     const { entries } = checker;
+    const asWritten = (declaration: FunctionDeclaration) =>
+      declaredResultOf(checker, checker.moduleOf(declaration), declaration);
     this.#declaredResults = entries.table({
       name: 'declared results',
-      compute: (declaration) =>
-        declaredResultOf(checker, checker.moduleOf(declaration), declaration),
+      compute: asWritten,
       equal: sameOptionalType,
+      // Reached while it is resolved (the banner), a result stands as written: resolved again.
+      cyclic: { standIn: asWritten },
     });
     this.#results = entries.table({
       name: 'results',
@@ -72,8 +75,8 @@ export class FunctionChecks {
       equal: sameNormalFormSpelled,
       cyclic: {
         standIn: (declaration) => {
-          const declared = declaredResultOf(checker, checker.moduleOf(declaration), declaration);
-          return declared === undefined ? errorType : this.#called(declaration, declared);
+          const written = this.#declaredResults.get(declaration);
+          return written === undefined ? errorType : this.#called(declaration, written);
         },
         reportMember: (member) => {
           if (this.#declaredResults.get(member) === undefined) {
