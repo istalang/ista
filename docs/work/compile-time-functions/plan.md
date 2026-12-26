@@ -130,7 +130,8 @@ runs, a call.
   in a constant, a field default, a context's constant and an annotation's value, a conformance test for each.
 - `src/compiler/checker/rules/computation/` doesn't exist. The evaluator has one request, a body's owner at closed type
   arguments; nothing in the checker converts a value (no twin of `functions/fits/`, `values/into-any.ts`).
-- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax. Over the std and
+- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax, a lambda capturing
+  nothing included (the reader's value what a run reads back, a property). Over the std and
   `examples/`, under 5% of annotation values run.
 - The reader and a run agree: a property over generated literal values, each read both ways, gives equal values. A
   value held in an `any` always runs.
@@ -225,12 +226,18 @@ runs, a call.
 - Fuel prices work: a spread spends a unit per item it copies, a built value a unit per part, in every run, a hosted
   one included; a string's `+` and an operation on Ints stay as §14 has them. No legitimate constant of `examples/` or
   the std runs out, and each has the value it had.
-- What a side run keeps is bounded by the heap it really grew, by the human's decision (`research/spike-memory-bound.md`):
-  each time 10,000 units of fuel run out, a side run (a constant's, a manifest's) asks its host how far the heap grew
-  since it started, through a seam handed in at the composition root, the runtime staying free of Node built-ins; over
-  the limit (a fixed one, or what the process has left if less) it is 5970 at the constant. A string joined then read
-  and kept, and Ints of 125 KB kept, each end so, a test each; the big-Int line of `debts.md` is paid by it. Where
-  it stops is not the same on every run, and §14 says so.
+- What a side run keeps is bounded by the worker it runs in, by the human's decision (`research/spike-worker-runner.md`;
+  the heap look of `research/spike-memory-bound.md` is not built, `heap-growth.ts` and its seam deleted): where the
+  host has one (the CLI, the language server), the runner handed in at the composition root runs side programs in a
+  worker of a fixed memory limit, behind the same synchronous `SideProgramRunner` seam, nothing above it changed. A
+  run passing the limit is 5970 at the constant, the same on every run, the toolchain alive and the next constant
+  computed: a string joined then read and kept, Ints of 125 KB kept, Ints of 16 MB made in a burst, a test each; the
+  big-Int line of `debts.md` is paid by it. A browser composes the in-process runner and has fuel and its charges
+  only; §14 says so.
+- The crossing is kept cheap and measured: one persistent runner, respawned after a death; a direct port between the
+  caller and it; the functions a snapshot's programs share written and kept in the worker, let go of with the
+  snapshot. The report gives the 60 tables against today's in-process time and a command's start; the human decides
+  on what is left.
 - §14 (budgets), §13.2 and the runtime's doc say what spends fuel and what bounds the heap.
 
 ## P8 · A table's check linear in its fields

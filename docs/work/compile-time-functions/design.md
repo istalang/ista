@@ -95,7 +95,8 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
   of a function of no parameters and run, as a call in it is today.
 - **Read without a run,** as a shortcut and never a second meaning: an annotation of a struct with no fields, which is
   its type; and literal syntax (literals, a struct literal of them with its defaults, arrays, maps, tuples, a value
-  put into a union). Anything else goes to the run. Every program is made with a runner: there is no build that
+  put into a union, a lambda capturing nothing: a function value of its own code, what a run reads back; one naming a
+  type parameter of its declaration runs, per instantiation). Anything else goes to the run. Every program is made with a runner: there is no build that
   can't compute.
 - **`package.ista` and a lockfile are ordinary modules:** their constants are computed as any are. §13.2's "its
   constants call no function" and §5.1's last sentence go; a run reaches no clock, host or log, and
