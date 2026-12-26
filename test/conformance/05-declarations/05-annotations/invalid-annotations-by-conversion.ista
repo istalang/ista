@@ -30,9 +30,8 @@ fn notAStructSubject() -> Array<any(Refers)>:
 
 struct Found { of: Array<any(Refers)> }
 
-# Compile time computes no `annotations` its declaration's type parameters leave open.
+# An `annotations` its declaration's type parameters leave open is computed at each instantiation.
 @Found{annotations<any(Refers), T>()}
-#~^ 5909 `annotations<any(Refers), T>()`
 struct Open<T> { value: T }
 
 @Found{annotations<any(Refers), Order>()}

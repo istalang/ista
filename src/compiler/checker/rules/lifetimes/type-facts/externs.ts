@@ -23,7 +23,11 @@ import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { Kept } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { CheckedAnnotation } from '../../../surface/declared/annotations/checked-annotation.ts';
+import {
+  type CheckedAnnotation,
+  sharedFormOf,
+} from '../../../surface/declared/annotations/checked-annotation.ts';
+import type { ConstantForm } from '../../../surface/declared/constants/constant-form.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { argumentTaking } from '../../../types/type/functions/argument-taking.ts';
@@ -173,7 +177,8 @@ function positionsOf(checker: Reader, declaration: FunctionDeclaration): Map<str
 
 /** The names a `@HoldsAlive` lists: each holder's, with the names of what it keeps. */
 function namesClaimed(claim: CheckedAnnotation): readonly (readonly [string, readonly string[]])[] {
-  const [into] = claim.form.kind === 'struct' ? claim.form.fields : [];
+  const form = sharedFormOf(claim);
+  const [into] = form?.kind === 'struct' ? form.fields : [];
   if (into?.kind !== 'map') {
     return [];
   }
@@ -183,6 +188,6 @@ function namesClaimed(claim: CheckedAnnotation): readonly (readonly [string, rea
   });
 }
 
-function textOf(form: CheckedAnnotation['form']): readonly string[] {
+function textOf(form: ConstantForm): readonly string[] {
   return form.kind === 'primitive' && typeof form.value === 'string' ? [form.value] : [];
 }

@@ -417,6 +417,10 @@ export class ProgramChecker implements CheckerContext {
   checkItem(module: ModuleId, item: Declaration): void {
     this.#moduleChecks.checkItem(module, item);
   }
+
+  checkItemCode(module: ModuleId, item: Declaration): void {
+    this.#moduleChecks.checkItemCode(module, item);
+  }
 }
 
 /** A tentative edit keeps the previous revision available for the next real edit. */

@@ -16,7 +16,11 @@
  *   witnesses one carries into an `any` are instantiated then, in no body. Following them means
  *   finding a cycle over declarations, the expansion rule's work (plan P11); until then lowering
  *   throws where such a witness reads an annotation it can't (lowering/flow/annotation-values.ts).
- * - `annotation` reads by identity, so it has no such case.
+ * - `annotation` reads by identity, so it has no such case; it is a read all the same.
+ * - **A value only the instantiation closes is computed here** (`computeValues`): an annotation
+ *   naming its declaration's type parameters is computed per closed instantiation, so its
+ *   failure is reported, at the annotation, where a read first decides its types, never while
+ *   code is lowered.
  *
  * Rejected: reporting at the read inside the generic function. It would blame a library for the
  * types its caller chose, and need a channel from instantiations back to a body checked once.
@@ -29,6 +33,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
+  computeRead,
   unreadType,
   writtenReaders,
 } from '../../../surface/declared/annotations/annotation-answers.ts';
@@ -83,6 +88,17 @@ export class AnnotationReads implements InstantiationCheck {
     );
   }
 
+  /**
+   * Computes the values the reads `declaration` reaches find that only `typeArguments` close (the
+   * banner): asked once the instantiation is judged sound, since computing one runs code.
+   */
+  computeValues(declaration: FunctionDeclaration, typeArguments: Substitution): void {
+    const readers = writtenReaders(this.#checker);
+    for (const query of this.#decided(declaration, typeArguments)) {
+      computeRead(readers, query);
+    }
+  }
+
   /** Each read `declaration` reaches whose types `typeArguments` decide, once per field. */
   #decided(declaration: FunctionDeclaration, typeArguments: Substitution) {
     const { typeRules } = this.#checker;
@@ -93,13 +109,17 @@ export class AnnotationReads implements InstantiationCheck {
   }
 }
 
-/** The read `declaration` itself is, the prelude's `annotations` asking of its type parameters. */
+/**
+ * The read `declaration` itself is, the prelude's `annotation` or `annotations` asking of its type
+ * parameters.
+ */
 function ownReads(
   checker: CheckerContext,
   declaration: FunctionDeclaration,
 ): readonly AnnotationQuery[] {
   const parameters = typeParametersOf(declaration.typeParameters).map(parameterType);
-  return readBy(checker, declaration) === 'every' ? [annotationQuery('every', parameters)] : [];
+  const read = readBy(checker, declaration);
+  return read === undefined ? [] : [annotationQuery(read, parameters)];
 }
 
 /** `query` once per field its key ranges over (the banner); itself where its key ranges over none. */

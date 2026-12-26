@@ -53,10 +53,10 @@ import type {
   ConstantEvaluator,
   ConstantEvaluatorOf,
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
-import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
 import { LoweredMistake } from '../../declared-types.ts';
 import { SnapshotLowering } from '../../tables/kept/snapshot-lowering.ts';
 import { resultForm } from './result-forms.ts';
+import { resultOfSideCall } from './side-calls.ts';
 import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 
 /**
@@ -79,47 +79,19 @@ export function constantEvaluatorOf(
       },
     });
     const snapshot = new SnapshotLowering(entries);
-    const evaluate: ConstantEvaluator['evaluate'] = (instance, args, checkedClean) => {
-      const callee: ClosedCall = {
-        kind: 'function',
-        instance,
-        binding: args.map((_, index) => ({ kind: 'argument', index })),
-      };
+    const evaluate: ConstantEvaluator['evaluate'] = ({ owner, checkedClean }) => {
+      const call = { kind: 'value', owner } as const;
       const lowered = loweredUnlessMistaken(() =>
-        lowerSideProgram(
-          checker,
-          (apart) => {
-            const { written } = calledParameters(apart, callee);
-            return {
-              anchor: instance.declaration,
-              calls: [
-                {
-                  callee,
-                  arguments: args.map((form, at) => ({
-                    form,
-                    type:
-                      written[at]?.type ?? unreachable('A constant call binds every parameter.'),
-                  })),
-                  reads: 'value',
-                },
-              ],
-            };
-          },
-          { fold: false, checkedClean, snapshot, observe },
-        ),
+        lowerSideProgram(checker, () => [call], { fold: false, checkedClean, snapshot, observe }),
       );
-      if (lowered === undefined) {
+      const result = lowered && resultOfSideCall(lowered.lowering, call);
+      if (lowered === undefined || result === undefined) {
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;
       const end = runs.get(requestKey(program.definition), { program });
       return evaluation(end, (value) =>
-        resultForm(
-          lowering,
-          program.definition.functionKeys,
-          value,
-          resultOfCall(lowering, callee),
-        ),
+        resultForm(lowering, program.definition.functionKeys, value, result),
       );
     };
     return { evaluate };

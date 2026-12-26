@@ -11,9 +11,12 @@
  */
 
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
-import type { CheckedAnnotation } from '../../../../checker/surface/declared/annotations/checked-annotation.ts';
+import {
+  type CheckedAnnotation,
+  sharedFormOf,
+} from '../../../../checker/surface/declared/annotations/checked-annotation.ts';
 import type { JsonDirection } from '../../../../checker/surface/declared/json-form.ts';
-import type { Type } from '../../../../checker/types/type/index.ts';
+import type { NominalType, Type } from '../../../../checker/types/type/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Lowering } from '../../../context.ts';
 import type { StartTarget } from '../../../tables/entries.ts';
@@ -55,17 +58,31 @@ export interface AnnotationSet<Value> {
   readonly problems: readonly DescribedProblem[];
 }
 
-/** `annotations`, written in `module`, each walked for its JSON. */
+/**
+ * `annotations`, written in `module`, each walked for its JSON: its value as written, or, of one
+ * computed per instantiation, at `of`, the instance of the declaration described.
+ */
 export function walkedAnnotations(
   lowering: Lowering,
   module: ModuleId,
   annotations: readonly CheckedAnnotation[],
+  of?: NominalType,
 ): AnnotationSet<WalkedValue> {
-  const walked = annotations.map(({ node, type, form }) => ({
-    type,
-    value: exportedValue(lowering, { form, type, own: undefined }),
-    location: locationIn(lowering, module, node.span),
-  }));
+  const walked = annotations.flatMap((annotation) => {
+    const { node, type } = annotation;
+    const form =
+      sharedFormOf(annotation) ??
+      (of && lowering.checker.annotations.formAt(annotation, of, (each) => each));
+    return form === undefined
+      ? []
+      : [
+          {
+            type,
+            value: exportedValue(lowering, { form, type, own: undefined }),
+            location: locationIn(lowering, module, node.span),
+          },
+        ];
+  });
   return {
     annotations: walked.map(({ type, value }) => ({ type, json: value.json })),
     functions: walked.flatMap(({ value, location }) =>
@@ -80,14 +97,15 @@ export function describedBy(typed: Typed): (walked: WalkedValue) => DescribedVal
   return ({ type, json }) => ({ ...typed(type, 'write'), json });
 }
 
-/** `annotations`, written in `module`, walked and described by `typed`. */
+/** `annotations`, written in `module`, walked (at `of`, `walkedAnnotations`) and described by `typed`. */
 export function describedAnnotations(
   lowering: Lowering,
   module: ModuleId,
   annotations: readonly CheckedAnnotation[],
   typed: Typed,
+  of?: NominalType,
 ): AnnotationSet<DescribedValue> {
-  const walked = walkedAnnotations(lowering, module, annotations);
+  const walked = walkedAnnotations(lowering, module, annotations, of);
   return { ...walked, annotations: walked.annotations.map(describedBy(typed)) };
 }
 

@@ -22,7 +22,7 @@ import type { Statement } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { bodyChildrenOf } from '../../../../syntax/tree/traversal.ts';
-import type { FieldMember, NominalType } from '../../../types/type/index.ts';
+import type { FieldMember, NominalType, Type } from '../../../types/type/index.ts';
 import type { CheckedBody } from '../../body/checked-body.ts';
 import type { ConstantForm } from '../constants/constant-form.ts';
 
@@ -43,11 +43,26 @@ export type AnnotationPlace =
   /** Anything else, named as a diagnostic says it: `an enum variant`, `a struct declaration`. */
   | { readonly kind: 'other'; readonly description: string };
 
-/** An annotation as checked: its struct type and its value, computed at compile time. */
+/**
+ * An annotation's value (§5.5): one for every instance of what it stands on, the types it names
+ * its declaration's type parameters where it names them, each made the instance's at a read; or,
+ * where computing it needs those type parameters closed, one per closed instantiation of its
+ * declaration, asked for there (`AnnotationQueries.formAt`).
+ */
+export type AnnotationValue =
+  | { readonly kind: 'shared'; readonly form: ConstantForm }
+  | { readonly kind: 'perInstance' };
+
+/** An annotation as checked: its struct type, as written, and its value. */
 export interface CheckedAnnotation {
   readonly node: Annotation;
   readonly type: NominalType;
-  readonly form: ConstantForm;
+  readonly value: AnnotationValue;
+}
+
+/** The value `annotation` has for every instance; undefined for one computed per instantiation. */
+export function sharedFormOf({ value }: CheckedAnnotation): ConstantForm | undefined {
+  return value.kind === 'shared' ? value.form : undefined;
 }
 
 /** Whether what `entity` declares may annotate (§5.5): a struct, not a shared or an extern one. */
@@ -134,6 +149,15 @@ export interface AnnotationQueries {
    * where it is declared: as written, its type parameters unsubstituted, whatever instance asks.
    */
   readonly ofDeclarationOf: (type: NominalType) => readonly CheckedAnnotation[];
+  /**
+   * The value of `annotation`, one written on the declaration of `of`, at that closed instance,
+   * the types it names made `of`'s by `concrete`; undefined once its run's failure is reported.
+   */
+  readonly formAt: (
+    annotation: CheckedAnnotation,
+    of: NominalType,
+    concrete: (type: Type) => Type,
+  ) => ConstantForm | undefined;
   /** The name a statement's `@Waypoint` gives where it waits (§18); undefined without one. */
   readonly waypointOf: (module: ModuleId, statement: Statement) => string | undefined;
   /** The title a function's `@Suite` gives its suite (§18); undefined without one. */

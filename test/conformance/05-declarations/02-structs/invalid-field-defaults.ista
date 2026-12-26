@@ -2,7 +2,7 @@
 # own field when that field takes its type from it, nor test or match a value of its own struct,
 # which judges every field, its own among them (a cycle reported at the field, naming it), nor
 # build its own struct leaving a field to a default, which would never end (§6.1). A constant runs
-# a default only when compile time computes it, which arithmetic it doesn't. Only a function
+# a default as code runs it, arithmetic over an earlier field too. Only a function
 # returns, so a default has no `return`, as a parameter's hasn't. A field with a default is never
 # missing, even where its default can't be called, which is reported once, for itself.
 # A default stands only on a declared struct's field or a variant's, never on an anonymous struct
@@ -26,7 +26,6 @@ struct Doubled:
   twice: Int = base * 2
 
 const doubled = Doubled{}
-#~^ 5026 `Doubled{}`
 
 struct Nested:
 #~^ 5112 `Nested`

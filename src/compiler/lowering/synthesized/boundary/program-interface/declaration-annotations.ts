@@ -101,7 +101,7 @@ export function describedDeclarations(
   const problems: DescribedProblem[] = [];
   const describe = (type: NominalType) => (checked: readonly CheckedAnnotation[]) => {
     const module = lowering.checker.moduleOf(type.entity.declaration);
-    const set = describedAnnotations(lowering, module, checked, typed);
+    const set = describedAnnotations(lowering, module, checked, typed, type);
     functions.push(...set.functions);
     problems.push(...set.problems);
     return [...set.annotations];

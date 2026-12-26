@@ -1,6 +1,5 @@
 # `annotation` takes a struct type for the annotation, a struct type and a key of it for a field's,
 # and any type for a declaration's (§5.5); `TypeName` is the compiler's, written on no declaration.
-# A constant computes a call whose type arguments are concrete (§5.1).
 
 struct Column { name: String }
 struct User { id: Int }
@@ -25,9 +24,8 @@ struct Named { a: Int }
 
 struct NameOf { of: TypeName? }
 
-# Compile time computes no `annotation` its declaration's type parameters leave open.
+# An `annotation` its declaration's type parameters leave open is computed at each instantiation.
 @NameOf{annotation<TypeName, T>()}
-#~^ 5909 `annotation<TypeName, T>()`
 struct Open<T> { value: T }
 
 @NameOf{annotation<TypeName, Column>()}

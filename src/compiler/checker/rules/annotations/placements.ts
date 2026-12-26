@@ -159,30 +159,3 @@ export function placeText(place: Placed): string {
       return place satisfies never;
   }
 }
-
-/**
- * A field or function annotation is shared by all its instances. A callback can mention a
- * declaration parameter only inside its code, even when its signature is already concrete.
- */
-export function instanceDependent(
-  checker: CheckerContext,
-  module: ModuleId,
-  annotation: CheckedAnnotation,
-): boolean {
-  if (typesIn(annotation.form).some((part) => openKeysIn(part).length > 0)) {
-    return true;
-  }
-  // A type test such as `1 is T` can read T without making any value or call of type T.
-  // Inspect bound references in the deferred code, ignoring parameters it declares itself.
-  const nodes = nodesUnder(checker.inputs.treeOf(module), annotation.node);
-  if (!nodes.some((node) => node.kind === 'Lambda')) {
-    return false;
-  }
-  const declaredHere = new Set(nodes.filter((node) => node.kind === 'TypeBinder'));
-  return nodes.some((node) => {
-    const bound = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
-    return (
-      bound?.kind === 'self' || (namesTypeParameter(bound) && !declaredHere.has(bound.declaration))
-    );
-  });
-}

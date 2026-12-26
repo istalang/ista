@@ -9,15 +9,13 @@
  * - Its targets take the value apart as a local declaration's do
  *   (constructs/patterns/walk/index.ts), so each name is a constant of its own: its part's type,
  *   and its part of the computed value.
- * - One walk both decides what compile time computes and computes it (rules/computation/), into a
- *   `ConstantForm` lowering only maps to a value. What it refuses is reported here. A lambda's
- *   form is lowered from the initializer's checking, which the unit keeps (`bodyOf`).
+ * - Its value is its initializer run whole (rules/computed-values/), read back as a
+ *   `ConstantForm` lowering only maps to a value. A lambda's form is lowered from the
+ *   initializer's checking, which the unit keeps (`bodyOf`).
  * - A constant's type and its value are entries apart: a body reading a constant checks against
- *   its type alone (`constantTypeNamed`), so checking a body never computes a value, whose calls
- *   run at build time (orm-foundations design §2) and lower the code they reach, bodies included.
- * - A call computes through the program's evaluator (`ConstantEvaluator`), which runs it only where
- *   everything it reaches is checked clean (checked-clean.ts); its failure is reported at the
- *   call.
+ *   its type alone (`constantTypeNamed`), so checking a body never computes a value, whose run
+ *   lowers the code it reaches, bodies included, and only where all of it is checked clean
+ *   (checked-clean.ts).
  * - A constant is checked once, on first demand, and one defined through itself, directly or
  *   through others, its type or its value, a call's reach included, is reported at every constant
  *   of the cycle, which all stand unchecked (foundation/structures/memo/entries/); their
@@ -27,29 +25,16 @@
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
-import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../../check.ts';
 import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import {
-  type CallRefusal,
-  computed,
-  type Outcome,
-  unknown,
-} from '../../../rules/computation/forms.ts';
-import { computeConstant, computedValues } from '../../../rules/computation/index.ts';
-import type { ConstantCalls } from '../../../rules/computation/scope.ts';
+import { computedValue } from '../../../rules/computed-values/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
-import type { FunctionInstance } from '../../../surface/calls/witness-closing/index.ts';
-import type {
-  CheckedClean,
-  ConstantFailure,
-} from '../../../surface/declared/constants/constant-evaluator.ts';
 import {
   type ConstantForm,
   formAt,
@@ -57,7 +42,6 @@ import {
 } from '../../../surface/declared/constants/constant-form.ts';
 import type { TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
-import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type ReadBody } from '../body-passes.ts';
@@ -273,89 +257,15 @@ export class ConstantChecks {
     if (type.kind === 'error') {
       return undefined;
     }
-    const checked = this.#bodies.final(declaration, module);
-    const calls = this.#callsIn(module, declaration);
-    const outcome = computeConstant(declaration.initializer, {
+    const owner = { kind: 'constant', declaration } as const;
+    const body = this.#bodies.final(declaration, module);
+    return computedValue(
       checker,
-      owner: { kind: 'constant', declaration },
-      body: checked,
-      module,
-      valueNamed: (name) => this.constantNamed(module, name),
-      calls,
-    });
-    if (outcome.kind === 'refused') {
-      const { part, why } = outcome;
-      checker.report(
-        module,
-        why === undefined
-          ? checkerDiagnostics.notConstant(part.span, computedValues(calls))
-          : refusalDiagnostic(part.span, why),
-      );
-    }
-    if (outcome.kind === 'failed') {
-      checker.report(module, failureDiagnostic(outcome.part.span, outcome.failure));
-    }
-    return outcome.kind === 'computed' ? outcome.form : undefined;
-  }
-
-  /** How `declaration`, of `module`, computes a call: run (calls.ts). */
-  #callsIn(module: ModuleId, declaration: VariableDeclaration): ConstantCalls {
-    const checkedClean = checkedCleanOf(this.#seams.checker, module, declaration);
-    return {
-      kind: 'run',
-      run: (call, instance, args) => this.#run(call, instance, args, checkedClean),
-    };
-  }
-
-  /**
-   * What calling `instance` with `args` at `call` computes: what the program's evaluator gives, a
-   * failure reported at the call, or nothing new where what it reaches isn't `checkedClean`.
-   */
-  #run(
-    call: Call,
-    instance: FunctionInstance,
-    args: readonly ConstantForm[],
-    checkedClean: CheckedClean,
-  ): Outcome {
-    const evaluation = this.#seams.checker.constantEvaluator.evaluate(instance, args, checkedClean);
-    if ('reachesMistake' in evaluation) {
-      return unknown;
-    }
-    return 'form' in evaluation ? computed(evaluation.form) : failed(call, evaluation.failure);
+      { owner, module, root: declaration.initializer, body },
+      checkedCleanOf(checker, module, owner),
+    );
   }
 }
 
 /** What a constant that has no value checks to: the error type, already reported. */
 const uncomputed: CheckedConstant = { type: errorType, form: undefined };
-
-/** The diagnostic a call's run `failure` is reported by, at `span`. */
-function failureDiagnostic(span: NodeOf<string>['span'], failure: ConstantFailure) {
-  switch (failure.kind) {
-    case 'panicked':
-      return checkerDiagnostics.constantCallPanicked(span, failure.message, failure.trace);
-    case 'refused':
-      return checkerDiagnostics.constantCallRefused(span, failure.capability, failure.trace);
-    case 'outOfFuel':
-      return checkerDiagnostics.constantCallOutOfFuel(span, failure.trace);
-    case 'unconvertible':
-      return checkerDiagnostics.constantCallUnconvertible(span, failure.what);
-    default:
-      return failure satisfies never;
-  }
-}
-
-/** The diagnostic a call refused before it runs is reported by, at `span`. */
-function refusalDiagnostic(span: NodeOf<string>['span'], why: CallRefusal) {
-  switch (why.kind) {
-    case 'instanceResult':
-      return checkerDiagnostics.constantCallResult(span, typeText(why.type));
-    case 'openInstance':
-      return checkerDiagnostics.constantCallOpen(span);
-    default:
-      return why satisfies never;
-  }
-}
-
-function failed(part: NodeOf<string>, failure: ConstantFailure): Outcome {
-  return { kind: 'failed', part, failure };
-}

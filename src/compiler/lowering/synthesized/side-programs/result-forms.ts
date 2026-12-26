@@ -98,7 +98,7 @@ function formOf(reading: Reading, value: Value, written: Type): ConstantForm {
       const { variant, fields } = composite(value, 'variant');
       const member = reading.lowering.tables.types.finishedAnyMembers(type)[variant];
       if (member === undefined) {
-        throw new Unconvertible(`a value no member of ${type.kind} holds`);
+        throw new Unconvertible(`a value no member of its ${type.kind} type holds`);
       }
       return {
         kind: 'any',
@@ -110,7 +110,7 @@ function formOf(reading: Reading, value: Value, written: Type): ConstantForm {
     case 'function':
       return functionForm(reading, value);
     default:
-      throw new Unconvertible(`a value of a type no constant holds (${type.kind})`);
+      throw new Unconvertible(`a value of a type kept as no data (${type.kind})`);
   }
 }
 
@@ -199,7 +199,7 @@ function functionForm(reading: Reading, value: Value): FunctionForm {
       if (captured === undefined && node.kind === 'Lambda' && isConstantOwner(owner)) {
         return { kind: 'function', code: { kind: 'lambda', lambda: node, owner } };
       }
-      throw new Unconvertible('a lambda the call made');
+      throw new Unconvertible('a lambda its run made');
     }
     case 'wrapping':
       if (captured !== undefined && more.length === 0) {
@@ -215,7 +215,7 @@ function functionForm(reading: Reading, value: Value): FunctionForm {
     default:
       break;
   }
-  throw new Unconvertible('a function value the call made');
+  throw new Unconvertible('a function value its run made');
 }
 
 /** A named function's code: its instance's own entry takes every parameter as passed, in order. */

@@ -13,6 +13,7 @@
  *   awaiting it first when its host fills a future.
  */
 
+import type { ValueOwner } from '../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { CodeMode } from '../../../foundation/language/well-known/marks.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -26,11 +27,18 @@ import {
 } from '../../checker/surface/calls/witness-closing/index.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
+import type { Annotation } from '../../syntax/items.ts';
+import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Lowering } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';
-import type { BodyOwner, FieldPassStep, NestedInstance } from '../tables/instances/index.ts';
+import {
+  type BodyOwner,
+  type FieldPassStep,
+  type NestedInstance,
+  ownerModule,
+} from '../tables/instances/index.ts';
 import type { EntryHeader } from '../tables/tables.ts';
 import { entryModeOf, instanceKind } from './modes.ts';
 
@@ -60,10 +68,10 @@ export interface Frame {
   readonly context: NestedParameter | undefined;
   readonly captures: readonly Capture[];
   /**
-   * What the entry runs: a top-level declaration, a nested function, or a context constant's
-   * initializer (§7.1).
+   * What the entry runs: a top-level declaration, a nested function, a context constant's
+   * initializer (§7.1), or a value the build computes, a constant's or an annotation's (§5.1).
    */
-  readonly function: NestedFunction | ContextConstantDeclaration;
+  readonly function: NestedFunction | ContextConstantDeclaration | VariableDeclaration | Annotation;
   /** `T` for an async entry returning `Future<T>`. */
   readonly result: Type;
   /** The name a nested function calls itself by. */
@@ -167,6 +175,28 @@ export function accessorFrame(
     context: undefined,
     captures: [],
     function: declaration,
+    result,
+    self: undefined,
+  };
+}
+
+/**
+ * The frame of the entry computing the value `owner` owns (§5.1): no parameters, giving the value,
+ * simple code, named as a trace names it, a constant by its name and an annotation by its type's.
+ */
+export function valueFrame(lowering: Lowering, owner: ValueOwner, result: Type): Frame {
+  const { tables, checker } = lowering;
+  const annotated = result.kind === 'nominal' ? result.entity.declaration.name.text : 'annotation';
+  return {
+    header:
+      owner.kind === 'constant'
+        ? tables.declarationHeader(owner.declaration)
+        : tables.headerAt(`@${annotated}`, ownerModule(checker, owner), owner.annotation.span),
+    mode: 'simple',
+    parameters: [],
+    context: undefined,
+    captures: [],
+    function: owner.kind === 'constant' ? owner.declaration : owner.annotation,
     result,
     self: undefined,
   };

@@ -34,7 +34,16 @@ import type { TargetStep } from '../../patterns/checked-steps.ts';
 /** The checked body supplying a constant closure's code and specialization. */
 export type ConstantClosureOwner =
   | { readonly kind: 'constant'; readonly declaration: VariableDeclaration }
-  | { readonly kind: 'annotation'; readonly module: ModuleId; readonly annotation: Annotation }
+  | {
+      readonly kind: 'annotation';
+      readonly module: ModuleId;
+      readonly annotation: Annotation;
+      /**
+       * The closed instance of the declaration it stands on that its value is computed at; none
+       * for a value that is one for every instance (checked-annotation.ts `AnnotationValue`).
+       */
+      readonly of?: NominalType;
+    }
   | { readonly kind: 'defaults'; readonly instance: FunctionInstance };
 
 /**
@@ -326,7 +335,9 @@ function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boo
       return (
         right.kind === 'annotation' &&
         left.module === right.module &&
-        left.annotation === right.annotation
+        left.annotation === right.annotation &&
+        (left.of === right.of ||
+          (left.of !== undefined && right.of !== undefined && sameNormalForm(left.of, right.of)))
       );
     case 'defaults':
       return (

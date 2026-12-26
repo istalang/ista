@@ -76,6 +76,10 @@ export class NotedChecks {
     this.#checks = checker.entries.table({
       name: 'noted checks',
       compute: (_key, { module, check }) => this.#check(module, check),
+      // A value the build computes runs the checks its code noted before it runs (constants/
+      // checked-clean.ts), and a check of a read of annotations asks for the annotations read: an
+      // annotation reading its own item's comes back to its check, a cycle it reports (5961).
+      cyclic: { standIn: () => undefined },
     });
   }
 
@@ -187,6 +191,7 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
         return;
       }
     }
+    annotationReads.computeValues(declaration, typeArguments);
   },
   objectSafe: ({ checker, site }, { traitBound }) => {
     const unsafety = objectUnsafety(checker, traitBound);

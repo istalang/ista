@@ -64,7 +64,7 @@ describe('a constant computed by a call', () => {
       answering({ form: { kind: 'array', elements: [] } }),
     );
     expect(codes).toEqual([]);
-    expect(asked.map(({ name }) => name)).toEqual(['rulesOf']);
+    expect(asked).toEqual(['rules']);
   });
 });
 

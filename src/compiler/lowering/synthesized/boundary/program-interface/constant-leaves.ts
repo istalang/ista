@@ -7,7 +7,7 @@
 
 import { closeCall } from '../../../calls/closed-calls.ts';
 import type { Lowering } from '../../../context.ts';
-import type { SideAnchor, SideRequest } from '../../side-programs/side-calls.ts';
+import type { SideAnchor, SideCall } from '../../side-programs/side-calls.ts';
 import { codecCall } from '../codec-calls.ts';
 import type { ConstantLeaf } from './constant-export.ts';
 
@@ -16,16 +16,15 @@ export function leavesRequest(
   { checker }: Pick<Lowering, 'checker'>,
   anchor: SideAnchor,
   leaves: readonly ConstantLeaf[],
-): SideRequest {
-  return {
+): readonly SideCall[] {
+  return leaves.map((leaf) => ({
+    kind: 'call',
     anchor,
-    calls: leaves.map((leaf) => ({
-      callee:
-        leaf.codec === undefined
-          ? codecCall(checker, undefined, leaf.type, 'write')
-          : closeCall(leaf.codec, undefined, checker),
-      arguments: [{ form: leaf.form, type: leaf.type }],
-      reads: 'json',
-    })),
-  };
+    callee:
+      leaf.codec === undefined
+        ? codecCall(checker, undefined, leaf.type, 'write')
+        : closeCall(leaf.codec, undefined, checker),
+    arguments: [{ form: leaf.form, type: leaf.type }],
+    reads: 'json',
+  }));
 }

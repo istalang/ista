@@ -1,12 +1,23 @@
 /**
- * An annotation's value (§5.5): a struct value of an annotation type, computed at compile time as
- * a top-level constant's is (§5.1), but holding no value of an `any` type at any depth: it is kept
- * with what it annotates, a type or function entry laid out before every type an `any` type holds
- * is known (lowering/tables/type-table/layouts.ts).
+ * An annotation's value (§5.5): a struct value of an annotation type, a constant expression
+ * computed as a top-level constant's is (rules/computed-values/), any expression a function body
+ * may hold.
+ *
+ * - **A struct with no fields is its type**: nothing to compute, with a type parameter open too
+ *   (`@Holds<T>`), so the std's own annotations cost no run.
+ * - **A value is closed** (closed-value.ts): it is computed where it is declared, so it names no
+ *   variable of a function it stands in (5909).
+ * - **One naming a type parameter of the declaration it stands on** is one value for every
+ *   instance where it is literal data, the types it names made each instance's at a read; else it
+ *   is computed once per closed instantiation (`annotationValueAt`), the request at the owner's
+ *   closed type arguments. Where no instantiation closes it, on a field or a function, it is
+ *   refused (5914, index.ts).
+ * - **It holds no value of an `any` type at any depth** (5919).
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Annotation } from '../../../syntax/items.ts';
+import { checkedCleanOf } from '../../constructs/declarations/constants/checked-clean.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
@@ -14,19 +25,27 @@ import {
   type CheckedAnnotation,
   canAnnotate,
 } from '../../surface/declared/annotations/checked-annotation.ts';
-import { formsIn } from '../../surface/declared/constants/constant-form.ts';
+import { type ConstantForm, formsIn } from '../../surface/declared/constants/constant-form.ts';
+import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { computeConstant, computedValues } from '../computation/index.ts';
-import type { ConstantCalls } from '../computation/scope.ts';
+import type { NominalType } from '../../types/type/index.ts';
+import { computedValue } from '../computed-values/index.ts';
+import { literalValue } from '../computed-values/literal-value.ts';
+import { localsNamedIn, namesTypeParameterIn } from './closed-value.ts';
 
-/** An annotation calls no function (§5.5): its value is one for every instantiation it annotates. */
-const annotationCalls = { kind: 'refused' } as const satisfies ConstantCalls;
+/** An annotation's value, of `module`, and the checking of it. */
+interface Valued {
+  readonly module: ModuleId;
+  readonly node: Annotation;
+  readonly checked: CheckedBody;
+}
 
 /** `node`'s value as an annotation, `checked` its body; undefined after reporting why it isn't one. */
 export function annotationValue(
   checker: CheckerContext,
-  { module, node, checked }: { module: ModuleId; node: Annotation; checked: CheckedBody },
+  valued: Valued,
 ): CheckedAnnotation | undefined {
+  const { module, node, checked } = valued;
   const type = checked.result;
   if (type.kind === 'error') {
     return undefined;
@@ -35,27 +54,62 @@ export function annotationValue(
     checker.report(module, checkerDiagnostics.notAnnotation(node.value.span, typeText(type)));
     return undefined;
   }
-  const outcome = computeConstant(node.value, {
-    checker,
-    owner: { kind: 'annotation', module, annotation: node },
-    body: checked,
-    module,
-    valueNamed: (name) => checker.constantNamed(module, name),
-    calls: annotationCalls,
-  });
-  if (outcome.kind === 'refused') {
-    const { span } = outcome.part;
-    checker.report(
-      module,
-      checkerDiagnostics.annotationNotConstant(span, computedValues(annotationCalls)),
-    );
+  if (checker.fieldsOf(type)?.length === 0) {
+    return { node, type, value: { kind: 'shared', form: { kind: 'struct', type, fields: [] } } };
   }
-  if (outcome.kind !== 'computed') {
+  const locals = localsNamedIn(checker, module, node);
+  for (const name of locals) {
+    checker.report(module, checkerDiagnostics.annotationNamesLocal(name.span, name.text));
+  }
+  if (locals.length > 0) {
     return undefined;
   }
-  if ([...formsIn(outcome.form)].some((part) => part.kind === 'any')) {
+  if (!namesTypeParameterIn(checker, module, node)) {
+    const form = valueOf(checker, valued, undefined);
+    return form && { node, type, value: { kind: 'shared', form } };
+  }
+  // Naming a type parameter, it is literal data, whose types each instance makes its own, or a
+  // value only a closed instantiation computes.
+  const literal = literalValue(checker, node.value, checked);
+  const value =
+    literal === undefined
+      ? ({ kind: 'perInstance' } as const)
+      : ({ kind: 'shared', form: literal } as const);
+  return { node, type, value };
+}
+
+/**
+ * The value of `valued`, computed per instantiation, at `of`, the closed instance of the
+ * declaration it stands on; undefined once its failure is reported.
+ */
+export function annotationValueAt(
+  checker: CheckerContext,
+  valued: Valued,
+  of: NominalType,
+): ConstantForm | undefined {
+  const substitution = substitutionFor(of.entity.declaration.typeParameters, of.arguments);
+  return valueOf(
+    checker,
+    { ...valued, checked: valued.checked.instantiated(substitution, checker) },
+    of,
+  );
+}
+
+/** `valued`'s value, closed at `of` where it is computed per instantiation, holding no `any`. */
+function valueOf(
+  checker: CheckerContext,
+  { module, node, checked }: Valued,
+  of: NominalType | undefined,
+): ConstantForm | undefined {
+  const owner = { kind: 'annotation', module, annotation: node, ...(of && { of }) } as const;
+  const form = computedValue(
+    checker,
+    { owner, module, root: node.value, body: checked },
+    checkedCleanOf(checker, module, owner),
+  );
+  if (form !== undefined && [...formsIn(form)].some((part) => part.kind === 'any')) {
     checker.report(module, checkerDiagnostics.annotationHoldsAny(node.value.span));
     return undefined;
   }
-  return { node, type, form: outcome.form };
+  return form;
 }

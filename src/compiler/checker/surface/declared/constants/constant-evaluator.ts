@@ -16,8 +16,7 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerNote } from '../../../contexts/context.ts';
-import type { FunctionInstance } from '../../calls/witness-closing/index.ts';
-import type { ConstantForm } from './constant-form.ts';
+import type { ConstantClosureOwner, ConstantForm } from './constant-form.ts';
 
 /** Why a constant's call gives no form: its run failed, or its result can't be a form. */
 export type ConstantFailure =
@@ -64,17 +63,25 @@ export interface CleanQuestions {
   readonly read: (module: ModuleId, node: SyntaxNode) => boolean;
 }
 
-/** Computes a constant's call of a function at build time. */
+/**
+ * What owns a value the build computes by a run: a top-level constant, or an annotation, at the
+ * closed type arguments of the declaration it stands on where its value names them.
+ */
+export type ValueOwner = Extract<ConstantClosureOwner, { kind: 'constant' | 'annotation' }>;
+
+/** The one request: the whole body `owner` owns, closed, run as a function of no parameters. */
+export interface ValueRequest {
+  readonly owner: ValueOwner;
+  readonly checkedClean: CheckedClean;
+}
+
+/** Computes a value at build time (§5.1). */
 export interface ConstantEvaluator {
   /**
-   * What calling `instance`, closed, with `args`, one per parameter in order, gives; nothing run
-   * where `checkedClean` says what the lowered call reaches holds a mistake.
+   * What running the body `request` names gives; nothing run where its `checkedClean` says what
+   * the lowered body reaches holds a mistake.
    */
-  readonly evaluate: (
-    instance: FunctionInstance,
-    args: readonly ConstantForm[],
-    checkedClean: CheckedClean,
-  ) => ConstantEvaluation;
+  readonly evaluate: (request: ValueRequest) => ConstantEvaluation;
 }
 
 /**

@@ -222,7 +222,7 @@ function sideCallHash(
   const callee = { kind: 'function', instance, binding: [] } as const;
   const { program } = lowerSideProgram(
     checker,
-    () => ({ anchor: declaration, calls: [{ callee, arguments: [], reads: 'value' }] }),
+    () => [{ kind: 'call', anchor: declaration, callee, arguments: [], reads: 'value' }],
     { std },
   );
   return contentHash(definitionBytes(program.definition));

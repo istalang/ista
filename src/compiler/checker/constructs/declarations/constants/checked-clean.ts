@@ -4,9 +4,13 @@
  * (`CheckedClean`), since only lowering knows every function the call reaches, those its arguments'
  * values hold among them.
  *
- * - A function is checked as its whole top-level item, so a mistake in its annotations or its
- *   signature stops the call as one in its body does. The item of a constant isn't: checking it
- *   computes its value, which lowering asks for itself where code reads it.
+ * - A function is checked as its top-level item but the item's own annotations
+ *   (`checkItemCode`), so a mistake in its signature stops the run as one in its body does. A run
+ *   needs no annotation but those its code reads, which lowering asks for itself; so an
+ *   annotation whose value runs what it stands on (`@Hook{fn(): f()}` on `f`) is no cycle, and a
+ *   mistaken annotation nothing reads is reported once and stops no run. The item of a constant
+ *   isn't checked: checking it computes its value, which lowering asks for itself where code
+ *   reads it.
  * - The item's text and names count too (mistaken-text.ts). A mistake elsewhere in its module stops
  *   nothing.
  * - What the code instantiates must hold there too (../noted-checks/index.ts), the constant's own
@@ -28,26 +32,29 @@ import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
-import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
 import { itemHolding } from '../../../contexts/passes/holding-item.ts';
 import type {
   CheckedClean,
   CleanQuestions,
+  ValueOwner,
 } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
-/** What `checker` answers lowering of the entry computing the value of `constant`, of `module`. */
+/** What `checker` answers lowering of the entry computing the value `owner` owns, of `module`. */
 export function checkedCleanOf(
   checker: CheckerContext,
   module: ModuleId,
-  constant: VariableDeclaration,
+  owner: ValueOwner,
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
   const instantiated = checker.expansionRun();
-  // The constant's own initializer runs too: what it puts into an `any`, a call through it runs.
-  instantiated.add([constant]);
+  // A constant's own initializer runs too: what it puts into an `any`, a call through it runs. An
+  // annotation's value holds none (5919), and what its code calls is added as lowering reads it.
+  if (owner.kind === 'constant') {
+    instantiated.add([owner.declaration]);
+  }
   const reached = new ReachedMistakes(checker);
   const own = questions(checker, {
     instantiated,
@@ -57,7 +64,8 @@ export function checkedCleanOf(
     ran: (declaring, item) => {
       if (!run.has(item)) {
         run.add(item);
-        const at = constant.initializer.span;
+        const at = (owner.kind === 'constant' ? owner.declaration.initializer : owner.annotation)
+          .span;
         checker.entries.note({ kind: 'constantRun', module, at, ran: { module: declaring, item } });
       }
     },
@@ -101,7 +109,7 @@ function questions(
     }
     ran(declaring, item);
     if (isBody && node.kind === 'FunctionDeclaration') {
-      checker.checkItem(declaring, item);
+      checker.checkItemCode(declaring, item);
       reached.checkNoted(noted(declaring));
       instantiated.add([node]);
     }

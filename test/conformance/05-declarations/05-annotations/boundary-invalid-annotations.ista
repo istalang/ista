@@ -1,4 +1,4 @@
-# An annotation is a struct value computed at compile time (§5.5), and what it means decides where
+# An annotation is a struct value computed at compile time (§5.5), a call in it too, and what it means decides where
 # it may stand: @JsonSkip on a field with an initializer or a Default witness for its type,
 # @JsonBigInt only on an int, @Waypoint only on a statement that waits, any other
 # struct on fields, functions and struct declarations. The same one twice says nothing new, and two
@@ -42,8 +42,8 @@ struct Bad:
   #~^ 5907 `e`
 
   @JsonName{named()}
-  #~^ 5909 `named()`
   f: Int
+  #~^ 5907 `f`
 
 @Note{"a struct"}
 struct Annotated { @Note{"kept for tools"} g: Int }

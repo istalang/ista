@@ -44,9 +44,9 @@ describe("a constant's call", () => {
   });
 
   it('reports what the call does wrong, as a build does', () => {
-    const { constantCallPanicked } = checkerDiagnostics;
+    const { valuePanicked } = checkerDiagnostics;
     const code = 'fn pick(n: Int) -> Int: [1][n]\nconst lost = pick(3)';
-    expect(checkedAlone(` error ${constantCallPanicked.code}`, code).refusal).toBeUndefined();
+    expect(checkedAlone(` error ${valuePanicked.code}`, code).refusal).toBeUndefined();
   });
 });
 
