@@ -169,12 +169,13 @@ describe('call argument completion', () => {
       'fn f() -> Int: bump(‸',
     );
     const { items } = completionsAt(program, module, offset);
-    expect(items.find(({ name }) => name === 'by:')).toMatchObject({
+    const by = items.find(({ name }) => name === 'by:');
+    expect(by).toMatchObject({
       kind: 'variable',
-      detail: 'Int',
       insert: { kind: 'text', text: 'by: ' },
       next: 'completion',
     });
+    expect(by?.describe?.()).toEqual({ detail: 'Int' });
     expect(items.find(({ name }) => name === 'target:')?.insert).toEqual({
       kind: 'text',
       text: 'target: &',

@@ -23,6 +23,7 @@ import {
   type CompletionItem,
   type CompletionParams,
   CompletionRequest,
+  CompletionResolveRequest,
   createConnection,
   createProtocolConnection,
   type Diagnostic,
@@ -63,6 +64,8 @@ export interface TestClient {
   readonly highlighted: (uri: string) => Promise<readonly HighlightedToken[]>;
   /** The items a completion request lists, whether the server answers with a list or an array. */
   readonly completed: (params: CompletionParams) => Promise<readonly CompletionItem[]>;
+  /** `item` of the list last completed as the editor shows it: with its detail and documentation. */
+  readonly resolved: (item: CompletionItem) => Promise<CompletionItem>;
 }
 
 interface HighlightedToken {
@@ -201,6 +204,7 @@ export async function startedClient(
       const reply = await connection.sendRequest(CompletionRequest.type, params);
       return Array.isArray(reply) ? reply : (reply?.items ?? []);
     },
+    resolved: (item) => connection.sendRequest(CompletionResolveRequest.type, item),
   };
   return { client, stop };
 }

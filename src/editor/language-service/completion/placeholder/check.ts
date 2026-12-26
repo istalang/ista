@@ -17,8 +17,15 @@ import type { Cursor } from '../cursor.ts';
 
 const placeholderCheckers = new WeakMap<SyntaxTree, Checker>();
 
-/** The checker of the program with the cursor's module read as `tree`, its placeholder parse. */
-export function placeholderChecker({ checker, module }: Cursor, tree: SyntaxTree): Checker {
+/**
+ * The checker of the program with the cursor's module read as `tree`, its placeholder parse: the
+ * program's own where that parse is the tree as it stands (placeholder/parse.ts).
+ */
+export function placeholderChecker(cursor: Cursor, tree: SyntaxTree): Checker {
+  const { checker, module } = cursor;
+  if (tree === cursor.tree) {
+    return checker;
+  }
   return memo(placeholderCheckers, tree, () =>
     checkerOf(withTree(checker.program, module, tree), {
       previous: checker.program,

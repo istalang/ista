@@ -7,7 +7,13 @@
  * Every field beyond `name` and `kind` is optional and absent means the editor's default: the name
  * is inserted, nothing follows, items sort by name, none is preselected. What an accepted item is
  * written over is the list's (`CompletionList`, ../index.ts), one span for every item.
+ *
+ * What an editor shows of an item beside its name, its detail and its documentation, is read only
+ * for the item it shows (`describe`): a list holds hundreds, and a function's signature may need
+ * its body checked for the result it infers.
  */
+
+import type { Rank } from './rank.ts';
 
 /** `type` is a type of no kind of its own here: an alias, or one the binder doesn't tell apart. */
 export type CompletionKind =
@@ -30,10 +36,8 @@ export type CompletionKind =
 export interface Completion {
   readonly name: string;
   readonly kind: CompletionKind;
-  /** A function's signature, or a field's type. */
-  readonly detail?: string;
-  /** Markdown, as a docstring reads. */
-  readonly documentation?: string;
+  /** What the editor shows of the item once it is the one shown; absent where nothing is. */
+  readonly describe?: () => Description;
   /** What accepting the item writes in place of the name being typed. */
   readonly insert?: Insertion;
   /** What the editor asks for once the item is accepted. */
@@ -43,6 +47,13 @@ export interface Completion {
   readonly preselect?: true;
   /** Characters whose typing accepts the item before being written themselves. */
   readonly commit?: readonly string[];
+}
+
+export interface Description {
+  /** A function's signature, or a field's type. */
+  readonly detail?: string;
+  /** Markdown, as a docstring reads. */
+  readonly documentation?: string;
 }
 
 /**
@@ -55,58 +66,3 @@ export type Insertion =
 
 /** A list of completions, as after a field's `name: `, or the signature of the call just opened. */
 export type FollowUp = 'completion' | 'signatureHelp';
-
-/**
- * Where an item stands in its list: items fitting the type expected where they are written come
- * first, then by group, nearest first, then by priority, lowest first, then in the order their
- * declarations give them; within a rank, by name.
- */
-export interface Rank {
-  readonly fitsExpected: boolean;
-  /** Where a name a scope offers comes from; absent where a place's own order is all (members). */
-  readonly group?: RankGroup;
-  /**
-   * An order within a group, from 0 to 999: a required field before a defaulted one, a field
-   * before a method, a variant no case covers yet before a covered one. Absent counts as 0.
-   */
-  readonly priority?: number;
-  /**
-   * Its place among kin a declaration lists in an order of their own, from 0 to 999: an enum's
-   * variants, as their enum declares them. Absent counts as 0, leaving the name to decide.
-   */
-  readonly order?: number;
-}
-
-/** The groups, in the order they are offered. */
-export const rankGroups = ['local', 'module', 'imported', 'prelude', 'keyword'] as const;
-
-export type RankGroup = (typeof rankGroups)[number];
-
-/** Highest priority, or order, a rank may hold. */
-export const lowestPriority = 999;
-
-/**
- * What a rank orders by, most significant first: fitting, then group (absent counts as the
- * first), then priority, then order. Items whose keys tie order by name.
- */
-export function rankKeys({
-  fitsExpected,
-  group,
-  priority = 0,
-  order = 0,
-}: Rank): readonly number[] {
-  return [
-    fitsExpected ? 0 : 1,
-    group === undefined ? 0 : rankGroups.indexOf(group),
-    priority,
-    order,
-  ];
-}
-
-/** Whether `a` comes before `b` in a list: by their ranks' keys, then by name. */
-export function ranksBefore(a: Completion, b: Completion): boolean {
-  const keysOf = ({ rank }: Completion) => (rank === undefined ? [] : rankKeys(rank));
-  const [keysA, keysB] = [keysOf(a), keysOf(b)];
-  const differing = keysA.findIndex((key, index) => key !== keysB[index]);
-  return differing === -1 ? a.name < b.name : (keysA[differing] ?? 0) < (keysB[differing] ?? 0);
-}

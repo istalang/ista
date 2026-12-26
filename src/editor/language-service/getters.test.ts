@@ -44,9 +44,9 @@ describe('a getter in the editor', () => {
       const offered = completionsAt(at.program, at.module, at.offset).items.filter(
         (item) => item.name === name,
       );
-      expect(offered.map(({ kind, detail: d }) => ({ kind, detail: d }))).toEqual([
-        { kind: 'field', detail },
-      ]);
+      expect(
+        offered.map((item) => ({ kind: item.kind, detail: item.describe?.().detail })),
+      ).toEqual([{ kind: 'field', detail }]);
     }
   });
 
@@ -64,7 +64,7 @@ describe('a getter in the editor', () => {
       'fn get first<T>(self: Box<T>) -> T?: self.items.at(0)',
       'fn peek(b: Box<Int>) -> Int?: b.‸',
     ).filter((item) => item.name === 'first');
-    expect(offered.map(({ detail }) => detail)).toEqual(['Int?']);
+    expect(offered.map((item) => item.describe?.().detail)).toEqual(['Int?']);
   });
 
   it('shows the function it is when hovered where it is read or called through', () => {
