@@ -24,3 +24,37 @@ fn asInt<T>(h: Kept<Box<T?>>) -> Int: h.u
 # `T` may be `Int`, which is the member the pattern asks for: `Other<Box<Int?>>` is `Int`
 fn asString<T>(h: Held<Box<T?>>) -> String: h.u
 #~^ 5001 `h.u`
+
+# a pattern holding no `infer` waits alike: `Box<T>` may be a `Box<Int>`, as may `Box<T | Int>`,
+# and `Box<T | None>` a `Box<Int | None>`, also where the pattern names the alias's own parameter
+type Plain<X> = match X:
+  case Box<Int>: Int
+  case _: String
+type Wide<X> = match X:
+  case Box<Int | None>: Int
+  case _: String
+type Named<X, Y> = match X:
+  case Box<Y | None>: Int
+  case _: String
+struct Has<X> { u: Plain<X> }
+struct HasWide<X> { u: Wide<X> }
+struct HasNamed<X, Y> { u: Named<X, Y> }
+fn plainKnown(h: Has<Box<Int>>) -> Int: h.u
+fn plainOther(h: Has<Box<String>>) -> String: h.u
+fn plain<T>(h: Has<Box<T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn plainUnion<T>(h: Has<Box<T | Int>>) -> String: h.u
+#~^ 5001 `h.u`
+fn wide<T>(h: HasWide<Box<T | None>>) -> String: h.u
+#~^ 5001 `h.u`
+fn named<T>(h: HasNamed<Box<Int?>, T>) -> String: h.u
+#~^ 5001 `h.u`
+
+# a known part that differs still skips the case, whatever the rest becomes
+type Arrays<X> = match X:
+  case Box<Array<infer R> | None>: Int
+  case _: String
+struct HasArrays<X> { u: Arrays<X> }
+fn otherHead<T>(h: Has<Array<T>>) -> String: h.u
+fn otherPart<T>(h: Has<Box<Array<T>>>) -> String: h.u
+fn otherMember<T>(h: HasArrays<Box<T | Int>>) -> String: h.u

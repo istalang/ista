@@ -14,18 +14,20 @@
  *   type computed from one) decides nothing: whatever it becomes might match, unless the pattern is
  *   that very type or a variable taking it whole. So does a union holding one against a union
  *   pattern: it may become one of the pattern's members, leaving an `infer` less than it seems
- *   (`T | None` at `T = None`). A part known to differ fails it whatever the rest becomes, which is
- *   what lets a generic body skip a case (§8.1).
+ *   (`T | None` at `T = None`). A part known to differ fails it whatever the rest becomes, a known
+ *   member of such a union among them (`unionAwaited`), which is what lets a generic body skip a
+ *   case (§8.1).
  *
  * The matching itself is types/fitting/fit/exact.ts's, which equality while inferring shares.
  */
 
-import { exactly } from '../../types/fitting/fit/exact.ts';
+import { exactly, sameHead } from '../../types/fitting/fit/exact.ts';
+import { pairsByHead } from '../../types/fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { awaitsInstantiation, isKnown } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { type Answer, answerFor, noAnswer, pendingAnswer } from '../../types/type/answers.ts';
-import { membersOf, type Type } from '../../types/type/index.ts';
+import { membersOf, type Type, type UnionType } from '../../types/type/index.ts';
 import { bindToError, bindVariable, type Matching, probed } from './matching.ts';
 
 /** Whether `subject` is exactly `pattern`, each variable binding its part (the banner). */
@@ -41,10 +43,10 @@ export function relatesExactly(matching: Matching, pattern: Type, subject: Type)
     same: (written, type) =>
       isKnown(written) && isKnown(type) ? answerFor(sameNormalForm(written, type)) : undefined,
     waits: (written, type) => {
-      // A union pattern's subject may hold the type not known yet as a member, which may become
-      // any of the pattern's members, or a union holding one.
-      const awaited = written.kind === 'union' ? membersOf(type) : [type];
-      if (!(awaited.some(awaitsInstantiation) || awaitsInstantiation(written))) {
+      if (written.kind === 'union' && membersOf(type).some(awaitsInstantiation)) {
+        return sameNormalForm(written, type) ? answerFor(true) : unionAwaited(written, type);
+      }
+      if (!(awaitsInstantiation(type) || awaitsInstantiation(written))) {
         return;
       }
       return sameNormalForm(written, type) ? answerFor(true) : pendingAnswer;
@@ -53,4 +55,23 @@ export function relatesExactly(matching: Matching, pattern: Type, subject: Type)
     nothingLeft: noAnswer,
     severalWays: undecided,
   });
+}
+
+/**
+ * What a union `subject` holding a member not known yet answers a union `pattern`: that member may
+ * become any of the pattern's, or a union holding one, so nothing is decided, unless a known member
+ * of the subject is one no member of the pattern may take, which fails it whatever the rest becomes.
+ */
+function unionAwaited(pattern: UnionType, subject: Type): Answer {
+  const taken = (member: Type) =>
+    pattern.members.some((each) => {
+      if (isKnown(each)) {
+        return sameNormalForm(each, member);
+      }
+      // One built of others takes a member of its head; a variable, or a type not known yet, any.
+      return !pairsByHead(each) || (pairsByHead(member) && sameHead(each, member));
+    });
+  return membersOf(subject).every((member) => awaitsInstantiation(member) || taken(member))
+    ? pendingAnswer
+    : noAnswer;
 }

@@ -4,8 +4,13 @@
  * itself, called through `Source<Int>`'s witnesses, each call converting what it gives and takes
  * (lowering/synthesized/trait-objects.ts).
  *
- * - A type meeting the trait bound itself meets it so: a type meets a trait with the same functions
- *   wherever it is met (coherence), whatever converts around it.
+ * - A type known at instantiations of the trait that stand for the trait bound (an `any` type, a
+ *   type parameter, a computed type: `knownFor`) meets it through those, with none of its witnesses
+ *   searched. They come first because a requirement giving an `any` type of its own trait
+ *   (`fn kids(self: Self) -> Array<any(Tree<T>)>`) fits its result by asking this search again, and
+ *   a search reached while it runs answers "none" for good (B935).
+ * - Else a type meeting the trait bound itself meets it so: a type meets a trait with the same
+ *   functions wherever it is met (coherence), whatever converts around it.
  * - Else instantiations it may meet are proposed, and each must then be met as any trait bound is
  *   (../conformance.ts), which has the last word: those it meets by what it is
  *   (types/traits/conditions/known.ts: an `any` type's, a type parameter's, a computed type's),
@@ -131,8 +136,6 @@ function fittingInstantiations(
   found: Type,
   traitBound: TraitBound,
 ): readonly TraitBound[] {
-  // What the type is known by answers before its witnesses are searched: one of them giving an
-  // `any` type of the trait (`fn kids(self: Self) -> Array<any(Tree<T>)>`) would ask this again.
   const { standing } = knownFor(checker, found, traitBound);
   if (standing.length > 0) {
     return standing;

@@ -1,8 +1,9 @@
 /**
  * Which of several instantiations of one trait, each standing for the one asked, is the one
- * (§8.3): the rule of the search for what a type meets in an `any` type's place
- * (index.ts) and of a type known at several (../known-requirements.ts), in a
- * module of its own since each of those reaches the other's imports.
+ * (§8.3), and which of those a type is known by stand for it (`knownFor`): the rules of the search
+ * for what a type meets in an `any` type's place (index.ts) and of a type known at several
+ * (../known-requirements.ts), in a module of its own since each of those reaches the other's
+ * imports.
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
