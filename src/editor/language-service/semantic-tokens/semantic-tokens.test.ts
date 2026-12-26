@@ -143,9 +143,9 @@ describe('highlighting', () => {
 
   it.each([
     'fn f(xs: Array<(Int, Int)>): for (Upper, _) in xs: Upper',
-    'fn f(xs: Array<Int>): [Upper for Upper in xs]',
+    'fn f(xs: Array<Int>): [for Upper in xs: Upper]',
     'fn f((Upper, b): (Int, Int)): Upper',
-    'fn f(t: (Int, Int)): ((Upper, b): (Int, Int)) => Upper',
+    'fn f(t: (Int, Int)): fn((Upper, b): (Int, Int)): Upper',
     'fn f(p: Pair):\n  const Pair{first as Upper} = p\n  Upper',
   ])("shows a target cased as a type's as the variable it binds: %s", (text) => {
     const bindings = highlighted(text).filter(([name]) => name === 'Upper');
