@@ -184,7 +184,7 @@ export class Expansion {
     const run = new Set<RunCode>();
     const byModule = new Map<ModuleId, Set<RunCode>>();
     let endless = false;
-    const made: Made[] = [];
+    const made: MadeConversion[] = [];
     let found: readonly Found[] = [];
     const foundIn: FoundIn = (code) => found.filter((each) => each.code === code);
     const carried = () => found.flatMap((each) => carriedBy(this.#checker, each));
