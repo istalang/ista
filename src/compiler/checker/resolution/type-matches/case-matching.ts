@@ -131,8 +131,10 @@ function typesApart(apart: Apart, written: Type, given: Type): boolean {
     return !(isWithin(subject, pattern, apart.rules) || isWithin(pattern, subject, apart.rules));
   }
   const waits = (type: Type) => awaitsInstantiation(type) || type.kind === 'recursive';
-  // What a subject holding a type parameter meets an `any` type with depends on the instantiation.
-  if (waits(pattern) || waits(subject) || subject.kind === 'union' || pattern.kind === 'any') {
+  // What a type holding a type parameter meets an `any` type with depends on the instantiation,
+  // whichever side the `any` type stands on: the walk carries no variance.
+  const open = (type: Type) => waits(type) || type.kind === 'any';
+  if (open(pattern) || open(subject) || subject.kind === 'union') {
     return false;
   }
   if (pattern.kind === 'union') {

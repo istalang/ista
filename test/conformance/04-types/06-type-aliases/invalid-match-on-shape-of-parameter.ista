@@ -75,3 +75,11 @@ fn either<T>(h: HasEither<Two<Int, T>>) -> String: h.u
 #~^ 5001 `h.u`
 fn shownBox<T>(h: HasShownBox<Box<W<T>>>) -> String: h.u
 #~^ 5001 `h.u`
+
+# nor does an `any` type on the subject's side, which a parameter's pattern must be within
+type Taking<X, Y> = match X:
+  case fn(W<Y>) -> Int: Int
+  case _: String
+struct HasTaking<X, Y> { u: Taking<X, Y> }
+fn taking<T>(h: HasTaking<fn(any(Show)) -> Int, T>) -> String: h.u
+#~^ 5001 `h.u`
