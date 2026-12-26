@@ -272,8 +272,10 @@ export function cyclicAt<Key, Context>(
   stoodIn: () => void,
 ) {
   return {
-    standIn: () => {
+    standIn: (): undefined => {
       stoodIn();
+      // The cycle's answer: no value.
+      return undefined;
     },
     reportMember: (key: Key, context: Context) => {
       const { node, module } = written(key, context);
