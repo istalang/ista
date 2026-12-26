@@ -9,6 +9,7 @@ import { runtimeImport } from '../../test/main-programs.test-kit.ts';
 import { embeddedOf } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { lines } from '../compiler/parser/parse.test-kit.ts';
+import { ManualClock } from '../runtime/clock.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
 import { testRuntime } from '../runtime/runtime.test-kit.ts';
 import { type LiveStart, program } from './program.ts';
@@ -76,6 +77,37 @@ describe('what else a start names', () => {
 
   it("is its budget, which the run's fuel is held to", async () => {
     expect(await ended({ budget: { fuel: 0 } })).toBe('failed');
+  });
+});
+
+// §17.1: a runtime tells its host of a panic no call heard; a built program's host reads it off
+// the run's end, whether the run finished or failed (§12).
+describe('a panic no call of the run heard', () => {
+  it.each([
+    ['finishes', '0', 'finished'],
+    ['panics itself', 'panic("main")', 'failed'],
+  ])('is told with the end of a run that %s', async (_, last, kind) => {
+    const { definition: dropping } = compiledEncoded(
+      lines(
+        runtimeImport,
+        "from '/std/time' import * as time",
+        'ista async fn bad() -> Int:',
+        '  await time.delay(5ms)',
+        '  panic("bad")',
+        'live async fn main() -> Int:',
+        '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+        '  const pending = rt.call("o1") bad()',
+        '  drop pending',
+        '  await time.delay(20ms)',
+        `  ${last}`,
+      ),
+    );
+    const starting = program(embeddedOf(dropping), compiledInProcess(dropping));
+    const end = await starting.start({ clock: new ManualClock() });
+    expect(end.kind).toBe(kind);
+    expect(end.panics).toEqual([
+      { instance: 'o1', message: 'bad', trace: expect.stringContaining('bad') },
+    ]);
   });
 });
 
