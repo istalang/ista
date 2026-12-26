@@ -59,10 +59,10 @@ export function present(
       group,
       priority = 0,
       order,
-      gives = [],
+      gives,
       ...shown
     } = handlerOf(presenters, subject)(presenting, subject, name);
-    const fitting = gives.some((type) => fitsExpected(presenting, type));
+    const fitting = gives !== undefined && fitsExpected(presenting, gives);
     const ranked = covered === true ? Math.min(priority + coveredAfter, lowestPriority) : priority;
     return {
       name,
@@ -97,7 +97,7 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
     return {
       kind: 'keyword',
       group: 'keyword',
-      ...(value === undefined ? {} : { gives: [value] }),
+      ...(value === undefined ? {} : { gives: () => [value] }),
     };
   },
   field: ({ place }, { field }, name) => {
@@ -115,7 +115,7 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
     kind: 'field',
     detail: typeText(type),
     ...documented(documentationOf(checker, { kind: 'function', declaration })),
-    gives: [type],
+    gives: () => [type],
   }),
   function: (presenting, { declaration, through }, name) => {
     const { checker } = presenting.cursor;
@@ -124,12 +124,12 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
       detail: signatureOf(checker, declaration).label,
       ...documented(documentationOf(checker, { kind: 'function', declaration })),
       priority: 1,
-      gives: [
+      gives: () => [
         checker.resultOf(declaration),
         ...(through === 'type' ? givenAsValue(presenting, declaration) : []),
       ],
       ...(through === 'type'
-        ? calledOrNamed(presenting, name, [checker.resultOf(declaration)])
+        ? calledOrNamed(presenting, name, () => [checker.resultOf(declaration)])
         : called(presenting, name)),
     };
   },
@@ -163,11 +163,18 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
             order: checker.variantsOf(type)?.findIndex((each) => each.name === variant.name) ?? 0,
           }
         : {}),
-      gives: [type, ...variantGivenAsValue(presenting, variant, type)],
-      ...constructed(presenting, name, { hasFields: variant.fields.length > 0, enums: [type] }),
+      gives: () => [type, ...variantGivenAsValue(presenting, variant, type)],
+      ...constructed(presenting, name, {
+        hasFields: variant.fields.length > 0,
+        enums: () => [type],
+      }),
     };
   },
-  literal: (_presenting, { type }) => ({ kind: 'constant', detail: typeText(type), gives: [type] }),
+  literal: (_presenting, { type }) => ({
+    kind: 'constant',
+    detail: typeText(type),
+    gives: () => [type],
+  }),
   modulePath: (_presenting, { to }) =>
     to === 'module' ? { kind: 'module' } : { kind: 'folder', next: 'completion' },
   label: () => ({ kind: 'label' }),

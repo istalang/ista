@@ -83,7 +83,7 @@ const entityItems: Handlers<Presenting, Entity, [name: string], Shown> = {
     const type = variableType(checker, entity);
     return {
       kind: variableKind(checker, entity),
-      ...(type === undefined ? {} : { detail: typeText(type), gives: [type] }),
+      ...(type === undefined ? {} : { detail: typeText(type), gives: () => [type] }),
       ...documented(documentationOf(checker, { kind: 'variable', entity })),
       commit: goesOn,
     };
@@ -99,14 +99,13 @@ const entityItems: Handlers<Presenting, Entity, [name: string], Shown> = {
             detail: signatureOf(checker, first).label,
             ...documented(documentationOf(checker, { kind: 'function', declaration: first })),
           }),
-      gives: overloads.flatMap((overload) =>
-        isMethod(overload)
-          ? []
-          : [checker.resultOf(overload), ...givenAsValue(presenting, overload)],
-      ),
-      ...calledOrNamed(
-        presenting,
-        name,
+      gives: () =>
+        overloads.flatMap((overload) =>
+          isMethod(overload)
+            ? []
+            : [checker.resultOf(overload), ...givenAsValue(presenting, overload)],
+        ),
+      ...calledOrNamed(presenting, name, () =>
         overloads.map((overload) => checker.resultOf(overload)),
       ),
     };
