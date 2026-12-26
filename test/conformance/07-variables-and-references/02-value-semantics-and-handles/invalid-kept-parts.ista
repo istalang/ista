@@ -88,6 +88,13 @@ fn aLoopsItemBesideTheSpread(rows: Array<Array<Int>>) -> Array<Array<Int>>:
   #~^ 5232 `r`
   grid
 
+# The collection looped over may be a part read where the loop starts, a temporary by its first item.
+fn aLoopsItemBesideTheSpreadOfAPart(two: (Array<Array<Int>>, Int)) -> Array<Array<Int>>:
+  let grid = [...two.0]
+  for r in two.0: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
 fn second(...rows: Array<Array<Int>>) -> Array<Int>: rows[1]
 
 # What a call gives may be any item its rest parameter collected, the last as the first.

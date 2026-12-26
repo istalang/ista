@@ -37,7 +37,6 @@ import type {
 import type { Type } from '../../../types/type/index.ts';
 import { isPartOfArgument, sourcesOf } from '../../lifetimes/summaries/value-sources.ts';
 import type { CopyFlow } from '../flow-facts.ts';
-import { iteratedBy } from '../flow-values.ts';
 
 /** A step from a value to a part of it (the banner). */
 export type NameStep =
@@ -259,19 +258,15 @@ export function namesGivenBy(naming: Naming, operation: Operation): readonly Nam
 }
 
 /**
- * What an item a cursor gives names: some part of what its `iterate` was given, apart from the
+ * What an item a cursor gives names: some part of what the cursor names (`namesOfResult`), apart from the
  * other items of that loop (`item`), so one loop keeps an item of its own each time, while its
  * items clash with the collection's parts kept any other way, another loop's among them.
  */
 function namesOfItem(naming: Naming, call: OperationOf<'callValue'>): readonly Named[] {
-  const { copy } = naming;
-  const iterated = iteratedBy(copy, call.callee);
-  const type = copy.flow.values[call.into]?.type;
-  return iterated === undefined
-    ? []
-    : naming
-        .namesOf(iterated)
-        .map((named) => stepped(named, { kind: 'some', item: call.into }, type));
+  const type = naming.copy.flow.values[call.into]?.type;
+  return naming
+    .namesOf(call.callee)
+    .map((named) => stepped(named, { kind: 'some', item: call.into }, type));
 }
 
 /**
@@ -280,6 +275,12 @@ function namesOfItem(naming: Naming, call: OperationOf<'callValue'>): readonly N
  */
 function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Named[] {
   const { copy } = naming;
+  // A cursor names what it iterates, read where it is made: the collection may be a temporary
+  // (`pair.0`, `rows[0]`) let go of before the loop's first item.
+  const [iterated] = call.role === 'iterate' ? call.arguments : [];
+  if (iterated?.kind === 'value') {
+    return naming.namesOf(iterated.value);
+  }
   const type = copy.flow.values[call.into]?.type;
   const element = copy.elementReadBy(call);
   if (element !== undefined) {

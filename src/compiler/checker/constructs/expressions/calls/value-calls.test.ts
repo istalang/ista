@@ -43,6 +43,20 @@ it.each([
   expect(messagesOf([...callable, `fn a(c: C) -> Int: ${call}`].join('\n'))).toEqual([message]);
 });
 
+// The receiver's type tells overloads apart, so 5002 lists it, a method's and a callable struct's
+// alike (the lead's ruling on P27; the rest of Q245).
+it.each([
+  ['c(true)', "No 'c' takes (C, Bool)."],
+  ['c.m(true)', "No 'm' takes (C, Bool)."],
+])('lists the receiver where no overload takes %s', (call, message) => {
+  const overloads = [
+    ...callable,
+    'fn op_call(self: C, x: String) -> Int: 1',
+    'fn m(self: C, x: String) -> Int: 1',
+  ];
+  expect(messagesOf([...overloads, `fn a(c: C) -> Int: ${call}`].join('\n'))).toEqual([message]);
+});
+
 it('names a callable struct in a report of its mark', () => {
   const source = [
     'struct C { k: Int }',

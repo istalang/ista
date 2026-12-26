@@ -9,3 +9,18 @@ fn sums(weak: WeakRef<Job>, items: Array<Int>) -> Array<Int>:
   for i in items:
     if weak.deref() is Job as job: kept.push(i + job->n)
   kept
+
+struct Watch:
+  job: WeakRef<Job>
+
+fn readThroughAStruct(watch: Watch, items: Array<Int>) -> Array<Int>:
+  let kept: Array<Int> = []
+  for i in items:
+    if watch.job.deref() is Job as job: kept.push(i + job->n)
+  kept
+
+fn readThroughAnOptional(weak: WeakRef<Job>?, items: Array<Int>) -> Array<Int>:
+  let kept: Array<Int> = []
+  for i in items:
+    if weak?.deref() is Job as job: kept.push(i + job->n)
+  kept

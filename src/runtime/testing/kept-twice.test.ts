@@ -258,6 +258,16 @@ const byLoopsAndCaptures: readonly (readonly [string, KeepingPart])[] = [
       `const rows = [[0]]\nlet grid = [...rows]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
   ],
   [
+    "a loop's element beside a tuple's item spread",
+    (second) =>
+      `const pair = ([[0]], 1)\nlet grid = [...pair.0]\nfor r in pair.0: grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
+    "a loop's element beside an element spread",
+    (second) =>
+      `const all = [[[0]]]\nlet grid = [...all[0]]\nfor r in all[0]: grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
     "a loop's element, in two loops over one collection",
     (second) =>
       `const rows = [[0]]\nlet grid: Array<Array<Int>> = []\nfor r in rows: grid.push(r)\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
