@@ -8,6 +8,9 @@ import type { RefusedCapability, RunFailure } from './run-failure.ts';
 /** What a step past its fuel says (§14). */
 export const outOfFuelMessage = 'A step ran longer than its budget allows.';
 
+/** What a step that grew its host's heap past what it may says (§14), a panic as any other. */
+export const heapOverrunMessage = 'This run keeps more memory than its host allows.';
+
 /** What each refused capability is called wherever a message names it, a diagnostic's among them. */
 export const capabilityNames = {
   clock: 'the clock',

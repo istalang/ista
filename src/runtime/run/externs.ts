@@ -18,6 +18,7 @@
  */
 
 import type { RunTables } from '../../definition/run/run-tables.ts';
+import type { ProcessHeap } from '../../definition/run/side-programs.ts';
 import {
   type ExternSignature,
   externSignatureOf,
@@ -66,6 +67,8 @@ export interface RunSeams {
   readonly version: string;
   /** The fuel units each step may spend (§14, *Budgets*); unlimited without. */
   readonly fuel?: number | undefined;
+  /** The heap of its process, which bounds what each step may keep (executions/heap-growth.ts); unbounded without. */
+  readonly heap?: ProcessHeap | undefined;
   /** The capabilities it refuses (executions/refused-capabilities.ts); none without. */
   readonly refusing?: Refusing | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */

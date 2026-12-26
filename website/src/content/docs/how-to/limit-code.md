@@ -46,7 +46,7 @@ const runtime = createRuntime({
 });
 ```
 
-**`fuel`** counts work: one for each call, each turn of a loop, and each element that is copied or compared, and a few for each value that is built. An endless loop runs out of it, and so does code that keeps building more and more, before memory runs out (very large `Int`s are the exception: fuel doesn't count their size), and the instance [freezes](/how-to/fix-frozen/):
+**`fuel`** counts work: one for each call, each turn of a loop, and each element that is copied or compared, and a few for each value that is built. An endless loop runs out of it, and so does code that keeps building more and more, before memory runs out (two things fuel doesn't count by size: the length of a string made with `+`, and how large an `Int` is; give the process a heap limit for those), and the instance [freezes](/how-to/fix-frozen/):
 
 ```text
 A step ran longer than its budget allows.

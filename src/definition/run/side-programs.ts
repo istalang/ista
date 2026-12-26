@@ -12,6 +12,18 @@ import type { LiveEnd } from './live-ends.ts';
 /** What a side program's start may spend unless an app says more (§14, §17.3): about a second. */
 export const defaultSideFuel = 50_000_000;
 
+/**
+ * What a side program's runner reads of the heap of the process it runs in, handed in by the
+ * composition root, since the runtime names no engine: the bytes used now, and the most the engine
+ * allows. A side run asks how far the heap grew since it started (runtime/run/executions/
+ * heap-growth.ts), which bounds what fuel can't price: a string joined, then written out whole by
+ * its first read, and an `Int` of any size.
+ */
+export interface ProcessHeap {
+  readonly used: () => number;
+  readonly limit: number;
+}
+
 /** A side program: its Definition, and the key of each start it runs, in order. */
 export interface SideProgram {
   readonly definition: Definition;
