@@ -24,7 +24,6 @@ import type { WalkedEntries } from '../../../../../foundation/structures/memo/en
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type {
   CheckerContext,
@@ -33,7 +32,7 @@ import type {
   Instantiable,
   NotedCheck,
 } from '../../../contexts/context.ts';
-import { instantiatesCall, type UseSite, useSite } from '../../../contexts/use-site.ts';
+import { type UseSite, useSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   argumentWitnesses,
@@ -51,7 +50,6 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
-import { nestsTooDeep } from '../../../types/type/type-children.ts';
 import { AnnotationReads } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
@@ -188,18 +186,6 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
         site.report(problem);
         return;
       }
-    }
-    const carried = annotationReads.carried(declaration, typeArguments);
-    // An annotation may carry a read of a type built from the one read, each check noting the
-    // next: no closed set ends that chain, so the nesting no code writes does (5111).
-    const endless = carried.find((call) => call.typeArguments.some(nestsTooDeep));
-    if (endless !== undefined) {
-      const name = declaredFunctionName(endless.function);
-      site.report((at) => checkerDiagnostics.expandingInstantiation(at, name));
-      return;
-    }
-    for (const call of carried) {
-      instantiatesCall(site, call);
     }
   },
   objectSafe: ({ checker, site }, { traitBound }) => {
