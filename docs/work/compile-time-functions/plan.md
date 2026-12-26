@@ -217,7 +217,8 @@ runs, a call.
 
 - A constant's call that retains memory without end is a diagnostic at the constant (5972, its fuel; 5970 where a host
   limit is met first), never a crash of the toolchain: a list grown in a loop, a map grown in a loop, a string doubled,
-  an array doubled, a conformance or slow test each, each ending under 2 s on an idle machine.
+  an array doubled, a conformance or slow test each, each ending within the default fuel (the tests at a fuel of
+  their own, in milliseconds).
 - The same from a dependency's `package.ista`, through `ista add` and `ista vendor`: the error names the manifest.
 - Fuel is the one budget, and what a step builds grows by no more than it spent: a spread spends a unit per item it
   copies, a built value a unit per part, in every run, a hosted one included. No second budget of what a run keeps. No
