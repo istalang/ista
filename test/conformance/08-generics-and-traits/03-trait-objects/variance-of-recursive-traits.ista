@@ -1,0 +1,28 @@
+# variance through `any` of a trait whose requirement names the trait itself (§8.3)
+
+# a giving recursive trait relates its `any` types as a struct holding one does
+trait Tree<T>:
+  fn kids(self: Self) -> Array<any(Tree<T>)>
+trait Linked<T>:
+  fn following(self: Self) -> Map<String, any(Linked<T>)>
+  fn value(self: Self) -> T
+struct Hold<T> { t: any(Tree<T>) }
+fn held(h: Hold<Int>) -> Hold<Int?>: h
+fn tree(x: any(Tree<Int>)) -> any(Tree<Int?>): x
+fn linked(x: any(Linked<Int>)) -> any(Linked<Int | String>): x
+fn bounded<N: Tree<Int>>(x: N) -> any(Tree<Int?>): x
+fn narrower(x: any(Tree<Int?>)) -> any(Tree<Int>): x
+#~^ 5001 `x`
+fn other(x: any(Tree<Int>)) -> any(Tree<String>): x
+#~^ 5001 `x`
+
+# a taking one stays as its parameter says, and one both giving and taking relates no other
+trait Visitor<T>:
+  fn visit(self: Self, x: T, rest: Array<any(Visitor<T>)>) -> Int
+trait Both<T>:
+  fn kids(self: Self) -> Array<any(Both<T>)>
+  fn put(self: Self, x: T) -> Int
+fn visitor(x: any(Visitor<Int>)) -> any(Visitor<Int?>): x
+#~^ 5001 `x`
+fn both(x: any(Both<Int>)) -> any(Both<Int?>): x
+#~^ 5001 `x`
