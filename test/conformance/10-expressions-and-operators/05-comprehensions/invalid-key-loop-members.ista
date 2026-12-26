@@ -1,0 +1,13 @@
+#@ spec: §5.2
+# A type naming nothing written in a key loop's body is reported as anywhere (§11.2), whichever
+# part of the written type finds the mistake.
+
+fn sized<X>(x: X?) -> Int: 1
+
+fn eachMember<T: {}>() -> Array<Int>:
+  [for K in keyof(T): sized<T[K].Nope>(none)]
+  #~^ 5132 `Nope`
+
+fn eachName<T: {}>() -> Array<Int>:
+  [for K in keyof(T): sized<Missing>(none)]
+  #~^ 4000 `Missing`

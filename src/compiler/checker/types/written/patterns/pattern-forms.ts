@@ -128,16 +128,16 @@ function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
   }
   const resolved = patternName(checker, entity);
   const named = resolved.type;
+  const keys = keysNamed(covering, node, named, members.length);
+  if (keys !== undefined) {
+    return covered(keys);
+  }
   const given =
     node.typeArguments.length === 0 ? undefined : node.typeArguments.map(covering.resolve);
   if (members.length > 0 || named.kind === 'none' || (named.kind !== 'generic' && !given)) {
     return named.kind === 'type' && members.length === 0
       ? tested(covering, node, of)
       : refused(covering, node, of);
-  }
-  const keys = keysNamed(covering, node, named, given);
-  if (keys !== undefined) {
-    return covered(keys);
   }
   const selection = namedSelection(checker, resolved, of).withArguments(given);
   if (selection === undefined) {
@@ -154,22 +154,22 @@ function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
 }
 
 /**
- * The keys a generic alias's use stands for (§5.2), `node` naming it with as many arguments as it
- * takes; undefined for any other name, or a use standing for another type.
+ * The keys a generic alias's use stands for (§5.2), read as any use of it is, its defaults filling
+ * the arguments left out (§8.1), or the error type of a use reported as it was read; undefined for
+ * any other name, one a member is read of, or a use standing for another type.
  */
 function keysNamed(
   covering: Covering,
   node: NamedType,
   named: PatternType,
-  given: readonly Type[] | undefined,
+  membersRead: number,
 ): Type | undefined {
-  if (named.kind !== 'genericAlias' || given?.length !== named.declaration.typeParameters.length) {
+  if (named.kind !== 'genericAlias' || membersRead > 0) {
     return undefined;
   }
   const type = covering.resolve(node);
-  return membersOf(type).every((member) => isKey(member, covering.checker.typeRules))
-    ? type
-    : undefined;
+  const keyed = membersOf(type).every((member) => isKey(member, covering.checker.typeRules));
+  return type.kind === 'error' || keyed ? type : undefined;
 }
 
 /**
