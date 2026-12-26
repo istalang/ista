@@ -85,6 +85,35 @@ fn query() -> String: everything<StoredOrder>()          # "select id, total fro
 
 The answer is worked out while compiling, so reading an annotation costs nothing when the program runs.
 
+## Reading several
+
+`annotation` asks for one type by name. `annotations` asks for every annotation that converts into a type, and gives an array of them in the order they are written:
+
+| Write | Gives |
+| --- | --- |
+| `annotations<any(Rule), S, K>()` | every annotation on field `K` whose type meets the [trait](/reference/traits/) `Rule` |
+| `annotations<Column, S, K>()` | those of type `Column`: one or none |
+| `annotations<any(Rule), S>()` | those on the declaration of `S` |
+
+So a library can read annotations whose types it has never seen. It declares a trait, and each annotation type that meets the trait is found:
+
+```ista
+trait Rule { fn problem(self: Self, text: String) -> String? }
+
+struct MaxLength { limit: Int }
+fn problem(self: MaxLength, text: String) -> String?:
+  if text.length() > self.limit: "longer than {self.limit}"
+  else: none
+
+struct Signup:
+  @MaxLength{20}
+  name: String
+
+fn rulesOfName() -> Int: annotations<any(Rule), Signup, "name">().length()     # 1
+```
+
+A trait that requires nothing, `trait Anything {}`, is met by every type, so `annotations<any(Anything), S, K>()` gives them all.
+
 ## The name of a type
 
 Every struct and enum has a `TypeName` that you never write. `annotation<TypeName, StoredOrder>()?.name` is `"StoredOrder"`, without its file and without type arguments. It serves as a default, such as for a table that has no `Table`.

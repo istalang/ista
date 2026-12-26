@@ -1,0 +1,156 @@
+# `annotations<X, S, K>()` gives every annotation on the field `K` of `S` whose type converts into
+# `X`, as an `Array<X>` in the order written, and `annotations<X, S>()` those on `S`'s declaration
+# (§5.5): an `any` type reads by trait, one of a trait requiring nothing reads all, a struct type
+# those of it, a union those of its members. An annotation's type arguments are checked where it is
+# written and found whatever they are. Decided per field loop pass and per instantiation, and held
+# by a constant.
+
+from '/std/json' import Encodable
+from '/std/testing' import assertEq, Suite, Test, test
+
+trait Refers { fn target(self: Self) -> String }
+trait Anything {}
+
+struct Customer { id: Int, name: String }
+
+struct References<R: {}, K in keyof(R)>
+fn target<R: {}, K in keyof(R)>(self: References<R, K>) -> String: K
+
+struct Near { to: String }
+fn target(self: Near) -> String: self.to
+
+struct DefaultValue<T: Encodable> { value: T }
+struct Column { name: String }
+struct Tag<T> { note: String }
+fn target<T>(self: Tag<T>) -> String: self.note
+
+@Column{"orders"}
+@References<Customer, "name">
+struct Order:
+  @Column{"cid"}
+  @References<Customer, "id">
+  @DefaultValue{0}
+  @Near{"next"}
+  customerId: Int
+
+  @DefaultValue{"a"}
+  name: String
+
+  plain: Int
+
+struct Invoice:
+  @Near{"far"}
+  total: Int
+
+@Tag<T>{"box"}
+struct Box<T> { value: T }
+
+const held: Array<any(Refers)> = annotations<any(Refers), Order, "customerId">()
+const heldOfDeclaration = annotations<Column, Order>()
+
+fn targetsOf(found: Array<any(Refers)>) -> Array<String>: [for each in found: each.target()]
+
+fn targets<S: { [_]: _ }>() -> Array<Array<String>>: [
+  for K in keyof(S): targetsOf(annotations<any(Refers), S, K>())
+]
+
+fn counts<S: { [_]: _ }>() -> Array<Int>: [
+  for K in keyof(S): annotations<any(Anything), S, K>().length()
+]
+
+fn namesOf(found: Array<Column | Near>) -> Array<String>: [
+  for each in found: match each:
+    case Column{name}: name
+    case Near{to}: to
+]
+
+fn readAsValue() -> Array<Column>:
+  const read: fn() -> Array<Column> = annotations<Column, Order, "customerId">
+  read()
+
+fn notes<S, T>() -> Array<String>: [for each in annotations<Tag<T>, S>(): each.note]
+
+@Suite{"annotations by conversion"}
+fn suite() -> Array<Test>: [
+  test(
+    "an any type reads by trait, in the order written, each called through it"
+    fn(): assertEq(targetsOf(annotations<any(Refers), Order, "customerId">()), ["id", "next"])
+  )
+  test(
+    "a trait requiring nothing reads all"
+    fn(): assertEq(annotations<any(Anything), Order, "customerId">().length(), 4)
+  )
+  test(
+    "a struct type reads those of it"
+    fn(): assertEq(annotations<Column, Order, "customerId">(), [Column{"cid"}])
+  )
+  test(
+    "a union reads those of its members"
+    fn(): assertEq(namesOf(annotations<Column | Near, Order, "customerId">()), ["cid", "next"])
+  )
+  test(
+    "a value's type argument is found whatever it is"
+    fn(): assertEq(
+      (
+        annotations<DefaultValue<Int>, Order, "customerId">()
+        annotations<DefaultValue<String>, Order, "name">()
+        annotations<DefaultValue<String>, Order, "customerId">()
+      )
+      ([DefaultValue{0}], [DefaultValue{"a"}], [])
+    )
+  )
+  test(
+    "none gives an empty array"
+    fn(): assertEq(
+      [
+        annotations<any(Refers), Order, "name">().length()
+        annotations<any(Anything), Order, "plain">().length()
+      ]
+      [0, 0]
+    )
+  )
+  test(
+    "a declaration's are read by the two-parameter form"
+    fn(): assertEq(
+      (targetsOf(annotations<any(Refers), Order>()), annotations<any(Anything), Order>().length())
+      (["name"], 2)
+    )
+  )
+  test(
+    "an anonymous struct's field and a type no declaration makes carry none"
+    fn(): assertEq(
+      [
+        annotations<any(Anything), { x: Int }, "x">().length()
+        annotations<any(Anything), { x: Int }>().length()
+        annotations<any(Anything), Int>().length()
+      ]
+      [0, 0, 0]
+    )
+  )
+  test(
+    "TypeName, written on no declaration, is never among them"
+    fn(): assertEq(annotations<TypeName, Order>(), [])
+  )
+  test(
+    "a field loop reads each pass's own, each instantiation its own struct's"
+    fn(): assertEq(
+      (targets<Order>(), targets<Invoice>(), counts<Order>())
+      ([["id", "next"], [], []], [["far"]], [4, 1, 0])
+    )
+  )
+  test(
+    "a declaration's annotation naming its type parameter is read at each instance"
+    fn(): assertEq(
+      (notes<Box<Int>, Int>(), notes<Box<Int>, String>(), targetsOf(annotations<any(Refers), Box<Int>>()))
+      (["box"], [], ["box"])
+    )
+  )
+  test(
+    "a constant holds them"
+    fn(): assertEq((targetsOf(held), heldOfDeclaration), (["id", "next"], [Column{"orders"}]))
+  )
+  test(
+    "a function value of it gives what the call would"
+    fn(): assertEq(readAsValue(), [Column{"cid"}])
+  )
+]
