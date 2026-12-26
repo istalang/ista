@@ -118,7 +118,9 @@ runs, a call.
 - Every constant of `examples/` and the std has the value it had.
 - In a workspace kept open, an edit to a library function changes the constants that reach it, and a snapshot let go
   of lets go of what it kept; a test for each.
-- The time against a one-line module is measured and recorded in the report: under 9 times, 16 today.
+- The time against a one-line module is measured and recorded in the report: 10.9 times as measured, 16.8 before (the
+  estimate of under 9 missed each program's fixed cost, about 5 s over 180 programs). P3 measures it again, and the
+  human decides there whether the per-program cost gets a phase.
 
 ## P3 · Every constant expression compiled and run, the value walk deleted
 
@@ -155,6 +157,9 @@ runs, a call.
 - `@JsonName{name: "a" + "b"}` on a field of `Box<T>` is read by the compiler with `T` open, by one run.
 - A shared struct or a future as a value is 5973, the one code.
 - §5.1, §5.5 and `docs/arch`'s "Build-time execution" say it.
+
+- The time of 60 generated tables against a one-line module is measured again and recorded (10.9 times after P2), with
+  how many of its values needed a run, for the human's decision on the per-program cost.
 
 ## P4 · A type from a call
 
@@ -243,6 +248,8 @@ P1d's report, RISK.
   literal (`Held<Order>{}`). The union error is reported in both, and `Box<String?>{none}` entering `any(Goes)` is
   5156 where it is written, where it crashed lowering. A conformance test each.
 - Lowering's read throws on an annotation it can't read, where it left one out.
+- Left to P11: a read by trait whose annotation's own witness reads annotations again (`@Box<Order>{1}` read as
+  `any(Counts)`, `counts<S>` reading those of `S`). It stops at lowering's unreachable, loudly, never unrolled.
 - §5.5 says it; the test stating the silent drop states the error.
 
 ## P10 · A struct typed by its defaults, linear in its fields
@@ -263,7 +270,12 @@ Found by P9: the third instantiation no call writes. After P9, on its definition
   `ask(Box<String?>{none})` with `if x is any(Goes)` in `ask` is 5156, where it crashed lowering, and the union error
   of P9 is reported for an annotation read in such a witness. A conformance test each, and one of a program where the
   test and the value's entering an `any` are in different modules.
-- One definition of reach still: no second list of instantiations beside P9's.
+- A read by trait whose annotation's witness reads annotations again is judged too, its end found as the expansion
+  rule finds one, by a cycle over declarations (an annotation on `D<P>` whose carried witness reads `D` of something
+  built from `P`), never by unrolling: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`, the same with `(S, S)`, and two growing
+  annotations are each the cycle error under 2 s, where unrolling ran out of memory.
+- One definition of reach still, in the expansion graph and the noted checks both: no second list of instantiations
+  beside P9's.
 - The phase starts with its design, a section added to `design.md` (what is judged, where it is reported, its cost
   on a check), approved by the human before code; the cost on `examples/orm/shop` and the showcase is measured and
   recorded, under 5% of `ista check`.
