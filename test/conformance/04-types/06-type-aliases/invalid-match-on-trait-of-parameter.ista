@@ -1,0 +1,27 @@
+# A type `match` pattern naming a trait at an argument, its `infer` variable bound by what the
+# argument meets the trait at (§4.6): on a subject whose argument is a type parameter the case is
+# neither taken nor skipped, as the parameter may meet the trait at any instantiation (§8.1).
+
+struct Box<V> { v: V }
+trait Give<R>:
+  fn give(self: Self) -> R
+struct Giver { n: Int }
+fn give(self: Giver) -> Int: self.n
+
+type Given<X> = match X:
+  case Box<Give<infer R>>: R
+  case _: String
+struct Has<X> { u: Given<X> }
+
+# a known argument takes the case, or skips it
+fn known(h: Has<Box<Giver>>) -> Int: h.u
+fn skipped(h: Has<Box<Int>>) -> String: h.u
+
+# a type parameter decides nothing yet
+fn open<T>(h: Has<Box<T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn openTaken<T>(h: Has<Box<T>>) -> Int: h.u
+#~^ 5001 `h.u`
+
+# one bounded by the trait takes the case
+fn bounded<T: Give<Int>>(h: Has<Box<T>>) -> Int: h.u

@@ -294,6 +294,7 @@ export class ProgramChecker implements CheckerContext {
   readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
+  readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
     this.entries.note({ kind: 'diagnostic', module, diagnostic });

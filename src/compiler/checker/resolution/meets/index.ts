@@ -353,8 +353,10 @@ function errorTookPlace(alternative: Alternative): Unbound {
 
 /**
  * Whether each of `variables` meets its own condition, the bound ones first, again while judging
- * one binds another (a shape at a nested position binds the `infer` in its entries); those nothing
- * binds stand as `unbound` says, asked only then.
+ * one binds another (a shape at a nested position binds the `infer` in its entries, a trait the
+ * `infer` it is met at); those nothing binds stand as `unbound` says, asked only then. One left
+ * unbound while a bound one's own condition is not yet decided waits on it: `Box<Give<infer R>>`
+ * on a `Box<T>` binds `R` once `T` is known.
  */
 function ownConditionsJudged(
   matching: Matching,
@@ -368,7 +370,7 @@ function ownConditionsJudged(
       matching.bound.has(variable),
     );
     if (ready.length === 0) {
-      if (unbound() === 'waits') {
+      if (open !== undefined || unbound() === 'waits') {
         return pendingAnswer;
       }
       bindToError(matching, { variables: waiting.map(({ variable }) => variable) });

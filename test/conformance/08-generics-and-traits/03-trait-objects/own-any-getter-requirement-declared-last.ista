@@ -1,0 +1,22 @@
+#@ known-bug: B954
+# As own-any-getter-requirement.ista, the traits declared after what meets them: the same reports.
+
+struct End { n: Int }
+fn get next(self: End) -> any(Link)?: none
+fn get size(self: End) -> Int: self.n
+fn after(x: any(Link)) -> Int: x.size
+
+struct Leaf { v: Int }
+fn pick(self: Leaf) -> any(Chooses) | Leaf: self
+#~^ 5007 `pick`
+fn n(self: Leaf) -> Int: self.v
+
+trait Link:
+  fn get next(self: Self) -> any(Link)?
+#~^ 5007 `next`
+  fn get size(self: Self) -> Int
+
+trait Chooses:
+  fn pick(self: Self) -> any(Chooses) | Leaf
+#~^ 5007 `pick`
+  fn n(self: Self) -> Int

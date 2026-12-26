@@ -224,6 +224,8 @@ export class BodyChecker implements BodyContext {
     });
   }
 
+  readonly ahead = new Map<Expression, Type>();
+
   readonly settled = (node: Expression, expected?: Type, at: NodeOf<string> = node): Type =>
     this.scopes.choosing(this.placeType(node, expected), at);
 

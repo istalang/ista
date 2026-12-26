@@ -140,12 +140,19 @@ function recordedFunctionOf(operator: BinaryOperator): RecordingFunction {
  * An operand of `operation`, read settled: checked with no scope current, what it still holds open
  * settled now as a choice made now at `operation`, which chooses by it, as a local's by its uses, so
  * the operator it calls can be chosen (`add(twice(x), x)`, 5380), while the call the operator is
- * joins the scope around it (wiring/body/scopes/scope-protocol.ts).
+ * joins the scope around it (wiring/body/scopes/scope-protocol.ts). One settled ahead of its
+ * operation is handed over here, once: a body's nodes are checked again, pass by pass (§11.2), and
+ * nothing settled for one reading stands for the next.
  */
 export function operandType(
   context: BodyContext,
   operand: Expression,
   operation: Expression,
 ): Type {
-  return context.settled(operand, undefined, operation);
+  const handed = context.ahead.get(operand);
+  if (handed === undefined) {
+    return context.settled(operand, undefined, operation);
+  }
+  context.ahead.delete(operand);
+  return handed;
 }

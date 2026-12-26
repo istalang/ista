@@ -1,0 +1,32 @@
+# a requirement whose written result holds an `any` type of its own trait inside a union: the union
+# asks the trait's variance, which reads that result, and a written result is no recursion (§8.3)
+
+trait Tree<T>:
+  fn next(self: Self) -> any(Tree<T>)?
+  fn either(self: Self) -> any(Tree<T>) | Int
+  fn many(self: Self) -> Array<any(Tree<T>)?>
+  fn leaf(self: Self) -> T
+
+# a parameter's type alike
+trait Sink<T>:
+  fn take(self: Self, x: any(Sink<T>)?) -> Int
+  fn put(self: Self, x: T) -> Int
+
+struct Leaf { n: Int }
+fn next(self: Leaf) -> any(Tree<Int>)?: none
+fn either(self: Leaf) -> any(Tree<Int>) | Int: self.n
+fn many(self: Leaf) -> Array<any(Tree<Int>)?>: [none, self]
+fn leaf(self: Leaf) -> Int: self.n
+
+# the result is the type written, never an error's: reading it is checked
+fn wrong(x: any(Tree<Int>)) -> Int: x.next()
+#~^ 5001 `x.next()`
+
+# the variance such a trait derives is the one its requirements give
+fn wider(l: Leaf) -> any(Tree<Int?>): l
+fn widened(x: any(Tree<Int>)) -> any(Tree<Int?>): x
+fn narrower(x: any(Tree<Int?>)) -> any(Tree<Int>): x
+#~^ 5001 `x`
+fn sunk(x: any(Sink<Int?>)) -> any(Sink<Int>): x
+fn unsunk(x: any(Sink<Int>)) -> any(Sink<Int?>): x
+#~^ 5001 `x`

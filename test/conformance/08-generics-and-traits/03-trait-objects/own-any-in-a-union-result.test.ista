@@ -1,0 +1,46 @@
+# a requirement giving an optional or a union `any` type of its own trait, called through `any`
+# (§8.2, §8.3)
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+trait Chain<T>:
+  fn next(self: Self) -> any(Chain<T>)?
+  fn either(self: Self) -> any(Chain<T>) | Int
+  fn many(self: Self) -> Array<any(Chain<T>)?>
+  fn item(self: Self) -> T
+
+struct Link { n: Int }
+fn next(self: Link) -> any(Chain<Int>)?: if self.n > 0: Link{n: self.n - 1} else: none
+fn either(self: Link) -> any(Chain<Int>) | Int: if self.n > 0: Link{n: 0} else: self.n
+fn many(self: Link) -> Array<any(Chain<Int>)?>: [none, Link{n: self.n + 1}]
+fn item(self: Link) -> Int: self.n
+
+fn length(chain: any(Chain<Int>)) -> Int:
+  match chain.next():
+    case none: 1
+    case rest: 1 + length(rest)
+
+fn widened(chain: any(Chain<Int>)) -> any(Chain<Int?>): chain
+
+@Suite{"a requirement giving its own trait's any type in a union"}
+fn suite() -> Array<Test>: [
+  test("follows an optional one to its end", fn(): assertEq(length(Link{n: 3}), 4))
+  test(
+    "reads a union's member"
+    fn(): assertEq(
+      match Link{n: 0}.either():
+        case Int as n: n
+        case _: -1
+      0
+    )
+  )
+  test(
+    "reads one nested in an array"
+    fn(): assertEq(
+      match widened(Link{n: 1}).many()[1]:
+        case none: none
+        case other: other.item()
+      2
+    )
+  )
+]

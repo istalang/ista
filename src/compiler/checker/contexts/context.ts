@@ -250,6 +250,11 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   /** The type `node` denotes in `module`. */
   readonly resolveType: (module: ModuleId, node: TypeNode) => Type;
   /**
+   * Whether `node` is being resolved now: asking for its type would reach it running, which
+   * answers the error type (types/written/resolved-type-entries.ts).
+   */
+  readonly resolvingType: (node: TypeNode) => boolean;
+  /**
    * The type `name`, in `module`, checks to as a value of its own, nothing expected of it: what
    * `const copy = name` gives, which `typeof` reads of a function (§5.2, §6.4).
    */

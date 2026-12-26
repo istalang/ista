@@ -33,7 +33,7 @@ import { outerLayoutOf } from '../../type/recursive-types.ts';
 import { traitModuleOf } from '../../type/traits/trait.ts';
 import { askLaidOut, type LaidOutPart, narrowsOpen } from '../../type/value-guarantees.ts';
 import { knownOf, knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
-import { getterNamed, getterResultFor, requirementsOf } from '../trait-record.ts';
+import { getterNamed, getterResultFor, getterResultOf, requirementsOf } from '../trait-record.ts';
 import { sharedFieldOf, storedFieldOf } from './field-types.ts';
 import { isOpenStruct } from './struct-keys.ts';
 
@@ -107,7 +107,7 @@ export function fieldOf(
       type: meetOfAll(types, checker.typeRules),
       ...(source === undefined
         ? {}
-        : { declared: { kind: 'structural', ...source, type: getter.result } }),
+        : { declared: { kind: 'structural', ...source, type: getterResultOf(checker, getter) } }),
     },
     read: { kind: 'required', on: type, required: { traitBound, getter } },
   };

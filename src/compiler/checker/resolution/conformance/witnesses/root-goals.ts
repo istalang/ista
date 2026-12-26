@@ -19,7 +19,10 @@
  *   one makes none.
  * - A goal reached again while its own entry runs meets nothing more (its stand-in), as a search
  *   for the instantiations a type meets does: the one way a question is answered, never a second
- *   search outside its entry.
+ *   search outside its entry. Every goal of such a cycle answers that stand-in for good
+ *   (structures/entries), whatever its own search reported, so the stand-in says why at each site
+ *   asking: the search doesn't end (5114). A witness giving its own type where the requirement
+ *   gives an `any` type of its own trait is one: its result fits only if the goal is met already.
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
@@ -109,7 +112,7 @@ class KeptGoals {
       name: 'root trait goals',
       compute: (_key, asked) => this.#searched(asked),
       // Reached again while its own search runs, a goal meets nothing more (the banner).
-      cyclic: { standIn: () => ({ found: 'failed', made: [] }) },
+      cyclic: { standIn: (_key, { goal }) => ({ found: 'failed', made: [endlessReport(goal)] }) },
     });
   }
 
@@ -144,6 +147,11 @@ class KeptGoals {
     };
     return { found: this.#search(site, goal), made };
   }
+}
+
+/** Reports at an asker's site that the search of `goal` doesn't end. */
+function endlessReport({ type, traitBound }: TraitGoal): (asker: UseSite) => void {
+  return (asker) => endlessAt(asker, startSearch(), type, traitBound);
 }
 
 /** Whether `type` meets `traitBound` at the use site, reporting there when it doesn't. */

@@ -62,7 +62,11 @@ import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import { knownTraitsOf } from '../../../types/traits/conditions/known.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
-import { requiredFunctionsOf, requirementsOf } from '../../../types/traits/trait-record.ts';
+import {
+  getterResultOf,
+  requiredFunctionsOf,
+  requirementsOf,
+} from '../../../types/traits/trait-record.ts';
 import {
   type OpenKey,
   ownInstanceOf,
@@ -284,7 +288,9 @@ function instantiationsMet(
         free,
       }),
     ),
-    ...requirementsOf(checker.traitRecordOf(trait), 'getter').map(({ name, result }) => {
+    ...requirementsOf(checker.traitRecordOf(trait), 'getter').map((getter) => {
+      const { name } = getter;
+      const result = getterResultOf(checker, getter);
       const declared = (substitution: Substitution) =>
         substitute(result, substitution, checker.typeRules);
       const own = fieldOf(checker, found, name);
