@@ -4,8 +4,8 @@
  * diagnostic. Over the corpus's member accesses, and over receivers of every kind.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sweptByNight } from '../../../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { mentionsError } from '../../../../compiler/checker/types/parts/type-parts.ts';
@@ -207,6 +207,9 @@ function siteText({ name, main, access }: MemberSite): string {
 
 const corpus = [...runPrograms, ...invalidPrograms];
 
+/** One in how many of the corpus's member sites a day's run checks: some forty of two thousand. */
+const memberSitesSampledOneIn = 50;
+
 /** The member site of the corpus program `name` whose access is written `written`. */
 function corpusSite(name: string, written: string): MemberSite {
   const text = corpus.find((program) => program.name === name)?.text ?? '';
@@ -264,13 +267,16 @@ describe('member completion offers only what resolves there', () => {
     expect(offered).toEqual(expect.arrayContaining(['map', 'length']));
   });
 
-  it('at member accesses of the corpus', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...corpusSites), (site) => {
-        expect(unresolvedOffers(site), siteText(site)).toEqual([]);
-      }),
-      { numRuns: 40, seed: -418_065_609 },
-    );
+  it.each(
+    sweptByNight(corpusSites, siteText, memberSitesSampledOneIn).map(
+      (sites, at) => [at + 1, sites] as const,
+    ),
+  )('at member accesses of the corpus (piece %i)', { timeout: longTestTimeout }, (_, sites) => {
+    expect(
+      sites.flatMap((site) =>
+        unresolvedOffers(site).map((name) => `${siteText(site)} offers ${name}`),
+      ),
+    ).toEqual([]);
   });
 
   it.each([

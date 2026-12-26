@@ -17,6 +17,9 @@
  * - A day's run builds each chapter's sample of the programs holding a mistake
  *   (src/compiler/compiled-by-use.sweep.test.ts), and a smaller one of them as dependencies
  *   (src/project/packages/dependency-checks.sweep.test.ts).
+ * - A check that holds of each site of the corpus alone (a member access, a call, a literal) goes
+ *   over a sample of the sites by day and over every site by night (`sweptByNight`): nothing is
+ *   drawn at random, so a site that fails fails every run taking it, and is fixed or named there.
  * - The combination engine's quick tier samples its context runs and equivalence sets, at the share
  *   its table states (../combinations/generators.ts).
  */
@@ -29,6 +32,7 @@ import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { testSideRunner } from '../../../src/runtime/host/side-program.test-kit.ts';
+import { isNightly } from '../../nightly.ts';
 import { type ConformanceFile, chapterOf, conformanceDirectory, conformanceFiles } from './tree.ts';
 
 /** One in how many of a group's files a sample takes (the banner), unless its caller says. */
@@ -46,6 +50,30 @@ export function sampleOf(names: readonly string[], oneIn = sampledOneIn): Readon
     oneIn,
     () => firstByHash(names, oneIn),
   );
+}
+
+/**
+ * `items`, which a check holds of each alone, in the pieces a run goes over (the banner): by day
+ * one piece, the sample of them by `nameOf`, one in `oneIn`; by night every item, in pieces of a
+ * day's size, so a night's test costs what a day's does and keeps its limit.
+ */
+export function sweptByNight<Item>(
+  items: readonly Item[],
+  nameOf: (item: Item) => string,
+  oneIn: number,
+  nightly = isNightly,
+): readonly (readonly Item[])[] {
+  const sampled = sampleOf(items.map(nameOf), oneIn);
+  const byDay = items.filter((item) => sampled.has(nameOf(item)));
+  if (!nightly) {
+    return [byDay];
+  }
+  const rest = items.filter((item) => !sampled.has(nameOf(item)));
+  const pieces = Math.max(1, Math.ceil(rest.length / Math.max(1, byDay.length)));
+  return [
+    byDay,
+    ...Array.from({ length: pieces }, (_, at) => rest.filter((__, index) => index % pieces === at)),
+  ];
 }
 
 /** Of `names`, the first by hash, one in `oneIn` of them. */

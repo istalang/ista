@@ -4,11 +4,12 @@
  * fits any field, leave none unknown, missing or given twice.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sweptByNight } from '../../../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/wiring/program/program-checking.ts';
+import { isIndented } from '../../../../compiler/syntax/expressions/indented-literals.ts';
 import type { FieldsLiteral } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';
@@ -27,6 +28,8 @@ import { completionsAt } from '../index.ts';
 const fieldMistakes = new Set([5013, 5014, 5015]);
 
 interface LiteralSite {
+  /** The corpus program it is of. */
+  readonly name: string;
   readonly main: MainProgram;
   readonly literal: FieldsLiteral & { readonly type: NonNullable<FieldsLiteral['type']> };
 }
@@ -57,31 +60,43 @@ function fieldMistakesOf({ main, literal }: LiteralSite): readonly number[] {
     .map(({ code }) => code);
 }
 
-/** The literals of `main` naming their type, written with their braces closed. */
-function literalSites(main: MainProgram): readonly LiteralSite[] {
+/**
+ * The literals of `main` naming their type, written in braces, closed: an indented block (§3.2)
+ * writes the same literal with no brace to empty.
+ */
+function literalSites(name: string, main: MainProgram): readonly LiteralSite[] {
   const { tree } = main;
   return nodesUnder(tree, tree.root).flatMap((node) => {
     const isLiteral = node.kind === 'StructLiteral' || node.kind === 'NewStructLiteral';
-    if (!isLiteral || node.type === undefined) {
+    if (!isLiteral || node.type === undefined || isIndented(node)) {
       return [];
     }
     const closed = tree.source.text.charAt(spanIn(tree, node.span).end - 1) === '}';
-    return closed ? [{ main, literal: { ...node, type: node.type } }] : [];
+    return closed ? [{ name, main, literal: { ...node, type: node.type } }] : [];
   });
 }
 
+/** Where `site` stands, for a failure to name: its program and its literal's offset. */
+function siteText({ name, main, literal }: LiteralSite): string {
+  return `${name}@${spanIn(main.tree, literal.span).start}`;
+}
+
+/** One in how many of the corpus's struct literals a day's run checks: some thirty of them. */
+const literalsSampledOneIn = 60;
+
 describe('field completion offers exactly what a literal may set', () => {
-  const corpusSites = [...runPrograms, ...invalidPrograms].flatMap(({ text }) =>
-    literalSites(mainProgram(text)),
+  const corpusSites = [...runPrograms, ...invalidPrograms].flatMap(({ name, text }) =>
+    literalSites(name, mainProgram(text)),
   );
 
-  it('in the struct literals of the corpus', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...corpusSites), (site) => {
-        expect(fieldMistakesOf(site)).toEqual([]);
-      }),
-      { numRuns: 30 },
-    );
+  it.each(
+    sweptByNight(corpusSites, siteText, literalsSampledOneIn).map(
+      (sites, at) => [at + 1, sites] as const,
+    ),
+  )('in the struct literals of the corpus (piece %i)', { timeout: longTestTimeout }, (_, sites) => {
+    expect(
+      sites.flatMap((site) => fieldMistakesOf(site).map((code) => `${siteText(site)}: ${code}`)),
+    ).toEqual([]);
   });
 
   it("leaves out a one-field struct's field once an item gives it by position", () => {

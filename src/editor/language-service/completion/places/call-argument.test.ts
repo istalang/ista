@@ -5,8 +5,8 @@
  * none without a default ungiven. The rules a property can't reach are cases of their own.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sweptByNight } from '../../../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/wiring/program/program-checking.ts';
@@ -26,6 +26,8 @@ const argumentMistakes = new Set([5118, 5119, 5120]);
 
 /** A call of the corpus to the one function of its name, its arguments closed by its `)`. */
 interface CallSite {
+  /** The corpus program it is of. */
+  readonly name: string;
   readonly main: MainProgram;
   readonly call: Call;
   /** The positional arguments written before any named one or spread, which a probe may keep. */
@@ -70,7 +72,7 @@ function calleeEnd({ tree }: MainProgram, call: Call): number {
  * The calls of `main` to the one function they chose among, written with their parentheses
  * closed, that give it every argument without `&` (a probe's `panic("")` can't be passed by it).
  */
-function callSites(main: MainProgram): readonly CallSite[] {
+function callSites(name: string, main: MainProgram): readonly CallSite[] {
   const { program, module, tree } = main;
   const checker = checkProgram(program);
   return nodesUnder(tree, tree.root).flatMap((node) => {
@@ -93,32 +95,53 @@ function callSites(main: MainProgram): readonly CallSite[] {
       ({ kind }) => kind === 'NamedArgument' || kind === 'Spread',
     );
     return [
-      { main, call: node, positional: firstNamed === -1 ? node.arguments.length : firstNamed },
+      {
+        name,
+        main,
+        call: node,
+        positional: firstNamed === -1 ? node.arguments.length : firstNamed,
+      },
     ];
   });
 }
+
+/** Where `site` stands, for a failure to name: its program and its call's offset. */
+function siteText({ name, main, call }: CallSite): string {
+  return `${name}@${spanIn(main.tree, call.span).start}`;
+}
+
+/** One in how many of the corpus's call sites a day's run checks: some forty of them. */
+const callSitesSampledOneIn = 32;
 
 /** The labels offered at the cursor of `lines`. */
 const offered = completionNamesAt;
 
 describe('call argument completion', () => {
-  const corpusSites = [...runPrograms, ...invalidPrograms].flatMap(({ text }) =>
-    callSites(mainProgram(text)),
+  const corpusSites = [...runPrograms, ...invalidPrograms].flatMap(({ name, text }) =>
+    callSites(name, mainProgram(text)),
   );
 
-  it('names exactly the parameters a corpus call leaves to give', {
-    timeout: longTestTimeout,
-  }, () => {
-    const sites = fc
-      .constantFrom(...corpusSites)
-      .chain((site) => fc.tuple(fc.constant(site), fc.nat({ max: site.positional })));
-    fc.assert(
-      fc.property(sites, ([site, kept]) => {
-        expect(argumentMistakesOf(site, kept)).toEqual([]);
-      }),
-      { numRuns: 40 },
-    );
-  });
+  it.each(
+    sweptByNight(corpusSites, siteText, callSitesSampledOneIn).map(
+      (sites, at) => [at + 1, sites] as const,
+    ),
+  )(
+    'names exactly the parameters a corpus call leaves to give (piece %i)',
+    {
+      timeout: longTestTimeout,
+    },
+    (_, sites) => {
+      expect(
+        sites.flatMap((site) =>
+          Array.from({ length: site.positional + 1 }, (__, kept) => kept).flatMap((kept) =>
+            argumentMistakesOf(site, kept).map(
+              (code) => `${siteText(site)} keeping ${kept}: ${code}`,
+            ),
+          ),
+        ),
+      ).toEqual([]);
+    },
+  );
 
   const plus = 'fn plus(a: Int, b = 1) -> Int: a + b';
 
