@@ -1,0 +1,75 @@
+# An annotation whose type converts into several members of the union `annotations` asks for,
+# none closer, is an error as a value given so is (§5.5, §4.2): where the read is written when its
+# type arguments are written there, else where the instantiation deciding them is written.
+
+trait Refers { fn target(self: Self) -> String }
+trait Labelled { fn label(self: Self) -> String }
+
+struct Near { to: String }
+fn target(self: Near) -> String: self.to
+fn label(self: Near) -> String: self.to
+
+struct Far { to: String }
+fn target(self: Far) -> String: self.to
+
+@Near{"whole"}
+struct Order:
+    @Near{"next"}
+    customerId: Int
+
+    @Far{"away"}
+    total: Int
+
+struct Plain:
+    @Far{"away"}
+    total: Int
+
+fn written() -> Int:
+    annotations<any(Refers) | any(Labelled), Order, "customerId">().length()
+    #~^ 5962 `annotations<any(Refers) | any(Labelled), Order, "customerId">()`
+
+fn ofDeclaration() -> Int:
+    annotations<any(Refers) | any(Labelled), Order>().length()
+    #~^ 5962 `annotations<any(Refers) | any(Labelled), Order>()`
+
+fn oneWay() -> Int:
+    annotations<any(Refers) | any(Labelled), Order, "total">().length()
+
+const held = annotations<any(Refers) | any(Labelled), Order, "customerId">().length()
+#~^ 5962 `annotations<any(Refers) | any(Labelled), Order, "customerId">()`
+
+fn asValue() -> Int:
+    const read: fn() -> Array<any(Refers) | any(Labelled)> = annotations<any(Refers) | any(Labelled), Order>
+    #~^ 5962 `annotations<any(Refers) | any(Labelled), Order>`
+    const generic: fn() -> Int = ofStruct<Order>
+    #~^ 5962 `ofStruct<Order>`
+    read().length() + generic()
+
+fn perField() -> Array<Int>: [
+    for K in keyof(Order): annotations<any(Refers) | any(Labelled), Order, K>().length()
+    #~^ 5962 `annotations<any(Refers) | any(Labelled), Order, K>()`
+]
+
+fn ofStruct<S>() -> Int: annotations<any(Refers) | any(Labelled), S>().length()
+
+fn through<S>() -> Int: ofStruct<S>()
+
+fn eachField<S: { [_]: _ }>() -> Array<Int>: [
+    for K in keyof(S): annotations<any(Refers) | any(Labelled), S, K>().length()
+]
+
+fn asked<X>() -> Int: annotations<X, Order, "customerId">().length()
+
+fn instantiated() -> Array<Int>: [
+    ofStruct<Plain>()
+    ofStruct<Order>()
+    #~^ 5962 `ofStruct<Order>()`
+    through<Order>()
+    #~^ 5962 `through<Order>()`
+    asked<any(Refers)>()
+    asked<any(Refers) | any(Labelled)>()
+    #~^ 5962 `asked<any(Refers) | any(Labelled)>()`
+    ...eachField<Plain>()
+    ...eachField<Order>()
+    #~^ 5962 `eachField<Order>()`
+]

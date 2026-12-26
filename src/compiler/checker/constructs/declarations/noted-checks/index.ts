@@ -5,7 +5,8 @@
  * reaches, which must all reduce, and the spreading structs it reaches, whose spreads must give
  * none of their own fields (reduction-requirements.ts), the entries into `any` types it
  * reaches, which must all still fit (any-entries.ts), and the traits it asks of narrowed types,
- * which must still meet them (narrowed-traits.ts), all noted as one `instantiates` check of
+ * which must still meet them (narrowed-traits.ts), and the reads of annotations it reaches, which
+ * must read every annotation they find (annotation-reads.ts), all noted as one `instantiates` check of
  * the instantiation, the traits written after `any`, which must be object safe
  * (types/traits/object-safety.ts), and the witnesses sought there (unowned-witnesses.ts). The
  * conditions themselves are resolved in constructs/declarations/conditions/.
@@ -50,6 +51,7 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
+import { AnnotationReads } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
@@ -61,6 +63,7 @@ export class NotedChecks {
   readonly #checks: EntryTable<CheckerNote, string, void, CheckNote>;
   readonly #requirements: ReductionRequirements;
   readonly #anyEntries: AnyEntries;
+  readonly #annotationReads: AnnotationReads;
   readonly #narrowedTraits: NarrowedTraits;
   readonly #unownedWitnesses: UnownedWitnesses;
 
@@ -68,6 +71,7 @@ export class NotedChecks {
     this.#checker = checker;
     this.#requirements = new ReductionRequirements(checker);
     this.#anyEntries = new AnyEntries(checker);
+    this.#annotationReads = new AnnotationReads(checker);
     this.#narrowedTraits = new NarrowedTraits(checker);
     this.#unownedWitnesses = new UnownedWitnesses(checker);
     this.#checks = checker.entries.table({
@@ -133,6 +137,7 @@ export class NotedChecks {
       site: useSite(checker, module, check.at),
       requirements: this.#requirements,
       anyEntries: this.#anyEntries,
+      annotationReads: this.#annotationReads,
       narrowedTraits: this.#narrowedTraits,
       unownedWitnesses: this.#unownedWitnesses,
     };
@@ -147,6 +152,7 @@ interface Checking {
   readonly site: UseSite;
   readonly requirements: ReductionRequirements;
   readonly anyEntries: AnyEntries;
+  readonly annotationReads: AnnotationReads;
   readonly narrowedTraits: NarrowedTraits;
   readonly unownedWitnesses: UnownedWitnesses;
 }
@@ -164,7 +170,7 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
     }
   },
   instantiates: (
-    { checker, site, requirements, anyEntries, narrowedTraits },
+    { checker, site, requirements, anyEntries, annotationReads, narrowedTraits },
     { declaration, typeArguments },
   ) => {
     const failure = requirements.failure(declaration, typeArguments);
@@ -195,6 +201,18 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
           declaredFunctionName(declaration),
           typeText(shortfall.type),
           traitBoundText(shortfall.traitBound),
+        ),
+      );
+      return;
+    }
+    const unread = annotationReads.unread(declaration, typeArguments);
+    if (unread !== undefined) {
+      site.report((at) =>
+        checkerDiagnostics.annotationIntoSeveral(
+          at,
+          unread.function,
+          typeText(unread.annotation),
+          typeText(unread.asked),
         ),
       );
     }

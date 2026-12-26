@@ -91,11 +91,11 @@ fn suite() -> Array<Test>: [
     fn(): assertEq(namesOf(annotations<Column | Near, Order, "customerId">()), ["cid", "next"])
   )
   test(
-    "one converting into several members of a union, none closer, is left out"
+    "a union of any types reads those meeting one of its traits"
     fn(): assertEq(
       [
-        annotations<any(Refers) | any(Labelled), Order, "customerId">().length()
-        annotations<any(Refers) | any(Labelled), Invoice, "total">().length()
+        annotations<any(Refers) | any(Labelled), Order>().length()
+        annotations<any(Refers) | any(Labelled), Order, "name">().length()
       ]
       [1, 0]
     )

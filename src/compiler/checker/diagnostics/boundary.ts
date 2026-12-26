@@ -136,6 +136,11 @@ export const boundaryTemplates = {
     message: () =>
       "This annotation reads, through 'annotation', the annotations it stands among, so computing it needs its own value first (§5.1, §5.5).",
   },
+  annotationIntoSeveral: {
+    code: 5962,
+    message: (declaration: string, annotation: string, asked: string) =>
+      `'${declaration}' reads an annotation of ${annotation} here, which converts into more than one member of ${asked}, so it is none of them; read one member at a time (§5.5).`,
+  },
   mockLeavesDefaults: {
     code: 5954,
     message: (name: string) =>

@@ -19,6 +19,9 @@
  * - Each reader makes a type concrete its own way (`concreteQuery`'s `concrete`, `concreteIn`):
  *   lowering lays it out, the checker substitutes it as written (`writtenReaders`); the rest is
  *   one path.
+ * - **An annotation `annotations` can't read** converts into several members of the union asked
+ *   for (`unreadType`): an error where the read's type arguments are decided
+ *   (constructs/declarations/noted-checks/annotation-reads.ts), so no reader meets one.
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
@@ -87,7 +90,7 @@ export function annotationsRead(
   const { asked, subject } = query;
   const written = writtenOn(readers, query);
   if (query.read === 'every') {
-    // A type converting into several members of a union fits none, so it is left out (§5.5).
+    // One converting into several members of a union fits none: the error `unreadType` finds.
     return written
       .filter(({ type }) => readers.checker.fitOf(type, asked) !== undefined)
       .map((each) => readOf(readers, each));
@@ -97,6 +100,22 @@ export function annotationsRead(
   }
   const found = written.find(({ type }) => sameNormalForm(type, asked));
   return found === undefined ? [] : [readOf(readers, found)];
+}
+
+/**
+ * The type of the first annotation `query`, an `annotations` read concrete already, can't read:
+ * one converting into several members of the union asked for, none closer (`intoSeveral`), which
+ * a value given so is refused for (§4.2, §5.5); undefined where it reads every one.
+ */
+export function unreadType(
+  readers: AnswerReaders,
+  query: AnnotationQuery,
+  intoSeveral: (found: Type, expected: Type) => boolean,
+): Type | undefined {
+  const { asked } = query;
+  return writtenOn(readers, query).find(
+    ({ type }) => readers.checker.fitOf(type, asked) === undefined && intoSeveral(type, asked),
+  )?.type;
 }
 
 /** The readers of a checker reading types as written: substituted, never laid out. */
