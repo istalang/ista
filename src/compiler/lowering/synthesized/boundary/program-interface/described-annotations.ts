@@ -59,14 +59,19 @@ export interface AnnotationSet<Value> {
 }
 
 /**
- * `annotations`, written in `module`, each walked for its JSON: its value as written, or, of one
- * computed per instantiation, at `of`, the instance of the declaration described.
+ * Annotations as checked, written in `module`; of a declaration's own, `of` is the instance of it
+ * described, where one computed per instantiation has its value.
  */
+export interface WrittenAnnotations {
+  readonly module: ModuleId;
+  readonly annotations: readonly CheckedAnnotation[];
+  readonly of?: NominalType;
+}
+
+/** `written`, each walked for its JSON: its value as written, or its instance's (`of`). */
 export function walkedAnnotations(
   lowering: Lowering,
-  module: ModuleId,
-  annotations: readonly CheckedAnnotation[],
-  of?: NominalType,
+  { module, annotations, of }: WrittenAnnotations,
 ): AnnotationSet<WalkedValue> {
   const walked = annotations.flatMap((annotation) => {
     const { node, type } = annotation;
@@ -97,15 +102,13 @@ export function describedBy(typed: Typed): (walked: WalkedValue) => DescribedVal
   return ({ type, json }) => ({ ...typed(type, 'write'), json });
 }
 
-/** `annotations`, written in `module`, walked (at `of`, `walkedAnnotations`) and described by `typed`. */
+/** `written`, walked (`walkedAnnotations`) and described by `typed`. */
 export function describedAnnotations(
   lowering: Lowering,
-  module: ModuleId,
-  annotations: readonly CheckedAnnotation[],
+  written: WrittenAnnotations,
   typed: Typed,
-  of?: NominalType,
 ): AnnotationSet<DescribedValue> {
-  const walked = walkedAnnotations(lowering, module, annotations, of);
+  const walked = walkedAnnotations(lowering, written);
   return { ...walked, annotations: walked.annotations.map(describedBy(typed)) };
 }
 

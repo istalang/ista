@@ -14,10 +14,12 @@
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
+import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import type { CheckedBody, FieldSource } from '../../surface/body/checked-body.ts';
 import type { FitStep } from '../../surface/body/checked-fit.ts';
 import {
   type ConstantForm,
@@ -44,21 +46,16 @@ export function literalValue(
   const fits = body.fitsAt(node);
   return fits === 'misfit'
     ? undefined
-    : fits.reduce<ConstantForm | undefined>(fitted, written(checker, node, body));
+    : fits.reduce<ConstantForm | undefined>(fitted, written({ checker, body }, node));
 }
 
 /** `form` made to fit as `step` says; undefined for a conversion only a run makes (the banner). */
 function fitted(form: ConstantForm | undefined, { fit }: FitStep): ConstantForm | undefined {
-  if (form === undefined) {
+  const { conversion, into } = fit;
+  const converted = conversion.kind === 'numeric' ? numericForm(conversion.value) : form;
+  if (form === undefined || (conversion.kind !== 'numeric' && conversion.kind !== 'none')) {
     return undefined;
   }
-  const { conversion, into } = fit;
-  const converted =
-    conversion.kind === 'none'
-      ? form
-      : conversion.kind === 'numeric'
-        ? numericForm(conversion.value)
-        : undefined;
   if (into === undefined || converted === undefined) {
     return converted;
   }
@@ -68,16 +65,15 @@ function fitted(form: ConstantForm | undefined, { fit }: FitStep): ConstantForm 
     : undefined;
 }
 
+/** What reading a part takes: the checker's layouts, and the checked body the part stands in. */
+interface Reading {
+  readonly checker: LiteralReader;
+  readonly body: CheckedBody;
+}
+
 /** The value `node` writes before its place converts it. */
-function written(
-  checker: LiteralReader,
-  node: Expression,
-  body: CheckedBody,
-): ConstantForm | undefined {
-  const all = (nodes: readonly Expression[]): readonly ConstantForm[] | undefined => {
-    const forms = nodes.map((each) => literalValue(checker, each, body));
-    return forms.every((form) => form !== undefined) ? forms : undefined;
-  };
+function written(reading: Reading, node: Expression): ConstantForm | undefined {
+  const { checker, body } = reading;
   switch (node.kind) {
     case 'IntegerLiteral':
     case 'FloatLiteral':
@@ -86,56 +82,74 @@ function written(
     case 'NoneLiteral':
     case 'DurationLiteral':
       return literalForm(node, body.typeOf(node));
-    case 'Unary': {
-      const number = signedNumberOf(node);
-      return (
-        number && {
-          kind: 'primitive',
-          value: number.kind === 'fraction' ? defaultFloat(number.spelling) : number.value,
-        }
-      );
-    }
+    case 'Unary':
+      return negatedNumber(node);
     case 'Parenthesized':
       return literalValue(checker, node.expression, body);
     case 'Tuple': {
-      const elements = all(node.elements);
+      const elements = allOf(reading, node.elements);
       return elements && (elements.length === 0 ? unitForm : { kind: 'tuple', elements });
     }
-    case 'ArrayLiteral': {
-      if (body.collectionFormOf(node) !== 'array') {
-        return undefined;
-      }
-      const items = node.elements.flatMap((each) => (each.kind === 'Spread' ? [] : [each]));
-      const elements = items.length === node.elements.length ? all(items) : undefined;
-      return elements && { kind: 'array', elements };
-    }
-    case 'MapLiteral': {
-      if (body.collectionFormOf(node) !== 'map') {
-        return undefined;
-      }
-      const pairs: (readonly [ConstantForm, ConstantForm])[] = [];
-      for (const entry of node.entries) {
-        const [key, value] = (entry.kind === 'MapEntry' && all([entry.key, entry.value])) || [];
-        if (key === undefined || value === undefined) {
-          return undefined;
-        }
-        pairs.push([key, value]);
-      }
-      return formSemantics.mapOf(pairs);
-    }
+    case 'ArrayLiteral':
+      return arrayValue(reading, node);
+    case 'MapLiteral':
+      return mapValue(reading, node);
     case 'StructLiteral':
-      return structValue(checker, node, body);
+      return structValue(reading, node);
     default:
       return undefined;
   }
 }
 
+/** Each of `nodes` read; undefined where any isn't literal data. */
+function allOf(
+  { checker, body }: Reading,
+  nodes: readonly Expression[],
+): readonly ConstantForm[] | undefined {
+  const forms = nodes.flatMap((each) => literalValue(checker, each, body) ?? []);
+  return forms.length === nodes.length ? forms : undefined;
+}
+
+/** A number literal negated, as written. */
+function negatedNumber(node: Expression): ConstantForm | undefined {
+  const number = signedNumberOf(node);
+  return (
+    number && {
+      kind: 'primitive',
+      value: number.kind === 'fraction' ? defaultFloat(number.spelling) : number.value,
+    }
+  );
+}
+
+/** An array of its elements, none spread. */
+function arrayValue(reading: Reading, node: ArrayLiteral): ConstantForm | undefined {
+  const items = node.elements.flatMap((each) => (each.kind === 'Spread' ? [] : [each]));
+  const isArray = reading.body.collectionFormOf(node) === 'array';
+  const elements =
+    isArray && items.length === node.elements.length ? allOf(reading, items) : undefined;
+  return elements && { kind: 'array', elements };
+}
+
+/** A map of its entries in order, none spread, a later equal key replacing the value (§3.3). */
+function mapValue(reading: Reading, node: MapLiteral): ConstantForm | undefined {
+  if (reading.body.collectionFormOf(node) !== 'map') {
+    return undefined;
+  }
+  const pairs: (readonly [ConstantForm, ConstantForm])[] = [];
+  for (const entry of node.entries) {
+    const [key, value] =
+      (entry.kind === 'MapEntry' && allOf(reading, [entry.key, entry.value])) || [];
+    if (key === undefined || value === undefined) {
+      return undefined;
+    }
+    pairs.push([key, value]);
+  }
+  return formSemantics.mapOf(pairs);
+}
+
 /** A struct literal's value: each field as written, or its declared default, laid out. */
-function structValue(
-  checker: LiteralReader,
-  node: Extract<Expression, { kind: 'StructLiteral' }>,
-  body: CheckedBody,
-): ConstantForm | undefined {
+function structValue(reading: Reading, node: StructLiteral): ConstantForm | undefined {
+  const { checker, body } = reading;
   const type = body.typeOf(node);
   const fields = type?.kind === 'nominal' ? checker.fieldsOf(type) : undefined;
   const sources = body.sourcesOf(node);
@@ -144,18 +158,29 @@ function structValue(
   }
   const forms = new Map<string, ConstantForm>();
   for (const source of sources) {
-    const form =
-      source.kind === 'value'
-        ? literalValue(checker, source.value, body)
-        : source.kind === 'default'
-          ? defaultValue(checker, source.call.function, forms.size)
-          : undefined;
-    if (form === undefined || source.kind === 'comprehension' || source.kind === 'rest') {
+    const form = fieldValue(reading, source, forms.size);
+    if (form === undefined) {
       return undefined;
     }
-    forms.set(source.field, form);
+    forms.set(form.field, form.value);
   }
   return { kind: 'struct', type, fields: laidOut(fields, forms) };
+}
+
+/** What `source` gives its field, the one `at` in declaration order: written, or its default. */
+function fieldValue(
+  { checker, body }: Reading,
+  source: FieldSource,
+  at: number,
+): { readonly field: string; readonly value: ConstantForm } | undefined {
+  if (source.kind !== 'value' && source.kind !== 'default') {
+    return undefined;
+  }
+  const value =
+    source.kind === 'value'
+      ? literalValue(checker, source.value, body)
+      : defaultValue(checker, source.call.function, at);
+  return value && { field: source.field, value };
 }
 
 /**

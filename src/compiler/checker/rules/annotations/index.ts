@@ -47,9 +47,9 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   type AnnotationPlace,
+  type AnnotationValue,
   type CheckedAnnotation,
   declarationPlace,
-  type AnnotationValue,
   type Known,
   known,
   sharedFormOf,
@@ -343,7 +343,7 @@ export class Annotations implements AnnotationChecks {
     annotation: CheckedAnnotation,
     standing: Standing,
   ): Diagnostic<AnchoredSpan> | undefined {
-    const { found, place, module, item } = standing;
+    const { found, place, item } = standing;
     const { node, type } = annotation;
     const name = type.entity.declaration.name.text;
     if (found.some((earlier) => earlier.type.entity === type.entity)) {
@@ -375,19 +375,20 @@ export class Annotations implements AnnotationChecks {
     toolchains: Known | undefined,
   ): Diagnostic<AnchoredSpan> | undefined {
     const { node, type, value } = annotation;
-    const isDeclared = place.kind === 'field' || place.kind === 'function';
-    const isInstantiated = place.kind === 'struct' || place.kind === 'enum';
-    const text = placeText(place);
-    const where =
-      value.kind === 'perInstance'
-        ? isInstantiated
-          ? toolchains && `${text}, which the toolchain reads as declared,`
-          : text
-        : isDeclared && namesTypeParameterIn(this.#seams.checker, module, node)
-          ? text
-          : undefined;
     const name = type.entity.declaration.name.text;
-    return where ? checkerDiagnostics.annotationOfInstances(node.span, name, where) : undefined;
+    const refused = (where: string) =>
+      checkerDiagnostics.annotationOfInstances(node.span, name, where);
+    const text = placeText(place);
+    if (value.kind === 'shared') {
+      const isDeclared = place.kind === 'field' || place.kind === 'function';
+      return isDeclared && namesTypeParameterIn(this.#seams.checker, module, node)
+        ? refused(text)
+        : undefined;
+    }
+    if (place.kind !== 'struct' && place.kind !== 'enum') {
+      return refused(text);
+    }
+    return toolchains && refused(`${text}, which the toolchain reads as declared,`);
   }
 
   /** What a placement reads beyond the place, for `standing`'s item. */

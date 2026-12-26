@@ -23,7 +23,6 @@
  *   `instanceLowering` and `nestedLowering`, which put the two together.
  */
 
-import type { ValueOwner } from '../../checker/surface/declared/constants/constant-evaluator.ts';
 import { keyNumberOf } from '../../../definition/keys/key-numbers.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionId } from '../../../definition/table-ids.ts';
@@ -36,6 +35,7 @@ import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
 import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
 import { substitutionOf } from '../../checker/surface/calls/witness-closing/index.ts';
+import type { ValueOwner } from '../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { Fit } from '../../checker/types/fitting/fit/index.ts';
 import { noSubstitution, type Substitution } from '../../checker/types/parts/substitution.ts';
 import { kindType } from '../../checker/types/type/functions/code-marks.ts';

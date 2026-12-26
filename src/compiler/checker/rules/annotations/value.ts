@@ -65,7 +65,7 @@ export function annotationValue(
     return undefined;
   }
   if (!namesTypeParameterIn(checker, module, node)) {
-    const form = valueOf(checker, valued, undefined);
+    const form = formOf(checker, valued, undefined);
     return form && { node, type, value: { kind: 'shared', form } };
   }
   // Naming a type parameter, it is literal data, whose types each instance makes its own, or a
@@ -88,7 +88,7 @@ export function annotationValueAt(
   of: NominalType,
 ): ConstantForm | undefined {
   const substitution = substitutionFor(of.entity.declaration.typeParameters, of.arguments);
-  return valueOf(
+  return formOf(
     checker,
     { ...valued, checked: valued.checked.instantiated(substitution, checker) },
     of,
@@ -96,7 +96,7 @@ export function annotationValueAt(
 }
 
 /** `valued`'s value, closed at `of` where it is computed per instantiation, holding no `any`. */
-function valueOf(
+function formOf(
   checker: CheckerContext,
   { module, node, checked }: Valued,
   of: NominalType | undefined,

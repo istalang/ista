@@ -44,10 +44,12 @@ import type { RecordedClean } from '../checked-reading.ts';
 import type { Lowering } from '../context.ts';
 import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
 import {
+  declarationListed,
   type EntryIdentities,
   type HostExternDeclaration,
+  type ListedStart,
   type LoweredEntry,
-  startDeclarationOf,
+  type StartedEntry,
 } from './entries.ts';
 import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
@@ -59,7 +61,7 @@ import {
 } from './function-table.ts';
 import { refuseEndless } from './instances/endless-instances.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
-import { type NestedInstance, ownerInstance, ownerNode } from './instances/index.ts';
+import { type NestedInstance, ownerInstance } from './instances/index.ts';
 import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
 import { ownEntryOf } from './instances/own-entries.ts';
 import type { KeptEntries } from './kept/kept-entries.ts';
@@ -435,28 +437,4 @@ export class DefinitionTables {
       dictionaries: shared.dictionaryKeys,
     });
   }
-}
-
-/** The entry a host starts through: a function's start entry, or a side program's call. */
-type StartedEntry = Extract<LoweredEntry, { readonly kind: 'start' | 'sideCall' }>;
-
-/**
- * A start listed: the entry a host starts it through, and its row of the Definition's starts. Rows
- * of one key name different declarations only where their keys clash, which refuses the build.
- */
-export interface ListedStart {
-  readonly started: StartedEntry;
-  readonly row: Start;
-}
-
-/**
- * What a start listed as `started` starts: a function's declaration, where a side call stands, or
- * the constant or annotation whose value a side program computes.
- */
-function declarationListed(started: StartedEntry) {
-  if (started.kind === 'start') {
-    return startDeclarationOf(started.target);
-  }
-  const { call } = started;
-  return call.kind === 'call' ? call.anchor : ownerNode(call.owner);
 }

@@ -49,14 +49,14 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
-import { type LoweredEntry, startDeclarationOf } from './tables/entries.ts';
+import { type ListedStart, type LoweredEntry, startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { ownerNode, rootInstance } from './tables/instances/index.ts';
 import { sharedReads, unlogged } from './tables/kept/lowering-reads.ts';
 import type { SnapshotLowering } from './tables/kept/snapshot-lowering.ts';
 import { type StdLowering, stdLoweringOf } from './tables/kept/std-lowering.ts';
 import { TableRequests } from './tables/requests.ts';
-import { DefinitionTables, type ListedStart } from './tables/tables.ts';
+import { DefinitionTables } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the

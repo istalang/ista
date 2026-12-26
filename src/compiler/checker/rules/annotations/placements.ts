@@ -4,19 +4,12 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { namesTypeParameter } from '../../../binder/entities/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type {
   AnnotationPlace,
-  CheckedAnnotation,
   Known,
 } from '../../surface/declared/annotations/checked-annotation.ts';
-import { typesIn } from '../../surface/declared/constants/form-types.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 

@@ -10,9 +10,9 @@
  *   without one (definition/tables/index.ts `start`), so no codec runs, whatever its result.
  */
 
-import type { ValueOwner } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { ValueOwner } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../../checker/surface/declared/constants/constant-form.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';

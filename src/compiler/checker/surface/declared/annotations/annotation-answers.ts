@@ -88,11 +88,10 @@ export function annotationsRead(
   query: AnnotationQuery,
 ): readonly AnnotationRead[] {
   const { asked, subject } = query;
-  return readsTypeName(readers, query)
-    ? subject.kind === 'nominal'
-      ? [typeNameOf(asked as NominalType, subject)]
-      : []
-    : chosenOn(readers, query).map((each) => readOf(readers, each));
+  if (!isTypeNameRead(readers, query, asked)) {
+    return chosenOn(readers, query).map((each) => readOf(readers, each));
+  }
+  return subject.kind === 'nominal' ? [typeNameOf(asked, subject)] : [];
 }
 
 /**
@@ -102,15 +101,22 @@ export function annotationsRead(
  * them never meets one that has none.
  */
 export function computeRead(readers: AnswerReaders, query: AnnotationQuery): void {
-  if (!readsTypeName(readers, query)) {
+  if (!isTypeNameRead(readers, query, query.asked)) {
     for (const each of chosenOn(readers, query)) {
       formOf(readers, each);
     }
   }
 }
 
-/** Whether `query` asks for the `TypeName` of a declaration, which no annotation written gives. */
-function readsTypeName(readers: AnswerReaders, { read, asked, target }: AnnotationQuery): boolean {
+/**
+ * Whether `query`, asking for `asked`, asks for the `TypeName` of a declaration, which no
+ * annotation written gives.
+ */
+function isTypeNameRead(
+  readers: AnswerReaders,
+  { read, target }: AnnotationQuery,
+  asked: Type,
+): asked is NominalType {
   return read === 'one' && target.kind === 'declaration' && isTypeName(readers.checker, asked);
 }
 

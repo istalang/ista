@@ -295,6 +295,10 @@ export class ProgramChecker implements CheckerContext {
   readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
+  readonly checkItem = (module: ModuleId, item: Declaration) =>
+    this.#moduleChecks.checkItem(module, item);
+  readonly checkItemCode = (module: ModuleId, item: Declaration) =>
+    this.#moduleChecks.checkItemCode(module, item);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
@@ -412,14 +416,6 @@ export class ProgramChecker implements CheckerContext {
 
   overloadsOf(declaration: FunctionDeclaration): readonly FunctionDeclaration[] {
     return this.#overloads.overloadsOf(this.moduleOf(declaration), declaration);
-  }
-
-  checkItem(module: ModuleId, item: Declaration): void {
-    this.#moduleChecks.checkItem(module, item);
-  }
-
-  checkItemCode(module: ModuleId, item: Declaration): void {
-    this.#moduleChecks.checkItemCode(module, item);
   }
 }
 

@@ -150,11 +150,10 @@ function exportedConstant(lowering: Lowering, declaration: ConstantDeclaration) 
     return unreachable('A constant a build exports has the value compile time computed.');
   }
   const value = exportedValue(lowering, { form, type, own: declaration });
-  const annotated = walkedAnnotations(
-    lowering,
+  const annotated = walkedAnnotations(lowering, {
     module,
-    checker.annotations.of(module, declaration, constantPlace(declaration)),
-  );
+    annotations: checker.annotations.of(module, declaration, constantPlace(declaration)),
+  });
   return {
     constant: {
       key: qualifiedNameOf(checker, declaration),
@@ -298,8 +297,7 @@ function hostExternOf(
   const place = item.kind === 'FunctionDeclaration' ? functionPlace(item) : constantPlace(item);
   const annotated = describedAnnotations(
     lowering,
-    module,
-    checker.annotations.of(module, item, place),
+    { module, annotations: checker.annotations.of(module, item, place) },
     typed,
   );
   const common = {

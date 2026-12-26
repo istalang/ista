@@ -28,8 +28,8 @@ import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotation, TopConstant } from '../../../syntax/items.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 
