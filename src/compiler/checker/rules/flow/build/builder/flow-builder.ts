@@ -256,11 +256,6 @@ export class FlowBuilder {
     };
   }
 
-  /** Each variable named so far, by what declares it, in the order first named. */
-  get variables(): ReadonlyMap<VariableEntity, ValueId> {
-    return this.#variables;
-  }
-
   /** The variable a name of the body declares, one value wherever it is named. */
   variable(entity: VariableEntity): ValueId {
     const known = this.#variables.get(entity);

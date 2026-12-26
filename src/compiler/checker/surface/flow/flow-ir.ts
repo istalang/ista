@@ -314,7 +314,7 @@ export interface FlowBlock {
 /**
  * A parameter a flow takes: its value, and its position among the parameters of the function whose
  * code the flow is. A body takes each of them; a default, of those before it, only the ones it
- * reads (rules/flow/build/index.ts), so a position is stated, never a place in the list.
+ * reads (rules/flow/build/parameters.ts), so a position is stated, never a place in the list.
  */
 export interface FlowParameter {
   readonly index: number;

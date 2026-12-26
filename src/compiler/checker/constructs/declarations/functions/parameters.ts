@@ -23,7 +23,6 @@
  *   defaults table.
  */
 
-import { indexedBy } from '../../../../../foundation/structures/collections/indexed.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -31,14 +30,12 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import {
   defaultValuesOf,
   type Parameter,
-  parameterPlacesByName,
   parameterSite,
   writtenParametersOf,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
@@ -51,6 +48,7 @@ import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type ReadBody } from '../body-passes.ts';
+import { type DefaultReads, defaultReadsOf } from './default-reads.ts';
 import {
   type DefaultValues,
   declaredParameters,
@@ -59,9 +57,15 @@ import {
   writtenTypeOf,
 } from './signatures.ts';
 
+/** A default's value, and the places of the parameters it reads (default-reads.ts). */
+interface DefaultRoot {
+  readonly root: Expression;
+  readonly reads: readonly number[];
+}
+
 /** A body in which a function's defaults are checked, and what checking `values` found. */
 export interface DefaultsBody extends DefaultValues {
-  readonly checked: (values: readonly Expression[]) => CheckedBody;
+  readonly checked: (values: readonly DefaultRoot[]) => CheckedBody;
 }
 
 /** What a body checking defaults does: check a value, declare a parameter, finish. */
@@ -74,17 +78,12 @@ interface DefaultsChecking {
 /**
  * A body checking a function's defaults through `checking`, each default seeing the parameters
  * declared before it: its flow takes those of them it reads, as a call leaving it out runs it with
- * them. Every default's root shares the one list of the parameters declared, and says how many
- * are before it: a list of its own for each would cost the parameters squared.
+ * them (rules/flow/build/parameters.ts).
  */
 export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
   const declared: SignatureParameter[] = [];
-  const before = new Map<Expression, number>();
   return {
-    check: (value, type) => {
-      before.set(value, declared.length);
-      return checking.expect(value, type);
-    },
+    check: (value, type) => checking.expect(value, type),
     declare: (node, type) => {
       // A rest parameter before a default, which only a callback may follow (§6.1), is read as
       // the array it collected.
@@ -99,10 +98,12 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
     },
     checked: (values) =>
       checking.finished(
-        values.map((root) => ({
+        values.map(({ root, reads }) => ({
           root,
-          parameters: declared,
-          takes: { readBefore: before.get(root) ?? 0 },
+          parameters: reads.map((index) => ({
+            index,
+            parameter: declared[index] ?? unreachable(`No parameter ${index} was declared.`),
+          })),
         })),
       ),
   };
@@ -143,6 +144,8 @@ export class Parameters {
   readonly #types: EntryTable<CheckerNote, FunctionDeclaration, readonly SignatureParameter[]>;
   /** The type each parameter writing none takes from its default, in its function (the banner). */
   readonly #defaulted: EntryTable<CheckerNote, Parameter, Type, FunctionDeclaration>;
+  /** The places, among its function's parameters, of those each default reads. */
+  readonly #reads: DefaultReads;
   /** Each function's defaults, checked against its parameters' types; none in a cycle. */
   readonly #defaults: BodyPasses<FunctionDeclaration>;
   /** Whether each function's defaults end: no only for a member of a cycle of them (the banner). */
@@ -151,6 +154,7 @@ export class Parameters {
   constructor(unit: ParameterUnit) {
     this.#unit = unit;
     const { checker } = unit;
+    this.#reads = defaultReadsOf(checker);
     // A cycle running through a parameter its default types is that parameter's, which
     // `#defaulted` reports naming it, before or after this member: one cycle, one report.
     const reportMember = (member: FunctionDeclaration) => {
@@ -301,7 +305,6 @@ export class Parameters {
    * its parameter where it writes none.
    */
   #checkDefaults(declaration: FunctionDeclaration, reading: ContextReading): ReadBody {
-    const values = defaultValuesOf(declaration.parameters);
     const parameters = this.parametersOf(declaration);
     return this.#unit.withDefaults(declaration, reading, (body, records) => {
       for (const parameter of parameters) {
@@ -312,7 +315,16 @@ export class Parameters {
         }
         body.declare(node, parameter.type);
       }
-      return { body: body.checked(values), records: records() };
+      return {
+        body: body.checked(
+          parameters.flatMap(({ node }) =>
+            node.defaultValue === undefined
+              ? []
+              : [{ root: node.defaultValue, reads: this.#reads(declaration, node) }],
+          ),
+        ),
+        records: records(),
+      };
     });
   }
 
@@ -326,7 +338,10 @@ export class Parameters {
     if (defaultValue === undefined) {
       return unreachable('Only a parameter with a default takes its type from it.');
     }
-    const before = parametersRead(this.#unit.checker, declaration, parameter, defaultValue);
+    const written = writtenParametersOf(declaration.parameters);
+    const before = this.#reads(declaration, parameter).map(
+      (place) => written[place] ?? unreachable(`No parameter is written at ${place}.`),
+    );
     return this.#unit.withDefaults(declaration, 'declared', (body) => {
       for (const node of before) {
         body.declare(node, this.#typeAlone(declaration, node));
@@ -357,36 +372,4 @@ function nodesRunningUnder(node: SyntaxNode, checked: CheckedBody): readonly Syn
     node,
     ...childrenRunning(node, checked.coreOf).flatMap((child) => nodesRunningUnder(child, checked)),
   ];
-}
-
-const placeAmong = indexedBy((parameter: Parameter) => parameter);
-
-/**
- * The parameters of `declaration` before `parameter` that its default `value` names, in order: only
- * they are declared to type it, each typed alone, so a default never types a parameter it doesn't
- * read, one whose own default may be typing now (§6.1). Found by the names `value` writes, never
- * by a walk over the parameters before it, which a struct's fields, each typed by its default,
- * would make once for each of them.
- */
-function parametersRead(
-  checker: CheckerContext,
-  declaration: FunctionDeclaration,
-  parameter: Parameter,
-  value: Expression,
-): readonly Parameter[] {
-  const module = checker.moduleOf(declaration);
-  const written = writtenParametersOf(declaration.parameters);
-  const own = placeAmong(written).get(parameter)?.index ?? 0;
-  const places = parameterPlacesByName(written);
-  const read = new Set(
-    nodesUnder(checker.inputs.treeOf(module), value).flatMap((node) => {
-      const entity =
-        node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
-      const place = entity?.kind === 'variable' ? places.get(entity.name) : undefined;
-      return place !== undefined && place < own ? [place] : [];
-    }),
-  );
-  return [...read]
-    .toSorted((first, second) => first - second)
-    .flatMap((place) => written[place] ?? []);
 }

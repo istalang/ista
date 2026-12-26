@@ -31,7 +31,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import type { NestedParameter } from '../../../check.ts';
 import type { CheckedBody, FlowChecker } from '../../../surface/body/checked-body.ts';
 import type { NestedFunction } from '../../../surface/body/checked-function.ts';
 import { isSugar } from '../../../surface/body/sugars.ts';
@@ -41,12 +40,7 @@ import { FlowBuilder } from './builder/flow-builder.ts';
 import type { Constructs, FlowInputs } from './builder/flow-inputs.ts';
 import { closeChain, openChain, stepTarget } from './expressions/chains.ts';
 import { coreFlow, expressionFlows, unitAt } from './expressions/index.ts';
-import {
-  bindParameters,
-  type OfferedParameters,
-  offeredBy,
-  readingParameters,
-} from './parameters.ts';
+import { bindParameters, eachTaken, type TakenParameter } from './parameters.ts';
 import { statementFlows } from './statements.ts';
 
 /**
@@ -61,15 +55,12 @@ export interface FlowSource {
 }
 
 /**
- * A root a body was checked from: a function's block or a value, and the parameters it sees. A
- * default's value sees those before it in its function's list, which every default of the function
- * shares, and its flow takes the ones it reads (parameters.ts).
+ * A root a body was checked from: a function's block or a value, and the parameters its flow takes
+ * (parameters.ts).
  */
 export interface FlowRoot {
   readonly root: Block | Expression;
-  readonly parameters: readonly NestedParameter[];
-  /** Each of `parameters`, or of the first `before` of them those the root reads. */
-  readonly takes: 'each' | { readonly readBefore: number };
+  readonly parameters: readonly TakenParameter[];
 }
 
 const rootsByNode = indexedBy(({ root }: FlowRoot) => root);
@@ -85,10 +76,6 @@ export function flowsOf(
   // A lambda may be both: a constant's initializer, and the function it makes.
   const ofRoots = new WeakMap<FlowChecker, Map<SyntaxNode, FlowFunction>>();
   const ofNested = new WeakMap<FlowChecker, Map<NestedFunction, FlowFunction>>();
-  const offered = new WeakMap<
-    FlowChecker,
-    WeakMap<readonly NestedParameter[], OfferedParameters>
-  >();
   const inputs = (checker: FlowChecker): FlowInputs => ({
     checker,
     module: source.module,
@@ -102,25 +89,14 @@ export function flowsOf(
         memo(ofRoots, checker, () => new Map()),
         root,
         () => {
-          const { parameters, takes } =
+          const { parameters } =
             rootsByNode(source.roots).get(root)?.item ??
             unreachable(`No body was checked from the ${root.kind} at ${root.span.from}.`);
           const builder = new FlowBuilder(inputs(checker), root, constructs);
           const built = () =>
             root.kind === 'Block' ? builder.functionBlock(root) : builder.expression(root);
-          if (takes === 'each') {
-            bindParameters(builder, parameters);
-            return builder.finished(built());
-          }
-          const offer = {
-            before: takes.readBefore,
-            offered: memo(
-              memo(offered, checker, () => new WeakMap()),
-              parameters,
-              () => offeredBy(builder, parameters),
-            ),
-          };
-          return builder.finished(readingParameters(builder, parameters, offer, built));
+          bindParameters(builder, parameters);
+          return builder.finished(built());
         },
       ),
     nestedFlowOf: (node, checker) =>
@@ -145,7 +121,7 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
   if (node.name !== undefined) {
     builder.ownName(node.name, checked?.type);
   }
-  bindParameters(builder, codeParameters(checked?.parameters ?? [], checked?.context));
+  bindParameters(builder, eachTaken(codeParameters(checked?.parameters ?? [], checked?.context)));
   if (node.kind === 'Lambda') {
     const { body } = node;
     return builder.finished(

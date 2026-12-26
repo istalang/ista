@@ -10,7 +10,7 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FactSlots } from '../../../contexts/body/record-settling.ts';
-import type { FlowRoot, FlowSource } from '../../../rules/flow/build/index.ts';
+import type { FlowSource } from '../../../rules/flow/build/index.ts';
 import type { InstantiationReads } from '../../../surface/body/checked-body.ts';
 import type { FitStep } from '../../../surface/body/checked-fit.ts';
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
@@ -72,21 +72,17 @@ export function instantiationBy(
     declared: substituted.type,
     fits,
     ...mapFactSlots(checker, substituted, concrete, fits),
-    flows: ({ module, concrete: read, roots }) => {
-      // A function's defaults share one list of parameters (`FlowRoot`), read here once.
-      const concreteLists = new Map<FlowRoot['parameters'], FlowRoot['parameters']>();
-      return {
-        module,
-        concrete: (type) => concrete(read(type)),
-        roots: roots.map(({ root, parameters, takes }) => ({
-          root,
-          takes,
-          parameters: memo(concreteLists, parameters, () =>
-            parameters.map((parameter) => ({ ...parameter, type: concrete(parameter.type) })),
-          ),
+    flows: ({ module, concrete: read, roots }) => ({
+      module,
+      concrete: (type) => concrete(read(type)),
+      roots: roots.map(({ root, parameters }) => ({
+        root,
+        parameters: parameters.map(({ index, parameter }) => ({
+          index,
+          parameter: { ...parameter, type: concrete(parameter.type) },
         })),
-      };
-    },
+      })),
+    }),
     passes: (passes) => {
       const split = passes.flatMap((pass) => {
         const known = knownFields(pass, substituted);
