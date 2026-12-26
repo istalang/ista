@@ -134,7 +134,7 @@ export class TypeExpansion {
     if (field.kind !== 'DeclaredField') {
       return false;
     }
-    if (field.type !== undefined) {
+    if (!isTypedByDefault(field)) {
       return this.endlessWritten(declaration).has(field);
     }
     if (this.#checker.typingDefaults() || this.#cut.anyRunning()) {
@@ -146,7 +146,7 @@ export class TypeExpansion {
 
   /**
    * The fields of `declaration` whose types are written that are cut, each reported once: the first
-   * stratum whole, in one read, for a layout read as often as its struct has fields.
+   * stratum whole, in one read.
    */
   endlessWritten(declaration: FieldedDeclaration): ReadonlySet<DeclaredField> {
     return this.#endless.get(declaration);
@@ -241,14 +241,17 @@ function reachedBy(edge: FieldEdge): FieldedDeclaration {
   return edge.reached;
 }
 
+/** Whether `field` takes its type from its default, writing none: the second stratum's fields. */
+export function isTypedByDefault(field: DeclaredField): boolean {
+  return field.type === undefined;
+}
+
 function writtenFieldsOf(declaration: FieldedDeclaration): readonly DeclaredField[] {
   return writtenFieldGroups(declaration).flatMap((row) =>
-    row.fields.filter((field) => field.type !== undefined),
+    row.fields.filter((field) => !isTypedByDefault(field)),
   );
 }
 
 function defaultedFieldsOf(declaration: FieldedDeclaration): readonly DeclaredField[] {
-  return writtenFieldGroups(declaration).flatMap((row) =>
-    row.fields.filter((field) => field.type === undefined),
-  );
+  return writtenFieldGroups(declaration).flatMap((row) => row.fields.filter(isTypedByDefault));
 }

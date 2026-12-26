@@ -65,10 +65,9 @@ import type {
   NominalType,
   Type,
 } from '../../../types/type/index.ts';
-import { errorType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { declaredField, defaultParameterOf } from '../../../types/written/keys/declared-fields.ts';
-import { TypeExpansion } from '../expansion/types.ts';
+import { isTypedByDefault, TypeExpansion } from '../expansion/types.ts';
 import { CutFields } from './cut-fields.ts';
 import { fieldNamesOfDeclaration, namedFieldsOf, positioned } from './named-fields.ts';
 import { openSpread, spreadOf } from './spreads.ts';
@@ -393,10 +392,7 @@ export class Layouts {
     member: FieldMember,
     substitution: Substitution,
   ): FieldMember {
-    const field = member.declared?.node;
-    return field !== undefined && this.isEndlessField(declaration, field)
-      ? withFieldType(member, errorType)
-      : this.#substituted(member, substitution);
+    return this.#substituted(this.#cut.one(declaration, member), substitution);
   }
 
   /** `member` with its type substituted for its struct's type arguments. */
@@ -454,11 +450,6 @@ export class Layouts {
  * defaults are checked.
  */
 type Typing = 'typed' | 'standing';
-
-/** Whether `field` takes its type from its default, writing none. */
-function isTypedByDefault(field: DeclaredField): boolean {
-  return field.type === undefined;
-}
 
 /** The written field group of `declaration` holding `field`, and `field`'s index in it. */
 function groupOf(declaration: FieldedDeclaration, field: DeclaredField) {

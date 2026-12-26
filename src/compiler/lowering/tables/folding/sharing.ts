@@ -15,7 +15,7 @@ import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 /**
  * What the code an instruction stands in reads of its program. Its registers are read one at a
  * time, through a lookup: an entry's off its table, a field loop's pass's as the first pass's, with
- * no table of its own, which copied for each pass made a loop cost its passes squared.
+ * no table of its own, whose copy for each pass would cost a loop its passes squared.
  */
 export interface MemberScope {
   /** `register` as the member's code reads it; undefined for one it has none of. */

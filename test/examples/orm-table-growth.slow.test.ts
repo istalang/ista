@@ -2,19 +2,19 @@
  * What checking a table costs grows no faster than its struct's fields (the ORM's `tableOf<R>()` is
  * one field loop over `R`, lowered pass by pass, then run): the built `ista check` of one table, its
  * work counted and never timed (../work-counts.test-kit.ts), the whole build's and that of each
- * part that once grew with the fields squared.
+ * part a table's fields weigh on most.
  *
  * - **Lowering's work** is its own code's and the flow analyses' it asks the checker for, which are
  *   run for it alone.
  * - **A struct's declaration** is read about once for each of its fields: its layout, the cut of
  *   its fields and each field found by name (checker/constructs/declarations/).
  * - **The run** lets go of what it built and compares values: a library comparing each column's
- *   name with every one before it made both grow with the fields squared, so the two say whether
- *   the ORM's own checks are linear as much as whether the runtime is.
+ *   name with every one before it grows both with the fields squared, so the two say whether the
+ *   ORM's own checks are linear as much as whether the runtime is.
  * - **What a table of two fields takes** is what every one does, whatever its fields: the library
  *   lowered, the functions a table's program reaches. Past it, four times the fields may take
- *   under four and a half times the work, lowering under six as when it was made linear: linear
- *   work takes four, and work quadratic in the fields sixteen.
+ *   under four and a half times the work, lowering under six: linear work takes four, and work
+ *   quadratic in the fields sixteen.
  */
 
 import { realpathSync, writeFileSync } from 'node:fs';
@@ -86,10 +86,11 @@ describe('a table of four times the fields', { timeout: longTestTimeout }, () =>
   const sizes = [2, 60, 240] as const;
   let ran: readonly BlocksRun[] = [];
 
+  // A hook's limit is its own, whatever its suite's: three checks run without a JIT.
   beforeAll(() => {
     const project = projectOfTables(sizes);
     ran = sizes.map((fields) => blocksRunBy(project, 'check', `wide${fields}.ista`));
-  });
+  }, longTestTimeout);
 
   /** How many times the work of `part` at 60 fields its work at 240 is, past a table of two's. */
   function growthOf(part: keyof typeof parts): number {

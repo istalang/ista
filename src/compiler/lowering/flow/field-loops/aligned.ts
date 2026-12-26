@@ -167,8 +167,8 @@ function readAsFirst(
  * Whether `passes`, read as the first, are alike: each label placed at the same spot, each
  * instruction one a run-time loop runs, and their code of one shape (`shapeOf`), each read as its
  * member. A shape states the registers a pass owns (`own`, as the first's) and no other: the rest
- * are the same in every member, and stating the whole function's for each pass made a loop's
- * lowering quadratic in its passes.
+ * are the same in every member, and stating the whole function's for each pass would cost a loop
+ * its passes squared.
  */
 function alike(
   passes: readonly (readonly Written[])[],

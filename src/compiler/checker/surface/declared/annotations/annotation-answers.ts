@@ -27,8 +27,7 @@ import type { Checker } from '../../../check.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
-import { fieldNamedIn } from '../../../types/type/fields/field-order.ts';
-import type { FieldMember, NominalType, Type } from '../../../types/type/index.ts';
+import type { NominalType, Type } from '../../../types/type/index.ts';
 import { noneType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../types/type/well-known.ts';
@@ -41,9 +40,7 @@ import type { CheckedAnnotation } from './checked-annotation.ts';
 
 /** What a reader of answers gives: the checker's annotations, and its own reading of types. */
 export interface AnswerReaders {
-  readonly checker: Pick<Checker, 'annotations' | 'wellKnownType' | 'fitOf'>;
-  /** The fields of the struct type `type`; undefined for a type with none declared. */
-  readonly fieldsOf: (type: Type) => readonly FieldMember[] | undefined;
+  readonly checker: Pick<Checker, 'annotations' | 'wellKnownType' | 'fitOf' | 'fieldNamed'>;
   /** `type` made concrete by `substitution`. */
   readonly concreteIn: (substitution: Substitution, type: Type) => Type;
 }
@@ -145,10 +142,10 @@ function onField(readers: AnswerReaders, struct: Type, key: Type): readonly Chec
   if (key.kind !== 'literal') {
     return unreachable(`An instantiation makes a field's key a literal, never a ${key.kind}.`);
   }
-  const fields = readers.fieldsOf(struct);
+  // The field alone, by its name: a field's annotations are its declaration's, whatever its type.
   const field =
-    typeof key.value === 'string' ? fields && fieldNamedIn(fields, key.value) : undefined;
-  return field === undefined ? [] : readers.checker.annotations.ofField(field);
+    typeof key.value === 'string' ? readers.checker.fieldNamed(struct, key.value) : undefined;
+  return field === undefined ? [] : readers.checker.annotations.ofField(field.member);
 }
 
 function typed(

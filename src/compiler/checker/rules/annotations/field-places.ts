@@ -38,25 +38,22 @@ const owners = new WeakMap<ModuleItems, ReadonlyMap<NodeOf<string>, Owner>>();
 
 /**
  * The item of `items` declaring each field: a struct's own or one of its variants'; an anonymous
- * struct's fields are no item's. Kept by the items, since every field of a struct asks for its
- * owner, and a search of the items' fields each time costs a struct its fields squared.
+ * struct's fields are no item's. Kept by the items: every field of a struct asks for its owner.
  */
 function ownersIn(items: ModuleItems): ReadonlyMap<NodeOf<string>, Owner> {
-  return memo(
-    owners,
-    items,
-    () => new Map(items.flatMap((item) => fieldsOf(item).map((field) => [field, item as Owner]))),
-  );
+  return memo(owners, items, () => new Map(items.flatMap(fieldsOwnedBy)));
 }
 
-/** The fields `item` declares, a variant's among them; none for an item that owns no field. */
-function fieldsOf(item: Declaration | Invalid): readonly NodeOf<string>[] {
+/** Each field `item` declares, a variant's among them, with `item`; none for one owning no field. */
+function fieldsOwnedBy(item: Declaration | Invalid): readonly (readonly [NodeOf<string>, Owner])[] {
   switch (item.kind) {
     case 'StructDeclaration':
     case 'SharedStructDeclaration':
-      return item.fields;
+      return item.fields.map((field) => [field, item] as const);
     case 'EnumDeclaration':
-      return item.variants.flatMap((variant) => (variant.kind === 'Variant' ? variant.fields : []));
+      return item.variants.flatMap((variant) =>
+        variant.kind === 'Variant' ? variant.fields.map((field) => [field, item] as const) : [],
+      );
     default:
       return [];
   }

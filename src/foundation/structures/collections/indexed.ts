@@ -4,6 +4,9 @@
  * (`find`, `findIndex`) costs the list each time, so a list asked about once for each of its items
  * costs its length squared; the index is kept as long as the list is, by the list itself.
  *
+ * So the list must be one that is kept: read again, the very array. A list built afresh for each
+ * search is indexed afresh each time, which costs more than the search it replaces.
+ *
  * The first item of each key is the one found, as a search from the front finds it, and an item
  * whose key is undefined is found by none.
  */
