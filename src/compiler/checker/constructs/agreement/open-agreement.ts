@@ -157,8 +157,12 @@ export function openAgreement(
   if (type.kind === 'variable') {
     const { fitting } = context.checker;
     writtenAgreements.set(type.variable, () => {
-      const { decided, disagreeing } = agreedType(closedOf(written, fitting), fitting);
-      return disagreeing.length === 0 ? decided : undefined;
+      const closed = closedOf(written, fitting);
+      const { decided } = agreedType(closed, fitting);
+      const isWhole = closed.length === written.length;
+      return isWhole && decided !== undefined && holdsEach(decided, closed, fitting)
+        ? decided
+        : undefined;
     });
   }
   const complete = () => {
@@ -203,8 +207,9 @@ function writtenSoFar(inference: Inference, type: Type): Type {
 /**
  * What the producers of an open agreement agree on as they were written, by the variable standing
  * for their value in its scope: how an agreement mentioning another, as a producer or inside one,
- * reads that one (`closedOf`); nothing where they disagree, which that agreement reports. Asked
- * only once both are complete.
+ * reads that one (`closedOf`): what holds each of them, a value converted into it among them;
+ * nothing where one is still open, or where they disagree, which that agreement reports. Asked only
+ * once both are complete.
  */
 const writtenAgreements = new WeakMap<OpenKey, () => Type | undefined>();
 
@@ -242,7 +247,8 @@ interface Unsettled {
  * and joined to nothing, and the error type fits everything, so fitting reports nothing. The
  * scope's verdict decides that they disagree; which one, and as what, is read from what was
  * written, each literal as its bounds joined when the producer was added (`tentativeIn`).
- * Producers nested as one that disagree among themselves report their own.
+ * Producers nested as one that disagree among themselves report their own, and leave this
+ * agreement nothing to say.
  */
 function reportUnsettled(context: BodyContext, unsettled: Unsettled): void {
   const { decided, settled, written, mismatch } = unsettled;
@@ -250,8 +256,10 @@ function reportUnsettled(context: BodyContext, unsettled: Unsettled): void {
     [...settled.map(({ type }) => type), ...(decided === undefined ? [] : [decided])].some(
       mentionsError,
     ) && !written.some(({ type }) => mentionsError(type));
-  if (isSilent) {
-    settleAgreement(context, closedOf(written, context.checker.fitting), undefined, mismatch);
+  const closed = closedOf(written, context.checker.fitting);
+  // One still open as written says nothing of the others: what leaves it open has its own report.
+  if (isSilent && closed.length === written.length) {
+    settleAgreement(context, closed, undefined, mismatch);
   }
 }
 
