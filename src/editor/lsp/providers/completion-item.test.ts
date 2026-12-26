@@ -11,6 +11,9 @@ import type { Completion } from '../../language-service/completion/presentation/
 import { type Rank, rankGroups } from '../../language-service/completion/presentation/rank.ts';
 import { completionItem, described } from './completion.ts';
 
+/** The first item of the first list answered. */
+const first = { list: 1, index: 0 };
+
 /** What the items are written over once accepted. */
 const range = { start: { line: 0, character: 22 }, end: { line: 0, character: 24 } };
 
@@ -45,7 +48,7 @@ describe('completion items', () => {
       fc.property(fc.array(ranked, { maxLength: 12 }), (offered) => {
         const items = offered.map((each) => ({
           ...each,
-          sortText: completionItem({ ...each, kind: 'variable' }, range, 0).sortText ?? '',
+          sortText: completionItem({ ...each, kind: 'variable' }, range, first).sortText ?? '',
         }));
         const bySortText = items.toSorted((a, b) =>
           a.sortText < b.sortText ? -1 : Number(a.sortText > b.sortText),
@@ -67,10 +70,10 @@ describe('completion items', () => {
       preselect: true,
       commit: [],
     };
-    expect(completionItem(field, range, 3)).toEqual({
+    expect(completionItem(field, range, { list: 2, index: 3 })).toEqual({
       label: 'first',
       kind: CompletionItemKind.Field,
-      data: 3,
+      data: { list: 2, index: 3 },
       textEdit: { range, newText: 'first: ' },
       insertTextFormat: InsertTextFormat.PlainText,
       command: { title: 'Complete', command: 'editor.action.triggerSuggest' },
@@ -83,10 +86,10 @@ describe('completion items', () => {
       insert: { kind: 'snippet', snippet: 'plus($0)' },
       next: 'signatureHelp',
     };
-    expect(completionItem(call, range, 0)).toEqual({
+    expect(completionItem(call, range, first)).toEqual({
       label: 'plus',
       kind: CompletionItemKind.Function,
-      data: 0,
+      data: first,
       textEdit: { range, newText: 'plus($0)' },
       insertTextFormat: InsertTextFormat.Snippet,
       command: { title: 'Signature help', command: 'editor.action.triggerParameterHints' },
@@ -94,17 +97,17 @@ describe('completion items', () => {
   });
 
   it('write the name over the range when the model says nothing more', () => {
-    expect(completionItem({ name: 'while', kind: 'keyword' }, range, 0)).toEqual({
+    expect(completionItem({ name: 'while', kind: 'keyword' }, range, first)).toEqual({
       label: 'while',
       kind: CompletionItemKind.Keyword,
-      data: 0,
+      data: first,
       textEdit: { range, newText: 'while' },
       insertTextFormat: InsertTextFormat.PlainText,
     });
   });
 
   it('take their detail and documentation when resolved, from the list they name their place in', () => {
-    const listed: readonly Completion[] = [
+    const items: readonly Completion[] = [
       { name: 'while', kind: 'keyword' },
       {
         name: 'plus',
@@ -112,7 +115,10 @@ describe('completion items', () => {
         describe: () => ({ detail: 'fn plus(a: Int) -> Int', documentation: 'Adds one.' }),
       },
     ];
-    const [keyword, call] = listed.map((offered, index) => completionItem(offered, range, index));
+    const [keyword, call] = items.map((offered, index) =>
+      completionItem(offered, range, { list: 1, index }),
+    );
+    const listed = { list: 1, items };
     expect(keyword && described(keyword, listed)).toEqual(keyword);
     expect(call && described(call, listed)).toEqual({
       ...call,
@@ -121,10 +127,14 @@ describe('completion items', () => {
     });
   });
 
-  it('stay as they came when resolved after another list was answered', () => {
-    const stale = completionItem({ name: 'plus', kind: 'function' }, range, 1);
-    const listed: readonly Completion[] = [{ name: 'a', kind: 'variable' }];
-    expect(described(stale, listed)).toEqual(stale);
-    expect(described(stale, [...listed, { name: 'minus', kind: 'function' }])).toEqual(stale);
+  it('stay as they came when resolved after another list was answered, alike or not', () => {
+    const plus: Completion = {
+      name: 'plus',
+      kind: 'function',
+      describe: () => ({ detail: 'fn plus(a: Int) -> Int' }),
+    };
+    const stale = completionItem(plus, range, { list: 1, index: 0 });
+    expect(described(stale, { list: 2, items: [plus] })).toEqual(stale);
+    expect(described(stale, { list: 2, items: [] })).toEqual(stale);
   });
 });

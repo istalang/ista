@@ -98,7 +98,7 @@ function standsAsWritten(cursor: Cursor): boolean {
 }
 
 /** The tree as it stands, read at the name written at the cursor. */
-function asWritten(cursor: Cursor): PlaceholderParse {
+export function asWritten(cursor: Cursor): PlaceholderParse {
   const { tree, offset } = cursor;
   return { tree, chain: nodesAt(tree, writingStart(cursor)), offset };
 }

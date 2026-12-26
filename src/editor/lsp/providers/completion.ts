@@ -8,9 +8,9 @@
  * ignore. A rank becomes a `sortText` ordering by rank, then by name.
  *
  * An item's detail and documentation come when the client asks for the item it shows
- * (`completionItem/resolve`), which the protocol lets every server put off. An item names its place
- * in the list last answered, the only one a client may still resolve of; one of a list answered
- * before it is returned as it came.
+ * (`completionItem/resolve`), which the protocol lets every server put off. An item names its list,
+ * by the number of the request answered, and its place in it; only the list last answered is kept,
+ * the only one a client may still resolve of, so an item of an earlier one is returned as it came.
  */
 
 import {
@@ -43,13 +43,13 @@ export const completion: Provider = {
     completionProvider: { triggerCharacters: [...completionTriggers], resolveProvider: true },
   },
   register: (connection, projects) => {
-    let listed: readonly Completion[] = [];
+    let listed: Listed = { list: 0, items: [] };
     connection.onCompletionResolve((item) => described(item, listed));
     connection.onCompletion((params) => {
       const project = projects.of(params.textDocument.uri);
       const { workspace } = project;
       const at = documentOffset(project, params);
-      listed = [];
+      listed = { list: listed.list + 1, items: [] };
       if (at === undefined) {
         return [];
       }
@@ -60,8 +60,10 @@ export const completion: Provider = {
         stdModules: importableStdModules,
       });
       const range = rangeOf(at.source, replaces);
-      listed = items;
-      return items.map((offered, index) => completionItem(offered, range, index));
+      listed = { ...listed, items };
+      return items.map((offered, index) =>
+        completionItem(offered, range, { list: listed.list, index }),
+      );
     });
   },
 };
@@ -89,17 +91,26 @@ const followUps = {
   signatureHelp: { title: 'Signature help', command: 'editor.action.triggerParameterHints' },
 } as const satisfies Record<FollowUp, Command>;
 
-/**
- * `offered`, the `index`-th of its list, as the protocol's item, written over `range` once
- * accepted.
- */
-export function completionItem(offered: Completion, range: Range, index: number): CompletionItem {
+/** A list answered: its number among the requests, and its items. */
+interface Listed {
+  readonly list: number;
+  readonly items: readonly Completion[];
+}
+
+/** An item's list and its place in it, which the item carries as its `data`. */
+interface ListedAt {
+  readonly list: number;
+  readonly index: number;
+}
+
+/** `offered`, listed at `at`, as the protocol's item, written over `range` once accepted. */
+export function completionItem(offered: Completion, range: Range, at: ListedAt): CompletionItem {
   const { name, kind, insert, next, rank, preselect, commit } = offered;
   const [newText, insertTextFormat] = written(insert ?? { kind: 'text', text: name });
   return {
     label: name,
     kind: kinds[kind],
-    data: index,
+    data: at,
     textEdit: { range, newText },
     insertTextFormat,
     ...(next === undefined ? {} : { command: followUps[next] }),
@@ -113,12 +124,10 @@ export function completionItem(offered: Completion, range: Range, index: number)
  * `item` with the detail and documentation of the item of `listed` it names, where it is one of
  * that list.
  */
-export function described(item: CompletionItem, listed: readonly Completion[]): CompletionItem {
-  const offered: Completion | undefined = listed[item.data as number];
-  if (offered?.name !== item.label) {
-    return item;
-  }
-  const { detail, documentation } = offered.describe?.() ?? {};
+export function described(item: CompletionItem, listed: Listed): CompletionItem {
+  const { list, index } = item.data as ListedAt;
+  const { detail, documentation } =
+    (list === listed.list ? listed.items[index] : undefined)?.describe?.() ?? {};
   return {
     ...item,
     ...(detail === undefined ? {} : { detail }),
