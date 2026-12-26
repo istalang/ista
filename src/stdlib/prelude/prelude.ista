@@ -648,7 +648,9 @@ extern K fn _cameToWait<T, K in Persistence>(
 # as it is disposed first, as code its disposal runs: what that lets go of is disposed at once (§16).
 # `awaited` is what the run calls as something of its own comes to wait on `future`, as a function
 # another instance holds is followed (`_whenAwaited`).
-@HoldsAlive{["future": ["waiters", "arrived", "disposed", "awaited"]]}
+@HoldsAlive{
+  ["future": ["waiters", "arrived", "disposed", "awaited"]]
+}
 extern K fn _wait<T, K in Persistence>(
   future: Future<T, K>
   waiters: _Waiters<T, K>
