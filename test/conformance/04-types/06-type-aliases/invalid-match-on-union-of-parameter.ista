@@ -1,0 +1,26 @@
+# A union subject holding a type not known yet takes no case with a union pattern (§4.6, §8.1): the
+# type may turn out to be one of the pattern's members, or to hold one, so what would be left for
+# an `infer` is not known. A member built of one (`Array<T>`) is itself whatever `T` is.
+
+struct Box<V> { v: V }
+type Un<X> = match X:
+  case Box<infer R | None>: Int
+  case _: String
+type Other<X> = match X:
+  case Box<infer R | Int>: Int
+  case _: String
+struct Kept<X> { u: Un<X> }
+struct Held<X> { u: Other<X> }
+
+fn known(h: Kept<Box<Int?>>) -> Int: h.u
+fn alone(h: Kept<Box<None>>) -> String: h.u
+fn built<T>(h: Kept<Box<Array<T>?>>) -> Int: h.u
+fn same<T>(h: Kept<Box<T?>>) -> Un<Box<T?>>: h.u
+
+# `T` may be `None`, which leaves the `infer` nothing: `Un<Box<None>>` is `String`
+fn asInt<T>(h: Kept<Box<T?>>) -> Int: h.u
+#~^ 5001 `h.u`
+
+# `T` may be `Int`, which is the member the pattern asks for: `Other<Box<Int?>>` is `Int`
+fn asString<T>(h: Held<Box<T?>>) -> String: h.u
+#~^ 5001 `h.u`

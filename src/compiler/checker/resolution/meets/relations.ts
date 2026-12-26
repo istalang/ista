@@ -12,8 +12,10 @@
  *   is left: undecided while the subject isn't known, failing once it is.
  * - A known subject never leaves the relation undecided. One not known yet (a type parameter, or a
  *   type computed from one) decides nothing: whatever it becomes might match, unless the pattern is
- *   that very type or a variable taking it whole. A part known to differ fails it whatever the rest
- *   becomes, which is what lets a generic body skip a case (§8.1).
+ *   that very type or a variable taking it whole. So does a union holding one against a union
+ *   pattern: it may become one of the pattern's members, leaving an `infer` less than it seems
+ *   (`T | None` at `T = None`). A part known to differ fails it whatever the rest becomes, which is
+ *   what lets a generic body skip a case (§8.1).
  *
  * The matching itself is types/fitting/fit/exact.ts's, which equality while inferring shares.
  */
@@ -23,7 +25,7 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { awaitsInstantiation, isKnown } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { type Answer, answerFor, noAnswer, pendingAnswer } from '../../types/type/answers.ts';
-import type { Type } from '../../types/type/index.ts';
+import { membersOf, type Type } from '../../types/type/index.ts';
 import { bindToError, bindVariable, type Matching, probed } from './matching.ts';
 
 /** Whether `subject` is exactly `pattern`, each variable binding its part (the banner). */
@@ -39,7 +41,10 @@ export function relatesExactly(matching: Matching, pattern: Type, subject: Type)
     same: (written, type) =>
       isKnown(written) && isKnown(type) ? answerFor(sameNormalForm(written, type)) : undefined,
     waits: (written, type) => {
-      if (!(awaitsInstantiation(type) || awaitsInstantiation(written))) {
+      // A union pattern's subject may hold the type not known yet as a member, which may become
+      // any of the pattern's members, or a union holding one.
+      const awaited = written.kind === 'union' ? membersOf(type) : [type];
+      if (!(awaited.some(awaitsInstantiation) || awaitsInstantiation(written))) {
         return;
       }
       return sameNormalForm(written, type) ? answerFor(true) : pendingAnswer;
