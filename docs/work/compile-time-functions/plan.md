@@ -1,5 +1,5 @@
 ---
-description: the plan of the task compile-time-functions — its process and its sixteen phases with their falsifiable criteria; read before starting, examining or merging a phase
+description: the plan of the task compile-time-functions — its process and its seventeen phases with their falsifiable criteria; read before starting, examining or merging a phase
 owner: tech-lead
 status: active
 applies_to: ista
@@ -13,12 +13,12 @@ tags: [plan, language, compile-time]
 Builds `design.md`: types computed by running ordinary functions, every constant expression compiled and run, annotations
 read by trait, on constants made cheap first; and the ORM example moved onto them, as the proof they hold together.
 
-**Process.** Sixteen phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
+**Process.** Seventeen phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
 change or sits under one (P1b and P1c a reviewer alone: one defect each, held by the test their criteria name; P1g a reviewer alone, a deletion the existing suites exercise whole). The
 plan and design were reviewed before approval, and the riskiest step, a type resolved by a run, spiked
 (`research/spike-type-from-a-run.md`). A merge review at the end, mandatory as phases run in parallel. Five waves: P1a
 to P1g together; P2; P3; P4; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
-skill with its code. P7 to P10 pay what wave one and P8 found (`debts.md`, and P1d's report), by the human's decision: they start
+skill with its code. P7 to P11 pay what wave one, P8 and P9 found (`debts.md`, and P1d's report), by the human's decision: they start
 at once beside P2; P9 merges before P3 starts, as both touch `rules/annotations/`. Heavy runs are kept rare: a phase
 runs the whole quick tier once, the lead the full suite once, at the end.
 
@@ -253,3 +253,21 @@ P1d's report, RISK.
   over the whole build (12.9 today), and under 4.5 in each of `constructs/declarations/` (14.1) and the lifetimes' and
   liveness analyses (15.8), by `test/work-counts.test-kit.ts`, a case beside P8's in the growth test.
 - The compiler before and after gives the same bytes for every example's constant programs on the same sources.
+
+## P11 · A witness found by a type test, judged
+
+Found by P9: the third instantiation no call writes. After P9, on its definition of reach.
+
+- `x is any(C)` (and a `match` case of it) on a value held in another `any` makes the runtime find a witness lowering
+  instantiates for whatever type sits there; the checker judges that instantiation as it judges a written one:
+  `ask(Box<String?>{none})` with `if x is any(Goes)` in `ask` is 5156, where it crashed lowering, and the union error
+  of P9 is reported for an annotation read in such a witness. A conformance test each, and one of a program where the
+  test and the value's entering an `any` are in different modules.
+- One definition of reach still: no second list of instantiations beside P9's.
+- The phase starts with its design, a section added to `design.md` (what is judged, where it is reported, its cost
+  on a check), approved by the human before code; the cost on `examples/orm/shop` and the showcase is measured and
+  recorded, under 5% of `ista check`.
+- No path is left where lowering meets an instantiation the checker didn't judge: lowering's unreachable there is
+  held by a test that the three kinds (a witness through an `any`, a default filled by a literal, a type test) each
+  report instead.
+- §8 and `docs/arch` say it.
