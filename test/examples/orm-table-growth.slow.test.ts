@@ -22,6 +22,8 @@
  *   struct's each reading the field before it, a variant's and a function's parameters, in one
  *   module, so a part quadratic in any of the four shows. The analyses of a flow (its lifetimes,
  *   its liveness) are held apart from the declaration's own work.
+ * - **A literal leaving every such field out** is a constant's value read from its syntax, or run
+ *   where it is no literal's alone.
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -70,13 +72,25 @@ function defaulted(
   return Array.from({ length: fields }, (_, at) => written(`c${at} = ${valueAt(at)}`)).join('');
 }
 
+const literal = (at: number) => defaults[at % defaults.length] ?? '1';
+const onLine = (field: string) => `  ${field}\n`;
+
+/**
+ * A struct of `fields` fields, each typed by its default, and a constant leaving every one to it:
+ * read from its literal syntax, each default read where it is declared, or `run`, in a block.
+ */
+function defaultedLiteral(fields: number, run: boolean): string {
+  const constant = run ? 'const wide = { const made = Wide{}; made }' : 'const wide = Wide{}';
+  return `struct Wide:
+${defaulted(fields, literal, onLine)}${constant}
+`;
+}
+
 /**
  * A module of four declarations of `fields` fields each, every one typed by its default: a
  * struct's literals, a struct's each reading the one before, a variant's and a function's.
  */
 function defaultedFields(fields: number): string {
-  const literal = (at: number) => defaults[at % defaults.length] ?? '1';
-  const onLine = (field: string) => `  ${field}\n`;
   const inList = (field: string) => `${field}, `;
   return `struct Literals:
 ${defaulted(fields, literal, onLine)}struct Chained:
@@ -133,4 +147,21 @@ describe('four times the fields typed by their defaults', { timeout: longTestTim
       expect(growthOf(part)).toBeLessThan(4.5);
     },
   );
+});
+
+describe('a literal leaving four times the fields to their defaults', {
+  timeout: longTestTimeout,
+}, () => {
+  const read = growthsOf((fields) => defaultedLiteral(fields, false));
+  const run = growthsOf((fields) => defaultedLiteral(fields, true));
+
+  it('is read in under four and a half times the work', () => {
+    expect(read('whole')).toBeLessThan(4.5);
+  });
+
+  // Its build past lowering isn't held: the code generator's shared register names are quadratic
+  // in the registers an entry holds at once (docs/work/compile-time-functions/debts.md).
+  it('is lowered for a run in under four and a half times the work', () => {
+    expect(run('lowering')).toBeLessThan(4.5);
+  });
 });
