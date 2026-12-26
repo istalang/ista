@@ -14,7 +14,7 @@
 
 import { expect, it } from 'vitest';
 import { inConstants } from '../../examples/orm/table-modules.ts';
-import { loadedSideRunner } from '../../src/cli/commands/side-runner.ts';
+import { loadedSideRunner } from '../../src/cli/commands/side-runs/in-process.ts';
 import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
 import { constantEvaluatorOf } from '../../src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';

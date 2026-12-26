@@ -660,10 +660,15 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
   `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator: the one place a checker is made
   (`checker/wiring/program/program-checking.ts`, held to compile.ts by `.dependency-cruiser.mjs`), so every app checks alike. No
   program is without a runner, so no rule asks whether a value can be computed.
-- **Composition roots**: the CLI loads the runner (`cli/commands/side-runner.ts` `loadedSideRunner`) once a command reads a project, a package's
+- **Composition roots**: the executable hands its commands the runner (`CliEnvironment.sideRunner`; `cli/main.ts`) and each takes it once it reads a project, a package's
   manifest and lockfile being modules whose constants may call (§13.2): `fmt` and the package commands as `build`, `run`,
   `check`, `test` and `lsp`, which take `--constant-fuel` alike; the language server's projects run their constants as a
-  build does; tests use `runtime/host/side-program.test-kit.ts`. Only the runtime compiles a Definition in process
+  build does; tests use `runtime/host/side-program.test-kit.ts`.
+  The executable's runner runs side programs in a worker thread of a fixed memory limit (`cli/commands/side-runs/`: the caller
+  blocked on a shared flag, a supervisor thread waking it when a runner dies), so a run keeping what fuel doesn't price
+  (§14) ends as a panic, the same on every run, and the next program starts a fresh runner; the functions side programs
+  share are kept written in the runner, let go of as their slots are collected. Whoever runs the toolchain in a process
+  of its own making (the CLI's tests, the documents' checker, a browser) composes the in-process runner, bounded by fuel alone. Only the runtime compiles a Definition in process
   (`run/compiled/in-process.ts`, held by `.dependency-cruiser.mjs`).
 
 ## Registries

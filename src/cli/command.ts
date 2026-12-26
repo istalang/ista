@@ -8,6 +8,7 @@
 import type { Readable, Writable } from 'node:stream';
 import type { Command } from 'commander';
 import type { Program } from '../compiler/program/program.ts';
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 
 export interface CliEnvironment {
   /** The directory `ista` runs in, from which the package root is found (project/package-root.ts). */
@@ -29,6 +30,12 @@ export interface CliEnvironment {
    * otherwise allows only for repositories the root names: tests reach every one they make that way.
    */
   readonly localRepositories: boolean;
+  /**
+   * The runner of what a command runs as it compiles (definition/run/side-programs.ts), each start
+   * spending `fuel` at most: the executable's runs them in a worker of a fixed memory limit
+   * (side-runs/worker-runner.ts); a test's, in process.
+   */
+  readonly sideRunner: (fuel?: number) => Promise<SideProgramRunner>;
   /**
    * A program checked already, whose trees and checks `ista test`'s start from where nothing changed:
    * a process running many commands over one project.

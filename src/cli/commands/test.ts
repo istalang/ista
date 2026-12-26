@@ -32,7 +32,6 @@ import {
 import { type ConstantFuelOption, withConstantFuel } from '../compile-entry.ts';
 import { logLine } from '../log-lines.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
-import { loadedSideRunner } from './side-runner.ts';
 
 interface TestOptions extends ConstantFuelOption {
   readonly filter?: string;
@@ -69,7 +68,7 @@ export const defineTestCommand: CommandDefinition = (cli, { environment, exitWit
 async function testModules(
   paths: readonly string[],
   options: TestOptions,
-  environment: Pick<CliEnvironment, 'cwd' | 'write' | 'writeError' | 'snapshot'>,
+  environment: Pick<CliEnvironment, 'cwd' | 'write' | 'writeError' | 'snapshot' | 'sideRunner'>,
 ): Promise<ExitCode> {
   const timeout = milliseconds.test(options.timeout) ? BigInt(options.timeout) : undefined;
   if (timeout === undefined || timeout === 0n) {
@@ -78,7 +77,7 @@ async function testModules(
     );
     return exitCodes.couldNotRun;
   }
-  const sideRunner = await loadedSideRunner(options.constantFuel);
+  const sideRunner = await environment.sideRunner(options.constantFuel);
   const { cwd, snapshot } = environment;
   const { program, unloadable } = testProgramOf(cwd, paths, sideRunner, snapshot);
   if (unloadable.length > 0) {

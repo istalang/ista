@@ -1,15 +1,12 @@
 /**
- * A manifest building without end ends as an error on the budget users run on (§13.2, §14,
- * *Budgets*), never as its toolchain's death: the default fuel of a side program's runner, fifty
- * times the tests' own, where what a unit of fuel stands for decides it.
+ * A manifest building values without end is stopped by its fuel on the budget users run on (§13.2,
+ * §14, *Budgets*): the default of a side program's runner, fifty times the tests' own, where what a
+ * unit of fuel stands for decides whether the run ends as an error or fills its host's memory. Each
+ * ends as out of fuel (5972) having kept no more than its fuel paid for, in process, with nothing
+ * else to bound it. What fuel doesn't price is the worker's to bound
+ * (cli/commands/side-runs/worker-runner.slow.test.ts).
  *
- * - **What fuel prices** ends as out of fuel (5972), with no look at the heap at all, having kept no
- *   more than its fuel paid for.
- * - **What fuel doesn't price**, a string joined and then written out whole by its first read, and
- *   `Int`s of any size, ends as a panic (5970) by the heap its run really grew
- *   (runtime/run/executions/heap-growth.ts).
- *
- * In the slow tier: each run spends up to the whole default.
+ * In the slow tier: each run spends the whole default.
  */
 
 import process from 'node:process';
@@ -19,11 +16,9 @@ import { longTestTimeout } from '../../../test/timeouts.ts';
 import { diagnoseModule } from '../../compiler/compile.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { heapOverrunMessage } from '../../foundation/language/failure-messages.ts';
 import { sideProgramRunner } from '../../runtime/host/side-program.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { rootManifest } from '../package-root.ts';
-import { processHeap } from '../process/process-heap.ts';
 import { readManifest } from './manifests.ts';
 
 /** A manifest's growth: what its function holds, and the turn of its endless loop. */
@@ -50,38 +45,9 @@ const priced: readonly Growth[] = [
   ],
 ];
 
-const unpriced: readonly Growth[] = [
-  // A joined string is a rope until something reads it, which then writes it out whole: what each
-  // turn keeps is 1 MB, though the reader gives back next to nothing.
-  ...(
-    [
-      ['startsWith', 'const read = t.startsWith("a")'],
-      ['includes', 'const read = t.includes("a")'],
-      ['iteration left at its first code point', 'for c in t: break'],
-    ] as const
-  ).map(
-    ([reader, reading]): Growth => [
-      `an array taking a long joined string read by ${reader} each turn`,
-      [
-        '  let s = "ab"\n  for _ in 0..19: s = s + s\n  let all: Array<String> = []',
-        `  const t = s + "x"\n    ${reading}\n    all.push(t)`,
-      ],
-    ],
-  ),
-  // Each sum a new Int of 125 KB, for the one unit an operation on Ints costs.
-  [
-    'an array taking a large Int each turn',
-    [
-      '  let big = 2\n  for _ in 0..20: big = big * big\n  let all: Array<Int> = []',
-      '  all.push(big + n)',
-    ],
-  ],
-];
-
 /**
  * The heap a run on the default fuel may grow by: at 16 to 32 bytes a unit
- * (foundation/language/fuel-units.ts) under 1.6 GB, where each priced case grew past 3 GB unpriced;
- * and past a side run's bound by no more than a stretch between two looks takes.
+ * (foundation/language/fuel-units.ts) under 1.6 GB, where each of these grew past 3 GB unpriced.
  */
 const keptAtMost = 1.6 * 2 ** 30;
 
@@ -135,20 +101,6 @@ it.each(priced)(
     const { diagnostics, grown } = readGrowing(lines, sideProgramRunner(stdNatives));
     expect(codesIn(diagnostics)).toEqual([5972]);
     // Whatever was collected meanwhile, a run that kept what its fuel didn't pay for holds more.
-    expect(grown).toBeLessThan(keptAtMost);
-  },
-);
-
-it.each(unpriced)(
-  '%s panics by the heap it grew (5970)',
-  {
-    timeout: longTestTimeout,
-  },
-  (_what, lines) => {
-    const runner = sideProgramRunner(stdNatives, { heap: processHeap });
-    const { diagnostics, grown } = readGrowing(lines, runner);
-    expect(codesIn(diagnostics)).toEqual([5970]);
-    expect(diagnostics[0]?.message).toContain(heapOverrunMessage);
     expect(grown).toBeLessThan(keptAtMost);
   },
 );

@@ -7,6 +7,7 @@
 
 import process from 'node:process';
 import { runCli } from './cli.ts';
+import { workerSideRunnerOf } from './commands/side-runs/loaded.ts';
 
 process.exitCode = await runCli(process.argv.slice(2), {
   cwd: process.cwd(),
@@ -19,4 +20,5 @@ process.exitCode = await runCli(process.argv.slice(2), {
   }),
   stdio: { input: process.stdin, output: process.stdout },
   localRepositories: false,
+  sideRunner: workerSideRunnerOf,
 });

@@ -18,7 +18,6 @@ import {
 } from '../command.ts';
 import { type ConstantFuelOption, withConstantFuel } from '../compile-entry.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
-import { loadedSideRunner } from './side-runner.ts';
 
 export const defineCheckCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   withConstantFuel(
@@ -40,7 +39,7 @@ async function check(
   const { program, unloadable } = loadProject(
     cwd,
     files.length > 0 ? files : findProjectSources(cwd),
-    { sideRunner: await loadedSideRunner(constantFuel) },
+    { sideRunner: await environment.sideRunner(constantFuel) },
   );
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
