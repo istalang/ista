@@ -18,9 +18,9 @@
  *
  * Speculation settles ambiguities such as `name<…>(` against a comparison (§8.1), and `a, b = …`
  * against a comma that belongs to an enclosing call. A failed attempt is undone completely, cursor
- * (cursor/index.ts), diagnostics and the bodies recorded (function-bodies.ts) together, and while
- * speculating, recovery gives up instead of skipping tokens. A failed guess therefore costs only
- * the tokens a well-formed one would have read.
+ * (cursor/index.ts) and diagnostics together, and while speculating, recovery gives up instead of
+ * skipping tokens. A failed guess therefore costs only the tokens a well-formed one would have read.
+ * A body it recorded stays recorded, and is noted (`letGoOfBodies`).
  * Attempts fail on anything they report (`speculate`), but type arguments also tolerate a name found
  * missing (`speculateCutShort`): a name cut short while code is typed keeps their reading and its own
  * diagnostic, so `echo<String.>("hi")` stays a call, not a chain of comparisons. Any other error,
@@ -114,6 +114,8 @@ export class Parser {
   readonly segments: SegmentPlaces;
   /** The body of each function parsed. */
   readonly bodies = new FunctionBodies();
+  /** How many bodies attempts undone had recorded. */
+  #bodiesUndone = 0;
 
   constructor(source: SourceText, cursor: Cursor, grammar: Grammar) {
     this.#source = source;
@@ -140,6 +142,14 @@ export class Parser {
 
   get diagnostics(): readonly Diagnostic[] {
     return this.#diagnostics;
+  }
+
+  /**
+   * Whether a function whose body is recorded may be in no node: an attempt undone had recorded
+   * one, or recovery, which lets go in more places than can be listed, reported.
+   */
+  get letGoOfBodies(): boolean {
+    return this.#bodiesUndone > 0 || this.#diagnostics.length > 0;
   }
 
   get isSpeculating(): boolean {
@@ -234,17 +244,16 @@ export class Parser {
     fails: (before: { readonly reported: number; readonly missingNames: number }) => boolean,
   ): Result | undefined {
     const mark = this.cursor.mark();
-    const bodies = this.bodies.mark();
     const before = { reported: this.#diagnostics.length, missingNames: this.#missingNames };
+    const recorded = this.bodies.recorded.size;
     this.#speculationDepth += 1;
     const result = attempt();
     this.#speculationDepth -= 1;
-    const failed = result === undefined || fails(before);
-    this.bodies.settle(bodies, !failed);
-    if (failed) {
+    if (result === undefined || fails(before)) {
       this.cursor.reset(mark);
       this.#diagnostics.length = before.reported;
       this.#missingNames = before.missingNames;
+      this.#bodiesUndone += this.bodies.recorded.size - recorded;
       return undefined;
     }
     return result;

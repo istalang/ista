@@ -2,10 +2,10 @@
  * Which function bodies parsing leaves a tree: those of the functions its nodes reach, of all the
  * bodies the parser recorded (../parse.ts, reuse.ts).
  *
- * Recovery lets go of nodes in many places, each with a report, so a body recorded by a parse that
- * reported may belong to a function no tree holds. Keeping only what the nodes reach leaves none,
- * however it was let go of; a parse that reported nothing recorded no other (../function-bodies.ts),
- * and is not walked. Order doesn't matter here, so the walk reads fields as they are.
+ * Recovery lets go of nodes in many places, undoing a parse or making a node Invalid, so a body
+ * recorded may belong to a function no tree holds. Keeping only what the nodes reach leaves none,
+ * however it was let go of; a parse that let none go (`Parser.letGoOfBodies`) is not walked. Order
+ * doesn't matter here, so the walk reads fields as they are.
  */
 
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';

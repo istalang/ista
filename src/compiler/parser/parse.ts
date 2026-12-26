@@ -44,9 +44,8 @@ export function parse(source: SourceText, scanned: ScanResult, previous?: Syntax
   if (previous !== undefined) {
     return reusingSegments(recorded, previous);
   }
-  // Only recovery, which reports, lets go of a function whose body stays recorded (function-bodies.ts).
-  const letGo = parser.diagnostics.length > 0;
-  return { ...parsed, bodies: letGo ? bodiesHeldBy([root], recorded.bodies) : recorded.bodies };
+  const bodies = parser.letGoOfBodies ? bodiesHeldBy([root], recorded.bodies) : recorded.bodies;
+  return { ...parsed, bodies };
 }
 
 /** `source` scanned and parsed, with no tree before it. */
