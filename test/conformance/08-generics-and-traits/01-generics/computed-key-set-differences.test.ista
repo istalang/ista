@@ -1,8 +1,8 @@
 #@ spec: §4.2
 #@ spec: §5.2
-# A generic alias's use standing for a key set (§8.1) follows `-` over keys as a key set parameter
-# does (§4.2): read as the type it stands for, it keys a mapped struct type written out, each
-# instantiation leaving out the keys it then names.
+# A generic alias's use standing for keys follows `-` over keys as a key set parameter does (§4.2,
+# §8.1): read as the type it stands for, it keys a mapped struct type written out, whether its
+# arguments are known where it is written or each instantiation names the keys it leaves out.
 
 from '/std/json' import stringify
 from '/std/testing' import assertEq, Suite, Test, test
@@ -16,6 +16,18 @@ type IfGenerated<T, K: String> = match T:
 type GeneratedKeys<R: {}> = { [K in keyof(R)]: IfGenerated<R[K], K> }[keyof(R)]
 type New<R: {}> = { [F in keyof(R) - GeneratedKeys<R>]: R[F] }
 
+type Named<R: {}> = "name"
+type Keys<R: {}> = keyof(R)
+type LessKnown<R: {}> = { [F in keyof(R) - GeneratedKeys<User>]: R[F] }
+type LessNamed<R: {}> = { [F in keyof(R) - Named<R>]: R[F] }
+type LessPlain<R: {}> = { [F in keyof(R) - Keys<Plain>]: R[F] }
+type Nothing = { [F in keyof(Plain) - Named<Plain>]: Plain[F] }
+
+fn lessKnown(row: LessKnown<User>) -> String: stringify(row)
+fn lessNamed(row: LessNamed<User>) -> String: stringify(row)
+fn lessPlain(row: LessPlain<User>) -> String: stringify(row)
+fn nothing(row: Nothing) -> String: stringify(row)
+
 fn newUser(row: New<User>) -> String: stringify(row)
 fn newPlain(row: New<Plain>) -> String: stringify(row)
 
@@ -25,4 +37,11 @@ fn suite() -> Array<Test>: [
     assertEq(newUser(struct{name: "a", email: "e"}), `{"email":"e","name":"a"}`))
   test("an alias computing no key leaves every field", fn():
     assertEq(newPlain(struct{name: "a"}), `{"name":"a"}`))
+  test("a use whose arguments are known leaves out its keys", fn():
+    assertEq(lessKnown(struct{name: "a", email: "e"}), `{"email":"e","name":"a"}`))
+  test("a use standing for a literal leaves it out", fn():
+    assertEq(lessNamed(struct{id: Generated<Int>{1}, email: "e"}), `{"email":"e","id":{"value":1}}`))
+  test("a use standing for another struct's keys leaves them out", fn():
+    assertEq(lessPlain(struct{id: Generated<Int>{1}, email: "e"}), `{"email":"e","id":{"value":1}}`))
+  test("a struct of one field less its key has none", fn(): assertEq(nothing(struct{}), `{}`))
 ]

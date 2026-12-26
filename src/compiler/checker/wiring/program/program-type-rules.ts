@@ -270,12 +270,9 @@ function knownCasesOf(checker: CheckerContext, type: Type): readonly Condition[]
     const names = unionOf(opaque.minus, rules);
     return [conditionOf([{ within: differenceOf(stringType, names, rules) }], rules)];
   }
-  switch (type.kind) {
-    case 'field':
-      return keyMembers(checker, type.key).map((key) => knownOf(checker, { ...type, key }));
-    default:
-      return [knownBoundsOf(checker, type)];
-  }
+  return type.kind === 'field'
+    ? keyMembers(checker, type.key).map((key) => knownOf(checker, { ...type, key }))
+    : [knownBoundsOf(checker, type)];
 }
 
 /**

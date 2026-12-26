@@ -54,28 +54,24 @@ export function literalSetOf(type: Type, rules: BoundRules): Type | undefined {
     return undefined;
   }
   const bound = openTypeBoundOf(type, rules);
-  return bound !== undefined && membersOf(bound).every((member) => isOneLiteral(member, rules))
+  return bound !== undefined && membersOf(bound).every((member) => isLiteralEach(member, rules))
     ? bound
     : undefined;
 }
 
 /**
- * Whether `member`, of a bound, is one literal each instantiation: as `isLiteralEach` says, or one
- * member of a union of such, as the key a mapped type's field is read at stands for one of its keys.
- */
-function isOneLiteral(member: Type, rules: BoundRules): boolean {
-  const union = unionStoodFor(member, rules);
-  return union === undefined
-    ? isLiteralEach(member, rules)
-    : membersOf(union).every((each) => isLiteralEach(each, rules));
-}
-
-/**
  * Whether every value of `type` is one literal each instantiation (§4.3): a literal, a struct's
- * opaque keys, or a type ranging over some literals (`literalSetOf`).
+ * opaque keys, one member of a union of such (`unionStoodFor`), as the key a mapped type's field is
+ * read at is, or a type ranging over some literals (`literalSetOf`).
  */
 export function isLiteralEach(type: Type, rules: BoundRules): boolean {
-  return isLiteralLike(type) || literalSetOf(type, rules) !== undefined;
+  if (isLiteralLike(type)) {
+    return true;
+  }
+  const union = unionStoodFor(type, rules);
+  return union === undefined
+    ? literalSetOf(type, rules) !== undefined
+    : membersOf(union).every((member) => isLiteralEach(member, rules));
 }
 
 /**

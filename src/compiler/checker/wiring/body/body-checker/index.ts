@@ -361,12 +361,13 @@ export class BodyChecker implements BodyContext {
       handlerOf(statementHandlers, node)(this, node, closed(expected)),
     );
   }
-  report(diagnostic: Diagnostic<AnchoredSpan>): void {
+  // An arrow property, as the contexts declare it a value: readers take it apart from the checker.
+  readonly report = (diagnostic: Diagnostic<AnchoredSpan>): void => {
     const worded = this.sugars.worded(this, diagnostic);
     if (!this.#passes.hold(worded)) {
       this.checker.report(this.module, worded);
     }
-  }
+  };
 
   resolveType(node: TypeNode): Type {
     return resolvedWritten(this, this.#passes, this.records.writtenTypes, node);
@@ -386,7 +387,7 @@ export class BodyChecker implements BodyContext {
     const { checked, inEach } = this.#passes.checkEach(
       passes,
       (pass) => this.scopes.suspended(() => check(pass)),
-      (diagnostic) => this.report(diagnostic),
+      this.report,
       (pass) => keyBinding(header, pass),
     );
     this.records.fieldPasses.set(header, checked);

@@ -27,15 +27,12 @@ interface Resolving {
 
 /** The type `node` denotes in the pass of `passes` being checked (the banner), recorded in `types`. */
 export function resolvedWritten(
-  resolving: Resolving,
+  { checker, module, report }: Resolving,
   passes: Passes,
   types: BodyRecords['writtenTypes'],
   node: TypeNode,
 ): Type {
-  const { checker, module } = resolving;
   const { binds } = passes.current;
-  // Reported through `resolving`, a body checker, whose `report` reads its own state.
-  const report: Resolving['report'] = (diagnostic) => resolving.report(diagnostic);
   const record = (each: TypeNode, denoted: Type) => types.set(each, denoted);
   if (binds.size > 0) {
     return resolveInPass(checker, module, node, { binds, report, record });
