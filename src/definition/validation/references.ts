@@ -20,6 +20,7 @@ import { type ReferenceKind, renumbered, tableKinds } from '../references.ts';
 import type { Dictionary } from '../tables/dictionaries.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import { type Definition, tables } from '../tables/index.ts';
+import type { InstanceReference } from '../tables/instance-reference.ts';
 import { type CompositeValue, childValues, isComposite, type Value } from '../values/values.ts';
 
 /** The issue of `index` outside a table of `size` (`of` names it), or undefined where it lands. */
@@ -57,17 +58,13 @@ const words: Readonly<Record<string, string>> = {
   'types.fields': 'field {name}',
   'types.fields.annotations': 'annotation',
   'types.defaults': 'defaults',
-  'types.defaults.runs.dictionary': 'dictionary',
   'types.variants': 'variant {name}',
   'types.variants.fields': 'field {name}',
   'types.variants.fields.annotations': 'annotation',
   'types.variants.defaults': 'defaults',
-  'types.variants.defaults.runs.dictionary': 'dictionary',
   'types.value': 'value',
   'types.dispose': 'dispose',
-  'types.dispose.dictionary': 'dictionary',
   'types.encoder': 'encoder',
-  'types.encoder.dictionary': 'dictionary',
   'types.type': 'aliased',
   functions: 'function {#} ({name})',
   'functions.module': 'module',
@@ -81,15 +78,11 @@ const words: Readonly<Record<string, string>> = {
   dictionaries: 'dictionary {#}',
   'dictionaries.function': 'function',
   'dictionaries.items': 'slot {#}',
-  'dictionaries.items.instance.dictionary': 'dictionary',
   'dictionaries.items.items': 'pass {#}',
-  'dictionaries.items.items.instance.dictionary': 'dictionary',
   'dictionaries.captures': 'capture {#}',
   starts: 'start {key}',
   'starts.target': "'s target",
-  'starts.target.dictionary': 'dictionary',
   'starts.encode': "'s encoding",
-  'starts.encode.dictionary': 'dictionary',
   purpose: '',
   'purpose.jobServer': 'job server',
   'purpose.list': "tests' list",
@@ -185,11 +178,7 @@ export function referenceIssues(
     register: framed('register', 'frame', ({ registers }) => registers.length),
     label: framed('label', 'code', ({ instructions }) => instructions.length),
     instance: {
-      reference: (reference) =>
-        noted(
-          reference,
-          reference.kind === 'entry' ? sharedEntryIssue(reference.function, shared) : undefined,
-        ),
+      reference: (reference) => noted(reference, ...instanceIssues(reference, outside, shared)),
       closure: (target) => target,
     },
     value: (value) =>
@@ -199,6 +188,17 @@ export function referenceIssues(
       ),
   });
   return issues;
+}
+
+/** What is wrong with what `reference` names: outside its table, or an entry instances share. */
+function instanceIssues(
+  reference: InstanceReference,
+  outside: ValueScope['outside'],
+  shared: ReadonlySet<number>,
+): readonly (string | undefined)[] {
+  return reference.kind === 'entry'
+    ? [outside('function', reference.function), sharedEntryIssue(reference.function, shared)]
+    : [outside('dictionary', reference.dictionary)];
 }
 
 /**

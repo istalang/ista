@@ -127,3 +127,34 @@ describe('a value', () => {
     expect(met).toEqual([]);
   });
 });
+
+describe('what names an instance', () => {
+  const captured: Value = { kind: 'closure', function: 2, captures: [] };
+  const closure: Value = { kind: 'closure', function: 1, captures: [captured] };
+  const met: number[] = [];
+  const note = (id: number) => met.push(id) && id;
+
+  it('is renumbered as any reference where no instance is renamed', () => {
+    met.length = 0;
+    renumbered(valueSchema, closure, { function: note });
+    expect(met).toEqual([1, 2]);
+  });
+
+  it("is the renaming's whole, and no reference of the entries' line, its captures still walked", () => {
+    met.length = 0;
+    const renamed = renumbered(valueSchema, closure, {
+      function: note,
+      type: note,
+      instance: {
+        reference: (reference) => reference,
+        closure: (target) => ({ ...target, function: target.function + 10 }),
+      },
+    });
+    expect(renamed).toEqual({
+      kind: 'closure',
+      function: 11,
+      captures: [{ ...captured, function: 12 }],
+    });
+    expect(met).toEqual([]);
+  });
+});

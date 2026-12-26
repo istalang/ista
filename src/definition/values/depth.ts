@@ -7,6 +7,7 @@
  */
 
 import { pushAll } from '../../foundation/structures/collections/stack.ts';
+import { derived } from '../../foundation/structures/memo/derived.ts';
 import { type CompositeValue, childValues, isComposite, type Value } from './values.ts';
 
 /**
@@ -32,14 +33,10 @@ export function tooDeepToPersist(value: Value): string | undefined {
 
 /**
  * Each composite's depth, derived once and kept until the runtime changes the composite in place
- * (`forgetDepth`), so a value walked before is free: its parts are never listed again.
+ * (`forgetDerived`, `Lifetimes.owned`), so a value walked before is free: its parts are never
+ * listed again.
  */
-const depths = new WeakMap<CompositeValue, number>();
-
-/** Forgets `composite`'s depth, once it changed in place (`Lifetimes.owned`). */
-export function forgetDepth(composite: CompositeValue): void {
-  depths.delete(composite);
-}
+const depths = derived<number>();
 
 function compositeDepthOf(candidate: CompositeValue): number {
   const pending: CompositeValue[] = [candidate];

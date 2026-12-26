@@ -309,9 +309,9 @@ snapshot another program runs is `translated` into its terms.
   was shared still is. The format's schema says where each object, type, instance and value is
   (`renumbered`, `definition/references.ts`), so a field holding one is read with no line here; by
   hand stays what means more than its schema (a parked call, a shared struct's value, a weak
-  reference, the context constants). A field added later no longer fails to compile here: one
-  holding a bare entry, constant, module or dictionary keeps the older program's number until it
-  gets a line of its own, as `bindings` has. A type that came to reach a disposable, or no longer
+  reference, the context constants). A field added later doesn't fail to compile here: one
+  holding a bare entry, constant, module or dictionary is refused by the translation's line of that kind
+  (its type demands one of each) until it gets a line of its own, as `bindings` has. A type that came to reach a disposable, or no longer
   does, needs nothing: its holders are counted by the running program's types.
 - `settle.ts`: what only code can finish, in a run of the instance's own that reaches no other: the
   fields declarations compute, each as something first reads it, so a default sees what another

@@ -44,9 +44,9 @@ type HeapReferenceKind = 'object';
 /**
  * The new number of each kind of reference, by its old one; a kind left out keeps its numbers.
  *
- * - An instance is renamed by `instance`, once its own references are renumbered, so one naming
- *   both `function` and `instance` renames an entry twice: a table's reference, and what a closure
- *   value runs, which carries the entry beside the dictionary.
+ * - An instance is renamed by `instance`, which takes what names one whole: an instance
+ *   reference, and the entry and dictionary a closure value runs, are then no references of the
+ *   `function` and `dictionary` lines; what the closure captured is walked as any value.
  * - `value` takes each value whole, in place of the walk entering it (the banner).
  * - `path` is the walk's to keep: where it is in the value walked, each field's name and each
  *   item's index, so whatever it calls reads where the reference it is given sits.
@@ -141,12 +141,16 @@ function compile(schema: ZodSchema): Walk | undefined {
   }
   const { def } = (schema as z.core.$ZodTypes)._zod;
   if (schema === instanceReference) {
-    return renamedWalk(unionWalk(schema), (value, { reference }) =>
+    return wholeTo(unionWalk(schema), (value, { reference }) =>
       reference(value as InstanceReference),
     );
   }
   if (schema === closure) {
-    return renamedWalk(objectWalk(closure.shape), closureNamed);
+    const { function: _, dictionary: __, ...held } = closure.shape;
+    const holding = objectWalk(held);
+    return wholeTo(objectWalk(closure.shape), (value, instance, renumbering) =>
+      closureNamed(holding?.visit(value, renumbering) ?? value, instance),
+    );
   }
   if (schema === valueSchema) {
     const entered = unionWalk(schema);
@@ -211,16 +215,23 @@ function stepped(step: string | number, walk: Walk, value: unknown, renumbering:
   return after;
 }
 
-/** `walk`, then, where an instance is renamed, `named`'s renaming of what it gave. */
-function renamedWalk(
+/**
+ * `walk`, but where an instance is renamed: what names one is then `named`'s whole, as a value is
+ * `value`'s, so its entry and dictionary are no bare references of their kinds.
+ */
+function wholeTo(
   walk: Walk | undefined,
-  named: (value: unknown, instance: NonNullable<Renumbering['instance']>) => unknown,
+  named: (
+    value: unknown,
+    instance: NonNullable<Renumbering['instance']>,
+    renumbering: Renumbering,
+  ) => unknown,
 ): Walk {
   return {
-    visit: (value, renumbering) => {
-      const walked = walk?.visit(value, renumbering) ?? value;
-      return renumbering.instance === undefined ? walked : named(walked, renumbering.instance);
-    },
+    visit: (value, renumbering) =>
+      renumbering.instance === undefined
+        ? (walk?.visit(value, renumbering) ?? value)
+        : named(value, renumbering.instance, renumbering),
   };
 }
 

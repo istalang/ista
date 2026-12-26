@@ -33,6 +33,10 @@
  * depend on where the comment went.
  */
 
+import {
+  entryStartsOf,
+  opensBlockBelow,
+} from '../../compiler/syntax/expressions/indented-literals.ts';
 import type { Comment } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf, extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
@@ -244,8 +248,8 @@ function holdsItemList(node: SyntaxNode): boolean {
  * printer writes.
  */
 function firstItemOf(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
-  if (opensIndentedValue(node)) {
-    return node.entries[0] ?? node;
+  if (opensBlockBelow(node)) {
+    return entryStartsOf(node)[0] ?? node;
   }
   const fields = indentedFieldsOpening(tree, node);
   return (fields === undefined ? undefined : childrenOf(tree, fields)[0]) ?? node;
@@ -270,13 +274,6 @@ function indentedFieldsOpening(tree: SyntaxTree, node: SyntaxNode): SyntaxNode |
   return undefined;
 }
 
-/** Whether `node` is an indented value with no type before it: its entries open the lines below. */
-function opensIndentedValue(
-  node: SyntaxNode,
-): node is Extract<SyntaxNode, { kind: 'IndentedValue' }> {
-  return node.kind === 'IndentedValue' && node.type === undefined;
-}
-
 const itemSeparators: ReadonlySet<string> = new Set([',', ';', '(', '[', '{']);
 
 /**
@@ -294,7 +291,7 @@ function lineMayStartBefore(
   if (previous <= extentIn(context.tree, enclosing).start) {
     return true;
   }
-  if (opensAngled(enclosing, following) || opensIndentedValue(following)) {
+  if (opensAngled(enclosing, following) || opensBlockBelow(following)) {
     return true;
   }
   const token = tokenBefore(context, offset);

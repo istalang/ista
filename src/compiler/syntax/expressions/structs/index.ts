@@ -7,19 +7,24 @@ import type { Word } from '../../tokens/words/grammar-words.ts';
 import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
 import type { NamedType } from '../../types/index.ts';
 import type { FieldLoopHeader, Spread } from '../collections.ts';
+import type { WrittenIndented } from '../indented-literals.ts';
 import type { Expression } from '../index.ts';
 
-/** `Pair{…}`, `m.Pair<Int>{…}`, or `struct{…}` when `type` is undefined. */
-export interface StructLiteral extends NodeOf<'StructLiteral'> {
+/**
+ * `Pair{…}`, `m.Pair<Int>{…}`, or `struct{…}` when `type` is undefined; written indented (§3.2),
+ * `Pair:` over its fields, or the fields alone.
+ */
+export interface StructLiteral extends NodeOf<'StructLiteral'>, WrittenIndented {
   readonly type: NamedType | undefined;
   readonly items: readonly LiteralItem[];
 }
 
 /**
- * `new Inbox<T>{…}`: a shared struct's literal, whose value is built in a new cell (§5.4). Only a
- * named struct follows `new`, and nothing takes the literal apart, so it is a kind of its own.
+ * `new Inbox<T>{…}` or `new Inbox<T>:` over its fields: a shared struct's literal, whose value is
+ * built in a new cell (§5.4). Only a named struct follows `new`, and nothing takes the literal
+ * apart, so it is a kind of its own.
  */
-export interface NewStructLiteral extends NodeOf<'NewStructLiteral'> {
+export interface NewStructLiteral extends NodeOf<'NewStructLiteral'>, WrittenIndented {
   readonly type: NamedType;
   readonly items: readonly LiteralItem[];
 }

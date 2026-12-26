@@ -9,9 +9,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
+import { isIndented } from '../../../../syntax/expressions/indented-literals.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { spanIn } from '../../../../syntax/tree/positions.ts';
 import {
   dump,
+  dumpViewed,
   errorNodes,
   spanViolations,
   strayBodies,
@@ -275,6 +279,73 @@ describe('one parse whatever the expected type (§1, note 11)', () => {
         expect(typed).toBe(plain);
       }),
       { numRuns: 50 },
+    );
+  });
+});
+
+describe('an indented value is the literal its entries write (§3.2)', () => {
+  /** `node` without what only a block holds: what it leaves out, and its items' dashes. */
+  const asBracketed = (node: SyntaxNode): SyntaxNode => {
+    if (!isIndented(node)) {
+      return node;
+    }
+    const { leftOut: _, dashes: __, ...literal } = node;
+    return literal;
+  };
+  const initializerOf = (text: string) => {
+    const tree = parseText(text);
+    const { initializer } = tree.root.items[0] as VariableDeclaration;
+    return { tree, initializer: initializer as SyntaxNode, problems: moduleProblems(text) };
+  };
+
+  it.each([
+    [
+      'a struct naming its type',
+      lines('const x = P:', '  a: 1', '  b', '  ...c'),
+      'P{a: 1, b, ...c}',
+    ],
+    ['a shared struct', lines('const x = new P:', '  a: 1'), 'new P{a: 1}'],
+    [
+      'a struct naming none',
+      lines('const x =', '  a: 1', '  n:', '    b: 2'),
+      'struct{a: 1, n: struct{b: 2}}',
+    ],
+    ['a map', lines('const x =', '  "a": 1', '  ...m', '  "b": 2'), '["a": 1, ...m, "b": 2]'],
+    [
+      'an array',
+      lines('const x =', '  - 1', '  - ...xs', '  - k: 1', '    l: 2'),
+      '[1, ...xs, struct{k: 1, l: 2}]',
+    ],
+  ])('%s parses to the tree its brackets write', (_name, indented, bracketed) => {
+    const block = initializerOf(indented);
+    const literal = initializerOf(`const x = ${bracketed}`);
+    expect(block.problems).toEqual([]);
+    expect(isIndented(block.initializer)).toBe(true);
+    expect(isIndented(literal.initializer)).toBe(false);
+    expect(dumpViewed(block.tree, block.initializer, asBracketed)).toBe(
+      dump(literal.tree, literal.initializer),
+    );
+  });
+
+  it('keeps the entries its form leaves out, reported, beside the literal', () => {
+    const { initializer, problems } = initializerOf(
+      lines('const x =', '  a: 1', '  - 2', '  "k": 3'),
+    );
+    expect(problems.map((problem) => problem.slice(0, 4))).toEqual(['2048', '2051']);
+    expect(initializer).toMatchObject({
+      kind: 'StructLiteral',
+      items: [{ kind: 'FieldInitializer' }],
+      leftOut: [{ kind: 'IntegerLiteral' }, { kind: 'MapEntry' }],
+      dashes: [{ kind: 'ItemDash' }],
+    });
+  });
+
+  it("starts an array at its first item's '-', each item's kept beside its value", () => {
+    const { tree, initializer } = initializerOf(lines('const x =', '  - 1', '  - 2'));
+    expect(initializer).toMatchObject({ kind: 'ArrayLiteral', dashes: [{}, {}] });
+    expect(spanViolations(tree, tree.root)).toEqual([]);
+    expect(tree.source.text.slice(...Object.values(spanIn(tree, initializer.span)))).toBe(
+      '- 1\n  - 2',
     );
   });
 });

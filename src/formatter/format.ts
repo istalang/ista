@@ -26,6 +26,7 @@
 
 import { type builders, printer as docPrinter } from 'prettier/doc';
 import { parseSource } from '../compiler/parser/parse.ts';
+import { isIndented } from '../compiler/syntax/expressions/indented-literals.ts';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { spanIn } from '../compiler/syntax/tree/positions.ts';
 import { childrenOf, extentIn } from '../compiler/syntax/tree/traversal.ts';
@@ -46,7 +47,7 @@ import {
 import { declarationPrinters } from './declarations.ts';
 import { branchPrinters } from './expressions/branches.ts';
 import { collectionPrinters } from './expressions/collections.ts';
-import { indentedValuePrinters } from './expressions/indented-values.ts';
+import { indentedLiteral } from './expressions/indented-values.ts';
 import { expressionPrinters } from './expressions/index.ts';
 import { isMultiLine, literalPrinters } from './expressions/literals.ts';
 import { importPrinters } from './imports.ts';
@@ -72,7 +73,6 @@ const printers: Printers<SyntaxNode> = {
   ...branchPrinters,
   ...collectionPrinters,
   ...expressionPrinters,
-  ...indentedValuePrinters,
   ...literalPrinters,
   ...patternPrinters,
   ...typePrinters,
@@ -137,7 +137,9 @@ class TreePrinter implements Printer {
     return memo(this.#docs, node, () =>
       this.withComments(
         node,
-        handlerOf<Printer, SyntaxNode, [], builders.Doc>(printers, node)(this, node),
+        isIndented(node)
+          ? indentedLiteral(this, node)
+          : handlerOf<Printer, SyntaxNode, [], builders.Doc>(printers, node)(this, node),
       ),
     );
   }

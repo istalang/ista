@@ -11,10 +11,7 @@ import { qualifiedPath } from '../../syntax/expressions/access/index.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
 import type { CallArgument } from '../../syntax/expressions/calls/index.ts';
 import { writtenArgumentsOf } from '../../syntax/expressions/calls/readings.ts';
-import type {
-  IndentedEntry,
-  IndentedValue,
-} from '../../syntax/expressions/indented-values/index.ts';
+import { isIndented, type LeftOutEntry } from '../../syntax/expressions/indented-literals.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { FieldsLiteral } from '../../syntax/expressions/structs/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
@@ -50,14 +47,21 @@ function bindNamed(binder: LocalBinder, node: Expression, scope: Scope, role: Ro
   }
 }
 
-/** A struct literal's or an indented value's type and entries (§5.2, §3.2). */
-function bindLiteral(binder: LocalBinder, node: FieldsLiteral | IndentedValue, scope: Scope): void {
+/** A struct literal's type and items (§5.2). */
+function bindLiteral(binder: LocalBinder, node: FieldsLiteral, scope: Scope): void {
   if (node.type !== undefined) {
     binder.constructedType(node.type, scope);
   }
-  const items: readonly (IndentedEntry | FieldsLiteral['items'][number])[] =
-    node.kind === 'IndentedValue' ? node.entries : node.items;
-  binder.eachItem(items, scope, (item) => {
+  bindEntries(binder, node.items, scope);
+}
+
+/** The entries of a struct or map literal, and those an indented one leaves out (§3.2). */
+function bindEntries(
+  binder: LocalBinder,
+  entries: readonly (FieldsLiteral['items'][number] | LeftOutEntry)[],
+  scope: Scope,
+): void {
+  binder.eachItem(entries, scope, (item) => {
     if (item.kind === 'FieldInitializer') {
       // The shorthand `Pair{first}` reads the variable named like the field.
       bindFieldValue(binder, item.name, item.value, scope);
@@ -66,8 +70,10 @@ function bindLiteral(binder: LocalBinder, node: FieldsLiteral | IndentedValue, s
         bindExpression(binder, item.key, variables);
         bindExpression(binder, item.value, variables);
       });
+    } else if (item.kind === 'MapEntry') {
+      bindAll(binder, [item.key, item.value], scope);
     } else {
-      bindAll(binder, [item.kind === 'Spread' ? item : item.value], scope);
+      bindAll(binder, [item.kind === 'PositionalInitializer' ? item.value : item], scope);
     }
   });
 }
@@ -85,10 +91,7 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   Missing: holdsNoNames,
   Invalid: bindRejected,
   ArrayLiteral: (binder, node, scope) => bindAll(binder, node.elements, scope),
-  MapLiteral: (binder, node, scope) =>
-    binder.eachItem(node.entries, scope, (entry) =>
-      bindAll(binder, entry.kind === 'MapEntry' ? [entry.key, entry.value] : [entry], scope),
-    ),
+  MapLiteral: (binder, node, scope) => bindEntries(binder, node.entries, scope),
   Tuple: (binder, node, scope) => bindAll(binder, node.elements, scope),
   Parenthesized: (binder, node, scope) => bindExpression(binder, node.expression, scope),
   Reference: (binder, node, scope) => bindExpression(binder, node.expression, scope),
@@ -129,7 +132,6 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   },
   StructLiteral: bindLiteral,
   NewStructLiteral: bindLiteral,
-  IndentedValue: bindLiteral,
   Lambda: (binder, node, scope) => binder.walk.function(binder, node, scope),
   BlockExpression: (binder, node, scope) => binder.walk.block(binder, node.block, scope),
   Comprehension: (binder, node, scope) =>
@@ -183,6 +185,9 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
 export function bindExpression(binder: LocalBinder, node: Expression, scope: Scope): void {
   binder.enter(node, scope);
   handlerOf(expressionHandlers, node)(binder, node, scope);
+  if (isIndented(node)) {
+    bindEntries(binder, node.leftOut, scope);
+  }
 }
 
 /**

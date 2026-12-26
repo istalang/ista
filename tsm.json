@@ -279,9 +279,12 @@
       // `calledName` and `callTypeArguments` split a callee by one test (§8.1), and the
       // trailing-lambda reads (§6.5) serve parser, formatter and checker.
       "src/compiler/syntax/expressions/calls/readings.ts",
-      // One rule (§3.2): what an indented value builds, read off its entries alone, so the parser
-      // reports and the checker builds alike.
-      "src/compiler/syntax/expressions/indented-values/forms.ts",
+      // One reading (§3.2) of a literal written as an indented block, for the checker, the
+      // formatter and tools: what it holds of the block, and a fresh struct in either spelling.
+      "src/compiler/syntax/expressions/indented-literals.ts",
+      // One reading of the literals giving a struct's fields (§5.2, §5.4): which nodes they are,
+      // the type one names and whether `new` builds it, for the checker, the formatter and tools.
+      "src/compiler/syntax/expressions/structs/built-types.ts",
       // One `NumericSource` encoding of a literal's digits; checker and lowering read it through
       // the same `decimalDigits`, so a constant means one number.
       "src/compiler/syntax/expressions/literals/numbers.ts",
