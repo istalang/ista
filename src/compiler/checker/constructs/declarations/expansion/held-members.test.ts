@@ -12,7 +12,7 @@ import type { ProgramDiagnostics } from '../../../../module-diagnostics.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 
 /** What every case declares: a union meets `D` only through its own function, so `b` at one fails. */
-const shared = `
+const declared = `
 trait A { fn a(self: Self) -> Int }
 trait B { fn b(self: Self) -> Int }
 trait D { fn d(self: Self) -> String }
@@ -22,6 +22,10 @@ fn wrap<T: D>(x: T) -> any(D): x
 struct Q<T: D> { v: T }
 fn a<T: D>(self: Q<T>) -> Int: 1
 fn b<T: D>(self: Q<T>) -> Int: wrap(self.v).d().length()
+`;
+
+/** `declared`, and a function reading its `any` out as another. */
+const shared = `${declared}
 fn ask(x: any(A)) -> Int:
   if x is any(B):
     return x.b()
@@ -51,7 +55,7 @@ live async fn main():
   {
     name: 'a value read out as a type parameter a call makes an `any`',
     code: 5156,
-    text: `${shared}
+    text: `${declared}
 fn asked<T: B>(x: any(A)) -> Int:
   if x is T:
     return x.b()
@@ -64,7 +68,7 @@ live async fn main():
   {
     name: 'a value a pattern binds as a type parameter a call makes an `any`',
     code: 5156,
-    text: `${shared}
+    text: `${declared}
 fn bound<T: B>(x: any(A)) -> Int:
   match x:
     case T as g: g.b()

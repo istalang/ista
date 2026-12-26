@@ -202,7 +202,7 @@ export class Expansion {
           grown.add(module);
         }
         // Everything run is the run's own: each conversion found is judged at the value put in.
-        found = this.#held.reportedAmong(closure, closure.run, []);
+        found = this.#held.reportedAmong(closure, closure.run, () => false);
         const unjudged = found.filter((each) => {
           const key = `${each.key} ${typeKeys.identityOf(each.site)}`;
           return !judged.has(key) && judged.add(key) !== undefined;

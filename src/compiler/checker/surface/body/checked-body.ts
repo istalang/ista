@@ -168,9 +168,10 @@ export interface BodyFacts {
   readonly madeFits: () => readonly MadeFit[];
   /**
    * Every read of only some of what a value holds, nested functions' included, in every pass: a
-   * read narrowing narrowed (proposal 19, Rule 2), and a name a pattern binds to some of its part's
-   * values, or past a part a test narrowed (§11.3), each in the body's own types. Lowering takes the value out of the union or
-   * `any` type holding it there, converting what an `any` holds into an `any` read (§8.3).
+   * read narrowing narrowed (proposal 19, Rule 2), and a name a pattern binds to some of its
+   * part's values, or past a part a test narrowed (§11.3), each in the body's own types. Lowering
+   * takes the value out of the union or `any` type holding it there, converting what an `any`
+   * holds into an `any` read (§8.3).
    */
   readonly heldReads: () => readonly HeldRead[];
   /**

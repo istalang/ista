@@ -53,6 +53,7 @@ import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import {
+  awaitsReading,
   type Conversion,
   conversionsReadBy,
   type SitedConversion,
@@ -80,7 +81,10 @@ const none: Brought = { reported: [], keys: new Set() };
 export class HeldMembers {
   readonly #checker: CheckerContext;
   readonly #code: CodeRun;
-  /** Whether a module's code reads an `any` out of another, or out of a type not known yet. */
+  /**
+   * Whether a module's code reads an `any` out of another, or may once an instantiation says its
+   * types (`awaitsReading`): what run-code.ts leaves the calls, so the two never part.
+   */
   readonly #reads: EntryTable<CheckerNote, ModuleId, boolean>;
   readonly #brought: EntryTable<CheckerNote, ModuleId, Brought>;
 
@@ -121,7 +125,13 @@ export class HeldMembers {
           writesAny || names.some((name) => mayNameAny(bindings.entityOf(module, name))),
       )
       .some(({ code }) =>
-        this.#code.bodies(code).some((body) => conversionsReadBy(this.#checker, body).length > 0),
+        this.#code
+          .bodies(code)
+          .some(
+            (body) =>
+              conversionsReadBy(this.#checker, body).length > 0 ||
+              body.heldReads().some(awaitsReading),
+          ),
       );
   }
 
@@ -156,9 +166,12 @@ export class HeldMembers {
     const own = new Set(this.#code.own(module));
     const closure = this.closure();
     closure.add(own);
-    const elsewhere = [...new Set([...closure.run].map((code) => checker.moduleOf(code)))]
-      .filter((other) => other !== module)
-      .map((other) => this.#brought.get(other).keys);
+    // Asked only for a conversion the module's own code neither puts in nor reads: another
+    // module's answer reads all of its code.
+    const elsewhere = (key: string) =>
+      [...new Set([...closure.run].map((code) => checker.moduleOf(code)))]
+        .filter((other) => other !== module)
+        .some((other) => this.#brought.get(other).keys.has(key));
     return {
       reported: this.reportedAmong(closure, own, elsewhere),
       keys: new Set(closure.found.map(({ key }) => key)),
@@ -167,12 +180,12 @@ export class HeldMembers {
 
   /**
    * The conversions `closure` found, each where the code of `own` reports it (the banner): none
-   * for one the code of one other module brings together alone (`elsewhere`).
+   * for one the code of one other module brings together alone, as `elsewhere` says of its key.
    */
   reportedAmong(
     { made, found }: HeldClosure,
     own: ReadonlySet<RunCode>,
-    elsewhere: readonly ReadonlySet<string>[],
+    elsewhere: (key: string) => boolean,
   ): readonly Found[] {
     return found.flatMap((each) =>
       this.#reportedAt(each, made, own, elsewhere).map((at) => ({ ...each, ...at })),
@@ -253,13 +266,13 @@ export class HeldMembers {
   /**
    * Where the module of `own` reports `found`, of the conversions `made` among the code it runs:
    * at each value its own code puts in that the moves lead on to the read; nowhere where the code
-   * of one other module brings it together alone (`elsewhere`).
+   * of one other module brings it together alone, as `elsewhere` says of its key.
    */
   #reportedAt(
     found: Found,
     made: readonly MadeConversion[],
     own: ReadonlySet<RunCode>,
-    elsewhere: readonly ReadonlySet<string>[],
+    elsewhere: (key: string) => boolean,
   ): readonly Pick<MadeConversion, 'site' | 'code'>[] {
     const { typeKeys } = this.#checker;
     const memberKey = typeKeys.typeKey(found.conversion.member);
@@ -276,7 +289,7 @@ export class HeldMembers {
     if (own.has(found.code)) {
       return [{ site: found.site, code: found.code }];
     }
-    if (elsewhere.some((keys) => keys.has(found.key))) {
+    if (elsewhere(found.key)) {
       return [];
     }
     for (const code of own) {

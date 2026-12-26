@@ -9,7 +9,7 @@
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Checker } from '../../check.ts';
-import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import type { CheckedBody, HeldRead } from '../../surface/body/checked-body.ts';
 import { isKeyedFit, type WrittenFit } from '../../surface/body/checked-fit.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { sameNormalForm } from '../identity/identity.ts';
@@ -108,6 +108,19 @@ export function conversionsReadBy(
     .flatMap(({ site, from, member }) =>
       heldConversions(rules, from, member).map((conversion) => ({ site, conversion })),
     );
+}
+
+/**
+ * Whether only an instantiation says what the read of `member` out of a value of `from` puts into
+ * an `any`, so the calls instantiating the function are left it: a member read isn't known yet,
+ * and may be made an `any` type, and `from` doesn't hold it as it is, which it then would whatever
+ * it is made (`T` out of a `T?`).
+ */
+export function awaitsReading({ from, member }: Pick<HeldRead, 'from' | 'member'>): boolean {
+  const holders = membersOf(unfolded(from));
+  return membersOf(unfolded(member)).some(
+    (read) => !(isKnown(read) || holders.some((holder) => sameNormalForm(holder, read))),
+  );
 }
 
 /**

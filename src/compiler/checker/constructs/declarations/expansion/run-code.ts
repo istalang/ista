@@ -31,6 +31,7 @@ import { callsMadeWith, type ReachedCall } from '../../../surface/calls/call-wal
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import {
+  awaitsReading,
   type Conversion,
   conversionsPutBy,
   heldConversions,
@@ -92,8 +93,8 @@ export class RunCodeReads {
           .map((conversion): Left => ({ kind: 'put', ...conversion })),
         ...this.bodies(declaration)
           .flatMap((body) => body.heldReads())
-          .map(({ from, member }): Left => ({ kind: 'read', from, member }))
-          .filter((read) => typesOf(read).some((type) => mentionsAnyOf(type, own))),
+          .filter(awaitsReading)
+          .map(({ from, member }): Left => ({ kind: 'read', from, member })),
       ],
       typesOf,
       mapped: (left, mapping) =>
@@ -212,5 +213,6 @@ type Left =
 
 /** The types what is left is kept by, and told apart by. */
 function typesOf(left: Left): readonly Type[] {
-  return left.kind === 'put' ? [left.member, left.to] : [left.member, left.from];
+  // A read's holder first, a put's `any` last: the two of one pair of types are told apart.
+  return left.kind === 'put' ? [left.member, left.to] : [left.from, left.member];
 }
