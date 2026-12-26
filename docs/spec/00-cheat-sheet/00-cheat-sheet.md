@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-19
-last_updated: 2026-12-21
+last_updated: 2026-12-26
 tags: [language, spec]
 ---
 
@@ -77,6 +77,7 @@ Req{...req, value: "new"}          # updated copy
 @JsonName{"user_id"} userId: Int   # annotation before its field (ista fmt: on a line above)
 annotation<JsonName, S, K>()?.name   # a field's annotation, or none; annotation<A, S>() a declaration's
 annotation<TypeName, User>()         # TypeName{"User"}: every declared struct's and enum's name
+annotations<any(Rule), S, K>()       # every annotation converting into a type, an Array of it: here by trait
 ```
 
 **Functions, traits and generics**

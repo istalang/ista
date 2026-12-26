@@ -1627,6 +1627,22 @@ fn annotation<A: {}, S>() -> A?:
   """
   annotation<A, S>()
 
+fn annotations<X, S: {}, K in keyof(S)>() -> Array<X>:
+  """
+  Every annotation on a struct's field that converts into `X`, in the order written:
+  `annotations<any(Rule), User, "email">()` gives those whose type meets the trait `Rule`, and all
+  of them where `Rule` requires nothing. It is worked out when the program is compiled.
+  """
+  # The compiler's, as `annotation` is.
+  annotations<X, S, K>()
+
+fn annotations<X, S>() -> Array<X>:
+  """
+  Every annotation on a struct or an enum itself that converts into `X`, in the order written:
+  `annotations<any(Rule), User>()`. It is worked out when the program is compiled.
+  """
+  annotations<X, S>()
+
 struct TypeName:
   """
   The name of a struct or an enum: `annotation<TypeName, User>()?.name`. The compiler answers it;

@@ -334,6 +334,10 @@ struct Waypoint { label: String }
 fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?
 # The annotation of type `A` on a struct or an enum itself, or `none`: `annotation<Table, User>()`.
 fn annotation<A: {}, S>() -> A?
+# Every annotation on a struct's field that converts into `X`, in the order written: `annotations<any(Rule), User, "email">()` gives those whose type meets the trait `Rule`, and all of them where `Rule` requires nothing.
+fn annotations<X, S: {}, K in keyof(S)>() -> Array<X>
+# Every annotation on a struct or an enum itself that converts into `X`, in the order written: `annotations<any(Rule), User>()`.
+fn annotations<X, S>() -> Array<X>
 # The name of a struct or an enum: `annotation<TypeName, User>()?.name`.
 struct TypeName { name: String }
 # A second copy of a value you go on using, made in no time.
