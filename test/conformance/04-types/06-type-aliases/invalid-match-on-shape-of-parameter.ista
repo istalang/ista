@@ -1,0 +1,39 @@
+# A generic body takes no `match` case its instantiation does not (§4.6, §8.1): a struct holding a
+# type parameter may meet a shape pattern once the parameter is known, and a variable named twice
+# may be met by two parts the parameter makes alike.
+
+struct Box<V> { v: V }
+struct Two<A, B> { a: A, b: B }
+
+type Shaped<X> = match X:
+  case { v: Int }: Int
+  case _: String
+type Extending<X> = match X:
+  case extends Box<Int>: Int
+  case _: String
+type Nested<X> = match X:
+  case Box<{ v: Int }>: Int
+  case _: String
+type Repeated<X> = match X:
+  case Two<infer R, R>: Int
+  case _: String
+struct HasShaped<X> { u: Shaped<X> }
+struct HasExtending<X> { u: Extending<X> }
+struct HasNested<X> { u: Nested<X> }
+struct HasRepeated<X> { u: Repeated<X> }
+
+# each instantiation below takes the case
+fn shapedKnown(h: HasShaped<Box<Int>>) -> Int: h.u
+fn extendingKnown(h: HasExtending<Box<Int>>) -> Int: h.u
+fn nestedKnown(h: HasNested<Box<Box<Int>>>) -> Int: h.u
+fn repeatedKnown(h: HasRepeated<Two<Int, Int>>) -> Int: h.u
+
+# so no generic body may skip it
+fn shaped<T>(h: HasShaped<Box<T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn extending<T>(h: HasExtending<Box<T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn nested<T>(h: HasNested<Box<Box<T>>>) -> String: h.u
+#~^ 5001 `h.u`
+fn repeated<T>(h: HasRepeated<Two<T, Int>>) -> String: h.u
+#~^ 5001 `h.u`

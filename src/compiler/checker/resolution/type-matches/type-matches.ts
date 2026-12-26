@@ -5,7 +5,8 @@
  *   standing for it inside the case, and the cases' types join into a union; `Never`, no member,
  *   gives `Never`. A tuple is no union, so `match (D,):` matches a union whole.
  * - A use whose arguments hold types not known yet reduces only when its first case that could
- *   match matches whatever they become (../meets/): a subject that may
+ *   match matches whatever they become (../meets/, and ./case-matching.ts for a case skipped): a
+ *   subject that may
  *   itself become a union, a type parameter or a type computed from one, decides nothing, since it
  *   would distribute, and `Never`, no member, would give `Never` whatever the cases. Otherwise the
  *   use stays unreduced, opaque, and an instantiation reduces it.

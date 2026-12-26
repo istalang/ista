@@ -21,9 +21,7 @@
  * - A meet at a position the subject's part must be within is met part by part, each giving the
  *   variables its part holds, so an `and` case binds from the part holding the variable.
  * - Heads that differ fail it; a subject or pattern only an instantiation decides waits, as for
- *   `exactly` (./relations.ts). So does a part holding no variable that isn't within its pattern
- *   while either holds a type parameter, unless a known part of them differs (`standsAt`):
- *   `Box<T>` may yet be a `Box<Int>`, and is never an `Array<Int>`.
+ *   `exactly` (./relations.ts).
  * - A trait's arguments relate as its variance says, against an instantiation the subject meets
  *   (`relatesTraitBound`), so `Iterable<infer T>` binds through what `Array<Int>` meets.
  */
@@ -41,16 +39,14 @@ import { sameNormalForm, sameTypeOf } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { substitute, substituteTraitBound } from '../../types/parts/substitution.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
 import {
   type Answer,
   everyAnswer,
   noAnswer,
   pendingAnswer,
-  someAnswer,
   yesAnswer,
 } from '../../types/type/answers.ts';
-import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
+import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { composed, type Variance } from '../../types/type/variance-lattice.ts';
@@ -73,7 +69,7 @@ export function relatesWithin(
 ): Answer {
   const pattern = substitute(written, matching.bound, rules);
   if (!mentionsVariable(matching, pattern)) {
-    return standsAt('covariant', pattern, subject, rules);
+    return isWithin(subject, pattern, rules) ? yesAnswer : noAnswer;
   }
   return relatesPairs(
     matching,
@@ -118,66 +114,14 @@ function relatesPairs(
     return noAnswer;
   }
   return everyAnswer(pairs, ({ first, second, variance }) =>
-    standsAt(
+    holdsAt(
       composed('covariant', variance),
       substitute(first, matching.bound, rules),
       second,
       rules,
-    ),
-  );
-}
-
-/**
- * Whether `part` stands where `pattern`, holding no variable, asks at a position of `variance`
- * (`holdsAt`): a no between types holding a type parameter is one only where a known part differs
- * (`refusedAt`), since what the others become may yet stand there.
- */
-function standsAt(variance: Variance, pattern: Type, part: Type, rules: TypeRules): Answer {
-  if (holdsAt(variance, pattern, part, rules)) {
-    return yesAnswer;
-  }
-  // A type holding no type parameter is what it is, a type computed from known ones included.
-  return openKeysIn(pattern).length === 0 && openKeysIn(part).length === 0
-    ? noAnswer
-    : refusedAt(variance, unaliased(pattern), unaliased(part), rules);
-}
-
-/**
- * Why `part`, which doesn't stand where `pattern` asks and isn't all known, doesn't: for good where
- * heads differ or a known part does, part by part as the variables' bounds are collected
- * (`collect`); until its types are known otherwise. A union is taken apart only where one side
- * being within the other says how: a subject's members each within the pattern, a subject within
- * one member of a union pattern.
- */
-function refusedAt(variance: Variance, pattern: Type, part: Type, rules: TypeRules): Answer {
-  const each = (first: Type, second: Type) => standsAt(variance, first, second, rules);
-  if (
-    awaitsInstantiation(part) ||
-    awaitsInstantiation(pattern) ||
-    part.kind === 'recursive' ||
-    pattern.kind === 'recursive'
-  ) {
-    return pendingAnswer;
-  }
-  if (part.kind === 'union' || pattern.kind === 'union') {
-    if (variance !== 'covariant') {
-      return pendingAnswer;
-    }
-    return part.kind === 'union'
-      ? everyAnswer(part.members, (member) => each(pattern, member))
-      : someAnswer(membersOf(pattern), (member) => each(member, part));
-  }
-  const pairs = patternPairs(pattern, part, (first, second) =>
-    pairedFitParts(first, second, rules),
-  );
-  if (pairs === 'differs') {
-    return noAnswer;
-  }
-  if (pairs === 'waits') {
-    return pendingAnswer;
-  }
-  return everyAnswer(pairs, (pair) =>
-    standsAt(composed(variance, pair.variance), pair.first, pair.second, rules),
+    )
+      ? yesAnswer
+      : noAnswer,
   );
 }
 
