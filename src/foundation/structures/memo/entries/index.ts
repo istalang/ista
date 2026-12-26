@@ -37,8 +37,8 @@
  *   each pointing here: `anyRunning`, by the checker's type `match`es (`resolving`) and endless
  *   defaulted fields (`isEndless`: defaults typing, a cut walking); `running(key)` steering, by a
  *   layout typing a field by its default (`typingDefaultOf`) and the defaults cycle's report
- *   (`#typedOnCycle`), and by a trait's variance and the instantiations met for it while a type its
- *   own requirement writes is resolved (`resolvingOwnType`); `computed(key)` as "checked already",
+ *   (`#typedOnCycle`), and by a trait's variance while a type its own requirement writes is
+ *   resolved (`resolvingOwnType`); `computed(key)` as "checked already",
  *   by the cut's edges (`#checkedEdges`).
  *   The checker's revisions and editor sweeps guard what these answers leave cached.
  * - A chain of entries each asking for the next is not computed one inside another: what a table

@@ -54,11 +54,19 @@ export class FunctionChecks {
     this.#checker = checker;
     this.#checkBody = checkBody;
     const { entries } = checker;
+    const reportMember = (member: FunctionDeclaration) =>
+      checker.report(
+        checker.moduleOf(member),
+        checkerDiagnostics.recursiveReturnType(member.name.span, member.name.text),
+      );
     this.#declaredResults = entries.table({
       name: 'declared results',
       compute: (declaration) =>
         declaredResultOf(checker, checker.moduleOf(declaration), declaration),
       equal: sameOptionalType,
+      // A written result reaching itself while it is resolved, through a union holding an `any`
+      // type of its own trait (§8.3, B954), is refused as the result it makes is.
+      cyclic: { standIn: () => errorType, reportMember },
     });
     this.#results = entries.table({
       name: 'results',
@@ -75,14 +83,7 @@ export class FunctionChecks {
         );
       },
       equal: sameNormalFormSpelled,
-      cyclic: {
-        standIn: () => errorType,
-        reportMember: (member) =>
-          checker.report(
-            checker.moduleOf(member),
-            checkerDiagnostics.recursiveReturnType(member.name.span, member.name.text),
-          ),
-      },
+      cyclic: { standIn: () => errorType, reportMember },
     });
     this.#bodies = new BodyPasses(checker, {
       name: 'bodies',

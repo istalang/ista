@@ -1,0 +1,24 @@
+#@ known-bug: B954
+# A getter requirement, or a requirement beside its own type, nesting an optional or union `any`
+# type of its own trait: its result is written, so it is no recursion (§8.2, §8.3). Today each is
+# refused (5007), the same whichever is declared first.
+
+trait Link:
+  fn get next(self: Self) -> any(Link)?
+#~^ 5007 `next`
+  fn get size(self: Self) -> Int
+
+struct End { n: Int }
+fn get next(self: End) -> any(Link)?: none
+fn get size(self: End) -> Int: self.n
+fn after(x: any(Link)) -> Int: x.size
+
+trait Chooses:
+  fn pick(self: Self) -> any(Chooses) | Leaf
+#~^ 5007 `pick`
+  fn n(self: Self) -> Int
+
+struct Leaf { v: Int }
+fn pick(self: Leaf) -> any(Chooses) | Leaf: self
+#~^ 5007 `pick`
+fn n(self: Leaf) -> Int: self.v

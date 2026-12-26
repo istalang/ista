@@ -252,9 +252,7 @@ function variancesIn(
 /**
  * Whether a type one of `declaration`'s requirements writes, a trait's, is being resolved now: a
  * read of what runs, which answers by where it is asked from (structures/memo/entries/, the
- * banner's readers). It is asked only of the trait whose own type is resolved, so the answer is
- * that type's alone, whichever entry was asked first: the union it writes is built as before the
- * trait is known.
+ * banner's readers), as the variance's own running entry does.
  */
 function resolvingOwnType(checker: CheckerContext, declaration: VariedDeclaration): boolean {
   return isTrait(declaration) && writtenTypesOf(declaration).some(checker.resolvingType);
@@ -314,12 +312,8 @@ function instantiationsIn(
     });
   const { typeKeys: keys } = checker;
   return {
-    // While a type one of the trait's requirements writes is resolved, nothing more is found to
-    // meet it, as its variance reads invariant (`variancesIn`): the search would read that type.
     metInstantiation: (found, traitBound) =>
-      resolvingOwnType(checker, traitBound.trait)
-        ? { kind: 'none' }
-        : met.get(goalKey(keys, found, traitBound, spelledSorted), { found, traitBound }),
+      met.get(goalKey(keys, found, traitBound, spelledSorted), { found, traitBound }),
     proposedInstantiations: (found, trait) =>
       proposedInstantiations(checker, found, (type) =>
         proposed.get(`${keys.spelledKey(type)} ${keys.identityOf(trait)}`, { type, trait }),
