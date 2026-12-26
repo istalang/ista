@@ -139,6 +139,13 @@ fn oneLoopOverACallsResult(rows: Array<Array<Int>>) -> Array<Array<Int>>:
   for r in [second(rows[0], rows[1])]: grid.push(r)
   grid
 
+fn same(rows: Array<Array<Int>>) -> Array<Array<Int>>: rows
+
+fn oneLoopOverAResultThatIsItsArgument(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in same(rows): grid.push(r)
+  grid
+
 # A loop over a collection made of clones keeps values of its own.
 fn aLoopOverClones(rows: Array<Array<Int>>) -> Array<Array<Int>>:
   let grid: Array<Array<Int>> = []
