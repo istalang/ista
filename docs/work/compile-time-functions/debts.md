@@ -1,0 +1,1 @@
+- [ ] `ista run` crashes ("A context is an anonymous struct once instantiated") on an annotation of a local function whose lambda calls the enclosing function; on main too (`research/spike-no-value-walk.md`, "Second pass"). Old, found now: the human decides.

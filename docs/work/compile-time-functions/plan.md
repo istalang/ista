@@ -1,5 +1,5 @@
 ---
-description: the plan of the task compile-time-functions — its process and its eleven phases with their falsifiable criteria; read before starting, examining or merging a phase
+description: the plan of the task compile-time-functions — its process and its twelve phases with their falsifiable criteria; read before starting, examining or merging a phase
 owner: tech-lead
 status: active
 applies_to: ista
@@ -13,16 +13,16 @@ tags: [plan, language, compile-time]
 Builds `design.md`: types computed by running ordinary functions, every constant expression compiled and run, annotations
 read by trait, on constants made cheap first; and the ORM example moved onto them, as the proof they hold together.
 
-**Process.** Eleven phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
-change or sits under one (P1b and P1c a reviewer alone: one defect each, held by the test their criteria name). The
+**Process.** Twelve phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
+change or sits under one (P1b and P1c a reviewer alone: one defect each, held by the test their criteria name; P1g a reviewer alone, a deletion the existing suites exercise whole). The
 plan and design were reviewed before approval, and the riskiest step, a type resolved by a run, spiked
 (`research/spike-type-from-a-run.md`). A merge review at the end, mandatory as phases run in parallel. Five waves: P1a
-to P1e together; P2; P3; P4 with P3b; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
+to P1g together; P2; P3; P4; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
 skill with its code.
 
 **Shared surface.**
 - The evaluator's one request (`design.md`, "One request"; `surface/declared/constants/constant-evaluator.ts`,
-  `lowering/synthesized/side-programs/`): P1a, P2, P3 and P4 own it in turn, never two at once; P3b only hands it a runner.
+  `lowering/synthesized/side-programs/`): P1a, P2, P3 and P4 own it in turn, never two at once; P1f only hands it a runner, before any of them changes it.
 - `rules/annotations/`: P1d owns it, then P3, which changes how a value is computed and not how one is read.
 - The key and mapped types' rules (`checker/types/traits/fields/`, `types/written/keys/`): P1e, then P4.
 - P1b and P1c are both lambda inference: if they meet in the same files, the first to find it tells the lead, who makes
@@ -78,6 +78,34 @@ Tracker P81.
 - `[for K in keyof(T): id<T[K]>()]` in a generic function reports its diagnostic and doesn't crash.
 - A conformance test each; no other conformance test changes its answer.
 
+## P1f · Every program has a runner; manifests are ordinary modules
+
+`design.md` rule 1. Structural: it changes who is handed a runner, and what a manifest may hold only by what already
+runs, a call.
+
+- `sideRunner` is required in `ProjectOptions` and the program's options; `ista fmt`, `listExterns`, `describeModules`
+  and every test kit give one. No code path asks whether there is a runner.
+- `readManifest`, `readLock`, `declaredManifest` and `declaredLock` read through it; `project` imports no runtime.
+  `dataModules` and the rule that such a module calls nothing are gone.
+- A `package.ista` whose constant calls a std function reads as its value; every manifest and lockfile of the
+  repository reads to the value it had.
+- A manifest reaching the clock or a host is an error at the manifest; one doubling an array without end is an error
+  when its limit is met, the command not hung.
+- A command reading one manifest and its lock is under 100 ms slower than before, measured and recorded in the report.
+- §13.2 and §5.1's last sentence say it.
+
+## P1g · A compiled program carries no annotations
+
+`design.md` rule 1, "A value's reach"; `research/spike-no-value-walk.md`, "Second pass". Structural, a deletion.
+
+- A Definition's functions, fields and type layouts have no `annotations`: the schema fields, their validation, the
+  fingerprints' blanking, the optimizer's carrying and the format's version change with it; lowering never asks for an
+  annotation's value but for an `annotation` read.
+- The interface JSON of `examples/orm/shop` and `examples/hosted-app/ista/showcase` is what it was but for the
+  program's hash; every `annotation` read, the tests table and waypoints give what they gave.
+- The built JavaScript is no larger; its sizes before and after are in the report.
+- `definition.md` says it.
+
 ## P2 · A library's compiled functions, kept
 
 `design.md`, "Speed first": `KeptEntries` holding any module's lowered functions and their written JavaScript.
@@ -99,31 +127,27 @@ Tracker P81.
   arguments; nothing in the checker converts a value (no twin of `functions/fits/`, `values/into-any.ts`).
 - Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax. Over the std and
   `examples/`, under 5% of annotation values run.
-- The reader and a run agree: a property over generated literal values, each read both ways, gives equal values.
+- The reader and a run agree: a property over generated literal values, each read both ways, gives equal values. A
+  value held in an `any` always runs.
 - A local of an enclosing function in a value is 5909; a type parameter in a value on a declaration that isn't generic
   is 5914; `@Tag<T>{name: "x"}` on `struct Box<T>` read at `Box<Int>` and `Box<String>` gives each its own.
-- `@Hook{fn(): f()}` on `f` checks and runs, with no cycle; an annotation reading itself is still 5961.
+- `@Hook{fn(): f()}` on `f`, and `struct User { @Hook{fn(): made().age} age: Int }` with `made` giving a `User`, check
+  and run to 3, with no cycle: the clean check before a run leaves out an item's own annotations, for a function, a
+  struct, a field, a constant and a local function alike. `@Tag{n: c}` on `f` with `const c = f()` computes. An
+  annotation reading itself, directly or through a function, is still 5961.
+- A misplaced annotation on `f` is reported once and `const x = f()` computes.
 - `@Handler{run: twice}`, the field a `live async fn(Int) -> Int` and `twice` a `live fn`, read by `annotation` and
   awaited, gives 4; the same for a `context` function.
 - A panic, spent fuel, a refused capability and a value that can't be read back are errors at the value, the trace
   naming the function; 5026 is left for an open type parameter; a cycle is reported once.
 - `ista build` of `examples/orm/shop` and `examples/hosted-app/ista/showcase` gives the JavaScript and interface JSON
-  it gave: compared once, by hash, in the report.
-- With no runner a value that needs one is an error where it is; the kits that made a checker without one are given one.
+  it gave after P1g: compared once, by hash, in the report.
+- A `package.ista` whose constant holds `"a" + "b"` reads as its value.
+- In an open workspace: asking for an annotation's body before its value gives what the other order gives; an edit to a
+  function an annotation's value calls changes the value; the recheck's time against today's is in the report.
+- `@JsonName{name: "a" + "b"}` on a field of `Box<T>` is read by the compiler with `T` open, by one run.
+- A shared struct or a future as a value is 5973, the one code.
 - §5.1, §5.5 and `docs/arch`'s "Build-time execution" say it.
-
-## P3b · Manifests as ordinary constants
-
-`design.md` rule 1.
-
-- `readManifest`, `readLock`, `declaredManifest` and `declaredLock` take the runner the apps make; `project` imports no
-  runtime. `dataModules` and the rule that such a module calls nothing are gone.
-- A `package.ista` whose constant holds `"a" + "b"` and a call of a std function reads as its value; every manifest and
-  lockfile of the repository reads to the value it had.
-- A manifest reaching the clock or a host is an error at the manifest; one that never ends spends its fuel and is an
-  error, the command not hung.
-- A command reading one manifest and its lock is under 100 ms slower than before, measured and recorded in the report.
-- §13.2 says it.
 
 ## P4 · A type from a call
 
@@ -143,7 +167,6 @@ Tracker P81.
 - With the alias in one module and its use in another, `ista check` of both reports each of these failures at the use.
 - The same call is the same type: two uses fit each other, in one module and across two.
 - An edit to the function's body, or to an annotation it reads, changes the type in an open workspace.
-- With no runner the alias is an error where reduced.
 - A computing function with a trait condition on its type parameter (`R: { [_]: Encodable }`) reduces, its witnesses
   closed as a constant's call's are.
 - User code can't match on a `Type`, read a field of one, or build one but through `Type.of`, `literal` and `union`: a

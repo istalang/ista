@@ -95,17 +95,24 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
   of a function of no parameters and run, as a call in it is today.
 - **Read without a run,** as a shortcut and never a second meaning: an annotation of a struct with no fields, which is
   its type; and literal syntax (literals, a struct literal of them with its defaults, arrays, maps, tuples, a value
-  put into a union). Anything else goes to the run. With no runner given, a value that needs one is an error, "not
-  computed".
-- **`package.ista` and a lockfile are ordinary modules:** their constants are computed as any are, the toolchain's
-  reads of them given a runner. §13.2's "its constants call no function" goes; a run reaches no clock, host or log, and
+  put into a union). Anything else goes to the run. Every program is made with a runner: there is no build that
+  can't compute.
+- **`package.ista` and a lockfile are ordinary modules:** their constants are computed as any are. §13.2's "its
+  constants call no function" and §5.1's last sentence go; a run reaches no clock, host or log, and
   spends fuel, so a dependency's manifest can do nothing but compute.
 - **A value is closed.** A local of an enclosing function in it is an error, as today (5909).
 - **An annotation naming its declaration's type parameters** (`@Tag<T>{name: "x"}`) is computed once per closed
-  instantiation, the request at the owner's closed type arguments; on a declaration that isn't generic a type parameter
-  in a value is the error it is today (5914).
-- **A lambda in an annotation of the function it calls** (`@Hook{fn(): f()}` on `f`) is no cycle: a run needs `f`'s
-  body, not its annotations.
+  instantiation, the request at the owner's closed type arguments; one naming none is computed once, with no type
+  arguments, on a generic declaration too, so the compiler reads it with `T` open. A read by the compiler of one that
+  does name `T`, with `T` open, is the error it is today (5914), as is a type parameter in a value on a declaration
+  that isn't generic.
+- **A value that can't be read back** (a shared struct, a future, a host's value) is one error, 5973, at the value.
+- **A value held in an `any`** always runs: its held type is spelled as a run gives it.
+- **A value's reach is what running it needs, and no more.** `@Hook{fn(): f()}` on `f`, and
+  `struct User { @Hook{fn(): made().age} age: Int }` with `made` giving a `User`, are no cycles: a run needs `f`'s
+  body and `User`'s layout, not their annotations. So a compiled program carries no annotations (nothing read them),
+  and the check that a run's reach is clean leaves out an item's own annotations. A mistaken annotation nothing reads
+  is reported once and stops no run. An annotation reading itself stays the cycle it is (5961).
 - What a run may reach is unchanged (§5.1): the clock, random numbers, logs and the host are refused where reached; a
   panic, spent fuel or a value that can't be read back is an error at the constant.
 - 5026 stays for what no run can give: a value depending on an open type parameter.
@@ -141,8 +148,6 @@ fn insert<R: { [_]: Encodable }>(into: TableOf<R>, row: Omit<R, GeneratedOf<R>>)
   does. A panic, spent fuel or a refused capability is an error there too.
 - **A function with a mistake in its reach** gives the error type and reports nothing more, as a constant's call does.
 - **Inference** doesn't look through it, as through no computed type: its type arguments come from elsewhere.
-- **With no runner** a use at known type arguments is the error type, its cause "not computed", reported at the use; a
-  use at open ones stays opaque.
 
 ### 3. A field's type from a call, and keys left out
 
@@ -252,7 +257,7 @@ reference pages. Each phase changes the spec with its code.
   request on the evaluator (a `constant` or `annotation` owner lowered by `lowerSideProgram` as a function of no
   parameters), a literal reader of some 130 lines, and the checks of a closed value; about 950 lines fewer. Spiked
   (`research/spike-no-value-walk.md`): the quick tier but for the cases rule 1 names, builds byte for byte the same,
-  `ista check` 1 to 2% slower, a run started from inside lowering needing nothing new. `ConstantForm` stays, as what a
+  `ista check` 1 to 2% slower, an editor's recheck no slower, a run started from inside lowering needing nothing new. `ConstantForm` stays, as what a
   value read back is. `project` takes its runner from the apps, as `loadProject` does already; it imports no runtime.
 - **Rules 2 and 3** add no computed type kind. A type `match` alias's use and a computed alias's are one thing, an
   alias use reduced when its arguments are known; the kind there is generalized and renamed, and the alias's body says

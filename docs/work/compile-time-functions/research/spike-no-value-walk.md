@@ -225,3 +225,126 @@ reads by.
 - Whether the clean check can leave an item's annotations out without letting a mistake through.
 - The reader's 200 lines for manifests: 127 are measured, the rest is an estimate.
 - The slow tier and the nightly tests were not run.
+
+## Second pass: the edges cut (the plan review's points 3 and 4)
+
+Two more switches in the same copy (`SPIKE` words `cols` and `clean`; commit `spike: cols, clean, editor probes`),
+65 lines added over 7 files. The mode run is `ann tiny const cols clean`.
+
+### Who reads a Definition's `annotations` (the worktree, at `1792eb9396`)
+
+The columns: `functions[].annotations` (`definition/tables/functions.ts`, `common`), `types[].fields[].annotations` and
+`types[].variants[].fields[].annotations` (`definition/tables/types.ts`, `field`).
+
+| Where | What it does with them |
+|---|---|
+| `lowering/tables/tables.ts` `entryHeader`, `nestedHeader`, `declarationHeader`; `tables/type-table/layouts.ts` `fieldsOf`; `tables/constants.ts` `annotationValues` | **writes** them, the checker's forms through `constantValue` |
+| `definition/validation/references.ts` (`words`, three paths) | validation: no annotation holds a handle |
+| `definition/run/run-tables.ts` `runFieldOf` | drops a field's; `runFunctionOf` copies none. The built module holds none (`built-module.test.ts` asserts it) |
+| `lowering/tables/keys/lowered-fingerprints.ts` `placed` | blanks them, so a fingerprint doesn't see them |
+| `optimizer/shared-entries.ts` | carries them (its banner) |
+| tests asserting them | `rules/annotations/constants.test.ts`, `rules/computation/lambdas.test.ts`, `rules/computation/variants.test.ts` |
+| fixtures spelling them | `definition/definition.test-kit.ts`, `validation/parts/parts.test.ts`, `validation/references.test.ts` |
+| `docs/arch/definition.md` | lines 205, 285 ("for tools"), 351, 371 |
+
+Not readers, each checked: the interface JSON (`program-interface/description.ts`, `declaration-annotations.ts`,
+`described-annotations.ts` ask `checker.annotations`); an `annotation` read in code (`flow/annotation-values.ts`, the
+checker's `annotationForm`); the tests table (`compile.ts`, `suiteTitleOf`); waypoints (`flow/waits/waypoints.ts`,
+`waypointOf`). `codegen`, `runtime`, `hosting`, `live`, `cli`, `project`, `stdlib`, `examples`, `website`, `scripts`:
+no mention. The package exports no Definition (`package.json` `exports`). So the review's reading holds: validation and
+tests only.
+
+**In the spike** the columns are emptied by the switch (`bare()` true everywhere under `cols`), so lowering never asks
+for an annotation to write a header or a layout. The schema fields themselves, the three validation paths, the fixtures
+and the format's version are not touched: mechanical, not done.
+
+**What emptying them changes in a build.**
+
+| | With the columns | Without |
+|---|---|---|
+| `examples/orm/shop`, JavaScript | 1,998,331 bytes | 1,989,043 (9,288 fewer) |
+| `hosted-app/ista/showcase`, JavaScript | 3,431,282 | 3,430,616 (666 fewer) |
+| interface JSON, both | | the same but `body.program`, the module's hash |
+
+The annotations' own types and the lambdas they hold leave a program that never reads them (in the shop: `target<…>`,
+`columnNameOf`, `tableName<_>` instances), so type and function numbers shift: `test/golden/emitted.test.ts` ("callers")
+differs by one type number, 39 to 36. The first pass's "byte for byte the same" holds for runs alone, not with the
+columns gone.
+
+### The clean check without an item's annotations
+
+`checkFunction` split in two (`declarations.ts`): an entry of its own, "function checks apart", holding everything but
+what reads the annotations; and the item's whole check, which is that entry, then the annotations, `checkHoldsAlive`
+and the suite check. `checkedCleanOf` asks the first for a top-level function, so a run needing `f`'s body no longer
+asks for `f`'s annotations. Other kinds of item are checked whole as before.
+
+**Both cuts are needed together.** Either alone changes no test and neither program: with the columns kept, lowering
+`f` writes its header and asks for its annotations; with the whole check kept, the clean check asks for them.
+
+| Program (`ista check`, then `ista run`) | walk | runs | `+ cols` | `+ clean` | `+ cols clean` |
+|---|---|---|---|---|---|
+| `w1`: `@Hook{fn(): f()}` on `fn f`, `main` giving `f()` | 3 | 5961 | 5961 | 5961 | **3** |
+| `w2`: `struct User { @Hook{fn(): made().age} age: Int }`, read by `annotation` and called | 3 | 5961 | 3 | 5961 | **3** |
+| `w6`: the same lambda on the struct and on its field, and a misplaced one on a trait | 5903 alone, 3 | 5961 | | | 5903 alone, 3 |
+| `w3`: `@Loop{text: (annotation<Loop, C>() ?? …).text}` on `C` | 5909 | 5961 | 5961 | 5961 | **5961** |
+| `w4`: `@Hook{n: g()}` on `C`, `g` reading `annotation<Hook, C>()` | 5909 | 5961 | 5961 | 5961 | **5961** |
+| `b3`: the first pass's cycles, a panic, 5973, 5919 | | as before | | | as before |
+| `c1`: `@Tag{n: c}` on `fn f`, `const c = f()` | 5961 and 5027 | | | | checks, `c` is 4 |
+| `c1`: `@Label{text: 3}` on `fn g`, `const d = g()` | 5001 once | | | | 5001 once, `d` computed |
+| `w5`: an annotation on a local function of `f` whose lambda calls `f` | 5559 and 5961 | | | | 5559 and 5961 |
+
+- `w5` is a cycle of bodies (the annotation stands in `f`'s body), the same with the walk: not one these cuts end.
+- `c1`'s first case was a cycle only the header made: `f`'s annotation reads `c`, and nothing computing `c` reads it.
+- On the base, `ista run t/w5.ista` crashes (`A context is an anonymous struct once instantiated`); not this spike's.
+
+**Does leaving them out let a mistake through?** None found. What lowering or a run needs of an annotation it asks for
+itself, through the annotations' entries, whose errors the clean check already counts (`reached.any()`): a field's JSON
+annotations for a derived codec, an `annotation` read, a suite's title. What changes is that a mistake in an annotation
+nothing reads no longer stops the run: `@BlocksRelease` misplaced on `fn f` (5958) is reported once as before, and
+`const x = f()` is now computed where it wasn't (`constant-call-reaches.test.ts`, "runs nothing": 2 runs for 0).
+
+### The quick tier again
+
+`ann tiny const cols clean`: 14,140 of 14,180 pass (first pass, `ann tiny const bare`: 14,148). Against that run:
+
+| Change | Tests | Why |
+|---|---|---|
+| fixed | `05-annotations/invalid-warn.ista` | `@Hook{fn(): f()}` on `f` is no cycle |
+| new, 3 | `annotations/constants.test.ts`, `computation/lambdas.test.ts`, `computation/variants.test.ts` | they read the columns |
+| new, 1 | `test/golden/emitted.test.ts` "callers" | a type number, above |
+| new, 2 | `constant-call-reaches.test.ts`, "an error of the item's whole check … runs nothing" | a misplaced annotation on the callee no longer stops the run; the error is still the only one |
+| new, 2 | `constant-call-reaches.test.ts`, "the cycle where an annotation on the callee reads it" | the cycle the header made is gone (`c1`) |
+| the copy's | `scripts/own-install.test.ts`, one more | fails with `SPIKE=""` too |
+
+Nothing else moved: no crash, no conformance file but the one fixed.
+
+### An open workspace with a runner (`t/editor.mjs`)
+
+A `Workspace` over `projectProgramLoader(root, runner)`, as `ista lsp` makes it, each fresh process; `t/ed`, `t/ed2`.
+
+- **Body first against value first.** For every annotation of `t/ed/main.ista` (a template and a call, a defaulted
+  field, a lambda calling a function that makes the struct), `annotations.bodyOf` then `annotations.of`, and the reverse
+  in a second workspace: the same body result, the same form, the same diagnostics. The same again on a checker taking
+  over from the last after an edit. `t/ed2` (a self-read, a self-read through a function, a panic): 5961, 5961 and 5909
+  at the same places in both orders. `bodyOf` no longer asks for the value first (the first pass removed it under
+  `ann`); nothing needed it back.
+- **An edit to a function the value calls.** `fn word() -> String: "one"` to `"two"`, the annotation
+  `@Label{text: \`calc ${word()}\`, …}`: the form goes from `calc one` to `calc two` on the recheck, in both orders.
+- **Recheck time,** `examples/orm/shop` (66 modules, the library linked), every module's diagnostics asked after each of
+  8 edits, two processes each, a quiet machine:
+
+| | walk | runs (`ann tiny const cols clean`) |
+|---|---|---|
+| first check | 4.53 to 4.63 s | 4.59 to 4.73 s |
+| after `@DefaultValue{fn(): 0}` ↔ `fn(): 1` in `schema.ista` | 448 to 561 ms, median 473 | 419 to 513 ms, median 442 |
+| after an edit in the body of the library's `target`, which the `@References` lambdas call | 603 to 747 ms, median 628 | 544 to 658 ms, median 570 |
+
+No slower with runs. How many runs a recheck makes was not counted.
+
+### Still not determined
+
+- The columns' deletion proper (schema, validation paths, fixtures, format version, `definition.md`).
+- The clean check for an item that is no top-level function (a function nested in another is checked with its owner,
+  whole).
+- Whether "a mistake in an annotation nothing reads doesn't stop a run" is wanted, or the run should still wait for it.
+- The slow tier and the nightly tests.
