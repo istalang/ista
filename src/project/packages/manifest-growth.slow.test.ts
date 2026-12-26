@@ -36,6 +36,24 @@ const growing: readonly (readonly [string, readonly string[]])[] = [
     'an array taking an empty map a native made each turn',
     ['  let all: Array<Map<Int, Int>> = []', '  all.push(Map.default())'],
   ],
+  // A joined string is a rope until a native reads it, which then writes it out whole: what each
+  // turn keeps is 1 MB, though the native gives back next to nothing.
+  ...(
+    [
+      ['startsWith', 'const read = t.startsWith("a")'],
+      ['includes', 'const read = t.includes("a")'],
+      ['iteration left at its first code point', 'for c in t: break'],
+    ] as const
+  ).map(
+    ([reader, reading]) =>
+      [
+        `an array taking a long joined string read by ${reader} each turn`,
+        [
+          '  let s = "ab"\n  for _ in 0..19: s = s + s\n  let all: Array<String> = []',
+          `  const t = s + "x"\n    ${reading}\n    all.push(t)`,
+        ],
+      ] as const,
+  ),
 ];
 
 /**
