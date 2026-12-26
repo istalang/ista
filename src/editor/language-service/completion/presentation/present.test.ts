@@ -100,6 +100,18 @@ describe("an enum's variants", () => {
     ).toEqual(['Red', 'Green', 'Blue']);
   });
 
+  it('rank after the rest once another case takes them, never for the case being written', () => {
+    const cases = ['fn t(c: Color) -> Int:', '  match c:', '    case Color.Red: 1'];
+    const colors = ['Red', 'Green', 'Blue'];
+    expect(namesAmong(colors, ...cases, '    case ‸')).toEqual(['Green', 'Blue', 'Red']);
+    expect(namesAmong(colors, ...cases, '    case Green‸')).toEqual(['Green', 'Blue', 'Red']);
+    expect(namesAmong(colors, ...cases, '    case Gre‸en | Color.Blue: 2')).toEqual([
+      'Green',
+      'Red',
+      'Blue',
+    ]);
+  });
+
   it("come before the enum's statics after its name", () => {
     expect(namesAmong(['Red', 'Green', 'Blue', 'mixed'], 'fn t():', '  Color.‸')).toEqual([
       'Red',

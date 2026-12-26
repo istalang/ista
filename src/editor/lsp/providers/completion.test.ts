@@ -52,6 +52,23 @@ describe('an item an editor shows', () => {
     });
     expect(own.initialized.capabilities.completionProvider?.resolveProvider).toBe(true);
   });
+
+  it('is resolved as it was listed after the document was edited under the open list', async () => {
+    const own = await connectedClient(conformanceDirectory);
+    const uri = pathToFileURL(`${conformanceDirectory}resolved-late.ista`).href;
+    const before = ['fn twice(n: Int): n * 2', '', 'fn f() -> Int: tw'];
+    await own.open(uri, before.join('\n'));
+    const items = await own.completed({
+      textDocument: { uri },
+      position: { line: 2, character: before[2]?.length ?? 0 },
+    });
+    // A client filters an open list itself as more is typed, and resolves from it.
+    await own.change(uri, ['fn twice(n: Int): "no"', '', 'fn f() -> Int: twi'].join('\n'));
+    const listed = items.find(({ label }) => label === 'twice');
+    expect(listed && (await own.resolved(listed))).toMatchObject({
+      detail: 'fn twice(n: Int) -> Int',
+    });
+  });
 });
 
 describe("an accepted item replaces what it completes, not the editor's word", () => {
