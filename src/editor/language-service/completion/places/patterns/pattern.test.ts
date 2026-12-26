@@ -193,7 +193,8 @@ describe('pattern completion offers what fits the matched value', () => {
     },
   );
 
-  it.for(sweptByNight(fieldSites, siteText, patternsSampledOneIn))(
+  // Every one of them, some thirty: a share of so few would check one.
+  it.for(sweptByNight(fieldSites, siteText, 1))(
     "in the corpus struct patterns' braces (piece %$)",
     { timeout: longTestTimeout },
     (sites) => {

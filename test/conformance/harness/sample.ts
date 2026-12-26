@@ -69,6 +69,11 @@ export function sweptByNight<Item>(
   const picked = (item: Item) =>
     Number.parseInt(hashOf(nameOf(item)).slice(0, 8), 16) % oneIn === 0;
   const byDay = items.filter(picked);
+  if (byDay.length === 0 && items.length > 0) {
+    throw new Error(
+      `No item of ${items.length} is picked one in ${oneIn}: a day would check nothing.`,
+    );
+  }
   if (!nightly) {
     return [byDay];
   }
