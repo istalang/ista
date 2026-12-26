@@ -222,6 +222,9 @@ runs, a call.
 - Fuel is the one budget, and what a step builds grows by no more than it spent: a spread spends a unit per item it
   copies, a built value a unit per part, in every run, a hosted one included. No second budget of what a run keeps. No
   legitimate constant of `examples/` or the std runs out, and each has the value it had.
+- Ints are the exception, by the human's decision: an operation on Ints stays one unit however large they are (§14),
+  so a constant or a manifest computing huge Ints can still exhaust the heap. §13.2, §14 and the banners say so, and
+  `debts.md` keeps it open: `Int` will most probably become a bounded integer, with another type for big ones.
 - §14 (budgets), §13.2 and the runtime's doc say what spends fuel.
 
 ## P8 · A table's check linear in its fields
