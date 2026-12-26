@@ -1,0 +1,33 @@
+phases:
+  - id: p1a
+    title: "Constants: linear in fields, and a run that lets go"
+    worktree: own
+  - id: p1b
+    title: A lambda given back through a generic function
+    worktree: own
+  - id: p1c
+    title: Many lambdas in an array
+    worktree: own
+  - id: p1d
+    title: Annotations with type arguments, read by trait
+    worktree: own
+  - id: p2
+    title: A library's compiled functions, kept
+    needs: [p1a]
+    worktree: own
+  - id: p3a
+    title: Every constant expression compiled and run
+    needs: [p2]
+    worktree: own
+  - id: p3b
+    title: A type from a call
+    needs: [p2, p1d]
+    worktree: own
+  - id: p4
+    title: "A field's type from a call, and `@CompileTime`"
+    needs: [p3b]
+    worktree: own
+  - id: p5
+    title: The ORM on them
+    needs: [p3a, p4]
+    worktree: own
