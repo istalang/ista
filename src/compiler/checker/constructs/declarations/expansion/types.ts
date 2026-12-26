@@ -135,13 +135,21 @@ export class TypeExpansion {
       return false;
     }
     if (field.type !== undefined) {
-      return this.#endless.get(declaration).has(field);
+      return this.endlessWritten(declaration).has(field);
     }
     if (this.#checker.typingDefaults() || this.#cut.anyRunning()) {
       const checked: DefaultedEdges = (each, owner) => this.#checkedEdges(each, owner);
       return this.#grows(field, checked(field, declaration), checked);
     }
     return this.#cut.get(field, declaration);
+  }
+
+  /**
+   * The fields of `declaration` whose types are written that are cut, each reported once: the first
+   * stratum whole, in one read, for a layout read as often as its struct has fields.
+   */
+  endlessWritten(declaration: FieldedDeclaration): ReadonlySet<DeclaredField> {
+    return this.#endless.get(declaration);
   }
 
   /** Whether `field`, typed by its default, lies on a cycle that grows; reported once if so. */

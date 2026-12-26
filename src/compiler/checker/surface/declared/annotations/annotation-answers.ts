@@ -27,6 +27,7 @@ import type { Checker } from '../../../check.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
+import { fieldNamedIn } from '../../../types/type/fields/field-order.ts';
 import type { FieldMember, NominalType, Type } from '../../../types/type/index.ts';
 import { noneType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
@@ -144,7 +145,9 @@ function onField(readers: AnswerReaders, struct: Type, key: Type): readonly Chec
   if (key.kind !== 'literal') {
     return unreachable(`An instantiation makes a field's key a literal, never a ${key.kind}.`);
   }
-  const field = readers.fieldsOf(struct)?.find((each) => each.name === key.value);
+  const fields = readers.fieldsOf(struct);
+  const field =
+    typeof key.value === 'string' ? fields && fieldNamedIn(fields, key.value) : undefined;
   return field === undefined ? [] : readers.checker.annotations.ofField(field);
 }
 

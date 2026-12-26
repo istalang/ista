@@ -6,6 +6,7 @@
  * the owner its own way: one from the module's items, the other from the node's ancestors.
  */
 
+import { indexedBy } from '../../../../../foundation/structures/collections/indexed.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -32,6 +33,8 @@ export function declaredMembers(
     : checker.declaredFieldsOf(owner);
 }
 
+const byNode = indexedBy((member: FieldMember) => member.declared?.node);
+
 /** The field `node` that `owner` declares; undefined when it declares none so. */
 export function declaredFieldOf(
   checker: CheckerContext,
@@ -39,7 +42,7 @@ export function declaredFieldOf(
   node: DeclaringField,
 ): FieldMember | undefined {
   const declaredBy = (fields: readonly FieldMember[] | undefined) =>
-    fields?.find(({ declared }) => declared?.node === node);
+    fields && byNode(fields).get(node)?.item;
   switch (owner.kind) {
     case 'StructDeclaration':
     case 'SharedStructDeclaration':
