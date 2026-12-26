@@ -1,5 +1,5 @@
 ---
-description: the plan of the task compile-time-functions — its process and its nine phases with their falsifiable criteria; read before starting, examining or merging a phase
+description: the plan of the task compile-time-functions — its process and its ten phases with their falsifiable criteria; read before starting, examining or merging a phase
 owner: tech-lead
 status: active
 applies_to: ista
@@ -13,29 +13,32 @@ tags: [plan, language, compile-time]
 Builds `design.md`: types computed by running ordinary functions, every constant expression compiled and run, annotations
 read by trait, on constants made cheap first; and the ORM example moved onto them, as the proof they hold together.
 
-**Process.** Nine phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
-change or sits under one; the plan and design reviewed before approval, as the design is the risk; a merge review at the
-end, mandatory as phases run in parallel. Four waves: P1a, P1b, P1c, P1d together; then P2; then P3a and P3b together;
-then P4; then P5. Each phase changes the spec, the reuse index and the skill with its code.
+**Process.** Ten phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
+change or sits under one (P1b and P1c a reviewer alone: one defect each, held by the test their criteria name). The
+plan and design were reviewed before approval, and the riskiest step, a type resolved by a run, spiked
+(`research/spike-type-from-a-run.md`). A merge review at the end, mandatory as phases run in parallel. Five waves: P1a
+to P1e together; P2; P3; P4; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
+skill with its code.
 
 **Shared surface.**
-- `ConstantEvaluator` (`surface/declared/constants/constant-evaluator.ts`) and the side programs
-  (`lowering/synthesized/side-programs/`): P1a, then P2, then P3a own them in turn. P3b calls `evaluate` as it stands
-  after P2 and changes neither.
-- The computed type kinds' tables (`checker/types/type/computed/` and the per-kind rows): P3b owns them; P4 follows it.
-- `rules/annotations/`: P1d owns it; P3b and P4 read through `Annotations` as it stands after P1d.
+- The evaluator's one request (`design.md`, "One request"; `surface/declared/constants/constant-evaluator.ts`,
+  `lowering/synthesized/side-programs/`): P1a, P2, P3 and P4 own it in turn, never two at once.
+- `rules/annotations/`: P1d owns it; later phases read through `Annotations` as P1d leaves it.
+- The key and mapped types' rules (`checker/types/traits/fields/`, `types/written/keys/`): P1e, then P4.
+- P1b and P1c are both lambda inference: if they meet in the same files, the first to find it tells the lead, who makes
+  them one phase.
 - An amendment to any of these comes to the lead.
 
 ## P1a · Constants: linear in fields, and a run that lets go
 
-`research/constants-profile.md` A, B, C: the three places quadratic in a struct's field count (`changedBeforeUse`,
-`alike`, `#isValues`), the run's entry holding its whole program, and the hash of a program nothing reuses.
+`research/constants-profile.md` A and B: the three places quadratic in a struct's field count (`changedBeforeUse`,
+`alike`, `#isValues`), and the run's entry holding its whole program.
 
-- Every program compiled for the constants of `examples/` and the std is byte for byte what it was, a test comparing
-  their hashes before and after.
-- Lowering one `tableOf<T>()` grows no faster than its fields: at 240 fields under 6 times its time at 60 (16 times
-  today), held by a test on counts of work done, not on seconds.
+- Lowering one `tableOf<T>()` grows no faster than its fields: its work at 240 fields is under 6 times that at 60 (16
+  times today), held by a test on counts of work done, not on seconds.
 - 480 generated tables with a query each check under Node's default heap.
+- Every program compiled for the constants of `examples/` and the std is byte for byte what it was: compared once, by
+  hash, before and after, the comparison in the report.
 
 ## P1b · A lambda given back through a generic function
 
@@ -49,8 +52,8 @@ Tracker B961.
 
 Tracker P81.
 
-- An array literal of 200 lambdas without result types checks in under 4 times the time of 50 (some 25 times today),
-  held by a count of work done.
+- An array literal of 200 lambdas without result types takes under 6 times the work of 50 (some 25 times today), held
+  by a count of work done.
 - No conformance test changes its answer.
 
 ## P1d · Annotations with type arguments, read by trait
@@ -61,57 +64,67 @@ Tracker P81.
   written, as `Array<any(X)>`; a trait requiring nothing gives all; none gives `[]`; an anonymous struct's gives `[]`.
 - `@References<Customer, "id">` on a field checks, a key `Customer` hasn't is an error where it is written, and its
   method is called through `any(Refers)`.
-- `struct DefaultValue<T> { value: T }`, `@DefaultValue{0}` and `@DefaultValue{"a"}` on two fields are both found.
+- `struct DefaultValue<T: Encodable> { value: T }`, `@DefaultValue{0}` and `@DefaultValue{"a"}` on two fields are both
+  found.
 - Per instantiation and per field-loop pass, as `annotation` is; refused in a constant while a type argument is open.
 - §5.5 and §19 say it; conformance tests under `05-declarations/05-annotations/`.
 
+## P1e · Three defects of key types
+
+`design.md`, "Found on the way".
+
+- `Omit<R, Alias<R>>` in a generic alias checks where `Alias<R>` is within `String` (5134 today).
+- `{ [F in keyof(R) - Alias<R>]: R[F] }` checks, the right side read as a type (5419 today).
+- `[for K in keyof(T): id<T[K]>()]` in a generic function reports its diagnostic and doesn't crash.
+- A conformance test each; no other conformance test changes its answer.
+
 ## P2 · A library's compiled functions, kept
 
-`research/constants-profile.md` D, E: lowered entries and written JavaScript kept for any module's functions, not the
-std's alone, for the length of a check and between an editor's snapshots.
+`design.md`, "Speed first": `KeptEntries` holding any module's lowered functions and their written JavaScript.
 
 - Checking 60 generated tables of 15 columns with a query each lowers and writes each distinct function once: functions
-  lowered and functions written are each under 1.2 times the distinct (11.7 times today).
-- Compiled programs run to the same results: every constant of `examples/` and the std has the value it had.
-- An edit to a library function changes the constants that reach it, in a workspace kept open, a test holding it.
-- The time against a one-line module is measured and recorded in the report; under 9 times, 16 today.
+  lowered and functions written are each under 1.2 times the distinct (11.7 times today), held by a test on the counts.
+- Every constant of `examples/` and the std has the value it had.
+- In a workspace kept open, an edit to a library function changes the constants that reach it, and a snapshot let go
+  of lets go of what it kept; a test for each.
+- The time against a one-line module is measured and recorded in the report: under 9 times, 16 today.
 
-## P3a · Every constant expression compiled and run
+## P3 · Every constant expression compiled and run
 
-`design.md` rule 1.
+`design.md` rule 1 and "One request".
 
 - `const a = 1 + 2`, `not true`, `"a" == "b"`, an `if`, a `match`, `p.a`, `xs[0]`, a template: each computes, in a
   constant, a field default and a context's constant, a conformance test for each.
+- The evaluator has one request, a body's owner at closed type arguments; a constant's call is no case of its own.
+- `rules/computation/` holds literal data and the conversions literal data takes, and nothing else: its call path
+  (`calls.ts`, `annotation-calls.ts`, the `Call` arm) and the `async`, `context` and `any` conversions are deleted
+  (`research/annotation-values.md`).
 - Literal data is read with no run: a build with no runner still reads `package.ista` and data modules.
 - A panic, spent fuel, a refused capability and a value that can't be read back are errors at the constant; 5026 is left
   for an open type parameter.
-- §5.1 says it.
+- §5.1 and `docs/arch`'s "Build-time execution" say it.
 
-## P3b · A type from a call
+## P4 · A type from a call
 
-`design.md` rules 2, 4 (the cycle error) and 6 (`of`, `literal`, `union`).
+`design.md` rules 2, 3, 4 (the cycle error) and 6 (`of`, `literal`, `union`).
 
 - `type GeneratedOf<R: {}>: keyof(R) = generatedKeys<R>()` reduces at `User` to the union of the literals the function
   gives, and `Omit<User, GeneratedOf<User>>` is the struct without them.
 - With `R` open, `Omit<R, GeneratedOf<R>>` is checked in a generic body as `Omit<R, G>` with `G: keyof(R)` is today: the
   same conformance cases pass for both.
-- A result outside the bound, a panic and spent fuel are errors at the use, naming the function and its type arguments.
-- A function reaching the alias it computes is an error naming each link, whichever is asked first.
+- `{ [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }` reduces at a struct field by field, and with `R` open a
+  generic body reads and builds it key by key; a field computed `Never` stays a field.
+- A result outside the bound, a panic and spent fuel are errors at the use, naming the function and its type arguments;
+  a function with a mistake in its reach gives the error type and no second report.
+- A function reaching the alias it computes is the cycle error naming each link, the same in every order of the
+  declarations and from a use in another module: through a generic signature, a concrete one, its own body, a constant
+  of the alias's type, two aliases each computing the other, and a field of the struct it reads.
+- With the alias in one module and its use in another, `ista check` of both reports each of these failures at the use.
 - The same call is the same type: two uses fit each other, in one module and across two.
-- An edit to the function's body changes the type in an open workspace.
+- An edit to the function's body, or to an annotation it reads, changes the type in an open workspace.
 - With no runner the alias is an error where reduced.
-- The defects named in `design.md` are fixed, a conformance test each: 5134, 5419, the crash in a key loop.
-- §4.6, §8.5, §19 say it.
-
-## P4 · A field's type from a call, and `@CompileTime`
-
-`design.md` rules 3 and 4.
-
-- `type Patch<R: {}> = { [K in keyof(R)]: PatchValue<R, K> }` reduces at a struct field by field; a field computed
-  `Never` is absent; with `R` open a generic body reads and builds it key by key.
-- `@CompileTime` on a function refuses, at its declaration: a computed alias in its signature or reach, a call of a
-  function without it, a lambda in it doing either. Without it the same mistakes are the cycle error of P3b.
-- §5.2, §5.5 say it.
+- It is the request P3 left, with a type for its result; no second entry into the evaluator.
+- §4.6, §5.2, §8.5, §19 and `docs/arch` say it.
 
 ## P5 · The ORM on them
 
@@ -121,3 +134,17 @@ std's alone, for the length of a check and between an editor's snapshots.
   (`ISTA_NIGHTLY=1`).
 - `examples/orm/check-speed.ts` measured and recorded.
 - What the ORM still can't say well is listed in the report, as the next language gaps.
+
+## P6 · `@CompileTime`
+
+`design.md` rule 4.
+
+- On a function it refuses, at the declaration, each of: a computed alias in its signature or named in its body; a
+  written call of a function without it; an implicit one (an operator's function, `iterate`, a template's `toString`,
+  a default); a lambda in it doing any of these; a read of a constant whose type holds a function type. A conformance
+  test each.
+- A call through a function-typed parameter, an `any` or a type parameter's witness is not refused, and a cycle through
+  one is still the cycle error of P4.
+- The std's functions of strings, arrays, maps and math that meet the rule carry it, and a function a compile-time
+  function of `examples/orm` calls is among them.
+- §5.5 says it.

@@ -41,6 +41,10 @@ way to do what is here.
   types), and by two functions for what is no type: an annotation's value and a declaration's name.
 - **From code to types: `Type`.** A function gives a `Type`; a type alias whose body is a call takes it.
 
+**One request.** A constant's initializer, a field's default, a context's constant and an alias's call are one thing: a
+closed expression run at build time. The evaluator takes one request for all of them, a body's owner at closed type
+arguments, and gives a value read back as literal data, or a type, or a failure.
+
 **What holds, always.**
 
 1. **One way to read, one to make.** A `Type` is made and never read into. To read a computed type, code takes its
@@ -58,7 +62,7 @@ way to do what is here.
 
 **Each form of type, read and made.** "Built" is this task; "later" is designed so nothing here closes it off.
 
-| Form | Read in type position | Read in code | Made in type position | Made in code |
+| Form | Read in type position | Read in code | Made in type position | Made in code (rule 6) |
 |---|---|---|---|---|
 | Struct | `keyof(S)`, `S[K]`, a shape condition, `case { id: infer K }` | `for K in keyof(S)`, `for k, v in ...x` | `{ a: A }`, a mapped struct type | `Type.struct`, later |
 | Key set, literal | `K: keyof(S)`, `K in keyof(S)`, `-` | the loop's `K`, a type and its value | `"a" \| "b"` | `Type.literal`, `Type.union`: built |
@@ -109,32 +113,38 @@ fn insert<R: { [_]: Encodable }>(into: TableOf<R>, row: Omit<R, GeneratedOf<R>>)
 - **The body of an alias, whole, may be a call** of a named function with type arguments and no value arguments, whose
   result is `Type`. The alias states a **bound**, a condition of §8.5 (`: keyof(R)`, `: String`, `: Encodable`, `: {}`);
   without one it is within nothing but `Any`.
-- **`Type`** is a std struct that is made and never read into; rule 6 lists what makes one. Every type the type syntax
+- **`Type`** is a std enum whose variants only the std names, so it is made and never read into; rule 6 lists what
+  makes one. Every type the type syntax
   spells is reached by `Type.of`, its type arguments the function's own: `Type.of<Array<R[K]>?>()`.
 - **The function is ordinary code.** It reads types as generic code does today: field loops, `keyof`, `S[K]`,
   `annotation<A, S, K>()`, type `match` through its type arguments. No reflection data is added.
 - **Reduced when its type arguments are known,** by one run; until then it is opaque, and a generic body knows of it its
   bound only, as of an associated type. The same function at the same type arguments is the same type.
-- **Checked at each reduction:** the result must meet the bound, else an error at the use naming the function, the
-  arguments and the result. A panic, spent fuel or a refused capability is an error there too.
+- **Checked at each reduction:** the result must meet the bound, else an error at the use, in whichever module the use
+  is, naming the function, the arguments and the result: the error type carries its cause there, as a type `match`'s
+  does. A panic, spent fuel or a refused capability is an error there too.
+- **A function with a mistake in its reach** gives the error type and reports nothing more, as a constant's call does.
 - **Inference** doesn't look through it, as through no computed type: its type arguments come from elsewhere.
-- **With no runner** such an alias is an error where it is reduced.
+- **With no runner** a use at known type arguments is the error type, its cause "not computed", reported at the use; a
+  use at open ones stays opaque.
 
-### 3. A field's type from a call
+### 3. A field's type from a call, and keys left out
 
-The same alias, taking the key as a member parameter, gives a mapped struct type its value:
+The same alias, taking the key as a member parameter, gives a mapped struct type its value; a computed key set, taken
+from its keys by the difference there is, leaves fields out:
 
 ```ista
 fn patchValue<R: {}, K in keyof(R)>() -> Type:
-    if annotation<Immutable, R, K>() != none: Type.of<Never>() else: Type.of<R[K]?>()
+    if annotation<Counted, R, K>() != none: Type.of<Int?>() else: Type.of<R[K]?>()
 
 type PatchValue<R: {}, K in keyof(R)> = patchValue<R, K>()
-type Patch<R: {}> = { [K in keyof(R)]: PatchValue<R, K> }
+type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
 ```
 
-- The mapped type keeps its keys, so a generic body reads and builds a `Patch<R>` key by key as it does any mapped
-  struct type; each field's type is opaque within the alias's bound until `R` is known.
-- A field whose computed type is `Never` is left out of the struct, as a type `match` giving `Never` filters a union.
+- The mapped type keeps the keys it is written over, so a generic body reads and builds a `Patch<R>` key by key as it
+  does any mapped struct type; each field's type is opaque within the alias's bound until `R` is known.
+- A call's result changes no key: `Never` for a field is a field no value fits, as a type `match` giving it is. Keys
+  are left out one way, by a key set.
 
 ### 4. Order, and what stops a cycle
 
@@ -142,10 +152,16 @@ type Patch<R: {}> = { [K in keyof(R)]: PatchValue<R, K> }
   reaches; it may be declared in the module that uses it. The chain ends at what the compiler gives itself: the type
   rules, field loops and annotation reads, and the natives.
 - **A cycle is an error,** found as a constant's is (5027): a function whose signature or reach needs the type it is
-  computing, named with each link.
-- **`@CompileTime` on a function** asks for the check at its declaration instead: its signature and all it reaches name
-  no alias computed by a call, and it calls only functions carrying `@CompileTime` and natives. A lambda written in it is
-  held to the same. Other code calls it freely. It changes nothing but where a mistake is reported.
+  computing, named with each link, and the same error whichever declaration is checked first.
+- **`@CompileTime` on a function** asks, at its declaration, for what can be known there. It changes nothing but where
+  a mistake is reported, and the cycle error stays behind it for the rest:
+  - its signature, and every type its body names, holds no alias computed by a call;
+  - every call its body resolves there is of a function carrying `@CompileTime` or a native: written calls and
+    implicit ones alike (an operator's function, `iterate`, `toString` in a template, a field's default);
+  - a lambda written in it is held to the same; it reads no constant whose type holds a function type;
+  - a call through a function-typed parameter, through an `any`, or of a type parameter's witness isn't known at the
+    declaration and isn't judged there.
+  Other code calls it freely. The std's functions that meet the rule carry it, strings, arrays, maps and math first.
 
 ### 5. An annotation read by a trait it meets
 
@@ -171,9 +187,6 @@ struct Order:
   checks, before anything can run.
 
 ### 6. What makes a `Type`
-
-`Type` is written, never read: code reads types as generic code does (field loops, `keyof`, `S[K]`, `annotation`, type
-`match`), through type arguments. So there is one way to read a type and one to make one.
 
 | Function | Gives | Built first |
 |---|---|---|
@@ -201,31 +214,42 @@ struct Order:
 
 ## Spec changes
 
-§5.1 (constants: what is computed, 5026), §4.6 or a new section (an alias computed by a call, its bound, reduction,
-errors), §5.2 (a mapped value given by one; a `Never` field), §5.5 (`@CompileTime`; annotations read by trait; type
-arguments on an annotation), §8.5 (the bound on an alias), §19 (`Type`, `CompileTime`), §21, the cheat sheet, the skill.
-
-## Spec changes
-
 §5.1 (constants: what is computed, 5026), §4.6 (an alias computed by a call, its bound, reduction, errors), §5.2 (a
-mapped value given by one; a `Never` field), §5.5 (`@CompileTime`; `annotations`; type arguments on an annotation),
+mapped value given by one), §5.5 (`@CompileTime`; `annotations`; type arguments on an annotation),
 §8.5 (the bound on an alias), §19 (`Type`, `CompileTime`, `annotations`), §21, the cheat sheet, the skill, the site's
 reference pages. Each phase changes the spec with its code.
 
 ## Implementation notes
 
 - **Speed first.** A constant's program compiles everything it reaches again: 25,260 functions for 60 ORM tables, 2,157
-  distinct, 13.7 s. Before rule 1 makes a run the common case: the three quadratic places and the kept program
-  (`constants-profile.md` A, B), no hash where nothing is reused (C), kept lowered entries and kept written JavaScript
-  for a library's functions, not only the std's (D, E), or one program all of a check's runs share (F).
-- **Rule 1** reuses `lowerSideProgram`; an initializer is a body owner already (`contextConstant`). The walk shrinks to
-  literal data; its conversions, some 750 lines repeating lowering's, are what remains to fold.
-- **Rules 2 and 3** add one computed type kind, reduced through `TypeRules` as type `match` is, its rule calling the
-  evaluator. That ends "checking a body never computes a value" for these aliases alone; reads must be logged for the
-  editor's recheck as a constant's are. `Type` is read back by its run type. Identity is the call's normal form.
-- **Found on the way, fixed with it:** `Omit<R, Alias<R>>` refused where the alias is within `String` (5134), a
+  distinct, 13.7 s (`research/constants-profile.md`). Before rule 1 makes a run the common case:
+  - the three places quadratic in a struct's fields, and the run's entry letting go of its program (A, B);
+  - `KeptEntries` (`lowering/tables/std/`) holding any module's lowered functions, not the std's alone, and each
+    function's written JavaScript beside its entry (D, E). Kept by the text of the modules a function reaches, and let
+    go of with the snapshot that read them: a library's text changes under an editor, where the std's never does.
+  - *Not C,* no hash where nothing is reused: 0.65 s of 13.8, and `ista check` and the editor would part ways.
+  - *Not F,* one program all of a check's runs share: it saves more (about 6 s against 7.6, estimated), but one live
+    program for every run changes what a run's failure and fuel are, and what an edit lets go of. What E keeps, a
+    function's text free of its program's numbering, is what F would load, so E isn't thrown away by it.
+- **Rule 1** reuses `lowerSideProgram`; an initializer is a body owner already (`contextConstant`). The checker's walk
+  (`rules/computation/`) keeps literal data and the conversions annotation values need, and nothing else: its call path
+  and the conversions only a constant used go.
+- **Rules 2 and 3** add one computed type kind, reduced through `TypeRules` as type `match` is, its rule making the one
+  request. "Checking a body never computes a value" (`constants.ts`) ends for these aliases alone.
+- **The spike** (`research/spike-type-from-a-run.md`) built it in 259 lines with the evaluator, forms, lowering and
+  runtime untouched, and settled:
+  - the reduction is an entry, keyed by canonical keys, so the editor's recheck and the cycle graph need nothing new;
+  - `Type` needs no form kind: `Type.of<T>()` holds an `any` of a fieldless `Token<T>`, whose member is `T` again;
+  - the request is `{ owner, closing, checkedClean }` giving a form, a failure or "reaches a mistake"; the alias's
+    call is a checked body, so witnesses close as a constant's do;
+  - a cycle through a concrete signature or a constant of the alias's type reaches `bodies` again, which has no
+    stand-in, in 9 of 27 orders: the table needs one, or the reduction a check of what is running;
+  - a failure reported at the alias is lost when the use is in another module, so it is carried to the use;
+  - cost: 6.4 ms a reduction, 45 the first.
+- **Found on the way, fixed before it:** `Omit<R, Alias<R>>` refused where the alias is within `String` (5134), a
   difference's right side read as a pattern (5419), a crash reporting a diagnostic inside a key loop's written type.
-- **Sizes, estimated:** rule 1 medium; rules 2 to 4 and 6's first three some 1,000 to 1,800 lines of `src`; rule 5 some 300 to 500.
+- **`docs/arch`:** "Build-time execution" (types use side programs; initializers run whole) and `definition.md`,
+  "Names" (entries kept beyond the std's), with the phases that change them.
 
 ## Left for later
 

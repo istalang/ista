@@ -11,23 +11,26 @@ phases:
   - id: p1d
     title: Annotations with type arguments, read by trait
     worktree: own
+  - id: p1e
+    title: Three defects of key types
+    worktree: own
   - id: p2
     title: A library's compiled functions, kept
     needs: [p1a]
     worktree: own
-  - id: p3a
+  - id: p3
     title: Every constant expression compiled and run
     needs: [p2]
     worktree: own
-  - id: p3b
-    title: A type from a call
-    needs: [p2, p1d]
-    worktree: own
   - id: p4
-    title: "A field's type from a call, and `@CompileTime`"
-    needs: [p3b]
+    title: A type from a call
+    needs: [p3, p1d, p1e]
     worktree: own
   - id: p5
     title: The ORM on them
-    needs: [p3a, p4]
+    needs: [p4]
+    worktree: own
+  - id: p6
+    title: "`@CompileTime`"
+    needs: [p4]
     worktree: own
