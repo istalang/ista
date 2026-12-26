@@ -1,0 +1,50 @@
+# A type test for an `any` type on a value another `any` type holds puts in each member that can
+# be held there (§8.3), so the witnesses it carries are instantiated with no call writing them,
+# and judged as a written instantiation's are (§8.1): where the value and the test are brought
+# together.
+
+from './type-test-asking' import (ask, Named, Goes)
+
+trait Describe { fn describe(self: Self) -> String }
+fn describe<T>(self: T?) -> String: "maybe"
+fn describe(self: Int) -> String: "int"
+fn wrap<T: Describe>(x: T) -> any(Describe): x
+
+struct Carrier<T: Describe> { v: T }
+fn name<T: Describe>(self: Carrier<T>) -> String: "carrier"
+fn goes<T: Describe>(self: Carrier<T>) -> String: wrap(self.v).describe()
+
+# refuses the value where it is put in, the test in a function it is passed to
+fn passed(v: Int?) -> String:
+    ask(Carrier<Int?>{v})
+    #~^ 5156 `Carrier<Int?>{v}`
+
+# takes one each of whose members meets the traits itself
+fn fine(v: Int) -> String: ask(Carrier<Int>{v})
+
+# refuses it where the test is, the value built by a function it calls
+fn built(v: Int?) -> any(Named): Carrier<Int?>{v}
+fn tested(v: Int?) -> String:
+    const x = built(v)
+    if x is any(Goes):
+    #~^ 5156 `x is any(Goes)`
+        return x.goes()
+    "stays"
+
+# refuses it at the call reaching the test, neither the value nor the test its own
+fn joined(v: Int?) -> String:
+    ask(built(v))
+    #~^ 5156 `ask(built(v))`
+
+# refuses it through a pattern of a match
+fn matched(v: Int?) -> String:
+    const x: any(Named) = Carrier<Int?>{v}
+    #~^ 5156 `Carrier<Int?>{v}`
+    match x:
+        case any(Goes) as g: g.goes()
+        case _: "stays"
+
+# a test nothing reads the tested value of instantiates no witness
+fn unread(v: Int?) -> Bool:
+    const x: any(Named) = Carrier<Int?>{v}
+    x is any(Goes)

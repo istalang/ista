@@ -32,7 +32,7 @@ import type {
   Instantiable,
   NotedCheck,
 } from '../../../contexts/context.ts';
-import { type UseSite, useSite } from '../../../contexts/use-site.ts';
+import { instantiatesCall, type UseSite, useSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   argumentWitnesses,
@@ -186,6 +186,9 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
         site.report(problem);
         return;
       }
+    }
+    for (const call of annotationReads.carried(declaration, typeArguments)) {
+      instantiatesCall(site, call);
     }
   },
   objectSafe: ({ checker, site }, { traitBound }) => {

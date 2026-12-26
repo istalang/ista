@@ -88,18 +88,29 @@ export function annotationsRead(
   query: AnnotationQuery,
 ): readonly AnnotationRead[] {
   const { asked, subject } = query;
-  const written = writtenOn(readers, query);
   if (query.read === 'every') {
-    // One converting into several members of a union fits none: the error `unreadType` finds.
-    return written
-      .filter(({ type }) => readers.checker.fitOf(type, asked) !== undefined)
-      .map((each) => readOf(readers, each));
+    return annotationsTaken(readers, query).map((each) => readOf(readers, each));
   }
+  const written = writtenOn(readers, query);
   if (query.target.kind === 'declaration' && isTypeName(readers.checker, asked)) {
     return subject.kind === 'nominal' ? [typeNameOf(asked, subject)] : [];
   }
   const found = written.find(({ type }) => sameNormalForm(type, asked));
   return found === undefined ? [] : [readOf(readers, found)];
+}
+
+/**
+ * The annotations `query`, an `annotations` read concrete already, takes, as written, each with its
+ * type made concrete: those converting into the type asked for. One converting into several members
+ * of a union fits none: the error `unreadType` finds.
+ */
+export function annotationsTaken(
+  readers: AnswerReaders,
+  query: AnnotationQuery,
+): readonly WrittenAnnotation[] {
+  return writtenOn(readers, query).filter(
+    ({ type }) => readers.checker.fitOf(type, query.asked) !== undefined,
+  );
 }
 
 /**
@@ -130,7 +141,7 @@ export function writtenReaders(
 }
 
 /** An annotation as written, its type concrete, and what makes the types its form names so. */
-interface Written {
+export interface WrittenAnnotation {
   readonly annotation: CheckedAnnotation;
   readonly type: Type;
   readonly substitution: Substitution;
@@ -140,7 +151,7 @@ interface Written {
 function writtenOn(
   readers: AnswerReaders,
   { subject, target }: AnnotationQuery,
-): readonly Written[] {
+): readonly WrittenAnnotation[] {
   if (target.kind === 'field') {
     return typed(readers, onField(readers, subject, target.key), noSubstitution);
   }
@@ -168,7 +179,7 @@ function typed(
   readers: AnswerReaders,
   annotations: readonly CheckedAnnotation[],
   substitution: Substitution,
-): readonly Written[] {
+): readonly WrittenAnnotation[] {
   return annotations.map((annotation) => ({
     annotation,
     type: readers.concreteIn(substitution, annotation.type),
@@ -178,7 +189,7 @@ function typed(
 
 function readOf(
   readers: AnswerReaders,
-  { annotation, type, substitution }: Written,
+  { annotation, type, substitution }: WrittenAnnotation,
 ): AnnotationRead {
   const concrete = (each: Type) => readers.concreteIn(substitution, each);
   return { form: withTypesMapped(annotation.form, concrete), type };

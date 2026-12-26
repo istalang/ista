@@ -12,10 +12,10 @@
  *   makes (closed-over-calls.ts): `annotations` itself asks one, of its own type parameters.
  * - A read in a field loop over a struct the instantiation makes known asks once per field the
  *   loop's key ranges over (`rangedNames`), as lowering writes one pass per field.
- * - Not judged here: a read converts each annotation it takes into the type asked for, and the
- *   witnesses one carries into an `any` are instantiated then, in no body. Following them means
- *   finding a cycle over declarations, the expansion rule's work (plan P11); until then lowering
- *   throws where such a witness reads an annotation it can't (lowering/flow/annotation-values.ts).
+ * - A read converts each annotation it takes into the type asked for, as code converts a value,
+ *   in no body: the witnesses one carries into an `any` are instantiated where the read is
+ *   decided (`carried`), unless following them has no end (annotation-chains.ts), an endless
+ *   instantiation reported there as a function calling itself so is (5111).
  * - `annotation` reads by identity, so it has no such case.
  *
  * Rejected: reporting at the read inside the generic function. It would blame a library for the
@@ -28,6 +28,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import {
   unreadType,
   writtenReaders,
@@ -39,57 +40,54 @@ import {
   concreteQuery,
   readBy,
 } from '../../../surface/declared/annotations/annotation-queries.ts';
-import { isKnown } from '../../../types/parts/knowing.ts';
-import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
-import { mentionsError } from '../../../types/parts/type-parts.ts';
+import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { rangedNames } from '../../../types/type/fields/ranged-keys.ts';
-import { parameterType, type Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/literals.ts';
+import { parameterType } from '../../../types/type/index.ts';
+import { AnnotationChains } from './annotation-chains.ts';
 import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
 
 export class AnnotationReads implements InstantiationCheck {
   readonly #checker: CheckerContext;
-  readonly #reads: (declaration: FunctionDeclaration) => readonly AnnotationQuery[];
+  readonly #chains: AnnotationChains;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#reads = closedOverCalls<AnnotationQuery>(checker, {
+    const reads = closedOverCalls<AnnotationQuery>(checker, {
       name: 'annotation reads',
       own: (declaration) => ownReads(checker, declaration),
       typesOf: askedTypes,
       mapped: (query, { type }) => concreteQuery(query, type),
       keyedBy: askedTypes,
     });
+    this.#chains = new AnnotationChains(checker, reads);
   }
 
   /** That a read `declaration` reaches can't read an annotation it finds (the banner). */
   problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    const [unread] = this.#decided(declaration, typeArguments).flatMap((query) => {
+    const [unread] = this.#chains.decided(declaration, typeArguments).flatMap((query) => {
       const annotation = unreadType(readers, query, checker);
       return annotation === undefined ? [] : [{ annotation, asked: query.asked }];
     });
-    return (
-      unread &&
-      ((at: AnchoredSpan) =>
+    if (unread !== undefined) {
+      return (at: AnchoredSpan) =>
         checkerDiagnostics.annotationIntoSeveral(
           at,
           declaredFunctionName(declaration),
           typeText(unread.annotation),
           typeText(unread.asked),
-        ))
-    );
+        );
+    }
+    return this.#chains.growsFrom(declaration, typeArguments)
+      ? (at: AnchoredSpan) =>
+          checkerDiagnostics.expandingInstantiation(at, declaredFunctionName(declaration))
+      : undefined;
   }
 
-  /** Each read `declaration` reaches whose types `typeArguments` decide, once per field. */
-  #decided(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    const { typeRules } = this.#checker;
-    const concrete = (type: Type) => substitute(type, typeArguments, typeRules);
-    return this.#reads(declaration)
-      .flatMap((read) => perField(concreteQuery(read, concrete)))
-      .filter(isDecided);
+  /** The calls the annotations `declaration`'s reads take carry into the `any` types asked for. */
+  carried(declaration: FunctionDeclaration, typeArguments: Substitution): readonly FunctionCall[] {
+    return this.#chains.carried(declaration, typeArguments);
   }
 }
 
@@ -100,18 +98,4 @@ function ownReads(
 ): readonly AnnotationQuery[] {
   const parameters = typeParametersOf(declaration.typeParameters).map(parameterType);
   return readBy(checker, declaration) === 'every' ? [annotationQuery('every', parameters)] : [];
-}
-
-/** `query` once per field its key ranges over (the banner); itself where its key ranges over none. */
-function perField(query: AnnotationQuery): readonly AnnotationQuery[] {
-  const { target } = query;
-  const names = target.kind === 'field' ? rangedNames(target.key) : undefined;
-  return names === undefined
-    ? [query]
-    : names.map((name) => ({ ...query, target: { kind: 'field', key: literalType(name) } }));
-}
-
-/** Whether every type `query` asks of is known, so the annotations it finds are. */
-function isDecided(query: AnnotationQuery): boolean {
-  return askedTypes(query).every((type) => isKnown(type) && !mentionsError(type));
 }
