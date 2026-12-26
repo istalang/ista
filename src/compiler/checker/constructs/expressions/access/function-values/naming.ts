@@ -25,7 +25,7 @@ import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import { plainResultExpected } from '../../../../types/fitting/expected/index.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { accessOwner } from '../../../../types/written/names/named-types.ts';
+import { recordedOwner } from '../../../../types/written/names/named-types.ts';
 import { variantMeant } from '../../../variants/bare-variants.ts';
 import { visibleFunctions } from './named-candidates.ts';
 
@@ -44,7 +44,8 @@ export interface NamedFunctions {
 /**
  * The functions `node` names, when it names functions: a top-level name, plain or through a
  * namespace, a type's static functions, or a variant's constructor, with any type arguments written
- * after it; undefined for anything else.
+ * after it; undefined for anything else. The type a static's or a variant's owner names is
+ * recorded for tools (`recordedOwner`).
  */
 export function namedFunctions(
   context: BodyContext,
@@ -61,7 +62,7 @@ export function namedFunctions(
   if (node.isOptional) {
     return undefined;
   }
-  const owner = accessOwner(context, node);
+  const owner = recordedOwner(context, node);
   const qualified = context.entityOf(node.member);
   if (qualified !== undefined) {
     return namedBy(context, node, qualified);

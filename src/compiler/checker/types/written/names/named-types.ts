@@ -65,42 +65,72 @@ interface Naming {
   readonly checker: CheckerContext;
   readonly entityOf: (name: Identifier) => Entity | undefined;
   readonly inPass: (type: Type) => Type;
-  /** Where what a type named in an expression denotes is recorded, for tools. */
+}
+
+/** `Naming`, and where what a type named in an expression denotes is recorded, for tools. */
+interface RecordedNaming extends Naming {
   readonly records: {
     readonly writtenTypes: { readonly set: (node: Expression, type: Type) => void };
   };
 }
 
+/** Takes what a type named in an expression denotes, it and each type named inside it. */
+type Noting = (node: Expression, type: Type) => void;
+
 /**
  * The type a type named in value position denotes, as the owner of a static call or the target
- * of a conversion, recorded for tools at `node`; undefined when `node` names no type.
+ * of a conversion; undefined when `node` names no type. A query: whatever checks the expression
+ * records it (`recordedType`).
  */
 export function namedType(context: Naming, node: Expression): Type | undefined {
+  return named(context, node, () => undefined);
+}
+
+/**
+ * `namedType`, recorded for tools at `node` and at each type named inside it: asked once by what
+ * checks the expression naming it, a member read, a call or a conversion.
+ */
+export function recordedType(context: RecordedNaming, node: Expression): Type | undefined {
+  return named(context, node, (at, type) => context.records.writtenTypes.set(at, type));
+}
+
+/**
+ * The type `access`'s target names, the owner of a static (`Pair.zero`), a qualified variant's
+ * enum (`Color.Red`) or an indexed field (`S[K]`); undefined for an optional access or a target
+ * naming no type.
+ */
+export function accessOwner(context: Naming, access: MemberAccess | Index): Type | undefined {
+  return access.isOptional ? undefined : namedType(context, access.target);
+}
+
+/**
+ * `accessOwner`, recorded for tools (`recordedType`): what checks a member access asks it first,
+ * before what the member names, so the record never hangs on which member it is.
+ */
+export function recordedOwner(
+  context: RecordedNaming,
+  access: MemberAccess | Index,
+): Type | undefined {
+  return access.isOptional ? undefined : recordedType(context, access.target);
+}
+
+/** The type `node` names in value position, it and each type named inside it given to `note`. */
+function named(context: Naming, node: Expression, note: Noting): Type | undefined {
   if (node.kind === 'Index') {
-    return indexedNamed(context, node);
+    return indexedNamed(context, node, note);
   }
   const name = nameNodeOf(node);
   const entity = name === undefined ? undefined : context.entityOf(name);
   if (entity === undefined && node.kind === 'MemberAccess' && !node.isOptional) {
-    return associatedNamed(context, node);
+    return associatedNamed(context, node, note);
   }
   const type = entityType(context.checker, entity);
   if (type === undefined) {
     return undefined;
   }
-  const named = context.inPass(type);
-  context.records.writtenTypes.set(node, named);
-  return named;
-}
-
-/**
- * The type `access`'s target names, the owner of a static (`Pair.zero`), a qualified variant's
- * enum (`Color.Red`) or an indexed field (`S[K]`), recorded for tools: every reader of a member
- * access asks it first, before what the member names, so the record never hangs on which member it
- * is. Undefined for an optional access or a target naming no type.
- */
-export function accessOwner(context: Naming, access: MemberAccess | Index): Type | undefined {
-  return access.isOptional ? undefined : namedType(context, access.target);
+  const inPass = context.inPass(type);
+  note(node, inPass);
+  return inPass;
 }
 
 /**
@@ -108,14 +138,14 @@ export function accessOwner(context: Naming, access: MemberAccess | Index): Type
  * indexed by a type names a type, never an index into a value, the error type for a key naming no
  * field of it; undefined for any other index.
  */
-function indexedNamed(context: Naming, node: Index): Type | undefined {
-  const owner = accessOwner(context, node);
-  const key = owner === undefined ? undefined : namedType(context, node.index);
+function indexedNamed(context: Naming, node: Index, note: Noting): Type | undefined {
+  const owner = node.isOptional ? undefined : named(context, node.target, note);
+  const key = owner === undefined ? undefined : named(context, node.index, note);
   if (owner === undefined || key === undefined) {
     return undefined;
   }
   const field = context.checker.typeRules.fieldType(owner, key) ?? errorType;
-  context.records.writtenTypes.set(node, field);
+  note(node, field);
   return field;
 }
 
@@ -123,8 +153,8 @@ function indexedNamed(context: Naming, node: Index): Type | undefined {
  * The associated type `access` names, `R.Data` (§5.2): its member on the type its target names,
  * through which a static function is called (`R.Data.default()`); undefined for any other member.
  */
-function associatedNamed(context: Naming, access: MemberAccess): Type | undefined {
-  const owner = namedType(context, access.target);
+function associatedNamed(context: Naming, access: MemberAccess, note: Noting): Type | undefined {
+  const owner = named(context, access.target, note);
   if (owner === undefined) {
     return undefined;
   }
@@ -132,7 +162,7 @@ function associatedNamed(context: Naming, access: MemberAccess): Type | undefine
   if (associated === undefined || associated.kind === 'error') {
     return undefined;
   }
-  context.records.writtenTypes.set(access, associated);
+  note(access, associated);
   return associated;
 }
 
