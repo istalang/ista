@@ -13,7 +13,11 @@
  * - Recursive: a persisted value nests only so deep (definition/values/depth.ts).
  */
 
-import type { ClosureTarget, Translation } from '../../../../definition/references.ts';
+import type {
+  ClosureTarget,
+  ReferenceKind,
+  Renumbering,
+} from '../../../../definition/references.ts';
 import {
   type InstanceReference,
   instanceRunning,
@@ -315,6 +319,13 @@ export class ValueTranslation {
     }
   }
 }
+
+/**
+ * A renumbering into another program's tables: it says what becomes of every table's references,
+ * since one it left out would keep the older program's number silently. A kind expected nowhere
+ * bare in what it walks is given a line that refuses.
+ */
+type Translation = Renumbering & Required<Pick<Renumbering, ReferenceKind>>;
 
 /** The line of a kind of reference no part read by `renumbering` holds bare: it refuses one. */
 function untranslated(kind: string): (id: number) => number {

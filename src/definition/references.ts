@@ -62,13 +62,6 @@ export type Renumbering = {
   readonly path?: (string | number)[];
 };
 
-/**
- * A renumbering into another program's tables: it says what becomes of every table's references,
- * since one it left out would keep the older program's number silently. A kind its reader expects
- * nowhere bare in what it walks is given a line that refuses.
- */
-export type Translation = Renumbering & Required<Pick<Renumbering, ReferenceKind>>;
-
 /** `value`, of `schema`, with each reference it holds renumbered by `renumbering`. */
 export function renumbered<T>(schema: ZodSchema, value: T, renumbering: Renumbering): T {
   const walk = walkOf(schema);

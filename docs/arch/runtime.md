@@ -311,7 +311,7 @@ snapshot another program runs is `translated` into its terms.
   hand stays what means more than its schema (a parked call, a shared struct's value, a weak
   reference, the context constants). A field added later doesn't fail to compile here: one
   holding a bare entry, constant, module or dictionary is refused by the translation's line of that kind
-  (`Translation` demands one of each) until it gets a line of its own, as `bindings` has. A type that came to reach a disposable, or no longer
+  (its type demands one of each) until it gets a line of its own, as `bindings` has. A type that came to reach a disposable, or no longer
   does, needs nothing: its holders are counted by the running program's types.
 - `settle.ts`: what only code can finish, in a run of the instance's own that reaches no other: the
   fields declarations compute, each as something first reads it, so a default sees what another
