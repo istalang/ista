@@ -140,8 +140,9 @@ runs, a call.
   and run to 3, with no cycle: the clean check before a run leaves out an item's own annotations, for a function, a
   struct, a field, a constant and a local function alike. `@Tag{n: c}` on `f` with `const c = f()` computes. An
   annotation reading itself, directly or through a function, is still 5961.
-- An annotation on a local function of `f` whose lambda calls `f` is the cycle error, a cycle of bodies, reported and
-  not a crash; one whose lambda calls only the local function itself has no cycle.
+- An annotation on a local function of `f` whose lambda calls `f` checks and runs, no cycle and no crash, as one on
+  `f` does: a body check asks for no annotation. One naming the local function itself is 5909, a variable of the
+  function it stands in.
 - A command reading one manifest and its lock is under 100 ms slower than before P1f, measured here, where the walk no
   longer reads them.
 - A misplaced annotation on `f` is reported once and `const x = f()` computes.
