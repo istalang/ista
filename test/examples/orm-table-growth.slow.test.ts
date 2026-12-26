@@ -1,30 +1,43 @@
 /**
- * What lowering a table for its constant's run costs grows no faster than its struct's fields (the
- * ORM's `tableOf<R>()` is one field loop over `R`, lowered pass by pass): the built `ista check` of
- * one table, lowering's work counted and never timed (../work-counts.test-kit.ts).
+ * What checking a table costs grows no faster than its struct's fields (the ORM's `tableOf<R>()` is
+ * one field loop over `R`, lowered pass by pass, then run): the built `ista check` of one table, its
+ * work counted and never timed (../work-counts.test-kit.ts), the whole build's and that of each
+ * part that once grew with the fields squared.
  *
  * - **Lowering's work** is its own code's and the flow analyses' it asks the checker for, which are
- *   run for it alone. Checking the struct's declaration and running the program aren't lowering's,
- *   and grow faster than the fields yet (docs/work/compile-time-functions/debts.md).
+ *   run for it alone.
+ * - **A struct's declaration** is read about once for each of its fields: its layout, the cut of
+ *   its fields and each field found by name (checker/constructs/declarations/).
+ * - **The run** lets go of what it built and compares values: a library comparing each column's
+ *   name with every one before it made both grow with the fields squared, so the two say whether
+ *   the ORM's own checks are linear as much as whether the runtime is.
  * - **What a table of two fields takes** is what every one does, whatever its fields: the library
  *   lowered, the functions a table's program reaches. Past it, four times the fields may take
- *   under six times the work: linear work takes four, and work quadratic in the fields, as
- *   lowering's was, sixteen.
+ *   under four and a half times the work, lowering under six as when it was made linear: linear
+ *   work takes four, and work quadratic in the fields sixteen.
  */
 
 import { realpathSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { istaProcess } from '../built-modules.test-kit.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
-import { blocksIn, blocksRunBy } from '../work-counts.test-kit.ts';
+import { type BlocksRun, blocksIn, blocksRunBy } from '../work-counts.test-kit.ts';
 
 const library = fileURLToPath(new URL('../../examples/orm/library', import.meta.url));
 
-/** Lowering's code in the build, and the flow analyses it asks for. */
-const lowering = ['compiler/lowering/', 'compiler/checker/surface/flow/'];
+/** The parts of the build whose work is held, each by its folders under `dist/`. */
+const parts = {
+  /** Every file of the build. */
+  whole: [''],
+  /** Lowering's code, and the flow analyses it asks for. */
+  lowering: ['compiler/lowering/', 'compiler/checker/surface/flow/'],
+  declaration: ['compiler/checker/constructs/declarations/', 'compiler/checker/types/type/fields/'],
+  releases: ['runtime/run/holders/lifetimes/'],
+  equality: ['definition/values/', 'foundation/language/values/'],
+} as const;
 
 const types = ['Int', 'String', 'Int?', 'Float', 'Bool'];
 
@@ -69,14 +82,29 @@ const package = Package:
   return project;
 }
 
-it(
-  'lowers a table of four times the fields in under six times the work',
-  () => {
-    const project = projectOfTables([2, 60, 240]);
-    const work = (fields: number) =>
-      blocksIn(blocksRunBy(project, 'check', `wide${fields}.ista`), lowering);
-    const [fixed, narrow, wide] = [work(2), work(60), work(240)];
-    expect((wide - fixed) / (narrow - fixed)).toBeLessThan(6);
-  },
-  longTestTimeout,
-);
+describe('a table of four times the fields', { timeout: longTestTimeout }, () => {
+  const sizes = [2, 60, 240] as const;
+  let ran: readonly BlocksRun[] = [];
+
+  beforeAll(() => {
+    const project = projectOfTables(sizes);
+    ran = sizes.map((fields) => blocksRunBy(project, 'check', `wide${fields}.ista`));
+  });
+
+  /** How many times the work of `part` at 60 fields its work at 240 is, past a table of two's. */
+  function growthOf(part: keyof typeof parts): number {
+    const [fixed = 0, narrow = 0, wide = 0] = ran.map((each) => blocksIn(each, parts[part]));
+    return (wide - fixed) / (narrow - fixed);
+  }
+
+  it('is lowered in under six times the work', () => {
+    expect(growthOf('lowering')).toBeLessThan(6);
+  });
+
+  it.each(['whole', 'declaration', 'releases', 'equality'] as const)(
+    'takes under four and a half times the work: %s',
+    (part) => {
+      expect(growthOf(part)).toBeLessThan(4.5);
+    },
+  );
+});
