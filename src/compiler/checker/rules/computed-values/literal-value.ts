@@ -31,6 +31,7 @@ import {
   numericForm,
   unitForm,
 } from '../../surface/declared/constants/literal-forms.ts';
+import type { Fit } from '../../types/fitting/fit/index.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { laidOut } from '../../types/type/fields/field-order.ts';
 
@@ -51,11 +52,8 @@ export function literalValue(
 
 /** `form` made to fit as `step` says; undefined for a conversion only a run makes (the banner). */
 function fitted(form: ConstantForm | undefined, { fit }: FitStep): ConstantForm | undefined {
-  const { conversion, into } = fit;
-  const converted = conversion.kind === 'numeric' ? numericForm(conversion.value) : form;
-  if (form === undefined || (conversion.kind !== 'numeric' && conversion.kind !== 'none')) {
-    return undefined;
-  }
+  const converted = form && convertedBy(form, fit.conversion);
+  const { into } = fit;
   if (into === undefined || converted === undefined) {
     return converted;
   }
@@ -63,6 +61,21 @@ function fitted(form: ConstantForm | undefined, { fit }: FitStep): ConstantForm 
   return union.kind === 'union' && member !== undefined
     ? { kind: 'member', holder: union, member, value: converted }
     : undefined;
+}
+
+/** `form` as `conversion` makes it, where the reader makes it as a run does. */
+function convertedBy(form: ConstantForm, conversion: Fit['conversion']): ConstantForm | undefined {
+  switch (conversion.kind) {
+    case 'none':
+      return form;
+    case 'numeric':
+      return numericForm(conversion.value);
+    case 'base':
+      // A union of literals' value is its member's literal, which is its base's value already.
+      return form.kind === 'member' ? form.value : form;
+    default:
+      return undefined;
+  }
 }
 
 /** What reading a part takes: the checker's layouts, and the checked body the part stands in. */

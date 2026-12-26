@@ -1,6 +1,6 @@
 /**
- * A manifest is an ordinary module (§13.2): a call in `package.ista` runs as any constant's call
- * does (§5.1), whichever app reads it, and gives the value the manifest holds. What such a run
+ * A manifest is an ordinary module (§13.2): a call or an operator in `package.ista` runs as any
+ * constant's expression does (§5.1), whichever app reads it, and gives the value the manifest holds. What such a run
  * refuses or runs out of is an error on the file itself, never a command left hanging.
  */
 
@@ -44,7 +44,8 @@ describe.each(readings)("a manifest's constant, read as %s", (_, reading) => {
   it.each([
     ['a function of its own', 'named()', ['fn named() -> String: "github.com/acme/app"']],
     ['a std function', '"GitHub.com/Acme/App".toLowerCase()', []],
-  ])('calling %s holds what the call gave', (_what, name, before) => {
+    ['an operator', '"github.com/acme/" + "app"', []],
+  ])('computed by %s holds what its run gave', (_what, name, before) => {
     const root = tempProject({ 'package.ista': manifestNamed(name, ...before) });
     const read = reading(root, { sideRunner: testSideRunner });
     expect(read.kind === 'read' && read.value.name).toBe('github.com/acme/app');

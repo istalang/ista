@@ -8,31 +8,12 @@ import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../../../../test/broken.ts';
-import type { SideProgramRunner } from '../../../../../definition/run/side-programs.ts';
-import { codesIn } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkerOf, diagnose } from '../../../../compile.ts';
-
-/** The tests' runner, counting the side programs it runs. */
-function countingRunner() {
-  let runs = 0;
-  const runner: SideProgramRunner = {
-    run: (program) => {
-      runs += 1;
-      return testSideRunner.run(program);
-    },
-  };
-  return { runner, runs: () => runs };
-}
-
-/** The codes every module of `files` reports, and how many of its constants' calls ran. */
-function checkedAcross(files: Record<string, string>) {
-  const { runner, runs } = countingRunner();
-  const program = stdProgramOf(files, undefined, Object.keys(files), runner);
-  const codes = codesIn([...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics));
-  return { codes, runs: runs() };
-}
+import {
+  checkedAcross,
+  countingRunner,
+} from '../../../rules/computed-values/computed-values.test-kit.ts';
 
 /** The codes every module of `files` reports, its constants' calls run. */
 function codesAcross(files: Record<string, string>): readonly number[] {
