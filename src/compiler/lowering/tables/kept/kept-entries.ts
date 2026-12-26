@@ -31,6 +31,7 @@
 
 import { z } from 'zod';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
+import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import type { WrittenSlot } from '../../../../definition/run/written-functions.ts';
 import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
@@ -79,8 +80,17 @@ export interface LoweredFunction extends Lowered<UnfoldedFunction> {
     | undefined;
 }
 
-/** A function entry a layer keeps: as lowering left it, keyed, with where its code is kept written. */
+/**
+ * A function entry a layer keeps: as lowering left it, keyed, with where its code is kept written,
+ * by its key's number, as a Definition names it (definition/keys/key-numbers.ts).
+ */
 interface KeptLowered extends LoweredFunction {
+  readonly written: KeptCode;
+}
+
+/** Where a kept function entry's code is kept written, with the number of the entry's key. */
+export interface KeptCode {
+  readonly number: bigint;
   readonly slot: WrittenSlot;
 }
 
@@ -97,7 +107,7 @@ export interface Kept<Entry> {
 /** A kept function entry. */
 export interface KeptFunction
   extends Kept<UnfoldedFunction>,
-    Pick<KeptLowered, 'family' | 'entry' | 'slot'> {}
+    Pick<KeptLowered, 'family' | 'entry' | 'written'> {}
 
 /** How a program numbers what the entries it lowered refer to: each number's key. */
 interface ProgramKeys {
@@ -195,7 +205,7 @@ export class KeptEntries {
     return {
       family: kept.family,
       entry: kept.entry,
-      slot: kept.slot,
+      written: kept.written,
       questions: kept.questions,
       logged: this.over !== undefined,
       adopted: (numbering) => this.#adopted(unfoldedFunction, kept, numbering),
@@ -244,10 +254,10 @@ export class KeptEntries {
    * Keeps each of `lowered`'s entries whose every function and type asked for is kept too, here or
    * beneath. One kept already stays: a program lowers one another kept meanwhile, a constant's
    * call computed while the first was lowered. Gives where each function entry now kept here, its
-   * own or the one kept before it, has its code kept written, by the entry's index.
+   * own or the one kept before it, has its code kept written.
    */
-  keep(lowered: OfferedEntries): ReadonlyMap<FunctionId, WrittenSlot> {
-    const slots = new Map<FunctionId, WrittenSlot>();
+  keep(lowered: OfferedEntries): readonly KeptCode[] {
+    const written: KeptCode[] = [];
     const kept = keptOwners(lowered, (owner) => this.#keeps(owner, lowered.keys));
     const toKeys = this.#toKeys(lowered.keys);
     const keyed = <Entry>(schema: z.ZodType<Entry>, entry: Lowered<Entry>) => ({
@@ -271,10 +281,10 @@ export class KeptEntries {
             family: function_.family,
             entry: function_.entry,
             variants,
-            slot: { written: undefined },
+            written: { number: keyNumberOf(key), slot: { written: undefined } },
           };
         });
-        slots.set(index, held.slot);
+        written.push(held.written);
       }
     }
     for (const [index, type] of lowered.types) {
@@ -285,7 +295,7 @@ export class KeptEntries {
         this.#types.set(key, keyed(typeDefinition, type));
       }
     }
-    return slots;
+    return written;
   }
 
   /** Keeps what `lowered`'s checker made each function and type among `requests` of, by key. */

@@ -16,8 +16,7 @@
 import { z } from 'zod';
 import { makesInstances } from '../../../definition/analysis/instance-makers.ts';
 import { encodeJson } from '../../../definition/formats/codec.ts';
-import { keyNumberOf } from '../../../definition/keys/key-numbers.ts';
-import type { WrittenSlot, WrittenSlots } from '../../../definition/run/written-functions.ts';
+import type { WrittenSlots } from '../../../definition/run/written-functions.ts';
 import type { FunctionId, TypeId } from '../../../definition/table-ids.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import type { Definition, Purpose, Start } from '../../../definition/tables/index.ts';
@@ -99,7 +98,7 @@ export class DefinitionTables {
   /** Entries taken over from programs lowered before, and offered to those after (kept/kept-reuse.ts). */
   readonly #reuse: KeptReuse;
   /** Where the code of each entry a layer keeps is kept written, by key, once the tables are finished. */
-  #slots: ReadonlyMap<string, WrittenSlot> = new Map();
+  #slots: WrittenSlots = new Map();
 
   /** How the finished entries are classed to fold: by their code, or each apart. */
   readonly #classesOf: ClassesOf;
@@ -401,7 +400,7 @@ export class DefinitionTables {
    * unfolded, whose entries are the kept ones.
    */
   writtenSlots(): WrittenSlots {
-    return new Map([...this.#slots].map(([key, slot]) => [keyNumberOf(key), slot]));
+    return this.#slots;
   }
 
   /**

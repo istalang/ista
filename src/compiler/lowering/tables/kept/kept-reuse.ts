@@ -25,7 +25,7 @@
  *   type at all, no program having it by its key alone.
  */
 
-import type { WrittenSlot } from '../../../../definition/run/written-functions.ts';
+import type { WrittenSlot, WrittenSlots } from '../../../../definition/run/written-functions.ts';
 import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
 import type { TypeDefinition, TypeReference } from '../../../../definition/tables/types.ts';
 import type { Value } from '../../../../definition/values/values.ts';
@@ -83,8 +83,8 @@ export class KeptReuse {
   readonly #seams: KeptReuseSeams;
   /** How a kept entry is numbered here: by key, asking for what it lacks. */
   readonly #keyNumbering: KeyNumbering;
-  /** Where the code of each entry here that a layer keeps is kept written, by the entry's key. */
-  readonly #slots = new Map<string, WrittenSlot>();
+  /** Where the code of each entry here that a layer keeps is kept written, by its key's number. */
+  readonly #slots = new Map<bigint, WrittenSlot>();
 
   constructor(kept: KeptEntries, seams: KeptReuseSeams) {
     this.#kept = kept;
@@ -129,7 +129,7 @@ export class KeptReuse {
   /** `kept`'s function entry, keyed `key`, taken over here (`#takenOver`), its slot this program's. */
   #functionTaken(key: string, kept: KeptFunction): UnfoldedFunction {
     const taken = this.#takenOver({ kind: 'function', key }, kept);
-    this.#slots.set(key, kept.slot);
+    this.#slots.set(kept.written.number, kept.written.slot);
     return taken;
   }
 
@@ -140,14 +140,15 @@ export class KeptReuse {
    */
   taken(key: string): UnfoldedFunction | typeof unsettled | undefined {
     const { types } = this.#seams;
-    // Written anew, the entry is no longer the version it was taken over as.
-    this.#slots.delete(key);
     const versions = this.#kept.versions(key);
-    const kept = versions.find(({ reads }) => reads.every((read) => types.answersAlike(read)));
-    if (kept === undefined) {
-      return versions.length === 0 ? undefined : unsettled;
+    const [first] = versions;
+    if (first === undefined) {
+      return undefined;
     }
-    return this.#functionTaken(key, kept);
+    // Written anew, the entry is no longer the version it was taken over as before.
+    this.#slots.delete(first.written.number);
+    const kept = versions.find(({ reads }) => reads.every((read) => types.answersAlike(read)));
+    return kept === undefined ? unsettled : this.#functionTaken(key, kept);
   }
 
   /**
@@ -171,16 +172,17 @@ export class KeptReuse {
 
   /**
    * Offers each layer what this program lowered that the layer decides, and gives where the code
-   * of each entry here that a layer keeps, taken over or kept now, is kept written, by its key.
+   * of each entry here that a layer keeps, taken over or kept now, is kept written, by its key's
+   * number.
    */
-  offer(numbered: NumberedTables): ReadonlyMap<string, WrittenSlot> {
+  offer(numbered: NumberedTables): WrittenSlots {
     const std = this.#kept.over ?? this.#kept;
     const kept = [std.keep(this.#offered('std', numbered))];
     if (this.#kept.over !== undefined) {
       kept.push(this.#kept.keep(this.#offered('snapshot', numbered)));
     }
-    for (const [index, slot] of kept.flatMap((slots) => [...slots])) {
-      this.#slots.set(entryAt(numbered.functionKeys, index), slot);
+    for (const { number, slot } of kept.flat()) {
+      this.#slots.set(number, slot);
     }
     return this.#slots;
   }
