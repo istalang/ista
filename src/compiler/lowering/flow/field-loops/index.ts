@@ -64,8 +64,6 @@ export class FieldLoops {
   readonly #ends = new Map<string, Label>();
   /** The passes of each loop written so far, by its loop's key (`loopKey`). */
   readonly #written = new Map<string, PassRecord[]>();
-  /** The loops whose code isn't one piece per pass, by key. */
-  readonly #scattered = new Set<string>();
   /** The struct a loop run at run time stored each comprehension's part in, by the part. */
   readonly #comprehended = new Map<ValueId, Register>();
   /** Each variable's pass scope in a block, by the block and the variable's name (`scopeOf`). */
@@ -114,10 +112,9 @@ export class FieldLoops {
       const loop = loopKey(passes, depth);
       const written = memo(this.#written, loop, () => []);
       const last = written.at(-1);
+      // A pass's blocks go together (../layout.ts), so one not going on is a pass beginning.
       const going = last?.field === visit.field && last.end === undefined;
-      if (!going && written.some(({ field }) => field === visit.field)) {
-        this.#scattered.add(loop);
-      } else if (!going) {
+      if (!going) {
         written.push({ field: visit.field, start: code.position, registers: code.registerCount });
       }
     }
@@ -161,7 +158,7 @@ export class FieldLoops {
       record.end = { position: code.position, registers: code.registerCount };
     }
     const last = this.#layout.passesOf(visit.next)[depth]?.top !== visit.top;
-    if (last && !this.#scattered.has(loop)) {
+    if (last) {
       this.#runAtRunTime(visit.top, this.#written.get(loop) ?? []);
     }
   }

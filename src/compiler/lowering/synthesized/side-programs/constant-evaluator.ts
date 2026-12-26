@@ -25,7 +25,7 @@
  * - **A run's entry holds no program**: an entry keeps the context it was asked in, to be computed
  *   again where what it read has changed; a run reads nothing, so it stands for as long as a
  *   constant asks for it and is computed once, as it is asked. Its context (`AskedRun`) therefore
- *   lets go of the program once the run is answered: kept, every constant's whole program (2.5 MB
+ *   lets go of the program as the run takes it: kept, every constant's whole program (2.5 MB
  *   of a table's) stayed until the check ended, and a module of 480 tables ran out of heap. A
  *   `WeakRef` was rejected: what one refers to is kept until the job reading it ends, and a check
  *   is one job.
@@ -58,8 +58,11 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
   return (checker, entries) => {
     const runs = entries.table({
       name: 'constant runs',
-      compute: (_request: string, asked: AskedRun): LiveEnd | undefined =>
-        runner.run(asked.program ?? unreachable('A run is computed once, as it is asked.'))[0],
+      compute: (_request: string, asked: AskedRun): LiveEnd | undefined => {
+        const program = asked.program ?? unreachable('A run is computed once, as it is asked.');
+        asked.program = undefined;
+        return runner.run(program)[0];
+      },
     });
     const evaluate: ConstantEvaluator['evaluate'] = (instance, args, checkedClean) => {
       const callee: ClosedCall = {
@@ -94,9 +97,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;
-      const asked: AskedRun = { program };
-      const end = runs.get(requestKey(program.definition), asked);
-      asked.program = undefined;
+      const end = runs.get(requestKey(program.definition), { program });
       return evaluation(end, (value) =>
         resultForm(
           lowering,
@@ -110,7 +111,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
   };
 }
 
-/** The program a run is asked with, which the run's entry lets go of once answered (the banner). */
+/** The program a run is asked with, which the run takes from its entry's context (the banner). */
 interface AskedRun {
   program: SideProgram | undefined;
 }

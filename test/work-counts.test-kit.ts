@@ -11,23 +11,17 @@
  * - **Only the build's own code** (`dist/`), by its file: a dependency's or Node's isn't the work
  *   under test, and a test of one phase's work sums that phase's folders (`blocksIn`). A file's
  *   count is its own blocks', not those of what it calls.
- * - **A process each**, so runs compared start alike, and may run side by side.
+ * - **A process each**, so runs compared start alike.
  * - **Rejected: CPU time** (`process.cpuUsage`, as stdlib/strings/linearity.sweep.test.ts takes
  *   it), which needs several samples and a wide margin; and counting calls of chosen functions
  *   through mocks, which names the places a fix touched and misses the next one.
  */
 
-import { execFile } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { env, execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
-import { builtCli, distRoot } from './built-modules.test-kit.ts';
-import { longTestTimeout } from './timeouts.ts';
-
-const run = promisify(execFile);
+import { distRoot, istaProcessWith } from './built-modules.test-kit.ts';
 
 /** What V8 writes of one process: each script's functions, each range of one with its count. */
 interface Coverage {
@@ -41,14 +35,17 @@ interface Coverage {
 export type BlocksRun = ReadonlyMap<string, number>;
 
 /** The blocks of the build that ran in `ista args`, run in `cwd`; throws where it fails. */
-export async function blocksRunBy(cwd: string, ...args: string[]): Promise<BlocksRun> {
+export function blocksRunBy(cwd: string, ...args: string[]): BlocksRun {
   const counts = mkdtempSync(join(tmpdir(), 'ista-work-'));
   try {
-    await run(execPath, ['--jitless', builtCli(), ...args], {
-      cwd,
-      env: { ...env, ...Object.fromEntries([['NODE_V8_COVERAGE', counts]]) },
-      timeout: longTestTimeout,
-    });
+    const added = Object.fromEntries([
+      ['NODE_V8_COVERAGE', counts],
+      ['NODE_OPTIONS', '--jitless'],
+    ]);
+    const { code, err } = istaProcessWith(added, cwd, ...args);
+    if (code !== 0) {
+      throw new Error(`ista ${args.join(' ')} failed:\n${err}`);
+    }
     const build = fileURLToPath(distRoot());
     const ran = new Map<string, number>();
     for (const file of readdirSync(counts)) {

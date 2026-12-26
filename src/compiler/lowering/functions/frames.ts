@@ -19,6 +19,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
 import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
 import type { Capture, NestedFunction } from '../../checker/surface/body/checked-function.ts';
+import type { FieldPass } from '../../checker/surface/body/checked-iteration.ts';
 import {
   type FunctionInstance,
   substitutionOf,
@@ -111,9 +112,6 @@ function passBody(body: CheckedBody, step: FieldPassStep): CheckedBody {
   const own = memo(passesByField, passes, () => byField(passes)).get(step.field);
   return own?.body ?? unreachable(`No pass of a field loop reads the field '${step.field}'.`);
 }
-
-/** A pass of a field loop, as a checked body gives it. */
-type FieldPass = ReturnType<CheckedBody['passesOf']>[number];
 
 /**
  * A loop's passes by the field each visits, kept by the passes an instantiated body holds: every

@@ -270,22 +270,18 @@ function changedBeforeUse(
 /**
  * The blocks a path leads from to a use in `used` without passing the read at `at`: of the blocks
  * after the read, those a walk from it to its uses goes through. Found from the uses back, never
- * from the read on: a read comes before its uses on every path, so the way back ends at it, where
- * the way on runs to the function's end, which made a function of many reads, as a field loop's
- * passes are, quadratic in its blocks.
- *
- * The read's own block leads back further only for a use standing before the read in it; any other
- * path into it meets the read first.
+ * from the read on: a read comes before its uses on every path, so the way back ends at its
+ * block, where the way on runs to the function's end, which made a function of many reads, as a
+ * field loop's passes are, quadratic in its blocks.
  */
 function blocksBefore(
   flow: FlowFunction,
   { at, used }: { readonly at: FlowPosition; readonly used: readonly FlowPosition[] },
 ): ReadonlySet<BlockId> {
   const predecessors = predecessorsOf(flow);
-  const endsAtRead = !used.some(({ block, index }) => block === at.block && index < at.index);
   return nodesReachedFrom(
     used.map(({ block }) => block),
-    (block) => (block === at.block && endsAtRead ? [] : (predecessors.get(block) ?? [])),
+    (block) => (block === at.block ? [] : (predecessors.get(block) ?? [])),
   );
 }
 

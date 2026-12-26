@@ -71,11 +71,11 @@ const package = Package:
 
 it(
   'lowers a table of four times the fields in under six times the work',
-  async () => {
+  () => {
     const project = projectOfTables([2, 60, 240]);
-    const work = async (fields: number) =>
-      blocksIn(await blocksRunBy(project, 'check', `wide${fields}.ista`), lowering);
-    const [fixed, narrow, wide] = await Promise.all([work(2), work(60), work(240)]);
+    const work = (fields: number) =>
+      blocksIn(blocksRunBy(project, 'check', `wide${fields}.ista`), lowering);
+    const [fixed, narrow, wide] = [work(2), work(60), work(240)];
     expect((wide - fixed) / (narrow - fixed)).toBeLessThan(6);
   },
   longTestTimeout,
