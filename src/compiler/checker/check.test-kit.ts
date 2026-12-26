@@ -205,7 +205,9 @@ function itemsNamedIn(
         : undefined;
     // A declaration of another module has no holder here.
     const holder =
-      entity?.kind === 'type' ? itemAt(tree, extentIn(tree, entity.declaration).start) : undefined;
+      entity?.kind === 'type' && checker.bindings.moduleOf(entity) === module
+        ? itemAt(tree, extentIn(tree, entity.declaration).start)
+        : undefined;
     if (holder !== undefined) {
       named.add(holder);
     }
