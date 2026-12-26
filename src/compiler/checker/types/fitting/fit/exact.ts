@@ -242,7 +242,7 @@ function exactlyTraitBounds(pattern: AnyType, type: AnyType, matching: ExactMatc
  * that pair part by part are of one kind, two nominal types of one declaration; any other may be
  * anything yet.
  */
-export function sameHead(member: Type, other: Type): boolean {
+function sameHead(member: Type, other: Type): boolean {
   if (!(pairsByHead(member) && pairsByHead(other))) {
     return true;
   }

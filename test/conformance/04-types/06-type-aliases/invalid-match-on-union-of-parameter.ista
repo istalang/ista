@@ -57,4 +57,33 @@ type Arrays<X> = match X:
 struct HasArrays<X> { u: Arrays<X> }
 fn otherHead<T>(h: Has<Array<T>>) -> String: h.u
 fn otherPart<T>(h: Has<Box<Array<T>>>) -> String: h.u
+
+# a union holding the parameter waits whatever its other members are: `T` may absorb one
+# (`"a" | T` at `T = String`), and a member that could never be taken is not looked for
 fn otherMember<T>(h: HasArrays<Box<T | Int>>) -> String: h.u
+#~^ 5001 `h.u`
+type Texts<X> = match X:
+  case Box<String | Array<infer R>>: Int
+  case _: String
+struct HasTexts<X> { u: Texts<X> }
+fn absorbed<T>(h: HasTexts<Box<"a" | T>>) -> String: h.u
+#~^ 5001 `h.u`
+trait Src<V>:
+  fn give(self: Self) -> V
+struct S { n: Int }
+fn give(self: S) -> Int: self.n
+type Sources<X> = match X:
+  case Box<any(Src<infer R>) | None>: Int
+  case _: String
+struct HasSources<X> { u: Sources<X> }
+fn held<T>(h: HasSources<Box<S | T>>) -> String: h.u
+#~^ 5001 `h.u`
+
+# and one level down, beside an `infer`
+struct Pair<A, B> { a: A, b: B }
+type Pairs<X> = match X:
+  case Box<Pair<infer R, Int> | None>: Int
+  case _: String
+struct HasPairs<X> { u: Pairs<X> }
+fn nested<T>(h: HasPairs<Box<Pair<Bool, T | Int> | None>>) -> String: h.u
+#~^ 5001 `h.u`
