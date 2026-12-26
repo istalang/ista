@@ -226,7 +226,8 @@ function reportNotKeyOf(context: BodyContext, indexed: Index): void {
  * for a reason already reported, so nothing more is: a name cut short (`x.`), which the parser
  * reported, or one a namespace doesn't export, which the binder did. A value before a cut-short
  * dot is checked all the same, for its own errors and for what tools ask of it; a type or a
- * namespace before a plain `.` qualifies only, the type recorded, as tools offer its statics. Undefined for any other member, still to check.
+ * namespace before a plain `.` qualifies only, the type recorded, as tools offer its statics.
+ * Undefined for any other member, still to check.
  */
 export function readsNothing(
   context: BodyContext,

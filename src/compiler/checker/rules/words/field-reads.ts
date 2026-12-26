@@ -14,6 +14,7 @@
  * second shape of capture for checking, flow and frames to carry.
  */
 
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
 import { withNestedFlows } from '../flow/function-code.ts';
@@ -46,13 +47,23 @@ export function fieldToReadFirst(
   return reads.fields.find((field) => !taken.has(field));
 }
 
-/** The names `flow` and the closures it makes read or declare: a constant by one would redeclare it. */
+/**
+ * The names `flow` and the closures it makes use: each variable or constant they declare or read,
+ * and each function they call, which a constant by its name would hide.
+ */
 function namesIn(flow: FlowFunction): ReadonlySet<string> {
-  return new Set(
-    withNestedFlows([flow])
-      .flatMap(({ values }) => values)
-      .flatMap((value) => (value.kind === 'temporary' ? [] : [value.entity.name.text])),
-  );
+  const flows = withNestedFlows([flow]);
+  const values = flows
+    .flatMap(({ values: each }) => each)
+    .flatMap((value) => (value.kind === 'temporary' ? [] : [value.entity.name.text]));
+  const called = flows
+    .flatMap(operationsOf)
+    .flatMap((operation) =>
+      operation.op === 'call' && operation.call.kind === 'function'
+        ? [operation.call.function.name.text]
+        : [],
+    );
+  return new Set([...values, ...called]);
 }
 
 /**

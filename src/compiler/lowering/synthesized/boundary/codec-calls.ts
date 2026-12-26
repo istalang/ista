@@ -29,10 +29,10 @@ export function codecCall(
   type: Type,
   direction: JsonDirection,
 ): ClosedCall {
-  return (
-    foundCodecCall(checker, within, type, direction) ??
-    unreachable(`A type crossing has no codec to ${direction}; checking should have said so.`)
-  );
+  const codec =
+    checker.json.codecOf(type, direction) ??
+    unreachable(`A type crossing has no codec to ${direction}; checking should have said so.`);
+  return closeCall(codec, within, checker);
 }
 
 /**
@@ -43,17 +43,6 @@ export function codecCall(
 export function outcomeCodecCall(checker: LoweringChecker, outcome: Type): ClosedCall | undefined {
   const codec = checker.json.outcomeCodecOf(outcome);
   return codec === undefined ? undefined : closeCall(codec, undefined, checker);
-}
-
-/** The codec writing or reading `type` as `codecCall` gives it; undefined when none does. */
-function foundCodecCall(
-  checker: LoweringChecker,
-  within: FunctionInstance | undefined,
-  type: Type,
-  direction: JsonDirection,
-): ClosedCall | undefined {
-  const codec = checker.json.codecOf(type, direction);
-  return codec === undefined ? undefined : closeCall(codec, within, checker);
 }
 
 /**

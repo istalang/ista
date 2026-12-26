@@ -1,7 +1,8 @@
 # Branches that are tuple literals agreeing on no type (§10.1) are the one error where their value
 # is read before a call settles it, as branches of any other value are: the branch that disagrees
 # is reported, an `if` nested as a branch for its own, and a template writing the value or a
-# member read of it says nothing more.
+# member read of it says nothing more. Branches that agree leave their value to what reads it: a
+# template writing a tuple no `toString` takes says so.
 
 fn ifTemplate(c: Bool) -> String: `${if c: (1, "x") else: ("x", 1)}`
 #~^ 5005 `("x", 1)`
@@ -22,3 +23,6 @@ fn matchMember(a: Int?) -> String:
     case none: ("x", 1)
     case v: (v, "x")).toString()
     #~^ 5005 `(v, "x")`
+
+fn agreeingTemplate(c: Bool) -> String: `${if c: (1, 2.5) else: (2, 1)}`
+#~^ 5060 `if c: (1, 2.5) else: (2, 1)`

@@ -13,6 +13,7 @@ const declared = [
   'fn count(lines: Array<String>) -> Int: lines.length()',
   'fn shown(id: String) -> Bool: id != ""',
   'fn whole(order: Order) -> Bool: order.total > 0',
+  'fn id(text: String) -> String: text',
 ];
 
 /**
@@ -64,6 +65,11 @@ describe('a kept plain parameter read only for its fields', () => {
       '})',
     );
     expect(inside).toContain("or read the fields first: 'const total = order.total'");
+  });
+
+  it('names no field a function the body calls is named by', () => {
+    const [message] = keptMessages('jobs->all.push(fn(): charge(id(order.id), order.total))');
+    expect(message).toContain("or read the fields first: 'const total = order.total'");
   });
 
   it('offers only esc and a clone where every field read is a name taken', () => {

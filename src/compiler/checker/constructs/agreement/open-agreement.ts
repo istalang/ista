@@ -20,11 +20,16 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { holdsEach } from '../../types/fitting/join.ts';
 import type { Inference } from '../../types/inference/infer.ts';
-import { destinationIn, expectationIn, tentativeOf } from '../../types/inference/system-reading.ts';
+import {
+  destinationIn,
+  expectationIn,
+  tentativeIn,
+  tentativeOf,
+} from '../../types/inference/system-reading.ts';
 import { mentionsAnyVariable, producesValue } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import { mentionsError, openKeysIn } from '../../types/parts/type-parts.ts';
-import type { OpenKey, Type } from '../../types/type/index.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
+import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { agreedType, inferredResult, type Produced, settleAgreement } from './agreement.ts';
 import { placeholderOf } from './placeholders.ts';
@@ -99,48 +104,17 @@ function reportedDefault(
 /**
  * `produced` as its own value reads so far in `inference`'s system: a literal written in place,
  * whose type is a variable of the scope until it knows where the literal goes
- * (placeholders.ts `freshPartOf`), by what was written, as its bounds join, and so each literal
- * inside it, as a tuple literal's items; any other as it is. Producers nested as one, the branches
- * of an `if` that is a branch, read as each of them where they join to nothing: they disagree
- * among themselves. Read as the producer joins the agreement: once the agreement's variable is
- * taken as the literal's, the literal's bounds hold the other producers' too and join to nothing.
+ * (placeholders.ts `freshPartOf`), by what was written, as its bounds join; any other as it is.
+ * Read as the producer joins the agreement: once the agreement's variable is taken as the
+ * literal's, the literal's bounds hold the other producers' too and join to nothing.
  */
-function ownValues(inference: Inference, produced: Produced): readonly Produced[] {
+function ownValue(inference: Inference, produced: Produced): Produced {
   const { type } = produced;
-  const lower = type.kind === 'variable' ? ownBounds(inference, type.variable, new Set()) : [];
-  const own = ownType(inference, type, new Set());
-  if (own.kind === 'variable' && lower.length > 1) {
-    return lower.map((bound) => ({ ...produced, type: bound.type }));
-  }
-  return [own === type ? produced : { ...produced, type: own }];
-}
-
-/** The lower bounds of `key`, a written value's variable, each as written so far (`ownType`). */
-function ownBounds(inference: Inference, key: OpenKey, seen: ReadonlySet<OpenKey>) {
-  if (!producesValue(key) || seen.has(key)) {
-    return [];
-  }
-  const inside = new Set(seen).add(key);
-  return inference.reading
-    .boundsOf(key)
-    .lower.map((bound) => ({ ...bound, type: ownType(inference, bound.type, inside) }));
-}
-
-/**
- * `type` with each variable of a written value it mentions as written so far (`ownValues`), each
- * of its lower bounds read so first; one whose bounds tell nothing, or in `seen`, stays.
- */
-function ownType(inference: Inference, type: Type, seen: ReadonlySet<OpenKey>): Type {
-  const { reading } = inference;
-  const written = new Map<OpenKey, Type>();
-  for (const key of openKeysIn(type).filter((each) => producesValue(each) && !seen.has(each))) {
-    const lower = ownBounds(inference, key, seen);
-    const own = tentativeOf(key, reading, { ...reading.boundsOf(key), lower });
-    if (own !== undefined) {
-      written.set(key, ownType(inference, own, new Set(seen).add(key)));
-    }
-  }
-  return written.size === 0 ? type : substitute(type, written, reading.fitting);
+  const own =
+    type.kind === 'variable' && producesValue(type.variable)
+      ? tentativeOf(type.variable, inference.reading)
+      : undefined;
+  return own === undefined ? produced : { ...produced, type: own };
 }
 
 /**
@@ -161,10 +135,12 @@ export function openAgreement(
   const { inference, type } = placeholderOf(context, node);
   const produced: Produced[] = [];
   const known: Produced[] = [];
+  const written: Produced[] = [];
   const shared = new SharedInstance(context, node);
   const add = (each: Produced) => {
     produced.push(each);
-    known.push(...ownValues(inference, each));
+    known.push(ownValue(inference, each));
+    written.push({ ...each, type: tentativeIn(each.type, inference.reading) ?? each.type });
     inference.matchArgument(type, each);
     shared.note(each);
   };
@@ -178,6 +154,7 @@ export function openAgreement(
     inference.match(expected, type);
   }
   const agreeing = reportedDefault(context.checker.fitting, produced, known);
+  writtenAgreements.set(type, () => agreedType(closedOf(written), context.checker.fitting).decided);
   const complete = () => {
     const settled = produced.map((each) => ({ ...each, type: inference.solved(each.type) }));
     const agreed = inference.solved(type);
@@ -186,7 +163,9 @@ export function openAgreement(
       settled: agreed,
       produced: settled,
     });
-    return settleAgreement(context, settled, decided, mismatch) ?? agreed;
+    const result = settleAgreement(context, settled, decided, mismatch) ?? agreed;
+    reportUnsettled(context, decided, written, mismatch);
+    return result;
   };
   const settling = {
     admits: () => true,
@@ -195,6 +174,46 @@ export function openAgreement(
     defaultOf: (_key: unknown, settled: Substitution) => agreeing(settled),
   };
   return { type: scopes.join({ node: undefined, inference, type, settling, complete }), include };
+}
+
+/**
+ * What the producers of an open agreement agree on as they were written, by the type standing for
+ * their value: how an agreement holding another as a producer reads that one (`closedOf`). Kept
+ * by the type, which no other agreement shares, and asked only once both are complete.
+ */
+const writtenAgreements = new WeakMap<Type, () => Type | undefined>();
+
+/**
+ * `written`, producers as they were written, those still open left out: one that is an agreement
+ * of its own reads as what its producers agree on, written.
+ */
+function closedOf(written: readonly Produced[]): readonly Produced[] {
+  return written
+    .map((each) => ({ ...each, type: writtenAgreements.get(each.type)?.() ?? each.type }))
+    .filter(({ type }) => !mentionsAnyVariable(type));
+}
+
+/**
+ * Reports producers settled against a type holding the error type though each was written sound:
+ * literals inside them, a tuple literal's items, each bound the agreement's part and joined to
+ * nothing, and the error type fits everything, so fitting them to it reports nothing. The scope's
+ * verdict decides that they disagree; which one, and as what, is read from what was written, each
+ * literal as its bounds joined when the producer was added (`tentativeIn`). Producers nested as
+ * one that disagree among themselves report their own.
+ */
+function reportUnsettled(
+  context: BodyContext,
+  decided: Type | undefined,
+  written: readonly Produced[],
+  mismatch: Producers['mismatch'],
+): void {
+  const isSilent =
+    decided !== undefined &&
+    mentionsError(decided) &&
+    !written.some(({ type }) => mentionsError(type));
+  if (isSilent) {
+    settleAgreement(context, closedOf(written), undefined, mismatch);
+  }
 }
 
 /** A variable producers bound in a scope, what it settled to, and what they produced, solved. */

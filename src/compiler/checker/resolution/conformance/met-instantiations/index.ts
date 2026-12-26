@@ -37,7 +37,7 @@ import { distinctItems } from '../../../../../foundation/structures/equality.ts'
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
-import { type Fitting, traitBoundFits } from '../../../types/fitting/fit/index.ts';
+import { traitBoundFits } from '../../../types/fitting/fit/index.ts';
 import {
   type EveryArgument,
   type MetInstantiation,
@@ -73,6 +73,7 @@ import { fieldGetterCandidates } from '../../choosing/static-candidates.ts';
 import { fieldGetterSignature } from '../witnesses/required-signature.ts';
 import { meetsTraitAt } from '../witnesses/root-goals.ts';
 import { selfDefaultOf } from '../witnesses/self-defaults.ts';
+import { closestTraitBound } from './closest-trait-bound.ts';
 import {
   agreed,
   type Binding,
@@ -96,20 +97,6 @@ export function searchMetInstantiation(
     return { kind: 'met', traitBound: closest };
   }
   return fitting.length === 0 ? { kind: 'none' } : { kind: 'several', fitting };
-}
-
-/**
- * The closest of `fitting`, trait bounds that each stand for one asked (`traitBoundFits`): the one
- * every other stands for (§8.3); undefined where none is, or several are.
- */
-export function closestTraitBound(
-  fitting: readonly TraitBound[],
-  rules: Fitting,
-): TraitBound | undefined {
-  const [closest, ...others] = fitting.filter((candidate) =>
-    fitting.every((other) => traitBoundFits(other, candidate, rules)),
-  );
-  return others.length === 0 ? closest : undefined;
 }
 
 /**

@@ -28,7 +28,7 @@ import {
   type Type,
 } from '../../types/type/index.ts';
 import type { Candidate } from '../choosing/candidates.ts';
-import { closestTraitBound } from './met-instantiations/index.ts';
+import { closestTraitBound } from './met-instantiations/closest-trait-bound.ts';
 import { lacks, type Meeting } from './witnesses/meetings.ts';
 import type { Search } from './witnesses/search.ts';
 
@@ -102,8 +102,8 @@ function knownFor(checker: CheckerContext, type: Type, bound: TraitBound) {
  * Which candidates may witness a requirement of `bound` for `type`, known at several
  * instantiations of its trait (a meet of `any` types): of the functions its own bounds of that
  * trait require, only those of a bound standing for `bound`, the closest where several stand
- * (`closestTraitBound`), which is enough by itself, so the others' don't tie with it. Where none stands for it every candidate stays, for
- * `heldToBounds` to say what the type lacks.
+ * (`closestTraitBound`), which is enough by itself, so the others' don't tie with it. Where none
+ * stands for it every candidate stays, for `heldToBounds` to say what the type lacks.
  */
 export function throughStandingBound(
   checker: CheckerContext,
