@@ -95,6 +95,35 @@ fn aLoopsItemBesideTheSpreadOfAPart(two: (Array<Array<Int>>, Int)) -> Array<Arra
   #~^ 5232 `r`
   grid
 
+# A loop's items are what its collection holds, a fresh spread's the items spread into it.
+fn aLoopOverAFreshSpread(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in [...rows]: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn aLoopOverACollectionOfIt(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  for r in [row]: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn aLoopOverWhatWasKept(row: Array<Int>) -> Array<Array<Int>>:
+  let rows: Array<Array<Int>> = []
+  rows.push(row)
+  let grid = [row]
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+# A loop over a collection made of clones keeps values of its own.
+fn aLoopOverClones(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in clone(rows): grid.push(r)
+  grid
+
 # What a function read out of a collection gives is no item of that collection.
 fn resultsOfAFunctionReadOut(fs: Array<fn(Int) -> Array<Int>>) -> Array<Array<Int>>:
   let grid: Array<Array<Int>> = []
