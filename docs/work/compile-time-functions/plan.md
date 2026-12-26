@@ -1,5 +1,5 @@
 ---
-description: the plan of the task compile-time-functions — its process and its fifteen phases with their falsifiable criteria; read before starting, examining or merging a phase
+description: the plan of the task compile-time-functions — its process and its sixteen phases with their falsifiable criteria; read before starting, examining or merging a phase
 owner: tech-lead
 status: active
 applies_to: ista
@@ -13,12 +13,12 @@ tags: [plan, language, compile-time]
 Builds `design.md`: types computed by running ordinary functions, every constant expression compiled and run, annotations
 read by trait, on constants made cheap first; and the ORM example moved onto them, as the proof they hold together.
 
-**Process.** Fifteen phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
+**Process.** Sixteen phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
 change or sits under one (P1b and P1c a reviewer alone: one defect each, held by the test their criteria name; P1g a reviewer alone, a deletion the existing suites exercise whole). The
 plan and design were reviewed before approval, and the riskiest step, a type resolved by a run, spiked
 (`research/spike-type-from-a-run.md`). A merge review at the end, mandatory as phases run in parallel. Five waves: P1a
 to P1g together; P2; P3; P4; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
-skill with its code. P7 to P9 pay what wave one found (`debts.md`, and P1d's report), by the human's decision: they start
+skill with its code. P7 to P10 pay what wave one and P8 found (`debts.md`, and P1d's report), by the human's decision: they start
 at once beside P2; P9 merges before P3 starts, as both touch `rules/annotations/`. Heavy runs are kept rare: a phase
 runs the whole quick tier once, the lead the full suite once, at the end.
 
@@ -244,3 +244,12 @@ P1d's report, RISK.
   5156 where it is written, where it crashed lowering. A conformance test each.
 - Lowering's read throws on an annotation it can't read, where it left one out.
 - §5.5 says it; the test stating the silent drop states the error.
+
+## P10 · A struct typed by its defaults, linear in its fields
+
+`debts.md`, filed by P8's reviewer. After P8, in the same files.
+
+- `ista check` of a struct of 240 fields each typed by its default (`c = 1`) does under 4.5 times the work of one of 60
+  over the whole build (12.9 today), and under 4.5 in each of `constructs/declarations/` (14.1) and the lifetimes' and
+  liveness analyses (15.8), by `test/work-counts.test-kit.ts`, a case beside P8's in the growth test.
+- The compiler before and after gives the same bytes for every example's constant programs on the same sources.

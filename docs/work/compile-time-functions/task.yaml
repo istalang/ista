@@ -50,3 +50,7 @@ phases:
     title: An annotation converting into several members of a union
     needs: [p1d]
     worktree: own
+  - id: p10
+    title: A struct typed by its defaults, linear in its fields
+    needs: [p8]
+    worktree: own
