@@ -14,7 +14,10 @@ import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Answer } from '../../type/answers.ts';
 import type { LiteralType, OpenKey, Type } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
-import { anonymousStructTaking, takesAnonymousStruct } from '../anonymous-struct-expectations.ts';
+import {
+  anonymousStructTaking,
+  takesAnonymousStruct,
+} from '../expectations/anonymous-struct-expectations.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
 import { isAdvice, strengthOf } from '../variable-bounds.ts';
 import type { VariableBinding } from './bounding/binding.ts';

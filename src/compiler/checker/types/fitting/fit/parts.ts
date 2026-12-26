@@ -50,8 +50,9 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
 
 /**
  * A function's mark and `Send` relate as the sets they are, and its parameters' words as their order
- * does (`wordsWithin`); its values pass exactly through a pack, while an unpacked function may
- * convert its return into a future.
+ * does (`wordsWithin`). A pack takes parameters exactly, as it binds them; what the function gives
+ * fits as it does with no pack, converting into a future where one is expected, since `Fn` gives
+ * its result whether or not its arguments are a pack (§6.4).
  */
 function functionFits(value: FunctionType, place: FunctionType, relation: PartsRelation): boolean {
   const packed = value.pack !== undefined || place.pack !== undefined;
@@ -64,9 +65,6 @@ function functionFits(value: FunctionType, place: FunctionType, relation: PartsR
         if (part.role === 'mark' || part.role === 'send') {
           return fitsPosition(part, relation);
         }
-        if (packed) {
-          return fitsPosition(part, { ...relation, fits: relation.same });
-        }
         if (part.role === 'result') {
           return (
             resultFitOf(
@@ -77,7 +75,7 @@ function functionFits(value: FunctionType, place: FunctionType, relation: PartsR
             ) !== undefined
           );
         }
-        return fitsPosition(part, relation);
+        return fitsPosition(part, packed ? { ...relation, fits: relation.same } : relation);
       },
       'bindPack',
     ) === 'aligned'

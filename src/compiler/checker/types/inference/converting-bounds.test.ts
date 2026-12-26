@@ -11,8 +11,8 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { tupleType } from '../type/tuples.ts';
+import { destinationIn, expectationIn } from './expectations/expectation-reading.ts';
 import { Inference } from './infer.ts';
-import { destinationIn, expectationIn } from './system-reading.ts';
 
 const text = `
 trait Component<E>:

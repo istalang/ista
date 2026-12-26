@@ -1,0 +1,59 @@
+#@ spec: §8.1
+# A function fits a function type ending in a pack as it fits any other (§6.4, §8.1): the pack
+# takes its parameters exactly, and what it gives fits as any value does. So a lambda whose result
+# is a function infers alike as an argument itself and handed through a generic function that gives
+# it back, its result read from its body, and a result converts through a pack as through none.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn same<...A, B>(esc body: fn(...A) -> B) -> fn(...A) -> B: body
+fn one<A, C>(value: A, last: fn(A) -> C) -> C: last(value)
+fn two<A, C>(value: A, first: fn(A) -> C, last: fn(A) -> C) -> C:
+  const _ = first(value)
+  last(value)
+
+fn optional<...A, B>(body: fn(...A) -> B?, ...args: A) -> B?: body(...args)
+fn forwarded<...A, B>(body: fn(...A) -> B, ...args: A) -> B?: optional(body, ...args)
+ista async fn awaited<...A, B>(body: ista async fn(...A) -> B, ...args: A) -> B:
+  await body(...args)
+fn inc(n: Int) -> Int: n + 1
+
+fn direct() -> Int:
+  const f = one(1, fn(b): fn(n: Int): b * n)
+  f(2)
+
+fn givenBack() -> Int:
+  const f = one(1, same fn(b): fn(n: Int): b * n)
+  f(2)
+
+fn givenBackTwice() -> Int:
+  const f = one(1, same(same fn(b): fn(n: Int): b * n))
+  f(2)
+
+fn branches(first: Bool) -> Int:
+  const f = one(1, same fn(b): if first: fn(n: Int): b * n else: fn(n: Int): b + n)
+  f(2)
+
+fn bothGivenBack() -> Int:
+  const f = two(1, same fn(b): fn(n: Int): b * n, same fn(b): fn(n: Int): b + n)
+  f(2)
+
+fn oneGivenBack() -> Int:
+  const f = two(1, fn(b): fn(n: Int): b * n, same fn(b): fn(n: Int): b + n)
+  f(2)
+
+@Suite{"a function fitted through a pack"}
+fn suite() -> Array<Test>: [
+  test("a lambda giving a function, as an argument", fn(): assertEq(direct(), 2))
+  test(
+    "given back through a generic function, once and twice"
+    fn(): assertEq((givenBack(), givenBackTwice()), (2, 2))
+  )
+  test("its body's branches each a lambda", fn(): assertEq((branches(true), branches(false)), (2, 3)))
+  test("two of them deciding one result", fn(): assertEq((bothGivenBack(), oneGivenBack()), (3, 3)))
+  test(
+    "a result made an optional, with the pack decided and still open"
+    fn(): assertEq((optional(inc, 1), forwarded(inc, 1)), (2, 2))
+  )
+  test("a result made a future", ista async fn(): assertEq(await awaited(inc, 1), 2))
+]
