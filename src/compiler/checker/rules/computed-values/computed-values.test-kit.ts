@@ -27,17 +27,23 @@ export function countingRunner() {
   return { runner, runs: () => runs };
 }
 
-/** The codes every module of `files` reports, and how many of its values ran. */
-export function checkedAcross(files: Record<string, string>) {
+/** `files` checked on a counting runner: its program, the codes every module reports, its runs. */
+function checked(files: Record<string, string>) {
   const { runner, runs } = countingRunner();
   const program = stdProgramOf(files, undefined, Object.keys(files), runner);
   const codes = codesIn([...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics));
-  return { codes, runs: runs(), program };
+  return { program, codes, runs: runs() };
+}
+
+/** The codes every module of `files` reports, and how many of its values ran. */
+export function checkedAcross(files: Record<string, string>) {
+  const { codes, runs } = checked(files);
+  return { codes, runs };
 }
 
 /** `main` checked alone: its codes, its runs, and the value of each of its constants by name. */
 export function checkedValues(main: string) {
-  const { codes, runs, program } = checkedAcross({ main });
+  const { codes, runs, program } = checked({ main });
   const checker = checkerOf(program);
   const module = idOf('main');
   return {
