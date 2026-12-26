@@ -32,7 +32,7 @@ import { knownShapeOf } from '../../types/traits/conditions/known.ts';
 import { fixedFieldTypeOf } from '../../types/traits/fields/field-reads.ts';
 import { recordRowOfPart } from '../../types/traits/fields/field-types.ts';
 import { isStructType } from '../../types/traits/fields/struct-keys.ts';
-import { pendingAnswer, yesAnswer } from '../../types/type/answers.ts';
+import { isNo, isYes, mustHold, pendingAnswer, yesAnswer } from '../../types/type/answers.ts';
 import { isOpaque } from '../../types/type/computed/computed-types.ts';
 import type { Condition, Shape } from '../../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
@@ -128,9 +128,8 @@ function opaqueJudged(question: ShapeQuestion, target: Type): Judged {
   if (given === undefined) {
     return lacking(noStruct);
   }
-  const implying = implyingThrough(
-    checker.typeRules,
-    (exact, condition) => question.entry(exact, condition).kind === 'yes',
+  const implying = implyingThrough(checker.typeRules, (exact, condition) =>
+    mustHold(question.entry(exact, condition), 'fails'),
   );
   const shortfall = shapeGap(given, question.shape, implying);
   return shortfall === undefined ? yesAnswer : lacking(shortfall);
@@ -144,7 +143,7 @@ function fieldsJudged(question: ShapeQuestion, fields: KnownFields): Judged {
   // Binding nothing, every entry is decided: a "not yet" lacks what it says.
   const lacks = question.matching.asking.enter(fields.owner, question.shape, () => {
     const judged = entriesJudged(question, fields);
-    return judged.kind === 'yes' ? undefined : judged.shortfall;
+    return isYes(judged) ? undefined : judged.shortfall;
   });
   return lacks === undefined ? yesAnswer : lacking(lacks);
 }
@@ -165,14 +164,14 @@ function entriesJudged(question: ShapeQuestion, fields: KnownFields): Judged {
       return lacking({ kind: 'noField', field: name, inEveryPart: fields.inEveryPart });
     }
     const judged = question.entry(value, condition);
-    if (judged.kind !== 'yes') {
+    if (!isYes(judged)) {
       const inEntry = (lacks: Shortfall): Shortfall => ({
         kind: 'entry',
         field: name,
         type: value,
         lacks,
       });
-      if (judged.kind === 'no') {
+      if (isNo(judged)) {
         return lacking(inEntry(judged.shortfall));
       }
       const shortfall = judged.shortfall && inEntry(judged.shortfall);

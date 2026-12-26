@@ -33,36 +33,36 @@ import { areDisjoint, emptyTogether, isBelow, isEmpty } from './questions.ts';
 import { universe } from './universe.test-kit.ts';
 
 const { checker, rules, named } = universe();
-const below = (lower: string, upper: string) => isBelow(named(lower), named(upper), rules).kind;
-const empty = (type: string) => isEmpty(named(type), rules).kind;
+const below = (lower: string, upper: string) => isBelow(named(lower), named(upper), rules);
+const empty = (type: string) => isEmpty(named(type), rules);
 const met = (first: string, second: string) => typeText(meetOf(named(first), named(second), rules));
 const keyOf = (type: Type) => typeKeys.typeKey(type);
 
 describe("Rule 1: each form's values", () => {
   it('orders a contravariant argument reversed, two instances meeting at its union', () => {
-    expect(below('Sink<Int?>', 'Sink<Int>')).toBe('yes');
-    expect(below('Sink<Int>', 'Sink<Int?>')).toBe('no');
+    expect(below('Sink<Int?>', 'Sink<Int>')).toBe(yesAnswer);
+    expect(below('Sink<Int>', 'Sink<Int?>')).toBe(noAnswer);
     expect(met('Sink<Int>', 'Sink<String>')).toBe('Sink<Int | String>');
   });
 
   it('orders arrays by their items', () => {
-    expect(below('Array<Int>', 'Array<Int?>')).toBe('yes');
-    expect(below('Array<Int?>', 'Array<Int>')).toBe('no');
+    expect(below('Array<Int>', 'Array<Int?>')).toBe(yesAnswer);
+    expect(below('Array<Int?>', 'Array<Int>')).toBe(noAnswer);
   });
 
   it("puts a type meeting a trait inside its any types, through the trait's variance", () => {
-    expect(below('IntSource', 'any(Conv<Int>)')).toBe('yes');
-    expect(below('IntSource', 'any(Conv<Int?>)')).toBe('yes');
-    expect(below('IntSource', 'any(Conv<String>)')).toBe('no');
-    expect(below('any(Conv<Int>)', 'any(Conv<Int?>)')).toBe('yes');
+    expect(below('IntSource', 'any(Conv<Int>)')).toBe(yesAnswer);
+    expect(below('IntSource', 'any(Conv<Int?>)')).toBe(yesAnswer);
+    expect(below('IntSource', 'any(Conv<String>)')).toBe(noAnswer);
+    expect(below('any(Conv<Int>)', 'any(Conv<Int?>)')).toBe(yesAnswer);
   });
 
   it('keeps the three conversions out of inclusion: an anonymous struct, a function made async, (T,)', () => {
-    expect(below('Pixel', '{ x: Int, y: Int }')).toBe('no');
-    expect(below('{ x: Int, y: Int }', 'Pixel')).toBe('no');
-    expect(below('ista fn() -> Int', 'ista async fn() -> Int')).toBe('no');
-    expect(below('Int', '(Int,)')).toBe('no');
-    expect(below('(Int,)', 'Int')).toBe('no');
+    expect(below('Pixel', '{ x: Int, y: Int }')).toBe(noAnswer);
+    expect(below('{ x: Int, y: Int }', 'Pixel')).toBe(noAnswer);
+    expect(below('ista fn() -> Int', 'ista async fn() -> Int')).toBe(noAnswer);
+    expect(below('Int', '(Int,)')).toBe(noAnswer);
+    expect(below('(Int,)', 'Int')).toBe(noAnswer);
   });
 
   it('meets function types of two arities, or a pack against fixed parameters, in Never', () => {
@@ -77,9 +77,9 @@ describe("Rule 1: each form's values", () => {
   });
 
   it("puts a member parameter below its members' union, and never empty (§4.6)", () => {
-    expect(below('K', 'String')).toBe('yes');
-    expect(below('K', 'Never')).toBe('no');
-    expect(empty('K')).toBe('no');
+    expect(below('K', 'String')).toBe(yesAnswer);
+    expect(below('K', 'Never')).toBe(noAnswer);
+    expect(empty('K')).toBe(noAnswer);
   });
 
   it('reads T & any(C), for a T: C, as a meet, since T may hold a member meeting no C', () => {
@@ -90,10 +90,10 @@ describe("Rule 1: each form's values", () => {
     // A union meets a trait through a function of its own (§8.2): `Optional.default` makes `T?`
     // `Default`, so `none` is a value of a `T: Default` that is a `String?`; for the same reason a
     // `T: C` is inside no `any(C)`, which holds a value only as a member meeting C (§8.3).
-    expect(areDisjoint(named('U'), noneType, rules).kind).toBe('no');
-    expect(areDisjoint(named('U'), stringType, rules).kind).toBe('no');
+    expect(areDisjoint(named('U'), noneType, rules)).toBe(noAnswer);
+    expect(areDisjoint(named('U'), stringType, rules)).toBe(noAnswer);
     expect(typeText(differenceOf(named('U'), noneType, rules))).toBe('U - None');
-    expect(below('U', 'any(Show)')).toBe('no');
+    expect(below('U', 'any(Show)')).toBe(noAnswer);
   });
 });
 
@@ -139,7 +139,8 @@ describe('Rule 2: a question past its budget', () => {
         tupleType(Array.from({ length: width }, (_, at) => literalType(Math.floor(bits / 2 ** at) % 2 === 1))));
       const all = tupleType(Array.from({ length: width }, () => boolType));
       const answer = isBelow(all, unionOf(each, noProgramRules), noProgramRules);
-      console.log(answer.kind === 'notYet' ? 'notYet:' + answer.cause : answer.kind);
+      const { yesAnswer, budgetAnswer } = await import(${from('../type/answers.ts')});
+      console.log(answer === yesAnswer ? 'yes' : answer === budgetAnswer ? 'budget' : 'other');
     `;
     const run = spawnSync(process.execPath, ['--input-type=module', '-e', program], {
       encoding: 'utf8',
@@ -147,7 +148,7 @@ describe('Rule 2: a question past its budget', () => {
     });
     expect(run.signal, 'the question ran past 20 s without answering').toBeNull();
     expect(run.stderr).toBe('');
-    expect(['yes', 'notYet:budget']).toContain(run.stdout.trim());
+    expect(['yes', 'budget']).toContain(run.stdout.trim());
   });
 
   it('gives one verdict whatever order the types of one question come in', () => {
@@ -171,7 +172,7 @@ describe('Rule 2: a question past its budget', () => {
     const each = Array.from({ length: 20 }, (_, value) =>
       differenceOf(intType, literalType(BigInt(value)), noProgramRules),
     );
-    expect(isBelow(intType, unionOf(each, noProgramRules), noProgramRules).kind).toBe('yes');
+    expect(isBelow(intType, unionOf(each, noProgramRules), noProgramRules)).toBe(yesAnswer);
   });
 
   it('gives one verdict whatever order a union was written in', () => {
@@ -247,8 +248,8 @@ describe('Rule 4: unions merge by inclusion', () => {
     );
     const factored = tupleType([intType, unionOf([stringType, named('Bool')], rules)]);
     expect(keyOf(pairs)).not.toBe(keyOf(factored));
-    expect(isBelow(pairs, factored, rules).kind).toBe('yes');
-    expect(isBelow(factored, pairs, rules).kind).toBe('yes');
+    expect(isBelow(pairs, factored, rules)).toBe(yesAnswer);
+    expect(isBelow(factored, pairs, rules)).toBe(yesAnswer);
   });
 });
 
@@ -260,12 +261,12 @@ describe('Rule 6: an any meet', () => {
 
 describe('Rule 8: a type argument alone never empties a type', () => {
   it.each(['Map<String, Never>', 'Array<Never>'])('%s holds a value', (type) => {
-    expect(empty(type)).toBe('no');
+    expect(empty(type)).toBe(noAnswer);
   });
 
   it('empties a struct only through a required field', () => {
-    expect(empty('Box<Never>')).toBe('yes');
-    expect(empty('Res<Int, Never>')).toBe('no');
+    expect(empty('Box<Never>')).toBe(yesAnswer);
+    expect(empty('Res<Int, Never>')).toBe(noAnswer);
   });
 });
 
@@ -331,8 +332,8 @@ describe('Rule 9: a type match meets by its relations', () => {
 
 describe("Rule 10: a literal type's identity includes its base", () => {
   it('keeps an Int literal out of Float', () => {
-    expect(isBelow(literalType(1n), named('Float'), rules).kind).toBe('no');
-    expect(areDisjoint(literalType(1n), named('Float'), rules).kind).toBe('yes');
+    expect(isBelow(literalType(1n), named('Float'), rules)).toBe(noAnswer);
+    expect(areDisjoint(literalType(1n), named('Float'), rules)).toBe(yesAnswer);
   });
 });
 

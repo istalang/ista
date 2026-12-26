@@ -31,6 +31,7 @@ import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { isBelow } from '../algebra/questions.ts';
 import { literalSetOf, openTypeBoundOf, unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { optionalInner, sameNormalForm, sharedLiteralBase } from '../identity/identity.ts';
+import { mayHold } from '../type/answers.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { sendType } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
@@ -139,7 +140,7 @@ function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): 
  */
 function withinBound(type: NominalType, index: number, argument: Type, rules: TypeRules): boolean {
   const bound = argumentBoundOf(type, index, rules);
-  return bound === undefined || isBelow(argument, bound, rules).kind !== 'no';
+  return bound === undefined || mayHold(isBelow(argument, bound, rules), 'holds');
 }
 
 /**

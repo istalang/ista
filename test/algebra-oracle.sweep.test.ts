@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { differenceOf, meetOf, unionOf } from '../src/compiler/checker/types/algebra/index.ts';
 import { isBelow } from '../src/compiler/checker/types/algebra/questions.ts';
+import { isYes } from '../src/compiler/checker/types/type/answers.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import type { TypeRules } from '../src/compiler/checker/types/type/type-rules.ts';
 import { checkProgram } from '../src/compiler/checker/wiring/program/program-checking.ts';
@@ -143,7 +144,7 @@ function disagreementsWith(answers: readonly (readonly boolean[])[]): readonly s
   const tested = typesTested(rules, patternTypes);
   return values.flatMap(([value], row) =>
     tested.flatMap(([spelled, type, matched]) =>
-      (isBelow(valueTypes[row] as Type, type, rules).kind === 'yes') === matched(answers[row] ?? [])
+      isYes(isBelow(valueTypes[row] as Type, type, rules)) === matched(answers[row] ?? [])
         ? []
         : [`${value} in ${spelled}`],
     ),

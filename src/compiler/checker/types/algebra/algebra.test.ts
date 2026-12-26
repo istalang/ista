@@ -14,7 +14,7 @@ import { constructorsOf } from '../../constructs/patterns/exhaustiveness/constru
 import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';
-import { budgetAnswer, yesAnswer } from '../type/answers.ts';
+import { budgetAnswer, noAnswer, yesAnswer } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { boolType, intType, neverType, noneType, stringType } from '../type/primitives.ts';
@@ -36,8 +36,8 @@ import { recursiveOf } from './recursion/index.ts';
 import { universe } from './universe.test-kit.ts';
 
 const { rules, named } = universe();
-const below = (lower: string, upper: string) => isBelow(named(lower), named(upper), rules).kind;
-const empty = (type: string) => isEmpty(named(type), rules).kind;
+const below = (lower: string, upper: string) => isBelow(named(lower), named(upper), rules);
+const empty = (type: string) => isEmpty(named(type), rules);
 const met = (first: string, second: string) => typeText(meetOf(named(first), named(second), rules));
 const without = (of: string, minus: string) =>
   typeText(differenceOf(named(of), named(minus), rules));
@@ -45,47 +45,47 @@ const joined = (...members: readonly string[]) => typeText(unionOf(members.map(n
 
 describe("each form's values (Rule 1)", () => {
   it('puts a literal below its base, and Bool is true | false', () => {
-    expect(below('"a"', 'String')).toBe('yes');
-    expect(below('0', 'Int')).toBe('yes');
-    expect(
-      equivalent(named('Bool'), unionOf([named('true'), named('false')], rules), rules).kind,
-    ).toBe('yes');
+    expect(below('"a"', 'String')).toBe(yesAnswer);
+    expect(below('0', 'Int')).toBe(yesAnswer);
+    expect(equivalent(named('Bool'), unionOf([named('true'), named('false')], rules), rules)).toBe(
+      yesAnswer,
+    );
   });
 
   it('orders nominal instances by variance, an invariant one exactly', () => {
-    expect(below('Box<0>', 'Box<Int>')).toBe('yes');
-    expect(below('Box<Int?>', 'Box<Int>')).toBe('no');
-    expect(below('Cell<Int>', 'Cell<Int?>')).toBe('no');
+    expect(below('Box<0>', 'Box<Int>')).toBe(yesAnswer);
+    expect(below('Box<Int?>', 'Box<Int>')).toBe(noAnswer);
+    expect(below('Cell<Int>', 'Cell<Int?>')).toBe(noAnswer);
     expect(met('Cell<Int>', 'Cell<Int?>')).toBe('Never');
     expect(met('Box<Int>', 'Box<Int?>')).toBe('Box<Int>');
   });
 
   it('orders function types by structure, meeting at their greatest lower bound', () => {
-    expect(below('fn(Int?) -> Int', 'fn(Int) -> Int')).toBe('yes');
-    expect(below('fn(Int) -> Int', 'fn(Int) -> Int?')).toBe('yes');
-    expect(below('fn(Int) -> Int', 'live fn(Int) -> Int')).toBe('yes');
-    expect(below('sendable fn(Int) -> Int', 'fn(Int) -> Int')).toBe('yes');
-    expect(below('fn(&Int) -> Int', 'fn(Int) -> Int')).toBe('no');
+    expect(below('fn(Int?) -> Int', 'fn(Int) -> Int')).toBe(yesAnswer);
+    expect(below('fn(Int) -> Int', 'fn(Int) -> Int?')).toBe(yesAnswer);
+    expect(below('fn(Int) -> Int', 'live fn(Int) -> Int')).toBe(yesAnswer);
+    expect(below('sendable fn(Int) -> Int', 'fn(Int) -> Int')).toBe(yesAnswer);
+    expect(below('fn(&Int) -> Int', 'fn(Int) -> Int')).toBe(noAnswer);
     expect(met('fn(Int) -> Int?', 'fn(String) -> Int')).toBe('fn(Int | String) -> Int');
     expect(met('fn(&Int) -> Int', 'fn(Int) -> Int')).toBe('Never');
     expect(met('fn(Int, ...A) -> Int', 'fn(Int, ...A) -> Int?')).toBe('fn(Int, ...A) -> Int');
   });
 
   it('holds in an any type the values meeting its traits, never covered by concrete types', () => {
-    expect(below('Int', 'any(Show)')).toBe('yes');
-    expect(below('String', 'any(Show)')).toBe('no');
-    expect(below('any(Show & Stringable)', 'any(Show)')).toBe('yes');
-    expect(below('any(Show)', 'Int | String')).toBe('no');
-    expect(empty('any(Show) - Int')).toBe('no');
+    expect(below('Int', 'any(Show)')).toBe(yesAnswer);
+    expect(below('String', 'any(Show)')).toBe(noAnswer);
+    expect(below('any(Show & Stringable)', 'any(Show)')).toBe(yesAnswer);
+    expect(below('any(Show)', 'Int | String')).toBe(noAnswer);
+    expect(empty('any(Show) - Int')).toBe(noAnswer);
   });
 
   it('puts a type parameter below only what every instantiation is below', () => {
-    expect(below('T', 'T | Int')).toBe('yes');
-    expect(below('T', 'Int')).toBe('no');
-    expect(below('U', 'any(Show)')).toBe('no');
-    expect(below('T & Int', 'T')).toBe('yes');
-    expect(below('T & Int', 'Int')).toBe('yes');
-    expect(empty('T')).toBe('no');
+    expect(below('T', 'T | Int')).toBe(yesAnswer);
+    expect(below('T', 'Int')).toBe(noAnswer);
+    expect(below('U', 'any(Show)')).toBe(noAnswer);
+    expect(below('T & Int', 'T')).toBe(yesAnswer);
+    expect(below('T & Int', 'Int')).toBe(yesAnswer);
+    expect(empty('T')).toBe(noAnswer);
     expect(typeText(named('T & Int'))).toBe('T & Int');
     expect(typeText(named('T - None'))).toBe('T - None');
   });
@@ -95,7 +95,7 @@ describe("each form's values (Rule 1)", () => {
     const checker = checkProgram(program);
     const [keyed] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
     const [key] = keyed?.kind === 'FunctionDeclaration' ? checker.parametersOf(keyed) : [];
-    expect(key && isBelow(key.type, stringType, checker.typeRules).kind).toBe('yes');
+    expect(key && isBelow(key.type, stringType, checker.typeRules)).toBe(yesAnswer);
   });
 
   it("puts a struct parameter's field below the type its entry gives (B139)", () => {
@@ -106,8 +106,8 @@ describe("each form's values (Rule 1)", () => {
     const [meta] = read?.kind === 'FunctionDeclaration' ? checker.parametersOf(read) : [];
     expect(meta?.type.kind).toBe('field');
     const either = unionOf([stringType, intType], checker.typeRules);
-    expect(meta && isBelow(meta.type, either, checker.typeRules).kind).toBe('yes');
-    expect(meta && isBelow(meta.type, boolType, checker.typeRules).kind).toBe('no');
+    expect(meta && isBelow(meta.type, either, checker.typeRules)).toBe(yesAnswer);
+    expect(meta && isBelow(meta.type, boolType, checker.typeRules)).toBe(noAnswer);
   });
 });
 
@@ -151,13 +151,13 @@ describe('a meet and a difference (Rule 6)', () => {
   it('meet, remove and sample integer literals', () => {
     const code = named('Int - 0');
     expect(typeText(meetOf(code, named('0 | 1'), rules))).toBe('1');
-    expect(isEmpty(meetOf(code, named('0'), rules), rules).kind).toBe('yes');
-    expect(isBelow(named('1'), code, rules).kind).toBe('yes');
+    expect(isEmpty(meetOf(code, named('0'), rules), rules)).toBe(yesAnswer);
+    expect(isBelow(named('1'), code, rules)).toBe(yesAnswer);
     const rest = differenceOf(code, named('1'), rules);
     const sample = sampleOf(rest, rules);
     expect(sample && typeText(sample)).toBe('2');
-    expect(isBelow(differenceOf(named('0 | 1'), named('1'), rules), named('0'), rules).kind).toBe(
-      'yes',
+    expect(isBelow(differenceOf(named('0 | 1'), named('1'), rules), named('0'), rules)).toBe(
+      yesAnswer,
     );
   });
 
@@ -171,10 +171,10 @@ describe('the None helpers', () => {
     const optional = optionalOf(intType, rules);
     expect(typeText(optional)).toBe('Int?');
     expect(typeText(presentPart(optional, rules))).toBe('Int');
-    expect(mayBeNone(optional, rules).kind).toBe('yes');
-    expect(mayBeNone(intType, rules).kind).toBe('no');
-    expect(mayBeNone(named('T'), rules).kind).toBe('yes');
-    expect(mayBeNone(named('(None,)'), rules).kind).toBe('no');
+    expect(mayBeNone(optional, rules)).toBe(yesAnswer);
+    expect(mayBeNone(intType, rules)).toBe(noAnswer);
+    expect(mayBeNone(named('T'), rules)).toBe(yesAnswer);
+    expect(mayBeNone(named('(None,)'), rules)).toBe(noAnswer);
   });
 });
 
@@ -195,12 +195,12 @@ describe('an any type', () => {
 
 describe('a required part with no values (Rule 8)', () => {
   it('empties its tuple, struct or variant, never an extern type', () => {
-    expect(isEmpty(tupleType([neverType, intType]), rules).kind).toBe('yes');
-    expect(empty('Void')).toBe('yes');
-    expect(empty('Box<Never>')).toBe('yes');
-    expect(empty('Res<Int, Never>')).toBe('no');
-    expect(empty('Res<Never, Never>')).toBe('yes');
-    expect(empty('Array<Never>')).toBe('no');
+    expect(isEmpty(tupleType([neverType, intType]), rules)).toBe(yesAnswer);
+    expect(empty('Void')).toBe(yesAnswer);
+    expect(empty('Box<Never>')).toBe(yesAnswer);
+    expect(empty('Res<Int, Never>')).toBe(noAnswer);
+    expect(empty('Res<Never, Never>')).toBe(yesAnswer);
+    expect(empty('Array<Never>')).toBe(noAnswer);
   });
 
   it('leaves an enum only its variants holding a value', () => {
@@ -213,8 +213,8 @@ describe('a required part with no values (Rule 8)', () => {
 
 describe("a literal type's identity (Rule 10)", () => {
   it('includes its base', () => {
-    expect(areDisjoint(literalType(1n), literalType('1'), rules).kind).toBe('yes');
-    expect(isBelow(literalType(1n), stringType, rules).kind).toBe('no');
+    expect(areDisjoint(literalType(1n), literalType('1'), rules)).toBe(yesAnswer);
+    expect(isBelow(literalType(1n), stringType, rules)).toBe(noAnswer);
   });
 });
 
@@ -224,7 +224,7 @@ describe('a question past its budget', () => {
     const nested = deep(150);
     expect(isEmpty(nested, rules)).toBe(budgetAnswer);
     expect(isEmpty(nested, rules)).toBe(budgetAnswer);
-    expect(isBelow(nested, deep(150), rules).kind).toBe('yes');
+    expect(isBelow(nested, deep(150), rules)).toBe(yesAnswer);
   });
 });
 

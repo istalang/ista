@@ -30,6 +30,7 @@ import { isBelow } from '../algebra/questions.ts';
 import { sameNormalForm, sameTypeOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import { argumentBoundOf, widened } from '../parts/widening.ts';
+import { mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { singleElement } from '../type/tuples.ts';
@@ -108,7 +109,8 @@ function withinArgumentBound(
   rules: TypeRules,
 ): Type {
   const bound = head.kind === 'nominal' ? argumentBoundOf(head, index, rules) : undefined;
-  const below = (type: Type) => bound !== undefined && isBelow(type, bound, rules).kind === 'yes';
+  const below = (type: Type) =>
+    bound !== undefined && mustHold(isBelow(type, bound, rules), 'fails');
   return bound !== undefined && !below(part) && at.every(below) ? bound : part;
 }
 
