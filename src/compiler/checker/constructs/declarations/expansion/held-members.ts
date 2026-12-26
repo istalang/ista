@@ -66,12 +66,12 @@ export interface CodeRun {
 }
 
 /** A conversion a module's code makes, in the code and at the site making it. */
-export interface Made extends SitedConversion {
+export interface MadeConversion extends SitedConversion {
   readonly code: RunCode;
 }
 
 /** A conversion found: a type an `any` holds, put into the `any` a read takes it out into. */
-export interface Found extends Made {
+export interface Found extends MadeConversion {
   /** Its type and the `any` type, keyed: what tells one found from another. */
   readonly key: string;
   /** The `any` types, keyed, the type was put into as written, which the moves led it on from. */
@@ -133,7 +133,7 @@ export class HeldMembers {
   }
 
   /** The conversions `code` makes as written, in it. */
-  made(code: RunCode): readonly Made[] {
+  made(code: RunCode): readonly MadeConversion[] {
     return this.#code.conversions(code).map((each) => ({ ...each, code }));
   }
 
@@ -159,7 +159,7 @@ export class HeldMembers {
    */
   #closedOver(roots: Iterable<RunCode>) {
     const run = new Set<RunCode>();
-    const made: Made[] = [];
+    const made: MadeConversion[] = [];
     let found: readonly Found[] = [];
     for (let pending = [...roots]; pending.length > 0; ) {
       for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
@@ -181,7 +181,7 @@ export class HeldMembers {
    * The conversions `made` find (the banner), each as the read making it stands, in its code: a
    * type follows every chain of moves, and is found where one names a trait it wasn't put in for.
    */
-  foundAmong(made: readonly Made[]): readonly Found[] {
+  foundAmong(made: readonly MadeConversion[]): readonly Found[] {
     if (!made.some(isMove)) {
       return [];
     }
@@ -216,7 +216,7 @@ export class HeldMembers {
    * moved any, or told one moved before of another `any` it was put into.
    */
   #moves(
-    move: Made,
+    move: MadeConversion,
     holding: (any: AnyType) => Map<string, Held>,
     found: Map<string, Found>,
   ): boolean {
@@ -255,10 +255,10 @@ export class HeldMembers {
    */
   #reportedAt(
     found: Found,
-    made: readonly Made[],
+    made: readonly MadeConversion[],
     own: ReadonlySet<RunCode>,
     elsewhere: readonly ReadonlySet<string>[],
-  ): readonly Pick<Made, 'site' | 'code'>[] {
+  ): readonly Pick<MadeConversion, 'site' | 'code'>[] {
     const { typeKeys } = this.#checker;
     const memberKey = typeKeys.typeKey(found.conversion.member);
     const puts = made.filter(
@@ -322,6 +322,6 @@ function isPut(checker: Pick<CheckerContext, 'traitObjects'>, conversion: Conver
 }
 
 /** Whether `made` reads an `any` out of another: a conversion of an `any`. */
-export function isMove({ conversion }: Made): boolean {
+export function isMove({ conversion }: MadeConversion): boolean {
   return conversion.member.kind === 'any';
 }

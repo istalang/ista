@@ -93,7 +93,7 @@ import {
   sameReported,
   usedBy,
 } from './function-edges.ts';
-import { carriedBy, type Found, HeldMembers, isMove, type Made } from './held-members.ts';
+import { carriedBy, type Found, HeldMembers, isMove, type MadeConversion } from './held-members.ts';
 import { type OpenCall, openRequirementCalls } from './open-requirement-calls.ts';
 import { RunCodeReads, runCodeOf } from './run-code.ts';
 
