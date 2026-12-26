@@ -22,6 +22,7 @@ import { moduleIdIn } from '../../../../../project/file-loader.test-kit.ts';
 import { fileLoader, locateFile } from '../../../../../project/file-loader.ts';
 import { noPackages } from '../../../../../project/packages/package-layout.ts';
 import type { ProjectFiles } from '../../../../../project/project-files.ts';
+import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import {
   importableStdModules,
   stdEnvironment,
@@ -79,6 +80,7 @@ function offeredAt(
         (name) => locateFile(fileOf(name), { root, cwd: root, packages: noPackages }, files) ?? [],
       ),
       ...stdEnvironment([fileLoader({ root, cwd: root, packages: noPackages }, files)]),
+      sideRunner: testSideRunner,
     },
     previous,
   );

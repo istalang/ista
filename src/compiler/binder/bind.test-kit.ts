@@ -21,7 +21,7 @@ import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import type { Files } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
-import type { Program } from '../program/program.ts';
+import type { ParsedModules, Program } from '../program/program.ts';
 import { nameDeclaredBy } from '../syntax/declared-names.ts';
 import { type Identifier, isWrittenName } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
@@ -44,20 +44,19 @@ export function preludeProgramOf(files: Files, previous?: Program): Program {
 
 /**
  * The program rooted at `roots` of `files`, the first of them by default, as an app loads it: with
- * every std module, its constants' calls run on `sideRunner` where given. Without a `previous`, the
- * std modules every program loads are parsed once per worker, not per program, and what most
- * programs ask of them is checked once too (../checked-std.sweep.test.ts holds that this changes
- * nothing); a program on a test's own runner is checked from nothing, since what a checker found of
- * constants' calls holds for the one runner.
+ * every std module, its constants' calls run on `sideRunner`, the tests' own by default. Without a
+ * `previous`, the std modules every program loads are parsed once per worker, not per program, and
+ * what most programs ask of them is checked once too (../checked-std.sweep.test.ts holds that this
+ * changes nothing); a program on a test's own runner is checked from nothing, since what a checker
+ * found of constants' calls holds for the one runner.
  */
 export function stdProgramOf(
   files: Files,
   previous?: Program,
   roots?: readonly string[],
-  sideRunner?: SideProgramRunner,
+  sideRunner: SideProgramRunner = testSideRunner,
 ): Program {
-  const isShared = sideRunner === undefined || sideRunner === testSideRunner;
-  if (previous !== undefined || !isShared) {
+  if (previous !== undefined || sideRunner !== testSideRunner) {
     return stdProgramApart(files, previous, roots, sideRunner);
   }
   return overCheckedStd(sideRunner, (std) => ({
@@ -68,9 +67,9 @@ export function stdProgramOf(
 /** `stdProgramOf`, its checker taking over nothing. */
 export function stdProgramApart(
   files: Files,
-  previous?: Program,
+  previous?: ParsedModules,
   roots?: readonly string[],
-  sideRunner?: SideProgramRunner,
+  sideRunner: SideProgramRunner = testSideRunner,
 ): Program {
   const options = stdEnvironment();
   return programOf(files, {
@@ -82,7 +81,7 @@ export function stdProgramApart(
 }
 
 /** The program every other on one side runner starts from, by its side runner. */
-const checkedStds = new Map<SideProgramRunner | undefined, Program>();
+const checkedStds = new Map<SideProgramRunner, Program>();
 
 /**
  * How many whole programs `checkedStd` checks: what they ask of the std is most of what any does.
@@ -92,7 +91,7 @@ const checkedStds = new Map<SideProgramRunner | undefined, Program>();
 const stdAskers = 8;
 
 /** A program diagnosed already, holding what whole programs of the corpus ask of the std. */
-export function checkedStd(sideRunner: SideProgramRunner | undefined): Program {
+export function checkedStd(sideRunner: SideProgramRunner): Program {
   return memo(checkedStds, sideRunner, () => {
     const whole = runPrograms.filter(({ text }) => !text.includes("from '."));
     const every = Math.ceil(whole.length / stdAskers);
@@ -109,8 +108,8 @@ export function checkedStd(sideRunner: SideProgramRunner | undefined): Program {
  * std for `sideRunner`, once it is checked: how `stdProgramOf` and a test loading a project share it.
  */
 export function overCheckedStd<Loaded extends { readonly program: Program }>(
-  sideRunner: SideProgramRunner | undefined,
-  load: (std: Program) => Loaded,
+  sideRunner: SideProgramRunner,
+  load: (std: ParsedModules) => Loaded,
 ): Loaded {
   const loaded = load(stdBase());
   startFrom(loaded.program, () => checkedStd(sideRunner));

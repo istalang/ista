@@ -8,8 +8,8 @@
 import { expect, it } from 'vitest';
 import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
+import { checkerOf } from '../compile.ts';
 import { idOf, programOf } from '../program/program.test-kit.ts';
-import { checkProgram } from './wiring/program/program-checking.ts';
 
 const decimal = "from '/std/decimal' import Decimal\n";
 
@@ -17,7 +17,7 @@ it('reads the destination program’s service on a reused numeric constant', () 
   const files = { main: `${decimal}const price: Decimal = 1.25` };
   const original = stdProgramOf(files);
   const module = idOf('main');
-  expect(checkProgram(original).diagnosticsOf(module)).toEqual([]);
+  expect(checkerOf(original).diagnosticsOf(module)).toEqual([]);
   const options = stdEnvironment();
   const service = {
     ...options.stdLiterals,
@@ -26,7 +26,7 @@ it('reads the destination program’s service on a reused numeric constant', () 
   const edited = programOf(files, { ...options, previous: original, stdLiterals: service });
   expect(edited.modules.get(module)?.tree).toBe(original.modules.get(module)?.tree);
   expect(
-    checkProgram(edited, { previous: original })
+    checkerOf(edited, { previous: original })
       .diagnosticsOf(module)
       .map((d) => d.code),
   ).toEqual([5032]);
@@ -47,7 +47,7 @@ it('updates reused indirect Decimal consumers when the Float value stayed equal'
   if (amount === undefined) {
     throw new Error('Missing amount');
   }
-  const first = checkProgram(original);
+  const first = checkerOf(original);
   expect(first.constantOf(amount)?.form).toMatchObject({
     kind: 'decimal',
     units: 100000000000000001n,
@@ -55,7 +55,7 @@ it('updates reused indirect Decimal consumers when the Float value stayed equal'
   });
   const edited = stdProgramOf({ ...files, lib: 'const n = 1.00000000000000002' }, original);
   expect(edited.modules.get(module)?.tree).toBe(tree);
-  expect(checkProgram(edited, { previous: original }).constantOf(amount)?.form).toMatchObject({
+  expect(checkerOf(edited, { previous: original }).constantOf(amount)?.form).toMatchObject({
     kind: 'decimal',
     units: 100000000000000002n,
     scale: 17n,

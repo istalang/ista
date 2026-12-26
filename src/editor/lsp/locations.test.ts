@@ -11,9 +11,10 @@ import {
   stdModuleId,
   unnamedModuleId,
 } from '../../compiler/program/module-ids.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { projectDocuments } from './locations.ts';
 
-const documents = projectDocuments('/project', () => new Map());
+const documents = projectDocuments('/project', () => new Map(), testSideRunner);
 
 describe("a module's document URI", () => {
   it("is a std module's name with `.ista`, a file's URL and a buffer's URI, each read back", () => {

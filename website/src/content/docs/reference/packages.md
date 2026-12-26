@@ -27,7 +27,7 @@ const package = Package:
     "/lib/router": Source.Git(url: "github.com/owner/router", ref: "v1.4.2")
 ```
 
-The compiler and your editor report a mistake in it as in any other file. It imports from `/std` only and calls no functions.
+The compiler and your editor report a mistake in it as in any other file. It imports from `/std` only. A function it calls runs while the manifest is read, as [a constant's call](/reference/variables-and-constants/) does.
 
 | Field | Holds |
 | --- | --- |

@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
@@ -16,7 +17,6 @@ import { successorsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, FlowFunction } from '../../../surface/flow/flow-ir.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { checkProgram } from '../../program/program-checking.ts';
 
 const structs = [
   'struct Point { x: Int, y: Int }',
@@ -32,7 +32,7 @@ const shapes = `${structs}\nfn given(point: Point, nothing: None, a: A, b: B): (
  */
 function fieldsReached(declaration: string, argument?: string): readonly string[] {
   const program = stdProgramOf({ 'main.ista': `${shapes}\n${declaration}` });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const { tree } = programModule(program, idOf('main.ista'));
   const subject = functionNamed(program, 'subject');
   const body = checker.bodyOf(subject);

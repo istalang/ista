@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkedApart, diagnosedMain } from '../../../check.test-kit.ts';
+import { diagnosedMain } from '../../../check.test-kit.ts';
+import { checkedApart } from '../../../checked-apart.test-kit.ts';
 
 const main = [
   "from '/pkg/other' import helper",

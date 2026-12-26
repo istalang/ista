@@ -248,8 +248,10 @@ reference pages. Each phase changes the spec with its code.
   distinct, 13.7 s (`research/constants-profile.md`). Before rule 1 makes a run the common case:
   - the three places quadratic in a struct's fields, and the run's entry letting go of its program (A, B);
   - `KeptEntries` (`lowering/tables/std/`) holding any module's lowered functions, not the std's alone, and each
-    function's written JavaScript beside its entry (D, E). Kept by the text of the modules a function reaches, and let
-    go of with the snapshot that read them: a library's text changes under an editor, where the std's never does.
+    function's written JavaScript beside its entry (D, E). A kept function depends on exactly what its
+    lowering read, declaration by declaration, as a constant does, and is let go of with the snapshot that kept it;
+    only the std's are shared across snapshots. *Not by the text of the modules it reaches:* `tableOf<User>` reaches
+    the app's module, so any edit there would recompute every table.
   - *Not C,* no hash where nothing is reused: 0.65 s of 13.8, and `ista check` and the editor would part ways.
   - *Not F,* one program all of a check's runs share: it saves more (about 6 s against 7.6, estimated), but one live
     program for every run changes what a run's failure and fuel are, and what an edit lets go of. What E keeps, a

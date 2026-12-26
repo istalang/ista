@@ -17,6 +17,7 @@ import type { FieldsEntry } from '../../../../definition/tables/instance-referen
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
+import { fieldPositionIn } from '../../../checker/types/type/fields/field-order.ts';
 import { concreteModeOf } from '../../../checker/types/type/functions/code-marks.ts';
 import type { NominalType, Type } from '../../../checker/types/type/index.ts';
 import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';
@@ -95,7 +96,7 @@ export function completed(
           defaults: {
             runs: { kind: 'entry', function: row.runs },
             fields: row.fields.map(({ name: field, hasDefault: computed }) => ({
-              at: fields.findIndex((each) => each.name === field),
+              at: fieldPositionIn(fields, field) ?? -1,
               hasDefault: computed,
             })),
           },

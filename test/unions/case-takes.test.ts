@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../src/compiler/compile.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
 import {
   completionNamesAt,
@@ -71,13 +71,12 @@ describe('what a case takes', () => {
         '    case (A, false): 0',
         '    case (B, _): 1',
       ].join('\n');
-    const codes = (checked: ReturnType<typeof checkProgram>) =>
-      codesIn(checked.diagnosticsOf(main));
+    const codes = (checked: ReturnType<typeof checkerOf>) => codesIn(checked.diagnosticsOf(main));
     const before = stdProgramOf({ 'main.ista': text('A, B') });
-    expect(codes(checkProgram(before))).toEqual([]);
+    expect(codes(checkerOf(before))).toEqual([]);
     const after = stdProgramOf({ 'main.ista': text('A, B, C') }, before);
     const fresh = stdProgramOf({ 'main.ista': text('A, B, C') });
-    expect(codes(checkProgram(after, { previous: before }))).toEqual(codes(checkProgram(fresh)));
-    expect(codes(checkProgram(fresh))).toEqual([nonExhaustiveMatch.code]);
+    expect(codes(checkerOf(after, { previous: before }))).toEqual(codes(checkerOf(fresh)));
+    expect(codes(checkerOf(fresh))).toEqual([nonExhaustiveMatch.code]);
   });
 });

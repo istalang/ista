@@ -7,6 +7,7 @@
 
 import { expect, it } from 'vitest';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
+import { checkerOf } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { typeParametersOf } from '../syntax/declarations/binders.ts';
@@ -15,7 +16,6 @@ import { checkedMain } from './lookup/lookup.test-kit.ts';
 import { substitute } from './types/parts/substitution.ts';
 import { mapChildren } from './types/parts/type-parts.ts';
 import { literalType } from './types/type/literals.ts';
-import { checkProgram } from './wiring/program/program-checking.ts';
 
 it.each([true, false])(
   'keeps shared access names out of the cached JSON form (read first: %s)',
@@ -93,7 +93,7 @@ struct Row:
       },
       previous,
     );
-    const checker = checkProgram(program, { previous });
+    const checker = checkerOf(program, { previous });
     const at = idOf('main');
     expect(checker.diagnosticsOf(at).map((diagnostic) => diagnostic.code)).toEqual(codes);
     previous = program;

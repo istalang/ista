@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
-import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { importedNames } from '../../../compiler/syntax/declarations/module-directives.ts';
 import { callOfCallee } from '../../../compiler/syntax/expressions/calls/readings.ts';
@@ -44,7 +44,7 @@ import {
 } from '../corpus-client.test-kit.ts';
 import { rangeOf } from '../locations.ts';
 
-const checker = checkProgram(program);
+const checker = checkerOf(program);
 
 /** The names of `document` completion must offer where they are written. */
 function namesToOffer(document: ProgramDocument): readonly Identifier[] {

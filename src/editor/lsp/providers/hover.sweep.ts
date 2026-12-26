@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Hover, HoverRequest, MarkupContent } from 'vscode-languageserver/node';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
-import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
@@ -28,7 +28,7 @@ import {
 } from '../corpus-client.test-kit.ts';
 import { rangeOf } from '../locations.ts';
 
-const checker = checkProgram(program);
+const checker = checkerOf(program);
 
 /** What `node` denotes: an identifier's denotations, or the field a key names (§5.2). */
 function denotationsAt(module: ModuleId, node: SyntaxNode) {

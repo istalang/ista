@@ -36,13 +36,9 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import {
-  type ConstantFuelOption,
-  compiledEntry,
-  loadedSideRunner,
-  withConstantFuel,
-} from '../compile-entry.ts';
+import { type ConstantFuelOption, compiledEntry, withConstantFuel } from '../compile-entry.ts';
 import { programInterface } from '../program-interface.ts';
+import { loadedSideRunner } from './side-runner.ts';
 
 interface BuildOptions extends ConstantFuelOption {
   readonly out: string;

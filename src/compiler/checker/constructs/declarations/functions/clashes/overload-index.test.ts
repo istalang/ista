@@ -7,7 +7,8 @@ import { expect, it } from 'vitest';
 import { lineMapOf } from '../../../../../../foundation/text/line-map.ts';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
 import { moduleAt } from '../../../../../program/program.test-kit.ts';
-import { checkedApart, diagnosedMain } from '../../../../check.test-kit.ts';
+import { diagnosedMain } from '../../../../check.test-kit.ts';
+import { checkedApart } from '../../../../checked-apart.test-kit.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { OverloadIndex } from './overload-index.ts';
 

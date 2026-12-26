@@ -158,11 +158,6 @@ export interface ProgramInputs {
   readonly modules: () => readonly ModuleId[];
   /** The std module the language refers to as `role`; undefined when the program lacks it. */
   readonly role: (role: LanguageModule) => ModuleId | undefined;
-  /**
-   * Whether an app reads `module` as data, without running code (`Program.dataModules`), so its
-   * constants call no function (§13.2).
-   */
-  readonly isDataModule: (module: ModuleId) => boolean;
   /** `module`'s tree, which tools walk up from a node; checking reads `itemsOf`. */
   readonly treeOf: (module: ModuleId) => SyntaxTree;
   /** Where each path `module` imports by that names no one module starts. */
@@ -226,9 +221,9 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly expansionRun: () => ExpansionRun;
   /**
    * What computes a top-level constant's calls at build time, as the app making the checker gave
-   * it (surface/declared/constants/constant-evaluator.ts); none where it gave none.
+   * it (surface/declared/constants/constant-evaluator.ts).
    */
-  readonly constantEvaluator: ConstantEvaluator | undefined;
+  readonly constantEvaluator: ConstantEvaluator;
   /**
    * The type of the top-level constant `name` denotes in `module`, what a body reading it checks
    * against, never its value: so checking a body runs no constant's call; undefined when it denotes

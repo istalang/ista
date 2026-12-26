@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnoseModule } from '../../../compile.ts';
+import { checkerOf, diagnoseModule } from '../../../compile.ts';
 import { cleanModuleExamples } from '../../../parser/clean-examples.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
@@ -38,7 +38,6 @@ import { annotationQueryOf } from '../../surface/declared/annotations/annotation
 import type { FlowFunction, FlowValue, Operation, Place } from '../../surface/flow/flow-ir.ts';
 import type { CheckedPattern } from '../../surface/patterns/checked-pattern.ts';
 import type { PartStep } from '../../surface/patterns/checked-steps.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 
 const programs = [
   ...runPrograms.map(({ name, text }) => ({ name, text })),
@@ -336,7 +335,7 @@ function treeOf(module: { readonly tree: SyntaxTree } | undefined): SyntaxTree {
 describe("a body's flow", () => {
   it.each(programs)('holds what checking recorded of $name', ({ text }) => {
     const program = stdProgramOf({ main: text });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const module = idOf('main');
     const tree = treeOf(program.modules.get(module));
     const local: Local = (declaration) => bodyOf(tree, declaration);

@@ -59,7 +59,11 @@ export const corpus: Corpus = {
   files: sampledWithImports(),
 };
 
-export const corpusDocumentsOf = projectDocuments(corpus.directory, () => corpusNothingOpen);
+export const corpusDocumentsOf = projectDocuments(
+  corpus.directory,
+  () => corpusNothingOpen,
+  testSideRunner,
+);
 
 /** Every corpus module, by its file's URI, then every std module, by its document's (`uriOf`). */
 export const corpusDocuments: readonly OpenDocument[] = [

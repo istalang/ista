@@ -9,7 +9,8 @@
 
 import { finished } from 'node:stream/promises';
 import { type CommandDefinition, exitCodes } from '../command.ts';
-import { type ConstantFuelOption, loadedSideRunner, withConstantFuel } from '../compile-entry.ts';
+import { type ConstantFuelOption, withConstantFuel } from '../compile-entry.ts';
+import { loadedSideRunner } from './side-runner.ts';
 
 export const defineLspCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   withConstantFuel(

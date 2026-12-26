@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { type TypeBinder, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
@@ -17,7 +18,6 @@ import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import { checkProgram } from '../../program/program-checking.ts';
 
 /**
  * Every value `value` holds, outside syntax: a node keeps no type of its instance. Nor does where a
@@ -61,7 +61,7 @@ function typedTablesAt(body: CheckedBody, node: SyntaxNode): readonly unknown[] 
 describe('a generic function instantiated as lowering reads it', () => {
   it.each(runPrograms)('names none of its type parameters in $name', ({ text }) => {
     const program = stdProgramOf({ 'main.ista': text });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const items = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
     const functions = items.filter((item) => item.kind === 'FunctionDeclaration');
     const calls = functions.flatMap((each) => checker.bodyOf(each)?.madeCalls() ?? []);

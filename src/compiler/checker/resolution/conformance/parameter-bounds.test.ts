@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedMain, parameterTypesOf } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { isFailure } from '../../contexts/goals.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -16,7 +17,6 @@ import { conditionOf, eitherOf, shapeOf } from '../../types/conditions/condition
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Type } from '../../types/type/index.ts';
 import { intType, noneType } from '../../types/type/primitives.ts';
-import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { argumentWitnesses } from './parameter-bounds.ts';
 import { rootGoalsAt } from './witnesses/root-goals.ts';
 
@@ -28,7 +28,7 @@ describe("a type argument's condition, judged through the record", () => {
       'fn subjects(a: Int, b: String, c: None, d: struct { x: Int }, e: struct { x: Int? }): ()',
     ].join('\n'),
   });
-  const checker = new ProgramChecker(program);
+  const checker = checkedApart(program);
   const rules = checker.typeRules;
   const [parameterT] = parameterTypesOf(checker, program, 'generic');
   const [shownT] = parameterTypesOf(checker, program, 'shown');

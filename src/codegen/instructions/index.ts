@@ -44,7 +44,7 @@ import { primitiveExpressions } from './primitives.ts';
  * the one `dst`'s type names (validation holds it to a struct or an enum).
  */
 function builtType(scope: EntryScope, built: Building): string {
-  const type = builtTypeOf(scope.entry, built);
+  const type = builtTypeOf(scope.entry.registers[built.dst], built);
   if (type === undefined) {
     return unreachable(`Register ${String(built.dst)} names no entry.`);
   }

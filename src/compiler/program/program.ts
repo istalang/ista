@@ -95,16 +95,11 @@ export interface Program {
   /** The app's checks of its modules' constants (constant-checks.ts). */
   readonly constantChecks: readonly ConstantCheck[];
   /**
-   * The modules an app reads as data, without running code, as a package's manifest and its lock
-   * are: their constants call no function (§13.2).
-   */
-  readonly dataModules: ReadonlySet<ModuleId>;
-  /**
    * What runs the code a build runs as it compiles (definition/run/side-programs.ts): a
-   * constant's call (§5.1), the interface's leaves; none for an app that runs nothing, whose
-   * constants' calls are reported as needing one.
+   * constant's call (§5.1), the interface's leaves. Every program has one, so no rule asks whether
+   * a value can be computed.
    */
-  readonly sideRunner: SideProgramRunner | undefined;
+  readonly sideRunner: SideProgramRunner;
   /** The mounts of each package copy the program holds, which its loaders resolved imports by. */
   readonly mounts: PackageMounts;
   /**
@@ -137,18 +132,26 @@ export interface ProgramOptions {
   readonly roles?: Readonly<Partial<Record<LanguageModule, LocatedModule>>>;
   /** Checks of modules' constants beside the language's own, reported with each module's. */
   readonly constantChecks?: readonly ConstantCheck[];
-  /** The modules the app reads as data (`Program.dataModules`), none by default. */
-  readonly dataModules?: readonly ModuleId[];
-  /** What runs the code the build runs as it compiles (`Program.sideRunner`); none by default. */
-  readonly sideRunner?: SideProgramRunner | undefined;
+  /** What runs the code the build runs as it compiles (`Program.sideRunner`). */
+  readonly sideRunner: SideProgramRunner;
   /** The mounts its packages' manifests give (module-ids.ts), none by default. */
   readonly mounts?: PackageMounts;
   /** The package each package copy is a copy of, none by default. */
   readonly packages?: ReadonlyMap<CopyPath, PackageIdentity>;
 }
 
-/** Loads the modules reachable from the roots, reusing what an edit left alike of `previous`. */
-export function buildProgram(options: ProgramOptions, previous?: Program): Program {
+/** What a program reuses of an earlier one: its modules' trees, wherever a text is unchanged. */
+export type ParsedModules = Pick<Program, 'modules'>;
+
+/**
+ * The modules reachable from `options`' roots, each read once and parsed, reusing what an edit left
+ * alike of `previous`: all of a program that depends on no runner, so parsed modules are shared
+ * between programs whatever runs them.
+ */
+export function loadModules(
+  options: Pick<ProgramOptions, 'roots' | 'roles' | 'loaders'>,
+  previous?: ParsedModules,
+): ReadonlyMap<ModuleId, ProgramModule> {
   const modules = new Map<ModuleId, ProgramModule>();
   const roles = Object.entries(options.roles ?? {});
   const queue = [...options.roots, ...roles.map(([, module]) => module)];
@@ -170,13 +173,19 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
       queue.push(...found);
     }
   }
+  return modules;
+}
+
+/** The program over the modules reachable from the roots (`loadModules`). */
+export function buildProgram(options: ProgramOptions, previous?: ParsedModules): Program {
   return {
     roots: [...new Set(options.roots.map(({ id }) => id))],
     stdLiterals: options.stdLiterals,
-    roles: Object.fromEntries(roles.map(([role, { id }]) => [role, id])),
-    modules,
+    roles: Object.fromEntries(
+      Object.entries(options.roles ?? {}).map(([role, { id }]) => [role, id]),
+    ),
+    modules: loadModules(options, previous),
     constantChecks: options.constantChecks ?? [],
-    dataModules: new Set(options.dataModules),
     sideRunner: options.sideRunner,
     mounts: options.mounts ?? noMounts,
     packages: options.packages ?? new Map(),

@@ -3,21 +3,21 @@
  * `previous`, so a caller sees it, and one needing std trees of its own asks for them.
  */
 
-import { buildProgram, type Program } from '../compiler/program/program.ts';
+import { loadModules, type ParsedModules } from '../compiler/program/program.ts';
 import { stdEnvironment } from './stdlib-loader.ts';
 
-/** A program of the std modules every program loads and nothing else, parsed anew. */
-export function stdAlone(): Program {
-  return buildProgram({ roots: [], ...stdEnvironment() });
+/** The std modules every program loads and nothing else, parsed anew. */
+export function stdAlone(): ParsedModules {
+  return { modules: loadModules({ roots: [], ...stdEnvironment() }) };
 }
 
-let parsedStd: Program | undefined;
+let parsedStd: ParsedModules | undefined;
 
 /**
  * `stdAlone`, parsed once per process: the `previous` of a program with none of its own, whose std
  * trees it shares. A process builds several, a package's manifest, its lockfile and its modules.
  */
-export function stdBase(): Program {
+export function stdBase(): ParsedModules {
   parsedStd ??= stdAlone();
   return parsedStd;
 }

@@ -18,6 +18,7 @@ import {
 } from '../../type/computed/computed-types.ts';
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
 import { anonymousStructType } from '../../type/fields/anonymous-structs.ts';
+import { fieldNamedIn } from '../../type/fields/field-order.ts';
 import { type FieldMember, keyParameter, type Type } from '../../type/index.ts';
 import { keyName, literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
@@ -71,7 +72,7 @@ function declaredRead(
     ...readsAtKey(value, parameter).map((source) => substitute(source, outer, checker.typeRules)),
   ];
   const declared = sources.flatMap((source) => {
-    const read = checker.fieldsOf(source)?.find((field) => field.name === name)?.declared;
+    const read = checker.fieldNamed(source, name)?.member.declared;
     return read === undefined ? [] : [read];
   });
   const [first] = declared;
@@ -98,8 +99,7 @@ export function mappedFields(checker: CheckerContext, of: MappedType) {
       unionOf([...of.named.map((field) => literalType(field.name)), of.keys], checker.typeRules),
     at: (key: Type) => {
       const name = keyName(key);
-      const explicit =
-        name === undefined ? undefined : of.named.find((field) => field.name === name);
+      const explicit = name === undefined ? undefined : fieldNamedIn(of.named, name);
       if (explicit !== undefined) {
         return { fixed: true, type: explicit.type };
       }

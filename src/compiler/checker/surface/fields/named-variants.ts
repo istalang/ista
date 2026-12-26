@@ -12,6 +12,7 @@ import { calledName } from '../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Checker } from '../../check.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
+import { fieldPositionIn } from '../../types/type/fields/field-order.ts';
 import { type FieldMember, ownInstanceOf, type Type } from '../../types/type/index.ts';
 import { outerLayoutOf } from '../../types/type/recursive-types.ts';
 import { entityInBody, type NameScope } from '../body/chosen-names.ts';
@@ -76,7 +77,7 @@ export function variantFieldAt(
   { variant, label }: { readonly variant: string; readonly label: string },
 ): { readonly member: FieldMember; readonly index: number } | undefined {
   const fields = instance === undefined ? [] : variantFieldsOf(checker, instance, variant);
-  const index = fields.findIndex((field) => field.name === label);
+  const index = fieldPositionIn(fields, label) ?? -1;
   const member = fields[index];
   return member === undefined ? undefined : { member, index };
 }
@@ -112,9 +113,9 @@ export function fieldsSharedBy(
   return first.fields.flatMap((member, index) => {
     const at = [{ variant: first.name, index }];
     for (const other of others) {
-      const found = other.fields.findIndex(({ name }) => name === member.name);
-      const same = other.fields[found];
-      if (same === undefined || !sameNormalForm(same.type, member.type)) {
+      const found = fieldPositionIn(other.fields, member.name);
+      const same = found === undefined ? undefined : other.fields[found];
+      if (found === undefined || same === undefined || !sameNormalForm(same.type, member.type)) {
         return [];
       }
       at.push({ variant: other.name, index: found });

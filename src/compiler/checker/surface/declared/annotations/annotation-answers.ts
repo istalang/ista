@@ -36,7 +36,7 @@ import {
   substitute,
 } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
-import type { FieldMember, NominalType, Type } from '../../../types/type/index.ts';
+import type { NominalType, Type } from '../../../types/type/index.ts';
 import { noneType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../types/type/well-known.ts';
@@ -48,9 +48,7 @@ import type { CheckedAnnotation } from './checked-annotation.ts';
 
 /** What a reader of answers gives: the checker's annotations, and its own reading of types. */
 export interface AnswerReaders {
-  readonly checker: Pick<Checker, 'annotations' | 'wellKnownType' | 'fitOf'>;
-  /** The fields of the struct type `type`; undefined for a type with none declared. */
-  readonly fieldsOf: (type: Type) => readonly FieldMember[] | undefined;
+  readonly checker: Pick<Checker, 'annotations' | 'wellKnownType' | 'fitOf' | 'fieldNamed'>;
   /** `type` made concrete by `substitution`. */
   readonly concreteIn: (substitution: Substitution, type: Type) => Type;
 }
@@ -123,11 +121,10 @@ export function unreadType(
 
 /** The readers of a checker reading types as written: substituted, never laid out. */
 export function writtenReaders(
-  checker: AnswerReaders['checker'] & Pick<Checker, 'fieldsOf' | 'typeRules'>,
+  checker: AnswerReaders['checker'] & Pick<Checker, 'typeRules'>,
 ): AnswerReaders {
   return {
     checker,
-    fieldsOf: (type) => checker.fieldsOf(type),
     concreteIn: (substitution, type) => substitute(type, substitution, checker.typeRules),
   };
 }
@@ -161,8 +158,10 @@ function onField(readers: AnswerReaders, struct: Type, key: Type): readonly Chec
   if (key.kind !== 'literal') {
     return unreachable(`An instantiation makes a field's key a literal, never a ${key.kind}.`);
   }
-  const field = readers.fieldsOf(struct)?.find((each) => each.name === key.value);
-  return field === undefined ? [] : readers.checker.annotations.ofField(field);
+  // The field alone, by its name: a field's annotations are its declaration's, whatever its type.
+  const field =
+    typeof key.value === 'string' ? readers.checker.fieldNamed(struct, key.value) : undefined;
+  return field === undefined ? [] : readers.checker.annotations.ofField(field.member);
 }
 
 function typed(

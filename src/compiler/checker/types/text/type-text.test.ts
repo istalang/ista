@@ -5,13 +5,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf, programOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { bodyOf } from '../../../syntax/tree/index.ts';
 import { messagesOf } from '../../check.test-kit.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { typeText } from './type-text.ts';
 
 /** The text of the type `written` resolves to, as a parameter's, after `declarations`. */
@@ -19,7 +19,7 @@ function spelled(written: string, declarations: readonly string[] = []): string 
   const program = stdProgramOf({
     'main.ista': [...declarations, `fn f(x: ${written}):`, '  ()'].join('\n'),
   });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const items = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
   const [x] = checker.parametersOf(items.at(-1) as FunctionDeclaration);
   return x === undefined ? undefined : typeText(x.type);
@@ -60,7 +60,7 @@ describe('typeText', () => {
         '  const d = *b',
       ].join('\n'),
     });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const { tree } = programModule(program, idOf('main.ista'));
     const f = tree.root.items[2] as FunctionDeclaration;
     const written = bodyOf(tree, f);
@@ -130,7 +130,7 @@ describe('typeText', () => {
     const program = programOf({
       'main.ista': 'struct Optional<T> { value: T }\nfn f(x: Optional<Int>):\n  ()\n',
     });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const f = program.modules.get(idOf('main.ista'))?.tree.root.items[1] as FunctionDeclaration;
     const [x] = checker.parametersOf(f);
     expect(x && typeText(x.type)).toBe('Optional<Int>');

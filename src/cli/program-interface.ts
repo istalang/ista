@@ -4,8 +4,9 @@
  * JSON each exported value's leaves are written as, by their own codecs, in one run of its side
  * program (definition/run/side-programs.ts), so no part's JSON is spelled twice.
  *
- * The side program runs in process on the build's runner (compile-entry.ts `loadedSideRunner`), as a constant's call
- * does: every leaf is a value compile time computed, so writing it calls no extern.
+ * The side program runs in process on the build's runner (commands/side-runner.ts
+ * `loadedSideRunner`), as a constant's call does: every leaf is a value compile time computed, so
+ * writing it calls no extern.
  */
 
 import type { DescribedBuild } from '../compiler/compile.ts';

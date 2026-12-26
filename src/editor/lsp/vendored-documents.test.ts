@@ -52,7 +52,7 @@ describe('a vendored file in the editor', () => {
       packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b'))),
       'form.ista',
     );
-    return { root, documents: projectDocuments(root, () => new Map()), sharedFile };
+    return { root, documents: projectDocuments(root, () => new Map(), testSideRunner), sharedFile };
   }
 
   it('is the module of the copy the lock lists first, where several share its folder', () => {

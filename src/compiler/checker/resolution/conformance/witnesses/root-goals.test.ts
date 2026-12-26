@@ -7,11 +7,11 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { type Files, idOf } from '../../../../program/program.test-kit.ts';
-import { checkedApart } from '../../../check.test-kit.ts';
+import { checkedApart } from '../../../checked-apart.test-kit.ts';
 import { answeredAfterLibEdit } from '../../../revisions.test-kit.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 /** How a program's sites ask a goal over `given`: what they ask through, then each site. */
 interface Asker {
@@ -86,7 +86,7 @@ function fieldReads(source: string): number {
 
 /** The starts of what checking `source` reports in `main.ista`. */
 function reportedStarts(source: string): readonly number[] {
-  const checker = checkProgram(stdProgramOf({ 'main.ista': source }));
+  const checker = checkerOf(stdProgramOf({ 'main.ista': source }));
   return checker.diagnosticsOf(idOf('main.ista')).map(({ span }) => span.start);
 }
 

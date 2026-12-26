@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedApart, parameterTypesOf } from '../../check.test-kit.ts';
+import { parameterTypesOf } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 
 const main = [
   "from '/std/json' import * as json",

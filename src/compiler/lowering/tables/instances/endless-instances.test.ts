@@ -6,8 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
-import { mainOf } from '../../../compile.ts';
+import { checkerOf, mainOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { lowerStarts } from '../../lower.ts';
 
@@ -18,7 +17,7 @@ const namesEndless = /'endless'.*5111/su;
 function loweredUnchecked(main: string): unknown {
   const program = stdProgramOf({ main });
   const entry = mainOf(program, idOf('main')) ?? unreachable('The program has no main.');
-  return lowerStarts(checkProgram(program), entry).definition;
+  return lowerStarts(checkerOf(program), entry).definition;
 }
 
 describe('an instantiation the expansion rule missed', () => {

@@ -167,8 +167,8 @@ function readAsFirst(
  * Whether `passes`, read as the first, are alike: each label placed at the same spot, each
  * instruction one a run-time loop runs, and their code of one shape (`shapeOf`), each read as its
  * member. A shape states the registers a pass owns (`own`, as the first's) and no other: the rest
- * are the same in every member, and stating the whole function's for each pass made a loop's
- * lowering quadratic in its passes.
+ * are the same in every member, and stating the whole function's for each pass would cost a loop
+ * its passes squared.
  */
 function alike(
   passes: readonly (readonly Written[])[],
@@ -191,24 +191,29 @@ function alike(
   const shapes = code.map((each, at) => {
     const member = members[at] ?? unreachable('A member per pass.');
     const held = own.map(
-      (register) => member.entry.registers[register] ?? unreachable('A register per own.'),
+      (register) => member.registerOf(register) ?? unreachable('A register per own.'),
     );
     return shapeOf(member, each, held);
   });
   return shapes.every((shape) => shape === shapes[0]);
 }
 
-/** What a pass's code, read as the first's, reads of registers: each of the first's own as its. */
+/**
+ * What a pass's code, read as the first's, reads of registers: each of the first's own as its, any
+ * other as the function's. Only the pass's own are mapped, so a loop's members cost its passes and
+ * never the function's registers once for each.
+ */
 function memberOf(
   { registers, types }: PassTables,
   own: readonly Register[],
   first: readonly Register[],
 ): MemberScope {
-  const read = [...registers];
-  first.forEach((register, at) => {
-    read[register] = registers[own[at] ?? register] ?? unreachable('A register per own.');
-  });
-  return { entry: { registers: read, captures: [] }, types };
+  const asOwn = new Map(first.map((register, at) => [register, own[at] ?? register]));
+  return {
+    registerOf: (register) => registers[asOwn.get(register) ?? register],
+    captures: [],
+    types,
+  };
 }
 
 /** The instruction `written` is, without its span. */

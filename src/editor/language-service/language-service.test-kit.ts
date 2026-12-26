@@ -5,8 +5,8 @@
 
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { checkerDiagnostics } from '../../compiler/checker/diagnostics/index.ts';
-import { checkProgram } from '../../compiler/checker/wiring/program/program-checking.ts';
 import { editedProgramOf } from '../../compiler/compile.test-kit.ts';
+import { checkerOf } from '../../compiler/compile.ts';
 import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { programModule } from '../../compiler/program/modules.ts';
@@ -80,7 +80,7 @@ export function insideReportedError({
   module,
   tree,
 }: MainProgram): (node: SyntaxNode) => boolean {
-  const reported = checkProgram(program)
+  const reported = checkerOf(program)
     .diagnosticsOf(module)
     .filter((each) => isError(each) || rulesOut(each));
   return (node) => {

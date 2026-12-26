@@ -7,9 +7,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { callMadeBy } from '../../check.test-kit.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { callsMadeWith, functionCallsWithin } from './call-walks.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 
@@ -32,7 +32,7 @@ function named(calls: readonly ResolvedCall[]): readonly string[] {
 }
 
 describe('the calls made with a call', () => {
-  const checker = checkProgram(stdProgramOf({ 'main.ista': witnessing }));
+  const checker = checkerOf(stdProgramOf({ 'main.ista': witnessing }));
 
   it('come from a program checked with no error', () => {
     expect(checker.diagnosticsOf(idOf('main.ista'))).toEqual([]);

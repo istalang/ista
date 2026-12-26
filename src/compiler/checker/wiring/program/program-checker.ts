@@ -119,8 +119,8 @@ export interface CheckerOptions {
   readonly tentative?: boolean | undefined;
   /** Called each time an entry is computed rather than taken over: a seam for tests to count. */
   readonly observe?: ((table: string, key: unknown) => void) | undefined;
-  /** How the app computes constants' calls (constant-evaluator.ts); none reports each as needing it. */
-  readonly evaluatorOf?: ConstantEvaluatorOf | undefined;
+  /** How the app computes constants' calls (constant-evaluator.ts). */
+  readonly evaluatorOf: ConstantEvaluatorOf;
 }
 
 export class ProgramChecker implements CheckerContext {
@@ -205,7 +205,7 @@ export class ProgramChecker implements CheckerContext {
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
   /** Made with the checker: a constant taken over replays its reads of the evaluator's tables. */
-  readonly constantEvaluator: ConstantEvaluator | undefined;
+  readonly constantEvaluator: ConstantEvaluator;
 
   /** What each body's provisional pass recorded. */
   readonly #contextRecords: HeldBodies<ContextRecords> = {
@@ -217,7 +217,7 @@ export class ProgramChecker implements CheckerContext {
       this.#annotationBodies.provisional(annotation, module).records,
   };
 
-  constructor(program: Program, options: CheckerOptions = {}) {
+  constructor(program: Program, options: CheckerOptions) {
     this.program = program;
     this.entries = revisionEntries(options);
     const bindings = bindProgram(program);
@@ -264,7 +264,7 @@ export class ProgramChecker implements CheckerContext {
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
-    this.constantEvaluator = options.evaluatorOf?.(this, this.entries);
+    this.constantEvaluator = options.evaluatorOf(this, this.entries);
   }
 
   /** The declaration checkers, each checking its bodies through `#bodyChecks`. */
