@@ -9,7 +9,7 @@ import { writtenFieldGroupOf } from '../../../../syntax/declarations/field-defau
 import type { DeclaredField } from '../../../../syntax/declarations/fields.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import type { LaidOutField } from '../../../surface/declared/checked-layout.ts';
-import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
+import { fieldPositionIn, inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import type { FieldMember } from '../../../types/type/index.ts';
 
 /** A struct's field as written, and its position in declaration order. */
@@ -50,7 +50,7 @@ export function positioned<Named extends { readonly name: string }>(
   name: string,
   member: (found: Named) => FieldMember,
 ): LaidOutField | undefined {
-  const index = named.findIndex((each) => each.name === name);
-  const found = named[index];
-  return found === undefined ? undefined : { member: member(found), index };
+  const index = fieldPositionIn(named, name);
+  const found = index === undefined ? undefined : named[index];
+  return found === undefined || index === undefined ? undefined : { member: member(found), index };
 }

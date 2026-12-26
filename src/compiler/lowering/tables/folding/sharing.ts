@@ -5,16 +5,32 @@
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
+import type { Register } from '../../../../definition/operands.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { DictionaryItem, SlotRead } from '../../../../definition/tables/dictionaries.ts';
-import type { CodeFunction } from '../../../../definition/tables/functions.ts';
+import type { CodeFunction, RegisterEntry } from '../../../../definition/tables/functions.ts';
 import type { InstanceReference } from '../../../../definition/tables/instance-reference.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 
-/** What the entry an instruction stands in reads of its program. */
+/**
+ * What the code an instruction stands in reads of its program. Its registers are read one at a
+ * time, through a lookup: an entry's off its table, a field loop's pass's as the first pass's, with
+ * no table of its own, whose copy for each pass would cost a loop its passes squared.
+ */
 export interface MemberScope {
-  readonly entry: Pick<CodeFunction, 'registers' | 'captures'>;
+  /** `register` as the member's code reads it; undefined for one it has none of. */
+  readonly registerOf: (register: Register) => RegisterEntry | undefined;
+  /** What the member's entry captures: nothing for a pass, which is no entry. */
+  readonly captures: CodeFunction['captures'];
   readonly types: readonly TypeDefinition[];
+}
+
+/** The scope of `entry`, a lowered entry of a program of `types`. */
+export function entryScope(
+  entry: Pick<CodeFunction, 'registers' | 'captures'>,
+  types: readonly TypeDefinition[],
+): MemberScope {
+  return { registerOf: (register) => entry.registers[register], captures: entry.captures, types };
 }
 
 /** An item code reads for one instance or one pass: neither a field loop's per pass nor an extern's type. */

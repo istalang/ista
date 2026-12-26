@@ -258,13 +258,13 @@ function builtTypeItem(sharing: Sharing): (instruction: Building, at: number) =>
 }
 
 /** The shared struct the cell `building` makes in a member is the value of, if of one. */
-function structOfCell({ entry, types }: MemberScope, building: Building) {
-  return sharedStructBuilt(types, entry, building);
+function structOfCell({ registerOf, types }: MemberScope, building: Building) {
+  return sharedStructBuilt(types, registerOf(building.dst), building);
 }
 
 /** The named type a member, lowered and never read from a slot, builds a value of. */
-function builtTypeIn({ entry }: MemberScope, building: Building): number {
-  const type = builtTypeOf(entry, building);
+function builtTypeIn({ registerOf }: MemberScope, building: Building): number {
+  const type = builtTypeOf(registerOf(building.dst), building);
   return type === undefined || isSlot(type)
     ? unreachable(`Register ${String(building.dst)} builds no named type.`)
     : type;
@@ -291,7 +291,7 @@ function sharedInstance(
   if (first !== undefined && sharing.alike(named)) {
     return first;
   }
-  if (calledSelf && sharing.members.every((member) => member.entry.captures.length === 0)) {
+  if (calledSelf && sharing.members.every((member) => member.captures.length === 0)) {
     return { kind: 'own' };
   }
   return sharing.slot(named.map((instance) => ({ kind: 'instance', instance })));

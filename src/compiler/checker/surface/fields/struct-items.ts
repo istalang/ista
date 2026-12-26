@@ -15,6 +15,7 @@
 import { isRestField } from '../../../syntax/declarations/fields.ts';
 import type { OtherFieldsPattern, PatternArgument } from '../../../syntax/patterns/structs.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
+import { fieldPositionIn } from '../../types/type/fields/field-order.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 
 /** The index among `fields` of the field an item `named` gives; -1 when it gives none of them. */
@@ -22,7 +23,7 @@ export function itemField(named: Identifier | undefined, fields: readonly FieldM
   if (named === undefined) {
     return fields.length === 1 ? 0 : -1;
   }
-  return fields.findIndex((field) => field.name === named.text);
+  return fieldPositionIn(fields, named.text) ?? -1;
 }
 
 /** Where a call pattern's argument reaches among its variant's fields: a field, or its items. */
@@ -123,7 +124,7 @@ interface Reaching {
 function reachOf(binding: Reaching, argument: BoundPatternArgument): ReachedField | undefined {
   const { fields, restAt, fixed, positional, byPosition, firstNamed } = binding;
   if (argument.kind === 'NamedPatternArgument') {
-    const field = fields.findIndex(({ name }) => name === argument.name.text);
+    const field = fieldPositionIn(fields, argument.name.text) ?? -1;
     const taken = field < byPosition || firstNamed.get(argument.name.text) !== argument;
     return field === -1 || taken ? undefined : { index: field, isItem: false };
   }

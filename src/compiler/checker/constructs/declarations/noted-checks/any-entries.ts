@@ -17,7 +17,9 @@
 
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
 import {
   type InstantiatedConversion,
@@ -26,20 +28,11 @@ import {
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { anyTypesIn, mentionsAnyOf } from '../../../types/parts/type-parts.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { closedOverCalls } from './closed-over-calls.ts';
+import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
 
-/**
- * A conversion into an `any` type that no longer fits at an instantiation: the function
- * instantiated, as named, and the conversion's two types there.
- */
-export interface AnyMisfit {
-  readonly function: string;
-  readonly from: Type;
-  readonly to: Type;
-}
-
-export class AnyEntries {
+export class AnyEntries implements InstantiationCheck {
   readonly #checker: CheckerContext;
   readonly #entries: (declaration: FunctionDeclaration) => readonly InstantiatedConversion[];
 
@@ -48,7 +41,7 @@ export class AnyEntries {
     this.#entries = closedOverCalls<InstantiatedConversion>(checker, {
       name: 'any entries',
       own: (declaration, own) => ownEntries(checker, declaration, own),
-      typeOf: ({ from }) => from,
+      typesOf: ({ from }) => [from],
       mapped: ({ from, to, member }, { type: mapped }) => ({
         from: mapped(from),
         to: mapped(to),
@@ -58,11 +51,8 @@ export class AnyEntries {
     });
   }
 
-  /**
-   * The first entry into an `any` type `declaration`, instantiated by `typeArguments`, reaches that
-   * no longer fits there (the banner); undefined for none.
-   */
-  misfit(declaration: FunctionDeclaration, typeArguments: Substitution): AnyMisfit | undefined {
+  /** That the first entry into an `any` type `declaration` reaches no longer fits (the banner). */
+  problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
     const { typeRules, fitOf } = this.#checker;
     const concrete = (type: Type) => substitute(type, typeArguments, typeRules);
     const unfitting = this.#entries(declaration)
@@ -71,7 +61,16 @@ export class AnyEntries {
         return intoMember === undefined ? [into] : [intoMember, into];
       })
       .find(({ from, to }) => isKnown(from) && isKnown(to) && fitOf(from, to) === undefined);
-    return unfitting && { function: declaredFunctionName(declaration), ...unfitting };
+    return (
+      unfitting &&
+      ((at: AnchoredSpan) =>
+        checkerDiagnostics.memberOutsideAny(
+          at,
+          declaredFunctionName(declaration),
+          typeText(unfitting.from),
+          typeText(unfitting.to),
+        ))
+    );
   }
 }
 

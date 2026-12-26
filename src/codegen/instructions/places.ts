@@ -28,7 +28,7 @@ type PlaceKind = 'newCell' | 'load' | 'store' | 'reference' | 'lend' | 'endLend'
 /** Each place instruction's line (the banner). */
 export const placeEmitters = {
   newCell: (scope, i, at) => {
-    const struct = sharedStructBuilt(scope.types, scope.entry, i);
+    const struct = sharedStructBuilt(scope.types, scope.entry.registers[i.dst], i);
     const typed = struct === undefined ? '' : `, ${operandRead(scope, struct, scope.spell.type)}`;
     const made = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}${typed});${movedOut(scope, i, at)}`;
     const key = transientKeysOf(scope.entry).get(i.dst);
