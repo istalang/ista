@@ -1,7 +1,7 @@
 /**
  * Manifests and the lockfile are ordinary modules (§13.2), as `ista` users meet them: a package
  * whose own manifest, dependency's manifest and lockfile all compute through calls goes through
- * every command that reads them, those that compile nothing (`vendor`, `verify`, `fmt`) included,
+ * `check` and `run` and the commands that compile nothing (`vendor`, `remove`, `verify`, `fmt`),
  * and a run that is refused stops them with an error at the manifest reaching it.
  */
 
@@ -76,6 +76,15 @@ describe('a package whose manifests compute through calls', () => {
     expect(await ista(root, 'check')).toEqual({ code: 0, out: '', err: '' });
     expect(await ista(root, 'verify')).toMatchObject({ code: 0, err: '' });
     expect(await ista(root, 'run', 'tool')).toMatchObject({ code: 0, out: '7\n' });
+  });
+
+  it('is formatted, and unlinked by an edit that leaves its calls as written', async () => {
+    const root = await vendored();
+    expect(await ista(root, 'fmt', '--check')).toEqual({ code: 0, out: '', err: '' });
+    expect(await ista(root, 'remove', '/lib/dep')).toMatchObject({ code: 0, err: '' });
+    const written = readFileSync(join(root, 'package.ista'), 'utf8');
+    expect(written).toContain('name: name()');
+    expect(written).not.toContain('/lib/dep');
   });
 
   it('reads a lockfile whose constant calls a function', async () => {
