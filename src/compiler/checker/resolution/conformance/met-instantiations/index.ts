@@ -73,6 +73,7 @@ import { fieldGetterCandidates } from '../../choosing/static-candidates.ts';
 import { fieldGetterSignature } from '../witnesses/required-signature.ts';
 import { meetsTraitAt } from '../witnesses/root-goals.ts';
 import { selfDefaultOf } from '../witnesses/self-defaults.ts';
+import { closestTraitBound } from './closest-trait-bound.ts';
 import {
   agreed,
   type Binding,
@@ -91,10 +92,8 @@ export function searchMetInstantiation(
   traitBound: TraitBound,
 ): MetInstantiation {
   const fitting = fittingInstantiations(checker, found, traitBound);
-  const [closest, ...others] = fitting.filter((candidate) =>
-    fitting.every((other) => traitBoundFits(other, candidate, checker.fitting)),
-  );
-  if (closest !== undefined && others.length === 0) {
+  const closest = closestTraitBound(fitting, checker.fitting);
+  if (closest !== undefined) {
     return { kind: 'met', traitBound: closest };
   }
   return fitting.length === 0 ? { kind: 'none' } : { kind: 'several', fitting };

@@ -25,7 +25,7 @@ import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import { plainResultExpected } from '../../../../types/fitting/expected/index.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { accessOwner } from '../../../../types/written/names/named-types.ts';
+import { accessOwner, recordedOwner } from '../../../../types/written/names/named-types.ts';
 import { variantMeant } from '../../../variants/bare-variants.ts';
 import { visibleFunctions } from './named-candidates.ts';
 
@@ -44,7 +44,8 @@ export interface NamedFunctions {
 /**
  * The functions `node` names, when it names functions: a top-level name, plain or through a
  * namespace, a type's static functions, or a variant's constructor, with any type arguments written
- * after it; undefined for anything else.
+ * after it; undefined for anything else. A query: what checks `node` records the type a static's
+ * or a variant's owner names (`recordedOwner`).
  */
 export function namedFunctions(
   context: BodyContext,
@@ -75,6 +76,17 @@ export function namedFunctions(
   return candidates.length === 0
     ? undefined
     : { site: node, name: staticName(typeText(owner), name), candidates: () => candidates };
+}
+
+/**
+ * Records for tools the type the owner of `node` names, a static's or a variant's (`Result` of
+ * `Result.ok<Int>`): asked by what checks a function named as a value outside a member read.
+ */
+export function recordNamingOwner(context: BodyContext, node: FunctionNaming): void {
+  const access = node.kind === 'TypeApplication' ? node.target : node;
+  if (access.kind === 'MemberAccess') {
+    recordedOwner(context, access);
+  }
 }
 
 /** The functions `entity`, what `site` names, is: a top-level set, or a variant's constructor. */

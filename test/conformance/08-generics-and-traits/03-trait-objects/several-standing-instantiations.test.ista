@@ -1,0 +1,31 @@
+# A type parameter known at several instantiations that stand for the one asked (§8.3) runs the
+# type's own function, whichever order the bounds are written in, for what a trait gives and for
+# what it takes.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+trait Named<T> { fn name(self: Self) -> T }
+trait Fed<T> { fn feed(self: Self, value: T) -> Int }
+
+struct Cell { n: Int }
+fn name(self: Cell) -> Int: self.n
+fn feed(self: Cell, value: Int?) -> Int: value ?? self.n
+
+fn wantsNamed<X: Named<Int?>>(x: X) -> Int?: x.name()
+fn wantsFed<X: Fed<Int>>(x: X) -> Int: x.feed(4)
+
+fn narrowFirst<T: Named<Int> & Named<Int?>>(t: T) -> Int?: wantsNamed(t)
+fn wideFirst<T: Named<Int?> & Named<Int>>(t: T) -> Int?: wantsNamed(t)
+fn takes<T: Fed<Int> & Fed<Int?>>(t: T) -> Int: wantsFed(t)
+
+@Suite{"a type known at several instantiations standing for the one asked"}
+fn suite() -> Array<Test>: [
+  test(
+    "gives a result through the closest bound in either order"
+    fn(): {
+      assertEq(narrowFirst(Cell{n: 7}), 7)
+      assertEq(wideFirst(Cell{n: 8}), 8)
+    }
+  )
+  test("takes a parameter through the closest bound", fn(): assertEq(takes(Cell{n: 1}), 4))
+]

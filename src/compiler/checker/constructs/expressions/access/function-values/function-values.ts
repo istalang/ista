@@ -43,7 +43,7 @@ import {
   type MadeValue,
   meantFunctions,
 } from './named-functions.ts';
-import { type NamedFunctions, namedFunctions } from './naming.ts';
+import { type NamedFunctions, namedFunctions, recordNamingOwner } from './naming.ts';
 import { ownChoice } from './own-choice.ts';
 
 /** The type of the function `named` names as a value; the error type after a report. */
@@ -111,6 +111,7 @@ export function checkAppliedFunction(
   node: TypeApplication,
   expected: Type | undefined,
 ): Type {
+  recordNamingOwner(context, node);
   const named = namedFunctions(context, node);
   if (named !== undefined && named.candidates(expected).length > 0) {
     return checkFunctionValue(context, named, expected);

@@ -61,7 +61,7 @@ import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { accessOwner, namedType } from '../../../types/written/names/named-types.ts';
+import { recordedOwner, recordedType } from '../../../types/written/names/named-types.ts';
 import { variantsSharingName } from '../../variants/bare-variants.ts';
 import { namedCandidates } from '../access/function-values/named-candidates.ts';
 import { insideOptional } from '../access/inside-optional.ts';
@@ -148,9 +148,9 @@ function callNamed(
   if (nothing !== undefined) {
     return nothing;
   }
-  // Read even where the member names an entity: reading the type written records it, which tools
-  // read (`Shape` of `Shape.Circle(1)`, completion's statics and variants).
-  const owner = accessOwner(context, callee);
+  // Recorded whatever the member names: tools read the type written (`Shape` of
+  // `Shape.Circle(1)`, completion's statics and variants).
+  const owner = recordedOwner(context, callee);
   if (entity !== undefined) {
     return callEntity(context, call, callee, entity);
   }
@@ -237,7 +237,7 @@ function callEntity(
     case 'type':
     case 'primitive': {
       // A trait names no type, so nothing converts into it (§8.2): it can't be called.
-      const owner = namedType(context, callee);
+      const owner = recordedType(context, callee);
       if (owner !== undefined) {
         return callStatic(context, call, owner, conversionFunction);
       }

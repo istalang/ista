@@ -122,6 +122,21 @@ fn twice() -> Array<Int>:
     ]);
     expect(new Set(keys).size).toBe(3);
   });
+
+  it('is keyed by its types inside a field loop, each one a pass checked it as', () => {
+    const { checker, module, nodes } = checkedMain(
+      `struct Pair { b: String, a: Int }
+fn made() -> Int:
+  for k, v in ...Pair{b: "x", a: 1}:
+    const keep = fn(): v
+  0
+`,
+      'Lambda',
+    );
+    expect(nodes.map((each: Lambda) => checker.keys.nested(module, each))).toEqual([
+      '["/pkg/main","made"]()/fn<Never,Never>()->Int | fn<Never,Never>()->String',
+    ]);
+  });
 });
 
 describe('an annotation', () => {

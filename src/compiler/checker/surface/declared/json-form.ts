@@ -117,6 +117,11 @@ export interface JsonFormQueries {
    */
   readonly codecOf: (type: Type, direction: JsonDirection) => ResolvedCall | undefined;
   /**
+   * The call writing an instance's outcome of type `outcome` for its host (§17.3), a start's or an
+   * `Instance<T>` type entry's: the codec writing it; undefined when none does.
+   */
+  readonly outcomeCodecOf: (outcome: Type) => ResolvedCall | undefined;
+  /**
    * Whether a value of `union` says in its JSON which member it is (§17.4): as an optional of a type
    * that does, or as a literal. Any other union has no codec.
    */

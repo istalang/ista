@@ -36,11 +36,8 @@ import { expectedNominal, writtenNominal } from '../../../types/fitting/expected
 import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
-import {
-  candidatesOf,
-  enumsExpected,
-  nominalEntityOf,
-} from '../../../types/written/names/named-types.ts';
+import { candidatesOf, enumsExpected } from '../../../types/written/names/named-types.ts';
+import { nominalEntityOf } from '../../../types/written/names/nominal-entities.ts';
 import { chooseVariant } from '../../variants/bare-variants.ts';
 import { checkFunctionValue } from '../access/function-values/function-values.ts';
 import { functionsAccepted } from '../access/function-values/named-functions.ts';

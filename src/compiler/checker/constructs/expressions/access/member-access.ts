@@ -49,7 +49,12 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { accessOwner, namedType, nameNodeOf } from '../../../types/written/names/named-types.ts';
+import {
+  namedType,
+  nameNodeOf,
+  recordedOwner,
+  recordedType,
+} from '../../../types/written/names/named-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantValue } from '../structs/variants.ts';
 import { keepFieldRead } from './field-reads.ts';
@@ -70,7 +75,7 @@ export function checkMemberAccess(
   if (nothing !== undefined) {
     return nothing;
   }
-  const owner = accessOwner(context, node);
+  const owner = recordedOwner(context, node);
   const qualified = node.isOptional ? undefined : context.entityOf(node.member);
   if (qualified?.kind === 'variant') {
     return checkVariantValue(context, node, qualified, expected);
@@ -86,12 +91,25 @@ export function checkMemberAccess(
     const missed = { node, written: node.target, name: node.member.text, at: node.member.span };
     return missedStatic(context, missed, owner);
   }
+  return checkValueMember(context, node, expected);
+}
+
+/**
+ * The type of `node` read as a member of the value its target gives: a field, a getter or a keyed
+ * index, else reported as what explains the miss. The type looked up on is recorded for tools.
+ */
+function checkValueMember(
+  context: BodyContext,
+  node: MemberAccess,
+  expected: Type | undefined,
+): Type {
   const { type, members } = membersReadNow(
     context,
     node,
     context.chains.target(context, node),
     node,
   );
+  context.recordLookedUpOn(node, type);
   const stopped = stoppedOperation(context, node, [{ node: node.target, type }]);
   if (stopped !== undefined) {
     return stopped;
@@ -147,8 +165,9 @@ function checkKeyed(
  * What `access`'s member means on its target read open in the scope of what reads it (`read`),
  * a receiver its tests left some variants of its enum having their shared fields (proposal 19),
  * and the type it was looked up as: settled first where the open type finds no member
- * (`Scopes.choosing`), then looked up again, fields, getters and methods alike. The type looked up
- * on is recorded, as tools offer members of it.
+ * (`Scopes.choosing`), then looked up again, fields, getters and methods alike. A query: what
+ * checks the access records the type looked up on (`recordLookedUpOn`), as tools offer members of
+ * it.
  */
 export function membersReadNow(
   context: BodyContext,
@@ -161,7 +180,6 @@ export function membersReadNow(
     membersOfAccess(context.checker, context.module, access, { type, variants });
   const found = lookedUp(read);
   const on = context.scopes.choosing(read, site, () => meansSomething(found));
-  context.recordLookedUpOn(access, on);
   return { type: on, members: on === read ? found : lookedUp(on) };
 }
 
@@ -208,7 +226,8 @@ function reportNotKeyOf(context: BodyContext, indexed: Index): void {
  * for a reason already reported, so nothing more is: a name cut short (`x.`), which the parser
  * reported, or one a namespace doesn't export, which the binder did. A value before a cut-short
  * dot is checked all the same, for its own errors and for what tools ask of it; a type or a
- * namespace before a plain `.` qualifies only. Undefined for any other member, still to check.
+ * namespace before a plain `.` qualifies only, the type recorded, as tools offer its statics.
+ * Undefined for any other member, still to check.
  */
 export function readsNothing(
   context: BodyContext,
@@ -221,7 +240,7 @@ export function readsNothing(
   if (!isMissingName(access.member)) {
     return undefined;
   }
-  if (access.isOptional || namedType(context, access.target) === undefined) {
+  if (access.isOptional || recordedType(context, access.target) === undefined) {
     // What a name cut short would be looked up on, as tools offer members of it (`lookedUpOn`).
     context.recordLookedUpOn(access, context.chains.target(context, link));
   }

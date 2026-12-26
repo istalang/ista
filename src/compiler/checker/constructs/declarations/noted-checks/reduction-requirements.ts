@@ -69,7 +69,7 @@ import { unfoldRecursive } from '../../../types/type/recursive-types.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import { declaredMembers } from '../../../types/written/keys/declared-fields.ts';
 import { aliasInstance, type TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
-import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
+import { nominalEntityOf } from '../../../types/written/names/nominal-entities.ts';
 import { fieldNamesOfDeclaration } from '../layout/named-fields.ts';
 import { spreadOf } from '../layout/spreads.ts';
 
