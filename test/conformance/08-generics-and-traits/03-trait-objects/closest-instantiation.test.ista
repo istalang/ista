@@ -14,7 +14,6 @@ fn b(self: W, x: Int?) -> Int: 3
 fn agreed(w: W) -> any(Two<Int>): w
 
 # a recursive trait, whose own question is asked while it is answered
-# `wider(l).kids()` is B946, held in lowering/synthesized/trait-objects.test.ts.
 trait Tree<T>:
   fn kids(self: Self) -> Array<any(Tree<T>)>
   fn leaf(self: Self) -> T
@@ -32,5 +31,9 @@ fn suite() -> Array<Test>: [
   test(
     "converts a recursive trait's instantiation into a wider one"
     fn(): assertEq(wider(Leaf{n: 4}).leaf(), 4)
+  )
+  test(
+    "calls a member whose result nests the trait through the wider instantiation"
+    fn(): assertEq(wider(Leaf{n: 4}).kids().length(), 0)
   )
 ]

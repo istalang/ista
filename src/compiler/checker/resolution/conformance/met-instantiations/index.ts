@@ -73,7 +73,7 @@ import { fieldGetterCandidates } from '../../choosing/static-candidates.ts';
 import { fieldGetterSignature } from '../witnesses/required-signature.ts';
 import { meetsTraitAt } from '../witnesses/root-goals.ts';
 import { selfDefaultOf } from '../witnesses/self-defaults.ts';
-import { closestTraitBound } from './closest-trait-bound.ts';
+import { closestTraitBound, knownFor } from './closest-trait-bound.ts';
 import {
   agreed,
   type Binding,
@@ -131,6 +131,12 @@ function fittingInstantiations(
   found: Type,
   traitBound: TraitBound,
 ): readonly TraitBound[] {
+  // What the type is known by answers before its witnesses are searched: one of them giving an
+  // `any` type of the trait (`fn kids(self: Self) -> Array<any(Tree<T>)>`) would ask this again.
+  const { standing } = knownFor(checker, found, traitBound);
+  if (standing.length > 0) {
+    return standing;
+  }
   const site = searchSite(checker);
   if (meetsTraitAt(site, found, traitBound)) {
     return [traitBound];

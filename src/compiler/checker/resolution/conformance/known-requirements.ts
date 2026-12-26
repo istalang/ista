@@ -13,7 +13,6 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
-import { traitBoundFits } from '../../types/fitting/fit/index.ts';
 import { sameTraitBound } from '../../types/identity/identity.ts';
 import { traitAsAny } from '../../types/parts/substitution.ts';
 import { knownTraitsOf } from '../../types/traits/conditions/known.ts';
@@ -28,7 +27,7 @@ import {
   type Type,
 } from '../../types/type/index.ts';
 import type { Candidate } from '../choosing/candidates.ts';
-import { closestTraitBound } from './met-instantiations/closest-trait-bound.ts';
+import { closestTraitBound, knownFor } from './met-instantiations/closest-trait-bound.ts';
 import { lacks, type Meeting } from './witnesses/meetings.ts';
 import type { Search } from './witnesses/search.ts';
 
@@ -87,15 +86,6 @@ export function computedRequirement(
     substitution: traitBoundSubstitution(traitBound, on),
     origin: { kind, on, through: traitAsAny(traitBound, on), member },
   };
-}
-
-/**
- * The bounds of `bound`'s trait `type` is known by, and those among them standing for `bound` as
- * the trait's variance says (§8.3): `Source<Int>` for `Source<Int?>`.
- */
-function knownFor(checker: CheckerContext, type: Type, bound: TraitBound) {
-  const known = knownTraitsOf(checker, type).filter((each) => each.trait === bound.trait);
-  return { known, standing: known.filter((each) => traitBoundFits(each, bound, checker.fitting)) };
 }
 
 /**

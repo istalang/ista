@@ -5,8 +5,19 @@
  * module of its own since each of those reaches the other's imports.
  */
 
+import type { CheckerContext } from '../../../contexts/context.ts';
 import { type Fitting, traitBoundFits } from '../../../types/fitting/fit/index.ts';
-import type { TraitBound } from '../../../types/type/index.ts';
+import { knownTraitsOf } from '../../../types/traits/conditions/known.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
+
+/**
+ * The bounds of `bound`'s trait `type` is known by, and those among them standing for `bound` as
+ * the trait's variance says (§8.3): `Source<Int>` for `Source<Int?>`.
+ */
+export function knownFor(checker: CheckerContext, type: Type, bound: TraitBound) {
+  const known = knownTraitsOf(checker, type).filter((each) => each.trait === bound.trait);
+  return { known, standing: known.filter((each) => traitBoundFits(each, bound, checker.fitting)) };
+}
 
 /**
  * The closest of `fitting`, trait bounds that each stand for one asked (`traitBoundFits`): the one
