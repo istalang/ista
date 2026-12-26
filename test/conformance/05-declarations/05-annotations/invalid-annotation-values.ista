@@ -38,6 +38,17 @@ struct Spelled:
   #~^ 5961 `@JsonName{name: sample()}`
   age: Int
 
+# One computed at each instantiation, reading its own value there.
+struct Named<T> { name: String }
+
+fn own<T>(of: T?) -> String: annotation<Named<T>, Kept<T>>()?.name ?? "-"
+
+@Named<T>{name: own<T>(none)}
+#~^ 5961 `@Named<T>{name: own<T>(none)}`
+struct Kept<T> { value: T }
+
+fn slotName() -> String: annotation<Named<Int>, Kept<Int>>()?.name ?? "-"
+
 fn sized<V>() -> Int: { const v: V? = none; 1 }
 
 fn generic<T>() -> Int:

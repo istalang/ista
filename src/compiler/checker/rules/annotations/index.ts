@@ -64,7 +64,7 @@ import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
 import { type Placed, type PlaceFacts, placements, placeText } from './placements.ts';
-import { AnnotationValues, annotationType, type ValueSeams } from './value.ts';
+import { AnnotationValues, annotationType, cyclicAt, type ValueSeams } from './value.ts';
 
 /** What ProgramChecker gives the unit: each annotation's value, checked as a value of its own. */
 type AnnotationSeams = ValueSeams;
@@ -87,7 +87,8 @@ export class Annotations implements AnnotationChecks {
     this.#checked = seams.checker.entries.table({
       name: 'annotations',
       compute: (item, { module, place }) => this.#check(module, item, place),
-      // A hint's placeholders are read off its value, which may read the annotations being checked.
+      // A hint's placeholders are read off its value, whose run may read the annotations being
+      // checked: a cycle that value is on too, and reports (`cyclicAt`).
       cyclic: { standIn: (): readonly CheckedAnnotation[] => [] },
       equal: sameItems(
         (first, second) =>
@@ -101,9 +102,11 @@ export class Annotations implements AnnotationChecks {
         const type = annotationType(seams.checker, { module, node, checked });
         return type && { node, module, type };
       },
-      // Typing a value may check a body whose derived codec asks for this annotation: a cycle the
-      // bodies on it report (5559), on which it stands as none.
-      cyclic: { standIn: () => undefined },
+      cyclic: cyclicAt(
+        seams.checker,
+        (node, module) => ({ node, module }),
+        () => this.#values.stoodIn(),
+      ),
     });
     this.#values = new AnnotationValues(seams);
   }

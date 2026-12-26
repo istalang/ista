@@ -64,9 +64,9 @@ const rulesOverItems = ['lifetimes', 'lends', 'words', 'mockFits', 'copies'] as 
 type ReachedDiagnostics = ReadonlyMap<ModuleId, readonly Diagnostic<AnchoredSpan, ModuleId>[]>;
 
 /**
- * Each item's check. One reached again while it runs, through a constant's call reaching the item
+ * Each item's check. One reached again while it runs, through a value's run reaching the item
  * from its own annotation (§5.1), adds nothing: the check running finishes it, and the annotation
- * reports the cycle (rules/annotations/cycles.ts).
+ * reports the cycle (rules/annotations/value.ts `cyclicAt`).
  */
 function itemChecks(
   checker: CheckerContext,

@@ -402,11 +402,11 @@ export interface AnnotationChecks extends AnnotationQueries {
   readonly carries: (declaration: GenericDeclaration, name: Known) => boolean;
   /** The String fields of `annotation`, by name. */
   readonly textsOf: (annotation: CheckedAnnotation) => ReadonlyMap<string, string>;
+  /** Checks the annotations on an item, at its place, and computes each value every instance shares. */
+  readonly check: (...standing: Parameters<AnnotationQueries['of']>) => void;
   /**
    * Checks the annotations of each of `fields`, declared together, and reports each field whose
    * JSON name an earlier one already has.
    */
-  /** Checks the annotations on an item, at its place, and computes each value every instance shares. */
-  readonly check: (...standing: Parameters<AnnotationQueries['of']>) => void;
   readonly checkFields: (fields: readonly FieldMember[]) => void;
 }
