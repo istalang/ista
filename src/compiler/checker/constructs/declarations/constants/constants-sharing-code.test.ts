@@ -98,8 +98,7 @@ describe('constants sharing the code their calls reach', () => {
     const first = stdProgramOf(files(''), undefined, ['main'], runner);
     diagnose(first);
     expect(gave).toEqual([2n, 4n]);
-    // The second constant took `area` over: its entry reads what lowering it read, by the struct's
-    // own declaration, which the edited module holds no more.
+    // The second constant took `area` over, and stands on what lowering it read: the struct too.
     const edited = stdProgramOf(files('  label: String = ""\n'), first, ['main'], runner);
     checkerOf(edited, { previous: first });
     expect([...diagnose(edited).values()].flatMap(({ diagnostics }) => diagnostics)).toEqual([]);
