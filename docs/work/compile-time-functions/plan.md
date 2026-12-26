@@ -220,13 +220,16 @@ runs, a call.
   an array doubled, a conformance or slow test each, each ending within the default fuel (the tests at a fuel of
   their own, in milliseconds).
 - The same from a dependency's `package.ista`, through `ista add` and `ista vendor`: the error names the manifest.
-- Fuel is the one budget, and what a step builds grows by no more than it spent: a spread spends a unit per item it
-  copies, a built value a unit per part, in every run, a hosted one included. No second budget of what a run keeps. No
-  legitimate constant of `examples/` or the std runs out, and each has the value it had.
-- Ints are the exception, by the human's decision: an operation on Ints stays one unit however large they are (§14),
-  so a constant or a manifest computing huge Ints can still exhaust the heap. §13.2, §14 and the banners say so, and
-  `debts.md` keeps it open: `Int` will most probably become a bounded integer, with another type for big ones.
-- §14 (budgets), §13.2 and the runtime's doc say what spends fuel.
+- Fuel prices work: a spread spends a unit per item it copies, a built value a unit per part, in every run, a hosted
+  one included; a string's `+` and an operation on Ints stay as §14 has them. No legitimate constant of `examples/` or
+  the std runs out, and each has the value it had.
+- What a side run keeps is bounded by the heap it really grew, by the human's decision (`research/spike-memory-bound.md`):
+  each time 10,000 units of fuel run out, a side run (a constant's, a manifest's) asks its host how far the heap grew
+  since it started, through a seam handed in at the composition root, the runtime staying free of Node built-ins; over
+  the limit (a fixed one, or what the process has left if less) it is 5970 at the constant. A string joined then read
+  and kept, and Ints of 125 KB kept, each end so, a test each; the big-Int line of `debts.md` is paid by it. Where
+  it stops is not the same on every run, and §14 says so.
+- §14 (budgets), §13.2 and the runtime's doc say what spends fuel and what bounds the heap.
 
 ## P8 · A table's check linear in its fields
 
