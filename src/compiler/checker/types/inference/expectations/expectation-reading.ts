@@ -87,7 +87,10 @@ interface ToldFromAbove {
 
 /**
  * What `variable` tells (`own`), else the first a variable it is related to from below tells, each
- * walked once: a branch that is an item of a literal is told what the item is.
+ * walked once: a branch that is an item of a literal is told what the item is. Told to be a
+ * variable still open, as an equality with one tells it (a function's result fitted through a pack
+ * is its exactly, types/fitting/fit/parts.ts), it is told what that one is, as one related to it
+ * from below is, and that variable only where nothing tells more.
  */
 function toldFromAbove(
   variable: OpenKey,
@@ -100,16 +103,31 @@ function toldFromAbove(
   }
   seen.add(variable);
   const found = told.own(variable);
-  if (found !== undefined) {
+  const standing = found === undefined ? undefined : openVariableOf(found, reading);
+  if (found !== undefined && standing === undefined) {
     return found;
   }
-  for (const above of reading.relatedOf(variable).above.keys()) {
-    const fromAbove = toldFromAbove(above, reading, told, seen) ?? told.through?.(above);
+  const above = [
+    ...(standing === undefined ? [] : [standing]),
+    ...reading.relatedOf(variable).above.keys(),
+  ];
+  for (const each of above) {
+    const fromAbove = toldFromAbove(each, reading, told, seen) ?? told.through?.(each);
     if (fromAbove !== undefined) {
       return fromAbove;
     }
   }
-  return undefined;
+  return found;
+}
+
+/** The variable of the system `type` is, whole, where it isn't taken as found yet. */
+function openVariableOf(type: Type, reading: SystemReading): OpenKey | undefined {
+  const isOpen =
+    type.kind === 'variable' &&
+    type.memberOf === undefined &&
+    reading.isVariable(type.variable) &&
+    reading.fixedOf(type.variable) === undefined;
+  return isOpen ? type.variable : undefined;
 }
 
 /**

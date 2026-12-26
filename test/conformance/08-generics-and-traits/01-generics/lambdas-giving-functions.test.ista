@@ -1,0 +1,23 @@
+#@ spec: §8.1
+# A lambda whose result is a function infers alike whether it is an argument itself or handed
+# through a generic function that gives it back (§6.2, §8.1): the inner lambda's result is read
+# from its body in both, never taken from a result nothing has decided yet.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn same<...A, B>(esc body: fn(...A) -> B) -> fn(...A) -> B: body
+fn one<A, C>(value: A, last: fn(A) -> C) -> C: last(value)
+
+fn direct() -> Int:
+  const f = one(1, fn(b): fn(n: Int): b * n)
+  f(2)
+
+fn givenBack() -> Int:
+  const f = one(1, same fn(b): fn(n: Int): b * n)
+  f(2)
+
+@Suite{"a lambda giving a function"}
+fn suite() -> Array<Test>: [
+  test("as an argument", fn(): assertEq(direct(), 2))
+  test("given back through a generic function", fn(): assertEq(givenBack(), 2))
+]

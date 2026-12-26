@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-11
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 tags: [tracker]
 ---
 
@@ -222,5 +222,4 @@ Crashes, spec gaps, wrong or missing diagnostics, host-visible behaviour.
 | B958 | A type cut short right of a difference's `-` (`Int.` in `17-programs-and-the-host/04-values-at-the-boundary/difference-json.ista`, two sites) is reported 5140 beside the parser's own report. | small | none | loc-reduction P35 2026-12-26 |
 | B959 | A generic witness giving a larger instantiation of its own type where the requirement gives an `any` type of its own trait overflows the checker's stack: `trait Node<T> { fn child(self: Self) -> any(Node<T>), fn val(self: Self) -> T }`, `struct L<T> { v: T }`, `fn child<T>(self: L<T>) -> L<Array<T>>: L{v: [self.v]}`, then `fn entered(l: L<Int>) -> any(Node<Int>): l`. Each result asks a new root goal of a larger type, and a root search starts at depth 0, so `maximumDepth` never sees it; it needs a cut that keeps nothing of the goals running (`docs/work/loc-reduction/reports/p32.md`, the bound tried and dropped). | medium | none | loc-reduction P32 QA 2026-12-26 |
 | B960 | A trait whose requirement gives a struct holding `any` types of that trait in unions crashes `ista check` when the trait is declared first: `trait Tree<T> { fn next(self: Self) -> Array<Pair<T>?>, fn leaf(self: Self) -> T }`, `struct Pair<T> { a: any(Tree<T>)?, b: any(Tree<T>) \| any(Tree<T?>) }`, `fn see(a: Pair<Int>) -> Bool: a.b` throws "Unreachable: An entry of 'endless fields' was reached again while it computed"; with the struct and `see` first, `check` reports nothing, not even that `a.b` is no `Bool`. | medium | none | loc-reduction P32 review 2026-12-26 |
-| B961 | A lambda passed through a generic function that returns it can't give a function: `fn same<...A, B>(esc body: fn(...A) -> B) -> fn(...A) -> B: body`, `fn one<A, C>(value: A, last: fn(A) -> C) -> C: last(value)`, then `one(1, same fn(b): fn(n: Int): b * n)` is 5001, "Expected sendable fn(Int) -> Never, found sendable fn(Int) -> Int"; without `same` it checks. | medium | none | orm 2026-12-26; compile-time-functions plans it |
 | Q269 | FormBuilder's `form-session.ts` (`ended`) shows neither the `logs` nor the `panics` a live end gives (`ista/live`, loc-reduction P29), so an instance of a form that panics unheard is silent there; it has no place to show either yet. | small | none | loc-reduction P29 review 2026-12-26 |
