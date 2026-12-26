@@ -14,6 +14,7 @@ import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyDeclaring, bodyHolding } from '../contexts/passes/holding-body.ts';
+import { itemHolding } from '../contexts/passes/holding-item.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
 import { substituteCondition } from '../types/conditions/condition/index.ts';
@@ -27,7 +28,6 @@ import { knownOf } from '../types/traits/conditions/known.ts';
 import { conditionSpelling } from '../types/traits/trait-bounds/spelling.ts';
 import type { Type } from '../types/type/index.ts';
 import { denotationsOf } from './denotations/index.ts';
-import { itemHolding } from './holders.ts';
 import { keyDenotationsOf } from './key-denotations.ts';
 import { accessibleMembers } from './members.ts';
 import { missingMembers } from './missing-members.ts';
@@ -104,7 +104,7 @@ export class Lookup implements LookupQueries {
 
   /** The checker, with the item of `module` holding `node` checked whole. */
   #itemChecked(module: ModuleId, node: SyntaxNode): CheckerContext {
-    const item = itemHolding(this.#checker.inputs.treeOf(module), node);
+    const item = itemHolding(this.#checker, module, node);
     if (item !== undefined) {
       this.#checker.checkItem(module, item);
     }

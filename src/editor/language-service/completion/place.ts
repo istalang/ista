@@ -32,6 +32,7 @@ import { type MemberPlace, memberPlaceAt } from './places/member.ts';
  * - `callArgument`: a call's argument starts, which a name may label;
  * - `pattern`: a pattern tested by `case` or `is`;
  * - `patternField`: a struct pattern's item names its field;
+ * - `importPath`: inside an import's or a re-export's path;
  * - `import`, `annotation`: inside one.
  */
 export type Place = MemberPlace | LiteralFieldPlace | ParsedPlace | NothingPlace;

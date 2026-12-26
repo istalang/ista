@@ -4,8 +4,14 @@
  * still has a tree, so it asks the tree alone, never the binder or the checker.
  *
  * What qualifies a name, `X` of `X.Data`, is the one name read from further off: `Self`, a type
- * parameter or an `infer` variable a node holding it declares, or a type the module declares, is a type, as it is named
- * alone; any other is a namespace.
+ * parameter or an `infer` variable a node holding it declares, or a type the module declares, is a
+ * type, as it is named alone; any other is a namespace.
+ *
+ * A bare name in a pattern is told by its case (§11.3, `bindsInPattern`): cased as a value's it
+ * binds, a variable; cased as a type's it refers, to a variant where the module declares one of
+ * that name, else to a type, which is all the tree says of a name declared elsewhere. A
+ * declaration's or a loop's target binds whatever its case, so its owner names its bare names
+ * first, and those alone: a field, a rest or an `as` there keeps the role its own node gives it.
  *
  * Only the nodes that give their names a role are listed; any other name is a variable. A node
  * decides for its own names before its descendants do, so a call's callee is a function even
@@ -17,6 +23,11 @@ import { isMethod } from '../../../compiler/syntax/declarations/function-roles.t
 import { declaresItsName, type NamedKind } from '../../../compiler/syntax/declared-names.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
+import type { Pattern } from '../../../compiler/syntax/patterns/index.ts';
+import {
+  declaredTargets,
+  type TargetOwner,
+} from '../../../compiler/syntax/statements/declared-targets.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import {
   type Identifier,
@@ -26,6 +37,7 @@ import {
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { ancestorsOf, childrenOf, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { inferTypesIn } from '../../../compiler/syntax/types/type-matches.ts';
+import { bindsInPattern } from '../../../foundation/language/names/naming.ts';
 import { selfType } from '../../../foundation/language/well-known/index.ts';
 import {
   type Handlers,
@@ -41,6 +53,10 @@ type Role = readonly [Identifier | undefined, SemanticType];
 interface Sight {
   /** Whether `qualifier`, the first name of a path written at `node`, names a type there. */
   readonly isType: (node: SyntaxNode, qualifier: Identifier) => boolean;
+  /** Whether an enum of the module declares a variant named as `name` is. */
+  readonly isVariant: (name: Identifier) => boolean;
+  /** The bare names written as patterns in `target`, which a declaration's target binds. */
+  readonly bareNamesIn: (target: Pattern) => readonly Identifier[];
 }
 
 /** A role for every kind declaring its name, so a new one can't be left a variable unsaid. */
@@ -54,6 +70,12 @@ const named =
 const labelled = (_: Sight, node: { readonly label: Identifier | undefined }): readonly Role[] => [
   [node.label, 'label'],
 ];
+
+/** The bare names `owner`'s targets bind: variables, whatever their case (§4.5). */
+const bound = (sight: Sight, owner: TargetOwner): readonly Role[] =>
+  declaredTargets(owner).flatMap((target) =>
+    sight.bareNamesIn(target).map((name): Role => [name, 'variable']),
+  );
 
 /**
  * A path's last name as `last`, and its qualifiers as what the first is in `sight` of `node`: a
@@ -87,9 +109,17 @@ const typeDeclaring: ReadonlySet<SyntaxNode['kind']> = new Set<NamedKind>([
  */
 function sightOf(tree: SyntaxTree): Sight {
   const declared = new Set<string>([selfType]);
+  const variants = new Set<string>();
   for (const item of tree.root.items) {
     if (typeDeclaring.has(item.kind) && declaresItsName(item)) {
       declared.add(item.name.text);
+    }
+    if (item.kind === 'EnumDeclaration') {
+      for (const variant of item.variants) {
+        if (variant.kind === 'Variant') {
+          variants.add(variant.name.text);
+        }
+      }
     }
   }
   // What a holder declares for what stands in it: its own binders, and a case the `infer`
@@ -103,6 +133,11 @@ function sightOf(tree: SyntaxTree): Sight {
   return {
     isType: (node, { text }) =>
       declared.has(text) || ancestorsOf(tree, node).some((holder) => binds(holder, text)),
+    isVariant: ({ text }) => variants.has(text),
+    bareNamesIn: (target) =>
+      nodesUnder(tree, target).flatMap((node) =>
+        node.kind === 'NamePattern' && node.path.length === 1 ? node.path : [],
+      ),
   };
 }
 
@@ -150,8 +185,11 @@ const rolesOf: RolesOf = {
   DeclaredField: named('property'),
   FieldEntry: (_, node) => (node.field.kind === 'Identifier' ? [[node.field, 'property']] : []),
   Variant: named('enumMember'),
-  // A pattern's names are its own nodes'; a parameter names only the whole, if it has a name.
-  Parameter: (_, node) => (node.name === undefined ? [] : [[node.name, 'parameter']]),
+  // A parameter names the whole, if it has a name; its pattern's names are targets (`bound`).
+  Parameter: (sight, node) => [[node.name, 'parameter'], ...bound(sight, node)],
+  VariableDeclaration: bound,
+  Comprehension: bound,
+  FieldHeader: bound,
   NamedArgument: named('parameter'),
   FieldInitializer: named('property'),
   ImportedNamespace: (_, node) => [[node.alias, 'namespace']],
@@ -161,8 +199,15 @@ const rolesOf: RolesOf = {
     if (node.typeArguments.length > 0) {
       return qualified(sight, node, node.path, 'type');
     }
-    return node.path.length > 1 ? qualified(sight, node, node.path, 'enumMember') : [];
+    if (node.path.length > 1) {
+      return qualified(sight, node, node.path, 'enumMember');
+    }
+    const [name] = node.path;
+    return bindsInPattern(name.text) ? [] : [[name, sight.isVariant(name) ? 'enumMember' : 'type']];
   },
+  // Only a variant is taken apart as a call (§5.3).
+  VariantCallPattern: (sight, node) =>
+    qualified(sight, node.callee, node.callee.path, 'enumMember'),
   BindFieldPattern: (_, node) => [[node.field, 'property']],
   CompareFieldPattern: (_, node) => [[node.field, 'property']],
   NestedFieldPattern: (_, node) => [[node.field, 'property']],
@@ -175,7 +220,7 @@ const rolesOf: RolesOf = {
   // An annotation is a struct value (§5.5); written bare, qualified or given type arguments, its
   // name is still the struct's.
   Annotation: (_, node) => annotatedStruct(node.value),
-  For: labelled,
+  For: (sight, node) => [...labelled(sight, node), ...bound(sight, node)],
   FieldLoop: labelled,
   While: labelled,
   Break: labelled,

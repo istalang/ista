@@ -112,15 +112,15 @@ const startsMember = (cursor: Cursor): boolean =>
   touches('.', '?.')(cursor) || writesString(cursor);
 
 const opens: ReadonlyMap<string, Opening> = new Map([
-  ['.', where(startsMember, kinds('member', 'import'))],
+  ['.', where(startsMember, kinds('member', 'importPath'))],
   ['>', where(touches('->', '?->'), kinds('member', 'type'))],
   ['{', goesOn],
   [',', goesOn],
   [' ', goesOn],
   ['@', where(touches('@'), kinds('annotation'))],
-  ["'", where(writesString, kinds('import'))],
-  ['"', where(writesString, kinds('import', 'stringText'))],
-  ['/', where(writesString, kinds('import'))],
+  ["'", where(writesString, kinds('importPath'))],
+  ['"', where(writesString, kinds('importPath', 'stringText'))],
+  ['/', where(writesString, kinds('importPath'))],
 ]);
 
 /** What the editor is told to ask on. */
