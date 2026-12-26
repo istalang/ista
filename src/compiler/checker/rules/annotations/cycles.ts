@@ -12,7 +12,7 @@ import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { readBy } from '../../surface/declared/annotations/annotation-answers.ts';
+import { readBy } from '../../surface/declared/annotations/annotation-queries.ts';
 
 /** Reports the cycle `item`'s annotations, of `module`, stand on. */
 export function reportAnnotationCycle(

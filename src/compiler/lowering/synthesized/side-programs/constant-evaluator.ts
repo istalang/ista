@@ -9,6 +9,11 @@
  *   checker's own (5027).
  * - **Not folded**: what the call gives is read back by the entries the side program numbered, so
  *   each instance keeps its own (tables/folding/).
+ * - **Sharing what the snapshot's other calls lowered**: one snapshot's calls reach mostly the same
+ *   functions, so the evaluator keeps what each program lowered for those after it
+ *   (tables/kept/snapshot-lowering.ts), and with each kept entry its written JavaScript, which
+ *   the runner is handed with the program (`SideProgram.written`). 60 tables with a query each
+ *   lowered and wrote 25,000 functions, 2,200 of them distinct.
  * - **Memoized by request**: a side program's run is derived from its Definition, the call and its
  *   arguments among it, so it is keyed by its bytes' hash (the run tables' hash, a program's
  *   identity, leaves its code out, so it can't tell two calls apart), but for the line starts past
@@ -50,11 +55,20 @@ import type {
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
 import { LoweredMistake } from '../../declared-types.ts';
+import { SnapshotLowering } from '../../tables/kept/snapshot-lowering.ts';
 import { resultForm } from './result-forms.ts';
 import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 
-/** The evaluator of every checker it is made for, running each call on `runner`. */
-export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluatorOf {
+/**
+ * The evaluator of every checker it is made for, running each call on `runner`; `observe` is called
+ * with the key of each function entry a call's program lowers itself, a seam for tests to count.
+ * The revision's own seam (`Entries` `observe`, by table and key) doesn't count them: a program's
+ * own call is logged in no entry, nor is an entry lowered again beside reads logged already.
+ */
+export function constantEvaluatorOf(
+  runner: SideProgramRunner,
+  observe?: (key: string) => void,
+): ConstantEvaluatorOf {
   return (checker, entries) => {
     const runs = entries.table({
       name: 'constant runs',
@@ -64,6 +78,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
         return runner.run(program)[0];
       },
     });
+    const snapshot = new SnapshotLowering(entries);
     const evaluate: ConstantEvaluator['evaluate'] = (instance, args, checkedClean) => {
       const callee: ClosedCall = {
         kind: 'function',
@@ -90,7 +105,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
               ],
             };
           },
-          { fold: false, checkedClean },
+          { fold: false, checkedClean, snapshot, observe },
         ),
       );
       if (lowered === undefined) {

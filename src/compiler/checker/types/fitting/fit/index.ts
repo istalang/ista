@@ -332,6 +332,14 @@ export function isExact(fit: Fit): boolean {
   return fit.conversion.kind === 'none' && fit.into === undefined;
 }
 
+/**
+ * Whether a value of `found`, which doesn't fit `expected`, is refused as converting into several
+ * members of that union, none closer (§4.2), and not as a mismatch.
+ */
+export function convertsIntoSeveral(fitting: Fitting, found: Type, expected: Type): boolean {
+  return intoSeveral(found, expected, matchingWith(fitting));
+}
+
 /** The diagnostic for a value of `found` at `at` that doesn't fit `expected`. */
 export function misfitOf(
   fitting: Fitting,
@@ -344,7 +352,7 @@ export function misfitOf(
   if (problem !== undefined) {
     return problem;
   }
-  if (!intoSeveral(found, expected, matchingWith(fitting))) {
+  if (!convertsIntoSeveral(fitting, found, expected)) {
     return (
       widerStructMisfit(
         { fitting, fits: (from, to) => fitOf(from, to, fitting) !== undefined },

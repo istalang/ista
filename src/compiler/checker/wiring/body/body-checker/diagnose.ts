@@ -10,6 +10,7 @@ import { noteFunctionUses } from '../../../rules/annotations/uses.ts';
 import { checkDisposeUses } from '../../../rules/disposal/disposal.ts';
 import { checkDropped } from '../../../rules/disposal/dropped.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
+import { noteUnwrittenInstantiations } from '../../../rules/reach/unwritten-instantiations.ts';
 import { checkTestingCalls } from '../../../rules/testing/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 
@@ -23,6 +24,7 @@ export function diagnoseBody(
   checkDisposeUses(context, named, checkTestingCalls(context, calls));
   const made = body.madeCalls();
   noteFunctionUses(context, made, context.valueCalls.localUses());
+  noteUnwrittenInstantiations(context, body);
   for (const { root } of roots) {
     checkDropped(context, body.flowOf(root, context.checker));
   }

@@ -44,7 +44,7 @@ import type { Type } from '../../types/type/index.ts';
 import type { WrittenFit } from '../body/checked-fit.ts';
 import type { ImplicitRole } from '../calls/call-sites.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
-import type { AnnotationQuery } from '../declared/annotations/annotation-answers.ts';
+import type { AnnotationQuery } from '../declared/annotations/annotation-queries.ts';
 import type { ConstantForm } from '../declared/constants/constant-form.ts';
 import type { RequiredField } from '../fields/checked-field.ts';
 import type { PartStep } from '../patterns/checked-steps.ts';
@@ -312,13 +312,23 @@ export interface FlowBlock {
 }
 
 /**
- * A function's flow: its body's root, the values it takes as arguments and captures, in order,
- * the variable its own name is inside it (a local `fn`'s or a named lambda's: the closure it runs
- * as, §6.4), every value it names, and its blocks, the entry first.
+ * A parameter a flow takes: its value, and its position among the parameters of the function whose
+ * code the flow is. A body takes each of them; a default, of those before it, only the ones it
+ * reads (rules/flow/build/parameters.ts), so a position is stated, never a place in the list.
+ */
+export interface FlowParameter {
+  readonly index: number;
+  readonly value: ValueId;
+}
+
+/**
+ * A function's flow: its body's root, the values it takes as arguments (in their positions' order)
+ * and captures, in order, the variable its own name is inside it (a local `fn`'s or a named
+ * lambda's: the closure it runs as, §6.4), every value it names, and its blocks, the entry first.
  */
 export interface FlowFunction {
   readonly root: SyntaxNode;
-  readonly parameters: readonly ValueId[];
+  readonly parameters: readonly FlowParameter[];
   readonly captures: readonly ValueId[];
   readonly self: ValueId | undefined;
   readonly values: readonly FlowValue[];

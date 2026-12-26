@@ -39,7 +39,9 @@ function givenBy(builder: FlowBuilder, site: Await | SelectCase, future: ValueId
 
 export function selectFlow(builder: FlowBuilder, node: Select): ValueId {
   const cases = selectCasesOf(node);
-  const evaluated = cases.map((each) => builder.madeIn(() => builder.expression(each.future)));
+  const evaluated = cases.map((each) =>
+    builder.scopes.madeIn(() => builder.expression(each.future)),
+  );
   const futures = evaluated.map(({ result }) => result);
   const holds = evaluated.map(({ made }) => made.temporaries);
   for (const held of caseHoldings(builder, holds.flat())) {

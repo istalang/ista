@@ -28,8 +28,8 @@ type PlaceKind = 'newCell' | 'load' | 'store' | 'reference' | 'lend' | 'endLend'
 /** Each place instruction's line (the banner). */
 export const placeEmitters = {
   newCell: (scope, i, at) => {
-    const struct = sharedStructBuilt(scope.types, scope.entry, i);
-    const typed = struct === undefined ? '' : `, ${operandRead(scope, struct, String)}`;
+    const struct = sharedStructBuilt(scope.types, scope.entry.registers[i.dst], i);
+    const typed = struct === undefined ? '' : `, ${operandRead(scope, struct, scope.spell.type)}`;
     const made = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}${typed});${movedOut(scope, i, at)}`;
     const key = transientKeysOf(scope.entry).get(i.dst);
     return key === undefined
@@ -98,7 +98,7 @@ function rootOf(scope: EntryScope, place: Place): string {
  * is shared, and its key: each instance of a shared entry has its own.
  */
 function transient(scope: EntryScope, key: string): string {
-  return `${scope.index}, cl?.dictionary, ${JSON.stringify(key)}`;
+  return `${scope.spell.function(scope.index)}, cl?.dictionary, ${JSON.stringify(key)}`;
 }
 
 /** Before a `return`: the transients this call shared stop being shared with calls nested later. */

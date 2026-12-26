@@ -16,7 +16,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { operationAt } from '../../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowFunction, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../../checker/surface/flow/uses.ts';
-import { inFieldOrder } from '../../../checker/types/type/fields/field-order.ts';
+import { fieldPositionIn, inFieldOrder } from '../../../checker/types/type/fields/field-order.ts';
 import type { AnonymousStructType, NominalType } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, FunctionContext } from '../../context.ts';
@@ -129,7 +129,7 @@ export function passesGive(
   const { fields: names } = made.made;
   const fields = values.map((value) => {
     const name = names[made.parts.indexOf(value)];
-    return layout.findIndex((field) => field.name === name);
+    return name === undefined ? -1 : (fieldPositionIn(layout, name) ?? -1);
   });
   return fields.includes(-1)
     ? { kind: 'more' }

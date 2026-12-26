@@ -40,7 +40,7 @@ export function listKeyOfStart(
     return;
   }
   if (context.checker.isStd(context.module)) {
-    // A std entry is kept for later programs unlowered (tables/std/std-reuse.ts), its starts unlisted.
+    // A std entry is kept for later programs unlowered (tables/kept/kept-reuse.ts), its starts unlisted.
     unreachable('Std code takes no key of a function known at the call.');
   }
   const startable = startableOf(context, { kind: 'instance', instance: target.instance });

@@ -13,8 +13,11 @@
  * - Entries lowered from one source function share the number of the one of least key as their
  *   `body`, which `==` reads their closures by (§6.4): chosen once every entry is numbered, so it
  *   never depends on which lowering reached first.
- * - An entry another program lowered (std/std-lowering.ts) is numbered and queued as one asked for
+ * - An entry another program lowered (kept/std-lowering.ts) is numbered and queued as one asked for
  *   anew is, and taken over in place of being lowered.
+ * - An entry another program kept for other variants than its `any` types have yet (`unsettled`)
+ *   is **put off** until nothing else is left to write, when they have most of what they will:
+ *   written in its turn it would be lowered for variants still to grow, and lowered again after.
  * - What each entry's lowering asks of the tables is recorded as its own (requests.ts).
  */
 
@@ -28,14 +31,19 @@ import { type EntryIdentities, identityOf, type LoweredEntry } from './entries.t
 import type { UnfoldedFunction } from './folding/unfolded.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { NameParts } from './instances/instance-keys.ts';
+import type { LoweringReads } from './kept/lowering-reads.ts';
+import { readModulesSpelled } from './kept/named-modules.ts';
 import type { TableRequests } from './requests.ts';
-import type { TypeTable } from './type-table/index.ts';
+import type { TypeTable, VariantRead } from './type-table/index.ts';
 
 /** An entry with the index it was numbered. */
 interface Numbered {
   readonly index: FunctionId;
   readonly entry: LoweredEntry;
 }
+
+/** What `FunctionTableSeams.taken` answers of an entry kept only for other variants than these. */
+export const unsettled = Symbol('unsettled');
 
 /** An entry still to be written: one to lower, or one another program lowered to take over. */
 type Pending = Numbered | { readonly index: FunctionId; readonly adopted: () => UnfoldedFunction };
@@ -51,6 +59,15 @@ export interface LoweredHere extends Numbered {
   readonly definition: UnfoldedFunction;
   /** Its family; none for a body of its own. */
   readonly family: FamilyMember | undefined;
+  /** What its lowering read of `any` types' variants, which are each program's own. */
+  readonly variantReads: readonly VariantRead[];
+}
+
+/** What an entry read of `any` types' variants as it was last written. */
+interface VariantsRead {
+  /** How many variants each `any` type had when the entry first read them, by its entry. */
+  readonly counts: Map<TypeId, number>;
+  readonly reads: VariantRead[];
 }
 
 /** Which of `count` pending entries, the first asked for first, is lowered next. */
@@ -69,24 +86,37 @@ interface FunctionTableSeams {
   readonly keys: EntryKeys;
   readonly types: TypeTable;
   readonly requests: TableRequests;
+  readonly reads: LoweringReads;
   readonly order: PendingOrder;
+  /** Called with each entry's key as it is lowered here, never for one taken over. */
+  readonly observe: ((key: string) => void) | undefined;
+  /**
+   * The entry keyed `key` as another program kept it for the variants its `any` types have now
+   * (kept/kept-reuse.ts), asked as the entry is written, and again each time it is written anew;
+   * `unsettled` where one is kept, but for other variants; none where none is.
+   */
+  readonly taken: (key: string) => UnfoldedFunction | typeof unsettled | undefined;
 }
 
 export class FunctionTable {
   readonly #seams: FunctionTableSeams;
   readonly #definitions: (UnfoldedFunction | undefined)[] = [];
   readonly #indexes = new Map<string, FunctionId>();
+  /** Each entry's key, by its index. */
+  readonly #keys: string[] = [];
   readonly #pending: Pending[] = [];
   /** Closing entries not written yet, written once nothing is pending. */
   readonly #closing: Numbered[] = [];
+  /** Entries put off (the banner), each written, taken over or lowered, once nothing else is left. */
+  readonly #putOff: Numbered[] = [];
   /** The family of each entry of one (`EntryIdentity.body`). */
   readonly #families = new Map<FunctionId, FamilyMember>();
   /** Each entry lowered here from its kind, by index. */
   readonly #lowered = new Map<FunctionId, LoweredEntry>();
   /** The entry being written, which reads of an `any` type's variants are noted for. */
   #writing: FunctionId | undefined;
-  /** How many variants each `any` type had when the entry last written read them, by entry. */
-  readonly #variantReads = new Map<FunctionId, Map<TypeId, number>>();
+  /** What each entry read of `any` types' variants as it was last written, by entry. */
+  readonly #variantReads = new Map<FunctionId, VariantsRead>();
 
   constructor(seams: FunctionTableSeams) {
     this.#seams = seams;
@@ -116,7 +146,7 @@ export class FunctionTable {
 
   /**
    * The index of the entry keyed `key`, numbered and queued the first time it is asked for, as
-   * `index` numbers one, to be written by `adopted` (std/std-reuse.ts) in place of being lowered.
+   * `index` numbers one, to be written by `adopted` (kept/kept-reuse.ts) in place of being lowered.
    */
   adopt(
     key: string,
@@ -139,6 +169,7 @@ export class FunctionTable {
   #numbered(key: string, queue: (index: FunctionId) => void): FunctionId {
     const index = memo(this.#indexes, key, () => {
       const numbered = this.#definitions.push(undefined) - 1;
+      this.#keys.push(key);
       queue(numbered);
       return numbered;
     });
@@ -179,29 +210,73 @@ export class FunctionTable {
    */
   lowerReached(lowerEntry: LowerEntry): void {
     for (let next = this.#nextPending(); next !== undefined; next = this.#nextPending()) {
-      const pending = next;
+      const { pending, last } = next;
       this.#variantReads.delete(pending.index);
       this.#writing = pending.index;
       try {
-        this.#definitions[pending.index] = this.#seams.requests.during(
+        const written = this.#seams.requests.during(
           { kind: 'function', index: pending.index },
-          () => ('adopted' in pending ? pending.adopted() : lowerEntry(pending.entry)),
+          () =>
+            'adopted' in pending ? pending.adopted() : this.#written(lowerEntry, pending, last),
         );
+        if (written === unsettled) {
+          // What asking read of the variants is no read of the entry's: it isn't written yet.
+          this.#variantReads.delete(pending.index);
+          this.#putOff.push(pending as Numbered);
+        } else {
+          this.#definitions[pending.index] = written;
+        }
       } finally {
         this.#writing = undefined;
       }
     }
   }
 
-  /** Notes that the entry being written read the variants of the `any` type `any`, `count` so far. */
-  variantsRead(any: TypeId, count: number): void {
+  /**
+   * What `pending` is written as: taken over as its `any` types stand, or what `lowerEntry` lowers it
+   * to, what that reads logged as its key's (kept/lowering-reads.ts) unless the key names it only
+   * within its program, where another program's reads would pass for its own.
+   */
+  #written(
+    lowerEntry: LowerEntry,
+    { index, entry }: Numbered,
+    last: boolean,
+  ): UnfoldedFunction | typeof unsettled | undefined {
+    const key = this.#keys[index] ?? unreachable(`${String(index)} has no key.`);
+    if (identityOf(this.#seams.identities, entry).programLocal === true) {
+      this.#seams.observe?.(key);
+      return lowerEntry(entry);
+    }
+    const taken = this.#seams.taken(key);
+    if (taken !== undefined && (taken !== unsettled || !last)) {
+      return taken;
+    }
+    this.#seams.observe?.(key);
+    const { identity } = identityOf(this.#seams.identities, entry);
+    return this.#seams.reads.during({ kind: 'function', key }, () => {
+      readModulesSpelled(this.#seams.checker, (keys) => identity(keys, entry));
+      return lowerEntry(entry);
+    });
+  }
+
+  /**
+   * Notes that the entry being written read the variants of the `any` type `any`, `count` so far,
+   * and what it read of them.
+   */
+  variantsRead(any: TypeId, count: number, read: VariantRead): void {
     const writing =
       this.#writing ?? unreachable("Only an entry being written reads an any type's variants.");
-    memo(
-      memo(this.#variantReads, writing, () => new Map<TypeId, number>()),
-      any,
-      () => count,
-    );
+    const { counts, reads } = memo(this.#variantReads, writing, () => ({
+      counts: new Map<TypeId, number>(),
+      reads: [],
+    }));
+    memo(counts, any, () => count);
+    reads.push(read);
+  }
+
+  /** What entry `index` was lowered from, or taken over for; none for one a kept entry alone names. */
+  entryAt(index: FunctionId): LoweredEntry | undefined {
+    return this.#lowered.get(index);
   }
 
   /** Each entry lowered here from its kind, every pending one written. */
@@ -212,20 +287,27 @@ export class FunctionTable {
       if (definition === undefined) {
         unreachable(`Function ${String(index)} was referenced but never lowered.`);
       }
-      yield { index, entry, definition, family };
+      const variantReads = this.#variantReads.get(index)?.reads ?? [];
+      yield { index, entry, definition, family, variantReads };
     }
   }
 
-  #nextPending(): Pending | undefined {
+  /** The entry written next, and whether nothing else is left to write, so it isn't put off. */
+  #nextPending(): { readonly pending: Pending; readonly last: boolean } | undefined {
     const [next] = this.#pending.splice(this.#seams.order(this.#pending.length), 1);
-    return next ?? this.#closing.shift() ?? this.#nextStale();
+    const first = next ?? this.#closing.shift() ?? this.#nextStale();
+    if (first !== undefined) {
+      return { pending: first, last: false };
+    }
+    const putOff = this.#putOff.shift();
+    return putOff && { pending: putOff, last: true };
   }
 
   /** An entry that read an `any` type's variants since grown, to be written again. */
   #nextStale(): Numbered | undefined {
     const { types } = this.#seams;
-    for (const [index, reads] of this.#variantReads) {
-      if ([...reads].some(([any, count]) => types.variantCount(any) !== count)) {
+    for (const [index, { counts }] of this.#variantReads) {
+      if ([...counts].some(([any, count]) => types.variantCount(any) !== count)) {
         return {
           index,
           entry: this.#lowered.get(index) ?? unreachable(`${index} wasn't lowered.`),
@@ -244,7 +326,7 @@ export class FunctionTable {
     readonly keys: readonly string[];
     readonly nameParts: ReadonlyMap<FunctionId, NameParts>;
   } {
-    const keys = [...this.#indexes].sort(([, a], [, b]) => a - b).map(([key]) => key);
+    const keys = this.#keys;
     const bodies = this.#bodies(keys);
     const functions = this.#definitions.map((entry, index) => {
       if (entry === undefined) {

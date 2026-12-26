@@ -3,11 +3,12 @@
  * its module's items, with the type it is declared with there.
  */
 
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { DeclaringField } from '../../../syntax/declarations/fields.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { Invalid, NodeOf } from '../../../syntax/tree/node.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
+import type { CheckerContext, ModuleItems } from '../../contexts/context.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/declared-fields.ts';
 import type { Placed } from './placements.ts';
 
@@ -23,7 +24,7 @@ export function fieldPlaceOf(
   module: ModuleId,
   node: NodeOf<string>,
 ): Placed | undefined {
-  const owner = checker.inputs.itemsOf(module).find((item) => declaresField(item, node));
+  const owner = ownersIn(checker.inputs.itemsOf(module)).get(node);
   if (owner === undefined) {
     return undefined;
   }
@@ -31,23 +32,29 @@ export function fieldPlaceOf(
   return field && { kind: 'field', field };
 }
 
+type Owner = Extract<FieldOwner, Declaration>;
+
+const owners = new WeakMap<ModuleItems, ReadonlyMap<NodeOf<string>, Owner>>();
+
 /**
- * Whether `item` declares the field `node`: a struct's own or one of its variants';
- * an anonymous struct's fields are no item's.
+ * The item of `items` declaring each field: a struct's own or one of its variants'; an anonymous
+ * struct's fields are no item's. Kept by the items: every field of a struct asks for its owner.
  */
-function declaresField(
-  item: Declaration | Invalid,
-  node: NodeOf<string>,
-): item is Extract<FieldOwner, Declaration> {
+function ownersIn(items: ModuleItems): ReadonlyMap<NodeOf<string>, Owner> {
+  return memo(owners, items, () => new Map(items.flatMap(fieldsOwnedBy)));
+}
+
+/** Each field `item` declares, a variant's among them, with `item`; none for one owning no field. */
+function fieldsOwnedBy(item: Declaration | Invalid): readonly (readonly [NodeOf<string>, Owner])[] {
   switch (item.kind) {
     case 'StructDeclaration':
     case 'SharedStructDeclaration':
-      return item.fields.some((field) => field === node);
+      return item.fields.map((field) => [field, item] as const);
     case 'EnumDeclaration':
-      return item.variants.some(
-        (variant) => variant.kind === 'Variant' && variant.fields.some((field) => field === node),
+      return item.variants.flatMap((variant) =>
+        variant.kind === 'Variant' ? variant.fields.map((field) => [field, item] as const) : [],
       );
     default:
-      return false;
+      return [];
   }
 }

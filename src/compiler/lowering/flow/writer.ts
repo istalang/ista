@@ -83,8 +83,8 @@ export function writeFlow(
   },
 ): void {
   const writer = new FlowWriter(context, flow, end, referenceParameters(flow, slots));
-  for (const [index, register] of parameters.entries()) {
-    writer.bind(flow.parameters[index] ?? unreachable(`No parameter ${index}.`), register);
+  for (const { index, value } of flow.parameters) {
+    writer.bind(value, parameters[index] ?? unreachable(`No register of parameter ${index}.`));
   }
   writer.write();
 }

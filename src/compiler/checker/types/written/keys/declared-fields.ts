@@ -6,6 +6,8 @@
  * the owner its own way: one from the module's items, the other from the node's ancestors.
  */
 
+import { indexedBy } from '../../../../../foundation/structures/collections/indexed.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -13,24 +15,35 @@ import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts'
 import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
+import { writtenParametersOf } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type { VariantMember } from '../../../surface/declared/checked-layout.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 
 /** What declares a field: a struct, an enum through one of its variants, or an anonymous struct. */
 export type FieldOwner = DeclaredStruct | EnumDeclaration | FieldsNode;
 
-/** All checked fields in source order, with variants traversed in declaration order. */
+const variantFields = new WeakMap<readonly VariantMember[], readonly FieldMember[]>();
+
+/**
+ * All checked fields in source order, with variants traversed in declaration order: an enum's
+ * kept by its variants' list, so the list is the very one while they are (`byNode` indexes it).
+ */
 export function declaredMembers(
   checker: Pick<CheckerContext, 'declaredFieldsOf' | 'declaredVariantsOf'>,
   owner: DeclaredStruct | EnumDeclaration,
 ): readonly FieldMember[] {
-  return owner.kind === 'EnumDeclaration'
-    ? checker.declaredVariantsOf(owner).flatMap((variant) => variant.fields)
-    : checker.declaredFieldsOf(owner);
+  if (owner.kind !== 'EnumDeclaration') {
+    return checker.declaredFieldsOf(owner);
+  }
+  const variants = checker.declaredVariantsOf(owner);
+  return memo(variantFields, variants, () => variants.flatMap((variant) => variant.fields));
 }
+
+const byNode = indexedBy((member: FieldMember) => member.declared?.node);
 
 /** The field `node` that `owner` declares; undefined when it declares none so. */
 export function declaredFieldOf(
@@ -39,7 +52,7 @@ export function declaredFieldOf(
   node: DeclaringField,
 ): FieldMember | undefined {
   const declaredBy = (fields: readonly FieldMember[] | undefined) =>
-    fields?.find(({ declared }) => declared?.node === node);
+    fields && byNode(fields).get(node)?.item;
   switch (owner.kind) {
     case 'StructDeclaration':
     case 'SharedStructDeclaration':
@@ -140,5 +153,5 @@ export function defaultParameterOf(
   defaults: FunctionDeclaration | undefined,
   index: number,
 ): Parameter | undefined {
-  return defaults?.parameters.filter((node) => node.kind === 'Parameter')[index];
+  return defaults && writtenParametersOf(defaults.parameters)[index];
 }

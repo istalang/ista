@@ -1,5 +1,5 @@
 ---
-description: the plan of the task compile-time-functions — its process and its fifteen phases with their falsifiable criteria; read before starting, examining or merging a phase
+description: the plan of the task compile-time-functions — its process and its seventeen phases with their falsifiable criteria; read before starting, examining or merging a phase
 owner: tech-lead
 status: active
 applies_to: ista
@@ -13,12 +13,12 @@ tags: [plan, language, compile-time]
 Builds `design.md`: types computed by running ordinary functions, every constant expression compiled and run, annotations
 read by trait, on constants made cheap first; and the ORM example moved onto them, as the proof they hold together.
 
-**Process.** Fifteen phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
+**Process.** Seventeen phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
 change or sits under one (P1b and P1c a reviewer alone: one defect each, held by the test their criteria name; P1g a reviewer alone, a deletion the existing suites exercise whole). The
 plan and design were reviewed before approval, and the riskiest step, a type resolved by a run, spiked
 (`research/spike-type-from-a-run.md`). A merge review at the end, mandatory as phases run in parallel. Five waves: P1a
 to P1g together; P2; P3; P4; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
-skill with its code. P7 to P9 pay what wave one found (`debts.md`, and P1d's report), by the human's decision: they start
+skill with its code. P7 to P11 pay what wave one, P8 and P9 found (`debts.md`, and P1d's report), by the human's decision: they start
 at once beside P2; P9 merges before P3 starts, as both touch `rules/annotations/`. Heavy runs are kept rare: a phase
 runs the whole quick tier once, the lead the full suite once, at the end.
 
@@ -118,7 +118,9 @@ runs, a call.
 - Every constant of `examples/` and the std has the value it had.
 - In a workspace kept open, an edit to a library function changes the constants that reach it, and a snapshot let go
   of lets go of what it kept; a test for each.
-- The time against a one-line module is measured and recorded in the report: under 9 times, 16 today.
+- The time against a one-line module is measured and recorded in the report: 10.9 times as measured, 16.8 before (the
+  estimate of under 9 missed each program's fixed cost, about 5 s over 180 programs). P3 measures it again, and the
+  human decides there whether the per-program cost gets a phase.
 
 ## P3 · Every constant expression compiled and run, the value walk deleted
 
@@ -128,7 +130,8 @@ runs, a call.
   in a constant, a field default, a context's constant and an annotation's value, a conformance test for each.
 - `src/compiler/checker/rules/computation/` doesn't exist. The evaluator has one request, a body's owner at closed type
   arguments; nothing in the checker converts a value (no twin of `functions/fits/`, `values/into-any.ts`).
-- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax. Over the std and
+- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax, a lambda capturing
+  nothing included (the reader's value what a run reads back, a property). Over the std and
   `examples/`, under 5% of annotation values run.
 - The reader and a run agree: a property over generated literal values, each read both ways, gives equal values. A
   value held in an `any` always runs.
@@ -138,15 +141,17 @@ runs, a call.
   and run to 3, with no cycle: the clean check before a run leaves out an item's own annotations, for a function, a
   struct, a field, a constant and a local function alike. `@Tag{n: c}` on `f` with `const c = f()` computes. An
   annotation reading itself, directly or through a function, is still 5961.
-- An annotation on a local function of `f` whose lambda calls `f` is the cycle error, a cycle of bodies, reported and
-  not a crash; one whose lambda calls only the local function itself has no cycle.
+- An annotation on a local function of `f` whose lambda calls `f` checks and runs, no cycle and no crash, as one on
+  `f` does: a body check asks for no annotation. One naming the local function itself is 5909, a variable of the
+  function it stands in.
 - A command reading one manifest and its lock is under 100 ms slower than before P1f, measured here, where the walk no
   longer reads them.
 - A misplaced annotation on `f` is reported once and `const x = f()` computes.
 - `@Handler{run: twice}`, the field a `live async fn(Int) -> Int` and `twice` a `live fn`, read by `annotation` and
   awaited, gives 4; the same for a `context` function.
 - A panic, spent fuel, a refused capability and a value that can't be read back are errors at the value, the trace
-  naming the function; 5026 is left for an open type parameter; a cycle is reported once.
+  naming the function; 5026 goes with 5976 and 5977, no program meeting it once every value is run (an annotation naming a type parameter
+  nothing closes is 5914), 5973 the one code for an unreadable value; a cycle is reported once.
 - `ista build` of `examples/orm/shop` and `examples/hosted-app/ista/showcase` gives the JavaScript and interface JSON
   it gave after P1g: compared once, by hash, in the report.
 - A `package.ista` whose constant holds `"a" + "b"` reads as its value.
@@ -155,6 +160,9 @@ runs, a call.
 - `@JsonName{name: "a" + "b"}` on a field of `Box<T>` is read by the compiler with `T` open, by one run.
 - A shared struct or a future as a value is 5973, the one code.
 - §5.1, §5.5 and `docs/arch`'s "Build-time execution" say it.
+
+- The time of 60 generated tables against a one-line module is measured again and recorded (10.9 times after P2), with
+  how many of its values needed a run, for the human's decision on the per-program cost.
 
 ## P4 · A type from a call
 
@@ -210,13 +218,27 @@ runs, a call.
 
 `debts.md`, the run that retains memory without end.
 
-- A constant's call that retains memory without end is a diagnostic at the constant (the size limit's, 5970), never a
-  crash of the toolchain: a list grown in a loop, a map grown in a loop, a string doubled, an array doubled, a
-  conformance or slow test each, each ending under 2 s on an idle machine.
+- A constant's call that retains memory without end is a diagnostic at the constant (5972, its fuel; 5970 where a host
+  limit is met first), never a crash of the toolchain: a list grown in a loop, a map grown in a loop, a string doubled,
+  an array doubled, a conformance or slow test each, each ending within the default fuel (the tests at a fuel of
+  their own, in milliseconds).
 - The same from a dependency's `package.ista`, through `ista add` and `ista vendor`: the error names the manifest.
-- A run is charged for what it copies and keeps, not its steps alone; no legitimate constant of `examples/` or the std
-  meets the limit, and each has the value it had.
-- §13.2 and the runtime's doc say what a run is charged for.
+- Fuel prices work: a spread spends a unit per item it copies, a built value a unit per part, in every run, a hosted
+  one included; a string's `+` and an operation on Ints stay as §14 has them. No legitimate constant of `examples/` or
+  the std runs out, and each has the value it had.
+- What a side run keeps is bounded by the worker it runs in, by the human's decision (`research/spike-worker-runner.md`;
+  the heap look of `research/spike-memory-bound.md` is not built, `heap-growth.ts` and its seam deleted): where the
+  host has one (the CLI, the language server), the runner handed in at the composition root runs side programs in a
+  worker of a fixed memory limit, behind the same synchronous `SideProgramRunner` seam, nothing above it changed. A
+  run passing the limit is 5970 at the constant, the same on every run, the toolchain alive and the next constant
+  computed: a string joined then read and kept, Ints of 125 KB kept, Ints of 16 MB made in a burst, a test each; the
+  big-Int line of `debts.md` is paid by it. A browser composes the in-process runner and has fuel and its charges
+  only; §14 says so.
+- The crossing is kept cheap and measured: one persistent runner, respawned after a death; a direct port between the
+  caller and it; the functions a snapshot's programs share written and kept in the worker, let go of with the
+  snapshot. The report gives the 60 tables against today's in-process time and a command's start; the human decides
+  on what is left.
+- §14 (budgets), §13.2 and the runtime's doc say what spends fuel and what bounds the heap.
 
 ## P8 · A table's check linear in its fields
 
@@ -233,6 +255,51 @@ runs, a call.
 P1d's report, RISK.
 
 - `annotations<any(A) | any(B), S, K>()` with an annotation whose type meets both is an error, as a value given so is
-  (5222), reported once where the read is written and naming the annotation; no annotation is left out silently.
-- In a generic function the error is reported once, not once per instantiation.
+  (5222), naming the annotation and the union; no annotation is left out silently.
+- A read whose arguments are closed as written is reported at the read. One naming a type parameter is reported where
+  the instantiation is written (`rows<Order>()`), naming the function too, as 5156 is: once per site and type
+  arguments, never inside the library's body.
+- What an instantiation reaches has one definition, and it includes the two instantiations code doesn't write as a
+  call: a witness run through an `any` (`viaAny(Box<Order>{1})`) and a generic struct's field default filled by a
+  literal (`Held<Order>{}`). The union error is reported in both, and `Box<String?>{none}` entering `any(Goes)` is
+  5156 where it is written, where it crashed lowering. A conformance test each.
+- Lowering's read throws on an annotation it can't read, where it left one out.
+- Left to P11: a read by trait whose annotation's own witness reads annotations again (`@Box<Order>{1}` read as
+  `any(Counts)`, `counts<S>` reading those of `S`). It stops at lowering's unreachable, loudly, never unrolled.
 - §5.5 says it; the test stating the silent drop states the error.
+
+## P10 · A struct typed by its defaults, linear in its fields
+
+`debts.md`, filed by P8's reviewer. After P8, in the same files.
+
+- `ista check` of a struct of 240 fields each typed by its default (`c = 1`) does under 4.5 times the work of one of 60
+  over the whole build (12.9 today), and under 4.5 in each of `constructs/declarations/` (14.1) and the lifetimes' and
+  liveness analyses (15.8), by `test/work-counts.test-kit.ts`, a case beside P8's in the growth test.
+- The compiler before and after gives the same bytes for every example's constant programs on the same sources.
+
+## P11 · A witness found by a type test, judged
+
+Found by P9: the third instantiation no call writes. After P9, on its definition of reach.
+
+- `x is any(C)` (and a `match` case of it) on a value held in another `any` makes the runtime find a witness lowering
+  instantiates for whatever type sits there; the checker judges that instantiation as it judges a written one:
+  `ask(Box<String?>{none})` with `if x is any(Goes)` in `ask` is 5156, where it crashed lowering, and the union error
+  of P9 is reported for an annotation read in such a witness. A conformance test each, and one of a program where the
+  test and the value's entering an `any` are in different modules.
+- The conversion a read by trait itself makes of each annotation is judged, whatever its witness does:
+  `@Carrier<Int?>{none}` on `Marked`, `annotations<any(Goes), Marked>()[0].goes()` with `goes` putting `self.v` into
+  `any(Describe)`, is 5156 at the read, where it stops at lowering.
+- A read by trait whose annotation's witness reads annotations again is judged too, its end found as the expansion
+  rule finds one, by a cycle over declarations (an annotation on `D<P>` whose carried witness reads `D` of something
+  built from `P`), its edges learned from the instantiations the chain visits, conformance the ordinary one on closed
+  types, and the chain followed only until its declarations close a growing cycle: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`, the same with `(S, S)`, and two growing
+  annotations are each the cycle error under 2 s, where unrolling ran out of memory.
+- One definition of reach still, in the expansion graph and the noted checks both: no second list of instantiations
+  beside P9's.
+- The phase starts with its design, a section added to `design.md` (what is judged, where it is reported, its cost
+  on a check), approved by the human before code; the cost on `examples/orm/shop` and the showcase is measured and
+  recorded, under 5% of `ista check`.
+- No path is left where lowering meets an instantiation the checker didn't judge: lowering's unreachable there is
+  held by a test that the three kinds (a witness through an `any`, a default filled by a literal, a type test) each
+  report instead.
+- §8 and `docs/arch` say it.

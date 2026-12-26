@@ -17,9 +17,9 @@ import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
-import { membersOf, type ParameterKey, type Type } from '../../../types/type/index.ts';
-import { keyName, literalType } from '../../../types/type/literals.ts';
-import { isPrimitive } from '../../../types/type/primitives.ts';
+import { rangedNames } from '../../../types/type/fields/ranged-keys.ts';
+import type { ParameterKey, Type } from '../../../types/type/index.ts';
+import { literalType } from '../../../types/type/literals.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { type FactSubstitution, factSubstitution, mapFactSlots } from './fact-substitution.ts';
 import { instantiatedFits } from './instantiated-fits.ts';
@@ -77,9 +77,9 @@ export function instantiationBy(
       concrete: (type) => concrete(read(type)),
       roots: roots.map(({ root, parameters }) => ({
         root,
-        parameters: parameters.map((parameter) => ({
-          ...parameter,
-          type: concrete(parameter.type),
+        parameters: parameters.map(({ index, parameter }) => ({
+          index,
+          parameter: { ...parameter, type: concrete(parameter.type) },
         })),
       })),
     }),
@@ -130,13 +130,6 @@ function knownFields(
   if (visits.kind !== 'others' || key.kind !== 'parameter') {
     return undefined;
   }
-  const ranged = substituted.type(key);
-  const members =
-    ranged.kind === 'parameter' && ranged.memberOf !== undefined ? membersOf(ranged.memberOf) : [];
-  const names = members.flatMap((member) =>
-    isPrimitive(member, 'Never') ? [] : [keyName(member)],
-  );
-  return members.length > 0 && names.every((name): name is string => name !== undefined)
-    ? { names, key: key.declaration }
-    : undefined;
+  const names = rangedNames(substituted.type(key));
+  return names && { names, key: key.declaration };
 }

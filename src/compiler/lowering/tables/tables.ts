@@ -8,14 +8,15 @@
  *   (entries.ts), so one asked for twice is one entry.
  * - Types and constants are interned: one entry per distinct type (type-table/) or value, a
  *   value keyed by its persisted text.
- * - An entry the std alone decides, which a program over the same std lowered before, is taken over
- *   from it (std/std-lowering.ts) in place of being lowered, and once the program is lowered, its
- *   own such entries are offered to the programs after it.
+ * - An entry a program lowered before, one the std alone decides or one a snapshot's constants
+ *   share, is taken over from it (kept/kept-entries.ts) in place of being lowered, and once the
+ *   program is lowered, its own such entries are offered to the programs after it.
  */
 
 import { z } from 'zod';
 import { makesInstances } from '../../../definition/analysis/instance-makers.ts';
 import { encodeJson } from '../../../definition/formats/codec.ts';
+import type { WrittenSlots } from '../../../definition/run/written-functions.ts';
 import type { FunctionId, TypeId } from '../../../definition/table-ids.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import type { Definition, Purpose, Start } from '../../../definition/tables/index.ts';
@@ -41,6 +42,7 @@ import type {
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
+import type { RecordedClean } from '../checked-reading.ts';
 import type { Lowering } from '../context.ts';
 import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
 import {
@@ -62,11 +64,12 @@ import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
 import { type NestedInstance, ownerInstance } from './instances/index.ts';
 import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
 import { ownEntryOf } from './instances/own-entries.ts';
+import type { KeptEntries } from './kept/kept-entries.ts';
+import { KeptReuse } from './kept/kept-reuse.ts';
+import type { LoweringReads } from './kept/lowering-reads.ts';
 import { orderedByKeys } from './keys/key-order.ts';
 import { fingerprintsOf } from './keys/lowered-fingerprints.ts';
-import { TableRequests } from './requests.ts';
-import type { KeptEntries } from './std/kept-entries.ts';
-import { StdReuse } from './std/std-reuse.ts';
+import type { TableRequests } from './requests.ts';
 import { completed, defaultsOfType, type TypeDefaults } from './type-table/field-defaults.ts';
 import { TypeTable } from './type-table/index.ts';
 
@@ -95,9 +98,9 @@ export class DefinitionTables {
   readonly #defaults = new Map<TypeId, TypeDefaults>();
   /** The one list of a build's starts, each with the entry a host starts it through. */
   readonly #starts: ListedStart[] = [];
-  readonly #requests = new TableRequests();
-  /** Entries taken over from programs over the same std, and offered to them (std/std-reuse.ts). */
-  readonly #std: StdReuse;
+  readonly #requests: TableRequests;
+  /** Entries taken over from programs lowered before, and offered to those after (kept/kept-reuse.ts). */
+  readonly #reuse: KeptReuse;
 
   /** How the finished entries are classed to fold: by their code, or each apart. */
   readonly #classesOf: ClassesOf;
@@ -115,6 +118,10 @@ export class DefinitionTables {
       rebindable,
       identities,
       kept,
+      reads,
+      requests,
+      clean,
+      observe,
       fold,
       order = firstPending,
       declared = declaredTypesOf(checker),
@@ -123,6 +130,14 @@ export class DefinitionTables {
       readonly rebindable: boolean;
       readonly identities: EntryIdentities;
       readonly kept: KeptEntries;
+      /** Where what lowering each entry reads of the checker is logged. */
+      readonly reads: LoweringReads;
+      /** What each entry asks, of these tables and of `clean`, which whoever asks records there. */
+      readonly requests: TableRequests;
+      /** The clean check this lowering asks as it reads (checked-reading.ts); none for code checked beforehand. */
+      readonly clean?: RecordedClean | undefined;
+      /** Called with each function entry's key as it is lowered here: a seam for tests to count. */
+      readonly observe?: ((key: string) => void) | undefined;
       readonly fold: boolean;
       readonly order?: PendingOrder;
       /** What lowering reads of the checker, `declaredTypesOf`'s unless a lowering narrows it. */
@@ -136,7 +151,7 @@ export class DefinitionTables {
     this.#classesOf = fold ? foldClasses : classesApart;
     this.declared = declared;
     this.rebindable = rebindable;
-    const requests = this.#requests;
+    this.#requests = requests;
     this.types = new TypeTable(
       checker,
       {
@@ -144,7 +159,11 @@ export class DefinitionTables {
         callIndex: (call) => this.callIndex(call),
         declared: this.declared,
       },
-      { requests, variantsRead: (any, count) => this.#functions.variantsRead(any, count) },
+      {
+        requests,
+        reads,
+        variantsRead: (any, count, read) => this.#functions.variantsRead(any, count, read),
+      },
     );
     this.#functions = new FunctionTable({
       checker,
@@ -152,14 +171,19 @@ export class DefinitionTables {
       keys,
       types: this.types,
       requests,
+      reads,
       order,
+      observe,
+      taken: (key) => this.#reuse.taken(key),
     });
-    this.#std = new StdReuse(kept, {
+    this.#reuse = new KeptReuse(kept, {
       checker,
       identities,
       functions: this.#functions,
       types: this.types,
       requests,
+      reads,
+      clean,
       constant: (contents) => this.constant(contents),
       moduleIndex: (module) => this.moduleIndex(module),
     });
@@ -283,7 +307,7 @@ export class DefinitionTables {
     if (this.#functions.numbered(key) === undefined) {
       refuseEndless(entry);
     }
-    return this.#std.index(key, entry);
+    return this.#reuse.index(key, entry);
   }
 
   /** The index of `entry`; undefined while nothing asked for it. */
@@ -321,6 +345,8 @@ export class DefinitionTables {
       readonly runs: Start['runs'];
     },
   ): FunctionId {
+    // Listing a start is asked of no table: an entry doing it is lowered by each program itself.
+    this.#requests.unrepeatable();
     const index = this.index(started);
     const encode =
       start.encoder === undefined
@@ -371,12 +397,21 @@ export class DefinitionTables {
   }
 
   /**
-   * The finished tables, every referenced function lowered, for `purpose`: folded once the std
-   * took what it keeps, then numbered by key.
+   * Where the code of each entry the finished tables hold that other programs hold too is kept
+   * written (definition/run/written-functions.ts), by its key's number: for a program left
+   * unfolded, whose entries are the kept ones.
+   */
+  writtenSlots(): WrittenSlots {
+    return this.#reuse.slots;
+  }
+
+  /**
+   * The finished tables, every referenced function lowered, for `purpose`: folded once the kept
+   * entries' layers took what they keep, then numbered by key.
    */
   finish(purpose: Purpose): Definition {
     const { functions, keys, nameParts } = this.#functions.finished();
-    this.#std.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
+    this.#reuse.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
     const types = this.types.entries;
     const unfolded = {
       modules: this.#modules,

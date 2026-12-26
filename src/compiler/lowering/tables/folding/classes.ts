@@ -38,7 +38,7 @@ import { compareOrdered } from '../../../../foundation/language/values/order.ts'
 import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { blankedOf } from './operands.ts';
-import type { MemberScope } from './sharing.ts';
+import { entryScope, type MemberScope } from './sharing.ts';
 import type { UnfoldedFunction } from './unfolded.ts';
 
 /** What finding classes reads of the tables lowering finished. */
@@ -102,8 +102,8 @@ function classOf(
     items,
     ...rest
   } = entry;
-  const scope = { entry, types: tables.types };
-  return `${family}:${encodeJson([rest, items?.length ?? 0])}${shapeOf(scope, instructions)}`;
+  const scope = entryScope(entry, tables.types);
+  return `${family}:${encodeJson([rest, items?.length ?? 0])}${shapeOf(scope, instructions, entry.registers)}`;
 }
 
 function externShapeOf(entry: ExternFunction): string {
@@ -119,7 +119,7 @@ function externShapeOf(entry: ExternFunction): string {
 export function shapeOf(
   scope: MemberScope,
   instructions: readonly Instruction[],
-  held: readonly RegisterEntry[] = scope.entry.registers,
+  held: readonly RegisterEntry[],
 ): string {
   return encodeJson([
     held.map(({ type, borrowed }) => [representationOf(scope.types, type), borrowed]),

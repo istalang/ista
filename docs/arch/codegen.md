@@ -19,6 +19,13 @@ library a browser loads (`ista/live`) reaches no emitter, only the calling conve
 made every decision (ir-first design, target shape); codegen writes what each instruction says and
 nothing else.
 
+A program's code is written whole, one pass over the IR, and never cached. The side programs a check
+runs for its constants are the exception (`written-functions.ts`): they are many and share most of
+their entries, so a function they share is written once, every number it names in its program's
+tables spelled through one seam (`TableSpelling`, `instructions/entry-scope.ts`) and left open, and
+each program's code is that text with its own numbers. A number written past that seam would be
+another program's, which `test/written-functions.test.ts` holds against.
+
 The code holds every table only it reads, so the run reads the run tables alone
 (docs/arch/definition.md, Run tables): a constant is a literal where it is read, or `k<i>`, made and
 shared once before any entry (`literal.ts`); dictionaries are `D` and `I` (below); an extern's

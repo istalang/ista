@@ -34,7 +34,7 @@ import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { checkedChildrenOf, isSugar } from '../../surface/body/sugars.ts';
 import type { MadeCall } from '../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
-import { annotationQueryOf } from '../../surface/declared/annotations/annotation-answers.ts';
+import { annotationQueryOf } from '../../surface/declared/annotations/annotation-queries.ts';
 import type { FlowFunction, FlowValue, Operation, Place } from '../../surface/flow/flow-ir.ts';
 import type { CheckedPattern } from '../../surface/patterns/checked-pattern.ts';
 import type { PartStep } from '../../surface/patterns/checked-steps.ts';

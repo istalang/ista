@@ -37,6 +37,7 @@ import type { Inference } from '../../../types/inference/infer.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { fieldPositionIn } from '../../../types/type/fields/field-order.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { knownKeys } from '../../../types/type/type-rules.ts';
@@ -153,7 +154,7 @@ function comprehendedField(
   { fields, name, inference, isGiven }: ComprehensionTarget,
   field: string,
 ): ComprehendedField | undefined {
-  const index = fields.findIndex((each) => each.name === field);
+  const index = fieldPositionIn(fields, field) ?? -1;
   const declared = fields[index];
   if (declared === undefined || isGiven(index)) {
     context.report(

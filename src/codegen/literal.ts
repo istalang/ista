@@ -14,11 +14,15 @@ import type { Value } from '../definition/values/values.ts';
 
 /**
  * The expression of constant `index` of `constants`: a primitive inline, anything else its local,
- * `k<index>`.
+ * `k<index>`, the index as `spell` spells it (instructions/entry-scope.ts `TableSpelling`).
  */
-export function constantExpression(constants: readonly Value[], index: number): string {
+export function constantExpression(
+  constants: readonly Value[],
+  index: number,
+  spell: (index: number) => string = String,
+): string {
   const value = constants[index];
-  return isComposite(value) ? `k${index}` : literal(value);
+  return isComposite(value) ? `k${spell(index)}` : literal(value);
 }
 
 /**

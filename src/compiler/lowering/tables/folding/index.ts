@@ -61,7 +61,7 @@ import type { NameParts } from '../instances/instance-keys.ts';
 import type { ClassesOf, FoldClass } from './classes.ts';
 import { closuresOf, type InstanceOf, instanceOfClosure } from './instances.ts';
 import { sharedOf } from './operands.ts';
-import { allAlike, type Sharing } from './sharing.ts';
+import { allAlike, entryScope, type Sharing } from './sharing.ts';
 import { type Unfolded, type UnfoldedFunction, unfoldedTables } from './unfolded.ts';
 
 /** What lowering says of each entry by number: its key, its fingerprint, a family member's name in parts. */
@@ -232,7 +232,9 @@ function classEntry(
   const { items: ownItems = [], fingerprint: _own, ...shared } = ownEntry;
   const scopes = members.map((index) => {
     const entry = functions[index];
-    return entry?.kind === 'code' ? { entry, types, index } : unreachable('Only code folds.');
+    return entry?.kind === 'code'
+      ? { ...entryScope(entry, types), entry, index }
+      : unreachable('Only code folds.');
   });
   const { items, slot } = classSlots(ownItems.length);
   const sharing: Sharing = { members: scopes, instanceOf, slot, alike: allAlike };

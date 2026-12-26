@@ -16,6 +16,7 @@ import type { FunctionDeclaration } from '../../../../../syntax/declarations/fun
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
 import type { RequirementOrigin } from '../../../../surface/calls/call-requirements.ts';
 import { allWitnessCalls, type FunctionCall } from '../../../../surface/calls/resolved-call.ts';
+import { parameterAt } from '../../../../surface/flow/flow-graph.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import {
   type ArgumentTaking,
@@ -116,11 +117,8 @@ function calledBack(at: At, node: NodeId, given: readonly NodeId[], seen: Set<No
   const known = state.callees.get(node);
   if (known?.kind === 'closure') {
     const bindings = closureBindings(at, known, node);
-    const parameters = known.flow.parameters.map(
-      (_, index) => ({ kind: 'parameter', index }) as const,
-    );
     const bound = (input: Input): Bound =>
-      input.kind === 'parameter' && parameters.some(({ index }) => index === input.index)
+      input.kind === 'parameter' && parameterAt(known.flow, input.index) !== undefined
         ? { nodes: given.filter((each) => state.reach.isLive(each)), owner: undefined }
         : boundIn(at, bindings, input);
     applyEffects(at, known.summary, bound);

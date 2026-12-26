@@ -1,15 +1,21 @@
 /**
- * A struct's fields as its syntax places them, no field typed: their names in name order, the one
- * order a struct's layout follows (§5.2 "Field order"), and a field's position by its name. Fixed by
- * syntax, so they hold even while a field default is being checked (index.ts).
+ * A declaration's fields as its syntax places them, no field typed: a struct's names in name order,
+ * the one order its layout follows (§5.2 "Field order"), a field's position by its name, and the
+ * written row holding a field. Fixed by syntax, so they hold even while a field default is being
+ * checked (index.ts), and each is read off the declaration once: a layout asks for each field's.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import { writtenFieldGroupOf } from '../../../../syntax/declarations/field-defaults.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import {
+  type FieldedDeclaration,
+  writtenFieldGroupOf,
+  writtenFieldGroups,
+} from '../../../../syntax/declarations/field-defaults.ts';
 import type { DeclaredField } from '../../../../syntax/declarations/fields.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import type { LaidOutField } from '../../../surface/declared/checked-layout.ts';
-import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
+import { fieldPositionIn, inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import type { FieldMember } from '../../../types/type/index.ts';
 
 /** A struct's field as written, and its position in declaration order. */
@@ -50,7 +56,32 @@ export function positioned<Named extends { readonly name: string }>(
   name: string,
   member: (found: Named) => FieldMember,
 ): LaidOutField | undefined {
-  const index = named.findIndex((each) => each.name === name);
-  const found = named[index];
-  return found === undefined ? undefined : { member: member(found), index };
+  const index = fieldPositionIn(named, name);
+  const found = index === undefined ? undefined : named[index];
+  return found === undefined || index === undefined ? undefined : { member: member(found), index };
+}
+
+type WrittenRow = ReturnType<typeof writtenFieldGroups>[number];
+
+/** A field in the row that writes it: the row, and the field's place among its fields. */
+interface PlacedField {
+  readonly row: WrittenRow;
+  readonly index: number;
+}
+
+const placedFields = new WeakMap<FieldedDeclaration, ReadonlyMap<DeclaredField, PlacedField>>();
+
+/** The written row of `declaration` holding `field`, a field of its own, and its place there. */
+export function groupOf(declaration: FieldedDeclaration, field: DeclaredField): PlacedField {
+  const placed = memo(
+    placedFields,
+    declaration,
+    () =>
+      new Map(
+        writtenFieldGroups(declaration).flatMap((row) =>
+          row.fields.map((each, index) => [each, { row, index }] as const),
+        ),
+      ),
+  );
+  return placed.get(field) ?? unreachable('A declared field belongs to a written field group.');
 }

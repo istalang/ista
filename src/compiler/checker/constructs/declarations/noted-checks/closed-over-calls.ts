@@ -8,15 +8,29 @@
  * - A cycle of calls is closed together (foundation/structures/graphs/closed-sets.ts).
  */
 
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { ownParametersOf, passingCallsOf } from '../../../rules/reach/index.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import { substitute, substituteAny } from '../../../types/parts/substitution.ts';
+import { type Substitution, substitute, substituteAny } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import type { AnyType, OpenKey, Type } from '../../../types/type/index.ts';
+
+/**
+ * A check of what a generic function's code asks at an instantiation: the diagnostic of the first
+ * thing `declaration`, instantiated by `typeArguments`, fails there, made at the site instantiating
+ * it; undefined where it fails nothing.
+ */
+export interface InstantiationCheck {
+  readonly problem: (
+    declaration: FunctionDeclaration,
+    typeArguments: Substitution,
+  ) => ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined;
+}
 
 /** How a call maps the types of what its callee holds. */
 export interface TypeMapping {
@@ -30,8 +44,8 @@ export interface CallItems<Item> {
   readonly name: string;
   /** The items `declaration`'s own code holds, `own` its type parameters. */
   readonly own: (declaration: FunctionDeclaration, own: ReadonlySet<OpenKey>) => readonly Item[];
-  /** The type an item is kept by, where it names the function's own type parameters. */
-  readonly typeOf: (item: Item) => Type;
+  /** The types an item is kept by, where one names the function's own type parameters. */
+  readonly typesOf: (item: Item) => readonly Type[];
   /** `item` with each of its types as `mapping` makes it. */
   readonly mapped: (item: Item, mapping: TypeMapping) => Item;
   /** The types that tell one item from another. */
@@ -41,7 +55,7 @@ export interface CallItems<Item> {
 /** Each function's items, its callees' among them; none for one with no type parameters. */
 export function closedOverCalls<Item>(
   checker: CheckerContext,
-  { name, own: ownItems, typeOf, mapped, keyedBy }: CallItems<Item>,
+  { name, own: ownItems, typesOf, mapped, keyedBy }: CallItems<Item>,
 ): (declaration: FunctionDeclaration) => readonly Item[] {
   const items = closedSets<CheckerNote, FunctionDeclaration, FunctionCall, Item>(checker.entries, {
     name,
@@ -54,7 +68,7 @@ export function closedOverCalls<Item>(
       const mapping = typeMappingOf(checker, call);
       return callees
         .map((item) => mapped(item, mapping))
-        .filter((item) => mentionsAnyOf(typeOf(item), own));
+        .filter((item) => typesOf(item).some((type) => mentionsAnyOf(type, own)));
     },
     keyOf: (item) =>
       keyedBy(item)

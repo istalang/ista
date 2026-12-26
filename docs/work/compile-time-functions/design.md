@@ -95,7 +95,8 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
   of a function of no parameters and run, as a call in it is today.
 - **Read without a run,** as a shortcut and never a second meaning: an annotation of a struct with no fields, which is
   its type; and literal syntax (literals, a struct literal of them with its defaults, arrays, maps, tuples, a value
-  put into a union). Anything else goes to the run. Every program is made with a runner: there is no build that
+  put into a union, a lambda capturing nothing: a function value of its own code, what a run reads back; one naming a
+  type parameter of its declaration runs, per instantiation). Anything else goes to the run. Every program is made with a runner: there is no build that
   can't compute.
 - **`package.ista` and a lockfile are ordinary modules:** their constants are computed as any are. §13.2's "its
   constants call no function" and §5.1's last sentence go; a run reaches no clock, host or log, and
@@ -115,7 +116,8 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
   is reported once and stops no run. An annotation reading itself stays the cycle it is (5961).
 - What a run may reach is unchanged (§5.1): the clock, random numbers, logs and the host are refused where reached; a
   panic, spent fuel or a value that can't be read back is an error at the constant.
-- 5026 stays for what no run can give: a value depending on an open type parameter.
+- 5026 is gone, no program meeting it: a constant has no type parameter in scope, and an annotation naming one is
+  computed per closed instantiation, or 5914 where nothing closes it. 5973 is the one code for an unreadable value.
 
 ### 2. A type alias may be what a call gives
 
@@ -248,8 +250,10 @@ reference pages. Each phase changes the spec with its code.
   distinct, 13.7 s (`research/constants-profile.md`). Before rule 1 makes a run the common case:
   - the three places quadratic in a struct's fields, and the run's entry letting go of its program (A, B);
   - `KeptEntries` (`lowering/tables/std/`) holding any module's lowered functions, not the std's alone, and each
-    function's written JavaScript beside its entry (D, E). Kept by the text of the modules a function reaches, and let
-    go of with the snapshot that read them: a library's text changes under an editor, where the std's never does.
+    function's written JavaScript beside its entry (D, E). A kept function depends on exactly what its
+    lowering read, declaration by declaration, as a constant does, and is let go of with the snapshot that kept it;
+    only the std's are shared across snapshots. *Not by the text of the modules it reaches:* `tableOf<User>` reaches
+    the app's module, so any edit there would recompute every table.
   - *Not C,* no hash where nothing is reused: 0.65 s of 13.8, and `ista check` and the editor would part ways.
   - *Not F,* one program all of a check's runs share: it saves more (about 6 s against 7.6, estimated), but one live
     program for every run changes what a run's failure and fuel are, and what an edit lets go of. What E keeps, a

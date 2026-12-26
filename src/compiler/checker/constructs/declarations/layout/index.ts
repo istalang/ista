@@ -57,7 +57,7 @@ import {
   anonymousStructType,
   structuralField,
 } from '../../../types/type/fields/anonymous-structs.ts';
-import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
+import { fieldNamedIn, inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import { withFieldType } from '../../../types/type/fields/field-projections.ts';
 import type {
   AnonymousStructType,
@@ -65,11 +65,11 @@ import type {
   NominalType,
   Type,
 } from '../../../types/type/index.ts';
-import { errorType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { declaredField, defaultParameterOf } from '../../../types/written/keys/declared-fields.ts';
-import { TypeExpansion } from '../expansion/types.ts';
-import { fieldNamesOfDeclaration, namedFieldsOf, positioned } from './named-fields.ts';
+import { isTypedByDefault, TypeExpansion } from '../expansion/types.ts';
+import { CutFields } from './cut-fields.ts';
+import { fieldNamesOfDeclaration, groupOf, namedFieldsOf, positioned } from './named-fields.ts';
 import { openSpread, spreadOf } from './spreads.ts';
 
 /** Whether two fields are named, typed and declared alike. */
@@ -100,6 +100,7 @@ export class Layouts {
    */
   readonly #typed: EntryTable<CheckerNote, DeclaredField, FieldMember, FieldedDeclaration>;
   readonly #expansion: TypeExpansion;
+  readonly #cut: CutFields;
   /** Each struct's typed fields in name order, keyed by the declared list they reorder. */
   readonly #laidOut = new WeakMap<readonly FieldMember[], readonly FieldMember[]>();
 
@@ -132,6 +133,7 @@ export class Layouts {
       cyclic: { standIn: (field, declaration) => this.#typedAlone(declaration, field, 'standing') },
     });
     this.#expansion = new TypeExpansion(checker, this.#typed);
+    this.#cut = new CutFields(this.#expansion);
   }
 
   /**
@@ -212,7 +214,7 @@ export class Layouts {
     // A spread's fields sit among the struct's own in name order, so a field's position is its
     // place among both; an own field is still typed alone.
     const index = this.fieldNamesOf(type)?.indexOf(name) ?? -1;
-    const own = namedFieldsOf(declaration).find((each) => each.name === name);
+    const own = fieldNamedIn(namedFieldsOf(declaration), name);
     const member =
       own === undefined
         ? this.fieldNamed(spread, name)?.member
@@ -369,13 +371,19 @@ export class Layouts {
     );
   }
 
-  /** `fields` of `declaration`, projected after the expansion cut and argument substitution. */
+  /**
+   * `fields` of `declaration`, projected after the expansion cut (cut-fields.ts) and argument
+   * substitution: with no argument to substitute, the cut list itself, in no work of its own.
+   */
   #instantiated(
     declaration: FieldedDeclaration,
     fields: readonly FieldMember[],
     substitution: Substitution,
   ): readonly FieldMember[] {
-    return mappedItems(fields, (member) => this.#member(declaration, member, substitution));
+    const cut = this.#cut.of(declaration, fields);
+    return substitution.size === 0
+      ? cut
+      : mappedItems(cut, (member) => this.#substituted(member, substitution));
   }
 
   /** Expansion is cut on read, after the per-field and declaration entries have closed. */
@@ -384,13 +392,12 @@ export class Layouts {
     member: FieldMember,
     substitution: Substitution,
   ): FieldMember {
-    const field = member.declared?.node;
-    return withFieldType(
-      member,
-      field !== undefined && this.isEndlessField(declaration, field)
-        ? errorType
-        : substitute(member.type, substitution, this.#checker.typeRules),
-    );
+    return this.#substituted(this.#cut.one(declaration, member), substitution);
+  }
+
+  /** `member` with its type substituted for its struct's type arguments. */
+  #substituted(member: FieldMember, substitution: Substitution): FieldMember {
+    return withFieldType(member, substitute(member.type, substitution, this.#checker.typeRules));
   }
 
   /** Whether `field` of `declaration` makes its instantiations endless, cut where it is read. */
@@ -443,19 +450,6 @@ export class Layouts {
  * defaults are checked.
  */
 type Typing = 'typed' | 'standing';
-
-/** Whether `field` takes its type from its default, writing none. */
-function isTypedByDefault(field: DeclaredField): boolean {
-  return field.type === undefined;
-}
-
-/** The written field group of `declaration` holding `field`, and `field`'s index in it. */
-function groupOf(declaration: FieldedDeclaration, field: DeclaredField) {
-  const row =
-    writtenFieldGroups(declaration).find((each) => each.fields.includes(field)) ??
-    unreachable('A declared field belongs to a written field group.');
-  return { row, index: row.fields.indexOf(field) };
-}
 
 /** The type arguments of `type`, by the type parameters of its declaration. */
 function substitutionOf(type: NominalType): Substitution {

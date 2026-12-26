@@ -10,7 +10,7 @@
  * flow says; one bound through anything else (a read part, a call's result) is a value of its own.
  */
 
-import { operationsOf } from '../../surface/flow/flow-graph.ts';
+import { operationsOf, parameterAt } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { writeCountOf } from '../../surface/flow/uses.ts';
 import { argumentPassing, type ParametersOf } from '../flow/passed-places.ts';
@@ -24,7 +24,7 @@ export function changesParameter(
   index: number,
   { summary, parametersOf }: { readonly summary: Summary; readonly parametersOf: ParametersOf },
 ): boolean {
-  const parameter = flow.parameters[index];
+  const parameter = parameterAt(flow, index);
   if (parameter === undefined) {
     return false;
   }

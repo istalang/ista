@@ -10,7 +10,7 @@
  */
 
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { operationsOf } from '../../surface/flow/flow-graph.ts';
+import { operationsOf, parameterAt } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -29,7 +29,7 @@ export function keepSitesOf(
     references,
   }: { readonly summaryOf: CallSummaryOf; readonly references: ReadonlySet<ValueId> },
 ): readonly AnchoredSpan[] {
-  const parameter = flow.parameters[index];
+  const parameter = parameterAt(flow, index);
   if (parameter === undefined) {
     return [];
   }

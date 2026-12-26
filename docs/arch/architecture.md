@@ -310,7 +310,7 @@ src/
                                                                  every reader of a condition sees them; checks/ what is refused or warned of a condition as written,
                                                                  shapes/ a struct type read as a shape and a shape's traits), type-parameters/ (stated type
                                                                  parameters, defaults, traits for `any`, variance markers), noted-checks/ (what a use notes for its module, run per site once it is checked: the arguments
-                                                                 given for conditions, a reduction's requirements and the witnesses a module passes over), functions/ (signatures, parameters, statics, overload clashes,
+                                                                 given for conditions, and what a generic declaration asks of each instantiation: its reductions, its entries into `any`, the traits of narrowed types and its reads of annotations, closed over its calls; the witnesses a module passes over), functions/ (signatures, parameters, statics, overload clashes,
                                                                  what `fn get` asks of a function: getters.ts), bodies/ (aliases, associated types and type parameters' defaults, their
                                                                  recursion), layout/ (declared types' fields and variants, the rules structs keep), expansion/
                                                                  (generics needing endlessly many instantiations)
@@ -353,7 +353,7 @@ src/
                                                                  fits, its code and labels (code/: code-writer.ts, written-code.ts, the entry assembled in
                                                                  code-entry.ts, a copy at a last use made a move in last-use-moves.ts), and the written body
                                                                  lowering compiles (bodies.ts)
-      tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the std's entries kept per process and taken over by key (std/: std-lowering.ts, kept-entries.ts, std-reuse.ts; what each entry asked of the tables in requests.ts); keys/, beneath instances/, type-table/ and std/: qualified names and table keys
+      tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the entries kept and taken over by key, the std's per process and a snapshot's constants' over them (kept/: kept-entries.ts, std-lowering.ts, snapshot-lowering.ts, kept-reuse.ts; what each entry asked of the tables and of the clean check in requests.ts); keys/, beneath instances/, type-table/ and kept/: qualified names and table keys
                                                                  (names.ts), extern and start keys (extern-keys.ts), the order keys number a Definition in (key-order.ts); compile-time constants,
                                                                  function instances (one entry per instantiation), and what each instance's
                                                                  own entry is made of, decided once (instances/own-entries.ts), and how an entry's and an instance's keys spell them
@@ -648,6 +648,10 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
 - **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
   (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails.
+- **Constants' programs share their code.** A check runs one side program per constant's call, most of whose functions
+  the others hold too, so a snapshot lowers each once (`lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
+  written once (`SideProgram.written`, a slot per kept entry the runner hands the code generator; definition.md, Names).
+  Both are kept by the snapshot's evaluator and go with it.
 - **Constants have no run-time initialization; calls run while checking.** The checker owns the `ConstantEvaluator`
   seam; lowering implements it (`side-programs/constant-evaluator.ts`: the call lowered, run, and its value read back as a
   form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes, so a later

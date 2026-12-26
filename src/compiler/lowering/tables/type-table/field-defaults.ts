@@ -6,7 +6,7 @@
  *
  * - **Only in a program that makes instances** (definition/analysis/instance-makers.ts), as no
  *   other persists a value, and only for a program's own types: an entry only the std decides is
- *   lowered alike for every program (../std/), so a std type's fields are never completed, and a
+ *   lowered alike for every program (../kept/), so a std type's fields are never completed, and a
  *   toolchain adding one to a type an instance holds refuses its snapshots.
  * - **Rejected: a row whose fields read their context** (§6.1), which a value read back has no
  *   caller to give, and one whose defaults run live code, which no instance does.
@@ -17,6 +17,7 @@ import type { FieldsEntry } from '../../../../definition/tables/instance-referen
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
+import { fieldPositionIn } from '../../../checker/types/type/fields/field-order.ts';
 import { concreteModeOf } from '../../../checker/types/type/functions/code-marks.ts';
 import type { NominalType, Type } from '../../../checker/types/type/index.ts';
 import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';
@@ -24,7 +25,7 @@ import { type DeclaredField, hasDefault } from '../../../syntax/declarations/fie
 import { closeFunctionCall } from '../../calls/closed-calls.ts';
 import type { Lowering } from '../../context.ts';
 import { instanceKind } from '../../functions/modes.ts';
-import { namesOnlyStd } from '../std/std-types.ts';
+import { namesOnlyStd } from '../kept/std-types.ts';
 
 /** One row's completing function: its entry, and the fields it takes, by name. */
 interface RowDefaults {
@@ -95,7 +96,7 @@ export function completed(
           defaults: {
             runs: { kind: 'entry', function: row.runs },
             fields: row.fields.map(({ name: field, hasDefault: computed }) => ({
-              at: fields.findIndex((each) => each.name === field),
+              at: fieldPositionIn(fields, field) ?? -1,
               hasDefault: computed,
             })),
           },

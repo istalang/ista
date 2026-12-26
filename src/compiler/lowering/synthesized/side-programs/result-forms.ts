@@ -14,7 +14,7 @@
  *   type, its wrapping entry capturing the value it converts, each as tables/constants.ts writes
  *   it. A lambda the call made has its code in the side program alone, which the checker can't read
  *   its captures from, so it can't be a form; nor can a function only a kept std entry refers to
- *   (tables/std/std-reuse.ts), nor a handle, nor a value of a type a host or the std implements
+ *   (tables/kept/kept-reuse.ts), nor a handle, nor a value of a type a host or the std implements
  *   (but a `Decimal`): each is refused, saying what it was.
  */
 
