@@ -20,6 +20,7 @@ import type {
 } from '../definition/run/written-functions.ts';
 import { type CodeFunction, codeFunction } from '../definition/tables/functions.ts';
 import type { Definition } from '../definition/tables/index.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import type { EmittedEntry } from './entry.ts';
 import type { TableSpelling } from './instructions/entry-scope.ts';
@@ -51,6 +52,7 @@ class ProgramNumbers {
   readonly #functions: ReadonlyMap<bigint, number>;
   readonly #types: ReadonlyMap<bigint, number>;
   readonly #dictionaries: ReadonlyMap<bigint, number>;
+  readonly #constants = new Map<number, readonly number[]>();
 
   constructor(definition: Definition) {
     this.#definition = definition;
@@ -75,13 +77,12 @@ class ProgramNumbers {
       const key = keys[number];
       return key === undefined ? undefined : { kind, key };
     }
-    const at = constantsOf(this.#entry(index)).indexOf(number);
+    const at = this.#constantsOf(index).indexOf(number);
     return at < 0 ? undefined : { kind: 'constant', at };
   }
 
   /** The numbers `references` name here, for the function of entry `index`. */
   numbersOf(index: number): (reference: WrittenReference) => number {
-    let constants: readonly number[] | undefined;
     return (reference) => {
       switch (reference.kind) {
         case 'self':
@@ -97,14 +98,19 @@ class ProgramNumbers {
             this.#dictionaries.get(reference.key) ??
             unreachable('A dictionary it names is missing.')
           );
-        case 'constant': {
-          constants ??= constantsOf(this.#entry(index));
-          return constants[reference.at] ?? unreachable('A constant it names is missing.');
-        }
+        case 'constant':
+          return (
+            this.#constantsOf(index)[reference.at] ?? unreachable('A constant it names is missing.')
+          );
         default:
           return reference satisfies never;
       }
     };
+  }
+
+  /** The constants entry `index` refers to (`constantsOf`), listed once for all that ask. */
+  #constantsOf(index: number): readonly number[] {
+    return memo(this.#constants, index, () => constantsOf(this.#entry(index)));
   }
 
   #entry(index: number): CodeFunction {

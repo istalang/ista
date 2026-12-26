@@ -52,7 +52,7 @@ import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
 import { type LoweredEntry, startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { ownerNode, rootInstance } from './tables/instances/index.ts';
-import { unlogged } from './tables/kept/lowering-reads.ts';
+import { sharedReads, unlogged } from './tables/kept/lowering-reads.ts';
 import type { SnapshotLowering } from './tables/kept/snapshot-lowering.ts';
 import { type StdLowering, stdLoweringOf } from './tables/kept/std-lowering.ts';
 import { TableRequests } from './tables/requests.ts';
@@ -110,11 +110,12 @@ export function tablesOf(
   const ofStd = std.of({ rebindable });
   const requests = new TableRequests();
   const clean = checkedClean && recordedIn(requests, checkedClean);
+  const reads = snapshot?.reads ?? unlogged;
   return new DefinitionTables(checker, {
     rebindable,
     identities: entryKinds,
     kept: snapshot?.over(ofStd) ?? ofStd,
-    reads: snapshot?.reads ?? unlogged,
+    reads: clean === undefined ? reads : sharedReads(reads, clean),
     requests,
     clean,
     observe,

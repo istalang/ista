@@ -18,16 +18,24 @@
  *   lifetimes, its lends) are left to whoever checks or uses the constant, to which the call's code
  *   is noted (`constantRun`): a build uses it with the constant, since it ran (used-code.ts).
  * - The mistake is reported where it is, so the constant calling into it reports nothing more.
+ * - Every answer is of the entry computing now: the constant's, or one constants share
+ *   (`CheckedClean.shared`), where nothing of one constant may be noted or read, since each
+ *   sharing it reaches all it holds. There the item alone is asked of, and the constant's own
+ *   check is asked again once the shared entry is read.
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
 import { itemHolding } from '../../../contexts/passes/holding-item.ts';
-import type { CheckedClean } from '../../../surface/declared/constants/constant-evaluator.ts';
+import type {
+  CheckedClean,
+  CleanQuestions,
+} from '../../../surface/declared/constants/constant-evaluator.ts';
 import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
 /** What `checker` answers lowering of the entry computing the value of `constant`, of `module`. */
@@ -40,21 +48,56 @@ export function checkedCleanOf(
   const instantiated = checker.expansionRun();
   // The constant's own initializer runs too: what it puts into an `any`, a call through it runs.
   instantiated.add([constant]);
-  const reached = new ReachedMistakes(checker);
+  const own = questions(checker, {
+    instantiated,
+    reached: new ReachedMistakes(checker),
+    // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
+    noted: (declaring) => [declaring, module],
+    ran: (declaring, item) => {
+      if (!run.has(item)) {
+        run.add(item);
+        const at = constant.initializer.span;
+        checker.entries.note({ kind: 'constantRun', module, at, ran: { module: declaring, item } });
+      }
+    },
+  });
+  return {
+    ...own,
+    shared: () =>
+      questions(checker, {
+        instantiated: checker.expansionRun(),
+        reached: new ReachedMistakes(checker),
+        noted: (declaring) => [declaring],
+        ran: () => undefined,
+      }),
+  };
+}
+
+/** Whose questions they are: the constant's own, or a result's that constants share. */
+interface Asking {
+  /** The functions run so far, whose instantiating must end. */
+  readonly instantiated: ReturnType<CheckerContext['expansionRun']>;
+  readonly reached: ReachedMistakes;
+  /** The modules whose noted checks an item of `declaring` being read runs. */
+  readonly noted: (declaring: ModuleId) => readonly ModuleId[];
+  /** Told each item the call runs, of `declaring`. */
+  readonly ran: (declaring: ModuleId, item: Declaration) => void;
+}
+
+/** The questions of `asking`, answered by the entry computing now (the banner). */
+function questions(
+  checker: CheckerContext,
+  { instantiated, reached, noted, ran }: Asking,
+): CleanQuestions {
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
     const item = itemHolding(checker, declaring, node);
     if (item === undefined) {
       return true;
     }
-    if (!run.has(item)) {
-      run.add(item);
-      const at = constant.initializer.span;
-      checker.entries.note({ kind: 'constantRun', module, at, ran: { module: declaring, item } });
-    }
+    ran(declaring, item);
     if (isBody && node.kind === 'FunctionDeclaration') {
       checker.checkItem(declaring, item);
-      // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
-      reached.checkNoted([declaring, module]);
+      reached.checkNoted(noted(declaring));
       instantiated.add([node]);
     }
     return !(

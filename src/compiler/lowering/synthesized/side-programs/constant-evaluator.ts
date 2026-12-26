@@ -62,6 +62,8 @@ import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 /**
  * The evaluator of every checker it is made for, running each call on `runner`; `observe` is called
  * with the key of each function entry a call's program lowers itself, a seam for tests to count.
+ * The revision's own seam (`Entries` `observe`, by table and key) doesn't count them: a program's
+ * own call is logged in no entry, nor is an entry lowered again beside reads logged already.
  */
 export function constantEvaluatorOf(
   runner: SideProgramRunner,

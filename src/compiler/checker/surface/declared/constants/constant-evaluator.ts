@@ -38,7 +38,18 @@ export type ConstantEvaluation =
  * checked among it, holds no error, nor does the text of the item `node`, of `module`, stands in:
  * what lowering asks of all it reaches, since only it knows every function the call reaches.
  */
-export interface CheckedClean {
+export interface CheckedClean extends CleanQuestions {
+  /**
+   * The same questions as lowering asks them inside a result several constants share (an entry
+   * lowered once for all whose calls reach it): of the item alone, its text, its check and what it
+   * instantiates, noting and reading nothing of this constant. Whoever shares the result puts the
+   * questions to its own check again.
+   */
+  readonly shared: () => CleanQuestions;
+}
+
+/** What lowering asks of the code a constant's call reaches. */
+export interface CleanQuestions {
   /** Asked before a declaration is named by its key. */
   readonly named: (module: ModuleId, node: SyntaxNode) => boolean;
   /** Asked as the body of `node` is read, before it is written; a function's item is checked first. */

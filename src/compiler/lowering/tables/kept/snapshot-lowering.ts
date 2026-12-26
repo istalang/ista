@@ -10,6 +10,11 @@
  *   Rejected: logging the texts of the modules an entry reaches. An entry at a type of the
  *   program's own (`tableOf<User>`) reaches that type's module, so an edit anywhere in it would
  *   compute every such constant again.
+ * - **Shared, so holding nothing of one constant:** every constant reading such an entry reaches
+ *   all it noted and read, so a lowering asks the clean check there of the item alone, and each
+ *   constant's own check after it (`sharedReads`, lowering-reads.ts). A note placing what ran in
+ *   the constant that lowered first would be read by the others once that constant is edited or
+ *   gone.
  * - **Keyed by the snapshot too:** a later snapshot verifies a constant by asking for the entries
  *   it read, which stand or are replayed there, but lowers nothing through them: the lowering is
  *   gone with its tables, so one that must be computed again has no answer (`GoneRead`), and the
