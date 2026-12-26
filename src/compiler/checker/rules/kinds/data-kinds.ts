@@ -64,7 +64,7 @@ import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
 import { isComputed } from '../../types/type/computed/computed-types.ts';
 import { isSimpleMark, kindType, simpleMark } from '../../types/type/functions/code-marks.ts';
 import { ownInstanceOf, type Type } from '../../types/type/index.ts';
-import { boundNominalEntityOf } from '../../types/written/names/named-types.ts';
+import { boundNominalEntityOf } from '../../types/written/names/nominal-entities.ts';
 import { constantCodeOf } from '../flow/function-code.ts';
 import { type Holding, heldKindRefusal, signatureRefusal } from './signature-kinds.ts';
 

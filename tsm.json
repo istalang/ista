@@ -113,6 +113,9 @@
       // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
       "src/compiler/checker/types/written/names/named-types.ts",
       "src/compiler/checker/types/written/names/static-owners.ts",
+      // The entity a nominal declaration declares, total (`nominalEntityOf`) beside the one that may
+      // be missing (`boundNominalEntityOf`), which the kinds rule reads too: one reader of the binder.
+      "src/compiler/checker/types/written/names/nominal-entities.ts",
       // The types a type is built from, which lowering's tripwire walks for a shared instance's stand-in.
       "src/compiler/checker/types/parts/type-parts.ts",
       // The selected child conversions and selectors that lowering uses to rebuild values.

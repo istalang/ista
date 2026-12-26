@@ -33,7 +33,7 @@ import { distributedOf } from '../../../../types/conditions/reading/distributed.
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { Condition, Conjunction } from '../../../../types/type/conditions/conditions.ts';
 import { type NominalType, ownInstanceOf } from '../../../../types/type/index.ts';
-import { boundNominalEntityOf } from '../../../../types/written/names/named-types.ts';
+import { boundNominalEntityOf } from '../../../../types/written/names/nominal-entities.ts';
 import { operandCondition } from '../reading.ts';
 import { type Reading, readingIn } from '../site-reading.ts';
 import { joinsAlternatives, operandsOf } from './operands.ts';

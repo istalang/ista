@@ -13,7 +13,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
-import { closestTraitBound, traitBoundFits } from '../../types/fitting/fit/index.ts';
+import { traitBoundFits } from '../../types/fitting/fit/index.ts';
 import { sameTraitBound } from '../../types/identity/identity.ts';
 import { traitAsAny } from '../../types/parts/substitution.ts';
 import { knownTraitsOf } from '../../types/traits/conditions/known.ts';
@@ -28,6 +28,7 @@ import {
   type Type,
 } from '../../types/type/index.ts';
 import type { Candidate } from '../choosing/candidates.ts';
+import { closestTraitBound } from './met-instantiations/index.ts';
 import { lacks, type Meeting } from './witnesses/meetings.ts';
 import type { Search } from './witnesses/search.ts';
 

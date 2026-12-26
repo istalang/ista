@@ -327,20 +327,6 @@ export function traitBoundFits(found: TraitBound, expected: TraitBound, fitting:
   );
 }
 
-/**
- * The closest of `fitting`, trait bounds that each stand for one asked (`traitBoundFits`): the one
- * every other stands for (§8.3); undefined where none is, or several are.
- */
-export function closestTraitBound(
-  fitting: readonly TraitBound[],
-  rules: Fitting,
-): TraitBound | undefined {
-  const [closest, ...others] = fitting.filter((candidate) =>
-    fitting.every((other) => traitBoundFits(other, candidate, rules)),
-  );
-  return others.length === 0 ? closest : undefined;
-}
-
 /** Whether `fit` converts nothing: the value has the expected type. */
 export function isExact(fit: Fit): boolean {
   return fit.conversion.kind === 'none' && fit.into === undefined;

@@ -26,29 +26,6 @@ import { typeOfEntity } from './entity-types.ts';
 
 export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity' | 'bindings'>;
 
-/** The entity a nominal type's declaration declares, which its types are made of. */
-export function nominalEntityOf(
-  checker: Pick<Checker, 'bindings' | 'moduleOf'>,
-  declaration: NominalDeclaration,
-): NominalEntity {
-  return (
-    boundNominalEntityOf(checker, declaration) ??
-    unreachable(`'${declaration.name.text}' declares no nominal type.`)
-  );
-}
-
-/**
- * The entity `declaration` declares, as its checks read it; none where the parser found no name
- * for it, which binds no type.
- */
-export function boundNominalEntityOf(
-  checker: Pick<Checker, 'bindings' | 'moduleOf'>,
-  declaration: NominalDeclaration,
-): NominalEntity | undefined {
-  const entity = checker.bindings.entityOf(checker.moduleOf(declaration), declaration.name);
-  return entity?.kind === 'type' && isNominalEntity(entity) ? entity : undefined;
-}
-
 /**
  * The type `entity` names, a trait's none: a declared type or an alias with no type arguments
  * given, so a generic one stands as a whole, with its own parameters where they are written.
