@@ -23,9 +23,11 @@
  *   wrote values as (`written`). A pinned node is never changed in place.
  * - **Plain** values are neither: `hold` and `letGo` pass over anything that isn't an object, and
  *   a run object made uncounted, its type reaching no disposable, is never counted.
- * - A value changed in place forgets what was derived from it (its hash, its depth, the JSON
- *   written of it and the host's object of that JSON), so derived data stays keyed by values that
- *   never change under it. A map's key table stays: the in-place writes of its entries keep it.
+ * - A value changed in place forgets what was derived from it, so derived data stays keyed by
+ *   values that never change under it: what lasts as long as the process (its depth, the host's
+ *   object of its JSON) joins by being made (`forgetDerived`); what lives with the program or the
+ *   run (its hash, the JSON written of it) is forgotten here by name. A map's key table stays: the
+ *   in-place writes of its entries keep it.
  * - **What a native gives** may be a value it built or a part of its arguments: its taker `adopt`s
  *   it. A node just built (held by none) is held once and holds each of its parts in turn; a node
  *   something holds already is held once more. What a native removed from a collection is handed
@@ -37,9 +39,7 @@
  *   of its own, so a write copying an `Array` or `Map` another holder shares fails.
  */
 
-import { forgetDepth } from '../../../../definition/values/depth.ts';
 import type { RuntimeValues } from '../../../../definition/values/equality.ts';
-import { forgetPlainOf } from '../../../../definition/values/json-values.ts';
 import { copied } from '../../../../definition/values/replacing.ts';
 import {
   type CompositeValue,
@@ -48,6 +48,7 @@ import {
   withChildValues,
 } from '../../../../definition/values/values.ts';
 import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
+import { forgetDerived } from '../../../../foundation/structures/memo/derived.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { panicOf } from '../../../natives/panic.ts';
 import type { Fuel } from '../../executions/fuel.ts';
@@ -281,9 +282,8 @@ export class Lifetimes {
    */
   owned(node: CompositeValue, lent = 0): CompositeValue {
     if (this.changesInPlace(node, lent)) {
+      forgetDerived(node);
       this.#values.forget(node);
-      forgetDepth(node);
-      forgetPlainOf(node);
       this.written.forget(node);
       return node;
     }
