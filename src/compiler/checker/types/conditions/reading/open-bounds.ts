@@ -54,9 +54,20 @@ export function literalSetOf(type: Type, rules: BoundRules): Type | undefined {
     return undefined;
   }
   const bound = openTypeBoundOf(type, rules);
-  return bound !== undefined && membersOf(bound).every((member) => isLiteralEach(member, rules))
+  return bound !== undefined && membersOf(bound).every((member) => isOneLiteral(member, rules))
     ? bound
     : undefined;
+}
+
+/**
+ * Whether `member`, of a bound, is one literal each instantiation: as `isLiteralEach` says, or one
+ * member of a union of such, as the key a mapped type's field is read at stands for one of its keys.
+ */
+function isOneLiteral(member: Type, rules: BoundRules): boolean {
+  const union = unionStoodFor(member, rules);
+  return union === undefined
+    ? isLiteralEach(member, rules)
+    : membersOf(union).every((each) => isLiteralEach(each, rules));
 }
 
 /**

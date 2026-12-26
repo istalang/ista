@@ -1,0 +1,31 @@
+#@ spec: §19.1
+# A type computed within keys is a key set while its arguments aren't known (§8.1): a generic
+# alias's use giving the keys of the fields a type `match` takes, an unreduced `match` being within
+# what its cases give (§4.6). It meets `Omit`'s `K: String` in a generic alias, and each
+# instantiation leaves out the keys it then names.
+
+from '/std/json' import stringify
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Generated<T> { value: T }
+struct User { id: Generated<Int>, name: String, email: String }
+struct Plain { name: String }
+
+type IfGenerated<T, K: String> = match T:
+  case Generated<_>: K
+type GeneratedKeys<R: {}> = { [K in keyof(R)]: IfGenerated<R[K], K> }[keyof(R)]
+type New<R: {}> = Omit<R, GeneratedKeys<R>>
+
+fn newUser(row: New<User>) -> String: stringify(row)
+fn newPlain(row: New<Plain>) -> String: stringify(row)
+fn kept<R: {}>(row: New<R>) -> Array<String>: [for k, _ in ...row: k]
+
+@Suite{"computed key sets"}
+fn suite() -> Array<Test>: [
+  test("Omit leaves out the keys an alias computes", fn():
+    assertEq(newUser(struct{name: "a", email: "e"}), `{"email":"e","name":"a"}`))
+  test("an alias computing no key leaves every field", fn():
+    assertEq(newPlain(struct{name: "a"}), `{"name":"a"}`))
+  test("a generic function reads what is left", fn():
+    assertEq(kept<User>(struct{name: "a", email: "e"}), ["email", "name"]))
+]

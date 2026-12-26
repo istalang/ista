@@ -13,6 +13,9 @@
  *   traits met by the field's type; under a union condition, what each alternative asks of it, as
  *   one `or` (`fieldConditionOf`, proposal 22 decision 35). A mapped type meets the shape of its
  *   fields.
+ * - An unreduced type `match` (§4.6) meets what one of its cases gives, an `or` of them
+ *   (`caseBoundsOf`): known here, not by its readers, so a field whose type is one, or a mapped
+ *   type's read at its keys, is known by it too.
  * - A meet or a difference meets what each type a value of it is a value of meets (Rule 6,
  *   `askGuaranteed`), so `A & B`, both `is Stringable`, meets `Stringable` once.
  * - A key not known yet names one of several fields: it reads what each of them asks, or over a
@@ -56,6 +59,7 @@ import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers } from '../fields/struct-keys.ts';
 import { selfBoundOf, traitBoundSubstitution } from '../trait-bounds/index.ts';
 import { requirementsOf } from '../trait-record.ts';
+import { caseBoundsOf } from './case-bounds.ts';
 import {
   candidatesCondition,
   commonCondition,
@@ -118,7 +122,6 @@ const noDeclaredBounds = {
   function: meetsNothing,
   union: meetsNothing,
   keys: meetsNothing,
-  match: meetsNothing,
   recursive: meetsNothing,
   error: meetsNothing,
 };
@@ -166,6 +169,8 @@ const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
     );
     return kindedShape(checker, shape);
   },
+  match: ({ checker }, type) =>
+    eitherOf(caseBoundsOf(checker, type), checker.typeRules),
   ...noDeclaredBounds,
   // A struct spreading a type not known yet is known by its row (§5.2).
   nominal: (knowing, type) => {

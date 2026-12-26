@@ -8,6 +8,8 @@
  * of it (`(Box<Int> | Int) - Box` is `Int`), none of an `any` type's values, whose own type it
  * can't name, nor a type parameter's, which an instantiation may make one; a type with its type
  * arguments, the member of the left side's union it names (`(Box<Int> | Box<String>) - Box<Int>`).
+ * A generic alias's use standing for a key set (§8.1, `keysStoodFor`) covers the type it stands for,
+ * as a key set parameter does, whatever the left side: it names no member of a union.
  * Where it covers none, it says why, as the pattern would be reported (`Covered`). A key-indexed or
  * member type, `keyof(…)`, a function or struct type, a name giving an associated type, or a trait
  * is no pattern's, whatever it reduces to.
@@ -20,6 +22,7 @@ import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { isTestable, optionalOf, unionOf } from '../../algebra/index.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
+import { keysStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { neverType } from '../../type/primitives.ts';
 import { unfolded } from '../../type/recursive-types.ts';
@@ -27,7 +30,7 @@ import { tupleType } from '../../type/tuples.ts';
 import { namedPathOf } from '../names/named-paths.ts';
 import type { Written } from '../written.ts';
 import { namedSelection, selectionRefused } from './named-selection.ts';
-import { kindMembers, patternName } from './pattern-types.ts';
+import { kindMembers, type PatternType, patternName } from './pattern-types.ts';
 
 /** Where a type right of `-` is written: the written place, and how a type written there reads. */
 interface Covering extends Written {
@@ -113,8 +116,9 @@ export function patternCoverOf(covering: Covering, of: Type, node: TypeNode): Co
  * What a name covers of `of` (the banner): a generic type named bare, or a type with its type
  * arguments, the members of `of` a pattern naming it selects (`namedSelection`), refused as the
  * pattern is, and with type arguments where it selects none, since no test tells an instance's
- * values apart off a union's members; any other type a pattern names, that type. A name that
- * doesn't resolve was reported, and covers the error type.
+ * values apart off a union's members; a generic alias's use standing for a key set, that type,
+ * read before any selection; any other type a pattern names, that type. A name that doesn't
+ * resolve was reported, and covers the error type.
  */
 function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
   const { checker } = covering;
@@ -131,6 +135,10 @@ function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
       ? tested(covering, node, of)
       : refused(covering, node, of);
   }
+  const keySet = keySetNamed(covering, node, named, given);
+  if (keySet !== undefined) {
+    return covered(keySet);
+  }
   const selection = namedSelection(checker, resolved, of).withArguments(given);
   if (selection === undefined) {
     return covered(covering.resolve(node));
@@ -143,6 +151,23 @@ function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
   return selection.members.length === 0 && given !== undefined
     ? refused(covering, node, of)
     : covered(unionOf(selection.members, checker.typeRules));
+}
+
+/**
+ * The key set a generic alias's use stands for (§8.1), `node` naming it with as many arguments as
+ * it takes; undefined for any other name, or a use standing for none.
+ */
+function keySetNamed(
+  covering: Covering,
+  node: NamedType,
+  named: PatternType,
+  given: readonly Type[] | undefined,
+): Type | undefined {
+  if (named.kind !== 'genericAlias' || given?.length !== named.declaration.typeParameters.length) {
+    return undefined;
+  }
+  const type = covering.resolve(node);
+  return keysStoodFor(type, covering.checker.typeRules) === undefined ? undefined : type;
 }
 
 /**

@@ -1,0 +1,28 @@
+#@ spec: §4.2
+#@ spec: §5.2
+# A generic alias's use standing for a key set (§8.1) follows `-` over keys as a key set parameter
+# does (§4.2): read as the type it stands for, it keys a mapped struct type written out, each
+# instantiation leaving out the keys it then names.
+
+from '/std/json' import stringify
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Generated<T> { value: T }
+struct User { id: Generated<Int>, name: String, email: String }
+struct Plain { name: String }
+
+type IfGenerated<T, K: String> = match T:
+  case Generated<_>: K
+type GeneratedKeys<R: {}> = { [K in keyof(R)]: IfGenerated<R[K], K> }[keyof(R)]
+type New<R: {}> = { [F in keyof(R) - GeneratedKeys<R>]: R[F] }
+
+fn newUser(row: New<User>) -> String: stringify(row)
+fn newPlain(row: New<Plain>) -> String: stringify(row)
+
+@Suite{"computed key set differences"}
+fn suite() -> Array<Test>: [
+  test("a written difference leaves out the keys an alias computes", fn():
+    assertEq(newUser(struct{name: "a", email: "e"}), `{"email":"e","name":"a"}`))
+  test("an alias computing no key leaves every field", fn():
+    assertEq(newPlain(struct{name: "a"}), `{"name":"a"}`))
+]
