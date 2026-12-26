@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -119,7 +119,8 @@ follow (closures held in a resolver; a slot's queue read back through weak refer
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
 
 **Fuel** (`run/executions/fuel.ts`, §14 *Budgets*) is the run's: compiled code counts it down
-(docs/arch/codegen.md); each native's call spends a unit and the cost its table entry declares
+(docs/arch/codegen.md), for each turn of a loop and each value it builds; a spread spends a unit per item or entry it
+copies (`compiled/value-builders.ts`), counted only as it runs; each native's call spends a unit and the cost its table entry declares
 (`natives/costs.ts`), charged in `bindNatives`; a collection change spends what it adds and moves
 (`changesOf`); a copy-on-write the parts it copies; `==` and a map key's hashing the steps they
 walk, through the run's charging view of the program's `ValueSemantics` (`charging`), which shares

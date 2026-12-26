@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-14
-last_updated: 2026-12-18
+last_updated: 2026-12-26
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -69,7 +69,9 @@ type; and the instantiated code states each plain entry's arity beside its entri
   running, and every instruction a later one jumps back to spends one as control reaches it, the
   check written inline (`if (--fuel.left < 0) fuel.ranOut();`). Every cycle goes back in instruction
   order, so every loop pays per turn, irreducible or not, and the count is the IR's whichever form
-  prints the entry.
+  prints the entry. An instruction building a value spends for it the same way, a unit per part it
+  names and four for the value (`builtUnits`), joined to the unit a jump target spends in one check
+  (`if ((fuel.left -= 6) < 0) fuel.ranOut();`); what a spread copies is counted by the run.
 - **Recursion** has no depth counter: the host's stack decides, and the run maps a stack overflow
   to the one panic, `A call nests deeper than the runtime allows.` (`runtime/natives/panic.ts`,
   `panicOf`); the spec's floor is 1,000 calls. Its trace starts at the innermost frame standing

@@ -1,15 +1,22 @@
 /**
  * Compiled code's composites are born held by the register they land in (proposal 25B, rule 3),
- * unless the code says none, so no hold follows a construction.
+ * unless the code says none, so no hold follows a construction; and a spread spends a unit of fuel
+ * per item or entry it copies (§14, *Budgets*).
  */
 
 import { describe, expect, it } from 'vitest';
-import { holdersOf } from '../../../definition/values/builders.ts';
+import { arrayValue, holdersOf } from '../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../definition/values/equality.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import { ValueBuilders } from './value-builders.ts';
 
-const builders = new ValueBuilders({} as Lifetimes, valueSemanticsOf([]), [], () => 0);
+const spent: number[] = [];
+const lifetimes = {
+  spend: (units: number) => {
+    spent.push(units);
+  },
+} as Lifetimes;
+const builders = new ValueBuilders(lifetimes, valueSemanticsOf([]), [], () => 0);
 
 describe("compiled code's builders", () => {
   const builtWith = (counted?: boolean) => [
@@ -30,5 +37,19 @@ describe("compiled code's builders", () => {
     expect(builtWith(false).map((each) => holdersOf(each as object))).toEqual(
       builtWith(false).map(() => 0),
     );
+  });
+
+  it('spend a unit per item a spread copies, and per entry of a map', () => {
+    spent.length = 0;
+    builders.items(arrayValue([1, 2, 3], 1), false);
+    builders.entries(
+      builders.mapOf([
+        ['a', 1],
+        ['b', 2],
+      ]),
+      false,
+    );
+    builders.items(arrayValue([], 1), false);
+    expect(spent).toEqual([3, 2, 0]);
   });
 });

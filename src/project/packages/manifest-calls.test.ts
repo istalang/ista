@@ -58,4 +58,17 @@ describe.each(readings)("a manifest's constant, read as %s", (_, reading) => {
     );
     expect(codesReading(reading, text)).toEqual([5971]);
   });
+
+  // Each never ends: the first by its turns alone, the second keeping twice as much each turn,
+  // which spends for what it copies (§14, *Budgets*) and so stops as soon.
+  it.each([
+    ['spinning', ['  let turns = 0', '  while true:', '    turns = turns + 1']],
+    [
+      'doubling an array',
+      ['  let parts = [""]', '  while true:', '    parts = [...parts, ...parts]'],
+    ],
+  ])('%s without end is an error at the manifest (5972)', (_what, body) => {
+    const text = manifestNamed('endless()', 'fn endless() -> String:', ...body, '  ""');
+    expect(codesReading(reading, text)).toEqual([5972]);
+  });
 });

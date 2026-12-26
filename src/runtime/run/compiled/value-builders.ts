@@ -2,7 +2,9 @@
  * What compiled code builds values with: a composite, by its one layout
  * (definition/values/builders.ts), and a map of its entries, each born held by the register it lands
  * in unless the code says none; a spread's items and a map spread's entries, each held again by the
- * value they are copied into; an array or a `Map` being built, appended to in place where nothing
+ * value they are copied into, and each spending a unit of the step's fuel, as a copied part does
+ * (§14, *Budgets*): their count is known only here, where the code building a value spends for the
+ * parts it names (codegen/control/fuel.ts `builtUnits`); an array or a `Map` being built, appended to in place where nothing
  * else holds it (holders/lifetimes/index.ts `owned`); a value put into a union where its placement
  * says, which a shared entry reads from its dictionary, and a literal union's value as its literal,
  * read off its type; and a new cell (§7.3, §6.4), held by the register it lands in when its value is
@@ -79,6 +81,7 @@ export class ValueBuilders {
   /** The items of the array `value`, each held again when `counted`, as a spread copies them. */
   readonly items = (value: Value, counted: boolean): readonly Value[] => {
     const { elements } = value as { readonly elements: readonly Value[] };
+    this.#lifetimes.spend(elements.length);
     this.#keptAgain(elements, counted);
     return elements;
   };
@@ -86,6 +89,7 @@ export class ValueBuilders {
   /** The entries of the map `value`, keys and values held again when `counted`. */
   readonly entries = (value: Value, counted: boolean): readonly (readonly [Value, Value])[] => {
     const { entries } = value as { readonly entries: readonly (readonly [Value, Value])[] };
+    this.#lifetimes.spend(entries.length);
     this.#keptAgain(entries.flat(), counted);
     return entries;
   };
@@ -135,6 +139,7 @@ export class ValueBuilders {
         const { variant, fields } = value as VariantValue;
         const into = placement.variants[variant] ?? unreachable('A member ruled out goes nowhere.');
         if (typeof into === 'number') {
+          this.#lifetimes.spend(fields.length);
           this.#keptAgain(fields, counted);
         }
         const made =

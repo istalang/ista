@@ -3,7 +3,8 @@
 # extern is an error at the call naming what it reached (5971); reading time-zone data isn't. A
 # panic is an error at the call with its message (5970), as is a call running past its fuel (5972)
 # and a value no constant can hold, a lambda the call made (5973). A constant reading a failed one
-# reports nothing more.
+# reports nothing more. A call keeping ever more runs past its fuel as one spinning does (§14,
+# *Budgets*): what it builds, copies or appends spends, so it stops long before memory does.
 
 from '/std/time' import * as time
 from '/std/time' import Zone
@@ -53,6 +54,74 @@ fn spun() -> Int:
   n
 const forever = spun()
 #~^ 5972 `spun()`
+
+fn listed() -> Int:
+  let all: Array<Int> = []
+  while true:
+    all.push(all.length())
+  all.length()
+const everLonger = listed()
+#~^ 5972 `listed()`
+
+fn mapped() -> Int:
+  let all: Map<Int, Int> = [:]
+  let n = 0
+  while true:
+    all[n] = n
+    n = n + 1
+  n
+const everMore = mapped()
+#~^ 5972 `mapped()`
+
+fn doubledText() -> String:
+  let text = "ab"
+  while true:
+    text = text + text
+  text
+const everWider = doubledText()
+#~^ 5972 `doubledText()`
+
+fn doubledArray() -> Int:
+  let parts = [1]
+  while true:
+    parts = [...parts, ...parts]
+  parts[0]
+const everDoubled = doubledArray()
+#~^ 5972 `doubledArray()`
+
+fn spreadMap() -> Int:
+  let seen: Map<Int, Int> = [0: 0]
+  let n = 1
+  while true:
+    seen = [...seen, n: n]
+    n = n + 1
+  n
+const everSpread = spreadMap()
+#~^ 5972 `spreadMap()`
+
+# Copies kept beside the array they were made of: each costs what it copies.
+fn hoarded() -> Int:
+  let all: Array<Array<Int>> = []
+  while true:
+    let part = [1]
+    while part.length() < 1000000:
+      part = [...part, ...part]
+    all.push([...part])
+  all.length()
+const everKept = hoarded()
+#~^ 5972 `hoarded()`
+
+# Values built anew each turn and kept: a turn spends for each part it builds.
+struct Pair { first: Int, second: Array<Int> }
+fn built() -> Int:
+  let all: Array<Array<Pair>> = []
+  let n = 0
+  while true:
+    all = [[Pair{first: n, second: []}, Pair{first: n, second: [n]}], ...all]
+    n = n + 1
+  n
+const everBuilt = built()
+#~^ 5972 `built()`
 
 fn adder(step: Int) -> fn(Int) -> Int: fn(n: Int) -> Int: n + step
 const added = adder(1)

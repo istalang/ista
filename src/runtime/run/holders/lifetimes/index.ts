@@ -95,9 +95,11 @@ export class Lifetimes {
   readonly lends: Lends;
   readonly #dispose: Disposer;
   readonly #values: RuntimeValues;
-  /** The step's fuel (executions/fuel.ts), which a copy spends a unit of per part it copies. */
-  /** Spends the fuel what it copies costs (§14, *Budgets*). */
-  readonly #spend: Fuel['spend'];
+  /**
+   * Spends the step's fuel (executions/fuel.ts; §14, *Budgets*): a unit per part a copy copies, here
+   * and where a spread copies its items into a value being built (compiled/value-builders.ts).
+   */
+  readonly spend: Fuel['spend'];
   /** What the test running it asks of its holders, if one does. */
   readonly testMode: HolderTestMode;
   /** The objects that lost their last holder, waiting for the round collecting them. */
@@ -118,7 +120,7 @@ export class Lifetimes {
   ) {
     this.#dispose = dispose;
     this.#values = values;
-    this.#spend = spend;
+    this.spend = spend;
     this.testMode = testMode;
     this.lends = new Lends(this);
   }
@@ -291,7 +293,7 @@ export class Lifetimes {
       checkCopyCause(node, lent);
     }
     this.testMode.copied?.(node);
-    this.#spend(childValues(node).length);
+    this.spend(childValues(node).length);
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {

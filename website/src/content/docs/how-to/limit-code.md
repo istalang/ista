@@ -46,7 +46,7 @@ const runtime = createRuntime({
 });
 ```
 
-**`fuel`** counts work: one for each call, each turn of a loop, and each element that is copied or compared. An endless loop runs out of it, and the instance [freezes](/how-to/fix-frozen/):
+**`fuel`** counts work: one for each call, each turn of a loop, and each element that is copied or compared, and a few for each value that is built. An endless loop runs out of it, and so does code that keeps building more and more, long before memory runs out, and the instance [freezes](/how-to/fix-frozen/):
 
 ```text
 A step ran longer than its budget allows.

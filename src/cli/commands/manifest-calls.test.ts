@@ -2,7 +2,8 @@
  * Manifests and the lockfile are ordinary modules (§13.2), as `ista` users meet them: a package
  * whose own manifest, dependency's manifest and lockfile all compute through calls goes through
  * `check` and `run` and the commands that compile nothing (`vendor`, `remove`, `verify`, `fmt`),
- * and a run that is refused stops them with an error at the manifest reaching it.
+ * and a run that is refused, or that keeps ever more, stops them with an error at the manifest
+ * reaching it.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -35,6 +36,16 @@ const clocked = [
   "from '/std/time' import * as time",
   '',
   'fn name() -> String: String(time.now().value)',
+];
+
+/** A name that never comes: an array kept twice as long each turn. */
+const hoarding = [
+  '',
+  'fn name() -> String:',
+  '  let parts = ["github.com/acme/dep"]',
+  '  while true:',
+  '    parts = [...parts, ...parts]',
+  '  parts[0]',
 ];
 
 /** A package naming its one program, and linking `dep/`, each manifest computing. */
@@ -110,6 +121,18 @@ describe('a package whose manifests compute through calls', () => {
     const vendor = await ista(root, 'vendor');
     expect(vendor.code).toBe(1);
     expect(vendor.out + vendor.err).toContain('error 5971');
+  });
+
+  it("reports a dependency's manifest keeping ever more as out of fuel, never a crash", async () => {
+    const root = await vendored();
+    writeFileSync(join(root, 'dep/package.ista'), manifest(hoarding));
+    const check = await ista(root, 'check');
+    expect(check.code).toBe(1);
+    expect(check.out).toContain('error 6026: The manifest of /lib/dep: This call stopped');
+    const vendor = await ista(root, 'vendor');
+    expect(vendor.code).toBe(1);
+    expect(vendor.out + vendor.err).toContain('error 5972');
+    expect(vendor.err).toContain('/lib/dep: the folder dep holds no valid package.ista');
   });
 
   it.each(['check', 'run', 'vendor'])(

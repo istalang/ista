@@ -7,6 +7,11 @@
  *   it declared its work costs in the elements it walks or makes (natives/costs.ts). The language's
  *   own walks spend too: joining strings (`concat`), `==` and a map key's hashing per step they walk
  *   (the run's `ValueSemantics.charging`), a copy per part.
+ * - **What a step keeps grows by no more than it spent**, so a step building without end runs out of
+ *   fuel before its host runs out of memory, and there is no second budget of what a run keeps.
+ *   Compiled code spends for each value it builds, by the parts its instruction names
+ *   (codegen/control/fuel.ts `builtUnits`); a spread spends a unit per item or entry it copies,
+ *   counted as it runs (compiled/value-builders.ts).
  * - **One check, budgeted or not.** Compiled code decrements `left` and calls `ranOut` once it falls
  *   below zero. Without a budget `ranOut` hands out another chunk, so a budgeted run executes the
  *   same check as an unbudgeted one, the same decrement and compare of a small integer. Measured

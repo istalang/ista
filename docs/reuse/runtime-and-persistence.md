@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-17
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -72,5 +72,5 @@ How the run works: docs/arch/runtime.md.
 - Runs meet only through the `World`; what crosses is copied, and an answer arrives in its run as a turn of its own (`Arrivals.arrive`), naming the object it acts on rather than capturing the run.
 - Whatever is random in an instance draws from its own seed (`Run.draw`), kept in its snapshot, so a segment run again draws alike; a seed a host's instance starts with derives from the host's by what the instance is → `instanceSeed`, `SeededInstance` (`src/runtime/random-draws.ts`), a live run's by its start → `LiveRuns` (`src/runtime/host/live-runs/index.ts`).
 - An instance's effects on others (answers, spawns, ends, log records) leave it only at its commit.
-- Fuel counts the Definition's events (codegen/control/fuel.ts), natives' declared work and the language's own walks (`==`, string `+`, copies), never time, so a step over budget panics at the same point on every run; a step's fuel is refilled only where the world starts one.
+- Fuel counts the Definition's events (codegen/control/fuel.ts: an entry starting, a jump back, a value built, by `builtUnits`), natives' declared work and the language's own walks (`==`, string `+`, copies, a spread's items), never time and never a second budget of memory: what a step keeps grows by no more than it spent, so a step over budget panics at the same point on every run; a step's fuel is refilled only where the world starts one.
 - Natives speak primitives: an optional, a `Result` or an enum is built by the std's Ista wrapping the native, never by the native.
