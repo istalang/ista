@@ -9,7 +9,9 @@
  * lower is a bug in an earlier phase and throws.
  *
  * An entry only the std decides is taken over from a program over the same std lowered before
- * (tables/kept/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
+ * (tables/kept/std-lowering.ts), kept per process unless a caller passes the kept entries to read;
+ * a lowering made for a snapshot's constant takes over what that snapshot's others lowered too
+ * (tables/kept/snapshot-lowering.ts).
  * Which entry is lowered next is the caller's to choose too (`LoweringOptions.order`).
  *
  * A build describing its interface lowers through here too
@@ -30,7 +32,7 @@ import type { UsedCode } from '../checker/surface/used-code.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { SyntaxNode } from '../syntax/tree/index.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
-import { cleanCodeOnly, unlessMistaken, usedCodeOnly } from './checked-reading.ts';
+import { cleanCodeOnly, recordedIn, unlessMistaken, usedCodeOnly } from './checked-reading.ts';
 import type { Lowering } from './context.ts';
 import { LoweredMistake } from './declared-types.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
@@ -50,8 +52,12 @@ import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
 import { type LoweredEntry, startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { ownerNode, rootInstance } from './tables/instances/index.ts';
+import { unlogged } from './tables/kept/lowering-reads.ts';
+import type { SnapshotLowering } from './tables/kept/snapshot-lowering.ts';
 import { type StdLowering, stdLoweringOf } from './tables/kept/std-lowering.ts';
-import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
+import { declarationListed, type ListedStart } from './tables/listed-starts.ts';
+import { TableRequests } from './tables/requests.ts';
+import { DefinitionTables } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the
@@ -60,6 +66,13 @@ import { DefinitionTables, declarationListed, type ListedStart } from './tables/
  */
 export interface LoweringOptions {
   readonly std?: StdLowering;
+  /**
+   * Where given, the snapshot this lowering is one of: it takes over what the snapshot's other
+   * lowerings kept, over the std's, and logs what it reads for them.
+   */
+  readonly snapshot?: SnapshotLowering | undefined;
+  /** Called with each function entry's key as it is lowered, never for one taken over: a seam for tests to count. */
+  readonly observe?: ((key: string) => void) | undefined;
   readonly order?: PendingOrder;
   readonly fold?: boolean;
   /**
@@ -85,16 +98,30 @@ export interface LoweringOptions {
 export function tablesOf(
   checker: Checker,
   rebindable: boolean,
-  { std = stdLoweringOf(checker.program), order, fold = true, checkedClean, used }: LoweringOptions,
+  {
+    std = stdLoweringOf(checker.program),
+    snapshot,
+    observe,
+    order,
+    fold = true,
+    checkedClean,
+    used,
+  }: LoweringOptions,
 ): DefinitionTables {
-  const kept = std.of({ rebindable });
+  const ofStd = std.of({ rebindable });
+  const requests = new TableRequests();
+  const clean = checkedClean && recordedIn(requests, checkedClean);
   return new DefinitionTables(checker, {
     rebindable,
     identities: entryKinds,
-    kept,
+    kept: snapshot?.over(ofStd) ?? ofStd,
+    reads: snapshot?.reads ?? unlogged,
+    requests,
+    clean,
+    observe,
     fold,
     ...(order === undefined ? {} : { order }),
-    ...(checkedClean === undefined ? {} : cleanCodeOnly(checker, checkedClean)),
+    ...(clean === undefined ? {} : cleanCodeOnly(checker, clean)),
     ...(used === undefined ? {} : usedCodeOnly(checker, used)),
   });
 }

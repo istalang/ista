@@ -50,11 +50,18 @@ import type {
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
 import { LoweredMistake } from '../../declared-types.ts';
+import { SnapshotLowering } from '../../tables/kept/snapshot-lowering.ts';
 import { resultForm } from './result-forms.ts';
 import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 
-/** The evaluator of every checker it is made for, running each call on `runner`. */
-export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluatorOf {
+/**
+ * The evaluator of every checker it is made for, running each call on `runner`; `observe` is called
+ * with the key of each function entry a call's program lowers itself, a seam for tests to count.
+ */
+export function constantEvaluatorOf(
+  runner: SideProgramRunner,
+  observe?: (key: string) => void,
+): ConstantEvaluatorOf {
   return (checker, entries) => {
     const runs = entries.table({
       name: 'constant runs',
@@ -64,6 +71,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
         return runner.run(program)[0];
       },
     });
+    const snapshot = new SnapshotLowering(entries);
     const evaluate: ConstantEvaluator['evaluate'] = (instance, args, checkedClean) => {
       const callee: ClosedCall = {
         kind: 'function',
@@ -90,7 +98,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
               ],
             };
           },
-          { fold: false, checkedClean },
+          { fold: false, checkedClean, snapshot, observe },
         ),
       );
       if (lowered === undefined) {

@@ -8,14 +8,20 @@
 
 import type { Definition } from '../tables/index.ts';
 import type { LiveEnd } from './live-ends.ts';
+import type { WrittenSlots } from './written-functions.ts';
 
 /** What a side program's start may spend unless an app says more (§14, §17.3): about a second. */
 export const defaultSideFuel = 50_000_000;
 
-/** A side program: its Definition, and the key of each start it runs, in order. */
+/**
+ * A side program: its Definition, the key of each start it runs, in order, and, where the build's
+ * other side programs hold entries of it too, where each such entry's function is kept once
+ * written (written-functions.ts).
+ */
 export interface SideProgram {
   readonly definition: Definition;
   readonly keys: readonly string[];
+  readonly written?: WrittenSlots | undefined;
 }
 
 /**

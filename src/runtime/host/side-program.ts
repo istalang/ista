@@ -31,9 +31,9 @@ export function sideProgramRunner(
   { fuel = defaultSideFuel }: { readonly fuel?: number } = {},
 ): SideProgramRunner {
   return {
-    run: ({ definition, keys }) => {
+    run: ({ definition, keys, written }) => {
       const keyed = keyedTablesOf({ definition });
-      const live = { code: compiledInProcess(definition) };
+      const live = { code: compiledInProcess(definition, { written }) };
       return keys.map((key) => {
         // Neither is read: a side run refuses both; a start binds them all the same.
         const binding = { natives, clock: realTime, seed: freshSeed(), refusing };

@@ -48,7 +48,7 @@ function builtType(scope: EntryScope, built: Building): string {
   if (type === undefined) {
     return unreachable(`Register ${String(built.dst)} names no entry.`);
   }
-  return operandRead(scope, type, String);
+  return operandRead(scope, type, scope.spell.type);
 }
 
 /** The registers `values` as an array's elements. */
@@ -75,7 +75,9 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     assigned(
       scope,
       i.dst,
-      operandRead(scope, i.constant, (constant) => constantExpression(scope.constants, constant)),
+      operandRead(scope, i.constant, (constant) =>
+        constantExpression(scope.constants, constant, scope.spell.constant),
+      ),
       '',
     ),
   move: building((scope, i) => scope.nameOf(i.src)),
@@ -190,7 +192,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
   rebound: (scope, i, _, edges) => {
     const passed = i.arguments.map(scope.nameOf).join(', ');
     // The register holds an answer only where a bound function gives one, never the marker of none.
-    return `if (!started) { const answer = rebound(${scope.index}, [${passed}]); if (answer !== NOT_REBOUND) { ${scope.nameOf(i.dst)} = answer; ${edges.to(i.landing)} } }`;
+    return `if (!started) { const answer = rebound(${scope.spell.function(scope.index)}, [${passed}]); if (answer !== NOT_REBOUND) { ${scope.nameOf(i.dst)} = answer; ${edges.to(i.landing)} } }`;
   },
   // A stop goes on past the line, so it never falls through.
   park: (_, i, at, edges) =>

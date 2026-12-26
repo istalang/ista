@@ -12,9 +12,12 @@
  * - Constants that are primitives are written inline; any other is a local, `k<i>`, made once per
  *   run and never changed in place (literal.ts). Dictionaries' instances and items are locals too,
  *   `I` and `D` (instructions/dictionaries.ts).
- * - Emitting is one pass over the IR, cheap beside checking and lowering, so nothing is cached.
+ * - Emitting is one pass over the IR, cheap beside checking and lowering, so a program's code is
+ *   never cached. The programs a build runs beside it are many and share most entries, so each
+ *   function they share is written once (written-functions.ts).
  */
 
+import type { WrittenSlots } from '../definition/run/written-functions.ts';
 import { externSignatureOf, readsDictionary } from '../definition/tables/extern-signature.ts';
 import type { ExternFunction } from '../definition/tables/functions.ts';
 import type { Definition } from '../definition/tables/index.ts';
@@ -26,9 +29,11 @@ import {
 } from './calling-convention.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
 import { dictionaryTableLines, itemsOf } from './instructions/dictionaries.ts';
+import { byNumber, type TableSpelling } from './instructions/entry-scope.ts';
 import { constantLines, literal } from './literal.ts';
 import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './program-debug.ts';
 import type { RegisterNaming } from './registers/names.ts';
+import { writtenOnce } from './written-functions.ts';
 
 /**
  * The helpers the body takes into locals, by the part of the run (runtime/run/run.ts) holding them;
@@ -104,14 +109,26 @@ export interface Emitting {
    * code asks for each by its index (registers/names.ts).
    */
   readonly naming?: RegisterNaming;
+  /**
+   * Where given, the slots of the entries other programs hold too, each emitted from what its slot
+   * keeps and kept there once written (definition/run/written-functions.ts): for a program left
+   * unfolded, its registers named as a run names them.
+   */
+  readonly written?: WrittenSlots | undefined;
 }
 
 /** The code of `definition`, emitted as `emitting` says. */
 export function emitProgram(
   definition: Definition,
-  { order = [...definition.functions.keys()], naming = 'shared' }: Emitting = {},
+  { order = [...definition.functions.keys()], naming = 'shared', written }: Emitting = {},
 ): EmittedProgram {
   const { functions } = definition;
+  const kept =
+    written === undefined || naming !== 'shared'
+      ? undefined
+      : writtenOnce(definition, written, (index, spell) =>
+          emittedFunction(definition, index, naming, spell),
+        );
   const body: string[] = [];
   const lines: (LineFrame | null)[] = [];
   const line = (text: string, frame: LineFrame | null = null) => {
@@ -137,7 +154,7 @@ export function emitProgram(
   }
   for (const index of order) {
     const entry = functions[index];
-    const emitted = emittedFunction(definition, index, naming);
+    const emitted = kept?.(index) ?? emittedFunction(definition, index, naming);
     emitted?.lines.forEach((text, at) => {
       const instruction = emitted.instructions[at] ?? -1;
       line(
@@ -154,11 +171,15 @@ export function emitProgram(
   return { body: body.join('\n'), debug: { lines, ...sourcesOf(definition) } };
 }
 
-/** The JavaScript function of `definition`'s entry `index`; none for an extern. */
+/**
+ * The JavaScript function of `definition`'s entry `index`, its table numbers spelled by `spell`;
+ * none for an extern.
+ */
 export function emittedFunction(
   definition: Definition,
   index: number,
   naming: RegisterNaming,
+  spell: TableSpelling = byNumber,
 ): EmittedEntry | undefined {
   const { functions, types, constants, dictionaries } = definition;
   const entry = functions[index];
@@ -172,6 +193,7 @@ export function emittedFunction(
         dictionaries,
         onFrames: runsOnFrames(entry),
         naming,
+        spell,
       })
     : undefined;
 }

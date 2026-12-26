@@ -8,9 +8,12 @@
 import type { CheckedConstant, Checker } from '../checker/check.ts';
 import type { CheckedClean } from '../checker/surface/declared/constants/constant-evaluator.ts';
 import type { UsedCode } from '../checker/surface/used-code.ts';
+import type { ModuleId } from '../program/module-ids.ts';
+import type { SyntaxNode } from '../syntax/tree/index.ts';
 import { type DeclaredTypes, declaredTypesOf, LoweredMistake } from './declared-types.ts';
 import { type EntryKeys, entryKeysOf } from './tables/instances/entry-keys.ts';
 import { ownerModule, ownerNode } from './tables/instances/index.ts';
+import type { TableRequests } from './tables/requests.ts';
 
 /** The readers and keys a lowering checking as it goes uses in place of the tables' own. */
 interface CheckedReading {
@@ -54,6 +57,18 @@ export function cleanCodeOnly(checker: Checker, checkedClean: CheckedClean): Che
       },
     },
   };
+}
+
+/**
+ * `checkedClean`, each question put to it recorded in `requests` as the asking entry's, which a
+ * program taking the entry over puts again (tables/kept/kept-reuse.ts).
+ */
+export function recordedIn(requests: TableRequests, checkedClean: CheckedClean): CheckedClean {
+  const asking = (asked: 'named' | 'read') => (module: ModuleId, node: SyntaxNode) => {
+    requests.ask({ asked, module, node });
+    return checkedClean[asked](module, node);
+  };
+  return { named: asking('named'), read: asking('read') };
 }
 
 /** `constant`, with its value; one with none failed, which stops the lowering reading it. */
