@@ -27,15 +27,21 @@ export interface LoweringReads {
 
 /**
  * `reads`, each lowering logged asking `clean` as a result constants share does
- * (`CheckedClean.shared`), then, once back in the constant's own entry, the constant's own check
- * again (`RecordedClean.settled`), which may refuse what was lowered (`LoweredMistake`): what is
- * logged holds what is true of the entry alone, and what a constant's call runs is noted in the
- * constant's entry, by the one lowering it as by one taking it over.
+ * (`CheckedClean.shared`): what is logged holds what is true of the entry alone, and what a
+ * constant's call runs is noted in the constant's entry, by the one lowering it as by one taking it
+ * over. The constant's own check is asked at two moments, either refusing the entry
+ * (`LoweredMistake`): **before**, of what the constant itself has reached, its own instantiations
+ * among it, which the shared entry can't see and whose body must not be written where one of them
+ * is refused; and **after**, once back in the constant's entry, of what the lowering asked
+ * (`settled`).
  */
 export function sharedReads(reads: LoweringReads, clean: RecordedClean): LoweringReads {
   return {
     again: reads.again,
     during: (owner, lower) => {
+      if (!clean.before()) {
+        throw new LoweredMistake('A constant reaches a mistake checking reported.');
+      }
       const lowered = reads.during(owner, () => clean.sharing(lower));
       if (!clean.settled()) {
         throw new LoweredMistake(

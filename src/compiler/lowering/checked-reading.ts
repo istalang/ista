@@ -72,13 +72,20 @@ export interface RecordedClean extends CleanQuestions {
    */
   readonly again: (question: CleanQuestion) => boolean;
   /**
+   * Whether the constant's own check holds so far (`CheckedClean.ownSoFar`), asked outside every
+   * shared result, before one is lowered: true inside one, whose asker asked.
+   */
+  readonly before: () => boolean;
+  /**
    * What `lower` gives, the questions it asks answered as those of a result constants share
    * (`CheckedClean.shared`): an entry lowered inside one (tables/kept/lowering-reads.ts).
    */
   readonly sharing: <Lowered>(lower: () => Lowered) => Lowered;
   /**
    * Puts to the constant's own check each question asked while sharing, once outside every shared
-   * result: whether all are clean. The constant's notes and reads are then its own entry's.
+   * result: whether all are clean. The constant's notes and reads are then its own entry's. Only
+   * what the shared result reached waits for this; what the constant itself instantiates was
+   * judged `before`.
    */
   readonly settled: () => boolean;
 }
@@ -139,6 +146,7 @@ export function recordedIn(requests: TableRequests, checkedClean: CheckedClean):
       requests.ask(question);
       return ownAnswer(question);
     },
+    before: () => shared.length > 0 || checkedClean.ownSoFar(),
     sharing: (lower) => withPushed(shared, checkedClean.shared(), lower),
     settled: () => shared.length > 0 || unsettled.splice(0).every(ownAnswer),
   };

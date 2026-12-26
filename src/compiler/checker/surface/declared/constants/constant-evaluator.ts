@@ -40,10 +40,18 @@ export type ConstantEvaluation =
  */
 export interface CheckedClean extends CleanQuestions {
   /**
+   * Whether what the constant itself has reached so far holds no error, the checks noted in its
+   * own module run first: what the constant instantiates is judged in its own entry, so it is
+   * asked before lowering starts a result constants share (`shared`), which can't see it and would
+   * write a body the constant's own instantiation refuses.
+   */
+  readonly ownSoFar: () => boolean;
+  /**
    * The same questions as lowering asks them inside a result several constants share (an entry
    * lowered once for all whose calls reach it): of the item alone, its text, its check and what it
-   * instantiates, noting and reading nothing of this constant. Whoever shares the result puts the
-   * questions to its own check again.
+   * instantiates, noting and reading nothing of this constant. Whoever shares the result asks
+   * `ownSoFar` before it and puts the questions to its own check again after it: what the shared
+   * result reached is the constant's to judge only then.
    */
   readonly shared: () => CleanQuestions;
 }

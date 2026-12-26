@@ -48,9 +48,10 @@ export function checkedCleanOf(
   const instantiated = checker.expansionRun();
   // The constant's own initializer runs too: what it puts into an `any`, a call through it runs.
   instantiated.add([constant]);
+  const reached = new ReachedMistakes(checker);
   const own = questions(checker, {
     instantiated,
-    reached: new ReachedMistakes(checker),
+    reached,
     // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
     noted: (declaring) => [declaring, module],
     ran: (declaring, item) => {
@@ -63,6 +64,10 @@ export function checkedCleanOf(
   });
   return {
     ...own,
+    ownSoFar: () => {
+      reached.checkNoted([module]);
+      return !(instantiated.isEndless() || reached.any());
+    },
     shared: () =>
       questions(checker, {
         instantiated: checker.expansionRun(),
