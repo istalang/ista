@@ -18,8 +18,9 @@
  *
  * Speculation settles ambiguities such as `name<…>(` against a comparison (§8.1), and `a, b = …`
  * against a comma that belongs to an enclosing call. A failed attempt is undone completely, cursor
- * (cursor/index.ts) and diagnostics together, and while speculating, recovery gives up instead of
- * skipping tokens. A failed guess therefore costs only the tokens a well-formed one would have read.
+ * (cursor/index.ts), diagnostics and the bodies recorded (function-bodies.ts) together, and while
+ * speculating, recovery gives up instead of skipping tokens. A failed guess therefore costs only
+ * the tokens a well-formed one would have read.
  * Attempts fail on anything they report (`speculate`), but type arguments also tolerate a name found
  * missing (`speculateCutShort`): a name cut short while code is typed keeps their reading and its own
  * diagnostic, so `echo<String.>("hi")` stays a call, not a chain of comparisons. Any other error,
@@ -233,11 +234,14 @@ export class Parser {
     fails: (before: { readonly reported: number; readonly missingNames: number }) => boolean,
   ): Result | undefined {
     const mark = this.cursor.mark();
+    const bodies = this.bodies.mark();
     const before = { reported: this.#diagnostics.length, missingNames: this.#missingNames };
     this.#speculationDepth += 1;
     const result = attempt();
     this.#speculationDepth -= 1;
-    if (result === undefined || fails(before)) {
+    const failed = result === undefined || fails(before);
+    this.bodies.settle(bodies, !failed);
+    if (failed) {
       this.cursor.reset(mark);
       this.#diagnostics.length = before.reported;
       this.#missingNames = before.missingNames;

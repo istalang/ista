@@ -41,9 +41,12 @@ export function parse(source: SourceText, scanned: ScanResult, previous?: Syntax
   };
   const recorded = { ...parsed, bodies: parser.bodies.recorded };
   parser.segments.seal(spellingsOf(recorded));
-  return previous === undefined
-    ? { ...parsed, bodies: bodiesHeldBy([root], recorded.bodies) }
-    : reusingSegments(recorded, previous);
+  if (previous !== undefined) {
+    return reusingSegments(recorded, previous);
+  }
+  // Only recovery, which reports, lets go of a function whose body stays recorded (function-bodies.ts).
+  const letGo = parser.diagnostics.length > 0;
+  return { ...parsed, bodies: letGo ? bodiesHeldBy([root], recorded.bodies) : recorded.bodies };
 }
 
 /** `source` scanned and parsed, with no tree before it. */
