@@ -24,6 +24,7 @@ import type { WalkedEntries } from '../../../../../foundation/structures/memo/en
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type {
   CheckerContext,
@@ -32,7 +33,7 @@ import type {
   Instantiable,
   NotedCheck,
 } from '../../../contexts/context.ts';
-import { type UseSite, useSite } from '../../../contexts/use-site.ts';
+import { instantiatesCall, type UseSite, useSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   argumentWitnesses,
@@ -43,7 +44,6 @@ import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goal
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
-import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
@@ -51,6 +51,7 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
+import { nestsTooDeep } from '../../../types/type/type-children.ts';
 import { AnnotationReads } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
@@ -188,12 +189,17 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
         return;
       }
     }
-    for (const call of annotationReads.carried(declaration, typeArguments)) {
-      site.instantiates(
-        call.function,
-        substitutionFor(call.function.typeParameters, call.typeArguments),
-        call.witnesses,
-      );
+    const carried = annotationReads.carried(declaration, typeArguments);
+    // An annotation may carry a read of a type built from the one read, each check noting the
+    // next: no closed set ends that chain, so the nesting no code writes does (5111).
+    const endless = carried.find((call) => call.typeArguments.some(nestsTooDeep));
+    if (endless !== undefined) {
+      const name = declaredFunctionName(endless.function);
+      site.report((at) => checkerDiagnostics.expandingInstantiation(at, name));
+      return;
+    }
+    for (const call of carried) {
+      instantiatesCall(site, call);
     }
   },
   objectSafe: ({ checker, site }, { traitBound }) => {

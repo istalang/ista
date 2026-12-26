@@ -15,10 +15,9 @@
 
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { CheckedModule } from '../../contexts/context.ts';
-import { useSite } from '../../contexts/use-site.ts';
+import { instantiatesCall, useSite } from '../../contexts/use-site.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { conversionsPutBy } from '../../types/fitting/any-conversions.ts';
-import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { callsPutIn } from './carried-witnesses.ts';
 
 /** Notes the instantiations `body`, complete, makes without a call resolving them (the banner). */
@@ -35,10 +34,6 @@ export function noteUnwrittenInstantiations(
     (callsPutIn(checker, conversion) ?? []).map((call) => ({ site, call })),
   );
   for (const { site, call } of [...defaults, ...carried]) {
-    useSite(checker, module, site.span).instantiates(
-      call.function,
-      substitutionFor(call.function.typeParameters, call.typeArguments),
-      call.witnesses,
-    );
+    instantiatesCall(useSite(checker, module, site.span), call);
   }
 }

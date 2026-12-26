@@ -171,6 +171,18 @@ export function judging(site: UseSite): UseSite {
   return { ...silent(site), seeksWitness: site.seeksWitness };
 }
 
+/**
+ * Notes at `site` the instantiation `call` makes of its function, as a call resolved there notes
+ * its own: for a call no resolution makes, a witness a value carries or a literal's defaults.
+ */
+export function instantiatesCall(site: Pick<UseSite, 'instantiates'>, call: FunctionCall): void {
+  site.instantiates(
+    call.function,
+    substitutionFor(call.function.typeParameters, call.typeArguments),
+    call.witnesses,
+  );
+}
+
 /** Every call of a declared function `witnesses` make, nested ones included. */
 function witnessCallsOf(witnesses: Witnesses): readonly FunctionCall[] {
   return allWitnessCalls(witnesses).flatMap(functionCallsWithin);
