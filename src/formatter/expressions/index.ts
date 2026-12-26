@@ -84,9 +84,6 @@ type ExpressionKind = Exclude<
       | 'NoneLiteral'
       | 'TemplateLiteral'
       | 'TemplateText'
-      | 'IndentedValue'
-      | 'QuotedEntry'
-      | 'IndentedItem'
       | 'BlockExpression'
       | 'If'
       | 'ConditionalBranch'
@@ -247,7 +244,8 @@ function callArguments(printer: Printer, node: Call): builders.Doc {
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const expressionPrinters: Printers<ExpressionKind> = {
-  MapEntry: (printer, node) => [printer.print(node.key), ': ', printer.print(node.value)],
+  MapEntry: (printer, node) => [printer.print(node.key), opened(printer, ':', node.value)],
+  ItemDash: () => '-',
   Spread: (printer, node) => ['...', printer.print(node.expression)],
   FieldHeader: (printer, node) => [
     printer.print(node.key),

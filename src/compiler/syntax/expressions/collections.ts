@@ -6,6 +6,7 @@
 import type { TypeBinder } from '../declarations/binders.ts';
 import type { Pattern } from '../patterns/index.ts';
 import type { Invalid, NodeOf } from '../tree/node.ts';
+import type { WrittenIndented } from './indented-literals.ts';
 import type { Expression } from './index.ts';
 
 /** `...xs` inside an array, map, call or struct literal. */
@@ -13,12 +14,13 @@ export interface Spread extends NodeOf<'Spread'> {
   readonly expression: Expression;
 }
 
-export interface ArrayLiteral extends NodeOf<'ArrayLiteral'> {
+/** `[a, b]`; written indented (§3.2), an item per line, each after a `-`. */
+export interface ArrayLiteral extends NodeOf<'ArrayLiteral'>, WrittenIndented {
   readonly elements: readonly (Expression | Spread)[];
 }
 
 /** `[k: v]`, and `[:]` when empty. */
-export interface MapLiteral extends NodeOf<'MapLiteral'> {
+export interface MapLiteral extends NodeOf<'MapLiteral'>, WrittenIndented {
   readonly entries: readonly (MapEntry | Spread | Invalid)[];
 }
 
