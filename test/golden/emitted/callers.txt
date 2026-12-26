@@ -91,27 +91,27 @@ function «/pkg/main.main»(frame) {
   let pc = frame.parkedAt === undefined ? 0 : 49 + frame.parkedAt;
   for (;;) switch (pc) {
   case 0:
-    if ((fuel.left -= 4) < 0) fuel.ranOut(); r0 = closure(«/pkg/main.main.lambda@23:15», []);
-    if ((fuel.left -= 4) < 0) fuel.ranOut(); r1 = closure(«/pkg/main.twice», []);
+    if ((fuel.left -= 6) < 0) fuel.ranOut(); r0 = closure(«/pkg/main.main.lambda@23:15», []);
+    if ((fuel.left -= 6) < 0) fuel.ranOut(); r1 = closure(«/pkg/main.twice», []);
     r2 = 4n;
     r3 = «/pkg/main.twice»(r2, undefined);
     r4 = 4n;
     r5 = 3n;
     r6 = «/pkg/main.twice»(r4, r5);
     r7 = 2n;
-    if ((fuel.left -= 5) < 0) fuel.ranOut(); r8 = struct(1, [r7]);
+    if ((fuel.left -= 7) < 0) fuel.ranOut(); r8 = struct(1, [r7]);
     r9 = «/pkg/main.Square.unit»();
-    if ((fuel.left -= 6) < 0) fuel.ranOut(); r10 = array([r8, r9]); r8 = r9 = undefined;
+    if ((fuel.left -= 8) < 0) fuel.ranOut(); r10 = array([r8, r9]); r8 = r9 = undefined;
     r11 = «/pkg/main.total<_>»(r10, I[…]);
     r12 = 2n;
     r13 = 3n;
-    if ((fuel.left -= 6) < 0) fuel.ranOut(); r14 = struct(0, [r13, r12]);
-    if ((fuel.left -= 5) < 0) fuel.ranOut(); r15 = array([r14]); r14 = undefined;
+    if ((fuel.left -= 8) < 0) fuel.ranOut(); r14 = struct(0, [r13, r12]);
+    if ((fuel.left -= 7) < 0) fuel.ranOut(); r15 = array([r14]); r14 = undefined;
     r16 = «/pkg/main.total<_>»(r15, I[…]);
     r17 = 1n;
     r18 = «/pkg/main.apply»(r0, r17);
     r0 = letGo(r0);
-    if ((fuel.left -= 4) < 0) fuel.ranOut(); r19 = closure(«/pkg/main.main.lambda@31:11», []);
+    if ((fuel.left -= 6) < 0) fuel.ranOut(); r19 = closure(«/pkg/main.main.lambda@31:11», []);
     r20 = 5n;
     r21 = «/pkg/main.apply»(r19, r20);
     r22 = 6n;
@@ -120,8 +120,8 @@ function «/pkg/main.main»(frame) {
     r1 = letGo(r1);
     r25 = 1n;
     r26 = 2n;
-    if ((fuel.left -= 6) < 0) fuel.ranOut(); r27 = struct(0, [r26, r25]);
-    if ((fuel.left -= 5) < 0) fuel.ranOut(); r28 = variant(36, 0, [r27]); r27 = undefined;
+    if ((fuel.left -= 8) < 0) fuel.ranOut(); r27 = struct(0, [r26, r25]);
+    if ((fuel.left -= 7) < 0) fuel.ranOut(); r28 = variant(36, 0, [r27]); r27 = undefined;
     r29 = «/pkg/main.boxed»(r28);
     r30 = 7n;
     r31 = start(«/pkg/main.later<#/std/prelude.Live<>>», [r30], undefined);
@@ -138,7 +138,7 @@ function «/pkg/main.main»(frame) {
     r39 = frame.decision; frame.decision = undefined; if (r39 === STOP) { pc = 47; continue; }
     r40 = «/std/prelude._caseTaken<Int>»(r34);
     r33 = letGo(r33);
-    if ((fuel.left -= 13) < 0) fuel.ranOut(); r41 = array([r3, r6, r11, r16, r18, r21, r24, r29, r40]);
+    if ((fuel.left -= 15) < 0) fuel.ranOut(); r41 = array([r3, r6, r11, r16, r18, r21, r24, r29, r40]);
     if (frame.stopping) { letGo(r10, r15, r19, r28, r31, r41); return STOPPED; } letGo(r10, r15, r19, r28, r31); return r41;
   case 47:
     letGo(r10, r15, r19, r28, r31, r33);
@@ -171,7 +171,7 @@ function «/pkg/main.Square.unit»(cl) {
   if (--fuel.left < 0) fuel.ranOut();
   let r0, r1;
     r0 = 1n;
-    if ((fuel.left -= 5) < 0) fuel.ranOut(); r1 = struct(1, [r0]);
+    if ((fuel.left -= 7) < 0) fuel.ranOut(); r1 = struct(1, [r0]);
     return r1;
 }
 
@@ -189,10 +189,10 @@ function «/pkg/main.total<_>»(r0, cl) {
   let r1, r2, r3, r4, r5;
   const d = D[cl.dictionary];
   try {
-    if ((fuel.left -= 4) < 0) fuel.ranOut(); r1 = closure(«/pkg/main.total<_>.lambda@16:57», [], true, d[0].dictionary);
+    if ((fuel.left -= 6) < 0) fuel.ranOut(); r1 = closure(«/pkg/main.total<_>.lambda@16:57», [], true, d[0].dictionary);
     r2 = «/std/prelude.map<_, Int, Never>»(r0, r1, d[1]);
     r3 = 0n;
-    if ((fuel.left -= 4) < 0) fuel.ranOut(); r4 = closure(«/pkg/main.total<_>.lambda@16:83», [], true, d[2].dictionary);
+    if ((fuel.left -= 6) < 0) fuel.ranOut(); r4 = closure(«/pkg/main.total<_>.lambda@16:83», [], true, d[2].dictionary);
     r5 = «/std/prelude.reduce<Int, Int, Never>»(r2, r3, r4);
     letGo(r1, r2, r4); return r5;
   } catch (error) { unwound(error, r1, r2, r4); throw error; }

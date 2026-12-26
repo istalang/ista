@@ -2,13 +2,16 @@
  * What compiled code builds values with: a composite, by its one layout
  * (definition/values/builders.ts), and a map of its entries, each born held by the register it lands
  * in unless the code says none; a spread's items and a map spread's entries, each held again by the
- * value they are copied into, and each spending a unit of the step's fuel, as a copied part does
- * (§14, *Budgets*): their count is known only here, where the code building a value spends for the
- * parts it names (codegen/control/fuel.ts `builtUnits`); an array or a `Map` being built, appended to in place where nothing
+ * value they are copied into; an array or a `Map` being built, appended to in place where nothing
  * else holds it (holders/lifetimes/index.ts `owned`); a value put into a union where its placement
  * says, which a shared entry reads from its dictionary, and a literal union's value as its literal,
  * read off its type; and a new cell (§7.3, §6.4), held by the register it lands in when its value is
  * counted.
+ *
+ * **Fuel** (§14, *Budgets*; foundation/language/fuel-units.ts): a builder spends for what only a run
+ * knows, where the code spends for what its instruction names
+ * (definition/instructions/built-units.ts): a unit per item a spread copies, and a value put into a
+ * union at a placement read as it runs. A map's entries are spent as the map takes them.
  */
 
 import type { Placement } from '../../../definition/tables/placement.ts';
@@ -23,6 +26,7 @@ import {
 } from '../../../definition/values/builders.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
+import { recordUnits } from '../../../foundation/language/fuel-units.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Cell } from '../objects/cell.ts';
@@ -89,7 +93,6 @@ export class ValueBuilders {
   /** The entries of the map `value`, keys and values held again when `counted`. */
   readonly entries = (value: Value, counted: boolean): readonly (readonly [Value, Value])[] => {
     const { entries } = value as { readonly entries: readonly (readonly [Value, Value])[] };
-    this.#lifetimes.spend(entries.length);
     this.#keptAgain(entries.flat(), counted);
     return entries;
   };
@@ -134,12 +137,13 @@ export class ValueBuilders {
       case 'itself':
         return value;
       case 'member':
+        this.#lifetimes.spend(recordUnits + 1);
         return built(placement.variant, [value]);
       case 'members': {
         const { variant, fields } = value as VariantValue;
         const into = placement.variants[variant] ?? unreachable('A member ruled out goes nowhere.');
+        this.#lifetimes.spend(recordUnits + (typeof into === 'number' ? fields.length : 1));
         if (typeof into === 'number') {
-          this.#lifetimes.spend(fields.length);
           this.#keptAgain(fields, counted);
         }
         const made =

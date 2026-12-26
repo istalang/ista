@@ -23,9 +23,10 @@
 
 import { controlFlowOf } from '../definition/analysis/cfg.ts';
 import { owningIn, registerClassesIn } from '../definition/analysis/forward.ts';
+import { builtUnits } from '../definition/instructions/built-units.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
-import { builtUnits, jumpedBackTo, spending, spendingFuel } from './control/fuel.ts';
+import { jumpedBackTo, spending, spendingFuel } from './control/fuel.ts';
 import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './instructions/dictionaries.ts';

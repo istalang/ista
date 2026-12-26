@@ -119,8 +119,10 @@ follow (closures held in a resolver; a slot's queue read back through weak refer
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
 
 **Fuel** (`run/executions/fuel.ts`, §14 *Budgets*) is the run's: compiled code counts it down
-(docs/arch/codegen.md), for each turn of a loop and each value it builds; a spread spends a unit per item or entry it
-copies (`compiled/value-builders.ts`), counted only as it runs; each native's call spends a unit and the cost its table entry declares
+(docs/arch/codegen.md), for each turn of a loop and each value it builds, at the weights of
+`foundation/language/fuel-units.ts` (a unit stands for a bounded number of bytes kept, so fuel is the one budget);
+the run spends for what only it can count: a spread's items (`compiled/value-builders.ts`) and each entry a map takes
+(`foundation/language/values`); each native's call spends a unit and the cost its table entry declares
 (`natives/costs.ts`), charged in `bindNatives`; a collection change spends what it adds and moves
 (`changesOf`); a copy-on-write the parts it copies; `==` and a map key's hashing the steps they
 walk, through the run's charging view of the program's `ValueSemantics` (`charging`), which shares

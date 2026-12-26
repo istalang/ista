@@ -6,7 +6,8 @@
  *   state, a host's value): a run object on itself, a composite node on the node (node-counts.ts).
  *   A write changes a node in place only while it has one holder; else it copies it, the copy's
  *   parts held by the copy too. So one mechanism answers "may this write happen in place". A copy
- *   spends a unit of the step's fuel per part it copies (§14, *Budgets*).
+ *   spends the step's fuel for its record and each part it copies (§14, *Budgets*;
+ *   foundation/language/fuel-units.ts).
  * - **What loses its last holder** lets go of what it held: a run object is disposed, a node
  *   releases its parts. Objects losing it together go in rounds, the newest first; what a disposed
  *   object held loses its holder only once that disposal is done, in the next round. A let-go
@@ -47,6 +48,7 @@ import {
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
+import { recordUnits } from '../../../../foundation/language/fuel-units.ts';
 import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
 import { forgetDerived } from '../../../../foundation/structures/memo/derived.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -96,8 +98,8 @@ export class Lifetimes {
   readonly #dispose: Disposer;
   readonly #values: RuntimeValues;
   /**
-   * Spends the step's fuel (executions/fuel.ts; §14, *Budgets*): a unit per part a copy copies, here
-   * and where a spread copies its items into a value being built (compiled/value-builders.ts).
+   * Spends the step's fuel (executions/fuel.ts; §14, *Budgets*): what a copy takes, here, and what
+   * the run alone knows of a value being built (compiled/value-builders.ts).
    */
   readonly spend: Fuel['spend'];
   /** What the test running it asks of its holders, if one does. */
@@ -293,7 +295,8 @@ export class Lifetimes {
       checkCopyCause(node, lent);
     }
     this.testMode.copied?.(node);
-    this.spend(childValues(node).length);
+    // The copy's record, and each part it copies; a map's entries are spent as its copy takes them.
+    this.spend(recordUnits + (node.kind === 'map' ? 0 : childValues(node).length));
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {

@@ -214,7 +214,7 @@ describe('a budget', () => {
         function: '/pkg/main.same(Int)',
         arguments: [10_000],
       });
-    expect(await compare({ fuel: 200_000 })).toMatchObject({ kind: 'finished', outcome: 'false' });
+    expect(await compare({ fuel: 400_000 })).toMatchObject({ kind: 'finished', outcome: 'false' });
     expect(await compare({ fuel: 60_000 })).toMatchObject({
       kind: 'panicked',
       message: outOfFuelMessage,
