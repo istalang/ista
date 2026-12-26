@@ -475,6 +475,10 @@
       // The call around a cursor and the parameter an argument gives, read alike by signature help
       // and completion.
       "src/editor/language-service/signatures/call-at.ts",
+      // The parse a cursor is read from and who holds a node on the way to its placeholder
+      // (`holderIn`): one reading of the chain, beside the parse that makes it, though only the
+      // places read holders.
+      "src/editor/language-service/completion/placeholder/parse.ts",
       // The layer every printer table prints through: bodies.ts builds on brackets, item-lines and
       // lists, which the printers also call.
       "src/formatter/layout/",

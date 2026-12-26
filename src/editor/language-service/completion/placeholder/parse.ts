@@ -3,21 +3,19 @@
  * placeholder goes, how it is cased, and the nodes of the parse holding it.
  *
  * A name already written at the cursor is the name the placeholder would join, so the tree as it
- * stands is that parse, and nothing is parsed again: the case a typed letter asks for. Only a word
- * the grammar may read as more than a name (a keyword, or a contextual word, §2.2) is parsed with
- * the placeholder joined, which makes it a name whatever it spells, as `_` is, and a name cased as a value's
- * where type arguments may stand, which only the placeholder cased as a type's makes one of them.
+ * stands is that parse, and nothing is parsed again: the case a typed letter asks for. Only where
+ * joining the placeholder would read otherwise is the text parsed with it (`standsAsWritten`): a
+ * word the grammar may read as more than a name, which the placeholder makes a name whatever it
+ * spells, a name whose casing it changes, and a value's name where type arguments may stand.
  */
 
-import { parse } from '../../../../compiler/parser/parse.ts';
-import { scan } from '../../../../compiler/scanner/scan.ts';
 import type { Token, TokenKind } from '../../../../compiler/syntax/tokens/index.ts';
 import { isContextualWord } from '../../../../compiler/syntax/tokens/words/keywords.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import { nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
 import { casedAsType, isUnnamed } from '../../../../foundation/language/names/naming.ts';
 import { createSourceText } from '../../../../foundation/text/source-text.ts';
-import { codeTokensOf } from '../../reading/tokens.ts';
+import { codeTokensOf, parsedAfter } from '../../reading/tokens.ts';
 import { type Cursor, writingStart } from '../cursor.ts';
 
 /**
@@ -36,7 +34,7 @@ export interface PlaceholderParse {
 /**
  * The node holding `node` on the way from the root to the placeholder; undefined for the root, and
  * for a node off that way. The chain is the parse's own record of who holds whom there, so no
- * reader maps the parents of a whole tree read once.
+ * place maps the parents of a whole tree it reads once.
  */
 export function holderIn({ chain }: PlaceholderParse, node: SyntaxNode): SyntaxNode | undefined {
   const at = chain.lastIndexOf(node);
@@ -51,39 +49,52 @@ const typePlaceholder = 'CompletionPlaceholder';
 
 /**
  * The module as a name written at the cursor reads: the tree as it stands where a name stands
- * there (`nameStanding`), else its text with the placeholder at the cursor, parsed reusing what the
- * edit left alike. After a type arguments' opener on the cursor's line
- * (`followsTypeArgumentsOpener`), the placeholder leads the name written there, cased as a type's
- * name, when that makes it a type argument after a name, which a name standing there cased as a
- * type's already is, or is not.
+ * there as the placeholder joined to it would (`standsAsWritten`), else its text parsed with the
+ * placeholder.
  */
 export function placeholderParse(cursor: Cursor): PlaceholderParse {
-  const standing = nameStanding(cursor);
-  if (followsTypeArgumentsOpener(cursor) && !(standing !== undefined && casedAsType(standing))) {
+  return standsAsWritten(cursor) ? asWritten(cursor) : parsedWithPlaceholder(cursor);
+}
+
+/**
+ * The module's text with the placeholder at the cursor, joining what is written there, parsed
+ * reusing what the edit left alike. After a type arguments' opener on the cursor's line
+ * (`followsTypeArgumentsOpener`), the placeholder leads the name written there, cased as a type's
+ * name, when that makes it a type argument after a name.
+ */
+export function parsedWithPlaceholder(cursor: Cursor): PlaceholderParse {
+  if (followsTypeArgumentsOpener(cursor)) {
     const typed = parsedWith(cursor, typePlaceholder, writingStart(cursor));
     if (isTypeArgument(typed.chain)) {
       return typed;
     }
   }
-  return standing === undefined ? parsedWithPlaceholder(cursor) : asWritten(cursor);
-}
-
-/** The module's text parsed with the placeholder joining what is written at the cursor, if anything. */
-export function parsedWithPlaceholder(cursor: Cursor): PlaceholderParse {
   return parsedWith(cursor, placeholder, cursor.offset);
 }
 
 /**
- * The name written at the cursor that the grammar reads as a name and nothing else, so joining the
- * placeholder to it changes no parse: its spelling; undefined for a keyword, a contextual word, or
- * `_`, which stands for what is left unnamed.
+ * Whether the name written at the cursor reads as the placeholder joined to it would, so the tree
+ * as it stands is that parse:
+ * - the grammar reads it as a name and nothing else: no keyword, no contextual word (§2.2), nor
+ *   `_`, which stands for what is left unnamed;
+ * - joined at the cursor it is cased as it is (§4.1), which the placeholder, cased as a value's,
+ *   changes right after a type's leading `_` (`_‸Work`);
+ * - where type arguments may stand, it is cased as a type's, as the placeholder leading it there
+ *   is.
  */
-function nameStanding({ tree, name }: Cursor): string | undefined {
+function standsAsWritten(cursor: Cursor): boolean {
+  const { tree, name, offset } = cursor;
   if (name?.kind !== 'identifier') {
-    return undefined;
+    return false;
   }
-  const spelling = tree.source.text.slice(name.span.start, name.span.end);
-  return isContextualWord(spelling) || isUnnamed(spelling) ? undefined : spelling;
+  const { text } = tree.source;
+  const spelling = text.slice(name.span.start, name.span.end);
+  const joined = `${text.slice(name.span.start, offset)}${placeholder}`;
+  return (
+    !(isContextualWord(spelling) || isUnnamed(spelling)) &&
+    casedAsType(joined) === casedAsType(spelling) &&
+    (casedAsType(spelling) || !followsTypeArgumentsOpener(cursor))
+  );
 }
 
 /** The tree as it stands, read at the name written at the cursor. */
@@ -134,8 +145,7 @@ function touches(before: Token, after: Token): boolean {
 function parsedWith({ tree, offset }: Cursor, name: string, at: number): PlaceholderParse {
   const { path, text } = tree.source;
   const source = createSourceText(path, text.slice(0, at) + name + text.slice(at));
-  const scanned = scan(source);
-  const parsed = parse(source, scanned, tree);
+  const parsed = parsedAfter(source, tree);
   return { tree: parsed, chain: nodesAt(parsed, offset), offset };
 }
 

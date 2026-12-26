@@ -19,6 +19,16 @@ function parsedAt(...lines: readonly string[]) {
 
 const generic = ['fn f<A>(x: Int) -> Int: x', ''];
 
+/** What is written around a cursor the placeholder is parsed at, each with what it is. */
+const parsedAnyway: readonly (readonly [what: string, written: string])[] = [
+  ['nothing', '‸'],
+  ['the unnamed `_`', '_‸'],
+  ['a contextual word', 'type‸'],
+  ['a contextual word', 'from‸'],
+  ["a type's name after its leading `_` alone", '_‸Work'],
+  ...keywords.map((keyword) => ['a keyword', `${keyword}‸`] as const),
+];
+
 describe('the parse a cursor is read from', () => {
   it.each([
     ['alone where a statement starts', ['fn main() -> Int:', '  tot‸', '  1']],
@@ -39,14 +49,8 @@ describe('the parse a cursor is read from', () => {
     expect(parsed.chain.at(-1)).toMatchObject({ kind: 'Identifier' });
   });
 
-  it.each([
-    ['nothing', ''],
-    ['the unnamed `_`', '_'],
-    ['a contextual word', 'type'],
-    ['a contextual word', 'from'],
-    ...keywords.map((keyword) => ['a keyword', keyword] as const),
-  ])('is parsed with the placeholder where %s is written: %s', (_, written) => {
-    const { cursor, parsed } = parsedAt('fn main() -> Int:', `  ${written}‸`, '  1');
+  it.each(parsedAnyway)('is parsed with the placeholder at %s: %s', (_, written) => {
+    const { cursor, parsed } = parsedAt('fn main() -> Int:', `  ${written}`, '  1');
     expect(parsed.tree).not.toBe(cursor.tree);
   });
 
