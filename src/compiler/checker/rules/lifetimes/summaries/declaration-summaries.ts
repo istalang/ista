@@ -322,7 +322,9 @@ function handleValueRelations(type: Type): readonly ResultRelation['relation'][]
 /**
  * How a native's value result, no unbounded node, relates to an argument of `type` at the `nodes`
  * grain (the banner): a part read through it where it is an unbounded node or a handle, a part of
- * it where it is another value, and either where its type isn't known yet.
+ * it where it is another value, and either where its type isn't known yet. A handle holding nothing
+ * (`@Holds<()>`, a `WeakRef`) has no part to read: what it gives back is the watched value alone,
+ * or every `deref` would make its handle hold whatever else the caller was given (B947).
  */
 function nodeValueRelations(
   checker: DeclarationReader,
@@ -330,7 +332,12 @@ function nodeValueRelations(
   const unbounded = (type: Type) => type.kind === 'nominal' && isUnboundedSize(checker, type);
   return (type) => {
     const { kind } = type;
-    if (unbounded(type) || isHandleType(type)) {
+    if (isHandleType(type)) {
+      return type.kind === 'nominal' && checker.externHeldOf(type).length === 0
+        ? []
+        : ['reachedBy'];
+    }
+    if (unbounded(type)) {
       return ['reachedBy'];
     }
     return kind === 'nominal' || kind === 'tuple' ? ['aliases'] : ['aliases', 'reachedBy'];
