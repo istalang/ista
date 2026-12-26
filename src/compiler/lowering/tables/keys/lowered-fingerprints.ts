@@ -69,14 +69,21 @@ export function fingerprintsOf(tables: Unfolded, keys: TableKeys): readonly (big
     const texts = reached.map((index) => typeOf(index).text).sort(compareOrdered);
     return keyNumberOf(JSON.stringify([own.text, ...texts]));
   };
-  const keptBy = (entry: UnfoldedCode) =>
-    entry.instructions.flatMap((each) =>
+  const keptBy = (entry: UnfoldedCode) => {
+    // A register is kept by every park it lives across, so its type is spelled once an entry.
+    const spellings = new Map<number, string>();
+    const typeAt = (register: number) =>
+      memo(
+        spellings,
+        register,
+        () => spelled(typeReference, at(entry.registers, register).type, { tables, keys }).text,
+      );
+    return entry.instructions.flatMap((each) =>
       each.kind === 'park'
-        ? [[each.site, ...each.keeps.map(({ register, key }) => [key, typeAt(entry, register)])]]
+        ? [[each.site, ...each.keeps.map(({ register, key }) => [key, typeAt(register)])]]
         : [],
     );
-  const typeAt = (entry: UnfoldedCode, register: number) =>
-    spelled(typeReference, at(entry.registers, register).type, { tables, keys }).text;
+  };
   const fingerprintOf = (entry: UnfoldedCode) =>
     entry.fingerprint === undefined
       ? asLowered(entry)
