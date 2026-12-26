@@ -31,7 +31,7 @@ import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-ca
 import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
-import { markOfFunction } from '../../types/marks/function-marks.ts';
+import { type FunctionMarkLookup, markOfFunction } from '../../types/marks/function-marks.ts';
 import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
@@ -54,7 +54,7 @@ import { judgeSettledConditions } from '../conformance/settling/instantiated.ts'
  * The kind of the function `call` calls, as the call instantiates it: a requirement's through its
  * trait's `Self` and type parameters too.
  */
-function markOfCall(checker: CheckerContext, call: ResolvedCall): Type {
+function markOfCall(checker: FunctionMarkLookup, call: ResolvedCall): Type {
   return substitute(
     markOfFunction(checker, call.function),
     callSubstitution(call),
@@ -145,13 +145,15 @@ function isRequiredFunctionMark(
 /**
  * The call `application` makes, as `instantiation` settles it, judged by the call rule where `at`
  * makes it in `frame`: the one seam every call the checker records goes through, written or made
- * for a construct (an operator's function, `iterate`, `toString`).
+ * for a construct (an operator's function, `iterate`, `toString`). A report names the function
+ * called as the call is `written` (`writtenCalleeOf`), each witness by its own name.
  */
 export function judgedCall(
   context: Pick<BodyContext, 'report' | 'checker' | 'locals' | 'module'>,
   made: {
     readonly at: AnchoredSpan;
     readonly frame: FunctionFrame;
+    readonly written: string | undefined;
     readonly application: Application;
     readonly instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>;
   },
@@ -197,18 +199,22 @@ export function judgedOnceSettled(
 /** Judges each call `made` makes, as `instantiation` settles it, by the call rule. */
 function judgeCall(
   context: Pick<BodyContext, 'report' | 'checker' | 'locals'>,
-  made: { readonly at: AnchoredSpan; readonly frame: FunctionFrame } & {
+  made: {
+    readonly at: AnchoredSpan;
+    readonly frame: FunctionFrame;
+    readonly written: string | undefined;
     readonly application: Application;
   },
   instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>,
 ): void {
   const call = callMade(made.application, instantiation);
   for (const { call: each, mark } of callsChosenBy(context.checker, call)) {
+    const written = each === call ? made.written : undefined;
     checkCallMark(context, {
       at: made.at,
       frame: made.frame,
       calleeMark: mark,
-      callee: `'${declaredFunctionName(each.function)}'`,
+      callee: `'${written ?? declaredFunctionName(each.function)}'`,
     });
     for (const type of instantiatingTypesOf(each)) {
       handledBy(context.checker, made.frame, type);

@@ -32,8 +32,8 @@
  *   `state`, written `before` ahead of a loop and `after` at each pass's end, kept each pass, is
  *   taken to keep `before` each time.
  * - **What it misses:** a value is found by its name (names.ts), so one that travels a way naming
- *   doesn't follow has none and counts as not kept: the shapes of tracker B929 and B930, whose root
- *   is Q255.
+ *   doesn't follow has none and counts as not kept: the shapes of tracker B930, whose root is
+ *   Q255.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';

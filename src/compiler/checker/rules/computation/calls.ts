@@ -2,18 +2,24 @@
  * A call of a function in a computed value (§5.1): judged here, computed by the owner of the walk
  * (`ComputationScope.calls`). An annotation stays call-free (§5.5), so its walk refuses one; a
  * module an app reads as data runs none (§13.2). Otherwise the call runs at build time: only an
- * unmarked callee, and only for a result a value made outside every instance can be, so no shared
- * struct or future. A constant is simple code (§9.1), so the kind rules report a marked callee and a
- * result of live or ista data where they check it; computing reports nothing more. Its arguments are
- * computed as a constructor's are (`boundForms`), and the call is closed where it is written, as
- * lowering would close it; one whose type arguments stay open needs an instantiation compile time
- * doesn't make, so it is refused. Each refusal before a run says why (`CallRefusal`).
+ * unmarked callee, as the call instantiates it (a mark parameter given none is unmarked), and only
+ * for a result a value made outside every instance can be, so no shared struct or future. A
+ * constant is simple code (§9.1), so the kind rules report a marked callee and a result of live or
+ * ista data where they check it; computing reports nothing more. Its arguments are computed as a
+ * constructor's are (`boundForms`), and the call is closed where it is written, as lowering would
+ * close it; one whose type arguments stay open needs an instantiation compile time doesn't make, so
+ * it is refused. Each refusal before a run says why (`CallRefusal`).
  */
 
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import { type Closing, closedFunctionCall } from '../../surface/calls/witness-closing/index.ts';
+import {
+  type Closing,
+  closedFunctionCall,
+  substitutionOf,
+} from '../../surface/calls/witness-closing/index.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
+import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import { isSimpleMark } from '../../types/type/functions/code-marks.ts';
@@ -43,9 +49,15 @@ export function functionCall(node: Call, call: FunctionCall, walk: CallComputati
     return unknown;
   }
   const result = body.concrete(type);
-  const isSimple =
-    isSimpleMark(markOfFunction(checker, call.function)) &&
-    isSimpleMark(checker.valueKindsOf(result));
+  // The mark of the instance the call runs, never its declaration's alone: `M fn some` given an
+  // unmarked function is simple code, and its constant has a value.
+  const instance = closedFunctionCall(call, walk.closing, checker);
+  const mark = substitute(
+    markOfFunction(checker, instance.declaration),
+    substitutionOf(instance),
+    checker.typeRules,
+  );
+  const isSimple = isSimpleMark(mark) && isSimpleMark(checker.valueKindsOf(result));
   if (!isSimple) {
     return unknown;
   }
@@ -56,7 +68,6 @@ export function functionCall(node: Call, call: FunctionCall, walk: CallComputati
   if (bound.kind !== 'bound') {
     return bound;
   }
-  const instance = closedFunctionCall(call, walk.closing, checker);
   if (instance.typeArguments.some((argument) => openKeysIn(argument).length > 0)) {
     return refused(node, { kind: 'openInstance' });
   }

@@ -16,6 +16,7 @@ import {
   type WrittenCall,
 } from '../../../resolution/calls/resolve/index.ts';
 import { callableThrough, topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
+import { writtenCalleeOf } from '../../../surface/calls/call-sites.ts';
 import { recordRowOfPart } from '../../../types/traits/fields/field-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -57,7 +58,7 @@ export function callStruct(
     return errorType;
   }
   return resolveWritten(context, call, {
-    name,
+    name: writtenCalleeOf(call.node) ?? name,
     candidates: callable,
     arguments: given,
     receiver: callee,

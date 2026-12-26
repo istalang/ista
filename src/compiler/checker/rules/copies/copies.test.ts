@@ -150,10 +150,9 @@ fn draw(pool: Group, tick: fn() -> Int) -> Node:
 
   it('is none of what a weak reference gives for an array made here', () => {
     expect(
-      // `esc`: B947 (06-functions/01-function-declarations/loop-keeping-nothing-of-its-parameter.ista).
       demandsOf(`shared struct Job { n: Int }
 fn dispose(self: Job): ()
-fn f(weak: WeakRef<Job>, esc items: Array<Int>) -> Array<Int>:
+fn f(weak: WeakRef<Job>, items: Array<Int>) -> Array<Int>:
   let kept: Array<Int> = []
   for i in items:
     if weak.deref() is Job as job: kept.push(i + job->n)

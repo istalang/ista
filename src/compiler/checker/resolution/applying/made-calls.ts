@@ -10,7 +10,11 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { ImplicitRole, ResolvedSite } from '../../surface/calls/call-sites.ts';
+import {
+  type ImplicitRole,
+  type ResolvedSite,
+  writtenCalleeOf,
+} from '../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { AppliedCall } from './applied-call.ts';
 import { judgedCall } from './call-marks.ts';
@@ -54,7 +58,8 @@ export function recordCall(
 ): void {
   const { span, receiver, application, instantiation } = made;
   const frame = context.functions.current;
-  const call = judgedCall(context, { at: span, frame, application, instantiation });
+  const written = writtenCalleeOf(made.node);
+  const call = judgedCall(context, { at: span, frame, written, application, instantiation });
   const recorded = receiver === undefined ? call : { ...call, receiver };
   if (made.role === undefined) {
     context.records.calls.set(made.node, recorded);
