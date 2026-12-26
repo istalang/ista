@@ -79,6 +79,11 @@ export interface BodyContext extends CheckedModule {
    */
   readonly settled: (node: Expression, expected?: Type, at?: NodeOf<string>) => Type;
   /**
+   * The parts settled ahead of the construct reading them, each with its settled type: a chain's
+   * links, which nest as deep as the chain is long (constructs/expressions/operators/operators.ts).
+   */
+  readonly ahead: Map<Expression, Type>;
+  /**
    * Checks `node`, a place about to change, as `settled` does, but for what a local's uses still
    * decide of its type, which the value written bounds instead (Rule 3).
    */
