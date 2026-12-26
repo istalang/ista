@@ -7,6 +7,7 @@
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { nameDeclaredBy } from '../../../syntax/declared-names.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { substitute } from '../parts/substitution.ts';
 import { parameterType, type TraitBound, type Type } from '../type/index.ts';
@@ -54,7 +55,11 @@ function resolveTraitRecord(checker: Pick<CheckerContext, 'resultOf'>, trait: Tr
           {
             kind: 'getter',
             name: member.name.text,
-            result: checker.resultOf(member),
+            // Read when asked: a result naming its own trait in a union asks the trait's record
+            // while it is resolved (§8.3), which listing the requirements must not wait on.
+            get result() {
+              return checker.resultOf(member);
+            },
             declaration: member,
           },
         ]
@@ -66,6 +71,28 @@ function resolveTraitRecord(checker: Pick<CheckerContext, 'resultOf'>, trait: Tr
       : [],
   );
   return { requirements: [...functions, ...getters, ...associated] };
+}
+
+/**
+ * The types `trait`'s required functions and getters write, their parameters' and results': what
+ * resolving reads of the trait's own syntax, before any record of it.
+ */
+export function writtenTypesOf(trait: Trait): readonly TypeNode[] {
+  if (trait.kind === 'ConvertedTrait') {
+    return [];
+  }
+  return trait.members.flatMap((member) =>
+    member.kind === 'FunctionDeclaration'
+      ? [member.returnType, ...member.parameters.map(typeWrittenBy)].filter(
+          (node) => node !== undefined,
+        )
+      : [],
+  );
+}
+
+/** The type `parameter` writes, if it writes one. */
+function typeWrittenBy(parameter: FunctionDeclaration['parameters'][number]): TypeNode | undefined {
+  return parameter.kind === 'Parameter' ? parameter.type : undefined;
 }
 
 /** The functions `trait` requires, in its order: each at its witness's position (functions first). */

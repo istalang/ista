@@ -36,7 +36,7 @@ import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
 import { startSearch } from './search.ts';
-import { askingWith, endlessAt, traitGoalKey } from './witness-outcomes.ts';
+import { askingWith, endlessAt, maximumDepth, traitGoalKey } from './witness-outcomes.ts';
 
 /** How a trait goal is searched from its root at a site (../conformance.ts `rootSearch`). */
 export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] | Failure;
@@ -102,6 +102,8 @@ class KeptGoals {
   readonly #search: RootSearch;
   readonly #keyOf: (goal: TraitGoal) => string;
   readonly #goals: EntryTable<CheckerNote, string, Searched, Asked>;
+  /** How many root searches run now, one inside another. */
+  #nested = 0;
 
   constructor(checker: CheckerContext, search: RootSearch, keyOf: (goal: TraitGoal) => string) {
     this.#checker = checker;
@@ -131,8 +133,25 @@ class KeptGoals {
     return searched.found;
   }
 
-  /** `asked` searched through a site that records what it reports and seeks. */
+  /**
+   * `asked` searched through a site that records what it reports and seeks. A search nested in
+   * others as deep as one search may nest its goals doesn't end, as theirs doesn't: a witness
+   * giving a larger type of its own (`fn child<T>(self: L<T>) -> L<Array<T>>` for an `any` type of
+   * its trait) asks a new goal each time, never its own again.
+   */
   #searched({ goal, beyond }: Asked): Searched {
+    if (this.#nested >= maximumDepth) {
+      return { found: 'failed', made: [endlessReport(goal)] };
+    }
+    this.#nested += 1;
+    try {
+      return this.#searchedAt(goal, beyond);
+    } finally {
+      this.#nested -= 1;
+    }
+  }
+
+  #searchedAt(goal: TraitGoal, beyond: Beyond): Searched {
     const made: ((asker: UseSite) => void)[] = [];
     const site: UseSite = {
       ...searchSite(this.#checker),

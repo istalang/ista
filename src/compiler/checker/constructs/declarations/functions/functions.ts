@@ -6,10 +6,8 @@
  * A function with no declared result gets the one its body produces; a fields function, the value
  * its fields make (signatures.ts `declaredResultOf`). Inferring it checks the body; a call reached
  * while that body is being checked is the function calling itself, directly or through others,
- * which needs a declared result: every such result on the cycle stands for the error type,
- * whichever was asked first. A declared result reached while it is resolved is no recursion and
- * stands as written, as a parameter's type does (parameters.ts): a union holding an `any` type of
- * the function's own trait asks the trait's variance, which reads the requirement (§8.3).
+ * which needs a declared result: every result on the cycle stands for the error type, whichever
+ * was asked first.
  *
  * A body is checked in two passes (../body-passes.ts): an inferred result is the provisional
  * pass's, whose records solving its context reads; the final pass is the checked body.
@@ -56,54 +54,40 @@ export class FunctionChecks {
     this.#checker = checker;
     this.#checkBody = checkBody;
     const { entries } = checker;
-    const asWritten = (declaration: FunctionDeclaration) =>
-      declaredResultOf(checker, checker.moduleOf(declaration), declaration);
     this.#declaredResults = entries.table({
       name: 'declared results',
-      compute: asWritten,
+      compute: (declaration) =>
+        declaredResultOf(checker, checker.moduleOf(declaration), declaration),
       equal: sameOptionalType,
-      // Reached while it is resolved (the banner), a result stands as written: resolved again.
-      cyclic: { standIn: asWritten },
     });
     this.#results = entries.table({
       name: 'results',
       compute: (declaration) => {
         const declared = this.#declaredResults.get(declaration);
         const inferred = declared === undefined ? this.#typedBody(declaration)?.result : undefined;
-        return this.#called(declaration, declared ?? inferred ?? unitType);
+        return headResult(
+          checker.fitting,
+          declaration.qualifiers,
+          // Read only for an async head, whose future takes it: a fields function's mark is what
+          // its result holds.
+          () => markOfFunction(checker, declaration),
+          declared ?? inferred ?? unitType,
+        );
       },
       equal: sameNormalFormSpelled,
       cyclic: {
-        standIn: (declaration) => {
-          const written = this.#declaredResults.get(declaration);
-          return written === undefined ? errorType : this.#called(declaration, written);
-        },
-        reportMember: (member) => {
-          if (this.#declaredResults.get(member) === undefined) {
-            checker.report(
-              checker.moduleOf(member),
-              checkerDiagnostics.recursiveReturnType(member.name.span, member.name.text),
-            );
-          }
-        },
+        standIn: () => errorType,
+        reportMember: (member) =>
+          checker.report(
+            checker.moduleOf(member),
+            checkerDiagnostics.recursiveReturnType(member.name.span, member.name.text),
+          ),
       },
     });
     this.#bodies = new BodyPasses(checker, {
       name: 'bodies',
       check: (declaration, _, reading) => this.#check(declaration, reading),
     });
-  }
-
-  /** What calling `declaration` yields, its body producing `produced`. */
-  #called(declaration: FunctionDeclaration, produced: Type): Type {
-    return headResult(
-      this.#checker.fitting,
-      declaration.qualifiers,
-      // Read only for an async head, whose future takes it: a fields function's mark is what
-      // its result holds.
-      () => markOfFunction(this.#checker, declaration),
-      produced,
-    );
   }
 
   /** `declaration`'s body, checked reading contexts as `reading` says. */

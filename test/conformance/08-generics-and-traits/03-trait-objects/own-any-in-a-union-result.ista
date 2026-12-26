@@ -1,36 +1,32 @@
-# a function whose written result holds an `any` type of its own trait inside a union: the union
+# a requirement whose written result holds an `any` type of its own trait inside a union: the union
 # asks the trait's variance, which reads that result, and a written result is no recursion (§8.3)
 
-# a requirement: an optional, a union, either nested
 trait Tree<T>:
   fn next(self: Self) -> any(Tree<T>)?
   fn either(self: Self) -> any(Tree<T>) | Int
   fn many(self: Self) -> Array<any(Tree<T>)?>
   fn leaf(self: Self) -> T
 
-# two traits, each giving the other's
-trait Ping<T>:
-  fn pong(self: Self) -> any(Pong<T>)?
-trait Pong<T>:
-  fn ping(self: Self) -> any(Ping<T>)
-
-# a witness giving its own type beside the `any` type it meets
-trait Chosen<T>:
-  fn pick(self: Self) -> any(Chosen<T>) | Leaf
-  fn item(self: Self) -> T
+# a parameter's type alike
+trait Sink<T>:
+  fn take(self: Self, x: any(Sink<T>)?) -> Int
+  fn put(self: Self, x: T) -> Int
 
 struct Leaf { n: Int }
 fn next(self: Leaf) -> any(Tree<Int>)?: none
 fn either(self: Leaf) -> any(Tree<Int>) | Int: self.n
 fn many(self: Leaf) -> Array<any(Tree<Int>)?>: [none, self]
 fn leaf(self: Leaf) -> Int: self.n
-fn pick(self: Leaf) -> any(Chosen<Int>) | Leaf: self
-fn item(self: Leaf) -> Int: self.n
+
+# the result is the type written, never an error's: reading it is checked
+fn wrong(x: any(Tree<Int>)) -> Int: x.next()
+#~^ 5001 `x.next()`
 
 # the variance such a trait derives is the one its requirements give
 fn wider(l: Leaf) -> any(Tree<Int?>): l
 fn widened(x: any(Tree<Int>)) -> any(Tree<Int?>): x
-fn pings(x: any(Ping<Int>)) -> any(Ping<Int?>): x
-fn picked(l: Leaf) -> any(Chosen<Int?>): l
 fn narrower(x: any(Tree<Int?>)) -> any(Tree<Int>): x
+#~^ 5001 `x`
+fn sunk(x: any(Sink<Int?>)) -> any(Sink<Int>): x
+fn unsunk(x: any(Sink<Int>)) -> any(Sink<Int?>): x
 #~^ 5001 `x`

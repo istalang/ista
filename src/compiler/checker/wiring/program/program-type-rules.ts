@@ -58,6 +58,7 @@ import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
 import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import { requirementType } from '../../types/traits/trait-bounds/index.ts';
 import { traitsImply } from '../../types/traits/trait-implication.ts';
+import { writtenTypesOf } from '../../types/traits/trait-record.ts';
 import { opaqueKeysOf } from '../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalPartsOf, structuralProjection } from '../../types/type/fields/field-projections.ts';
@@ -120,16 +121,6 @@ export function programTypeRules(
       cyclic: { standIn: () => errorType },
     });
   const futures = futuresOf(checker);
-  const variances: EntryTable<CheckerNote, VariedDeclaration, readonly Variance[]> =
-    checker.entries.table({
-      name: 'variances',
-      compute: (declaration) =>
-        varianceOf(declaration, {
-          partsOf: (held) => partsOf(checker, held),
-          awaitedOf: futures.awaitedOf,
-        }),
-      equal: sameItems(),
-    });
   const typeRules: TypeRules = {
     ...computedReductions(checker, (of, name) =>
       associating.length === 0 && reductions.isIdle()
@@ -144,12 +135,7 @@ export function programTypeRules(
     isKeyOf: (key, of) => isKeyOf(checker, key, of),
     wellKnownBareType: (declaration) => wellKnownBareType(checker, declaration),
     awaitedOf: futures.awaitedOf,
-    // Reached again while derived, through a union its own types build (a trait's `any` member),
-    // a variance reads as invariant: what meeting exactly decides, as before it is known.
-    varianceOf: (declaration) =>
-      variances.running(declaration)
-        ? variedParametersOf(declaration).map(() => 'invariant')
-        : variances.get(declaration),
+    varianceOf: variancesIn(checker, futures.awaitedOf),
     ...algebraSeams(checker),
   };
   algebraTables(typeRules, (options) => checker.entries.table(options));
@@ -237,6 +223,35 @@ function algebraSeams(
     },
     traitImplies: (given, needed) => traitsImply(checker, given, needed),
   };
+}
+
+/**
+ * Each declaration's variances (`TypeRules.varianceOf`), kept in `checker`'s entries. Reached again
+ * while derived, through a union its own types build (a trait's `any` member), a variance reads as
+ * invariant: what meeting exactly decides, as before it is known. So does a trait's while a type
+ * one of its requirements writes is resolved, the same union met from its other end: deriving would
+ * read that type, which answers the error type meanwhile (B954).
+ */
+function variancesIn(
+  checker: CheckerContext,
+  awaitedOf: TypeRules['awaitedOf'],
+): TypeRules['varianceOf'] {
+  const variances: EntryTable<CheckerNote, VariedDeclaration, readonly Variance[]> =
+    checker.entries.table({
+      name: 'variances',
+      compute: (declaration) =>
+        varianceOf(declaration, { partsOf: (held) => partsOf(checker, held), awaitedOf }),
+      equal: sameItems(),
+    });
+  return (declaration) =>
+    variances.running(declaration) || resolvingOwnType(checker, declaration)
+      ? variedParametersOf(declaration).map(() => 'invariant')
+      : variances.get(declaration);
+}
+
+/** Whether a type one of `declaration`'s requirements writes, a trait's, is being resolved now. */
+function resolvingOwnType(checker: CheckerContext, declaration: VariedDeclaration): boolean {
+  return isTrait(declaration) && writtenTypesOf(declaration).some(checker.resolvingType);
 }
 
 /**
