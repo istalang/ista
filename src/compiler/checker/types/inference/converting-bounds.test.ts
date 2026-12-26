@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedApart, parameterTypesOf } from '../../check.test-kit.ts';
+import { parameterTypesOf } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
 import type { OpenKey, Type } from '../type/index.ts';

@@ -16,8 +16,8 @@
  *   its type alone (`constantTypeNamed`), so checking a body never computes a value, whose calls
  *   run at build time (orm-foundations design §2) and lower the code they reach, bodies included.
  * - A call computes through the program's evaluator (`ConstantEvaluator`), which runs it only where
- *   everything it reaches is checked clean (checked-clean.ts); its failure, or the lack of an
- *   evaluator, is reported at the call. A module an app reads as data computes no call (§13.2).
+ *   everything it reaches is checked clean (checked-clean.ts); its failure is reported at the
+ *   call.
  * - A constant is checked once, on first demand, and one defined through itself, directly or
  *   through others, its type or its value, a call's reach included, is reported at every constant
  *   of the cycle, which all stand unchecked (foundation/structures/memo/entries/); their
@@ -40,7 +40,6 @@ import {
   type CallRefusal,
   computed,
   type Outcome,
-  refused,
   unknown,
 } from '../../../rules/computation/forms.ts';
 import { computeConstant, computedValues } from '../../../rules/computation/index.ts';
@@ -299,15 +298,13 @@ export class ConstantChecks {
     return outcome.kind === 'computed' ? outcome.form : undefined;
   }
 
-  /** How `declaration`, of `module`, computes a call: as data, without running code, or run (calls.ts). */
+  /** How `declaration`, of `module`, computes a call: run (calls.ts). */
   #callsIn(module: ModuleId, declaration: VariableDeclaration): ConstantCalls {
     const checkedClean = checkedCleanOf(this.#seams.checker, module, declaration);
-    return this.#seams.checker.inputs.isDataModule(module)
-      ? { kind: 'data' }
-      : {
-          kind: 'run',
-          run: (call, instance, args) => this.#run(call, instance, args, checkedClean),
-        };
+    return {
+      kind: 'run',
+      run: (call, instance, args) => this.#run(call, instance, args, checkedClean),
+    };
   }
 
   /**
@@ -320,11 +317,7 @@ export class ConstantChecks {
     args: readonly ConstantForm[],
     checkedClean: CheckedClean,
   ): Outcome {
-    const evaluator = this.#seams.checker.constantEvaluator;
-    if (evaluator === undefined) {
-      return refused(call, { kind: 'unevaluated' });
-    }
-    const evaluation = evaluator.evaluate(instance, args, checkedClean);
+    const evaluation = this.#seams.checker.constantEvaluator.evaluate(instance, args, checkedClean);
     if ('reachesMistake' in evaluation) {
       return unknown;
     }
@@ -354,10 +347,6 @@ function failureDiagnostic(span: NodeOf<string>['span'], failure: ConstantFailur
 /** The diagnostic a call refused before it runs is reported by, at `span`. */
 function refusalDiagnostic(span: NodeOf<string>['span'], why: CallRefusal) {
   switch (why.kind) {
-    case 'unevaluated':
-      return checkerDiagnostics.constantCallUnevaluated(span);
-    case 'dataModule':
-      return checkerDiagnostics.dataModuleCall(span);
     case 'instanceResult':
       return checkerDiagnostics.constantCallResult(span, typeText(why.type));
     case 'openInstance':

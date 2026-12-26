@@ -17,10 +17,10 @@ export const defineRemoveCommand: CommandDefinition = (cli, { environment, exitW
     .command('remove')
     .description('unlink a dependency, then prune what nothing reaches')
     .argument('<mount>', 'the mount to unlink, such as /lib/forms')
-    .action((mount: string) => {
+    .action(async (mount: string) => {
       const key = mountKeyOf(mount);
       exitWith(
-        syncPackages(environment, {
+        await syncPackages(environment, {
           links: (manifest) => {
             if (key === undefined || !manifest.links.has(key)) {
               throw new PackageError(`'${mount}' is no link of this package.`);

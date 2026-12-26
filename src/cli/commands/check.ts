@@ -16,8 +16,9 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { type ConstantFuelOption, loadedSideRunner, withConstantFuel } from '../compile-entry.ts';
+import { type ConstantFuelOption, withConstantFuel } from '../compile-entry.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
+import { loadedSideRunner } from './side-runner.ts';
 
 export const defineCheckCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   withConstantFuel(

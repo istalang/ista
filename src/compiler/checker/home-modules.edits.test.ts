@@ -6,8 +6,8 @@
 import { expect, it } from 'vitest';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnosedAt, editedProgramOf } from '../compile.test-kit.ts';
+import { checkerOf } from '../compile.ts';
 import { type Files, idOf } from '../program/program.test-kit.ts';
-import { checkProgram } from './wiring/program/program-checking.ts';
 
 const original: Files = {
   main: "from '/pkg/api' import X\nfrom '/pkg/other' import Foo as Other\nfn use(x: X) -> Int: x.twice()\nfn own(x: X) -> Int: 1\n",
@@ -28,7 +28,7 @@ function summary(program: ReturnType<typeof stdProgramOf>, files: Files) {
 
 function fromScratch(files: Files) {
   const program = stdProgramOf(files);
-  checkProgram(program);
+  checkerOf(program);
   return summary(program, files);
 }
 

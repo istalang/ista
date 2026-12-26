@@ -159,8 +159,8 @@ export function describeModules(
   const importer = importerOf(paths);
   const program =
     directory === undefined
-      ? buildProgram({ roots: [importer], ...stdEnvironment() })
-      : loadProject(directory, [], { buffers: [importer], sideRunner: undefined }).program;
+      ? buildProgram({ roots: [importer], ...stdEnvironment(), sideRunner })
+      : loadProject(directory, [], { buffers: [importer], sideRunner }).program;
   return paths.map((path) => describedAt(program, path));
 }
 

@@ -18,7 +18,7 @@ import { isBelow } from '../src/compiler/checker/types/algebra/questions.ts';
 import { isYes } from '../src/compiler/checker/types/type/answers.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import type { TypeRules } from '../src/compiler/checker/types/type/type-rules.ts';
-import { checkProgram } from '../src/compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../src/compiler/compile.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../src/compiler/syntax/declarations/type-declarations.ts';
 import { programGives } from './main-runs.test-kit.ts';
@@ -97,7 +97,7 @@ function checkedTypes(): {
   const spellings = [...values, ...patterns].map(([, type]) => type);
   const aliases = spellings.map((type, index) => `type A${index} = ${type}`);
   const program = stdProgramOf({ 'main.ista': [...declarations, ...aliases, ''].join('\n') });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const items = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
   const types = items
     .filter((item): item is TypeAliasDeclaration => item.kind === 'TypeAliasDeclaration')

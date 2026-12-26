@@ -33,6 +33,7 @@ import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { fileOfModule, moduleIdOfFile } from '../../project/file-loader.ts';
+import type { ProjectOptions } from '../../project/project.ts';
 import type { OpenTexts, Workspace } from '../language-service/workspace.ts';
 import { editorView } from './project-loader.ts';
 
@@ -59,8 +60,16 @@ const stdExtension = '.ista';
  * gives, the workspace's now: a file two copies share is the document of the one the lock lists
  * first.
  */
-export function projectDocuments(root: string, open: () => OpenTexts): Documents {
-  const place = () => ({ root, cwd: root, packages: editorView(root, open()).packages });
+export function projectDocuments(
+  root: string,
+  open: () => OpenTexts,
+  sideRunner: ProjectOptions['sideRunner'],
+): Documents {
+  const place = () => ({
+    root,
+    cwd: root,
+    packages: editorView(root, open(), sideRunner).packages,
+  });
   return {
     moduleOf: (uri) => {
       const url = new URL(uri);

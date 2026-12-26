@@ -10,11 +10,11 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parameterTypesOf } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { heldType } from '../../rules/disposal/must-use.ts';
 import { jsonTraits } from '../../surface/declared/json-form.ts';
-import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { differenceOf, meetOf } from '../algebra/index.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Type } from '../type/index.ts';
@@ -41,7 +41,7 @@ const program = stdProgramOf({
     'fn chained(chain: Chain): ()',
   ].join('\n'),
 });
-const checker = new ProgramChecker(program);
+const checker = checkedApart(program);
 /** The types of the parameters of the function `name`. */
 const parametersOf = (name: string) => parameterTypesOf(checker, program, name);
 const [plain, sendable, kept, disposable] = parametersOf('sides') as [Type, Type, Type, Type];

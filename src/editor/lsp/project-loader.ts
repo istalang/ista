@@ -74,13 +74,18 @@ const views = new WeakMap<OpenTexts, Map<string, WeakMap<PackageLayout, EditorVi
  * The project at `root` as the editor has it, `open` laid over its files. The root package's own
  * documents are placed first, as they alone can change which packages there are; the packages
  * those files lay out (kept while its manifest and lockfile read alike) then place every document.
+ * A manifest's constants' calls run on `sideRunner`, a server's one.
  */
-export function editorView(root: string, open: OpenTexts): EditorView {
+export function editorView(
+  root: string,
+  open: OpenTexts,
+  sideRunner: ProjectOptions['sideRunner'],
+): EditorView {
   const byRoot = memo(ownTexts, open, () => new Map<string, ReadonlyMap<string, string>>());
   const own = memo(byRoot, root, () =>
     openFilesOf(open, { root, cwd: root, packages: noPackages }),
   );
-  const packages = layoutOf(root, overlaidFiles(own, disk));
+  const packages = layoutOf(root, overlaidFiles(own, disk), sideRunner);
   const byRootOfView = memo(
     views,
     open,
@@ -93,17 +98,25 @@ export function editorView(root: string, open: OpenTexts): EditorView {
   });
 }
 
-/** Each root's layout, with the texts of the manifest and lockfile it was read from. */
-const layouts = new Map<string, { readonly texts: string; readonly packages: PackageLayout }>();
+/** Each root's layout by runner, with the texts of the manifest and lockfile it was read from. */
+const layoutsOn = new WeakMap<
+  ProjectOptions['sideRunner'],
+  Map<string, { readonly texts: string; readonly packages: PackageLayout }>
+>();
 
 /** The packages `files` lay out at `root`, read again only when its manifest or lockfile changes. */
-function layoutOf(root: string, files: ProjectFiles): PackageLayout {
+function layoutOf(
+  root: string,
+  files: ProjectFiles,
+  sideRunner: ProjectOptions['sideRunner'],
+): PackageLayout {
   const texts = layoutTextsOf(root, files);
+  const layouts = memo(layoutsOn, sideRunner, () => new Map());
   const kept = layouts.get(root);
   if (kept?.texts === texts) {
     return kept.packages;
   }
-  const packages = packageLayoutOf(root, files);
+  const packages = packageLayoutOf(root, { sideRunner, files });
   layouts.set(root, { texts, packages });
   return packages;
 }
@@ -129,13 +142,13 @@ function openFilesOf(open: OpenTexts, place: ProjectPlace): ReadonlyMap<string, 
   );
 }
 
-/** The loader of the project at `root`, its constants' calls run on `sideRunner` where given. */
+/** The loader of the project at `root`, its constants' calls run on `sideRunner`. */
 export function projectProgramLoader(
   root: string,
   sideRunner: ProjectOptions['sideRunner'],
 ): ProgramLoader {
   return (open, previous) => {
-    const { files, packages, openFiles } = editorView(root, open);
+    const { files, packages, openFiles } = editorView(root, open, sideRunner);
     const roots = [...findProjectSources(root), ...openFiles];
     return loadProject(root, roots, {
       files,

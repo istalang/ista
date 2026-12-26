@@ -7,13 +7,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../../compile.ts';
 import { programModule } from '../../../../../program/modules.ts';
 import { idOf } from '../../../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../../../syntax/declarations/field-defaults.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import { diagnosedMain, messagesOf as mainMessages } from '../../../../check.test-kit.ts';
 import { mentionsAnyVariable } from '../../../../types/inference/variables.ts';
-import { checkProgram } from '../../../program/program-checking.ts';
 
 const declarations = [
   'fn id<T>(x: T) -> T: x',
@@ -100,7 +100,7 @@ describe('a literal naming its type, where no scope is open', () => {
         '  _ = id(Two{a: Box{value: 1}, bad: 1})',
       ].join('\n'),
     });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const { tree } = programModule(program, idOf('main.ista'));
     for (const declaration of functionsOf(tree.root)) {
       const body = checker.bodyOf(declaration);

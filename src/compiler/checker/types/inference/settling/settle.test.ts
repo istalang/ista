@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { programRunning } from '../../../../../../test/main-programs.test-kit.ts';
 import { definitionOf } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { blockUnder } from '../../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -17,7 +18,6 @@ import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { codesOf } from '../../../check.test-kit.ts';
 import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { typeText } from '../../text/type-text.ts';
 
 const declarations = [
@@ -93,7 +93,7 @@ describe('a call checking without an expected type', () => {
  */
 function instantiationsOf(name: string, main: string): readonly string[] {
   const program = stdProgramOf({ main });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const module = idOf('main');
   const tree = program.modules.get(module)?.tree;
   const callers = (tree === undefined ? [] : nodesUnder(tree, tree.root)).filter(

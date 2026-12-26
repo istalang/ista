@@ -11,6 +11,7 @@ import { invalidPrograms, runPrograms } from '../../../../test/conformance/harne
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import type { Entity } from '../../binder/entities/index.ts';
 import type { VariantEntity } from '../../binder/entities/types.ts';
+import { checkerOf } from '../../compile.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
@@ -25,7 +26,6 @@ import type { Denotation, JoinedBody } from '../surface/denotation.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
 import type { Type } from '../types/type/index.ts';
 import { membersOf } from '../types/type/index.ts';
-import { checkProgram } from '../wiring/program/program-checking.ts';
 import { answersAt } from './lookup.test-kit.ts';
 
 const corpus = [...runPrograms, ...invalidPrograms].map(({ name, text }) => ({ name, text }));
@@ -201,7 +201,7 @@ function boundAs(entity: Entity): readonly ((denotation: Denotation) => boolean)
 describe('lookup over the corpus', () => {
   it.each(corpus)('answers every node of $name as binding and checking chose', ({ text }) => {
     const program = stdProgramOf({ 'main.ista': text });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const module = idOf('main.ista');
     const tree = program.modules.get(module)?.tree;
     expect(tree).toBeDefined();

@@ -23,10 +23,10 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parameterTypesOf } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { silentAsking } from '../../resolution/conformance/conformance.ts';
 import { meets } from '../../resolution/meets/index.ts';
-import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { unionOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute, substituteTraitBound } from '../parts/substitution.ts';
@@ -53,7 +53,7 @@ const program = stdProgramOf({
     'fn subjects(p: P): ()',
   ].join('\n'),
 });
-const checker = new ProgramChecker(program);
+const checker = checkedApart(program);
 const rules = checker.typeRules;
 const asking = silentAsking(searchSite(checker));
 const implying = rootImplying(checker);

@@ -11,7 +11,7 @@
  */
 
 import process, { exit } from 'node:process';
-import { loadedSideRunner } from '../../../src/cli/compile-entry.ts';
+import { loadedSideRunner } from '../../../src/cli/commands/side-runner.ts';
 import { reportDiagnostics } from '../../../src/cli/report.ts';
 import { compileTests, diagnose } from '../../../src/compiler/compile.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';

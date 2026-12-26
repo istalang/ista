@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { declaredFunctions } from '../../../syntax/declarations/functions.ts';
@@ -13,7 +14,6 @@ import type { Annotation } from '../../../syntax/items.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { DurableKeys } from './index.ts';
 
 const ordinal = /\/\d+$/u;
@@ -26,7 +26,7 @@ const outsideItsSet = /outside its own overload set/u;
 /** A program whose `main` is `text`, checked, and `main`'s nodes of `kind` in source order. */
 function checkedMain<Kind extends SyntaxNode['kind']>(text: string, kind: Kind) {
   const program = stdProgramOf({ main: text });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const module = idOf('main');
   const { tree } = programModule(program, module);
   const nodes = nodesUnder(tree, tree.root)
@@ -60,7 +60,7 @@ fn Box.make() -> Box: Box{n: 0}
       main: "from '/pkg/main.Approval' import * as other\nstruct Approval { n: Int }\nfn Approval.render() -> Int: 1",
       'main.Approval': 'fn render() -> Int: 2',
     });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const [[own] = [], [elsewhere] = []] = ['main', 'main.Approval'].map((key) =>
       declaredFunctions(programModule(program, idOf(key)).tree.root),
     );

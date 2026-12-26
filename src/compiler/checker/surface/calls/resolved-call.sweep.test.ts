@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
@@ -17,7 +18,6 @@ import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { bodyOf } from '../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 import type { JoinedBody } from '../denotation.ts';
 import { variantOfName } from '../fields/named-variants.ts';
 
@@ -29,7 +29,7 @@ function namesFieldlessVariant(checker: Checker, body: JoinedBody, call: Call): 
 describe('a checked body', () => {
   it.each(runPrograms)('records each call $name writes as resolved or a value call', ({ text }) => {
     const program = stdProgramOf({ main: text });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const { tree } = programModule(program, idOf('main'));
     const unrecorded = functionsOf(tree.root).flatMap((declaration) => {
       const written = bodyOf(tree, declaration);

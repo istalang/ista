@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-24
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 tags: [reuse, checker, types, fitting, variance, patterns, flow]
 ---
 
@@ -14,7 +14,7 @@ tags: [reuse, checker, types, fitting, variance, patterns, flow]
 
 
 - check a written field or key → `recordField` / `recordKey` (wiring/body/written-field-names.ts). `nameableField` handles a selected field. `Checker.literalKey` interprets a key spelling at its instantiated contextual type and returns its accessibility and distinct declarations for diagnostics, completion and navigation. `givenKeyType` and `keyOwnerOfValue` recover the expected key position. Row enumeration and structural fitting retain every field. Constructor inference selects defaulted fields on the nominal row before projecting its anonymous struct.
-- check a `Program` lazily and query expression types, signatures or bodies → in an app, `checkerOf` (`src/compiler/compile.ts`), the one way, giving its constants' evaluator; in a checker test, `checkProgram` (`src/compiler/checker/wiring/program/program-checking.ts`); `Checker` (`src/compiler/checker/check.ts`), `CheckedBody` (`src/compiler/checker/surface/body/checked-body.ts`)
+- check a `Program` lazily and query expression types, signatures or bodies → in an app and in a test, `checkerOf` (`src/compiler/compile.ts`), the one way, giving its constants' evaluator (`evaluatorOn`, the evaluator of a runner's programs); `Checker` (`src/compiler/checker/check.ts`), `CheckedBody` (`src/compiler/checker/surface/body/checked-body.ts`)
 - get built-in primitive types → `intType`, `floatType`, `boolType`, `stringType`, `unitType`, `neverType` (`src/compiler/checker/types/type/primitives.ts`)
 - get `errorType`, build a primitive type, or test for a primitive → `errorType`, `primitiveType`, `isPrimitive` (`src/compiler/checker/types/type/primitives.ts`); a value expected of the error type reports nothing more → `expectsError`
 - stop an operation on an operand with no value: a member read, a method or value call, an index, an operator, a comparison, `await`, `?`, `??`, `->` on a `Never` (or error-typed) operand → `stoppedOperation` (`src/compiler/checker/constructs/expressions/stopped-operations.ts`), which gives `Never` and records the operands that run (`CheckedBody.stopsAt`, which a body's flow reads, `rules/flow/build/index.ts`); a pattern on a `Never` part binds its names at `Never` and tests nothing (`src/compiler/checker/constructs/patterns/walk/index.ts`); never a per-construct `Never` check

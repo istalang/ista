@@ -14,12 +14,11 @@ import { type SpecExample, specExamples } from '../../../test/spec-examples.ts';
 import { reportedIn, reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { isProblem } from '../../foundation/diagnostics/diagnostic.ts';
 import { preludeProgramOf } from '../binder/bind.test-kit.ts';
-import { diagnose } from '../compile.ts';
+import { checkerOf, diagnose } from '../compile.ts';
 import { cleanModuleExamples } from '../parser/clean-examples.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { diagnosedMain } from './check.test-kit.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
-import { checkProgram } from './wiring/program/program-checking.ts';
 
 describe('checking accepts', () => {
   it('reports a duration literal where the program lacks the time module', () => {
@@ -39,7 +38,7 @@ describe('recursion without declared results', () => {
   it('is reported at every function of the cycle, whichever module is checked first', () => {
     const reportsWhenFirst = (first: string) => {
       const program = preludeProgramOf(files);
-      const checker = checkProgram(program);
+      const checker = checkerOf(program);
       const order = first === 'a.ista' ? ['a.ista', 'b.ista'] : ['b.ista', 'a.ista'];
       for (const key of order) {
         checker.diagnosticsOf(idOf(key));

@@ -9,7 +9,7 @@ import { sweptByNight } from '../../../../../test/conformance/harness/sample.ts'
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { mentionsError } from '../../../../compiler/checker/types/parts/type-parts.ts';
-import { checkProgram } from '../../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../../compiler/compile.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
@@ -97,12 +97,12 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
   const probed = mainProgram(
     `${head}${probes.map((probe) => probe.text).join(', ')})${text.slice(replaced.end)}`,
   );
-  const checker = checkProgram(probed.program);
+  const checker = checkerOf(probed.program);
   const typesAskedFor = (reported: readonly { readonly code: number }[]) =>
     reported.filter(({ code }) => code === askedForType).length;
   const asksForType =
     typesAskedFor(checker.diagnosticsOf(probed.module)) >
-    typesAskedFor(checkProgram(program).diagnosticsOf(module));
+    typesAskedFor(checkerOf(program).diagnosticsOf(module));
   const resolves = ({ name, text: written }: (typeof probes)[number], start: number) => {
     const nameStart = start + written.indexOf(name, before.length);
     const reported = checker

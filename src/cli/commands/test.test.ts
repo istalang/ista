@@ -11,7 +11,7 @@ import { specCode } from '../../../test/spec-examples.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { diagnose } from '../../compiler/compile.ts';
 import { ista, istaWith } from '../cli.test-kit.ts';
-import { loadedSideRunner } from '../compile-entry.ts';
+import { loadedSideRunner } from './side-runner.ts';
 import { testProgramOf } from './test.ts';
 
 /** A line reporting one test: its mark, then its title. */

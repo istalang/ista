@@ -24,8 +24,9 @@ import { declaredFunctions, type FunctionDeclaration } from '../syntax/declarati
 import type { Identifier } from '../syntax/tree/node.ts';
 import { nodesUnder } from '../syntax/tree/traversal.ts';
 import type { TypeNode } from '../syntax/types/index.ts';
-import { checkedApart, diagnosticsOf } from './check.test-kit.ts';
+import { diagnosticsOf } from './check.test-kit.ts';
 import type { Checker } from './check.ts';
+import { checkedApart } from './checked-apart.test-kit.ts';
 
 /** A program to ask questions of; `withStd` asks its std modules too, not only its own. */
 interface Source {

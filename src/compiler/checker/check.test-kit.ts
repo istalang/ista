@@ -15,6 +15,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../compile.test-kit.ts';
+import { checkerOf } from '../compile.ts';
 import type { ModuleDiagnostics } from '../module-diagnostics.ts';
 import { blockUnder } from '../parser/parse.test-kit.ts';
 import type { ModuleId } from '../program/module-ids.ts';
@@ -33,8 +34,7 @@ import type { DecidedWording } from './diagnostics/patterns.ts';
 import type { ResolvedCall } from './surface/calls/resolved-call.ts';
 import type { Type } from './types/type/index.ts';
 import { namedPathOf } from './types/written/names/named-paths.ts';
-import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
-import { checkProgram } from './wiring/program/program-checking.ts';
+import { ProgramChecker } from './wiring/program/program-checker.ts';
 
 /** Everything reported for `text` as module `main.ista`, beside the std modules and `others`. */
 export function reported(text: string, others: Readonly<Record<string, string>> = {}) {
@@ -122,7 +122,7 @@ function reportedAt(key: string, files: Readonly<Record<string, string>>) {
  */
 export function unexplainedErrorTypes(text: string): readonly string[] {
   const program = stdProgramOf({ 'main.ista': text });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const { source, diagnostics } = diagnosedAt(program, 'main.ista');
   const module = idOf('main.ista');
   const tree = program.modules.get(module)?.tree;
@@ -222,9 +222,9 @@ function itemsNamedIn(
  */
 export function reportedAskedBackwards(text: string) {
   const program = stdProgramOf({ 'main.ista': text });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   if (!(checker instanceof ProgramChecker)) {
-    return unreachable('checkProgram makes a ProgramChecker.');
+    return unreachable('checkerOf makes a ProgramChecker.');
   }
   const module = idOf('main.ista');
   const tree = program.modules.get(module)?.tree;
@@ -252,15 +252,6 @@ export function reportedAskedBackwards(text: string) {
 export function inFunction(body: string, kind?: Persistence): string {
   const head = kind === undefined ? 'fn' : `${kind} fn`;
   return `struct Point { x: Int, y: Int }\n\n${blockUnder(`${head} subject(c: Bool, n: Int, s: String):`, body)}\n`;
-}
-
-/**
- * A checker of `program` made apart from `checkProgram`'s, which keeps the first checker of each
- * program: tests compare two of them, each asked its own way. With `options`, it takes over the
- * entries of a previous one, and tells `observe` what it computes itself.
- */
-export function checkedApart(program: Program, options?: CheckerOptions): ProgramChecker {
-  return new ProgramChecker(program, options);
 }
 
 /** The diagnostics of each of `modules`, asked of `checker` in their order. */
@@ -310,7 +301,7 @@ export function checkedParameters<Checked extends Checker>(
 export function checkedParameters(main: string): CheckedParameters<Checker>;
 export function checkedParameters(
   main: string,
-  check: (program: Program) => Checker = checkProgram,
+  check: (program: Program) => Checker = checkerOf,
 ): CheckedParameters<Checker> {
   const program = stdProgramOf({ 'main.ista': main });
   const checker = check(program);

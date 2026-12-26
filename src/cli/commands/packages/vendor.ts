@@ -15,7 +15,7 @@ export const defineVendorCommand: CommandDefinition = (cli, { environment, exitW
   cli
     .command('vendor')
     .description('make package-lock.ista and vendor/ match the manifests')
-    .action(() => {
-      exitWith(syncPackages(environment, { refreshed: () => false, share: false }));
+    .action(async () => {
+      exitWith(await syncPackages(environment, { refreshed: () => false, share: false }));
     });
 };
