@@ -121,19 +121,13 @@ describe('call argument completion', () => {
     callSites(name, mainProgram(text)),
   );
 
-  it.each(
-    sweptByNight(corpusSites, siteText, callSitesSampledOneIn).map(
-      (sites, at) => [at + 1, sites] as const,
-    ),
-  )(
-    'names exactly the parameters a corpus call leaves to give (piece %i)',
-    {
-      timeout: longTestTimeout,
-    },
-    (_, sites) => {
+  it.for(sweptByNight(corpusSites, siteText, callSitesSampledOneIn))(
+    'names exactly the parameters a corpus call leaves to give (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
       expect(
         sites.flatMap((site) =>
-          Array.from({ length: site.positional + 1 }, (__, kept) => kept).flatMap((kept) =>
+          Array.from({ length: site.positional + 1 }, (_, kept) => kept).flatMap((kept) =>
             argumentMistakesOf(site, kept).map(
               (code) => `${siteText(site)} keeping ${kept}: ${code}`,
             ),

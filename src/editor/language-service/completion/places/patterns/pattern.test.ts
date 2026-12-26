@@ -7,8 +7,8 @@
  * an `any` value, and the variants other cases already cover.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sweptByNight } from '../../../../../../test/conformance/harness/sample.ts';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../../compiler/checker/wiring/program/program-checking.ts';
@@ -29,6 +29,8 @@ import { offerPattern } from './pattern.ts';
 
 /** Where a pattern stands in a corpus program's text. */
 interface Site {
+  /** The corpus program it is of. */
+  readonly name: string;
   readonly text: string;
   readonly start: number;
   readonly end: number;
@@ -40,28 +42,31 @@ interface Site {
 }
 
 /** The patterns `case` and `is` test in the corpus's programs, with their programs' trees. */
-const tested = runPrograms.flatMap(({ text }) => {
+const tested = runPrograms.flatMap(({ name, text }) => {
   const { tree } = mainProgram(text);
   return nodesUnder(tree, tree.root).flatMap((node) =>
-    node.kind === 'MatchCase' || node.kind === 'Is' ? [{ text, tree, pattern: node.pattern }] : [],
+    node.kind === 'MatchCase' || node.kind === 'Is'
+      ? [{ name, text, tree, pattern: node.pattern }]
+      : [],
   );
 });
 
-const patternSites: readonly Site[] = tested.map(({ text, tree, pattern }) => ({
+const patternSites: readonly Site[] = tested.map(({ name, text, tree, pattern }) => ({
+  name,
   text,
   ...extentIn(tree, pattern),
   typed: nameSelectedByTypes(pattern) !== undefined,
 }));
 
 /** The struct patterns among them naming their type, with the `{` opening their fields. */
-const fieldSites = tested.flatMap(({ text, tree, pattern }) =>
+const fieldSites = tested.flatMap(({ name, text, tree, pattern }) =>
   nodesUnder(tree, pattern).flatMap((node) => {
     if (node.kind !== 'StructPattern' || node.type === undefined) {
       return [];
     }
     const { start, end } = extentIn(tree, node);
     const named = node.fields.flatMap((item) => (item.kind === 'Invalid' ? [] : [item.field.text]));
-    return [{ text, start, end, open: text.indexOf('{', start) + 1, named }];
+    return [{ name, text, start, end, open: text.indexOf('{', start) + 1, named }];
   }),
 );
 
@@ -153,35 +158,50 @@ function fieldMisfitsOf({ text, start, end, open, named }: (typeof fieldSites)[n
   ];
 }
 
+/** Where a site stands, for a failure to name and a sample to take it by: its program and offset. */
+function siteText({ name, start }: { readonly name: string; readonly start: number }): string {
+  return `${name}@${start}`;
+}
+
+/** One in how many of the corpus's patterns, of each kind, a day's run checks: some thirty. */
+const patternsSampledOneIn = 14;
+
 describe('pattern completion offers what fits the matched value', () => {
-  it('at the start of the corpus patterns', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...patternSites), (site) => {
-        expect(misfitsOf(site)).toEqual([]);
-      }),
-      { numRuns: 30 },
-    );
-  });
+  it.for(sweptByNight(patternSites, siteText, patternsSampledOneIn))(
+    'at the start of the corpus patterns (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(
+        sites.flatMap((site) => misfitsOf(site).map((each) => `${siteText(site)}: ${each}`)),
+      ).toEqual([]);
+    },
+  );
 
-  it('offering the word each corpus pattern starts with', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...wordSites), ({ site: { text, start, end }, word }) => {
-        fc.pre(errorsIn(text, text, start, end).length === 0);
-        const emptied = text.slice(0, start) + text.slice(end);
-        expect(candidatesIn(emptied, start, text).map(({ name }) => name)).toContain(word);
-      }),
-      { numRuns: 30 },
-    );
-  });
+  it.for(sweptByNight(wordSites, ({ site }) => siteText(site), patternsSampledOneIn))(
+    'offering the word each corpus pattern starts with (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(
+        sites
+          .filter(({ site: { text, start, end } }) => errorsIn(text, text, start, end).length === 0)
+          .filter(({ site: { text, start, end }, word }) => {
+            const emptied = text.slice(0, start) + text.slice(end);
+            return !candidatesIn(emptied, start, text).some(({ name }) => name === word);
+          })
+          .map(({ site, word }) => `${siteText(site)}: ${word} not offered`),
+      ).toEqual([]);
+    },
+  );
 
-  it("in the corpus struct patterns' braces", { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...fieldSites), (site) => {
-        expect(fieldMisfitsOf(site)).toEqual([]);
-      }),
-      { numRuns: 30 },
-    );
-  });
+  it.for(sweptByNight(fieldSites, siteText, patternsSampledOneIn))(
+    "in the corpus struct patterns' braces (piece %$)",
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(
+        sites.flatMap((site) => fieldMisfitsOf(site).map((each) => `${siteText(site)}: ${each}`)),
+      ).toEqual([]);
+    },
+  );
 });
 
 describe('a pattern place', () => {

@@ -7,14 +7,15 @@
  * which makes a qualified name, not a cut. A name a namespace doesn't export is the binder's to
  * report alike.
  *
- * The corpus makes some ten thousand cuts; the sweep checks a stable sample of them, by the hash of
- * where each cuts (test/conformance/harness/sample.ts), compiled as one batch, so the std modules
- * are checked once for every cut.
+ * The corpus makes some ten thousand cuts; the sweep checks a stable sample of them by day, by the
+ * hash of where each cuts, and every cut by night in pieces of a day's size (`sweptByNight`,
+ * test/conformance/harness/sample.ts), a piece compiled as one batch, so the std modules are checked
+ * once for its cuts.
  */
 
 import { describe, expect, it } from 'vitest';
 import { batchOf } from '../../../test/conformance/harness/batch.ts';
-import { sampleOf } from '../../../test/conformance/harness/sample.ts';
+import { sweptByNight } from '../../../test/conformance/harness/sample.ts';
 import { runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { ModuleDiagnostics } from '../module-diagnostics.ts';
@@ -72,7 +73,7 @@ const cuts = runPrograms.flatMap(({ name, text }) =>
   cutsOf(text).map((cut) => ({ ...cut, site: `${name}@${cut.at}` })),
 );
 
-/** One in how many cuts the sweep checks: some three hundred of the corpus's ten thousand. */
+/** One in how many cuts a day's sweep checks: some three hundred of the corpus's ten thousand. */
 const cutsSampledOneIn = 32;
 
 /** Each of `cuts` with its diagnostics, its program a module of one batch of them all. */
@@ -103,18 +104,17 @@ function reportedAtCut(
 }
 
 describe('a name cut short', () => {
-  it('is reported by the parser alone', { timeout: longTestTimeout }, () => {
-    const sampled = sampleOf(
-      cuts.map(({ site }) => site),
-      cutsSampledOneIn,
-    );
-    const checked = cuts.filter(({ site }) => sampled.has(site));
-    expect(
-      diagnosedCuts(checked).flatMap(({ cut, diagnostics }) =>
-        reportedAtCut(cut, diagnostics).map((each) => `${cut.site}: ${each}`),
-      ),
-    ).toEqual([]);
-  });
+  it.for(sweptByNight(cuts, ({ site }) => site, cutsSampledOneIn))(
+    'is reported by the parser alone (piece %$)',
+    { timeout: longTestTimeout },
+    (checked) => {
+      expect(
+        diagnosedCuts(checked).flatMap(({ cut, diagnostics }) =>
+          reportedAtCut(cut, diagnostics).map((each) => `${cut.site}: ${each}`),
+        ),
+      ).toEqual([]);
+    },
+  );
 });
 
 describe('a dot reading on into the next line', () => {

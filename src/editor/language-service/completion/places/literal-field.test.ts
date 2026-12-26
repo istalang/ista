@@ -89,15 +89,15 @@ describe('field completion offers exactly what a literal may set', () => {
     literalSites(name, mainProgram(text)),
   );
 
-  it.each(
-    sweptByNight(corpusSites, siteText, literalsSampledOneIn).map(
-      (sites, at) => [at + 1, sites] as const,
-    ),
-  )('in the struct literals of the corpus (piece %i)', { timeout: longTestTimeout }, (_, sites) => {
-    expect(
-      sites.flatMap((site) => fieldMistakesOf(site).map((code) => `${siteText(site)}: ${code}`)),
-    ).toEqual([]);
-  });
+  it.for(sweptByNight(corpusSites, siteText, literalsSampledOneIn))(
+    'in the struct literals of the corpus (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(
+        sites.flatMap((site) => fieldMistakesOf(site).map((code) => `${siteText(site)}: ${code}`)),
+      ).toEqual([]);
+    },
+  );
 
   it("leaves out a one-field struct's field once an item gives it by position", () => {
     const fieldsOffered = (...lines: readonly string[]) =>
