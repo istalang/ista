@@ -1,6 +1,8 @@
 /**
  * How a report names the function value a call calls: as its callee is written, a bare name or a
  * member's own (`calleeNameOf`), as a method call's is; by its type where the callee is no name.
+ * A callable struct's call reads as written too, never as the `op_call` it runs, and a receiver is
+ * no argument the call writes, a method's or a callable struct's.
  */
 
 import { expect, it } from 'vitest';
@@ -23,5 +25,32 @@ it('names a member callee in a report of its mark', () => {
   const source = ['struct T { f: ista fn(Int) -> Int }', 'fn a(t: T) -> Int: t.f(1)'];
   expect(messagesOf(source.join('\n'))).toEqual([
     "'a' calls ista 'f'; declare it 'ista fn' (§9.1).",
+  ]);
+});
+
+const callable = [
+  'struct C { k: Int }',
+  'fn op_call(self: C, x: Int) -> Int: x',
+  'fn m(self: C, x: Int) -> Int: x',
+];
+
+it.each([
+  ['c(1, 2)', "'c' takes 1 argument, found 2."],
+  ['c.m(1, 2)', "'m' takes 1 argument, found 2."],
+  ['c()', "'c' takes 1 argument, found 0."],
+  ['c(1) { 2 }', "'c' takes no trailing lambda: its last parameter isn't a function (§6.5)."],
+])('names the callee of %s as written, its receiver no argument', (call, message) => {
+  expect(messagesOf([...callable, `fn a(c: C) -> Int: ${call}`].join('\n'))).toEqual([message]);
+});
+
+it('names a member callee in a report of its lends', () => {
+  const source = [
+    'struct P { f: fn(&Int, &Int) -> Unit }',
+    'fn a(p: P):',
+    '  let x = 1',
+    '  p.f(&x, &x)',
+  ];
+  expect(messagesOf(source.join('\n'))).toEqual([
+    "'f' is passed two places by '&' that may be one, or one a part of the other (§7.3). Pass them in separate calls.",
   ]);
 });

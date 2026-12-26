@@ -32,7 +32,6 @@
 import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
-import { calleeNameOf } from '../../../syntax/expressions/calls/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
@@ -46,7 +45,7 @@ import { readingOf } from '../../contexts/body/pass-records.ts';
 import type { ContextNaming } from '../../diagnostics/closures.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Binding, contextSpreadOf } from '../../surface/calls/call-bindings.ts';
-import { isCalling } from '../../surface/calls/call-sites.ts';
+import { writtenCalleeOf } from '../../surface/calls/call-sites.ts';
 import { contextFieldsOf, unfilledFields } from '../../types/fitting/fit/conversions/contexts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { substitute } from '../../types/parts/substitution.ts';
@@ -71,12 +70,10 @@ export interface CalleeCall extends Pick<ContextCall, 'site' | 'span'> {
 /** Fills the context of the function `call` chose, as its instantiation reads it (the banner). */
 export function fillCalleeContext(context: BodyContext, call: CalleeCall): void {
   const { signature, binding } = call.application;
-  // A call names its function as written: `s()` calls `op_call`, but reads as `s`.
-  const written = isCalling(call.site) ? calleeNameOf(call.site)?.text : undefined;
   fillContext(context, {
     site: call.site,
     span: call.span,
-    callee: `'${written ?? signature.declaration.name.text}'`,
+    callee: `'${writtenCalleeOf(call.site) ?? signature.declaration.name.text}'`,
     needed: calleeContextOf(context, call),
     through: 'direct',
     inferred: { callee: signature.declaration, substitution: call.instantiation.substitution },

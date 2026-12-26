@@ -26,6 +26,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { writtenCalleeOf } from '../../surface/calls/call-sites.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { givesFuture } from '../../surface/flow/flow-graph.ts';
 import type { FlowCall, FlowFunction, Place, ValueId } from '../../surface/flow/flow-ir.ts';
@@ -94,8 +95,12 @@ function calleeOf(reader: LendReader, flow: FlowFunction, call: FlowCall): Calle
   return { flow, call, name: calleeName(flow, call), function: function_, summary };
 }
 
-/** How a message names `call`'s callee. */
+/** How a message names `call`'s callee: as written where it has a name, as every call's report does. */
 function calleeName(flow: FlowFunction, call: FlowCall): string {
+  const written = writtenCalleeOf(call.site);
+  if (written !== undefined) {
+    return written;
+  }
   if (call.op === 'call') {
     return call.call.function.name.text;
   }
