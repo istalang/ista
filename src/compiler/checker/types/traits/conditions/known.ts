@@ -169,8 +169,7 @@ const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
     );
     return kindedShape(checker, shape);
   },
-  match: ({ checker }, type) =>
-    eitherOf(caseBoundsOf(checker, type), checker.typeRules),
+  match: ({ checker }, type) => eitherOf(caseBoundsOf(checker, type), checker.typeRules),
   ...noDeclaredBounds,
   // A struct spreading a type not known yet is known by its row (§5.2).
   nominal: (knowing, type) => {
