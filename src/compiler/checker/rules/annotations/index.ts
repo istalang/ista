@@ -66,7 +66,7 @@ import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
 import { type Placed, type PlaceFacts, placements, placeText } from './placements.ts';
-import { annotationValue, annotationValueAt, type CleanOf, sameValue } from './value.ts';
+import { annotationValue, annotationValueAt, type CleanOf, sameAnnotationValue } from './value.ts';
 
 /** What ProgramChecker gives the unit: each annotation's value, checked as a value of its own. */
 interface AnnotationSeams {
@@ -105,7 +105,7 @@ export class Annotations implements AnnotationChecks {
         (first, second) =>
           first.node === second.node &&
           sameNormalFormSpelled(first.type, second.type) &&
-          sameValue(first.value, second.value),
+          sameAnnotationValue(first.value, second.value),
       ),
     });
     this.#instances = seams.checker.entries.table({

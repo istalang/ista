@@ -130,7 +130,7 @@ function formOf(
 }
 
 /** Whether two checks of an annotation give it the same value. */
-export function sameValue(first: AnnotationValue, second: AnnotationValue): boolean {
+export function sameAnnotationValue(first: AnnotationValue, second: AnnotationValue): boolean {
   return first.kind === 'shared'
     ? second.kind === 'shared' && sameForm(first.form, second.form)
     : second.kind === 'perInstance';
