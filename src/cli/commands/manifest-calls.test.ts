@@ -130,7 +130,9 @@ describe('a package whose manifests compute through calls', () => {
     writeFileSync(join(root, 'dep/package.ista'), manifest(hoarding));
     const check = await ista(root, 'check');
     expect(check.code).toBe(1);
-    expect(check.out).toContain('error 6026: The manifest of /lib/dep: This call stopped');
+    expect(check.out).toContain(
+      'error 6026: The manifest of /lib/dep: The build stopped computing this value',
+    );
     const vendor = await ista(root, 'vendor');
     expect(vendor.code).toBe(1);
     expect(vendor.out + vendor.err).toContain('error 5972');
