@@ -31,7 +31,7 @@ import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-ca
 import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
-import { markOfFunction } from '../../types/marks/function-marks.ts';
+import { type FunctionMarkLookup, markOfFunction } from '../../types/marks/function-marks.ts';
 import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
@@ -54,7 +54,7 @@ import { judgeSettledConditions } from '../conformance/settling/instantiated.ts'
  * The kind of the function `call` calls, as the call instantiates it: a requirement's through its
  * trait's `Self` and type parameters too.
  */
-function markOfCall(checker: CheckerContext, call: ResolvedCall): Type {
+export function markOfCall(checker: FunctionMarkLookup, call: ResolvedCall): Type {
   return substitute(
     markOfFunction(checker, call.function),
     callSubstitution(call),
