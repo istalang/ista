@@ -22,7 +22,7 @@ phases:
     worktree: own
   - id: p2
     title: A library's compiled functions, kept
-    needs: [p1a]
+    needs: [p1a, p1g]
     worktree: own
   - id: p3
     title: Every constant expression compiled and run, the value walk deleted

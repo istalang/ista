@@ -135,6 +135,10 @@ runs, a call.
   and run to 3, with no cycle: the clean check before a run leaves out an item's own annotations, for a function, a
   struct, a field, a constant and a local function alike. `@Tag{n: c}` on `f` with `const c = f()` computes. An
   annotation reading itself, directly or through a function, is still 5961.
+- An annotation on a local function of `f` whose lambda calls `f` is the cycle error, a cycle of bodies, reported and
+  not a crash; one whose lambda calls only the local function itself has no cycle.
+- A command reading one manifest and its lock is under 100 ms slower than before P1f, measured here, where the walk no
+  longer reads them.
 - A misplaced annotation on `f` is reported once and `const x = f()` computes.
 - `@Handler{run: twice}`, the field a `live async fn(Int) -> Int` and `twice` a `live fn`, read by `annotation` and
   awaited, gives 4; the same for a `context` function.
