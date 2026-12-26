@@ -9,9 +9,9 @@ const narrowMap: Map<String, Array<Int>> = ["a": [1, 2], "b": [3]]
 
 const wideMap: Map<String, Array<Int?>> = narrowMap
 
-fn mapValues(wide: Map<String, Array<Int?>>) -> Int: (wide["a"][1] ?? 0) * 10 + (wide["b"][0] ?? 0)
+fn mapValues(wide: Map<String, Array<Int?>>) -> (Int, Int): (wide["a"][1] ?? 0, wide["b"][0] ?? 0)
 
-fn mapValuesLocal() -> Int:
+fn mapValuesLocal() -> (Int, Int):
   const narrow: Map<String, Array<Int>> = ["a": [1, 2], "b": [3]]
   const wide: Map<String, Array<Int?>> = narrow
   mapValues(wide)
@@ -33,9 +33,9 @@ const narrowStruct: P = P{y: [2], x: 1}
 
 const wideStruct: {x: Int?, y: Array<Int?>} = narrowStruct
 
-fn structAsShape(wide: {x: Int?, y: Array<Int?>}) -> Int: (wide.x ?? 0) * 10 + (wide.y[0] ?? 0)
+fn structAsShape(wide: {x: Int?, y: Array<Int?>}) -> (Int, Int): (wide.x ?? 0, wide.y[0] ?? 0)
 
-fn structAsShapeLocal() -> Int:
+fn structAsShapeLocal() -> (Int, Int):
   const narrow: P = P{y: [2], x: 1}
   const wide: {x: Int?, y: Array<Int?>} = narrow
   structAsShape(wide)
@@ -57,9 +57,9 @@ const narrowShapes: {a: Int, b: {c: Array<Int>}} = struct{a: 1, b: struct{c: [2]
 
 const wideShapes: {a: Int?, b: {c: Array<Int?>}} = narrowShapes
 
-fn shapes(wide: {a: Int?, b: {c: Array<Int?>}}) -> Int: (wide.a ?? 0) * 10 + (wide.b.c[0] ?? 0)
+fn shapes(wide: {a: Int?, b: {c: Array<Int?>}}) -> (Int, Int): (wide.a ?? 0, wide.b.c[0] ?? 0)
 
-fn shapesLocal() -> Int:
+fn shapesLocal() -> (Int, Int):
   const narrow: {a: Int, b: {c: Array<Int>}} = struct{a: 1, b: struct{c: [2]}}
   const wide: {a: Int?, b: {c: Array<Int?>}} = narrow
   shapes(wide)
@@ -98,11 +98,11 @@ const fo: Array<fn(Int) -> Int?> = fs
 
 @Suite{"conversion parts"}
 fn suite() -> Array<Test>: [
-  test("map values, at run time and as a constant", fn(): assertEq((mapValuesLocal(), mapValues(wideMap)), (23, 23)))
+  test("map values, at run time and as a constant", fn(): assertEq((mapValuesLocal(), mapValues(wideMap)), ((2, 3), (2, 3))))
   test("tuple elements, at run time and as a constant", fn(): assertEq((tupleElementsLocal(), tupleElements(wideTuple)), ((1, 2, 3), (1, 2, 3))))
-  test("a struct as a shape, fields in name order, at run time and as a constant", fn(): assertEq((structAsShapeLocal(), structAsShape(wideStruct)), (12, 12)))
+  test("a struct as a shape, fields in name order, at run time and as a constant", fn(): assertEq((structAsShapeLocal(), structAsShape(wideStruct)), ((1, 2), (1, 2))))
   test("a generic struct's fields, at run time and as a constant", fn(): assertEq((genericFieldsLocal(), genericFields(wideGeneric)), ((1, 2, 3, 4), (1, 2, 3, 4))))
-  test("a shape of shapes, at run time and as a constant", fn(): assertEq((shapesLocal(), shapes(wideShapes)), (12, 12)))
+  test("a shape of shapes, at run time and as a constant", fn(): assertEq((shapesLocal(), shapes(wideShapes)), ((1, 2), (1, 2))))
   test("literals into their base inside a collection, at run time and as a constant", fn(): assertEq((literalsLocal(), literals(wideLiterals)), (2, 2)))
   test("an enum's payloads are converted variant by variant", fn(): assertEq(variants(), 33))
   test("a function converted part by part is the closure wrapping it", fn(): assertEq(fo[0](5) ?? 0, 5))

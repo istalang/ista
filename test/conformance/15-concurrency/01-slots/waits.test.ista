@@ -69,7 +69,7 @@ ista async fn fillLosingSlotKeeps(a: Slot<Int>, b: Slot<Int>):
   const firstPut = a.put(1)
   const secondPut = b.put(2)
 
-ista async fn losingSlotKeeps() -> Int:
+ista async fn losingSlotKeeps() -> (Int, Int):
   const a = Slot.create<Int>()
   const b = Slot.create<Int>()
   const filling = fillLosingSlotKeeps(a, b)
@@ -78,7 +78,7 @@ ista async fn losingSlotKeeps() -> Int:
     case b.take() as y: y
   const left = await b.take()
   await filling
-  got * 10 + left
+  (got, left)
 
 struct ColdTake { slot: Slot<Int>, type Mode = Ista }
 
@@ -223,7 +223,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "a select's losing slot keeps a value put right after the winner's"
-    async fn(): assertEq(await losingSlotKeeps(), 12)
+    async fn(): assertEq(await losingSlotKeeps(), (1, 2))
   )
   test(
     "a losing cold take held only by its resolver leaves the slot's value"

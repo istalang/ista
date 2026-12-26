@@ -54,12 +54,12 @@ fn lambdaWords() -> (Int, Int):
   const written = fold([1, 2], [], fn(mut acc: Array<Int>, x: Int) -> Array<Int>: { acc.push(x); acc }).length()
   (inherited, written)
 
-fn cloned() -> Int:
+fn cloned() -> (Int, Int):
   let xs = [1, 2]
   #~^ 5009 `xs`
   let ys = clone(xs)
   ys.push(3)
-  xs.length() * 10 + ys.length()
+  (xs.length(), ys.length())
 
 @Suite{"mut parameters"}
 fn suite() -> Array<Test>: [
@@ -67,5 +67,5 @@ fn suite() -> Array<Test>: [
   test("a mut parameter lives in a cell a closure capturing it changes", fn(): assertEq(capturedInACell(), (3, 2, 1)))
   test("a mut parameter with a default takes what its call gives, or its default", fn(): assertEq(defaultedGiven(), (3, 2, 2)))
   test("a lambda takes its words from the expected type, or writes them", fn(): assertEq(lambdaWords(), (3, 2)))
-  test("clone gives its argument, sharing it", fn(): assertEq(cloned(), 23))
+  test("clone gives its argument, sharing it", fn(): assertEq(cloned(), (2, 3)))
 ]
