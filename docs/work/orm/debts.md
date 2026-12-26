@@ -14,7 +14,7 @@ status: active
 - [x] Paid in P4b. Found in its review: the shop's test made its tables by a program of its own. It makes them by `ista run migrate -- apply`, as the README tells a user to.
 - [x] Paid in P4b, whose review found it: a host value a live run accepted but hadn't taken yet had no owner, so nobody released it where the run panicked or let go of its future first. The host now hears it through `onCancel`, and `connect` lets the connection go.
 - [x] Paid on the task branch. Found in P5a: `src/compiler/checker/constructs/declarations/constants/checked-clean.ts` runs `checkNoted` twice for each body a constant's call reaches, and each walks every note reached again: checking `examples/orm/library` takes 7.0 s, 5.4 s without it. A set of walked entries shared by one constant's calls (`unwalkedNotes`) would do.
-- [ ] For Arash to decide (decisions.md); on main too. Older than this task (found reopening P1): a lambda passed through a generic function that returns it can't give a function: "Expected sendable fn(Int) -> Never, found sendable fn(Int) -> Int" (5001). It isn't about receivers: naming the result first fails too. Repro:
+- [x] Arash decided: fix it, the language first. Filed as tracker B961 and planned in the task compile-time-functions. Older than this task (found reopening P1): a lambda passed through a generic function that returns it can't give a function: "Expected sendable fn(Int) -> Never, found sendable fn(Int) -> Int" (5001). It isn't about receivers: naming the result first fails too. Repro:
 
   ```ista
   fn same<...A, B>(esc body: fn(...A) -> B) -> fn(...A) -> B: body
@@ -24,5 +24,5 @@ status: active
     f(2)
   fn fine() -> Int: one(1, fn(b): fn(n: Int): b * n)(2)
   ```
-- [ ] For Arash to decide (decisions.md); on main too, as slow. Found by P1's reviewer: an array literal of many lambdas checks slowly, 50 in about 2 s and 200 in about 60 s. Repro: `const xs = [`, 200 lines `fn(x: Int): x + <i>`, `]`, then `xs.length()`.
+- [x] Arash decided: fix it. Filed as tracker P81 and planned in the task compile-time-functions. Found by P1's reviewer: an array literal of many lambdas checks slowly, 50 in about 2 s and 200 in about 60 s. Repro: `const xs = [`, 200 lines `fn(x: Int): x + <i>`, `]`, then `xs.length()`.
 - [x] Paid in P5b: a column type was named as a field writes it in two places, `schema/columns.ista` and `migrations/differences.ista`; `spelledType` (`schema/shapes.ista`) is the one.
