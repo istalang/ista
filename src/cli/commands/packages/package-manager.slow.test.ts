@@ -122,6 +122,34 @@ describe('ista add', { timeout: longTestTimeout }, () => {
     expect(run.err).toContain('symbolic link');
   });
 
+  it("refuses a package whose manifest keeps ever more, at its fuel, the root's left as it was", async () => {
+    const hoarding = [
+      "from '/std/package' import Package",
+      'fn name() -> String:',
+      '  let parts = ["github.com/owner/evil"]',
+      '  while true:',
+      '    parts = [...parts, ...parts]',
+      '  parts[0]',
+      'const package = Package:',
+      '  name: name()',
+      '  version: "1.0.0"',
+      '  ista: "*"',
+      '  license: "MIT"',
+      '',
+    ].join('\n');
+    const evil = testRepository({
+      ...packageFiles('github.com/owner/evil', '1.0.0'),
+      'package.ista': hoarding,
+    });
+    const root = app();
+    const before = readFileSync(join(root, 'package.ista'), 'utf8');
+    const run = await ista(root, 'add', '/lib/evil', `${evil.url}#main`);
+    expect(run.code).toBe(1);
+    expect(run.err).toContain('error 5972');
+    expect(run.err).toContain('/lib/evil');
+    expect(readFileSync(join(root, 'package.ista'), 'utf8')).toBe(before);
+  });
+
   it('lists the externs a new package declares', async () => {
     const host = testRepository(
       packageFiles('github.com/owner/host', '1.0.0', 'extern fn charge(card: String) -> Int\n'),

@@ -130,7 +130,8 @@ runs, a call.
   in a constant, a field default, a context's constant and an annotation's value, a conformance test for each.
 - `src/compiler/checker/rules/computation/` doesn't exist. The evaluator has one request, a body's owner at closed type
   arguments; nothing in the checker converts a value (no twin of `functions/fits/`, `values/into-any.ts`).
-- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax. Over the std and
+- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax, a lambda capturing
+  nothing included (the reader's value what a run reads back, a property). Over the std and
   `examples/`, under 5% of annotation values run.
 - The reader and a run agree: a property over generated literal values, each read both ways, gives equal values. A
   value held in an `any` always runs.
@@ -140,15 +141,17 @@ runs, a call.
   and run to 3, with no cycle: the clean check before a run leaves out an item's own annotations, for a function, a
   struct, a field, a constant and a local function alike. `@Tag{n: c}` on `f` with `const c = f()` computes. An
   annotation reading itself, directly or through a function, is still 5961.
-- An annotation on a local function of `f` whose lambda calls `f` is the cycle error, a cycle of bodies, reported and
-  not a crash; one whose lambda calls only the local function itself has no cycle.
+- An annotation on a local function of `f` whose lambda calls `f` checks and runs, no cycle and no crash, as one on
+  `f` does: a body check asks for no annotation. One naming the local function itself is 5909, a variable of the
+  function it stands in.
 - A command reading one manifest and its lock is under 100 ms slower than before P1f, measured here, where the walk no
   longer reads them.
 - A misplaced annotation on `f` is reported once and `const x = f()` computes.
 - `@Handler{run: twice}`, the field a `live async fn(Int) -> Int` and `twice` a `live fn`, read by `annotation` and
   awaited, gives 4; the same for a `context` function.
 - A panic, spent fuel, a refused capability and a value that can't be read back are errors at the value, the trace
-  naming the function; 5026 is left for an open type parameter; a cycle is reported once.
+  naming the function; 5026 goes with 5976 and 5977, no program meeting it once every value is run (an annotation naming a type parameter
+  nothing closes is 5914), 5973 the one code for an unreadable value; a cycle is reported once.
 - `ista build` of `examples/orm/shop` and `examples/hosted-app/ista/showcase` gives the JavaScript and interface JSON
   it gave after P1g: compared once, by hash, in the report.
 - A `package.ista` whose constant holds `"a" + "b"` reads as its value.
@@ -217,15 +220,25 @@ runs, a call.
 
 - A constant's call that retains memory without end is a diagnostic at the constant (5972, its fuel; 5970 where a host
   limit is met first), never a crash of the toolchain: a list grown in a loop, a map grown in a loop, a string doubled,
-  an array doubled, a conformance or slow test each, each ending under 2 s on an idle machine.
+  an array doubled, a conformance or slow test each, each ending within the default fuel (the tests at a fuel of
+  their own, in milliseconds).
 - The same from a dependency's `package.ista`, through `ista add` and `ista vendor`: the error names the manifest.
-- Fuel is the one budget, and what a step builds grows by no more than it spent: a spread spends a unit per item it
-  copies, a built value a unit per part, in every run, a hosted one included. No second budget of what a run keeps. No
-  legitimate constant of `examples/` or the std runs out, and each has the value it had.
-- Ints are the exception, by the human's decision: an operation on Ints stays one unit however large they are (§14),
-  so a constant or a manifest computing huge Ints can still exhaust the heap. §13.2, §14 and the banners say so, and
-  `debts.md` keeps it open: `Int` will most probably become a bounded integer, with another type for big ones.
-- §14 (budgets), §13.2 and the runtime's doc say what spends fuel.
+- Fuel prices work: a spread spends a unit per item it copies, a built value a unit per part, in every run, a hosted
+  one included; a string's `+` and an operation on Ints stay as §14 has them. No legitimate constant of `examples/` or
+  the std runs out, and each has the value it had.
+- What a side run keeps is bounded by the worker it runs in, by the human's decision (`research/spike-worker-runner.md`;
+  the heap look of `research/spike-memory-bound.md` is not built, `heap-growth.ts` and its seam deleted): where the
+  host has one (the CLI, the language server), the runner handed in at the composition root runs side programs in a
+  worker of a fixed memory limit, behind the same synchronous `SideProgramRunner` seam, nothing above it changed. A
+  run growing without end is 5970 at the constant on every run (one keeping about as much as the limit passes or not, by the collector), the toolchain alive and the next constant
+  computed: a string joined then read and kept, Ints of 125 KB kept, Ints of 16 MB made in a burst, a test each; the
+  big-Int line of `debts.md` is paid by it. A browser composes the in-process runner and has fuel and its charges
+  only; §14 says so.
+- The crossing is kept cheap and measured: one persistent runner, respawned after a death; a direct port between the
+  caller and it; the functions a snapshot's programs share written and kept in the worker, let go of with the
+  snapshot. The report gives the 60 tables against today's in-process time and a command's start; the human decides
+  on what is left.
+- §14 (budgets), §13.2 and the runtime's doc say what spends fuel and what bounds the heap.
 
 ## P8 · A table's check linear in its fields
 

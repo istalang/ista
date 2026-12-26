@@ -20,7 +20,7 @@ import { elementsOf } from '../../definition/values/kinds.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { byContext, costs, fixed } from '../../runtime/natives/costs.ts';
+import { byContext, fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { atPosition, checkedIndex } from '../../runtime/natives/indexing.ts';
 import { selected, selectionOf, sliced, splicesOf } from '../positions.ts';
@@ -34,8 +34,7 @@ const what = 'an array';
 
 export const arrayNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   [keys.of('length', array)]: fixed(([xs]) => BigInt(elementsOf(xs).length)),
-  [keys.of('slice', array, 'Int', knownTypeKey(wellKnown.optional, 'Int'))]: costs(
-    { makes: true },
+  [keys.of('slice', array, 'Int', knownTypeKey(wellKnown.optional, 'Int'))]: fixed(
     ([xs, start, end], context) =>
       arrayOf(sliced(elementsOf(xs), int(start), optionalInt(context, end))),
   ),
@@ -43,14 +42,11 @@ export const arrayNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     const elements = elementsOf(xs);
     return elements[checkedIndex(int(index), elements.length, what)] ?? null;
   }),
-  [keys.of(operatorFunctions.index, array, range)]: costs(
-    { makes: true },
-    ([xs, span], context) => {
-      const elements = elementsOf(xs);
-      const selection = selectionOf(rangeOf(context, span), elements.length);
-      return arrayOf(selected(elements, selection));
-    },
-  ),
+  [keys.of(operatorFunctions.index, array, range)]: fixed(([xs, span], context) => {
+    const elements = elementsOf(xs);
+    const selection = selectionOf(rangeOf(context, span), elements.length);
+    return arrayOf(selected(elements, selection));
+  }),
   [keys.ofStatic(wellKnown.array.name, 'default')]: fixed(() => arrayOf([])),
   [keys.of('_positionOf', 'Int', 'Int')]: fixed(([index, length]) =>
     BigInt(atPosition(int(index), Number(int(length))) ?? -1),
@@ -94,7 +90,7 @@ const patternNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     const elements = elementsOf(xs);
     return elements[checkedIndex(int(offset), elements.length, what)] ?? null;
   }),
-  [keys.of('_patternRest', array, 'Int', 'Int')]: costs({ makes: true }, ([xs, before, after]) => {
+  [keys.of('_patternRest', array, 'Int', 'Int')]: fixed(([xs, before, after]) => {
     const elements = elementsOf(xs);
     const rest = elements.slice(Number(int(before)), elements.length - Number(int(after)));
     return arrayOf(rest);

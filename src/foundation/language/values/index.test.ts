@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { entryUnits } from '../fuel-units.ts';
 import { type MapOf, ValueSemantics } from './index.ts';
 
 type Plain = string | MapOf<Plain>;
@@ -57,6 +58,26 @@ describe('what a walk costs', () => {
     spent.length = 0;
     expect(charged.equal(map, charged.mapOf([[key, 'value']]))).toBe(true);
     expect(spent.reduce((total, steps) => total + steps, 0)).toBeGreaterThan(0);
+  });
+
+  it("includes an entry's price each time a map takes one, added or copied, and not where one is replaced", () => {
+    const { values } = counting();
+    let spent = 0;
+    const charged = values.charging((steps) => {
+      spent += steps;
+    });
+    const taking = (work: () => void) => {
+      spent = 0;
+      work();
+      return spent;
+    };
+    const map = charged.mapOf([]);
+    // An empty map looks nothing up; a key it holds costs its lookup alone.
+    expect(taking(() => charged.setEntryInPlace(map, 'a', '1'))).toBe(entryUnits);
+    const found = taking(() => charged.entryPosition(map, 'a'));
+    expect(taking(() => charged.setEntryInPlace(map, 'a', '2'))).toBe(found);
+    charged.setEntryInPlace(map, 'b', '1');
+    expect(taking(() => charged.copiedMap(map))).toBe(2 * entryUnits);
   });
 
   it("shares the program's tables, so a charging view hashes no key the program hashed", () => {

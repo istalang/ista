@@ -38,7 +38,6 @@ import {
 } from '../command.ts';
 import { type ConstantFuelOption, compiledEntry, withConstantFuel } from '../compile-entry.ts';
 import { programInterface } from '../program-interface.ts';
-import { loadedSideRunner } from './side-runner.ts';
 
 interface BuildOptions extends ConstantFuelOption {
   readonly out: string;
@@ -90,7 +89,7 @@ async function build(
     return exitCodes.problems;
   }
   const describe = options.interface === undefined ? undefined : { constants: options.const };
-  const sideRunner = await loadedSideRunner(options.constantFuel);
+  const sideRunner = await environment.sideRunner(options.constantFuel);
   const compiled = compiledEntry(environment, entry, sideRunner, {
     starts,
     describe,

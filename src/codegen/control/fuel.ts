@@ -11,16 +11,26 @@
  *   jumping through `pc`) prints the entry.
  *   - Rejected: a unit per loop header of the control flow graph, which an irreducible entry lacks;
  *     a unit per back edge printed, which differs between the two forms' edges.
+ * - **An instruction building a value** spends what its kind is priced at
+ *   (./built-units.ts), joined to its jump target's unit in the one check its
+ *   line carries.
  */
 
 import { operandsOf } from '../../definition/instructions/instruction.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 
 /**
- * The statement spending one unit of the run's fuel (`fuel`, a local of the program's body), written
+ * The statement spending `units` of the run's fuel (`fuel`, a local of the program's body), written
  * inline: a call of one shared function for it measured 6% slower on the Int loop benchmark.
  */
-export const spendingFuel = 'if (--fuel.left < 0) fuel.ranOut();';
+export function spending(units: number): string {
+  return units === 1
+    ? 'if (--fuel.left < 0) fuel.ranOut();'
+    : `if ((fuel.left -= ${String(units)}) < 0) fuel.ranOut();`;
+}
+
+/** The statement spending one unit, as an entry starting to run does. */
+export const spendingFuel = spending(1);
 
 /** The instructions of `entry` that an instruction at or after them jumps to. */
 export function jumpedBackTo(entry: CodeFunction): ReadonlySet<number> {

@@ -10,6 +10,9 @@
  *   build computes depends on its program and environment alone, and each start may spend `fuel`
  *   (§14), so a call that never ends fails as out of fuel rather than hanging the build. The
  *   leaves' codecs reach none of them.
+ * - **Memory is its thread's to bound**: this runner runs where it is called, so what fuel doesn't
+ *   price, a joined string and an `Int`'s size, is bounded only where a host runs it in a thread of
+ *   a limited heap, as the executable does (cli/commands/side-runs/worker-runner.ts).
  * - Its natives are given by the composition root: the runtime can't import the std's.
  */
 

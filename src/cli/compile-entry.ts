@@ -9,7 +9,7 @@
  * an exit code.
  *
  * A program's constants' calls run as it is checked (§5.1), on the runner of what a build runs as it
- * compiles (definition/run/side-programs.ts), which each command loads (commands/side-runner.ts).
+ * compiles (definition/run/side-programs.ts), which each command takes from its environment (command.ts `sideRunner`).
  */
 
 import { dirname, relative, resolve } from 'node:path';

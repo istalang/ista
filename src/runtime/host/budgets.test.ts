@@ -1,7 +1,8 @@
 /**
  * Budgets (§14, *Budgets*): a step over its fuel panics where its code stands, at the same point on
  * every run and every retry, and a panicked segment commits nothing; loops, recursion and natives'
- * walks all spend; a snapshot over its cap panics the commit; and a program within its budget
+ * walks all spend, and so does what a step builds or copies, so it keeps no more than it spent; a
+ * snapshot over its cap panics the commit; and a program within its budget
  * behaves as it does with none.
  */
 
@@ -53,6 +54,20 @@ const working = encodedLines(
   '  counted + sum(depth) + text.length()',
   'live async fn repeated(count: Int) -> Int:',
   '  strings.repeat("x", count).utf16Length()',
+  'struct Pair { first: Int, second: Array<Int> }',
+  // Twice as long each turn, by a spread.
+  'live async fn doubled(turns: Int) -> Int:',
+  '  let parts = [1]',
+  '  for _ in 0..turns: parts = [...parts, ...parts]',
+  '  parts.length()',
+  // Three values built each turn, of five parts in all, none kept past the next.
+  'live async fn built(turns: Int) -> Int:',
+  '  let last = [Pair{first: 0, second: []}]',
+  '  let n = 0',
+  '  while n < turns:',
+  '    last = [Pair{first: n, second: [n]}]',
+  '    n += 1',
+  '  last.length()',
   'live async fn logged(text: String):',
   '  log.info("note", text)',
   // Fields whose parts are shared, a tree of 2^n leaves built in n steps.
@@ -137,6 +152,19 @@ describe('a budget', () => {
     expect(await ended([0, 0, text], { fuel: 200_000 })).toMatchObject({ kind: 'finished' });
   });
 
+  it.each([
+    ['a spread per item it copies', 'doubled', 8, 20],
+    ['a value per part it builds', 'built', 100, 2000],
+  ])('charges %s', async (_what, name, within, past) => {
+    const ending = (turns: number) =>
+      startToEnd(testRuntime({ budget: { fuel: 10_000 } }), working, {
+        function: `/pkg/main.${name}(Int)`,
+        arguments: [turns],
+      });
+    expect(await ending(within)).toMatchObject({ kind: 'finished' });
+    expect(await ending(past)).toMatchObject({ kind: 'panicked', message: outOfFuelMessage });
+  });
+
   it("charges a log record by its fields' size", async () => {
     const logged = (text: string) =>
       startToEnd(testRuntime({ budget: { fuel: 50_000 } }), working, {
@@ -186,7 +214,7 @@ describe('a budget', () => {
         function: '/pkg/main.same(Int)',
         arguments: [10_000],
       });
-    expect(await compare({ fuel: 200_000 })).toMatchObject({ kind: 'finished', outcome: 'false' });
+    expect(await compare({ fuel: 400_000 })).toMatchObject({ kind: 'finished', outcome: 'false' });
     expect(await compare({ fuel: 60_000 })).toMatchObject({
       kind: 'panicked',
       message: outOfFuelMessage,

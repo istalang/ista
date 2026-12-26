@@ -24,7 +24,6 @@ import {
   type ExitCode,
   exitCodes,
 } from '../../command.ts';
-import { loadedSideRunner } from '../side-runner.ts';
 import { PackageError, reportingPackageErrors } from './vendoring/package-error.ts';
 import { linkRefusal } from './vendoring/staged-package.ts';
 import { vendoredFolders } from './vendoring/vendor-folders.ts';
@@ -34,7 +33,7 @@ export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitW
     .command('verify')
     .description('check vendor/ against package-lock.ista')
     .action(async () => {
-      const sideRunner = await loadedSideRunner();
+      const sideRunner = await environment.sideRunner();
       exitWith(reportingPackageErrors(environment, () => verify(environment, { sideRunner })));
     });
 };

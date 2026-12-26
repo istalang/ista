@@ -6,7 +6,10 @@
  * - **Declared**, charged by the runtime as it calls the native (run/externs.ts `bindNatives`):
  *   every call costs a unit; a native walking an argument whole costs a unit per UTF-16 unit, item
  *   or entry of it, spent before it walks it, so a step over budget panics before the work; one
- *   making its result costs a unit per element of what it gives, spent as it gives it.
+ *   making a string costs a unit per UTF-16 unit of it, spent as it gives it.
+ * - **A value it builds is never declared**: an array, a map, a struct or any node it gives spends
+ *   as it enters the run, by what it is (run/holders/lifetimes `adoptBuilt`), so no native grows a
+ *   run for free and none prices its own result.
  * - **Spent by what does it** (`spentBy`), for work known only as it is done: by the native through
  *   `NativeContext.spend` (a search stopping at its match), or by its context, whose changes to a
  *   collection and whose `==` and map lookups spend as they walk (run/externs.ts `changesOf`,
@@ -23,7 +26,7 @@ import type { Native } from './index.ts';
 export interface NativeCost {
   /** The arguments, by position, it walks whole. */
   readonly walks?: readonly number[];
-  /** Whether it spends a unit per element of what it gives. */
+  /** Whether it spends a unit per UTF-16 unit of the string it gives. */
   readonly makes?: boolean;
   /**
    * What spends for the work it knows only as it does it: the native itself, or its context. A
