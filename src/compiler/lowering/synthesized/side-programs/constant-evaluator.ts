@@ -9,6 +9,11 @@
  *   checker's own (5027).
  * - **Not folded**: what the call gives is read back by the entries the side program numbered, so
  *   each instance keeps its own (tables/folding/).
+ * - **Sharing what the snapshot's other calls lowered**: one snapshot's calls reach mostly the same
+ *   functions, so the evaluator keeps what each program lowered for those after it
+ *   (tables/kept/snapshot-lowering.ts), and with each kept entry its written JavaScript, which
+ *   the runner is handed with the program (`SideProgram.written`). 60 tables with a query each
+ *   lowered and wrote 25,000 functions, 2,200 of them distinct.
  * - **Memoized by request**: a side program's run is derived from its Definition, the call and its
  *   arguments among it, so it is keyed by its bytes' hash (the run tables' hash, a program's
  *   identity, leaves its code out, so it can't tell two calls apart), but for the line starts past

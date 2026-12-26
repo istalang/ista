@@ -353,7 +353,7 @@ src/
                                                                  fits, its code and labels (code/: code-writer.ts, written-code.ts, the entry assembled in
                                                                  code-entry.ts, a copy at a last use made a move in last-use-moves.ts), and the written body
                                                                  lowering compiles (bodies.ts)
-      tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the std's entries kept per process and taken over by key (kept/: std-lowering.ts, kept-entries.ts, kept-reuse.ts; what each entry asked of the tables in requests.ts); keys/, beneath instances/, type-table/ and kept/: qualified names and table keys
+      tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the entries kept and taken over by key, the std's per process and a snapshot's constants' over them (kept/: kept-entries.ts, std-lowering.ts, snapshot-lowering.ts, kept-reuse.ts; what each entry asked of the tables and of the clean check in requests.ts); keys/, beneath instances/, type-table/ and kept/: qualified names and table keys
                                                                  (names.ts), extern and start keys (extern-keys.ts), the order keys number a Definition in (key-order.ts); compile-time constants,
                                                                  function instances (one entry per instantiation), and what each instance's
                                                                  own entry is made of, decided once (instances/own-entries.ts), and how an entry's and an instance's keys spell them
@@ -648,6 +648,10 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
 - **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
   (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails.
+- **Constants' programs share their code.** A check runs one side program per constant's call, most of whose functions
+  the others hold too, so a snapshot lowers each once (`lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
+  written once (`SideProgram.written`, a slot per kept entry the runner hands the code generator; definition.md, Names).
+  Both are kept by the snapshot's evaluator and go with it.
 - **Constants have no run-time initialization; calls run while checking.** The checker owns the `ConstantEvaluator`
   seam; lowering implements it (`side-programs/constant-evaluator.ts`: the call lowered, run, and its value read back as a
   form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes, so a later
