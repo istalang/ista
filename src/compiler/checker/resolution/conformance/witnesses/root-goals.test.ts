@@ -178,7 +178,8 @@ describe('a revision after an edit changing whether a root goal is met', () => {
           'fn act(self: A) -> A | any(MyTrait): self',
         ].join('\n'),
       },
-      reported: 0,
+      // The witness gives its own type for the trait's `any`: the goal reaches itself (5114).
+      reported: 1,
     },
   ])('answers $name as a checker made afresh', ({ main, before, after, beside, reported }) => {
     const { revision, fresh } = afterLibEdit(main, before, after, beside);

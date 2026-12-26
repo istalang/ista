@@ -1,0 +1,36 @@
+# A witness giving its own type where the requirement gives an `any` type of its own trait: its
+# result fits only if the type already meets the trait, so the search for how it does never ends
+# and the type does not meet it (§8.2, §8.3). Writing the requirement's own result ends it.
+
+trait Tree<T>:
+  fn kids(self: Self) -> Array<any(Tree<T>)>
+  fn leaf(self: Self) -> T
+
+struct Leaf { n: Int }
+fn kids(self: Leaf) -> Array<Leaf>: []
+fn leaf(self: Leaf) -> Int: self.n
+
+# called as its own functions, it needs no trait
+fn own(l: Leaf) -> Int: l.kids().length() + l.leaf()
+
+fn entered(l: Leaf) -> any(Tree<Int>): l
+#~^ 5114 `l`
+fn bounded<N: Tree<Int>>(n: N) -> Int: n.leaf()
+fn passed(l: Leaf) -> Int: bounded(l)
+#~^ 5114 `bounded(l)`
+
+# two types, each giving the other's
+struct Odd { n: Int }
+struct Even { n: Int }
+fn kids(self: Odd) -> Array<Even>: []
+fn leaf(self: Odd) -> Int: self.n
+fn kids(self: Even) -> Array<Odd>: []
+fn leaf(self: Even) -> Int: self.n
+fn odd(o: Odd) -> any(Tree<Int>): o
+#~^ 5114 `o`
+
+# the requirement's own result written, the type meets the trait
+struct Twig { n: Int }
+fn kids(self: Twig) -> Array<any(Tree<Int>)>: [Twig{n: self.n + 1}]
+fn leaf(self: Twig) -> Int: self.n
+fn twig(t: Twig) -> any(Tree<Int>): t
