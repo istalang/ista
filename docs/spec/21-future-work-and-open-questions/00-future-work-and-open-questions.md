@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-19
-last_updated: 2026-12-21
+last_updated: 2026-12-26
 tags: [language, spec]
 ---
 
@@ -28,7 +28,6 @@ Features deliberately left out of v0.1:
 - **A named field overriding a struct comprehension's,** as a mapped type's named entry skips its key; today a field both named and given by the comprehension is given twice (§10.5).
 - **Union patterns with `infer` variables** beyond `infer T | rest` in a type `match` case (§4.6).
 - **Indented maps with keys other than Strings,** written today as a bracket literal, `[1: v]` (§3.2).
-- **Struct comprehensions in compile-time constants** (§5.1).
 
 - **Type predicates returned by functions,** as in TypeScript, so that `fn isOk(x): x is Ok` narrows its argument in the caller's later code, for example a `map` after a `filter`. Within one function, a test already narrows the names it tests (§11.3).
 - **Codecs written in the language,** and with them JSON for any union, deciding how a codec reads a member without a tag (§17.4).

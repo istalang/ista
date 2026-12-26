@@ -237,7 +237,7 @@ struct Order:
 
 ## Spec changes
 
-§5.1 (constants: what is computed, 5026), §13.2 (a manifest's constants computed as any), §4.6 (an alias computed by a call, its bound, reduction, errors), §5.2 (a
+§5.1 (constants: a constant expression run whole, what it may reach and hold, 5973 the one code for a value kept as no data), §13.2 (a manifest's constants computed as any), §4.6 (an alias computed by a call, its bound, reduction, errors), §5.2 (a
 mapped value given by one), §5.5 (`@CompileTime`; `annotations`; type arguments on an annotation),
 §8.5 (the bound on an alias), §19 (`Type`, `CompileTime`, `annotations`), §21, the cheat sheet, the skill, the site's
 reference pages. Each phase changes the spec with its code.

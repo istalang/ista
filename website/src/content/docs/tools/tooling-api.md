@@ -60,7 +60,7 @@ The words after `ista` say what the code is:
 
 - **An example must check without errors or warnings,** since a reader who copies it would meet them.
 - **One marked `error` must be refused with that code and no other,** so a typo can't pass for the lesson.
-- **A constant whose value calls a function is computed,** as a build computes it, so what that call does wrong is reported too.
+- **A constant's and an annotation's value is computed,** as a build computes it, so what its code does wrong is reported too.
 - **An example sees what the earlier ones declare and import,** except `error` examples and test files. One that declares a name again must not break those before it.
 - **What the page uses without showing** goes in a file beside it: `orders.setup.ista` for `orders.md`.
 - **An unknown word after `ista`, or a fence that is never closed,** throws an error, so no example is skipped in silence.

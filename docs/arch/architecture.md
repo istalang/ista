@@ -244,7 +244,7 @@ src/
                                                                  rendered where a module's diagnostics leave the checker,
                                                                  constructs/declarations/module-checks.ts), tests' rules
                                                                  (testing/: the calls of `mock` and `handle` as a body checks them, and a mock's replacement
-                                                                 fitting its target, mock-fits.ts over the `nodes` grain's summaries) and the calls a body reaches (reach/) at its root; computation/ (compile-time computation),
+                                                                 fitting its target, mock-fits.ts over the `nodes` grain's summaries) and the calls a body reaches (reach/) at its root; computed-values/ (a value the build computes: read from literal syntax, or run whole),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
                                                                  lends/ (what a call may do with the places it is passed by `&`, proposal 25B rule 7: overlap, lends to
                                                                  async calls, writes to a lent place by closures or the callee's summary, lends into function parameters
@@ -302,7 +302,7 @@ src/
                                                                  again until they settle (loop-turns.ts, each check a BodyChecker of its own, its notes kept
                                                                  only once settled, `Entries.tentatively`), and the reads they narrowed, which flow projects
         loops/                                                   iteration, and the passes over a struct's fields, for `for` and comprehensions
-        declarations/                                            the handler table and a module's check at its root, then constants/ (constants and context
+        declarations/                                            the two halves of an item's check (its code, its own annotations) and a module's check at its root, then constants/ (constants and context
                                                                  constants), conditions/ (the one resolver and store of every written condition: a binder's, a
                                                                  case pattern's, a shape declaration's, a nested position's and an `any` operand's (any-types.ts), with what a
                                                                  match's `infer` variable carries; a head's clause, a type's `implements` and a trait's or a shape's
@@ -543,7 +543,7 @@ Imports point only downward; cycles are forbidden. Both rules are enforced by li
 
 ```
 documentation                           what documents Ista code reads, over a project or the std, an example's
-                                        constant calls run on the build's side runner (runtime); no app imports it
+                                        values the build computes run on the build's side runner (runtime); no app imports it
 cli · editor/vscode-client              the apps (composition roots); nothing imports them. vscode-client
                                         imports of the server only editor/lsp/client-protocol.ts, what both sides speak beyond LSP
 editor/lsp                              the language server, a composition root that `ista lsp` runs
@@ -633,10 +633,23 @@ A seam is an interface owned by its consumer. Each app's composition root picks 
 
 ## Build-time execution
 
-The build runs compiled code in one way only: a **side program** (`definition/run/side-programs.ts`), closed calls whose
-arguments are values compile time computed, each lowered as a start of its own into a Definition beside the program,
-never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram`). Its users: a top-level constant's call
-(§5.1), and the interface's leaves (`--interface`/`--const`).
+The build runs compiled code in one way only: a **side program** (`definition/run/side-programs.ts`), each of its calls
+lowered as a start of its own into a Definition beside the program, never into it
+(`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram`): the whole body of a value the build computes, a
+function of no parameters (a top-level constant's initializer, an annotation's value, §5.1, §5.5), or a closed call
+whose arguments are values already computed (the interface's leaves, `--interface`/`--const`).
+
+- **One producer of values.** The checker builds no value of its own: a constant's and an annotation's value is its
+  expression run whole (`checker/rules/computed-values/`), so compile time and run time can't disagree on what an
+  expression gives. What it reads with no run is a shortcut giving the value the run would
+  (`computed-values/literal-value.ts`: literal syntax, a lambda capturing nothing; an annotation of a struct with no
+  fields is its type), held by a property reading each value both ways. An annotation naming its declaration's type
+  parameters is computed per closed instantiation, the request at the owner's closed type arguments
+  (`rules/annotations/value.ts`), where a read first decides its types (`noted-checks/annotation-reads.ts`).
+- **A run needs code, never annotations.** An item's check is two entries, its code and its own annotations
+  (`constructs/declarations/declarations.ts`, `declaration-annotations.ts`); a run asks only the first of what it
+  reaches (`constants/checked-clean.ts`), and a body's check asks for no annotation, a statement's being its item's own.
+  So `@Hook{fn(): f()}` on `f` is no cycle, and a mistaken annotation nothing reads stops no run.
 
 - **The runner seam** (`SideProgramRunner`) sits in `definition/` because the compiler can't import the runtime; its one
   implementation, `runtime/host/side-program.ts`, starts each call in process as a host starts a program, on the one start
@@ -648,14 +661,14 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
 - **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
   (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails.
-- **Constants' programs share their code.** A check runs one side program per constant's call, most of whose functions
+- **Constants' programs share their code.** A check runs one side program per value it computes, most of whose functions
   the others hold too, so a snapshot lowers each once (`lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
   written once (`SideProgram.written`, a slot per kept entry the runner hands the code generator; definition.md, Names).
   Both are kept by the snapshot's evaluator and go with it.
-- **Constants have no run-time initialization; calls run while checking.** The checker owns the `ConstantEvaluator`
-  seam; lowering implements it (`side-programs/constant-evaluator.ts`: the call lowered, run, and its value read back as a
-  form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes, so a later
-  snapshot takes over those it asks for again and the rest go with their snapshot; a constant's call is read as a value, so no codec of
+- **Constants have no run-time initialization; values run while checking.** The checker owns the `ConstantEvaluator`
+  seam, one request, a body's owner at closed type arguments; lowering implements it
+  (`side-programs/constant-evaluator.ts`: the body lowered, run, and its value read back as a form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes, so a later
+  snapshot takes over those it asks for again and the rest go with their snapshot; a value is read in process, so no codec of
   its result runs. A `Program` names its runner (`Program.sideRunner`, an app seam like its loaders, required of every program and of every reader of a package's manifest, `project/packages/manifests.ts` `PackageReading`), and
   `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator: the one place a checker is made
   (`checker/wiring/program/program-checking.ts`, held to compile.ts by `.dependency-cruiser.mjs`), so every app checks alike. No

@@ -31,7 +31,7 @@ fn example() -> Array<String>: columns<OrderRow>()   # ["customer_name", "id", "
 
 An annotation is a struct value with `@` before it. It stands on the line above what it describes, or before it on the same line. The short forms of [structs](/reference/structs/) hold here too: `@Column{"customer_name"}` for a struct of one field, and `@JsonSkip`, without braces, for one that has none.
 
-The compiler checks it like any value, so a misspelled field is an error. The value must be known while compiling: a literal, a constant, a variant of an enum, a struct, or a list of these.
+The compiler checks it like any value, so a misspelled field is an error. The value is worked out while the program is built, as a [constant of a file](/reference/variables-and-constants/) is, so it is written as any value is.
 
 ```ista
 const buyerColumn = "buyer_name"
@@ -41,7 +41,7 @@ struct Sale:
   buyer: String
 ```
 
-The field's name is written here, because `@Column{buyerColumn}` would mean a field called `buyerColumn`. An annotation can't call a function or join two texts. A constant can call one, `const buyerColumn = columnOf("buyer")`, so do it there and name the constant.
+The field's name is written here, because `@Column{buyerColumn}` would mean a field called `buyerColumn`. A call and an operator work there too: `@Column{name: "buyer" + "_name"}`.
 
 ## The ones the language has
 

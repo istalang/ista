@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-12-26
 tags: [language, spec]
 ---
 
@@ -51,4 +51,4 @@ const api = Service:
 
 - **Map keys.** A map's keys are quoted, so any text is one, a reserved word or a name the naming rules refuse as a field among them (`"for": 1`, `"LOG_LEVEL": 1`). Of two equal keys, the later one's value wins. A map whose key type no String literal fits is written as a bracket literal, `[1: v]`.
 - **Errors:** items and keys in one value; quoted keys and names in one value; a struct comprehension among quoted keys; items or quoted keys below `T:`; and a single-field value given without its name, which keeps only its brace form (`UserId{"u-1"}`).
-- **A literal like any other.** An indented value builds exactly what the matching brace or bracket literal builds, with the same field order and evaluation order (§5.2). It is computed at compile time where its entries are (§5.1), and it may hold a value written in braces or brackets.
+- **A literal like any other.** An indented value builds exactly what the matching brace or bracket literal builds, with the same field order and evaluation order (§5.2). In a constant it is computed as any expression is (§5.1), and it may hold a value written in braces or brackets.

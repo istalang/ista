@@ -61,17 +61,16 @@ A name can be used in the block that declares it, after its declaration, and in 
 
 ## Constants of a file
 
-A `const` at the top level is worked out once, while the program is built. It may hold literals, other constants, and the structs, lists and maps made of these:
+A `const` at the top level is worked out once, while the program is built. Its value is written as any value is, with operators, an `if`, fields of other constants, and calls of plain functions:
 
 ```ista
 struct Shipping { country: String, euros: Int }
 
-const minute = 60_000
+const minute = 60 * 1000
 const home = Shipping{country: "Netherlands", euros: 5}
+const fee = if home.euros > 3: home.euros else: 3
 ```
 
-It may also hold a template with constants in it, and what a plain function gives, as in `const users = tableOf("users")`. An operator, an `if` or a field of another constant isn't allowed there itself: `60 * 1000` is refused, so write `60_000`, or let such a function work it out.
-
-The function can't read the clock, draw a random value, write to the log or call the host, because every build must give the same constant. A value made while the program runs, such as an inbox, is held by an [`ista const`](/reference/instances/).
+The build runs that code, so `const users = tableOf("users")` holds the table the function made. It can't read the clock, draw a random value, write to the log or call the host, because every build must give the same constant. A value made while the program runs, such as an inbox, is held by an [`ista const`](/reference/instances/).
 
 A declaration can also name [several values at once](/reference/destructuring/). When two names lead to one list and it is changed through one of them, the compiler asks for a [`clone`](/reference/copies/). A [`transient let`](/reference/transient-variables/) is shared by a function's nested calls.
