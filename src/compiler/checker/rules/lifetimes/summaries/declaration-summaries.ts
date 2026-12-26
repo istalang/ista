@@ -29,6 +29,7 @@ import { typeChildren } from '../../../types/type/type-children.ts';
 import type { Input } from '../input.ts';
 import { isUnboundedSize, sends, summarizedByDeclaration, takes } from '../type-facts/externs.ts';
 import { type Grain, nodesAreValues, reachesAnything, reachOf } from '../type-facts/reach.ts';
+import { holdsNothing } from './holds-nothing.ts';
 import { emptySummary, type Summary, summaryOf } from './summary.ts';
 import type { Effect, Requirement, ResultRelation } from './summary-items.ts';
 
@@ -212,7 +213,7 @@ function nodeValues(checker: DeclarationReader, native: FunctionDeclaration, val
   if (value.kind === 'nominal' && isUnbounded(value)) {
     return { ...givenValueOf(watched), items: givenValueOf(freshItems(checker, parameters)) };
   }
-  const relationsOf = isHandleType(value) ? reachedWhole : nodeValueRelations(checker);
+  const relationsOf = isHandleType(value) ? reachedBy(checker, value) : nodeValueRelations(checker);
   return givenValueOf([
     ...argumentRelations(parameters, relationsOf, sends(checker, native)).map(
       ({ input, relation }) => ({
@@ -307,7 +308,7 @@ function handleResult(
 ): readonly ResultRelation[] {
   const parameters = checker.parametersOf(native);
   const result = checker.resultOf(native);
-  const relationsOf = isHandleType(result) ? reachedWhole : handleValueRelations;
+  const relationsOf = isHandleType(result) ? reachedBy(checker, result) : handleValueRelations;
   return [
     ...argumentRelations(parameters, relationsOf, sends(checker, native)),
     ...watchedValue(checker, parameters, result),
@@ -333,9 +334,7 @@ function nodeValueRelations(
   return (type) => {
     const { kind } = type;
     if (isHandleType(type)) {
-      return type.kind === 'nominal' && checker.externHeldOf(type).length === 0
-        ? []
-        : ['reachedBy'];
+      return holdsNothing(checker, type) ? [] : ['reachedBy'];
     }
     if (unbounded(type)) {
       return ['reachedBy'];
@@ -409,9 +408,10 @@ function argumentRelations(
   );
 }
 
-/** A new handle a native gives reaches each argument whole. */
-function reachedWhole(): readonly ResultRelation['relation'][] {
-  return ['reaches'];
+/** A new handle a native gives reaches each argument whole; one holding nothing reaches none. */
+function reachedBy(checker: Pick<CheckerContext, 'externHeldOf'>, handle: Type) {
+  return (): readonly ResultRelation['relation'][] =>
+    holdsNothing(checker, handle) ? [] : ['reaches'];
 }
 
 /**

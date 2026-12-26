@@ -48,3 +48,12 @@ fn viaEscOnPart<A>(f: fn(esc Array<A>) -> Unit, a: Array<A>): f(a)
 struct Box2<A> { a: A }
 fn viaPart<A>(f: fn(esc A) -> Unit, h: Box2<A>): f(h.a)
 #~^ 5180 `h: Box2<A>`
+
+# What a weak reference gives back is a holder all the same: a value put into it is kept.
+shared struct Rows { rows: Array<Array<Int>> = [] }
+fn dispose(self: Rows): ()
+fn keptThroughAWeakReference(weak: WeakRef<Rows>, row: Array<Int>):
+#~^ 5180 `row: Array<Int>`
+  if weak.deref() is Rows as held: held->rows.push(row)
+fn saidThroughAWeakReference(weak: WeakRef<Rows>, esc row: Array<Int>):
+  if weak.deref() is Rows as held: held->rows.push(row)
