@@ -53,6 +53,7 @@ import { type FlowLayout, layoutOf } from './layout.ts';
 import { LastUses } from './life-ends.ts';
 import { operationWriters } from './operations.ts';
 import { nameExtras, nameValue } from './value-keys.ts';
+import { ValueRegisters } from './value-registers.ts';
 import {
   concreteType,
   declaringWrites,
@@ -97,7 +98,7 @@ export class FlowWriter {
   readonly flow: FlowFunction;
   readonly end: FlowEnd;
   readonly #layout: FlowLayout;
-  readonly #registers = new Map<ValueId, Register>();
+  readonly #registers = new ValueRegisters();
   /** The values whose register is another's, a variable's read at a name: nothing releases them. */
   readonly #aliases = new Set<ValueId>();
   /** What each value's operations allocated beside it, by the value and the pass scope it is in. */
@@ -152,7 +153,7 @@ export class FlowWriter {
       comprehensionScope: {
         flow,
         contextOf: (block) => this.#contextOf(block),
-        values: this.#registers,
+        values: this.#registers.byValue,
         reads: this.#uses.reads,
         registerOf: (value) => this.registerOf(value),
       },
@@ -220,7 +221,7 @@ export class FlowWriter {
   #isValues(register: Register): boolean {
     return (
       this.context.variables.isVariable(register) ||
-      [...this.#registers.values()].includes(register) ||
+      this.#registers.holdsValue(register) ||
       this.waits.holdsGiven(register)
     );
   }
@@ -257,7 +258,7 @@ export class FlowWriter {
    * as, or the one its operation gave.
    */
   registerOf(value: ValueId): Register {
-    const known = this.#registers.get(value);
+    const known = this.#registers.of(value);
     if (known !== undefined) {
       return known;
     }
@@ -272,7 +273,7 @@ export class FlowWriter {
   #knownRegister(value: ValueId): Register | undefined {
     const variable = this.#variableAt(value);
     return (
-      this.#registers.get(value) ??
+      this.#registers.of(value) ??
       (variable === undefined ? undefined : knownVariableRegister(this.context, variable))
     );
   }
@@ -296,7 +297,7 @@ export class FlowWriter {
 
   /** Makes `register` `value`'s; a variable's, or a value read twice, is copied where taken. */
   bind(value: ValueId, register: Register): void {
-    this.#registers.set(value, register);
+    this.#registers.give(value, register);
     nameValue(this.context, this.valueOf(value), register);
     if (this.valueOf(value).kind === 'variable' || (this.#uses.reads.get(value)?.length ?? 0) > 1) {
       this.context.code.pin(register);
@@ -310,7 +311,7 @@ export class FlowWriter {
 
   /** Makes `value` the variable's read `register` is, which nothing releases. */
   alias(value: ValueId, register: Register): void {
-    this.#registers.set(value, register);
+    this.#registers.give(value, register);
     this.#aliases.add(value);
   }
 
@@ -350,7 +351,7 @@ export class FlowWriter {
    */
   #defineTemporary(value: ValueId, produced: Register, span: AnchoredSpan): void {
     const { code } = this.context;
-    const known = this.#registers.get(value);
+    const known = this.#registers.of(value);
     if (known === produced) {
       return;
     }

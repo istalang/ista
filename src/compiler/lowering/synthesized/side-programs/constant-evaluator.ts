@@ -22,6 +22,13 @@
  *   for it again, and one nothing asks for goes with its snapshot. A memo of the evaluator's own,
  *   keyed by the same hash, was rejected: it outlives every snapshot, so an editor's grows by a run
  *   with each edit to what a call runs.
+ * - **A run's entry holds no program**: an entry keeps the context it was asked in, to be computed
+ *   again where what it read has changed; a run reads nothing, so it stands for as long as a
+ *   constant asks for it and is computed once, as it is asked. Its context (`AskedRun`) therefore
+ *   lets go of the program once the run is answered: kept, every constant's whole program (2.5 MB
+ *   of a table's) stayed until the check ended, and a module of 480 tables ran out of heap. A
+ *   `WeakRef` was rejected: what one refers to is kept until the job reading it ends, and a check
+ *   is one job.
  * - **A reach holding a mistake runs nothing**: only lowering knows every function the call reaches,
  *   those its arguments' values hold among them; so before it names a declaration by its key, and
  *   as it reads each body, before writing any of it, it asks the checker whether everything checked
@@ -51,8 +58,8 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
   return (checker, entries) => {
     const runs = entries.table({
       name: 'constant runs',
-      compute: (_request: string, program: SideProgram): LiveEnd | undefined =>
-        runner.run(program)[0],
+      compute: (_request: string, asked: AskedRun): LiveEnd | undefined =>
+        runner.run(asked.program ?? unreachable('A run is computed once, as it is asked.'))[0],
     });
     const evaluate: ConstantEvaluator['evaluate'] = (instance, args, checkedClean) => {
       const callee: ClosedCall = {
@@ -87,7 +94,9 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;
-      const end = runs.get(requestKey(program.definition), program);
+      const asked: AskedRun = { program };
+      const end = runs.get(requestKey(program.definition), asked);
+      asked.program = undefined;
       return evaluation(end, (value) =>
         resultForm(
           lowering,
@@ -99,6 +108,11 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
     };
     return { evaluate };
   };
+}
+
+/** The program a run is asked with, which the run's entry lets go of once answered (the banner). */
+interface AskedRun {
+  program: SideProgram | undefined;
 }
 
 /** What `lower` lowers; undefined where it meets code checking found a mistake in. */

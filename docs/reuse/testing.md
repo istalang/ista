@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-25
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -90,6 +90,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)
 - encode a Definition, or build what a world runs of it (its tables and code, as `deploy` takes them), once however many runs and checks ask → `encodedDefinitionOf`, `worldProgramOf` (`test/golden/pipeline/index.ts`)
 - read what a run shows as a pipeline-independent observation (ending, log lines, host-call lines) → `Observation`, `logLine`, `hostCallLine`, `panicEnding` (`test/golden/observation.ts`)
+- test how work grows with its input, counted and never timed, on a loaded machine as on an idle one → `blocksRunBy`, `blocksIn` (`test/work-counts.test-kit.ts`): the blocks of the build's code a run of the built `ista` entered, by file, without a JIT; never V8's counts taken in the test's own process, which fall once code is optimized; a `*.slow.test.ts`
 - time the build (`dist/`), the code that ships, in a benchmark, not the sources through vitest's module runner → `built`; the build's folder, for a file written or read there → `distRoot` (`test/built-modules.test-kit.ts`); only the slow project builds it, so a test using either is named `*.slow.test.ts`, and a quick one asking fails
 - run a test in the slow tier, which `npm test` skips: whole-corpus work → `*.sweep.test.ts`; the build run as users run it, Git repositories or a whole example app → `*.slow.test.ts` (`vitest.config.ts`)
 - run a test needing a server of its own, which only a night's run takes → `*.nightly.test.ts`; on a real Postgres → `postgresServer` (`examples/orm/library/host/postgres/server.test-kit.ts`)
