@@ -15,11 +15,21 @@ const declared = [
   'fn whole(order: Order) -> Bool: order.total > 0',
 ];
 
-/** The 5180 messages of `body`, the body of a function taking `order: Order` and the `jobs` it keeps closures in. */
-function keptMessages(...body: readonly string[]): readonly string[] {
-  const subject = ['fn subject(order: Order, jobs: Jobs):', ...body.map((line) => `  ${line}`)];
+/**
+ * The 5180 messages of `body`, the body of a function taking `order: Order`, the `jobs` it keeps
+ * closures in and `others`, more parameters.
+ */
+function keptMessagesBeside(others: string, ...body: readonly string[]): readonly string[] {
+  const subject = [
+    `fn subject(order: Order, jobs: Jobs${others}):`,
+    ...body.map((line) => `  ${line}`),
+  ];
   const { codes, messages } = reportedMessages(...declared, ...subject);
   return messages.filter((_, index) => codes[index] === 5180);
+}
+
+function keptMessages(...body: readonly string[]): readonly string[] {
+  return keptMessagesBeside('', ...body);
 }
 
 const offer = "or read the fields first: 'const id = order.id'";
@@ -38,6 +48,27 @@ describe('a kept plain parameter read only for its fields', () => {
       'jobs->all.push(fn(): isShown and charge(order.id, order.total))',
     );
     expect(message).toContain(offer);
+  });
+
+  const charging = 'jobs->all.push(fn(): charge(order.id, order.total))';
+
+  it('names a field whose name the function declares nothing by', () => {
+    const [taken] = keptMessagesBeside(', id: String', charging);
+    expect(taken).toContain("or read the fields first: 'const total = order.total'");
+    const [local] = keptMessages('const id = "a"', `${charging.slice(0, -1)} and shown(id))`);
+    expect(local).toContain("or read the fields first: 'const total = order.total'");
+    const [inside] = keptMessages(
+      'jobs->all.push(fn() -> Bool {',
+      '  const id = "a"',
+      '  shown(id) and charge(order.id, order.total)',
+      '})',
+    );
+    expect(inside).toContain("or read the fields first: 'const total = order.total'");
+  });
+
+  it('offers only esc and a clone where every field read is a name taken', () => {
+    const [message] = keptMessagesBeside(', id: String, total: Int', charging);
+    expect(message).toContain("write 'esc order', or keep a clone(order)");
   });
 
   it.each([

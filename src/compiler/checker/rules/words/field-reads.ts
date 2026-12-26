@@ -16,6 +16,7 @@
 
 import type { FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
+import { withNestedFlows } from '../flow/function-code.ts';
 import { readsOfBound } from './bound-to.ts';
 
 /** Whether keeping a value of a type is a keep the words' rule reports. */
@@ -29,7 +30,8 @@ interface FieldReads {
 
 /**
  * A field to name in the offer to read `parameter`'s fields first: one `flow` reads, where a
- * closure captures the parameter and nothing is read of it but such fields (the banner).
+ * closure captures the parameter and nothing is read of it but such fields (the banner), and whose
+ * name is free for the constant offered; none where each is taken, the offer being an example.
  */
 export function fieldToReadFirst(
   flow: FlowFunction,
@@ -37,7 +39,20 @@ export function fieldToReadFirst(
   follows: FollowsKeeps,
 ): string | undefined {
   const reads = fieldReadsOf(flow, parameter, follows);
-  return reads?.captured === true ? reads.fields[0] : undefined;
+  if (reads?.captured !== true) {
+    return undefined;
+  }
+  const taken = namesIn(flow);
+  return reads.fields.find((field) => !taken.has(field));
+}
+
+/** The names `flow` and the closures it makes read or declare: a constant by one would redeclare it. */
+function namesIn(flow: FlowFunction): ReadonlySet<string> {
+  return new Set(
+    withNestedFlows([flow])
+      .flatMap(({ values }) => values)
+      .flatMap((value) => (value.kind === 'temporary' ? [] : [value.entity.name.text])),
+  );
 }
 
 /**
