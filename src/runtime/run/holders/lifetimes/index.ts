@@ -48,7 +48,7 @@ import {
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
-import { recordUnits } from '../../../../foundation/language/fuel-units.ts';
+import { entryUnits, recordUnits } from '../../../../foundation/language/fuel-units.ts';
 import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
 import { forgetDerived } from '../../../../foundation/structures/memo/derived.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -62,6 +62,14 @@ import { Lends } from './lends.ts';
 import { hasOneHolder, heldOnce, isFresh, isNode, pinned } from './node-counts.ts';
 import { holdOnce, released } from './releases.ts';
 import { WrittenJson } from './written-json.ts';
+
+/** What `node`, built whole, costs in fuel: its record, and its parts or a map's entries. */
+function builtUnitsOf(node: CompositeValue): number {
+  return (
+    recordUnits +
+    (node.kind === 'map' ? node.entries.length * entryUnits : childValues(node).length)
+  );
+}
 
 /** What disposing an object that lost its last holder does: its `dispose`, its stop, its contents. */
 export type Disposer = (object: RunObject) => readonly Value[];
@@ -150,18 +158,34 @@ export class Lifetimes {
    * let go of, as nothing holds them now. Gives `value`.
    */
   adopt<Given extends Value | undefined>(value: Given, handedOver: readonly Value[] = []): Given {
+    this.#adopted(value, handedOver);
+    return value;
+  }
+
+  /**
+   * `adopt`, of what a native gave, spending the step's fuel for each node it built (§14,
+   * *Budgets*; foundation/language/fuel-units.ts): its record and its parts, a map's entries at
+   * theirs. The one place a native's values enter a run, so none grows it for free whatever the
+   * native; spent once the work is done, which one call's walk of its arguments bounded.
+   */
+  adoptBuilt<Given extends Value | undefined>(value: Given, handedOver: readonly Value[]): Given {
+    this.spend(this.#adopted(value, handedOver));
+    return value;
+  }
+
+  /** `adopt`'s walk; what the nodes just built cost in fuel. */
+  #adopted(value: Value | undefined, handedOver: readonly Value[]): number {
     if (handedOver.length === 0) {
-      this.#held(value, heldOnce, undefined);
-      return value;
+      return this.#held(value, heldOnce, undefined);
     }
     // Counted by value, once, so a walk over many parts with many removed stays linear.
     const untaken = new Map<Value, number>();
     for (const each of handedOver) {
       untaken.set(each, (untaken.get(each) ?? 0) + 1);
     }
-    this.#held(value, heldOnce, untaken);
+    const units = this.#held(value, heldOnce, untaken);
     this.letGo(...[...untaken].flatMap(([left, times]) => new Array(times).fill(left)));
-    return value;
+    return units;
   }
 
   /**
@@ -181,13 +205,14 @@ export class Lifetimes {
    * Another holder of `value`, the one walk of adopting and pinning: a node built here and held by
    * none yet counted as `mark` says, and each of its parts, held by it, in turn; anything held
    * already held once more; a value `handedOver` still counts taking over the holder it had, one
-   * count fewer (`adopt`).
+   * count fewer (`adopt`). Gives what the nodes built here cost in fuel (`builtUnitsOf`).
    */
   #held(
     value: Value | undefined,
     mark: (node: CompositeValue) => void,
     handedOver: Map<Value, number> | undefined,
-  ): void {
+  ): number {
+    let units = 0;
     const pending: (Value | undefined)[] = [value];
     for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
       const handed = next === undefined ? undefined : handedOver?.get(next);
@@ -199,11 +224,13 @@ export class Lifetimes {
         }
       } else if (isNode(next) && isFresh(next)) {
         mark(next);
+        units += builtUnitsOf(next);
         pushAll(pending, childValues(next));
       } else {
         this.hold(next);
       }
     }
+    return units;
   }
 
   /**
