@@ -88,6 +88,26 @@ fn aLoopsItemBesideTheSpread(rows: Array<Array<Int>>) -> Array<Array<Int>>:
   #~^ 5232 `r`
   grid
 
+fn second(...rows: Array<Array<Int>>) -> Array<Int>: rows[1]
+
+# What a call gives may be any item its rest parameter collected, the last as the first.
+fn aRestsLastItem(a: Array<Int>, b: Array<Int>) -> Array<Array<Int>>:
+  let grid = [b]
+  grid.push(second(a, b))
+  #~^ 5232 `second(a, b)`
+  grid
+
+fn aRestsFirstItem(a: Array<Int>, b: Array<Int>) -> Array<Array<Int>>:
+  let grid = [a]
+  grid.push(second(a, b))
+  #~^ 5232 `second(a, b)`
+  grid
+
+fn noItemOfARest(a: Array<Int>, b: Array<Int>, c: Array<Int>) -> Array<Array<Int>>:
+  let grid = [c]
+  grid.push(second(a, b))
+  grid
+
 fn byAClosureKeepingWhatItCaptured(row: Array<Int>) -> Array<Array<Int>>:
   let grid = [row]
   const keep = fn(): grid.push(row)

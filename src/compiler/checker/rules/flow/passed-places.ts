@@ -13,9 +13,13 @@ export function parameterFilledBy(call: FlowCall, index: number): number | undef
   return call.op === 'callValue' ? index : parameterOfArgument(call.call.binding).get(index);
 }
 
-/** What `call` passes for its parameter at `parameter`: the first argument filling it. */
-export function argumentFilling(call: FlowCall, parameter: number): Argument | undefined {
-  return call.arguments.find((_, index) => parameterFilledBy(call, index) === parameter);
+/**
+ * What `call` passes for its parameter at `parameter`: its argument, each a rest parameter collects
+ * (§6.1), or none where the call leaves it out. Every reader takes them all: a rest's second item
+ * is kept, read out of and lent as its first is.
+ */
+export function argumentsFilling(call: FlowCall, parameter: number): readonly Argument[] {
+  return call.arguments.filter((_, index) => parameterFilledBy(call, index) === parameter);
 }
 
 /** How a function's parameters take their arguments, as checking declared them. */

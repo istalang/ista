@@ -8,7 +8,7 @@
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import type { FlowCall, FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
-import { argumentFilling } from '../flow/passed-places.ts';
+import { argumentsFilling } from '../flow/passed-places.ts';
 import {
   type BackSteps,
   isReadOutOfArgument,
@@ -101,13 +101,11 @@ const temporarySteps: BackSteps = {
 /** Steps out of what still holds a variable as a part (`readFrom`). */
 const variableSteps: BackSteps = { ...temporarySteps, iterated: false, result: () => false };
 
-/** The value at the base of what `call` passes for its parameter at `index`, by value or `&`. */
-export function argumentRoot(copy: CopyFlow, call: FlowCall, index: number): ValueId | undefined {
-  const argument = argumentFilling(call, index);
-  if (argument === undefined) {
-    return undefined;
-  }
-  return argument.kind === 'place' ? argument.place.root : rootOf(copy, argument.value);
+/** The values at the base of what `call` passes for its parameter at `index`, by value or `&`. */
+export function argumentRoots(copy: CopyFlow, call: FlowCall, index: number): readonly ValueId[] {
+  return argumentsFilling(call, index).flatMap((argument) =>
+    argument.kind === 'place' ? argument.place.root : (rootOf(copy, argument.value) ?? []),
+  );
 }
 
 /** Whether variable `value` holds a value at `flow`'s entry (`entryValuesOf`). */

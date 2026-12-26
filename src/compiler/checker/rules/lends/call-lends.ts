@@ -32,7 +32,7 @@ import type { FlowCall, FlowFunction, Place, ValueId } from '../../surface/flow/
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { argumentFilling, isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
+import { argumentsFilling, isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
 import { rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -256,20 +256,23 @@ function lentToCallDiagnostics(
     if (place.kind !== 'parameter' || invoked.kind !== 'parameter') {
       return [];
     }
-    const lent = argumentFilling(call, place.index);
-    const given = argumentFilling(call, invoked.index);
-    if (lent?.kind !== 'place' || given?.kind !== 'value') {
-      return [];
-    }
-    return closureMayWrite(reader, flow, { value: given.value, place: lent.place })
-      ? [
-          checkerDiagnostics.lentToFunction(
-            lent.place.site.span,
-            name,
-            parameterName(function_.function, invoked.index),
-          ),
-        ]
-      : [];
+    const functions = argumentsFilling(call, invoked.index);
+    return argumentsFilling(call, place.index).flatMap((lent) =>
+      lent.kind === 'place' &&
+      functions.some(
+        (given) =>
+          given.kind === 'value' &&
+          closureMayWrite(reader, flow, { value: given.value, place: lent.place }),
+      )
+        ? [
+            checkerDiagnostics.lentToFunction(
+              lent.place.site.span,
+              name,
+              parameterName(function_.function, invoked.index),
+            ),
+          ]
+        : [],
+    );
   });
 }
 
