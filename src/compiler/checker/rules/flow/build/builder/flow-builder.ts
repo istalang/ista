@@ -28,6 +28,7 @@ import type {
   Exit,
   FlowBlock,
   FlowFunction,
+  FlowParameter,
   FlowValue,
   Operation,
   ValueId,
@@ -48,7 +49,7 @@ export class FlowBuilder {
   readonly root: SyntaxNode;
   /** What the function returns: its body's result; undefined where checking found none. */
   readonly result: Type | undefined;
-  readonly parameters: ValueId[] = [];
+  readonly parameters: FlowParameter[] = [];
   readonly captures: ValueId[] = [];
   readonly scopes = new Scopes({
     emit: (operation) => this.emit(operation),
@@ -242,22 +243,6 @@ export class FlowBuilder {
   /** The value `form`, of `type`, made at `site`: a literal, an offset, `Unit`. */
   constant(site: NodeOf<string>, type: Type | undefined, form: ConstantForm): ValueId {
     return this.compute(this.temporary(site, type), site, { kind: 'constant', form });
-  }
-
-  /** What `build` gives, and what it made (`Made`), as lowering allocates registers. */
-  madeIn<Result>(build: () => Result): { readonly result: Result; readonly made: Made } {
-    const first = this.#values.length;
-    const result = build();
-    return { result, made: this.#madeSince(first) };
-  }
-
-  /**
-   * What `build` gives, and what it made that no scope releases yet, claimed for its construct to
-   * release (`Scopes.claim`): a header's, released on each path out of it, once.
-   */
-  claimedIn<Result>(build: () => Result): { readonly result: Result; readonly made: Made } {
-    const { result, made } = this.madeIn(build);
-    return { result, made: this.scopes.claim(made) };
   }
 
   /** The temporaries computed since value `first`, the reads of variables at a name apart. */

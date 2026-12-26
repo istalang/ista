@@ -26,12 +26,13 @@ import {
   takesArgumentsInOrder,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import {
+  type Parameter,
   parameterSite,
   patternCutShort,
   patternNamedType,
   writtenByReference,
+  writtenParametersOf,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
@@ -81,7 +82,7 @@ export function declaredParameters(
 ): readonly SignatureParameter[] {
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
-  const parameters = declaration.parameters.filter((node) => node.kind === 'Parameter');
+  const parameters = writtenParametersOf(declaration.parameters);
   const declaredTypes = parameters.map((node) =>
     writtenTypeOf(checker, module, node, (written) => checker.resolveType(module, written)),
   );

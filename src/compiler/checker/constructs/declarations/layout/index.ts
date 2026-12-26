@@ -69,7 +69,7 @@ import { unfolded } from '../../../types/type/recursive-types.ts';
 import { declaredField, defaultParameterOf } from '../../../types/written/keys/declared-fields.ts';
 import { isTypedByDefault, TypeExpansion } from '../expansion/types.ts';
 import { CutFields } from './cut-fields.ts';
-import { fieldNamesOfDeclaration, namedFieldsOf, positioned } from './named-fields.ts';
+import { fieldNamesOfDeclaration, groupOf, namedFieldsOf, positioned } from './named-fields.ts';
 import { openSpread, spreadOf } from './spreads.ts';
 
 /** Whether two fields are named, typed and declared alike. */
@@ -450,14 +450,6 @@ export class Layouts {
  * defaults are checked.
  */
 type Typing = 'typed' | 'standing';
-
-/** The written field group of `declaration` holding `field`, and `field`'s index in it. */
-function groupOf(declaration: FieldedDeclaration, field: DeclaredField) {
-  const row =
-    writtenFieldGroups(declaration).find((each) => each.fields.includes(field)) ??
-    unreachable('A declared field belongs to a written field group.');
-  return { row, index: row.fields.indexOf(field) };
-}
 
 /** The type arguments of `type`, by the type parameters of its declaration. */
 function substitutionOf(type: NominalType): Substitution {

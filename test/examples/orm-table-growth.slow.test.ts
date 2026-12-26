@@ -2,7 +2,9 @@
  * What checking a table costs grows no faster than its struct's fields (the ORM's `tableOf<R>()` is
  * one field loop over `R`, lowered pass by pass, then run): the built `ista check` of one table, its
  * work counted and never timed (../work-counts.test-kit.ts), the whole build's and that of each
- * part a table's fields weigh on most.
+ * part a table's fields weigh on most. And what checking fields typed by their defaults costs,
+ * which a table's written types never ask: each default is checked to type its field, and is code
+ * of its own.
  *
  * - **Lowering's work** is its own code's and the flow analyses' it asks the checker for, which are
  *   run for it alone.
@@ -15,6 +17,11 @@
  *   lowered, the functions a table's program reaches. Past it, four times the fields may take
  *   under four and a half times the work, lowering under six: linear work takes four, and work
  *   quadratic in the fields sixteen.
+ * - **Fields typed by their defaults** are each a parameter of the function their declaration's
+ *   fields read as, its default a flow of its own (§5.2, §6.1): a struct's with a literal each, a
+ *   struct's each reading the field before it, a variant's and a function's parameters, in one
+ *   module, so a part quadratic in any of the four shows. The analyses of a flow (its lifetimes,
+ *   its liveness) are held apart from the declaration's own work.
  */
 
 import { realpathSync, writeFileSync } from 'node:fs';
@@ -37,6 +44,8 @@ const parts = {
   declaration: ['compiler/checker/constructs/declarations/', 'compiler/checker/types/type/fields/'],
   releases: ['runtime/run/holders/lifetimes/'],
   equality: ['definition/values/', 'foundation/language/values/'],
+  /** What reads a flow's values and inputs: the lifetime analysis, and liveness with the graph. */
+  flowAnalyses: ['compiler/checker/rules/lifetimes/', 'compiler/checker/surface/flow/'],
 } as const;
 
 const types = ['Int', 'String', 'Int?', 'Float', 'Bool'];
@@ -56,13 +65,38 @@ ${columns}const wide = tableOf<Wide>()
 `;
 }
 
-/** A project linking the ORM's library, with a module of one table for each of `sizes`. */
-function projectOfTables(sizes: readonly number[]): string {
-  const project = realpathSync(
-    tempProject(
-      Object.fromEntries(sizes.map((fields) => [`wide${fields}.ista`, tableOfFields(fields)])),
-    ),
-  );
+const defaults = ['1', '"a"', '1.5', 'true', '2'];
+
+/** `fields` fields or parameters `c0`…, each typed by the default `valueAt` writes, as `written`. */
+function defaulted(
+  fields: number,
+  valueAt: (at: number) => string,
+  written: (field: string) => string,
+): string {
+  return Array.from({ length: fields }, (_, at) => written(`c${at} = ${valueAt(at)}`)).join('');
+}
+
+/**
+ * A module of four declarations of `fields` fields each, every one typed by its default: a
+ * struct's literals, a struct's each reading the one before, a variant's and a function's.
+ */
+function defaultedFields(fields: number): string {
+  const literal = (at: number) => defaults[at % defaults.length] ?? '1';
+  const onLine = (field: string) => `  ${field}\n`;
+  const inList = (field: string) => `${field}, `;
+  return `struct Literals:
+${defaulted(fields, literal, onLine)}struct Chained:
+${defaulted(fields, (at) => (at === 0 ? '1' : `c${at - 1} + 1`), onLine)}enum Variants:
+  Wide(${defaulted(fields, literal, inList)})
+  Narrow
+fn parameters(${defaulted(fields, literal, inList)}) -> Int:
+  1
+`;
+}
+
+/** A project linking the ORM's library, holding each of `modules` by its file's name. */
+function projectOf(modules: Readonly<Record<string, string>>): string {
+  const project = realpathSync(tempProject(modules));
   writeFileSync(
     join(project, 'package.ista'),
     `from '/std/package' import Package, Source
@@ -82,21 +116,29 @@ const package = Package:
   return project;
 }
 
-describe('a table of four times the fields', { timeout: longTestTimeout }, () => {
-  const sizes = [2, 60, 240] as const;
-  let ran: readonly BlocksRun[] = [];
+const sizes = [2, 60, 240] as const;
 
+/**
+ * How many times the work of each part at 60 fields its work at 240 is, past what two take, for
+ * the modules `moduleOf` writes: each checked once the suite starts, in a process of its own.
+ */
+function growthsOf(moduleOf: (fields: number) => string): (part: keyof typeof parts) => number {
+  let ran: readonly BlocksRun[] = [];
   // A hook's limit is its own, whatever its suite's: three checks run without a JIT.
   beforeAll(() => {
-    const project = projectOfTables(sizes);
+    const project = projectOf(
+      Object.fromEntries(sizes.map((fields) => [`wide${fields}.ista`, moduleOf(fields)])),
+    );
     ran = sizes.map((fields) => blocksRunBy(project, 'check', `wide${fields}.ista`));
   }, longTestTimeout);
-
-  /** How many times the work of `part` at 60 fields its work at 240 is, past a table of two's. */
-  function growthOf(part: keyof typeof parts): number {
+  return (part) => {
     const [fixed = 0, narrow = 0, wide = 0] = ran.map((each) => blocksIn(each, parts[part]));
     return (wide - fixed) / (narrow - fixed);
-  }
+  };
+}
+
+describe('a table of four times the fields', { timeout: longTestTimeout }, () => {
+  const growthOf = growthsOf(tableOfFields);
 
   it('is lowered in under six times the work', () => {
     expect(growthOf('lowering')).toBeLessThan(6);
@@ -104,6 +146,17 @@ describe('a table of four times the fields', { timeout: longTestTimeout }, () =>
 
   it.each(['whole', 'declaration', 'releases', 'equality'] as const)(
     'takes under four and a half times the work: %s',
+    (part) => {
+      expect(growthOf(part)).toBeLessThan(4.5);
+    },
+  );
+});
+
+describe('four times the fields typed by their defaults', { timeout: longTestTimeout }, () => {
+  const growthOf = growthsOf(defaultedFields);
+
+  it.each(['whole', 'declaration', 'flowAnalyses'] as const)(
+    'take under four and a half times the work: %s',
     (part) => {
       expect(growthOf(part)).toBeLessThan(4.5);
     },

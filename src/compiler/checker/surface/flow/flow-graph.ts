@@ -1,6 +1,7 @@
 /** Reading the flow IR as a graph: a block's successors, the values an operation reads, and the transients a node holds. */
 
 import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
+import { indexedBy } from '../../../../foundation/structures/collections/indexed.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -15,6 +16,7 @@ import type {
   FlowBlock,
   FlowCall,
   FlowFunction,
+  FlowParameter,
   Operation,
   Part,
   Place,
@@ -173,9 +175,22 @@ function parametersPassed(
   matches: (passing: ParameterSlot['passing']) => boolean,
 ): ReadonlySet<ValueId> {
   return new Set(
-    flow.parameters.filter((_, index) => {
+    flow.parameters.flatMap(({ index, value }) => {
       const passing = parameters[index]?.passing;
-      return passing !== undefined && matches(passing);
+      return passing !== undefined && matches(passing) ? [value] : [];
     }),
   );
+}
+
+const byPosition = indexedBy(({ index }: FlowParameter) => index);
+const byValue = indexedBy(({ value }: FlowParameter) => value);
+
+/** The value `flow` takes as its function's parameter at `index`; undefined where it takes none. */
+export function parameterAt(flow: FlowFunction, index: number): ValueId | undefined {
+  return byPosition(flow.parameters).get(index)?.item.value;
+}
+
+/** The position of the parameter `flow` takes as `value`; undefined for any other value. */
+export function parameterPositionOf(flow: FlowFunction, value: ValueId): number | undefined {
+  return byValue(flow.parameters).get(value)?.item.index;
 }

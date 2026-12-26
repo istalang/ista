@@ -17,7 +17,7 @@
  * Only a variable and a held read let go before their scope's end.
  */
 
-import { transientsOf } from './flow-graph.ts';
+import { parameterPositionOf, transientsOf } from './flow-graph.ts';
 import type { FlowFunction, ValueId } from './flow-ir.ts';
 import { writesOf } from './uses.ts';
 
@@ -43,13 +43,13 @@ export function holderKindOf(
     const producer = writesOf(flow, value).at(-1);
     return producer?.op === 'copy' || producer?.op === 'read' ? 'borrowing' : 'temporary';
   }
-  const parameter = flow.parameters.indexOf(value);
+  const parameter = parameterPositionOf(flow, value);
   if (
     found?.kind !== 'variable' ||
     flow.captures.includes(value) ||
     flow.self === value ||
     transientsOf(flow).includes(value) ||
-    (parameter >= 0 && !ownsParameter(parameter))
+    (parameter !== undefined && !ownsParameter(parameter))
   ) {
     return 'outside';
   }
