@@ -35,6 +35,7 @@
 
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import type {
+  Argument,
   FlowCall,
   FlowFunction,
   Operation,
@@ -44,7 +45,7 @@ import type {
 } from '../../../surface/flow/flow-ir.ts';
 import { isBehindPart } from '../../flow/behind-parts.ts';
 import { futuresOf } from '../../flow/given-values.ts';
-import { argumentsFilling } from '../../flow/passed-places.ts';
+import { argumentFilling, argumentsFilling } from '../../flow/passed-places.ts';
 import { type Input, isBehind, type WitnessInput } from '../input.ts';
 import type { Summary } from './summary.ts';
 import type { GivenValue, ResultRelation } from './summary-items.ts';
@@ -195,8 +196,8 @@ function calledBy(
 ): Pick<ResultSource, 'invoked' | 'invokedCapture' | 'witness'> {
   const called = input.kind === 'invocation' ? input.of : undefined;
   return {
-    // A parameter that is called is a function, never a rest: one argument fills it.
-    invoked: called?.kind === 'parameter' ? valuesFilling(call, called.index)[0] : undefined,
+    invoked:
+      called?.kind === 'parameter' ? passedValue(argumentFilling(call, called.index)) : undefined,
     invokedCapture: called?.kind === 'capture' ? called.index : undefined,
     witness: called?.kind === 'witness' ? called : undefined,
   };
@@ -293,7 +294,10 @@ export function rootParameterOf(input: Input): number | undefined {
 
 /** The values `call` passes for its parameter at `index`, a place passed by `&` being none. */
 function valuesFilling(call: FlowCall, index: number): readonly ValueId[] {
-  return argumentsFilling(call, index).flatMap((argument) =>
-    argument.kind === 'value' ? [argument.value] : [],
-  );
+  return argumentsFilling(call, index).flatMap((argument) => passedValue(argument) ?? []);
+}
+
+/** The value `argument` passes, where it passes one. */
+function passedValue(argument: Argument | undefined): ValueId | undefined {
+  return argument?.kind === 'value' ? argument.value : undefined;
 }

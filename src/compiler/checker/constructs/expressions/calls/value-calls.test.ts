@@ -43,6 +43,17 @@ it.each([
   expect(messagesOf([...callable, `fn a(c: C) -> Int: ${call}`].join('\n'))).toEqual([message]);
 });
 
+it('names a callable struct in a report of its mark', () => {
+  const source = [
+    'struct C { k: Int }',
+    'live fn op_call(self: C, x: Int) -> Int: x',
+    'fn a(c: C) -> Int: c(1)',
+  ];
+  expect(messagesOf(source.join('\n'))).toEqual([
+    "'a' calls live 'c'; declare it 'live fn' (§9.1).",
+  ]);
+});
+
 it('names a member callee in a report of its lends', () => {
   const source = [
     'struct P { f: fn(&Int, &Int) -> Unit }',

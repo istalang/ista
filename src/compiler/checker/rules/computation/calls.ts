@@ -11,9 +11,13 @@
  */
 
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
-import { markOfCall } from '../../surface/calls/call-mark.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import { type Closing, closedFunctionCall } from '../../surface/calls/witness-closing/index.ts';
+import {
+  type Closing,
+  closedFunctionCall,
+  substitutionOf,
+} from '../../surface/calls/witness-closing/index.ts';
+import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
@@ -44,9 +48,14 @@ export function functionCall(node: Call, call: FunctionCall, walk: CallComputati
     return unknown;
   }
   const result = body.concrete(type);
-  // The mark the call instantiates, closed where it is written: `M fn some` given a plain function
-  // is simple code, and one given none is no call compile time runs (B937).
-  const mark = substitute(markOfCall(checker, call), walk.closing.substitution, checker.typeRules);
+  // The mark of the instance the call runs, never its declaration's alone: `M fn some` given an
+  // unmarked function is simple code, and its constant has a value.
+  const instance = closedFunctionCall(call, walk.closing, checker);
+  const mark = substitute(
+    markOfFunction(checker, instance.declaration),
+    substitutionOf(instance),
+    checker.typeRules,
+  );
   const isSimple = isSimpleMark(mark) && isSimpleMark(checker.valueKindsOf(result));
   if (!isSimple) {
     return unknown;
@@ -58,7 +67,6 @@ export function functionCall(node: Call, call: FunctionCall, walk: CallComputati
   if (bound.kind !== 'bound') {
     return bound;
   }
-  const instance = closedFunctionCall(call, walk.closing, checker);
   if (instance.typeArguments.some((argument) => openKeysIn(argument).length > 0)) {
     return refused(node, { kind: 'openInstance' });
   }

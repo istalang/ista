@@ -14,7 +14,7 @@
  */
 
 import type { FlowCall, Place } from '../../../../surface/flow/flow-ir.ts';
-import { argumentsFilling, isLentPlace, parameterFilledBy } from '../../../flow/passed-places.ts';
+import { argumentFilling, isLentPlace, parameterFilledBy } from '../../../flow/passed-places.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { At } from '../state/bindings.ts';
@@ -31,6 +31,10 @@ export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
   if (!(analysis.context.policy.sumsLends && analysis.recording)) {
     return;
   }
+  const passed = (parameter: number) => {
+    const argument = argumentFilling(call, parameter);
+    return argument?.kind === 'place' ? referenceOf(at, argument.place) : undefined;
+  };
   const toAsync = new Set<number>(callee.summary?.lendsToAsync.flatMap(parameterIndex) ?? []);
   const givesFuture = analysis.context.givesFuture(analysis.nodes.flow.values[call.into]?.type);
   call.arguments.forEach((argument, index) => {
@@ -47,20 +51,13 @@ export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
     }
   });
   for (const { place, call: function_ } of callee.summary?.lendsToCalls ?? []) {
-    const references = parameterIndex(place)
-      .flatMap((index) => argumentsFilling(call, index))
-      .flatMap((argument) =>
-        argument.kind === 'place' ? (referenceOf(at, argument.place) ?? []) : [],
-      );
-    const invoked = parameterIndex(function_)
-      .flatMap((index) => argumentsFilling(call, index))
-      .flatMap((given) =>
-        given.kind === 'value' ? (analysis.functionInputOf(at.state, given.value) ?? []) : [],
-      );
-    for (const reference of references) {
-      for (const each of invoked) {
-        analysis.noted.lendsToCalls.push({ place: reference, call: each });
-      }
+    const reference = place.kind === 'parameter' ? passed(place.index) : undefined;
+    const given =
+      function_.kind === 'parameter' ? argumentFilling(call, function_.index) : undefined;
+    const invoked =
+      given?.kind === 'value' ? analysis.functionInputOf(at.state, given.value) : undefined;
+    if (reference !== undefined && invoked !== undefined) {
+      analysis.noted.lendsToCalls.push({ place: reference, call: invoked });
     }
   }
 }

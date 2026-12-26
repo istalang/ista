@@ -15,11 +15,19 @@ export function parameterFilledBy(call: FlowCall, index: number): number | undef
 
 /**
  * What `call` passes for its parameter at `parameter`: its argument, each a rest parameter collects
- * (§6.1), or none where the call leaves it out. Every reader takes them all: a rest's second item
- * is kept, read out of and lent as its first is.
+ * (§6.1), or none where the call leaves it out. A reader of values takes them all: a rest's second
+ * item is kept and read out of as its first is.
  */
 export function argumentsFilling(call: FlowCall, parameter: number): readonly Argument[] {
   return call.arguments.filter((_, index) => parameterFilledBy(call, index) === parameter);
+}
+
+/**
+ * The one argument `call` passes for a parameter that is no rest: one taking a place by `&`, which
+ * a rest never does (§6.1), or one called as a function, which a rest's array or pack is not.
+ */
+export function argumentFilling(call: FlowCall, parameter: number): Argument | undefined {
+  return argumentsFilling(call, parameter)[0];
 }
 
 /** How a function's parameters take their arguments, as checking declared them. */

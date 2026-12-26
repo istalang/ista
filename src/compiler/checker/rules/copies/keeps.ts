@@ -150,7 +150,7 @@ function valueCallKeeps(copy: CopyFlow, call: OperationOf<'callValue'>): readonl
   });
 }
 
-/** What `call` keeps of its arguments as `summary` says, each in the holders `rootOf` finds. */
+/** What `call` keeps of its arguments as `summary` says, each in the holders `rootsOf` finds. */
 function keptAs(
   call: FlowCall,
   reading: { readonly summary: Summary; readonly rootsOf: RootsOf },
