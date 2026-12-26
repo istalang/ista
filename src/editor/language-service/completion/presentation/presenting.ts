@@ -9,7 +9,8 @@ import { codeTokensOf } from '../../reading/tokens.ts';
 import type { Cursor } from '../cursor.ts';
 import { expectedTypeAt } from '../expected.ts';
 import type { Place, PlaceKind } from '../place.ts';
-import type { Completion, RankGroup } from './item.ts';
+import type { Completion, Description } from './item.ts';
+import type { RankGroup } from './rank.ts';
 
 /** A request as presenters read it. */
 export interface Presenting {
@@ -36,8 +37,10 @@ export interface Shown extends Omit<Completion, 'name' | 'rank' | 'preselect'> {
   readonly order?: number;
   /**
    * The types of the values accepting it writes: a variable's, a call's result, a variant's enum.
+   * Asked only where a type is expected (`fitsExpected`), as a function's result may need its body
+   * checked.
    */
-  readonly gives?: readonly Type[];
+  readonly gives?: () => readonly Type[];
 }
 
 const valuePlaces: ReadonlySet<PlaceKind> = new Set<PlaceKind>([
@@ -65,20 +68,27 @@ export function presentingAt(cursor: Cursor, place: Place): Presenting {
 }
 
 /**
- * Whether a value of `found` fits the type expected at the place. An erroneous type fits nothing,
- * and `Never`, which fits everywhere, tells nothing about where it belongs.
+ * Whether one of the values `gives` fits the type expected at the place, asking for them only
+ * where a type is expected. An erroneous type fits nothing, and `Never`, which fits everywhere,
+ * tells nothing about where it belongs.
  */
-export function fitsExpected({ cursor, expected }: Presenting, found: Type): boolean {
+export function fitsExpected(
+  { cursor, expected }: Presenting,
+  gives: () => readonly Type[],
+): boolean {
   return (
     expected !== undefined &&
     expected.kind !== 'error' &&
-    found.kind !== 'error' &&
-    !(found.kind === 'primitive' && found.name === 'Never') &&
-    cursor.checker.fitOf(found, expected) !== undefined
+    gives().some(
+      (found) =>
+        found.kind !== 'error' &&
+        !(found.kind === 'primitive' && found.name === 'Never') &&
+        cursor.checker.fitOf(found, expected) !== undefined,
+    )
   );
 }
 
 /** An item's documentation, where the docstring is there. */
-export function documented(doc: string | undefined): Pick<Shown, 'documentation'> {
+export function documented(doc: string | undefined): Pick<Description, 'documentation'> {
   return doc === undefined ? {} : { documentation: doc };
 }

@@ -7,14 +7,15 @@
  * which makes a qualified name, not a cut. A name a namespace doesn't export is the binder's to
  * report alike.
  *
- * The corpus makes some ten thousand cuts; the sweep checks a stable sample of them, by the hash of
- * where each cuts (test/conformance/harness/sample.ts), compiled as one batch, so the std modules
- * are checked once for every cut.
+ * The corpus makes some ten thousand cuts; the sweep checks a stable sample of them by day, by the
+ * hash of where each cuts, and every cut by night in pieces of a day's size (`sweptByNight`,
+ * test/conformance/harness/sample.ts), a piece compiled as one batch, so the std modules are checked
+ * once for its cuts.
  */
 
 import { describe, expect, it } from 'vitest';
 import { batchOf } from '../../../test/conformance/harness/batch.ts';
-import { sampleOf } from '../../../test/conformance/harness/sample.ts';
+import { sweptByNight } from '../../../test/conformance/harness/sample.ts';
 import { runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { ModuleDiagnostics } from '../module-diagnostics.ts';
@@ -72,7 +73,26 @@ const cuts = runPrograms.flatMap(({ name, text }) =>
   cutsOf(text).map((cut) => ({ ...cut, site: `${name}@${cut.at}` })),
 );
 
-/** One in how many cuts the sweep checks: some three hundred of the corpus's ten thousand. */
+/**
+ * The cuts the sweep leaves aside, each with what it gets wrong (docs/work/loc-reduction/debts.md):
+ * every one is checked to fail still, so a cut that is fixed leaves the list.
+ */
+const known: ReadonlyMap<string, string> = new Map([
+  [
+    '06-functions/04-function-types-and-closures/functions.ista@2331',
+    'the checker throws "A Call is no link" at `(op.)(0)`, a cut member called',
+  ],
+  [
+    '17-programs-and-the-host/04-values-at-the-boundary/difference-json.ista@884',
+    "5140 on `Int.` right of a difference's `-`, beside the parser's report",
+  ],
+  [
+    '17-programs-and-the-host/04-values-at-the-boundary/difference-json.ista@1144',
+    "5140 on `Int.` right of a difference's `-`, beside the parser's report",
+  ],
+]);
+
+/** One in how many cuts a day's sweep checks: some three hundred of the corpus's ten thousand. */
 const cutsSampledOneIn = 32;
 
 /** Each of `cuts` with its diagnostics, its program a module of one batch of them all. */
@@ -103,16 +123,31 @@ function reportedAtCut(
 }
 
 describe('a name cut short', () => {
-  it('is reported by the parser alone', { timeout: longTestTimeout }, () => {
-    const sampled = sampleOf(
-      cuts.map(({ site }) => site),
-      cutsSampledOneIn,
-    );
-    const checked = cuts.filter(({ site }) => sampled.has(site));
+  const swept = cuts.filter(({ site }) => !known.has(site));
+
+  it.for(sweptByNight(swept, ({ site }) => site, cutsSampledOneIn))(
+    'is reported by the parser alone (piece %$)',
+    { timeout: longTestTimeout },
+    (checked) => {
+      expect(
+        diagnosedCuts(checked).flatMap(({ cut, diagnostics }) =>
+          reportedAtCut(cut, diagnostics).map((each) => `${cut.site}: ${each}`),
+        ),
+      ).toEqual([]);
+    },
+  );
+});
+
+describe('a cut the sweep leaves aside', () => {
+  it('is a cut of the corpus', () => {
+    const sites = new Set(cuts.map(({ site }) => site));
+    expect([...known.keys()].filter((site) => !sites.has(site))).toEqual([]);
+  });
+
+  it.fails.for([...known])('is still reported beyond the parser: %s (%s)', ([site]) => {
+    const cut = cuts.filter((each) => each.site === site);
     expect(
-      diagnosedCuts(checked).flatMap(({ cut, diagnostics }) =>
-        reportedAtCut(cut, diagnostics).map((each) => `${cut.site}: ${each}`),
-      ),
+      diagnosedCuts(cut).flatMap(({ cut: each, diagnostics }) => reportedAtCut(each, diagnostics)),
     ).toEqual([]);
   });
 });

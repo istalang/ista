@@ -15,6 +15,7 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { isYes, yesAnswer } from '../../types/type/answers.ts';
 import type { Matching } from './matching.ts';
 import { relatesExactly } from './relations.ts';
 
@@ -35,7 +36,7 @@ describe('over closed types', () => {
   it('relates exactly what is one normal form', () => {
     fc.assert(
       fc.property(known, known, (pattern, subject) => {
-        const related = relatesExactly(closedMatching(), pattern, subject).kind === 'yes';
+        const related = isYes(relatesExactly(closedMatching(), pattern, subject));
         expect(related, `${typeText(pattern)} ; ${typeText(subject)}`).toBe(
           sameNormalForm(pattern, subject),
         );
@@ -47,8 +48,8 @@ describe('over closed types', () => {
     fc.assert(
       fc.property(known, known, (type, within) => {
         fc.pre(isWithin(type, within, rules));
-        expect(isBelow(type, within, rules).kind, `${typeText(type)} ; ${typeText(within)}`).toBe(
-          'yes',
+        expect(isBelow(type, within, rules), `${typeText(type)} ; ${typeText(within)}`).toBe(
+          yesAnswer,
         );
       }),
     );

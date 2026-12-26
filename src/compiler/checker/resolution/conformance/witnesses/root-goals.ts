@@ -32,6 +32,7 @@ import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import { judging, searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import { spelledSorted } from '../../../types/conditions/condition/keys.ts';
+import { mustHold } from '../../../types/type/answers.ts';
 import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
@@ -53,7 +54,7 @@ export function programRootGoals(checker: CheckerContext, search: RootSearch): R
     );
   return {
     witnesses: (site, goal) => traits.found(site, goal),
-    meets: (site, subject, condition) => meets(subject, condition, asking(site)).kind === 'yes',
+    meets: (site, subject, condition) => mustHold(meets(subject, condition, asking(site)), 'fails'),
     asking,
   };
 }

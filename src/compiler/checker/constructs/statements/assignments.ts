@@ -55,6 +55,7 @@ import { isBelow } from '../../types/algebra/questions.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { widened } from '../../types/parts/widening.ts';
+import { mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { binaryApplied, resolveOperator } from '../expressions/operators/operator-calls.ts';
@@ -128,7 +129,7 @@ export function teachAssigned(
 ): void {
   const { typeRules } = context.checker;
   const wide = widened(value.type, 'kept', typeRules);
-  const held = isBelow(wide, place, typeRules).kind === 'yes' ? wide : value.type;
+  const held = mustHold(isBelow(wide, place, typeRules), 'fails') ? wide : value.type;
   teach(context, target, { ...value, type: membersHolding(place, held, typeRules) }, place);
 }
 

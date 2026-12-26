@@ -42,6 +42,7 @@ import { substitute, substituteTraitBound } from '../../types/parts/substitution
 import {
   type Answer,
   everyAnswer,
+  isYes,
   noAnswer,
   pendingAnswer,
   yesAnswer,
@@ -107,7 +108,7 @@ function relatesPairs(
   const collected = everyAnswer(pairs, ({ first, second, variance }) =>
     collect(relating, first, second, composed('covariant', variance)),
   );
-  if (collected.kind !== 'yes') {
+  if (!isYes(collected)) {
     return collected;
   }
   if (!settledAndBound(matching, bounds)) {

@@ -12,7 +12,7 @@
 
 import { assignedApart } from '../../../../foundation/structures/assignment.ts';
 import { asksWhole, takesOneMember } from '../../types/conditions/reading/member-taking.ts';
-import type { Answer } from '../../types/type/answers.ts';
+import { type Answer, mustHold } from '../../types/type/answers.ts';
 import type { ConditionVariable, Conjunction } from '../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import type { Matching } from './matching.ts';
@@ -42,7 +42,7 @@ export function heldApart<Member>(
     // Each member judges into a copy of `matching`, so what it binds is its own.
     gives: (member, alternative) => {
       const apart: Matching = { ...matching, bound: new Map(matching.bound) };
-      return judge(apart, alternative, member).kind === 'yes' ? apart.bound : undefined;
+      return mustHold(judge(apart, alternative, member), 'fails') ? apart.bound : undefined;
     },
     takesOne: takesOneMember,
   });

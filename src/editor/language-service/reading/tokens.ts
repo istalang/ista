@@ -1,6 +1,7 @@
 /**
  * The tokens of a tree's source, for features that read text the tree doesn't keep: brackets,
- * keywords, operators. Trees retain only their regex literals. The complete token list is scanned once per tree.
+ * keywords, operators. Trees retain only their regex literals. The complete token list is scanned
+ * once per tree: a tree a feature parses itself keeps the scan it was parsed from (`parsedAfter`).
  *
  * Brackets pair as the parser pairs them (syntax/tokens/lexical/brackets.ts `pairBrackets`), so a
  * feature sees the groups the parser read: an unclosed bracket, as in code being typed, pairs with
@@ -11,6 +12,7 @@
  * place, after the template, so a value's code is found like any other.
  */
 
+import { parse } from '../../../compiler/parser/parse.ts';
 import { scan } from '../../../compiler/scanner/scan.ts';
 import type { ScanResult, Token } from '../../../compiler/syntax/tokens/index.ts';
 import { isBracketOpener, pairBrackets } from '../../../compiler/syntax/tokens/lexical/brackets.ts';
@@ -19,6 +21,7 @@ import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
+import type { SourceText } from '../../../foundation/text/source-text.ts';
 
 const scans = new WeakMap<SyntaxTree, ScanResult>();
 const flattened = new WeakMap<SyntaxTree, readonly Token[]>();
@@ -32,6 +35,17 @@ export function allTokensOf(tree: SyntaxTree): readonly Token[] {
 
 function scannedOf(tree: SyntaxTree): ScanResult {
   return memo(scans, tree, () => scan(tree.source));
+}
+
+/**
+ * `source` parsed keeping what its edit left alike of `previous` (parser/parse.ts), its tokens
+ * those it was parsed from.
+ */
+export function parsedAfter(source: SourceText, previous: SyntaxTree): SyntaxTree {
+  const scanned = scan(source);
+  const tree = parse(source, scanned, previous);
+  scans.set(tree, scanned);
+  return tree;
 }
 
 /**

@@ -242,7 +242,7 @@ describe('completion', () => {
   it("details each field with its type as the literal's type arguments make it", () => {
     const box = ['struct Box<T>:', '  value: T', '  count: Int', ''];
     const offered = completedAt(...box, 'fn f() -> Box<Int>: Box<Int>{‸}');
-    expect(offered.map(({ name, detail }) => ({ name, detail }))).toEqual([
+    expect(offered.map((item) => ({ name: item.name, detail: item.describe?.().detail }))).toEqual([
       { name: 'value', detail: 'Int' },
       { name: 'count', detail: 'Int' },
       { name: '...', detail: undefined },
@@ -295,7 +295,7 @@ describe('completion', () => {
     ];
     const docs = completedAt(...documented, 'fn f() -> Int:', '  ‸', '  1')
       .filter(({ name }) => ['twice', 'Marker', 'f'].includes(name))
-      .map(({ name, documentation }) => ({ name, documentation }));
+      .map((item) => ({ name: item.name, documentation: item.describe?.().documentation }));
     expect(docs).toEqual([
       { name: 'twice', documentation: 'Doubles `n`.' },
       { name: 'Marker', documentation: 'Marks a spot.' },

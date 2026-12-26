@@ -10,6 +10,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Asking } from '../../../contexts/goals.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { requirementsOf } from '../../../types/traits/trait-record.ts';
+import { isYes } from '../../../types/type/answers.ts';
 import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
@@ -37,7 +38,7 @@ export function associatedShortfall(
     // One naming no type is the type's own, reported where an instantiation reaching it is written.
     const { condition } = parameterBounds(checker, requirement.binder, substitution);
     const met = associated.kind === 'error' ? undefined : meets(associated, condition, asking);
-    if (met !== undefined && met.kind !== 'yes') {
+    if (met !== undefined && !isYes(met)) {
       const lacks = met.shortfall ?? unreachable('A requirement names no variable.');
       return { kind: 'associated', name, type: associated, lacks };
     }

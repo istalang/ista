@@ -15,7 +15,7 @@ import {
 } from '../../constructs/patterns/exhaustiveness/constructors-of.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import { typeText } from '../text/type-text.ts';
-import { type Answer, mustHold } from '../type/answers.ts';
+import { type Answer, isNotYet, isPending, mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { neverType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
@@ -32,8 +32,10 @@ const functions = fc.constantFrom(...types.filter((each) => each.kind === 'funct
 
 /** `answer` as a verdict, which no question over the universe leaves open. */
 function decided(answer: Answer): boolean {
-  if (answer.kind === 'notYet') {
-    throw new Error(`A question over the universe was not decided (${answer.cause}).`);
+  if (isNotYet(answer)) {
+    throw new Error(
+      `A question over the universe was not decided (${isPending(answer) ? 'a type not known yet' : 'its budget'}).`,
+    );
   }
   return mustHold(answer, 'fails');
 }
@@ -140,7 +142,7 @@ describe('every answer', () => {
       new Map(
         order.map(([a, b]) => [
           `${a} <= ${b}`,
-          isBelow(checked.types[a] as Type, checked.types[b] as Type, checked.rules).kind,
+          isBelow(checked.types[a] as Type, checked.types[b] as Type, checked.rules),
         ]),
       );
     const cold = universe();

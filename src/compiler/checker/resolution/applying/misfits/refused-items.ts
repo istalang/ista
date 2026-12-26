@@ -19,6 +19,7 @@ import { typeBoundOf } from '../../../types/conditions/reading/guarantees.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { mayHold } from '../../../types/type/answers.ts';
 import { membersOf, type Type, typeParameterOf } from '../../../types/type/index.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
@@ -43,7 +44,7 @@ export function explainedItems(
     return type !== undefined &&
       within !== undefined &&
       openKeysIn(within).length === 0 &&
-      isBelow(type, within, typeRules).kind === 'no'
+      !mayHold(isBelow(type, within, typeRules), 'holds')
       ? [checkerDiagnostics.typeMismatch(item.span, typeText(within), typeText(type))]
       : [];
   });

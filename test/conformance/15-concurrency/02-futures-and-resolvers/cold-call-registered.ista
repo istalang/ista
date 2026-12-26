@@ -1,4 +1,4 @@
-#@ outcome: 17
+#@ outcome: [0,1,7]
 # An awaitable keeps the work it starts alive by registering its resolver on it (§15.2, §16): a call
 # `onAwait` starts and registers the wait's resolver on runs to its end and decides the wait.
 
@@ -14,12 +14,12 @@ struct ColdWork { starts: Starts, value: Int, type Mode = Ista }
 ista fn onAwait(self: ColdWork, done: Resolver<Int, Ista>):
   work(self.starts, self.value).onAwait(done)
 
-live async fn main() -> Int:
+live async fn main() -> (Int, Int, Int):
   await runtime.run(runtime.id()) _main()
 
-ista async fn _main() -> Int:
+ista async fn _main() -> (Int, Int, Int):
   const starts = new Starts{count: 0}
   const job = ColdWork{starts: starts, value: 7}
   const before = starts->count
   const got = await job
-  before * 100 + starts->count * 10 + got
+  (before, starts->count, got)

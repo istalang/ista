@@ -4,9 +4,12 @@
  * the cursor decides.
  */
 
-import { describe, expect, it } from 'vitest';
-import { completedAt } from '../../language-service.test-kit.ts';
-import { type Completion, ranksBefore } from './item.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { completedAt, programAt } from '../../language-service.test-kit.ts';
+import { checkedModule } from '../../reading/checked-module.ts';
+import { completionsAt } from '../index.ts';
+import type { Completion } from './item.ts';
+import { ranksBefore } from './rank.ts';
 
 const declarations = [
   "from '/std/json' import JsonSkip",
@@ -39,6 +42,35 @@ function insertOf(name: string, ...lines: readonly string[]) {
   return item && { insert: item.insert, next: item.next };
 }
 
+describe("a function's result", () => {
+  /** The list at the cursor of `lines`, and the results its checker was asked for. */
+  function listedAsking(...lines: readonly string[]) {
+    const { program, module, offset } = programAt(...declarations, ...lines);
+    const checked = checkedModule(program, module);
+    if (checked === undefined) {
+      throw new Error('The module at the cursor is checked.');
+    }
+    const asked = vi.spyOn(checked.checker, 'resultOf');
+    return { items: completionsAt(program, module, offset).items, asked };
+  }
+
+  it('is asked of no function where no type is expected, until an item is shown', () => {
+    const { items, asked } = listedAsking('fn t():', '  ‸');
+    expect(items.map(({ name }) => name)).toContain('pl');
+    expect(asked).not.toHaveBeenCalled();
+    expect(items.find(({ name }) => name === 'pl')?.describe?.()).toEqual({
+      detail: 'fn pl(a: Int) -> Int',
+    });
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('is asked where a type is expected, to rank what fits', () => {
+    const { items, asked } = listedAsking('fn t() -> Int:', '  let n: Int = ‸');
+    expect(asked).toHaveBeenCalled();
+    expect(items.find(({ name }) => name === 'pl')?.rank?.fitsExpected).toBe(true);
+  });
+});
+
 describe('the item a list opens on', () => {
   it('is the first fitting local or module item', () => {
     expect(preselected('fn t(col: Color):', '  let c: Color = ‸')).toBe('col');
@@ -66,6 +98,18 @@ describe("an enum's variants", () => {
     expect(
       namesAmong(['Red', 'Green', 'Blue'], 'fn t(c: Color?) -> Int:', '  if c is ‸', '  0'),
     ).toEqual(['Red', 'Green', 'Blue']);
+  });
+
+  it('rank after the rest once another case takes them, never for the case being written', () => {
+    const cases = ['fn t(c: Color) -> Int:', '  match c:', '    case Color.Red: 1'];
+    const colors = ['Red', 'Green', 'Blue'];
+    expect(namesAmong(colors, ...cases, '    case ‸')).toEqual(['Green', 'Blue', 'Red']);
+    expect(namesAmong(colors, ...cases, '    case Green‸')).toEqual(['Green', 'Blue', 'Red']);
+    expect(namesAmong(colors, ...cases, '    case Gre‸en | Color.Blue: 2')).toEqual([
+      'Green',
+      'Red',
+      'Blue',
+    ]);
   });
 
   it("come before the enum's statics after its name", () => {

@@ -7,12 +7,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CompletionItemKind, InsertTextFormat, MarkupKind } from 'vscode-languageserver/node';
-import {
-  type Completion,
-  type Rank,
-  rankGroups,
-} from '../../language-service/completion/presentation/item.ts';
-import { completionItem } from './completion.ts';
+import type { Completion } from '../../language-service/completion/presentation/item.ts';
+import { type Rank, rankGroups } from '../../language-service/completion/presentation/rank.ts';
+import { completionItem, described } from './completion.ts';
+
+/** The first item of the first list answered. */
+const first = { list: 1, index: 0 };
 
 /** What the items are written over once accepted. */
 const range = { start: { line: 0, character: 22 }, end: { line: 0, character: 24 } };
@@ -48,7 +48,7 @@ describe('completion items', () => {
       fc.property(fc.array(ranked, { maxLength: 12 }), (offered) => {
         const items = offered.map((each) => ({
           ...each,
-          sortText: completionItem({ ...each, kind: 'variable' }, range).sortText ?? '',
+          sortText: completionItem({ ...each, kind: 'variable' }, range, first).sortText ?? '',
         }));
         const bySortText = items.toSorted((a, b) =>
           a.sortText < b.sortText ? -1 : Number(a.sortText > b.sortText),
@@ -60,20 +60,20 @@ describe('completion items', () => {
     );
   });
 
-  it('insert text or a snippet, run what follows, and keep a preselection and its docs', () => {
+  it('insert text or a snippet, run what follows, keep a preselection and name their place', () => {
     const field: Completion = {
       name: 'first',
       kind: 'field',
-      documentation: 'The first.',
+      describe: () => ({ documentation: 'The first.' }),
       insert: { kind: 'text', text: 'first: ' },
       next: 'completion',
       preselect: true,
       commit: [],
     };
-    expect(completionItem(field, range)).toEqual({
+    expect(completionItem(field, range, { list: 2, index: 3 })).toEqual({
       label: 'first',
       kind: CompletionItemKind.Field,
-      documentation: { kind: MarkupKind.Markdown, value: 'The first.' },
+      data: { list: 2, index: 3 },
       textEdit: { range, newText: 'first: ' },
       insertTextFormat: InsertTextFormat.PlainText,
       command: { title: 'Complete', command: 'editor.action.triggerSuggest' },
@@ -83,14 +83,13 @@ describe('completion items', () => {
     const call: Completion = {
       name: 'plus',
       kind: 'function',
-      detail: 'fn plus(a: Int, b = 1) -> Int',
       insert: { kind: 'snippet', snippet: 'plus($0)' },
       next: 'signatureHelp',
     };
-    expect(completionItem(call, range)).toEqual({
+    expect(completionItem(call, range, first)).toEqual({
       label: 'plus',
       kind: CompletionItemKind.Function,
-      detail: 'fn plus(a: Int, b = 1) -> Int',
+      data: first,
       textEdit: { range, newText: 'plus($0)' },
       insertTextFormat: InsertTextFormat.Snippet,
       command: { title: 'Signature help', command: 'editor.action.triggerParameterHints' },
@@ -98,11 +97,44 @@ describe('completion items', () => {
   });
 
   it('write the name over the range when the model says nothing more', () => {
-    expect(completionItem({ name: 'while', kind: 'keyword' }, range)).toEqual({
+    expect(completionItem({ name: 'while', kind: 'keyword' }, range, first)).toEqual({
       label: 'while',
       kind: CompletionItemKind.Keyword,
+      data: first,
       textEdit: { range, newText: 'while' },
       insertTextFormat: InsertTextFormat.PlainText,
     });
+  });
+
+  it('take their detail and documentation when resolved, from the list they name their place in', () => {
+    const items: readonly Completion[] = [
+      { name: 'while', kind: 'keyword' },
+      {
+        name: 'plus',
+        kind: 'function',
+        describe: () => ({ detail: 'fn plus(a: Int) -> Int', documentation: 'Adds one.' }),
+      },
+    ];
+    const [keyword, call] = items.map((offered, index) =>
+      completionItem(offered, range, { list: 1, index }),
+    );
+    const listed = { list: 1, items };
+    expect(keyword && described(keyword, listed)).toEqual(keyword);
+    expect(call && described(call, listed)).toEqual({
+      ...call,
+      detail: 'fn plus(a: Int) -> Int',
+      documentation: { kind: MarkupKind.Markdown, value: 'Adds one.' },
+    });
+  });
+
+  it('stay as they came when resolved after another list was answered, alike or not', () => {
+    const plus: Completion = {
+      name: 'plus',
+      kind: 'function',
+      describe: () => ({ detail: 'fn plus(a: Int) -> Int' }),
+    };
+    const stale = completionItem(plus, range, { list: 1, index: 0 });
+    expect(described(stale, { list: 2, items: [plus] })).toEqual(stale);
+    expect(described(stale, { list: 2, items: [] })).toEqual(stale);
   });
 });

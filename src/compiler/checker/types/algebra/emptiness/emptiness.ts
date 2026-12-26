@@ -34,6 +34,7 @@ import {
   type Answer,
   budgetAnswer,
   everyAnswer,
+  isNo,
   mustHold,
   negatedAnswer,
   noAnswer,
@@ -205,7 +206,7 @@ class EmptinessQuestion implements Question {
       : this.#concreteEmpty(concretePos, concreteNeg);
     const unknown = [...pos, ...neg].some((atom) => atom.kind === 'variable');
     // Kept open: a no over a variable not found yet waits for it.
-    return unknown && answer.kind === 'no' ? pendingAnswer : answer;
+    return unknown && isNo(answer) ? pendingAnswer : answer;
   }
 
   /**

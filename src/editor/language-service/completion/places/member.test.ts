@@ -4,8 +4,8 @@
  * diagnostic. Over the corpus's member accesses, and over receivers of every kind.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sweptByNight } from '../../../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { mentionsError } from '../../../../compiler/checker/types/parts/type-parts.ts';
@@ -21,6 +21,7 @@ import {
   nodesUnder,
   parentOf,
 } from '../../../../compiler/syntax/tree/traversal.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import {
   completionNamesAt,
   insideReportedError,
@@ -207,6 +208,37 @@ function siteText({ name, main, access }: MemberSite): string {
 
 const corpus = [...runPrograms, ...invalidPrograms];
 
+/**
+ * The member sites the sweep leaves aside, each with what goes wrong there
+ * (docs/work/loc-reduction/debts.md): every one is checked to fail still, so a site that is fixed
+ * leaves the list.
+ */
+const known: ReadonlyMap<string, string> = new Map([
+  [
+    '07-variables-and-references/01-variables/invalid-type-arguments-decided-by-use.ista@4171 xs.length',
+    "the checker's stack overflows on the probed program",
+  ],
+  [
+    '07-variables-and-references/01-variables/invalid-type-arguments-decided-by-use.ista@5080 xs.length',
+    "the checker's stack overflows on the probed program",
+  ],
+  [
+    '09-marks/02-mark-parameters/unmarked-async-heads.ista@691 self.n',
+    "the checker's stack overflows on the probed program",
+  ],
+  [
+    '08-generics-and-traits/02-traits/witness-fitting.ista@4465 self.void',
+    'resolve and tryResolve are offered and do not resolve',
+  ],
+  [
+    '10-expressions-and-operators/02-operators/invalid-keyed-writes.ista@1061 it.id',
+    'id, name and read are offered and do not resolve',
+  ],
+]);
+
+/** One in how many of the corpus's member sites a day's run checks: some forty of two thousand. */
+const memberSitesSampledOneIn = 50;
+
 /** The member site of the corpus program `name` whose access is written `written`. */
 function corpusSite(name: string, written: string): MemberSite {
   const text = corpus.find((program) => program.name === name)?.text ?? '';
@@ -220,7 +252,16 @@ function corpusSite(name: string, written: string): MemberSite {
 }
 
 describe('member completion offers only what resolves there', () => {
-  const corpusSites = corpus.flatMap(({ name, text }) => memberSites(name, mainProgram(text)));
+  // A site is kept as its program's name and its own text, and found again where it is checked: one
+  // keeping its program would keep the checker of it for the file's whole run, every site's by night.
+  const corpusSites = corpus.flatMap(({ name, text }) =>
+    memberSites(name, mainProgram(text)).map((site) => ({ name, at: siteText(site) })),
+  );
+  const siteAt = ({ name, at }: (typeof corpusSites)[number]): MemberSite =>
+    memberSites(
+      name,
+      mainProgram(corpus.find((program) => program.name === name)?.text ?? ''),
+    ).find((site) => siteText(site) === at) ?? unreachable(`No member site ${at}.`);
 
   it("offers a call's result the members its read found, though the call fails once settled", () => {
     const offered = completionNamesAt(
@@ -264,14 +305,33 @@ describe('member completion offers only what resolves there', () => {
     expect(offered).toEqual(expect.arrayContaining(['map', 'length']));
   });
 
-  it('at member accesses of the corpus', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...corpusSites), (site) => {
-        expect(unresolvedOffers(site), siteText(site)).toEqual([]);
-      }),
-      { numRuns: 40, seed: -418_065_609 },
-    );
+  /** What is wrong at `site`: each offer that doesn't resolve, or the probe's own throw. */
+  const wrongAt = (site: (typeof corpusSites)[number]): readonly string[] => {
+    try {
+      return unresolvedOffers(siteAt(site)).map((name) => `${site.at} offers ${name}`);
+    } catch (error) {
+      return [`${site.at} throws ${String(error).slice(0, 80)}`];
+    }
+  };
+
+  const swept = corpusSites.filter(({ at }) => !known.has(at));
+
+  it('leaves aside only sites of the corpus', () => {
+    const sites = new Set(corpusSites.map(({ at }) => at));
+    expect([...known.keys()].filter((at) => !sites.has(at))).toEqual([]);
   });
+
+  it.fails.for([...known])('still goes wrong at %s (%s)', { timeout: longTestTimeout }, ([at]) => {
+    expect(corpusSites.filter((site) => site.at === at).flatMap(wrongAt)).toEqual([]);
+  });
+
+  it.for(sweptByNight(swept, ({ at }) => at, memberSitesSampledOneIn))(
+    'at member accesses of the corpus (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(sites.flatMap(wrongAt)).toEqual([]);
+    },
+  );
 
   it.each([
     ['10-expressions-and-operators/02-operators/keyed-members.ista', 'maybe?.city'],

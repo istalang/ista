@@ -39,7 +39,7 @@ import {
 import { calledAs } from './calls/composition.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue, readGivenPart, withDefaults } from './calls/given.ts';
-import { type LendingCallee, noteLends } from './calls/lends.ts';
+import { calledInputsOf, type LendingCallee, noteLends } from './calls/lends.ts';
 import { givenArguments, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
@@ -260,7 +260,7 @@ function lendingCalleeOf(
   if (known?.kind === 'function') {
     return { summary: at.analysis.context.calleeSummary(known.call) };
   }
-  return { invoked: at.analysis.functionInputOf(at.state, callee) };
+  return { invoked: () => calledInputsOf(at, callee) };
 }
 
 /**

@@ -1,0 +1,19 @@
+# A callable struct's wrong call is reported against its own `op_call` (§6.2), whatever other
+# struct's `op_call` is in sight: another struct's is no function this value calls.
+
+struct C { k: Int }
+fn op_call(self: C, x: Int) -> Int: x
+
+struct G { k: Int }
+fn op_call<T>(self: G, x: T) -> T: x
+
+fn tooMany(c: C) -> Int: c(1, 2)
+#~^ 5004 `c(1, 2)`
+
+fn wrongType(c: C) -> Int: c("a")
+#~^ 5001 `"a"`
+
+fn generic(g: G) -> Int: g(1)
+
+fn genericTooMany(g: G) -> Int: g(1, 2)
+#~^ 5004 `g(1, 2)`

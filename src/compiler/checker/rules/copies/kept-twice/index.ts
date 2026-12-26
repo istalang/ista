@@ -205,7 +205,14 @@ function keptAfter(
   },
 ): void {
   // Named of what it reads now, before any of it is forgotten.
-  const names = namesGivenBy({ copy, namesOf: (value) => namedBy(copy, known, value) }, operation);
+  const names = namesGivenBy(
+    {
+      copy,
+      namesOf: (value) => namedBy(copy, known, value),
+      heldBy: (value) => heldBy(copy, known, value),
+    },
+    operation,
+  );
   const whole = wholeWriteOf(operation);
   // Read before the value written whole is forgotten: it may be given what it held itself.
   const taken = whole === undefined ? undefined : takenFrom(copy, known, whole.from);

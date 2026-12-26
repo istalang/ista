@@ -24,6 +24,7 @@ import { openKeysIn } from '../../../parts/type-parts.ts';
 import {
   type Answer,
   answerFor,
+  mayHold,
   noAnswer,
   pendingAnswer,
   yesAnswer,
@@ -74,7 +75,7 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
       let answer: Answer = noAnswer;
       equating.trial(() => {
         answer = probe();
-        return answer.kind !== 'no';
+        return mayHold(answer, 'holds');
       });
       return answer;
     },

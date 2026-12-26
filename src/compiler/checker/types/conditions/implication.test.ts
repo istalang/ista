@@ -33,6 +33,7 @@ import { type Substitution, substitute, substituteTraitBound } from '../parts/su
 import { openKeysIn } from '../parts/type-parts.ts';
 import { rootImplying } from '../traits/conditions/implying.ts';
 import { knownOf } from '../traits/conditions/known.ts';
+import { isYes } from '../type/answers.ts';
 import type { Condition, Relations } from '../type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { floatType, intType, noneType, stringType } from '../type/primitives.ts';
@@ -170,7 +171,7 @@ describe('the condition model', () => {
     fc.assert(
       fc.property(known$, known$, (pattern, subject) => {
         const asked = conditionOf([{ exactly: pattern }], rules);
-        expect(meets(subject, asked, asking).kind === 'yes').toBe(sameNormalForm(pattern, subject));
+        expect(isYes(meets(subject, asked, asking))).toBe(sameNormalForm(pattern, subject));
       }),
     );
   });
@@ -178,8 +179,7 @@ describe('the condition model', () => {
   it('has a type meeting a condition meet every condition it implies', () => {
     fc.assert(
       fc.property(subject$, condition$, condition$, (subject, given, needed) => {
-        const meetsCondition = (condition: Condition) =>
-          meets(subject, condition, asking).kind === 'yes';
+        const meetsCondition = (condition: Condition) => isYes(meets(subject, condition, asking));
         const premise = implies(given, needed, implying) && meetsCondition(given);
         expect(!premise || meetsCondition(needed)).toBe(true);
       }),

@@ -133,3 +133,7 @@ phases:
     title: "Tracker rows: guards"
     needs: [p24]
     worktree: own
+  - id: p36
+    title: "`esc` and `@HoldsAlive` told apart"
+    needs: [p27]
+    worktree: own
