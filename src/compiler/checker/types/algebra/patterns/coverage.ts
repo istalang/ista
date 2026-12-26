@@ -8,7 +8,7 @@
  * so the caller can report it separately from a test deferred until instantiation (Rule 2).
  */
 
-import { budgetAnswer, mustHold } from '../../type/answers.ts';
+import { isPastBudget, mustHold } from '../../type/answers.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import type { AlgebraRules } from '../algebra-rules.ts';
 import { meetOf, unionOf } from '../index.ts';
@@ -23,7 +23,7 @@ export function coverJudged(type: Type, covered: Type, rules: AlgebraRules): Cov
   }
   const whole = isBelow(type, covered, rules);
   // Read as it is: past its budget is reported (5381), neither a yes nor a no.
-  if (empty === budgetAnswer || whole === budgetAnswer) {
+  if (isPastBudget(empty) || isPastBudget(whole)) {
     return { kind: 'budget' };
   }
   const reduced = membersOf(met).filter((member) => member.kind !== 'meet');

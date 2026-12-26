@@ -4,8 +4,10 @@
  * word its message ("write the type", "the question is too large").
  *
  * - The seam answers with it (type-rules.ts), so it sits beside the representation.
- * - The four answers are interned: every question returns one of these constants, never a fresh
- *   literal, so two answers compare by identity, which the algebra's entries tables replay by.
+ * - The four answers are interned: the algebra's questions return one of these constants, never a
+ *   fresh literal, which its entries tables replay by identity. A caller may hand one on with more
+ *   beside it (a shortfall, what it bound), a copy that is no constant: an answer is asked through
+ *   the readers here, never compared with a constant.
  * - Answers combine as Kleene's three-valued logic: a "no" decides a conjunction and a "yes" a
  *   disjunction whatever else is not yet known. Where two "not yet"s meet, `budget` wins, so a
  *   question that ran out says so rather than asking for a type already written.
@@ -96,6 +98,11 @@ export function mayHold(answer: Answer, budget: BudgetReading): boolean {
 /** Whether `answer` waits on a type not known yet, which settling decides again (`pending`). */
 export function isPending(answer: Answer): boolean {
   return answer[says] === 'pending';
+}
+
+/** Whether `answer` read more than a question may (`budget`), which a caller reports as too large. */
+export function isPastBudget(answer: Answer): boolean {
+  return answer[says] === 'budget';
 }
 
 /** How a caller decides a question past its budget where a choice is made now (`TypeRules`). */

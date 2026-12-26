@@ -60,8 +60,8 @@ import { errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import {
-  budgetAnswer,
   isNotYet,
+  isPastBudget,
   isYes,
   type NotYet,
   pendingAnswer,
@@ -290,7 +290,7 @@ export class TypeMatchReductions {
       const each = this.#memberReduced(use.declaration, instance, member, picking);
       // Kept open: a not yet leaves the use unreduced, saying why, rather than deciding it now.
       if (each.kind === 'notYet') {
-        return each.open === budgetAnswer
+        return isPastBudget(each.open)
           ? { kind: 'error', unreduced: { use, cause: 'budget' } }
           : this.#useOf(use.declaration, use.arguments);
       }
