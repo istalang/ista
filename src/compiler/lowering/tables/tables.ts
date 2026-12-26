@@ -9,7 +9,7 @@
  * - Types and constants are interned: one entry per distinct type (type-table/) or value, a
  *   value keyed by its persisted text.
  * - An entry the std alone decides, which a program over the same std lowered before, is taken over
- *   from it (std/std-lowering.ts) in place of being lowered, and once the program is lowered, its
+ *   from it (kept/std-lowering.ts) in place of being lowered, and once the program is lowered, its
  *   own such entries are offered to the programs after it.
  */
 
@@ -65,8 +65,8 @@ import { ownEntryOf } from './instances/own-entries.ts';
 import { orderedByKeys } from './keys/key-order.ts';
 import { fingerprintsOf } from './keys/lowered-fingerprints.ts';
 import { TableRequests } from './requests.ts';
-import type { KeptEntries } from './std/kept-entries.ts';
-import { StdReuse } from './std/std-reuse.ts';
+import type { KeptEntries } from './kept/kept-entries.ts';
+import { KeptReuse } from './kept/kept-reuse.ts';
 import { completed, defaultsOfType, type TypeDefaults } from './type-table/field-defaults.ts';
 import { TypeTable } from './type-table/index.ts';
 
@@ -96,8 +96,8 @@ export class DefinitionTables {
   /** The one list of a build's starts, each with the entry a host starts it through. */
   readonly #starts: ListedStart[] = [];
   readonly #requests = new TableRequests();
-  /** Entries taken over from programs over the same std, and offered to them (std/std-reuse.ts). */
-  readonly #std: StdReuse;
+  /** Entries taken over from programs over the same std, and offered to them (kept/kept-reuse.ts). */
+  readonly #reuse: KeptReuse;
 
   /** How the finished entries are classed to fold: by their code, or each apart. */
   readonly #classesOf: ClassesOf;
@@ -154,7 +154,7 @@ export class DefinitionTables {
       requests,
       order,
     });
-    this.#std = new StdReuse(kept, {
+    this.#reuse = new KeptReuse(kept, {
       checker,
       identities,
       functions: this.#functions,
@@ -283,7 +283,7 @@ export class DefinitionTables {
     if (this.#functions.numbered(key) === undefined) {
       refuseEndless(entry);
     }
-    return this.#std.index(key, entry);
+    return this.#reuse.index(key, entry);
   }
 
   /** The index of `entry`; undefined while nothing asked for it. */
@@ -376,7 +376,7 @@ export class DefinitionTables {
    */
   finish(purpose: Purpose): Definition {
     const { functions, keys, nameParts } = this.#functions.finished();
-    this.#std.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
+    this.#reuse.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
     const types = this.types.entries;
     const unfolded = {
       modules: this.#modules,

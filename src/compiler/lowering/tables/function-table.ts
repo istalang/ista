@@ -13,7 +13,7 @@
  * - Entries lowered from one source function share the number of the one of least key as their
  *   `body`, which `==` reads their closures by (§6.4): chosen once every entry is numbered, so it
  *   never depends on which lowering reached first.
- * - An entry another program lowered (std/std-lowering.ts) is numbered and queued as one asked for
+ * - An entry another program lowered (kept/std-lowering.ts) is numbered and queued as one asked for
  *   anew is, and taken over in place of being lowered.
  * - What each entry's lowering asks of the tables is recorded as its own (requests.ts).
  */
@@ -116,7 +116,7 @@ export class FunctionTable {
 
   /**
    * The index of the entry keyed `key`, numbered and queued the first time it is asked for, as
-   * `index` numbers one, to be written by `adopted` (std/std-reuse.ts) in place of being lowered.
+   * `index` numbers one, to be written by `adopted` (kept/kept-reuse.ts) in place of being lowered.
    */
   adopt(
     key: string,

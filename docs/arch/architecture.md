@@ -353,7 +353,7 @@ src/
                                                                  fits, its code and labels (code/: code-writer.ts, written-code.ts, the entry assembled in
                                                                  code-entry.ts, a copy at a last use made a move in last-use-moves.ts), and the written body
                                                                  lowering compiles (bodies.ts)
-      tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the std's entries kept per process and taken over by key (std/: std-lowering.ts, kept-entries.ts, std-reuse.ts; what each entry asked of the tables in requests.ts); keys/, beneath instances/, type-table/ and std/: qualified names and table keys
+      tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the std's entries kept per process and taken over by key (kept/: std-lowering.ts, kept-entries.ts, kept-reuse.ts; what each entry asked of the tables in requests.ts); keys/, beneath instances/, type-table/ and kept/: qualified names and table keys
                                                                  (names.ts), extern and start keys (extern-keys.ts), the order keys number a Definition in (key-order.ts); compile-time constants,
                                                                  function instances (one entry per instantiation), and what each instance's
                                                                  own entry is made of, decided once (instances/own-entries.ts), and how an entry's and an instance's keys spell them

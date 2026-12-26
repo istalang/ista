@@ -16,7 +16,7 @@
  * - **An `any` type is its key alone:** its variants are what the program converts into it, which
  *   says nothing of an entry holding one.
  *
- * Read of the finished tables, before folding shares entries: a kept std entry (../std/) is
+ * Read of the finished tables, before folding shares entries: a kept std entry (../kept/) is
  * fingerprinted in each program as any other.
  */
 

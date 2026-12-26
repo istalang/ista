@@ -8,7 +8,7 @@
  *   constant's by its persisted text and a module's by its id, never as one program's number: a
  *   program takes an entry over renumbered its own way (definition/references.ts).
  * - **Only what the std alone decides, and closed:** a program offers only entries lowered from a
- *   std module whose key spells nothing but the std's (std-reuse.ts), and among those, one is kept
+ *   std module whose key spells nothing but the std's (kept-reuse.ts), and among those, one is kept
  *   only when every function and type it asks for is kept too (`keptOwners`), since a program
  *   can't lower an entry from a key alone, which carries none of the checker's objects lowering
  *   reads.

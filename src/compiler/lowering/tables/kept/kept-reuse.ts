@@ -38,7 +38,7 @@ import type {
 import { namesOnlyStd } from './std-types.ts';
 
 /** What a program's tables give the std lowering to read and write through. */
-interface StdReuseSeams {
+interface KeptReuseSeams {
   readonly checker: LoweringChecker;
   readonly identities: EntryIdentities;
   readonly functions: FunctionTable;
@@ -48,20 +48,20 @@ interface StdReuseSeams {
   readonly moduleIndex: (module: ModuleId) => number;
 }
 
-/** The tables a Definition numbers by position, as `StdReuse.offer` reads them. */
+/** The tables a Definition numbers by position, as `KeptReuse.offer` reads them. */
 interface NumberedTables {
   readonly functionKeys: readonly string[];
   readonly modules: readonly { readonly id: ModuleId }[];
   readonly constants: readonly Value[];
 }
 
-export class StdReuse {
+export class KeptReuse {
   readonly #kept: KeptEntries;
-  readonly #seams: StdReuseSeams;
+  readonly #seams: KeptReuseSeams;
   /** How a kept entry is numbered here: by key, asking for what it lacks. */
   readonly #keyNumbering: KeyNumbering;
 
-  constructor(kept: KeptEntries, seams: StdReuseSeams) {
+  constructor(kept: KeptEntries, seams: KeptReuseSeams) {
     this.#kept = kept;
     this.#seams = seams;
     this.#keyNumbering = {

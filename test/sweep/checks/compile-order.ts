@@ -6,7 +6,7 @@
  *
  * - its types' identities numbered last first (`numberBackwards`), which types are keyed by;
  * - lowered over a std lowering of its own, taking over none of the entries the subjects before it
- *   kept (src/compiler/lowering/tables/std/std-lowering.ts);
+ *   kept (src/compiler/lowering/tables/kept/std-lowering.ts);
  * - its pending entries lowered last first.
  *
  * It reports no error either (../swept.ts `reloweredOf`), and encodes to the bytes the program's compile does, so the check reads no layout. A program's
@@ -18,7 +18,7 @@
 import { expect } from 'vitest';
 import { numberBackwards } from '../../../src/compiler/compile.test-kit.ts';
 import { type LoweringOptions, lowerStarts } from '../../../src/compiler/lowering/lower.ts';
-import { StdLowering } from '../../../src/compiler/lowering/tables/std/std-lowering.ts';
+import { StdLowering } from '../../../src/compiler/lowering/tables/kept/std-lowering.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import { definitionBytes } from '../../../src/definition/definition.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';

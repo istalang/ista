@@ -9,7 +9,7 @@
  * lower is a bug in an earlier phase and throws.
  *
  * An entry only the std decides is taken over from a program over the same std lowered before
- * (tables/std/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
+ * (tables/kept/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
  * Which entry is lowered next is the caller's to choose too (`LoweringOptions.order`).
  *
  * A build describing its interface lowers through here too
@@ -50,7 +50,7 @@ import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
 import { type LoweredEntry, startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { ownerNode, rootInstance } from './tables/instances/index.ts';
-import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
+import { type StdLowering, stdLoweringOf } from './tables/kept/std-lowering.ts';
 import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 
 /**
