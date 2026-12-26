@@ -61,7 +61,7 @@ export class RunCodeReads {
         this.#conversions(declaration)
           .map(({ conversion }) => conversion)
           .filter((conversion) => witnessesPutIn(checker, conversion) === undefined),
-      typeOf: ({ member }) => member,
+      typesOf: ({ member }) => [member],
       mapped: ({ to, member }, mapping) => ({ to: mapping.any(to), member: mapping.type(member) }),
       keyedBy: ({ to, member }) => [to, member],
     });

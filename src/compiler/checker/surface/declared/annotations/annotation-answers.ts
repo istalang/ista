@@ -17,25 +17,33 @@
  *   struct's or enum's declaration, it is that type's name, as written, its module and type
  *   arguments left out; `annotations`, reading what is written, never gives one.
  * - Each reader makes a type concrete its own way (`concreteQuery`'s `concrete`, `concreteIn`):
- *   lowering lays it out, the checker substitutes it as written; the rest is one path.
+ *   lowering lays it out, the checker substitutes it as written (`writtenReaders`); the rest is
+ *   one path.
+ * - **An annotation `annotations` can't read** converts into several members of the union asked
+ *   for (`unreadType`): an error where the read's type arguments are decided
+ *   (constructs/declarations/noted-checks/annotation-reads.ts), so code never reads one: lowering
+ *   throws on one, while compile time, which may compute in code already in error, leaves it out.
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../../check.ts';
+import { convertsIntoSeveral } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
+import {
+  noSubstitution,
+  type Substitution,
+  substitute,
+} from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { noneType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../types/type/well-known.ts';
-import type { ResolvedCall } from '../../calls/resolved-call.ts';
 import type { ConstantForm } from '../constants/constant-form.ts';
 import { withTypesMapped } from '../constants/form-types.ts';
 import { unitForm } from '../constants/literal-forms.ts';
-import { isLanguageFunction } from '../language-functions.ts';
+import type { AnnotationQuery } from './annotation-queries.ts';
 import type { CheckedAnnotation } from './checked-annotation.ts';
 
 /** What a reader of answers gives: the checker's annotations, and its own reading of types. */
@@ -49,25 +57,6 @@ export interface AnswerReaders {
 export interface AnnotationRead {
   readonly form: ConstantForm;
   readonly type: Type;
-}
-
-/** `query` with the types it asks of made concrete by `concrete`. */
-export function concreteQuery(
-  query: AnnotationQuery,
-  concrete: (type: Type) => Type,
-): AnnotationQuery {
-  const { target } = query;
-  return {
-    ...query,
-    asked: concrete(query.asked),
-    subject: concrete(query.subject),
-    target: target.kind === 'field' ? { kind: 'field', key: concrete(target.key) } : target,
-  };
-}
-
-/** The types `query` asks of: the annotation's, the subject's and a field's key. */
-export function askedTypes({ asked, subject, target }: AnnotationQuery): readonly Type[] {
-  return [asked, subject, ...(target.kind === 'field' ? [target.key] : [])];
 }
 
 /**
@@ -101,7 +90,7 @@ export function annotationsRead(
   const { asked, subject } = query;
   const written = writtenOn(readers, query);
   if (query.read === 'every') {
-    // A type converting into several members of a union fits none, so it is left out (§5.5).
+    // One converting into several members of a union fits none: the error `unreadType` finds.
     return written
       .filter(({ type }) => readers.checker.fitOf(type, asked) !== undefined)
       .map((each) => readOf(readers, each));
@@ -111,6 +100,33 @@ export function annotationsRead(
   }
   const found = written.find(({ type }) => sameNormalForm(type, asked));
   return found === undefined ? [] : [readOf(readers, found)];
+}
+
+/**
+ * The type of the first annotation `query`, an `annotations` read concrete already, can't read:
+ * one converting into several members of the union asked for, none closer, which a value given so
+ * is refused for (§4.2, §5.5); undefined where it reads every one.
+ */
+export function unreadType(
+  readers: AnswerReaders,
+  query: AnnotationQuery,
+  { fitting }: Pick<Checker, 'fitting'>,
+): Type | undefined {
+  const { asked } = query;
+  return writtenOn(readers, query).find(
+    ({ type }) =>
+      readers.checker.fitOf(type, asked) === undefined && convertsIntoSeveral(fitting, type, asked),
+  )?.type;
+}
+
+/** The readers of a checker reading types as written: substituted, never laid out. */
+export function writtenReaders(
+  checker: AnswerReaders['checker'] & Pick<Checker, 'typeRules'>,
+): AnswerReaders {
+  return {
+    checker,
+    concreteIn: (substitution, type) => substitute(type, substitution, checker.typeRules),
+  };
 }
 
 /** An annotation as written, its type concrete, and what makes the types its form names so. */
@@ -183,55 +199,3 @@ function isTypeName(
     wellKnownArguments(checker, wellKnown.typeName, annotation) !== undefined
   );
 }
-
-/**
- * What `call` asks when it calls the prelude's `annotation` or `annotations`, of its type
- * arguments, the type asked for, `S` and `K`; undefined for a call of anything else.
- */
-export function annotationQueryOf(
-  checker: Pick<Checker, 'languageFunctions'>,
-  call: ResolvedCall,
-): AnnotationQuery | undefined {
-  const read = call.kind === 'function' ? readBy(checker, call.function) : undefined;
-  if (call.kind !== 'function' || read === undefined) {
-    return undefined;
-  }
-  const [asked, subject, key] = call.typeArguments;
-  return asked === undefined || subject === undefined
-    ? unreachable('A call reading annotations resolves with its type arguments.')
-    : {
-        kind: 'annotation',
-        read,
-        asked,
-        subject,
-        target: key === undefined ? { kind: 'declaration' } : { kind: 'field', key },
-      };
-}
-
-/** Which read of annotations `declaration` is, the prelude's `annotation` or `annotations`. */
-export function readBy(
-  checker: Pick<Checker, 'languageFunctions'>,
-  declaration: FunctionDeclaration,
-): AnnotationQuery['read'] | undefined {
-  if (isLanguageFunction(checker, wellKnown.annotation, declaration)) {
-    return 'one';
-  }
-  return isLanguageFunction(checker, wellKnown.annotations, declaration) ? 'every' : undefined;
-}
-
-/**
- * A call of the prelude's `annotation` or `annotations`, asking of `subject`'s `target`: `one`, the
- * annotation whose type is `asked`; `every` one whose type converts into `asked`.
- */
-export interface AnnotationQuery {
-  readonly kind: 'annotation';
-  readonly read: 'one' | 'every';
-  readonly asked: Type;
-  readonly subject: Type;
-  readonly target: AnnotationTarget;
-}
-
-/** What of its struct a read of annotations asks of: the field its key names, or the declaration. */
-type AnnotationTarget =
-  | { readonly kind: 'field'; readonly key: Type }
-  | { readonly kind: 'declaration' };

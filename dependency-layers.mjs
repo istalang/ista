@@ -246,6 +246,7 @@ export const checkerSurface = [
   'surface/declared/constants/constant-data.ts',
   'surface/declared/constants/constant-evaluator.ts',
   'surface/declared/annotations/annotation-answers.ts',
+  'surface/declared/annotations/annotation-queries.ts',
   'surface/declared/constants/constant-form.ts',
   'surface/declared/constants/form-types.ts',
   'surface/declared/host-externs.ts',
