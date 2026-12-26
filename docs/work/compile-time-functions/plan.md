@@ -148,7 +148,8 @@ runs, a call.
 - `@Handler{run: twice}`, the field a `live async fn(Int) -> Int` and `twice` a `live fn`, read by `annotation` and
   awaited, gives 4; the same for a `context` function.
 - A panic, spent fuel, a refused capability and a value that can't be read back are errors at the value, the trace
-  naming the function; 5026 is left for an open type parameter; a cycle is reported once.
+  naming the function; 5026 goes with 5976 and 5977, no program meeting it once every value is run (an annotation naming a type parameter
+  nothing closes is 5914), 5973 the one code for an unreadable value; a cycle is reported once.
 - `ista build` of `examples/orm/shop` and `examples/hosted-app/ista/showcase` gives the JavaScript and interface JSON
   it gave after P1g: compared once, by hash, in the report.
 - A `package.ista` whose constant holds `"a" + "b"` reads as its value.
