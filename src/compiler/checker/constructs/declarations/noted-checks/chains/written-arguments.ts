@@ -3,10 +3,10 @@
  * an edge is whole only where the code says so, never by what a type happens to keep of its parts.
  */
 
-import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { typeChildren } from '../../../types/type/type-children.ts';
+import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
+import { openKeysIn } from '../../../../types/parts/type-parts.ts';
+import type { OpenKey, Type } from '../../../../types/type/index.ts';
+import { typeChildren } from '../../../../types/type/type-children.ts';
 
 /**
  * Whether `asked`, a type a read asks for, names `parameter` only whole: as the type itself, or as

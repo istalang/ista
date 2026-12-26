@@ -15,7 +15,7 @@
  * - A read converts each annotation it takes into the type asked for, as code converts a value,
  *   in no body: the witnesses one carries into an `any` are instantiated where the read is
  *   decided (`carried`), with those of every value the instantiation puts into an `any` with no
- *   code writing it, unless following them has no end (instance-chains.ts), an endless
+ *   code writing it, unless following them has no end (chains/instance-chains.ts), an endless
  *   instantiation reported there as a function calling itself so is (5111).
  * - `annotation` reads by identity, so it has no such case.
  *
@@ -45,8 +45,8 @@ import {
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { parameterType } from '../../../types/type/index.ts';
+import { InstanceChains } from './chains/instance-chains.ts';
 import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
-import { InstanceChains } from './instance-chains.ts';
 import { type Instance, LeftConversions } from './left-conversions.ts';
 
 /** What a function's reads make of an instantiation: its first failure, or what they carry. */
@@ -57,7 +57,10 @@ interface Reading {
 
 export class AnnotationReads implements InstantiationCheck {
   readonly #checker: CheckerContext;
-  /** What an instantiation decides and carries, for whoever walks instances (instance-chains.ts). */
+  /**
+   * What an instantiation decides and carries, for whoever walks instances
+   * (chains/instance-chains.ts).
+   */
   readonly chains: InstanceChains;
 
   constructor(checker: CheckerContext) {

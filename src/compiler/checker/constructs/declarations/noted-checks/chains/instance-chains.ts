@@ -1,23 +1,23 @@
 /**
- * The witnesses an instantiation instantiates with no call written, and whether following them
- * ends (§5.5, §8.1, §8.3). An instantiation decides values put into an `any` that its function
- * left it (left-conversions.ts), and a read `annotations<any(C), S, K>()` puts each annotation it
- * takes into the `any` asked for, as a value written there would be, in no body: the witnesses
- * each carries are instantiated with it (`carriedBy`). A witness may decide more in turn,
- * `counts<S>(self: Box<S>)` reading the annotations of `S`, so the instances make a chain, and
- * one whose declarations grow their own argument has no end: `@Box<Grow<Array<S>>>{1}` on
- * `Grow<S>` reads `Grow<Array<Int>>` after `Grow<Int>`, for good.
+ * The witnesses an instantiation instantiates with no call written, and whether following them ends
+ * (§5.5, §8.1, §8.3). An instantiation decides values put into an `any` that its function left it
+ * (../left-conversions.ts), and a read `annotations<any(C), S, K>()` puts each annotation it takes
+ * into the `any` asked for, as a value written there would be, in no body: the witnesses each
+ * carries are instantiated with it (`carriedBy`). A witness may decide more in turn,
+ * `counts<S>(self: Box<S>)` reading the annotations of `S`, so the instances make a chain, and one
+ * whose declarations grow their own argument has no end: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`
+ * reads `Grow<Array<Int>>` after `Grow<Int>`, for good.
  *
  * - **One step, whoever walks.** A chain is advanced and ended in one place (`stepsFrom`): the
  *   instances a value carries, the edges each makes, whether those close a growing cycle, and
  *   what the instance decides. The check of one instantiation walks it over what the instances
- *   decide (`followed`); the closure of what an `any` holds (../expansion/held-closure.ts) walks
+ *   decide (`followed`); the closure of what an `any` holds (../../expansion/held-closure.ts) walks
  *   it too, giving between two steps what only it knows: the conversions a read out of an `any`
  *   finds.
  * - **A chain's edges are its own** (`Link.edges`): each value carries those of the steps that
  *   led to it. Pooled over a program, two chains that never meet would close a cycle neither
  *   makes, and one's answer would depend on what else the program runs.
- * - **The end is a cycle over declarations**, as the expansion rule finds one (../expansion/
+ * - **The end is a cycle over declarations**, as the expansion rule finds one (../../expansion/
  *   edges.ts): the nodes are the type parameters of the annotated declarations read and of the
  *   functions instantiated, an edge leads from a parameter a conversion's written types name to
  *   the parameters of the function its witness instantiates, and of the declaration that reads
@@ -48,31 +48,37 @@
  * and ran a check out of memory before two growing annotations met it.
  */
 
-import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import { type TypeBinder, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { witnessCallsPutIn } from '../../../rules/reach/carried-witnesses.ts';
-import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
+import type { EntryTable } from '../../../../../../foundation/structures/memo/entries/index.ts';
+import { type TypeBinder, typeParametersOf } from '../../../../../syntax/declarations/binders.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
+import { witnessCallsPutIn } from '../../../../rules/reach/carried-witnesses.ts';
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import {
   annotationsTaken,
   writtenReaders,
-} from '../../../surface/declared/annotations/annotation-answers.ts';
+} from '../../../../surface/declared/annotations/annotation-answers.ts';
 import {
   type AnnotationQuery,
   askedTypes,
   concreteQuery,
-} from '../../../surface/declared/annotations/annotation-queries.ts';
-import { type Conversion, conversionsOf } from '../../../types/fitting/any-conversions.ts';
-import { isKnown } from '../../../types/parts/knowing.ts';
-import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
-import { substitutionFor } from '../../../types/parts/substitution-building.ts';
-import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
-import { rangedNames } from '../../../types/type/fields/ranged-keys.ts';
-import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/literals.ts';
-import { type ArgumentEdge, argumentEdges, growingAmong, isGeneric } from '../expansion/edges.ts';
-import type { DecidedConversion, Instance, LeftConversions, Written } from './left-conversions.ts';
+} from '../../../../surface/declared/annotations/annotation-queries.ts';
+import { type Conversion, conversionsOf } from '../../../../types/fitting/any-conversions.ts';
+import { isKnown } from '../../../../types/parts/knowing.ts';
+import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../../types/parts/substitution-building.ts';
+import { mentionsError, openKeysIn } from '../../../../types/parts/type-parts.ts';
+import { rangedNames } from '../../../../types/type/fields/ranged-keys.ts';
+import type { OpenKey, Type } from '../../../../types/type/index.ts';
+import { literalType } from '../../../../types/type/literals.ts';
+import {
+  type ArgumentEdge,
+  argumentEdges,
+  growingAmong,
+  isGeneric,
+} from '../../expansion/edges.ts';
+import type { DecidedConversion, Instance, LeftConversions, Written } from '../left-conversions.ts';
+import { ChainEdges } from './chain-edges.ts';
 import { argumentsRead, namesWhole } from './written-arguments.ts';
 
 /** A read a function reaches, as its code asks it and as an instantiation decides it. */
@@ -99,14 +105,14 @@ export interface Link {
    */
   readonly members: readonly Written[];
   /** The edges of the steps that led to it: its chain's alone, never another's. */
-  readonly edges: readonly ArgumentEdge[];
+  readonly edges: ChainEdges;
 }
 
 /** One step of a chain: an instance a link's value carries, and what it decides. */
 export interface Step {
   readonly call: FunctionCall;
   /** The chain's edges, this step's among them. */
-  readonly edges: readonly ArgumentEdge[];
+  readonly edges: ChainEdges;
   /** Whether the step closes a growing cycle of its chain, so the chain has no end. */
   readonly grows: boolean;
   /** What the instance decides is put into an `any`; nothing where the chain has no end. */
@@ -123,7 +129,9 @@ export class InstanceChains {
   readonly #decided: EntryTable<CheckerNote, string, readonly DecidedConversion[], Instance>;
   readonly #carried: EntryTable<CheckerNote, string, readonly CarriedCall[], Conversion>;
 
-  /** `reads` gives each function's reads, closed over the calls it makes (annotation-reads.ts). */
+  /**
+   * `reads` gives each function's reads, closed over the calls it makes (../annotation-reads.ts).
+   */
   constructor(
     checker: CheckerContext,
     reads: (declaration: FunctionDeclaration) => readonly AnnotationQuery[],
@@ -183,9 +191,9 @@ export class InstanceChains {
       if (!(isInstance && isNew(call))) {
         return [];
       }
-      const made = this.#edgesOf(carried, link);
-      const edges = made.length === 0 ? link.edges : [...link.edges, ...made];
-      const grows = made.length > 0 && growingAmong(edges).growing.length > 0;
+      const edges = link.edges.joined(this.#edgesOf(carried, link));
+      // A step adding no edge closes no cycle the chain didn't have.
+      const grows = edges !== link.edges && growingAmong(edges.all).growing.length > 0;
       return [{ call, edges, grows, decided: grows ? [] : this.decidedBy(call) }];
     });
   }
@@ -194,7 +202,7 @@ export class InstanceChains {
    * The calls the values `call` decides with no code writing them carry into an `any`, none where
    * the chain of instances they start has no end (the banner), which is asked before following
    * one; and whether that is this walk's to report: a chain an annotation is on. One of values
-   * code leaves alone is a cycle of the expansion graph (../expansion/functions.ts), reported at
+   * code leaves alone is a cycle of the expansion graph (../../expansion/functions.ts), reported at
    * the call growing it.
    */
   followed(call: Instance): { readonly carried: readonly FunctionCall[]; readonly grows: boolean } {
@@ -205,15 +213,11 @@ export class InstanceChains {
       const key = instanceKey(typeKeys, carried);
       return !visited.has(key) && visited.add(key) !== undefined;
     };
-    const linked = (
-      decided: DecidedConversion,
-      edges: readonly ArgumentEdge[],
-      isTaken: boolean,
-    ) => ({
+    const linked = (decided: DecidedConversion, edges: ChainEdges, isTaken: boolean) => ({
       ...linkOf(decided, edges),
       isTaken: isTaken || decided.by === 'annotation',
     });
-    const pending = first.map((each) => linked(each, [], false));
+    const pending = first.map((each) => linked(each, ChainEdges.none, false));
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       const { isTaken } = next;
       for (const step of this.stepsFrom(next, isNew)) {
@@ -352,10 +356,7 @@ export class InstanceChains {
 }
 
 /** `decided` as a link of the chain whose edges so far are `edges`. */
-export function linkOf(
-  { conversion, written }: DecidedConversion,
-  edges: readonly ArgumentEdge[],
-): Link {
+export function linkOf({ conversion, written }: DecidedConversion, edges: ChainEdges): Link {
   return { conversion, asking: written, members: [written], edges };
 }
 

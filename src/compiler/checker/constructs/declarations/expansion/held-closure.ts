@@ -5,8 +5,8 @@
  * It grows over instances beside code. A value put into an `any` carries witnesses, each an
  * instance of its function once its type arguments are known, and an instance decides values its
  * function's code left it (../noted-checks/left-conversions.ts) and takes annotations
- * (../noted-checks/instance-chains.ts): each is put into its `any` where the value carrying the
- * instance is. A conversion a read out of an `any` finds carries instances too, which no call
+ * (../noted-checks/chains/instance-chains.ts): each is put into its `any` where the value carrying
+ * the instance is. A conversion a read out of an `any` finds carries instances too, which no call
  * writes and no instantiation's own check follows.
  *
  * Every chain is advanced by the one step every walk takes (`InstanceChains.stepsFrom`), on the
@@ -23,8 +23,12 @@ import type { ReachedCall } from '../../../surface/calls/call-walks.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import type { SitedConversion } from '../../../types/fitting/any-conversions.ts';
-import { type InstanceChains, instanceKey, type Link } from '../noted-checks/instance-chains.ts';
-import type { ArgumentEdge } from './edges.ts';
+import { ChainEdges } from '../noted-checks/chains/chain-edges.ts';
+import {
+  type InstanceChains,
+  instanceKey,
+  type Link,
+} from '../noted-checks/chains/instance-chains.ts';
 import type { RunConversion } from './run-code.ts';
 
 /** What the code of a program gives this rule, apart from what it finds (run-code.ts). */
@@ -46,7 +50,7 @@ export interface CodeRun {
 export interface MadeConversion extends RunConversion {
   readonly code: RunCode;
   /** The edges of the chain of instances that led to it (`Link.edges`); none for one code wrote. */
-  readonly edges: readonly ArgumentEdge[];
+  readonly edges: ChainEdges;
   /** Whether a value no code writes is on that chain, itself among them. */
   readonly isUnwritten: boolean;
   /** The conversion found on that chain, by its `foundId`: an instance one carries decided it. */
@@ -126,7 +130,7 @@ export class HeldClosure {
             this.#code.conversions(code).map((each) => ({
               ...each,
               code,
-              edges: [],
+              edges: ChainEdges.none,
               isUnwritten: each.by !== 'code',
               via: undefined,
             })),
@@ -208,7 +212,7 @@ export class HeldClosure {
               conversion: found.conversion,
               asking: found.written,
               members: put.written === undefined ? [] : [put.written],
-              edges: [...found.edges, ...put.edges],
+              edges: found.edges.joined(put.edges.all),
             },
           ),
         ),

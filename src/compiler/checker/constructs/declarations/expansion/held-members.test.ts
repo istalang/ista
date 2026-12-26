@@ -248,6 +248,34 @@ live async fn main():
 `;
 }
 
+/**
+ * `count` structs, each annotated with the next at its own type argument, read by trait and each
+ * annotation tested as another `any`: one instance decides the value put in and the move reading
+ * it, so the chain's edges reach a conversion found by two histories.
+ */
+function annotatedInTurn(count: number): string {
+  const structs = Array.from({ length: count }, (_, at) => {
+    const next = at + 1 < count ? `@Q<G${at + 1}<S>>{1}\n` : '';
+    return `${next}struct G${at}<S> { n: Int }`;
+  });
+  return `
+trait A<X> { fn a(self: Self, x: X?) -> Int }
+trait B<X> { fn b(self: Self, x: X?) -> Int }
+struct Q<S> { n: Int }
+fn a<S, X>(self: Q<S>, x: X?) -> Int: 1
+fn b<S, X>(self: Q<S>, x: X?) -> Int:
+  let total = 0
+  for each in annotations<any(A<S>), S>():
+    if each is any(B<S>):
+      total = total + each.b(none)
+  total
+${structs.join('\n')}
+fn go(x: Int?) -> Int: Q<G0<Int>>{1}.b(x)
+live async fn main():
+  const r = go(1)
+`;
+}
+
 /** The codes a check of `text` reports, and those a build of it does, or that it built. */
 function checkedAndBuilt(text: string) {
   const program = stdProgramOf({ main: text });
@@ -277,6 +305,10 @@ describe('an instantiation no call writes', () => {
       checked: [],
       built: 'built',
     });
+  });
+
+  it('is found through forty annotations each read and tested in turn', () => {
+    expect(checkedAndBuilt(annotatedInTurn(40))).toEqual({ checked: [], built: 'built' });
   });
 
   it('is found through eighty witnesses each putting in the next', () => {

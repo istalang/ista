@@ -66,7 +66,7 @@ export class RunCodeReads {
 
   /**
    * `decidedBy` gives the values a call's instantiation puts into an `any`: what its function left
-   * it, and what its reads of annotations take (../noted-checks/instance-chains.ts).
+   * it, and what its reads of annotations take (../noted-checks/chains/instance-chains.ts).
    */
   constructor(
     checker: CheckerContext,

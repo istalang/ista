@@ -300,7 +300,7 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
   instantiating it, so each finds the conversion again at the types it gives.
 - A witness a value carries is an instance too, with no call written: it decides what its function left and takes
   the annotations its reads find, each put in where the value carrying it is. A chain is advanced and ended in one
-  place (`noted-checks/instance-chains.ts` `stepsFrom`: the instances a value carries, the edges each makes, whether
+  place (`noted-checks/chains/instance-chains.ts` `stepsFrom`: the instances a value carries, the edges each makes, whether
   they close a growing cycle, what the instance decides), walked by an instantiation's own check over the values no
   code writes, and by the closure of what an `any` holds, which gives between two steps what only it knows: what a
   read out of an `any` finds. A chain's edges are its own, carried by each value along it: never pooled over a

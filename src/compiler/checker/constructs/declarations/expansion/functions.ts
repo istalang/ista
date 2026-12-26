@@ -82,7 +82,7 @@ import type { SitedConversion } from '../../../types/fitting/any-conversions.ts'
 import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { InstanceChains } from '../noted-checks/instance-chains.ts';
+import type { InstanceChains } from '../noted-checks/chains/instance-chains.ts';
 import { growingAmong, isGeneric } from './edges.ts';
 import {
   closedBy,

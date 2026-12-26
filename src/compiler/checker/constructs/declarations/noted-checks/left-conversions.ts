@@ -11,7 +11,7 @@
  *   the witnesses it carries are instantiated where the instantiation is (`DecidedConversion.by`).
  *
  * What an instantiation decides keeps its types as the function writes them (`Written`): whether a
- * chain of instantiations ends is read off them (instance-chains.ts).
+ * chain of instantiations ends is read off them (chains/instance-chains.ts).
  */
 
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';

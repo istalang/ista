@@ -54,7 +54,7 @@ import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import { conversionsReadBy, type SitedConversion } from '../../../types/fitting/any-conversions.ts';
-import type { InstanceChains } from '../noted-checks/instance-chains.ts';
+import type { InstanceChains } from '../noted-checks/chains/instance-chains.ts';
 import { awaitsReading } from '../noted-checks/left-conversions.ts';
 import { type CodeRun, type Found, HeldClosure } from './held-closure.ts';
 import { HeldTypes } from './held-types.ts';
@@ -247,8 +247,10 @@ export class HeldMembers {
   }
 
   /**
-   * Where the module of `own` reports `found`: at each value its own code puts in that the moves lead on to the read; nowhere where the code
-   * of one other module brings it together alone, as `elsewhere` says of its key.
+   * Where the module of `own` reports `found`: at each value its own code puts in that the moves
+   * lead on to the read; else at the read, where that is its own; else at its call reaching the
+   * read; nowhere where the code of one other module brings it together alone, as `elsewhere`
+   * says of its key.
    */
   #reportedAt(
     found: Found,

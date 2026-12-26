@@ -56,7 +56,7 @@ import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 import { AnnotationReads, instanceAt } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
-import { type InstanceChains, instanceKey } from './instance-chains.ts';
+import { type InstanceChains, instanceKey } from './chains/instance-chains.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
