@@ -19,6 +19,7 @@ import {
   dominatorsOf,
   reversePostorder,
 } from '../../../foundation/structures/graphs/dominators.ts';
+import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
 import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction } from '../../checker/surface/flow/flow-ir.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections.ts';
@@ -46,8 +47,9 @@ export function layoutOf(flow: FlowFunction): FlowLayout {
   const laid: Laid = { passes: new Map(), firsts: new Map() };
   const flowGraph = { root: 0, next: (block: BlockId) => successorsOf(exitOf(block)) };
   const dominators = dominatorsOf(flowGraph);
-  const dominatedBy = (start: BlockId) =>
-    dominators.order.filter((block) => dominators.dominates(start, block));
+  // Read off the dominator tree below `start`, never by asking every block: a loop has a start
+  // per field, and a function of one loop has blocks in proportion to its fields.
+  const dominatedBy = (start: BlockId) => nodesReachedFrom([start], dominators.children);
   // Outer loops' tops come first, so a block's passes are listed outermost first.
   for (const top of dominators.order) {
     const exit = exitOf(top);
@@ -88,25 +90,27 @@ export function chainsOf(passes: readonly PassVisit[]): readonly string[] {
   });
 }
 
-/** `order` with the blocks of each pass together, where its first block is, nested passes too. */
+/**
+ * `order` with the blocks of each pass together, where its first block is, nested passes too. The
+ * blocks at a depth are grouped by pass once, not sought again for each pass among them all.
+ */
 function passesTogether(
   order: readonly BlockId[],
   passesOf: (block: BlockId) => readonly PassVisit[],
 ): readonly BlockId[] {
   const together: BlockId[] = [];
-  const written = new Set<BlockId>();
+  /** The pass `block` is in at `depth`, by its key; undefined where it is in none that deep. */
   const passAt = (block: BlockId, depth: number) => chainsOf(passesOf(block))[depth];
   const write = (blocks: readonly BlockId[], depth: number): void => {
-    for (const block of blocks.filter((each) => !written.has(each))) {
-      if (passesOf(block)[depth] === undefined) {
-        written.add(block);
+    const byPass = Map.groupBy(blocks, (block) => passAt(block, depth));
+    for (const block of blocks) {
+      const pass = passAt(block, depth);
+      const inPass = byPass.get(pass);
+      if (pass === undefined) {
         together.push(block);
-      } else if (!written.has(block)) {
-        const pass = passAt(block, depth);
-        write(
-          blocks.filter((each) => !written.has(each) && passAt(each, depth) === pass),
-          depth + 1,
-        );
+      } else if (inPass !== undefined) {
+        byPass.delete(pass);
+        write(inPass, depth + 1);
       }
     }
   };
@@ -133,15 +137,16 @@ function layPasses(
     readonly fields: readonly (string | undefined)[];
     readonly to: readonly BlockId[];
   },
-  dominatedBy: (start: BlockId) => readonly BlockId[],
+  dominatedBy: (start: BlockId) => Iterable<BlockId>,
 ): void {
   const { top, header, fields } = loop;
   const [past, ...starts] = loop.to as [BlockId, ...BlockId[]];
   const runs = starts.filter((_, index) => fields[index] !== undefined);
   laid.firsts.set(top, runs[0] ?? past);
+  const nextAfter = new Map(runs.map((start, at) => [start, runs[at + 1] ?? past]));
   for (const [index, start] of starts.entries()) {
     const field = fields[index];
-    const next = runs[runs.indexOf(start) + 1] ?? past;
+    const next = nextAfter.get(start) ?? past;
     if (field !== undefined) {
       for (const block of dominatedBy(start)) {
         addToGroup(laid.passes, block, { header, field, top, next });

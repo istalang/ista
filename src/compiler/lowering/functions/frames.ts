@@ -14,10 +14,12 @@
  */
 
 import type { CodeMode } from '../../../foundation/language/well-known/marks.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
 import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
 import type { Capture, NestedFunction } from '../../checker/surface/body/checked-function.ts';
+import type { FieldPass } from '../../checker/surface/body/checked-iteration.ts';
 import {
   type FunctionInstance,
   substitutionOf,
@@ -106,10 +108,22 @@ export function passedBody(body: CheckedBody, steps: readonly FieldPassStep[]): 
  * struct it runs over, its own.
  */
 function passBody(body: CheckedBody, step: FieldPassStep): CheckedBody {
-  const own = body
-    .passesOf(step.header)
-    .find(({ visits }) => visits.kind === 'field' && visits.name === step.field);
+  const passes = body.passesOf(step.header);
+  const own = memo(passesByField, passes, () => byField(passes)).get(step.field);
   return own?.body ?? unreachable(`No pass of a field loop reads the field '${step.field}'.`);
+}
+
+/**
+ * A loop's passes by the field each visits, kept by the passes an instantiated body holds: every
+ * block of a pass asks for its pass, and seeking it among them all made a loop's lowering
+ * quadratic in its fields.
+ */
+const passesByField = new WeakMap<readonly FieldPass[], ReadonlyMap<string, FieldPass>>();
+
+function byField(passes: readonly FieldPass[]): ReadonlyMap<string, FieldPass> {
+  return new Map(
+    passes.flatMap((pass) => (pass.visits.kind === 'field' ? [[pass.visits.name, pass]] : [])),
+  );
 }
 
 /**

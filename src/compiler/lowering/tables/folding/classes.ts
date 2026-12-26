@@ -9,7 +9,7 @@
  * - **A shape** (`shapeOf`) is code alike up to representation: each register by its
  *   representation and whether it borrows, each instruction with its foldable operands blanked, so
  *   a fold never changes how a value is held. A field loop's passes are alike by it too
- *   (flow/field-loops/aligned.ts). An entry's class reads it beside the rest of the entry, its name,
+ *   (flow/field-loops/aligned.ts), each by the registers it owns. An entry's class reads it beside the rest of the entry, its name,
  *   `body` and fingerprint left out, and its own items by their count, each member's going to its
  *   dictionary.
  * - **Compared as canonical text** (`encodeJson`), keys in order, so how lowering spelled an
@@ -27,7 +27,11 @@
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import type { Instruction } from '../../../../definition/instructions/instruction.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
-import { bodyOf, type ExternFunction } from '../../../../definition/tables/functions.ts';
+import {
+  bodyOf,
+  type ExternFunction,
+  type RegisterEntry,
+} from '../../../../definition/tables/functions.ts';
 import { representationOf } from '../../../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
@@ -107,11 +111,18 @@ function externShapeOf(entry: ExternFunction): string {
   return encodeJson([rest, parameters.length]);
 }
 
-/** `instructions`, run over `scope`'s registers, as code alike up to representation reads them. */
-export function shapeOf(scope: MemberScope, instructions: readonly Instruction[]): string {
-  const { entry, types } = scope;
+/**
+ * `instructions`, run over `scope`'s registers, as code alike up to representation reads them.
+ * `held` are the registers whose holding the shape states: an entry's are all of its own; a field
+ * loop's pass states only those it owns, the rest being every pass's alike.
+ */
+export function shapeOf(
+  scope: MemberScope,
+  instructions: readonly Instruction[],
+  held: readonly RegisterEntry[] = scope.entry.registers,
+): string {
   return encodeJson([
-    entry.registers.map(({ type, borrowed }) => [representationOf(types, type), borrowed]),
+    held.map(({ type, borrowed }) => [representationOf(scope.types, type), borrowed]),
     instructions.map((each) => blankedOf(each, scope)),
   ]);
 }
