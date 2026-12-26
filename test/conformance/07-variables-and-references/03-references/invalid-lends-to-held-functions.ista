@@ -1,0 +1,62 @@
+# A function read out of what a function was given is a function it was given (§7.3): a place lent
+# to its call is lent as to a function parameter's, so no closure the caller put there, in a rest
+# parameter, a collection or a struct, may write what holds the place.
+
+fn wipe(g: &Array<Array<Int>>): g = []
+
+fn applyRest(grid: &Array<Array<Int>>, ...fs: Array<fn(&Array<Int>) -> Unit>):
+  for f in fs: f(&grid[0])
+
+fn applyAll(grid: &Array<Array<Int>>, fs: Array<fn(&Array<Int>) -> Unit>):
+  for f in fs: f(&grid[0])
+
+fn applyFirst(grid: &Array<Array<Int>>, fs: Array<fn(&Array<Int>) -> Unit>):
+  fs[0](&grid[0])
+
+struct Stage { run: fn(&Array<Int>) -> Unit }
+
+fn applyStage(grid: &Array<Array<Int>>, stage: Stage):
+  (stage.run)(&grid[0])
+
+# Its own callee lends the place on to what it reads out of the collection passed on.
+fn applyThrough(grid: &Array<Array<Int>>, fs: Array<fn(&Array<Int>) -> Unit>):
+  applyAll(&grid, fs)
+
+fn rest():
+  let g = [[1]]
+  applyRest(&g, fn(r): r.push(1), fn(r): wipe(&g))
+  #~^ 5316 `g`
+
+fn all():
+  let g = [[1]]
+  applyAll(&g, [fn(r): wipe(&g)])
+  #~^ 5316 `g`
+
+fn first():
+  let g = [[1]]
+  applyFirst(&g, [fn(r): wipe(&g)])
+  #~^ 5316 `g`
+
+fn inAStruct():
+  let g = [[1]]
+  applyStage(&g, Stage{run: fn(r): wipe(&g)})
+  #~^ 5316 `g`
+
+fn through():
+  let g = [[1]]
+  applyThrough(&g, [fn(r): wipe(&g)])
+  #~^ 5316 `g`
+
+fn inAVariable():
+  let g = [[1]]
+  const fs = [fn(r: &Array<Int>): wipe(&g)]
+  applyAll(&g, fs)
+  #~^ 5316 `g`
+
+# Functions that leave the place's holder alone are passed freely.
+fn leftAlone():
+  let g = [[1]]
+  let other = [[2]]
+  applyRest(&g, fn(r): r.push(1), fn(r): wipe(&other))
+  applyAll(&g, [fn(r): r.push(g.length())])
+  applyStage(&g, Stage{run: fn(r): r.push(2)})
