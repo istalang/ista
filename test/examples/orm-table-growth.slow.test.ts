@@ -12,16 +12,10 @@
  *   lowering's was, sixteen.
  */
 
-import { realpathSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { istaProcess } from '../built-modules.test-kit.ts';
-import { tempProject } from '../project.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
 import { blocksIn, blocksRunBy } from '../work-counts.test-kit.ts';
-
-const library = fileURLToPath(new URL('../../examples/orm/library', import.meta.url));
+import { ormProject } from './orm-projects.test-kit.ts';
 
 /** Lowering's code in the build, and the flow analyses it asks for. */
 const lowering = ['compiler/lowering/', 'compiler/checker/surface/flow/'];
@@ -45,28 +39,9 @@ ${columns}const wide = tableOf<Wide>()
 
 /** A project linking the ORM's library, with a module of one table for each of `sizes`. */
 function projectOfTables(sizes: readonly number[]): string {
-  const project = realpathSync(
-    tempProject(
-      Object.fromEntries(sizes.map((fields) => [`wide${fields}.ista`, tableOfFields(fields)])),
-    ),
+  return ormProject(
+    Object.fromEntries(sizes.map((fields) => [`wide${fields}.ista`, tableOfFields(fields)])),
   );
-  writeFileSync(
-    join(project, 'package.ista'),
-    `from '/std/package' import Package, Source
-const package = Package:
-  name: "example.com/orm/growth"
-  version: "0.1.0"
-  ista: "^0.1"
-  license: "UNLICENSED"
-  links:
-    "/lib/orm": Source.Path(dir: "${relative(project, library)}")
-`,
-  );
-  const vendored = istaProcess(project, 'vendor');
-  if (vendored.code !== 0) {
-    throw new Error(`The library wasn't vendored:\n${vendored.err}`);
-  }
-  return project;
 }
 
 it(

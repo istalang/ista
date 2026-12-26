@@ -4,8 +4,8 @@
  * modules a test gives.
  */
 
-import { realpathSync } from 'node:fs';
-import { relative } from 'node:path';
+import { realpathSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tempProject } from '../project.test-kit.ts';
 
@@ -15,10 +15,9 @@ const library = fileURLToPath(new URL('../../examples/orm/library', import.meta.
 export function ormProject(modules: Readonly<Record<string, string>>): string {
   const project = realpathSync(tempProject(modules));
   const dir = relative(project, library);
-  return realpathSync(
-    tempProject({
-      ...modules,
-      'package.ista': `from '/std/package' import Package, Source
+  writeFileSync(
+    join(project, 'package.ista'),
+    `from '/std/package' import Package, Source
 const package = Package:
   name: "example.com/orm/tables"
   version: "0.1.0"
@@ -27,7 +26,10 @@ const package = Package:
   links:
     "/lib/orm": Source.Path(dir: "${dir}")
 `,
-      'package-lock.ista': `from '/std/package' import Lock, Locked, Pinned
+  );
+  writeFileSync(
+    join(project, 'package-lock.ista'),
+    `from '/std/package' import Lock, Locked, Pinned
 const lock = Lock:
   packages:
     "/lib/orm": Locked:
@@ -35,6 +37,6 @@ const lock = Lock:
       version: "0.1.0"
       source: Pinned.Path(dir: "${dir}")
 `,
-    }),
   );
+  return project;
 }
