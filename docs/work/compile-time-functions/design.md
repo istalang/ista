@@ -234,7 +234,8 @@ reference pages. Each phase changes the spec with its code.
 - **Rule 1** reuses `lowerSideProgram`; an initializer is a body owner already (`contextConstant`). The checker's walk
   (`rules/computation/`) keeps what the spec lets an annotation's value hold (literal data, variant constructors,
   generic names as values, `annotation` reads) and the conversions those take; the route by which a function call ran
-  goes.
+  (`calls.ts`) goes, and little else: most of the walk's conversions stay, mirroring lowering's, the price of an
+  annotation read with no run.
 - **Rules 2 and 3** add no computed type kind. A type `match` alias's use and a computed alias's are one thing, an
   alias use reduced when its arguments are known; the kind there is generalized and renamed, and the alias's body says
   whether cases or a call reduce it. Its rule makes the one request. "Checking a body never computes a value" (`constants.ts`) ends for these aliases alone.

@@ -98,7 +98,10 @@ Tracker P81.
 - The evaluator has one request, a body's owner at closed type arguments; a constant's call is no case of its own.
 - `rules/computation/` holds what the spec lets an annotation's value hold, and nothing else: literal data, a variant's
   constructor, a generic function or struct named as a value, an `annotation` read (§5.5), and the conversions those
-  take. The route by which a function call ran (`calls.ts`) and the `async` and `context` conversions are deleted.
+  take, a function converted to `async` or `context` among them. Only the route by which a function call ran
+  (`calls.ts`) is deleted.
+- `@Handler{run: twice}`, the field a `live async fn(Int) -> Int` and `twice` a `live fn`, read by `annotation` and
+  awaited, gives 4: a conformance test, the same for a `context` function.
 - Literal data is read with no run: a build with no runner still reads `package.ista` and data modules.
 - A panic, spent fuel, a refused capability and a value that can't be read back are errors at the constant; 5026 is left
   for an open type parameter.

@@ -47,4 +47,5 @@ found. Conversions inside lambda bodies and inside omitted fields' defaults were
 spec lets an annotation's value hold, not by these counts. That is literal data, a variant's constructor (the `Call`
 arm's `variantCall`), a generic function or struct named as a value (`TypeApplication`), an `annotation` read (§5.5,
 `annotation-calls.ts`, with 5961 for its cycle), and any conversion those can take. What only a constant's initializer
-reached is the function-call route, `calls.ts`, and the `async` and `context` conversions.
+reached is the function-call route, `calls.ts`, alone: an annotation may hold a function converted to `async` (the
+review's second pass ran one), and `context` shares its arm (`convertedFunction` in `forms.ts`).
