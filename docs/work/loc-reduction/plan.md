@@ -314,3 +314,47 @@ P20. A failing conformance test first for each bug.
 
 **P24–P26, each row:** one that turns out bigger than half a day, or that moves behaviour beyond
 its tracker row's text, is dropped back to the tracker with what was learned. QA on P25 and P26.
+
+## P27 · Tracker rows: the checker's rules
+
+Decided by the lead (2026-12-26) under the human's standing word: once the plan is done, take
+further tracker rows (quality, correctness, performance) that need no ruling and no spec change.
+A failing conformance test first for each bug.
+- B947: no 5180 on a parameter nothing keeps.
+- B929: a loop's item beside the collection spread into the same holder is kept twice (5232).
+- Q268: every argument filling a rest parameter is read, by the lend rule and the copy demands.
+- Q245: a callee with no name is named one way; a callable struct's failed call counts no
+  receiver; 5308 names a member callee as written.
+- B937: a top-level constant calling `some`, `every`, `any` or `all` with a named function has
+  its value.
+
+## P28 · Tracker rows: the checker's types
+
+Decided by the lead (2026-12-26), as P27. A failing conformance test first for each bug.
+- B935: a recursive trait's `any` type converts as a struct holding it does.
+- B946: a trait object widened through variance lowers where a method's result nests the trait.
+- B944: a generic body takes no `match` case its instantiation does not.
+- P25: a type `match`'s place is read from its item, not the module's whole parent map (measured
+  before and after, user CPU).
+
+## P29 · Tracker rows: runtime and definition
+
+Decided by the lead (2026-12-26), as P27. No file under `compiler/checker/`.
+- Q155, Q60: the caches keyed by a value have one forget.
+- Q77: `startLive` is `createRuntime` over a memory store, so a context's unheard panic is
+  reported as the runtime reports it.
+- Q260: the schema walk refuses a reference kind it has no translation for.
+- Q62: natives say "maybe absent" one way, through one Ista helper.
+- B912: register liveness on a function of thousands of registers (measured before and after).
+
+## P30 · Tracker rows: editor
+
+Decided by the lead (2026-12-26), as P27. After P20, which edits completion's literal reader.
+- B26: semantic tokens ask the checker what a pattern's name names.
+- P29 (the tracker's): references and rename skip std modules for a target that is not std, and
+  compute ancestors once (measured before and after).
+- Q170: a completion place carries the span being written.
+
+**P27–P30, each row:** one that needs a ruling on the language, or turns out bigger than a day, is
+dropped back to the tracker with what was learned; a row already fixed is pinned by a test and
+closed. Reports stay readable (the human's rule). QA on every one.

@@ -97,3 +97,19 @@ phases:
     title: "Tracker rows: checker"
     needs: [p19]
     worktree: own
+  - id: p27
+    title: "Tracker rows: the checker's rules"
+    needs: [p26]
+    worktree: own
+  - id: p28
+    title: "Tracker rows: the checker's types"
+    needs: [p26]
+    worktree: own
+  - id: p29
+    title: "Tracker rows: runtime and definition"
+    needs: [p25]
+    worktree: own
+  - id: p30
+    title: "Tracker rows: editor"
+    needs: [p20, p25]
+    worktree: own
