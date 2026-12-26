@@ -272,7 +272,7 @@ K fn _converted<T, U, K in Persistence>(
     _settle(follower, convert(value))
     return follower
   const following = WeakRef(follower)
-  K fn arrived(esc value: T) -> Bool:
+  K fn arrived(value: T) -> Bool:
     if following.deref() is Future<U, K> as settling:
       _settle(settling, convert(value))
     true
@@ -545,7 +545,7 @@ K fn _caseResolver<T, K in Persistence>(
   into: Shared<Array<T>>
 ) -> Resolver<T, K>:
   const weak = WeakRef(wait)
-  K fn decide(esc value: T) -> Bool:
+  K fn decide(value: T) -> Bool:
     if _waitOf(weak) is _Wait as waiting:
       if waiting->decided is Undecided:
         into->value = [clone(value)]
