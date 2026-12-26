@@ -29,32 +29,32 @@ export function entryRows(
   newline: builders.Doc,
   form: EntryForm = { startOf: (entry) => entry, print: (entry) => printer.print(entry) },
 ): builders.Doc {
-  const rows: number[][] = [];
-  entries.forEach((entry, index) => {
+  const written = entries.map((entry, index) => ({
+    entry,
+    start: form.startOf(entry, index),
+    doc: form.print(entry, index),
+  }));
+  const rows: (typeof written)[] = [];
+  for (const each of written) {
     const row = rows.at(-1);
-    const last = entries[row?.at(-1) ?? -1];
-    if (
-      row !== undefined &&
-      last !== undefined &&
-      sharesLine(printer, last, form.startOf(entry, index))
-    ) {
-      row.push(index);
+    const last = row?.at(-1);
+    if (row !== undefined && last !== undefined && sharesLine(printer, last.entry, each.start)) {
+      row.push(each);
     } else {
-      rows.push([index]);
+      rows.push([each]);
     }
-  });
-  return rows.map((row, at) => {
+  }
+  return rows.map((row, index) => {
     const printed = join(
       ', ',
-      row.map((index) => form.print(entries[index] as SyntaxNode, index)),
+      row.map(({ doc }) => doc),
     );
-    const above = entries[rows[at - 1]?.at(-1) ?? -1];
-    const first = entries[row[0] ?? -1];
+    const above = rows[index - 1]?.at(-1);
+    const [first] = row;
     if (above === undefined || first === undefined) {
       return printed;
     }
-    const start = form.startOf(first, row[0] ?? 0);
-    return [newline, blankBetween(printer, above, start) ? newline : '', printed];
+    return [newline, blankBetween(printer, above.entry, first.start) ? newline : '', printed];
   });
 }
 
