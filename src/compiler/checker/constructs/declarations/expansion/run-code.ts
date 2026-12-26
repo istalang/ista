@@ -33,6 +33,7 @@ import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import {
   type Conversion,
   conversionsPutBy,
+  heldConversions,
   type SitedConversion,
   witnessesPutIn,
 } from '../../../types/fitting/any-conversions.ts';
@@ -62,7 +63,7 @@ export class RunCodeReads {
   readonly #checker: CheckerContext;
   readonly #conversionsRead: (call: FunctionCall) => readonly Conversion[];
   /** The conversions into an `any` each function leaves the calls instantiating it. */
-  readonly #left: (declaration: FunctionDeclaration) => readonly Conversion[];
+  readonly #left: (declaration: FunctionDeclaration) => readonly Left[];
   readonly #conversions: EntryTable<CheckerNote, RunCode, readonly SitedConversion[]>;
   /** The witnesses each one's values carry into an `any`: read per edge, per report and per run. */
   readonly #puts: EntryTable<CheckerNote, RunCode, readonly PutRequirement[]>;
@@ -75,19 +76,30 @@ export class RunCodeReads {
     this.#checker = checker;
     this.#conversionsRead = conversionsRead;
     // Every conversion naming the function's own type parameters is left: only an instantiation
-    // says which type is put in, and so which types an `any` holds (held-members.ts).
-    this.#left = closedOverCalls<Conversion>(checker, {
+    // says which type is put in, and so which types an `any` holds (held-members.ts). So is a
+    // read of only some of what a value holds: only one says whether it reads an `any` out.
+    this.#left = closedOverCalls<Left>(checker, {
       name: 'expansion conversions left',
-      own: (declaration, own) =>
-        this.#written(declaration)
+      own: (declaration, own) => [
+        ...this.#written(declaration)
           .map(({ conversion }) => conversion)
           .filter(
             (conversion) =>
               witnessesPutIn(checker, conversion) === undefined ||
-              typesOf(conversion).some((type) => mentionsAnyOf(type, own)),
-          ),
+              mentionsAnyOf(conversion.to, own) ||
+              mentionsAnyOf(conversion.member, own),
+          )
+          .map((conversion): Left => ({ kind: 'put', ...conversion })),
+        ...this.bodies(declaration)
+          .flatMap((body) => body.heldReads())
+          .map(({ from, member }): Left => ({ kind: 'read', from, member }))
+          .filter((read) => typesOf(read).some((type) => mentionsAnyOf(type, own))),
+      ],
       typesOf,
-      mapped: ({ to, member }, mapping) => ({ to: mapping.any(to), member: mapping.type(member) }),
+      mapped: (left, mapping) =>
+        left.kind === 'put'
+          ? { kind: 'put', to: mapping.any(left.to), member: mapping.type(left.member) }
+          : { kind: 'read', from: mapping.type(left.from), member: mapping.type(left.member) },
       keyedBy: typesOf,
     });
     this.#conversions = checker.entries.table({
@@ -158,10 +170,11 @@ export class RunCodeReads {
         return [];
       }
       const mapping = typeMappingOf(this.#checker, call);
-      const left = this.#left(call.function).map(({ to, member }) => ({
-        to: mapping.any(to),
-        member: mapping.type(member),
-      }));
+      const left = this.#left(call.function).flatMap((each): readonly Conversion[] =>
+        each.kind === 'put'
+          ? [{ to: mapping.any(each.to), member: mapping.type(each.member) }]
+          : heldConversions(this.#checker, mapping.type(each.from), mapping.type(each.member)),
+      );
       return [...left, ...this.#conversionsRead(call)].map(
         (conversion): SitedConversion => ({ site, conversion }),
       );
@@ -188,7 +201,16 @@ export class RunCodeReads {
   }
 }
 
-/** The types a conversion is kept by: the type put in, and the `any` it is put into. */
-function typesOf({ to, member }: Conversion): readonly Type[] {
-  return [member, to];
+/**
+ * What a function leaves the calls instantiating it: a value put into an `any`, or a read of only
+ * some of what a value holds, which puts into an `any` what it reads out of another once both of
+ * its types are known (types/fitting/any-conversions.ts `heldConversions`).
+ */
+type Left =
+  | ({ readonly kind: 'put' } & Conversion)
+  | { readonly kind: 'read'; readonly from: Type; readonly member: Type };
+
+/** The types what is left is kept by, and told apart by. */
+function typesOf(left: Left): readonly Type[] {
+  return left.kind === 'put' ? [left.member, left.to] : [left.member, left.from];
 }

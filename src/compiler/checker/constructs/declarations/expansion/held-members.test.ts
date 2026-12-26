@@ -49,6 +49,32 @@ live async fn main():
 `,
   },
   {
+    name: 'a value read out as a type parameter a call makes an `any`',
+    code: 5156,
+    text: `${shared}
+fn asked<T: B>(x: any(A)) -> Int:
+  if x is T:
+    return x.b()
+  0
+live async fn main():
+  const v: Int? = none
+  const r = asked<any(B)>(Q<Int?>{v})
+`,
+  },
+  {
+    name: 'a value a pattern binds as a type parameter a call makes an `any`',
+    code: 5156,
+    text: `${shared}
+fn bound<T: B>(x: any(A)) -> Int:
+  match x:
+    case T as g: g.b()
+    case _: 0
+live async fn main():
+  const v: Int? = none
+  const r = bound<any(B)>(Q<Int?>{v})
+`,
+  },
+  {
     name: 'an annotation a read by trait takes, read out as another `any`',
     code: 5156,
     text: `${shared}

@@ -117,7 +117,7 @@ export function conversionsReadBy(
  * in turn, which the code running knows (constructs/declarations/expansion/held-members.ts); a
  * member not known yet as the type each call instantiating the function makes it.
  */
-function heldConversions(
+export function heldConversions(
   { traitObjects }: Pick<Checker, 'traitObjects'>,
   from: Type,
   member: Type,

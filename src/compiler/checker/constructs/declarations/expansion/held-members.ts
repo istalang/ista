@@ -128,7 +128,9 @@ export class HeldMembers {
   /**
    * Whether any module of the program reads an `any` out of another (`#reads`). The std's modules
    * import only each other, so their answer is a matter of their trees alone: kept by them, a
-   * program over the same std asks it of none of their bodies again.
+   * program over the same std asks it of none of their bodies again. Asked through their entries
+   * instead, each program pays their verification: 1.4 ms, 6.6 s of the 16 s the 4,500 programs of
+   * functions/clashes/index.test.ts take, against 0.2 s kept so.
    */
   #readsAnywhere(): boolean {
     const { inputs } = this.#checker;
