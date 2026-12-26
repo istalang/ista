@@ -12,7 +12,7 @@
  *   without end runs out of fuel before its host runs out of memory, and there is no second budget
  *   of what a run keeps; `Int`s alone stay outside it, a unit an operation however large (§14).
  *   Compiled code spends for each value it builds
- *   (definition/instructions/built-units.ts); the run spends for what only it can count.
+ *   (codegen/control/built-units.ts); the run spends for what only it can count.
  * - **One check, budgeted or not.** Compiled code decrements `left` and calls `ranOut` once it falls
  *   below zero. Without a budget `ranOut` hands out another chunk, so a budgeted run executes the
  *   same check as an unbudgeted one, the same decrement and compare of a small integer. Measured

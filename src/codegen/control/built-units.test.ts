@@ -4,9 +4,9 @@
  */
 
 import { expect, it } from 'vitest';
+import type { Instruction } from '../../definition/instructions/instruction.ts';
 import { recordUnits } from '../../foundation/language/fuel-units.ts';
 import { builtUnits } from './built-units.ts';
-import type { Instruction } from './instruction.ts';
 
 it.each<[string, Instruction, number]>([
   ['a tuple: its record and its elements', { kind: 'tuple', dst: 2, elements: [0, 1] }, 2],

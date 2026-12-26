@@ -15,7 +15,7 @@
  *   benchmark 38% slower (1.14–1.19 ms a turn to 1.59–1.66, three interleaved rounds), for a case
  *   that goes once `Int` is a bounded integer.
  * - **One price per kind of growth, read by whatever makes it grow**: the code building a value
- *   (definition/instructions/built-units.ts), a copy made for a write
+ *   (codegen/control/built-units.ts), a copy made for a write
  *   (runtime/run/holders/lifetimes/), and a map taking an entry, however it comes
  *   (./values/index.ts). A new way to grow a value reads these; it never picks a number.
  *   - Rejected: a second budget counting bytes kept, with a failure of its own: another counter

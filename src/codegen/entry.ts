@@ -23,8 +23,8 @@
 
 import { controlFlowOf } from '../definition/analysis/cfg.ts';
 import { owningIn, registerClassesIn } from '../definition/analysis/forward.ts';
-import { builtUnits } from '../definition/instructions/built-units.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
+import { builtUnits } from './control/built-units.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
 import { jumpedBackTo, spending, spendingFuel } from './control/fuel.ts';
 import { jumpingBody } from './control/jumping.ts';

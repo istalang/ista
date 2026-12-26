@@ -11,8 +11,8 @@
  *   jumping through `pc`) prints the entry.
  *   - Rejected: a unit per loop header of the control flow graph, which an irreducible entry lacks;
  *     a unit per back edge printed, which differs between the two forms' edges.
- * - **An instruction building a value** spends what the Definition says it builds
- *   (definition/instructions/built-units.ts), joined to its jump target's unit in the one check its
+ * - **An instruction building a value** spends what its kind is priced at
+ *   (./built-units.ts), joined to its jump target's unit in the one check its
  *   line carries.
  */
 

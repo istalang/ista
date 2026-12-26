@@ -10,7 +10,7 @@
  *
  * **Fuel** (§14, *Budgets*; foundation/language/fuel-units.ts): a builder spends for what only a run
  * knows, where the code spends for what its instruction names
- * (definition/instructions/built-units.ts): a unit per item a spread copies, and a value put into a
+ * (codegen/control/built-units.ts): a unit per item a spread copies, and a value put into a
  * union at a placement read as it runs. A map's entries are spent as the map takes them.
  */
 

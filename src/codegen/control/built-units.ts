@@ -1,7 +1,8 @@
 /**
  * What each instruction spends of a step's fuel for the value it builds (§14, *Budgets*;
- * foundation/language/fuel-units.ts), the same on every backend: the Definition's count, as a
- * jump back's unit is.
+ * foundation/language/fuel-units.ts): an event of the Definition's code, as a jump back's unit is
+ * (./fuel.ts), so every backend counts the same. Beside the one backend that reads it: cohesion
+ * keeps a unit with its only user, and a second backend moves both counts to the Definition.
  *
  * - **A table over every kind**: an instruction added later says what it builds before it compiles,
  *   so none builds for free.
@@ -12,9 +13,9 @@
  *   only the run reads.
  */
 
+import type { Instruction } from '../../definition/instructions/instruction.ts';
 import { recordUnits } from '../../foundation/language/fuel-units.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
-import type { Instruction } from './instruction.ts';
 
 const nothing = (): number => 0;
 const record = (): number => recordUnits;
