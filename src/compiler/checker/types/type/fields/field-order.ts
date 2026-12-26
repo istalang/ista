@@ -6,6 +6,7 @@
  */
 
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
+import { indexedBy } from '../../../../../foundation/structures/collections/indexed.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 
 /**
@@ -18,6 +19,28 @@ export function inFieldOrder<Named extends { readonly name: string }>(
   fields: readonly Named[],
 ): readonly Named[] {
   return fields.toSorted((first, second) => compareOrdered(first.name, second.name));
+}
+
+const byName = indexedBy((named: { readonly name: string }) => named.name);
+
+/**
+ * Where the field `name` stands among `fields`, the first so named; undefined where none is. Read
+ * off the list's index (`indexedBy`), since a struct's fields are each asked for by name.
+ */
+export function fieldPositionIn(
+  fields: readonly { readonly name: string }[],
+  name: string,
+): number | undefined {
+  return byName(fields).get(name)?.index;
+}
+
+/** The field `name` among `fields`, the first so named. */
+export function fieldNamedIn<Named extends { readonly name: string }>(
+  fields: readonly Named[],
+  name: string,
+): Named | undefined {
+  const position = fieldPositionIn(fields, name);
+  return position === undefined ? undefined : fields[position];
 }
 
 /**

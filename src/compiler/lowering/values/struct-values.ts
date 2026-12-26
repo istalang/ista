@@ -8,7 +8,7 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { laidOut } from '../../checker/types/type/fields/field-order.ts';
+import { fieldPositionIn, laidOut } from '../../checker/types/type/fields/field-order.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -113,7 +113,7 @@ export function fieldsRead(
   const fromFields = context.tables.declared.fieldsOf(from) ?? [];
   return new Map(
     fields.map((field) => {
-      const position = fromFields.findIndex((each) => each.name === field.name);
+      const position = fieldPositionIn(fromFields, field.name) ?? -1;
       const found = fromFields[position];
       if (found === undefined) {
         return [field.name, taking.lacking(field)] as const;

@@ -60,6 +60,9 @@ fn clashing(tables: Array<TableShape>) -> String?:
 
 fn repeated(names: Array<String>) -> String?:
   """The first of `names` that another before it is, too."""
-  for i in 0..names.length():
-    if names[i] in names[0..i]: return names[i]
+  # Looked up among those before it, never compared with each: a table has a name for every column.
+  let seen: Map<String, Unit> = [:]
+  for name in names:
+    if name in seen: return name
+    seen[name] = ()
   none

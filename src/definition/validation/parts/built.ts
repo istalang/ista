@@ -32,8 +32,9 @@ export function builtType(
   building: Building,
   slots: SlotReader,
 ): Reached | undefined {
-  const held = scope.entry.registers[building.dst]?.type;
-  const built = builtTypeOf(scope.entry, building);
+  const register = scope.entry.registers[building.dst];
+  const held = register?.type;
+  const built = builtTypeOf(register, building);
   if (held === undefined || built === undefined || !isSlot(built)) {
     return held === undefined ? undefined : { type: held };
   }

@@ -24,6 +24,7 @@
  *   yet (`fieldPassesOver`), as a mapped type's value is.
  */
 
+import { indexedBy } from '../../../../../foundation/structures/collections/indexed.ts';
 import { namesTypeParameter } from '../../../../binder/entities/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
@@ -134,6 +135,9 @@ export function keyMembers(checker: CheckerContext, key: Type): readonly Type[] 
   });
 }
 
+/** A union's members by their keys: a struct's keys are each asked whether they are among them. */
+const byKey = indexedBy((member: Type) => typeKeys.typeKey(member));
+
 /**
  * Whether every key `key` may be is one of `keys`: a literal among them, other keys leaving out at
  * least what one of them does, one ranging over keys within them, a key less others whose left is,
@@ -157,7 +161,7 @@ export function isKeyWithin(checker: CheckerContext, key: Type, keys: Type): boo
         );
       });
     }
-    if (among.some((each) => typeKeys.typeKey(each) === typeKeys.typeKey(member))) {
+    if (byKey(among).has(typeKeys.typeKey(member))) {
       return true;
     }
     const union =

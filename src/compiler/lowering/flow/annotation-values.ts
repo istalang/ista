@@ -35,7 +35,6 @@ export function annotationValue(
   const { declared } = context.tables;
   const readers: AnswerReaders = {
     checker: context.checker,
-    fieldsOf: declared.fieldsOf,
     concreteIn: declared.concreteIn,
   };
   const concrete = concreteQuery(query, (each) => concreteType(context, each));

@@ -42,7 +42,6 @@ export function annotationCall(scope: ComputationScope, node: Call): Outcome | u
   }
   const readers = {
     checker,
-    fieldsOf: (type) => checker.fieldsOf(type),
     concreteIn: (substitution, type) => substitute(type, substitution, checker.typeRules),
   } satisfies Parameters<typeof annotationForm>[0];
   if (query.read === 'one') {
