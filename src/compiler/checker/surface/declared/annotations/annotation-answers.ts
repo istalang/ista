@@ -182,10 +182,13 @@ function writtenOn(
     return [];
   }
   // A declaration's annotations name its type parameters, given the subject's arguments.
-  const { typeParameters } = subject.entity.declaration;
-  const substitution = substitutionFor(typeParameters, subject.arguments);
   const written = readers.checker.annotations.ofDeclarationOf(subject);
-  return typed(readers, written, substitution, subject);
+  return typed(readers, written, instanceSubstitution(subject), subject);
+}
+
+/** What makes the type parameters of `instance`'s declaration its type arguments. */
+export function instanceSubstitution(instance: NominalType): Substitution {
+  return substitutionFor(instance.entity.declaration.typeParameters, instance.arguments);
 }
 
 /** The annotations on the field of `struct` that `key`, a literal, names. */

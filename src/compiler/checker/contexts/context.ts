@@ -239,7 +239,7 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * Checks the top-level item `item` of `module` but the annotations it carries itself, once: all
    * that running its code needs right (constructs/declarations/declarations.ts).
    */
-  readonly checkItemCode: (module: ModuleId, item: Declaration) => void;
+  readonly checkCode: (module: ModuleId, item: Declaration) => void;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
   readonly report: (module: ModuleId, diagnostic: CheckerDiagnostic) => void;
   /**

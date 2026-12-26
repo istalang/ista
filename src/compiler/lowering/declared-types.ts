@@ -36,6 +36,7 @@ import type {
 import type { CheckedBody } from '../checker/surface/body/checked-body.ts';
 import type { NestedFunction } from '../checker/surface/body/checked-function.ts';
 import { substitutionOf } from '../checker/surface/calls/witness-closing/index.ts';
+import { instanceSubstitution } from '../checker/surface/declared/annotations/annotation-answers.ts';
 import {
   mapVariantFields,
   type VariantMember,
@@ -48,7 +49,6 @@ import {
   type Substitution,
   substitute,
 } from '../checker/types/parts/substitution.ts';
-import { substitutionFor } from '../checker/types/parts/substitution-building.ts';
 import { withFieldType } from '../checker/types/type/fields/field-projections.ts';
 import type {
   AnonymousStructType,
@@ -237,9 +237,7 @@ function substitutionOfOwner(owner: BodyOwner): Substitution {
     return substitutionOf(owner.instance);
   }
   const of = owner.kind === 'annotation' ? owner.of : undefined;
-  return of === undefined
-    ? noSubstitution
-    : substitutionFor(of.entity.declaration.typeParameters, of.arguments);
+  return of === undefined ? noSubstitution : instanceSubstitution(of);
 }
 
 /** The same variant or shared anonymous struct, with all of its fields projected together. */

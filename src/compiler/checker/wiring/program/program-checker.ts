@@ -40,6 +40,7 @@ import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
+import { checkedCleanOf } from '../../constructs/declarations/constants/checked-clean.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
 import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
@@ -258,7 +259,8 @@ export class ProgramChecker implements CheckerContext {
       moduleRulesOf(this, { expansion, notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
     );
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
-    this.annotations = new Annotations({ checker: this, bodies: this.#annotationBodies });
+    const valued = { checker: this, bodies: this.#annotationBodies };
+    this.annotations = new Annotations({ ...valued, cleanOf: checkedCleanOf });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
@@ -295,10 +297,8 @@ export class ProgramChecker implements CheckerContext {
   readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
-  readonly checkItem = (module: ModuleId, item: Declaration) =>
-    this.#moduleChecks.checkItem(module, item);
-  readonly checkItemCode = (module: ModuleId, item: Declaration) =>
-    this.#moduleChecks.checkItemCode(module, item);
+  readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
+  readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {

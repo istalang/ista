@@ -47,7 +47,6 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   type AnnotationPlace,
-  type AnnotationValue,
   type CheckedAnnotation,
   declarationPlace,
   type Known,
@@ -55,7 +54,7 @@ import {
   sharedFormOf,
   statementPlace,
 } from '../../surface/declared/annotations/checked-annotation.ts';
-import { type ConstantForm, sameForm } from '../../surface/declared/constants/constant-form.ts';
+import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
 import { withTypesMapped } from '../../surface/declared/constants/form-types.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
@@ -67,11 +66,13 @@ import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
 import { type Placed, type PlaceFacts, placements, placeText } from './placements.ts';
-import { annotationValue, annotationValueAt } from './value.ts';
+import { annotationValue, annotationValueAt, type CleanOf, sameValue } from './value.ts';
 
 /** What ProgramChecker gives the unit: each annotation's value, checked as a value of its own. */
 interface AnnotationSeams {
   readonly checker: CheckerContext;
+  /** What a run of an annotation's value asks of the code it reaches (constants/checked-clean.ts). */
+  readonly cleanOf: CleanOf;
   readonly bodies: { readonly final: (annotation: Annotation, module: ModuleId) => CheckedBody };
 }
 
@@ -112,7 +113,7 @@ export class Annotations implements AnnotationChecks {
       compute: (_key: string, { node, of }: AtInstance) => {
         const { module } = of.entity;
         const checked = seams.bodies.final(node, module);
-        return annotationValueAt(seams.checker, { module, node, checked }, of);
+        return annotationValueAt(seams, { module, node, checked }, of);
       },
       cyclic: { standIn: () => undefined },
     });
@@ -120,7 +121,7 @@ export class Annotations implements AnnotationChecks {
       {
         name: 'annotation values',
         compute: (node, module) =>
-          annotationValue(seams.checker, {
+          annotationValue(seams, {
             module,
             node,
             checked: seams.bodies.final(node, module),
@@ -422,13 +423,6 @@ export class Annotations implements AnnotationChecks {
 interface AtInstance {
   readonly node: Annotation;
   readonly of: NominalType;
-}
-
-/** Whether two checks of an annotation give it the same value. */
-function sameValue(first: AnnotationValue, second: AnnotationValue): boolean {
-  return first.kind === 'shared'
-    ? second.kind === 'shared' && sameForm(first.form, second.form)
-    : second.kind === 'perInstance';
 }
 
 /** Where an annotation stands, as its check reads it. */

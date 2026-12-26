@@ -200,7 +200,7 @@ export class ModuleChecks {
   }
 
   /** Checks `item` of `module` but its own annotations, once: all that running its code needs. */
-  checkItemCode(module: ModuleId, item: Declaration): void {
+  checkCode(module: ModuleId, item: Declaration): void {
     this.#itemCode.get(item, module);
   }
 }

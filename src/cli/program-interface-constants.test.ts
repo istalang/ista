@@ -431,19 +431,13 @@ fn other() -> Int: 0
     ],
     ['a literal', 'const c: any(Stringable) = "x"', { '': { kind: 'primitive', name: 'String' } }],
     [
-      'a type spelled with a difference',
+      'a type spelled with a difference, laid out as the run lays it',
       'struct Pair<T> { v: T }\nfn show<T>(self: Pair<T>) -> String: "p"\nconst c: any(Shows) = Pair<Int - 0>{v: 1}',
       {
         '': {
           kind: 'named',
           name: '/pkg/main.Pair',
-          arguments: [
-            {
-              kind: 'difference',
-              of: { kind: 'primitive', name: 'Int' },
-              minus: { kind: 'literal', text: '0' },
-            },
-          ],
+          arguments: [{ kind: 'primitive', name: 'Int' }],
         },
       },
     ],

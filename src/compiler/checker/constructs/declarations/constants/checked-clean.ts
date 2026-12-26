@@ -5,7 +5,7 @@
  * values hold among them.
  *
  * - A function is checked as its top-level item but the item's own annotations
- *   (`checkItemCode`), so a mistake in its signature stops the run as one in its body does. A run
+ *   (`checkCode`), so a mistake in its signature stops the run as one in its body does. A run
  *   needs no annotation but those its code reads, which lowering asks for itself; so an
  *   annotation whose value runs what it stands on (`@Hook{fn(): f()}` on `f`) is no cycle, and a
  *   mistaken annotation nothing reads is reported once and stops no run. The item of a constant
@@ -109,7 +109,7 @@ function questions(
     }
     ran(declaring, item);
     if (isBody && node.kind === 'FunctionDeclaration') {
-      checker.checkItemCode(declaring, item);
+      checker.checkCode(declaring, item);
       reached.checkNoted(noted(declaring));
       instantiated.add([node]);
     }
