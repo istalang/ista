@@ -7,7 +7,7 @@
 
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { processHeap } from '../../project/process-heap.ts';
+import { processHeap } from '../../project/process/process-heap.ts';
 
 /** Each fuel's runner, one a process, so programs checked on it can start from each other's checks. */
 const sideRunners = new Map<number | undefined, SideProgramRunner>();

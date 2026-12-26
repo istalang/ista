@@ -648,7 +648,7 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
 - **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
   (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails. One keeping what fuel doesn't price fails too: the
-  apps hand the runner their process's heap (`ProcessHeap`; `project/process-heap.ts`), and a side run may grow it only
+  apps hand the runner their process's heap (`ProcessHeap`; `project/process/process-heap.ts`), and a side run may grow it only
   so far (`runtime/run/executions/heap-growth.ts`).
 - **Constants have no run-time initialization; calls run while checking.** The checker owns the `ConstantEvaluator`
   seam; lowering implements it (`side-programs/constant-evaluator.ts`: the call lowered, run, and its value read back as a

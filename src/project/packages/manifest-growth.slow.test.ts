@@ -23,7 +23,7 @@ import { heapOverrunMessage } from '../../foundation/language/failure-messages.t
 import { sideProgramRunner } from '../../runtime/host/side-program.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { rootManifest } from '../package-root.ts';
-import { processHeap } from '../process-heap.ts';
+import { processHeap } from '../process/process-heap.ts';
 import { readManifest } from './manifests.ts';
 
 /** A manifest's growth: what its function holds, and the turn of its endless loop. */

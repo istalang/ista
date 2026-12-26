@@ -29,7 +29,7 @@ import { renderDiagnostics } from '../foundation/diagnostics/render.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
-import { processHeap } from '../project/process-heap.ts';
+import { processHeap } from '../project/process/process-heap.ts';
 import { loadProject } from '../project/project.ts';
 import { diskFiles } from '../project/project-files.ts';
 import { sideProgramRunner } from '../runtime/host/side-program.ts';

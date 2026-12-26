@@ -7,7 +7,7 @@
 
 import process from 'node:process';
 import { getHeapStatistics } from 'node:v8';
-import type { ProcessHeap } from '../definition/run/side-programs.ts';
+import type { ProcessHeap } from '../../definition/run/side-programs.ts';
 
 export const processHeap: ProcessHeap = {
   used: () => process.memoryUsage().heapUsed,

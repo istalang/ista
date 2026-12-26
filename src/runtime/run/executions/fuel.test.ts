@@ -80,15 +80,19 @@ describe('fuel of a run given the heap of its process', () => {
         fc.integer({ min: 0, max: 5 * lookEvery }),
         fc.array(fc.integer({ min: 0, max: 2 * lookEvery }), { maxLength: 12 }),
         (limit, spends) => {
-          /** Where `fuel` threw as `spends` were spent, and what it threw; nothing if it never did. */
+          /** Where `fuel` threw as `spends` were spent, and what it threw; -1 if it never did. */
           const outOf = (fuel: Fuel) => {
-            for (const [at, units] of spends.entries()) {
+            let thrown: unknown;
+            const at = spends.findIndex((units) => {
               try {
                 fuel.spend(units);
+                return false;
               } catch (error) {
-                return { at, error };
+                thrown = error;
+                return true;
               }
-            }
+            });
+            return { at, thrown };
           };
           expect(outOf(new Fuel(limit, heapOf(8 * gigabyte).read))).toEqual(outOf(new Fuel(limit)));
         },
