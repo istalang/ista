@@ -367,11 +367,12 @@ export class Expansion {
   }
 
   /**
-   * Every edge `maker`'s code makes, the conversions `found` in it among its own, at its call: to each function it reaches, a requirement among
-   * them, from each requirement whose witness a call chooses to the witness (`metEdges`), to each
-   * witness no witness list chooses that the call runs (`#witnessesRun`), and from each requirement
-   * to the witness a value it puts into an `any` carries in (run-code.ts). A constant has no type
-   * parameter to give, so it makes only the edges leading from a requirement.
+   * Every edge `maker`'s code makes, at its call, the conversions `found` in it among its own: to
+   * each function it reaches, a requirement among them, from each requirement whose witness a call
+   * chooses to the witness (`metEdges`), to each witness no witness list chooses that the call runs
+   * (`#witnessesRun`), and from each requirement to the witness a value it puts into an `any`
+   * carries in (run-code.ts). A constant has no type parameter to give, so it makes only the edges
+   * leading from a requirement.
    */
   #sitedEdges(maker: RunCode, found: FoundIn): readonly SitedEdge[] {
     const used = (callee: FunctionDeclaration, typeArguments: readonly Type[]) =>

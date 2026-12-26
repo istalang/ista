@@ -245,14 +245,16 @@ values in, and until now only lowering saw them:
 
 **One definition.** Both become the `Conversion` (`{ to, member }`) that a written conversion already is, and join
 the conversions of the code making them (`expansion/run-code.ts`): a read by trait's at the call deciding it, a read
-out of an `any`'s at the value put in. Everything that judges a conversion judges them with no code of its own: the noted `instantiates` checks
+out of an `any`'s at the value put in. Everything that judges a conversion judges them with no code of its own: the
+noted `instantiates` checks
 (5156, 5962, reductions, narrowed traits), the expansion graph's edge from a requirement to the witness carried
 (5111), what an instantiation makes anew (`passingCallsOf`), the lifetimes of what a witness does with its arguments.
 Lowering's `unreachable` on a fit a generic body promised stays, as the proof nothing is left.
 
 **What an `any` holds** is a question of the whole program, so it is asked as the expansion rule asks its own: per
 module, over the code that module's own code runs (`expansion/held-members.ts`); a build and a constant's run, which
-run no module's check, ask it of the code they have run, by the one closure. A type is held by its type, as lowering holds it: a value put into `any(X)` anywhere among that code is one
+run no module's check, ask it of the code they have run, by the one closure. A type is held by its type, as lowering
+holds it: a value put into `any(X)` anywhere among that code is one
 a read out of `any(X)` finds, whether or not that very value reaches the read.
 
 - The items: a value put in (`member → any(X)`) and an `any` moved into another (`any(X) → any(B)`: a test, a pattern,
@@ -287,7 +289,8 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
   is written: the witness takes the annotation as its receiver, its type parameters the annotation's arguments, and
   reads the next declaration at the parameter itself. A witness's own witnesses, a receiver taking an argument
   apart, a computed type between: each counts as expanding, since what it keeps of the argument isn't written.
-- The chain is followed only until its declarations close a growing cycle: 5111 where the first read is decided. `@Box<Grow<Array<S>>>{1}` on `Grow<S>` is the edge `S → S` through `Array<S>`, met at
+- The chain is followed only until its declarations close a growing cycle: 5111 where the first read is decided.
+  `@Box<Grow<Array<S>>>{1}` on `Grow<S>` is the edge `S → S` through `Array<S>`, met at
   the first step. `@Box<Grow<S>>` on `Grow<S>` and `@Box<Loop>` on `Loop` are one instance reading itself: a check
   already run.
 - The type asked for grows a chain too (`shows<X>` reading `annotations<any(Shows<Array<X>>), Marked>()`), so a

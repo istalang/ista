@@ -56,7 +56,7 @@ import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 import { type Instance, instanceKey } from './annotation-chains.ts';
-import { AnnotationReads, instanceOf } from './annotation-reads.ts';
+import { AnnotationReads, instanceAt } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
@@ -273,7 +273,7 @@ function instantiated(
     anyEntries.problem(declaration, typeArguments) ??
     narrowedTraits.problem(declaration, typeArguments);
   return problem === undefined
-    ? annotationReads.reading(instanceOf(declaration, typeArguments))
+    ? annotationReads.reading(instanceAt(declaration, typeArguments))
     : { problem, carried: [] };
 }
 

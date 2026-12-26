@@ -25,7 +25,9 @@
  * - **The type asked for grows a chain too:** `shows<X>` reading `annotations<any(Shows<Array<X>>),
  *   Marked>()` instantiates `shows<Array<X>>`, whatever `Marked` carries. So a function's type
  *   parameters are nodes beside the declarations', and one the type asked for names leads to those
- *   of each witness carried, expanding: which of them it reaches isn't written either.
+ *   of each witness carried: whole where it is a trait's argument as written, `Counts<X>`, which a
+ *   witness takes as it is or in part, so one instance reads itself; expanding where the argument
+ *   is built from it.
  * - **It ends:** a chain of distinct instances without end grows an argument, through edges that
  *   close a cycle among the finitely many declarations, one of them expanding.
  *
@@ -57,6 +59,7 @@ import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { rangedNames } from '../../../types/type/fields/ranged-keys.ts';
 import type { NominalType, OpenKey, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
+import { typeChildren } from '../../../types/type/type-children.ts';
 import { type ArgumentEdge, argumentEdges, growingAmong } from '../expansion/edges.ts';
 
 /** A function at its type arguments, as a call instantiating it gives them. */
@@ -75,8 +78,11 @@ interface Taken {
   readonly annotation: NominalType;
   /** The declaration read, whose type parameters the annotation may name; none for a field's. */
   readonly read: NominalType | undefined;
-  /** The type parameters of the function reading that the type asked for names. */
-  readonly asking: readonly TypeBinder[];
+  /**
+   * The type parameters of the function reading that the type asked for names, each whole where
+   * it is the type asked for or a trait's argument there, as written.
+   */
+  readonly asking: readonly { readonly from: TypeBinder; readonly isWhole: boolean }[];
 }
 
 /** A call a read's annotation carries into the `any` asked for, and the annotation carrying it. */
@@ -167,7 +173,9 @@ export class AnnotationChains {
         const { subject, target, asked } = decided;
         const read =
           target.kind === 'declaration' && subject.kind === 'nominal' ? subject : undefined;
-        const asking = openKeysIn(open.asked).filter((key): key is TypeBinder => own.has(key));
+        const asking = openKeysIn(open.asked)
+          .filter((key): key is TypeBinder => own.has(key))
+          .map((from) => ({ from, isWhole: asksWhole(open.asked, from) }));
         return annotationsTaken(readers, decided).flatMap(({ annotation, type }) => {
           const fit = checker.fitOf(type, asked);
           const conversions =
@@ -191,7 +199,9 @@ export class AnnotationChains {
     const { call, asking } = carried;
     const reaching = typeParametersOf(call.function.typeParameters);
     return [
-      ...asking.flatMap((from) => reaching.map((to) => ({ from, to, expanding: true }))),
+      ...asking.flatMap(({ from, isWhole }) =>
+        reaching.map((to) => ({ from, to, expanding: !isWhole })),
+      ),
       ...this.#subjectEdges(carried),
     ];
   }
@@ -243,6 +253,24 @@ export class AnnotationChains {
       found.size === own.size;
     return isRead ? found : undefined;
   }
+}
+
+/**
+ * Whether `asked`, a type a read asks for, names `parameter` only whole: as the type itself, or as
+ * an argument of a trait of an `any` type in it, never inside a type built from it.
+ */
+function asksWhole(asked: Type, parameter: TypeBinder): boolean {
+  if (asked.kind === 'parameter') {
+    return asked.declaration === parameter;
+  }
+  const within = typeChildren(asked).filter((child) => openKeysIn(child).includes(parameter));
+  if (asked.kind === 'union') {
+    return within.every((member) => asksWhole(member, parameter));
+  }
+  return (
+    asked.kind === 'any' &&
+    within.every((child) => child.kind === 'parameter' && child.declaration === parameter)
+  );
 }
 
 /** What tells one instance of a function from another: the function and its type arguments. */

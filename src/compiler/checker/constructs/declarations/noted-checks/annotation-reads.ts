@@ -74,7 +74,7 @@ export class AnnotationReads implements InstantiationCheck {
 
   /** That a read `declaration` reaches can't read an annotation it finds (the banner). */
   problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    return this.reading(instanceOf(declaration, typeArguments)).problem;
+    return this.reading(instanceAt(declaration, typeArguments)).problem;
   }
 
   /** What the reads `call` decides put into an `any`, each annotation into the type asked for. */
@@ -122,7 +122,7 @@ function ownReads(
 }
 
 /** `declaration` at `typeArguments`, as a call instantiating it gives them. */
-export function instanceOf(
+export function instanceAt(
   declaration: FunctionDeclaration,
   typeArguments: Substitution,
 ): Instance {
