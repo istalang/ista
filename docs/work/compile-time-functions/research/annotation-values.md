@@ -49,3 +49,5 @@ arm's `variantCall`), a generic function or struct named as a value (`TypeApplic
 `annotation-calls.ts`, with 5961 for its cycle), and any conversion those can take. What only a constant's initializer
 reached is the function-call route, `calls.ts`, alone: an annotation may hold a function converted to `async` (the
 review's second pass ran one), and `context` shares its arm (`convertedFunction` in `forms.ts`).
+
+**Superseded:** the walk is deleted whole, an annotation's value a constant expression as any other (`spike-no-value-walk.md`, `design.md` rule 1); the counts above stand.

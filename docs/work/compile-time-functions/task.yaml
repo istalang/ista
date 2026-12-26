@@ -19,8 +19,12 @@ phases:
     needs: [p1a]
     worktree: own
   - id: p3
-    title: Every constant expression compiled and run
-    needs: [p2]
+    title: Every constant expression compiled and run, the value walk deleted
+    needs: [p2, p1d]
+    worktree: own
+  - id: p3b
+    title: Manifests as ordinary constants
+    needs: [p3]
     worktree: own
   - id: p4
     title: A type from a call

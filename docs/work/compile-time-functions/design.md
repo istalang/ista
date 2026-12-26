@@ -20,6 +20,8 @@ way to do what is here.
 - A constant computes a call but no operator: `add(1, 2)` runs; `1 + 2`, `not true`, `if` and `p.a` are refused (5026).
 - An annotation's value calls no function and is found only by its exact type, so libraries pass lambdas:
   `@References{fn(): target<Team, "id">()}`, `@DefaultValue{fn(): 0}`.
+- The checker builds every constant's and annotation's value by a walk of its own over syntax (`rules/computation/`,
+  1,196 lines), its conversions a second copy of lowering's.
 
 **What research settled.**
 - *No second interpreter exists, and none is added.* A constant's call is already lowered, written as JavaScript and
@@ -41,8 +43,8 @@ way to do what is here.
   types), and by two functions for what is no type: an annotation's value and a declaration's name.
 - **From code to types: `Type`.** A function gives a `Type`; a type alias whose body is a call takes it.
 
-**One request.** A constant's initializer, a field's default, a context's constant and an alias's call are one thing: a
-closed expression run at build time. The evaluator takes one request for all of them, a body's owner at closed type
+**One request.** A constant's initializer, a field's default, a context's constant, an annotation's value, a
+manifest's constant and an alias's call are one thing: a closed expression run at build time. The evaluator takes one request for all of them, a body's owner at closed type
 arguments, and gives a value read back as literal data, or a type, or a failure.
 
 **What holds, always.**
@@ -56,9 +58,12 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
 4. **Inference doesn't look through it,** as through no computed type.
 5. **A cycle is an error,** never an answer that depends on what was asked first.
 6. **Types don't see annotations.** Only code reads them, so only a computed alias brings one into a type.
-7. **Annotations are data.** A value is literal, calling nothing; it is found by its exact type or by a trait it meets.
+7. **An annotation's value is a constant expression** like any other, computed the same way; it is found by its exact
+   type or by a trait it meets.
 8. **Structural types are computed, nominal ones declared.** `Type` names a declared struct or enum (`Type.of`), and
    never makes one. Making declarations is what macros are for.
+9. **One producer of values.** A value known at build time is what lowering and a run give. The checker builds none
+   itself; what it reads without a run is literal syntax, and that is a shortcut giving the value a run would.
 
 **Each form of type, read and made.** "Built" is this task; "later" is designed so nothing here closes it off.
 
@@ -85,11 +90,22 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
 
 ### 1. Every constant expression is compiled and run
 
-- A constant's initializer, a field's default and a context's constant may hold any expression a function body may:
-  operators, `if`, `match`, field and index reads, templates, calls. One that is more than literal data is lowered as the
-  body of a function of no parameters and run, as a call in it is today.
-- Literal data (literals, constructors, arrays, maps, tuples, names of constants and functions) is still read without a
-  run: it is what every function body holds, and what a build with no runner (`package.ista`, a data module) reads.
+- A constant's initializer, a field's default, a context's constant and an annotation's value may hold any expression a
+  function body may: operators, `if`, `match`, field and index reads, templates, calls. It is lowered whole as the body
+  of a function of no parameters and run, as a call in it is today.
+- **Read without a run,** as a shortcut and never a second meaning: an annotation of a struct with no fields, which is
+  its type; and literal syntax (literals, a struct literal of them with its defaults, arrays, maps, tuples, a value
+  put into a union). Anything else goes to the run. With no runner given, a value that needs one is an error, "not
+  computed".
+- **`package.ista` and a lockfile are ordinary modules:** their constants are computed as any are, the toolchain's
+  reads of them given a runner. §13.2's "its constants call no function" goes; a run reaches no clock, host or log, and
+  spends fuel, so a dependency's manifest can do nothing but compute.
+- **A value is closed.** A local of an enclosing function in it is an error, as today (5909).
+- **An annotation naming its declaration's type parameters** (`@Tag<T>{name: "x"}`) is computed once per closed
+  instantiation, the request at the owner's closed type arguments; on a declaration that isn't generic a type parameter
+  in a value is the error it is today (5914).
+- **A lambda in an annotation of the function it calls** (`@Hook{fn(): f()}` on `f`) is no cycle: a run needs `f`'s
+  body, not its annotations.
 - What a run may reach is unchanged (§5.1): the clock, random numbers, logs and the host are refused where reached; a
   panic, spent fuel or a value that can't be read back is an error at the constant.
 - 5026 stays for what no run can give: a value depending on an open type parameter.
@@ -183,8 +199,8 @@ struct Order:
 - `annotation<A, S, K>()` stays the read of one annotation by its exact type.
 - So an annotation carries types as type arguments, checked where it is written, and a value of any type as a field
   (`struct DefaultValue<T: Encodable> { value: T }`, `@DefaultValue{0}`), found whatever its arguments.
-- An annotation's value stays literal data, calling nothing (§5.5): the compiler reads its own annotations while it
-  checks, before anything can run.
+- An annotation's value is a constant expression (rule 1). The compiler's own reads while it checks (`@Suite`, the
+  JSON names, lifetimes) take the same value by the same request; every one of them is literal today, so none runs.
 
 ### 6. What makes a `Type`
 
@@ -214,7 +230,7 @@ struct Order:
 
 ## Spec changes
 
-§5.1 (constants: what is computed, 5026), §4.6 (an alias computed by a call, its bound, reduction, errors), §5.2 (a
+§5.1 (constants: what is computed, 5026), §13.2 (a manifest's constants computed as any), §4.6 (an alias computed by a call, its bound, reduction, errors), §5.2 (a
 mapped value given by one), §5.5 (`@CompileTime`; `annotations`; type arguments on an annotation),
 §8.5 (the bound on an alias), §19 (`Type`, `CompileTime`, `annotations`), §21, the cheat sheet, the skill, the site's
 reference pages. Each phase changes the spec with its code.
@@ -231,11 +247,13 @@ reference pages. Each phase changes the spec with its code.
   - *Not F,* one program all of a check's runs share: it saves more (about 6 s against 7.6, estimated), but one live
     program for every run changes what a run's failure and fuel are, and what an edit lets go of. What E keeps, a
     function's text free of its program's numbering, is what F would load, so E isn't thrown away by it.
-- **Rule 1** reuses `lowerSideProgram`; an initializer is a body owner already (`contextConstant`). The checker's walk
-  (`rules/computation/`) keeps what the spec lets an annotation's value hold (literal data, variant constructors,
-  generic names as values, `annotation` reads) and the conversions those take; the route by which a function call ran
-  (`calls.ts`) goes, and little else: most of the walk's conversions stay, mirroring lowering's, the price of an
-  annotation read with no run.
+- **Rule 1** deletes `rules/computation/` whole (1,196 lines) and with it the five conversions it mirrors from
+  lowering (`forms.ts` against `functions/fits/`, `values/into-any.ts`, `tables/constants.ts`). In its place: a body
+  request on the evaluator (a `constant` or `annotation` owner lowered by `lowerSideProgram` as a function of no
+  parameters), a literal reader of some 130 lines, and the checks of a closed value; about 950 lines fewer. Spiked
+  (`research/spike-no-value-walk.md`): the quick tier but for the cases rule 1 names, builds byte for byte the same,
+  `ista check` 1 to 2% slower, a run started from inside lowering needing nothing new. `ConstantForm` stays, as what a
+  value read back is. `project` takes its runner from the apps, as `loadProject` does already; it imports no runtime.
 - **Rules 2 and 3** add no computed type kind. A type `match` alias's use and a computed alias's are one thing, an
   alias use reduced when its arguments are known; the kind there is generalized and renamed, and the alias's body says
   whether cases or a call reduce it. Its rule makes the one request. "Checking a body never computes a value" (`constants.ts`) ends for these aliases alone.
@@ -271,7 +289,10 @@ reference pages. Each phase changes the spec with its code.
 - Compile-time code is compiled and run by the one backend; no evaluator over syntax trees.
 - `@CompileTime` is an annotation, for explicit enforcement; the graph check for cycles is the default.
 - This task is rules 1 to 6; derivation and macros follow.
-- An annotation's value calls no function, a better form of `@References` being given (rule 5).
+- An annotation's value is a constant expression as any other, calls included; `@References` takes its types as type
+  arguments all the same (rule 5).
+- The checker's value walk is deleted, not kept for annotations: simplifying the compiler is a goal of the task.
+- `package.ista` and lockfiles are ordinary constants, computed with a runner; 65 ms a command is accepted.
 - Every `Type` constructor is designed here (rule 6); `of`, `literal` and `union` are what is built.
 - Annotations are read by trait through a second function giving all of them, for generic code over annotations of
   types it doesn't know.

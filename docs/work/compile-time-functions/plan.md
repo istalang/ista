@@ -1,5 +1,5 @@
 ---
-description: the plan of the task compile-time-functions — its process and its ten phases with their falsifiable criteria; read before starting, examining or merging a phase
+description: the plan of the task compile-time-functions — its process and its eleven phases with their falsifiable criteria; read before starting, examining or merging a phase
 owner: tech-lead
 status: active
 applies_to: ista
@@ -13,17 +13,17 @@ tags: [plan, language, compile-time]
 Builds `design.md`: types computed by running ordinary functions, every constant expression compiled and run, annotations
 read by trait, on constants made cheap first; and the ORM example moved onto them, as the proof they hold together.
 
-**Process.** Ten phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
+**Process.** Eleven phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
 change or sits under one (P1b and P1c a reviewer alone: one defect each, held by the test their criteria name). The
 plan and design were reviewed before approval, and the riskiest step, a type resolved by a run, spiked
 (`research/spike-type-from-a-run.md`). A merge review at the end, mandatory as phases run in parallel. Five waves: P1a
-to P1e together; P2; P3; P4; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
+to P1e together; P2; P3; P4 with P3b; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
 skill with its code.
 
 **Shared surface.**
 - The evaluator's one request (`design.md`, "One request"; `surface/declared/constants/constant-evaluator.ts`,
-  `lowering/synthesized/side-programs/`): P1a, P2, P3 and P4 own it in turn, never two at once.
-- `rules/annotations/`: P1d owns it; later phases read through `Annotations` as P1d leaves it.
+  `lowering/synthesized/side-programs/`): P1a, P2, P3 and P4 own it in turn, never two at once; P3b only hands it a runner.
+- `rules/annotations/`: P1d owns it, then P3, which changes how a value is computed and not how one is read.
 - The key and mapped types' rules (`checker/types/traits/fields/`, `types/written/keys/`): P1e, then P4.
 - P1b and P1c are both lambda inference: if they meet in the same files, the first to find it tells the lead, who makes
   them one phase.
@@ -89,23 +89,41 @@ Tracker P81.
   of lets go of what it kept; a test for each.
 - The time against a one-line module is measured and recorded in the report: under 9 times, 16 today.
 
-## P3 · Every constant expression compiled and run
+## P3 · Every constant expression compiled and run, the value walk deleted
 
-`design.md` rule 1 and "One request".
+`design.md` rule 1, "One request" and invariant 9; `research/spike-no-value-walk.md`.
 
-- `const a = 1 + 2`, `not true`, `"a" == "b"`, an `if`, a `match`, `p.a`, `xs[0]`, a template: each computes, in a
-  constant, a field default and a context's constant, a conformance test for each.
-- The evaluator has one request, a body's owner at closed type arguments; a constant's call is no case of its own.
-- `rules/computation/` holds what the spec lets an annotation's value hold, and nothing else: literal data, a variant's
-  constructor, a generic function or struct named as a value, an `annotation` read (§5.5), and the conversions those
-  take, a function converted to `async` or `context` among them. Only the route by which a function call ran
-  (`calls.ts`) is deleted.
+- `const a = 1 + 2`, `not true`, `"a" == "b"`, an `if`, a `match`, `p.a`, `xs[0]`, a template, a call: each computes,
+  in a constant, a field default, a context's constant and an annotation's value, a conformance test for each.
+- `src/compiler/checker/rules/computation/` doesn't exist. The evaluator has one request, a body's owner at closed type
+  arguments; nothing in the checker converts a value (no twin of `functions/fits/`, `values/into-any.ts`).
+- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax. Over the std and
+  `examples/`, under 5% of annotation values run.
+- The reader and a run agree: a property over generated literal values, each read both ways, gives equal values.
+- A local of an enclosing function in a value is 5909; a type parameter in a value on a declaration that isn't generic
+  is 5914; `@Tag<T>{name: "x"}` on `struct Box<T>` read at `Box<Int>` and `Box<String>` gives each its own.
+- `@Hook{fn(): f()}` on `f` checks and runs, with no cycle; an annotation reading itself is still 5961.
 - `@Handler{run: twice}`, the field a `live async fn(Int) -> Int` and `twice` a `live fn`, read by `annotation` and
-  awaited, gives 4: a conformance test, the same for a `context` function.
-- Literal data is read with no run: a build with no runner still reads `package.ista` and data modules.
-- A panic, spent fuel, a refused capability and a value that can't be read back are errors at the constant; 5026 is left
-  for an open type parameter.
-- §5.1 and `docs/arch`'s "Build-time execution" say it.
+  awaited, gives 4; the same for a `context` function.
+- A panic, spent fuel, a refused capability and a value that can't be read back are errors at the value, the trace
+  naming the function; 5026 is left for an open type parameter; a cycle is reported once.
+- `ista build` of `examples/orm/shop` and `examples/hosted-app/ista/showcase` gives the JavaScript and interface JSON
+  it gave: compared once, by hash, in the report.
+- With no runner a value that needs one is an error where it is; the kits that made a checker without one are given one.
+- §5.1, §5.5 and `docs/arch`'s "Build-time execution" say it.
+
+## P3b · Manifests as ordinary constants
+
+`design.md` rule 1.
+
+- `readManifest`, `readLock`, `declaredManifest` and `declaredLock` take the runner the apps make; `project` imports no
+  runtime. `dataModules` and the rule that such a module calls nothing are gone.
+- A `package.ista` whose constant holds `"a" + "b"` and a call of a std function reads as its value; every manifest and
+  lockfile of the repository reads to the value it had.
+- A manifest reaching the clock or a host is an error at the manifest; one that never ends spends its fuel and is an
+  error, the command not hung.
+- A command reading one manifest and its lock is under 100 ms slower than before, measured and recorded in the report.
+- §13.2 says it.
 
 ## P4 · A type from a call
 
