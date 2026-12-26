@@ -148,7 +148,8 @@ export function somePartOf(named: Named): Named {
 
 /**
  * The part of what `named` names that `step` leads to, of `type`; past `some`, which names every
- * part below, the path stays.
+ * part below, the path stays, but for the loop whose item it is: an item of some part is that
+ * loop's, apart from its other items, whichever part it is of.
  */
 function stepped(
   named: Named,
@@ -156,8 +157,22 @@ function stepped(
   type: Type | undefined,
   keyedBy: readonly ValueId[] = [],
 ): Named {
-  const path = named.path.at(-1)?.kind === 'some' ? named.path : [...named.path, step];
-  return { ...named, path, type, keyedBy: [...named.keyedBy, ...keyedBy] };
+  return {
+    ...named,
+    path: pathStepped(named.path, step),
+    type,
+    keyedBy: [...named.keyedBy, ...keyedBy],
+  };
+}
+
+function pathStepped(path: readonly NameStep[], step: NameStep): readonly NameStep[] {
+  const last = path.at(-1);
+  if (last?.kind !== 'some') {
+    return [...path, step];
+  }
+  return step.kind === 'some' && step.item !== undefined
+    ? [...path.slice(0, -1), { ...last, item: step.item }]
+    : path;
 }
 
 /**

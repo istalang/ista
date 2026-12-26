@@ -53,6 +53,26 @@ fn inAVariable():
   applyAll(&g, fs)
   #~^ 5316 `g`
 
+# A function further in, or moved into a collection of the callee's own, is still one it was given.
+fn applyNested(grid: &Array<Array<Int>>, fss: Array<Array<fn(&Array<Int>) -> Unit>>):
+  for fs in fss:
+    for f in fs: f(&grid[0])
+
+fn applyMoved(grid: &Array<Array<Int>>, fs: Array<fn(&Array<Int>) -> Unit>):
+  let own: Array<fn(&Array<Int>) -> Unit> = []
+  for f in fs: own.push(f)
+  for f in own: f(&grid[0])
+
+fn nested():
+  let g = [[1]]
+  applyNested(&g, [[fn(r): wipe(&g)]])
+  #~^ 5316 `g`
+
+fn moved():
+  let g = [[1]]
+  applyMoved(&g, [fn(r): wipe(&g)])
+  #~^ 5316 `g`
+
 # Functions that leave the place's holder alone are passed freely.
 fn leftAlone():
   let g = [[1]]

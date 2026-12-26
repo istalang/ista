@@ -39,7 +39,9 @@ export interface LendingCallee {
 /**
  * The function inputs the value `callee` may be: the input it is, or else each parameter it
  * relates to, a function read out of a collection the caller passed being one the caller gave
- * (`for f in fs: f(&grid[0])`). The caller checks every closure it put there.
+ * (`for f in fs: f(&grid[0])`). The caller checks every closure it put there: the whole parameter
+ * counts, a field beside the one called too, refused sooner than a part tracked apart (§7.3 leaves
+ * a copy changed and assigned back).
  */
 export function calledInputsOf({ analysis, state }: At, callee: NodeId): readonly Input[] {
   const input = analysis.functionInputOf(state, callee);
@@ -49,8 +51,7 @@ export function calledInputsOf({ analysis, state }: At, callee: NodeId): readonl
   const parameters = analysis.nodes.inputs.filter(
     (slot) => slot.input.kind === 'parameter' && analysis.nodes.isTracked(slot.node),
   );
-  const related = inputRelations(analysis, state, callee, parameters).map((each) => each.input);
-  return related.filter((each, index) => related.indexOf(each) === index);
+  return inputRelations(analysis, state, callee, parameters).map((each) => each.input);
 }
 
 /** Notes what `call` does with the places of this function's `&` parameters (the banner). */
