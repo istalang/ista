@@ -29,12 +29,12 @@ import { offerAnnotation } from './places/annotation.ts';
 import { offerCallArgument } from './places/call-argument.ts';
 import { offerDeclaredName } from './places/declared-name.ts';
 import { offerGrammar } from './places/grammar/index.ts';
-import { importTextStart, offerImport } from './places/imports/import.ts';
+import { importPathStart, offerImport, offerImportPath } from './places/imports/import.ts';
 import { offerLiteralFields } from './places/literal-field.ts';
 import { offerMembers } from './places/member.ts';
 import { offerPattern } from './places/patterns/pattern.ts';
 import { offerPatternFields } from './places/patterns/pattern-field.ts';
-import { offerStringText, stringTextStart } from './places/string-text.ts';
+import { offerStringText } from './places/string-text.ts';
 import { offerType } from './places/type.ts';
 import type { Completion } from './presentation/item.ts';
 import { present } from './presentation/present.ts';
@@ -102,6 +102,7 @@ const offers: Handlers<Cursor, Place, [], readonly Candidate[]> = {
   callArgument: offerCallArgument,
   pattern: offerPattern,
   patternField: offerPatternFields,
+  importPath: offerImportPath,
   import: offerImport,
   annotation: offerAnnotation,
 };
@@ -112,6 +113,6 @@ const offers: Handlers<Cursor, Place, [], readonly Candidate[]> = {
  * stopping at a `-` or a `.`, needn't be.
  */
 const textStarts: SomeHandlers<Cursor, Place, [], number> = {
-  stringText: stringTextStart,
-  import: importTextStart,
+  stringText: (_, { text }) => text.start,
+  importPath: importPathStart,
 };

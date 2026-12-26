@@ -85,6 +85,13 @@ describe('the place a cursor is in', () => {
     expect(placeIn("from '/std/time' import ‸")).toBe('import');
   });
 
+  it("is an import's path inside it, the import past it, and a String literal's text elsewhere", () => {
+    expect(placeIn("from '/std/‸' import x")).toBe('importPath');
+    expect(placeIn('from "/std/‸" export *')).toBe('importPath');
+    expect(placeIn("from '/std/time' ‸")).toBe('import');
+    expect(placeIn('fn f() -> String: "a‸"')).toBe('stringText');
+  });
+
   it("reads the cursor's own line, not the line before a blank one", () => {
     expect(placeIn("from '/std/time' import * as time", '‸', 'fn f() -> Int: 1')).toBe('grammar');
     expect(placeIn('ista async fn f():', '  @Waypoint{"step"}', '  ‸', '  1')).toBe('grammar');
