@@ -130,7 +130,7 @@ runs, a call.
   in a constant, a field default, a context's constant and an annotation's value, a conformance test for each.
 - `src/compiler/checker/rules/computation/` doesn't exist. The evaluator has one request, a body's owner at closed type
   arguments; nothing in the checker converts a value (no twin of `functions/fits/`, `values/into-any.ts`).
-- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax, a lambda capturing
+- Read with no run, counted by a test: an annotation of a fieldless struct, and literal syntax, an enum variant of literals and a lambda capturing
   nothing included (the reader's value what a run reads back, a property). Over the std and
   `examples/`, under 5% of annotation values run.
 - The reader and a run agree: a property over generated literal values, each read both ways, gives equal values. A
