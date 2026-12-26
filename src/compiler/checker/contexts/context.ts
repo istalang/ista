@@ -220,13 +220,13 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly expansionRun: () => ExpansionRun;
   /**
-   * What computes a top-level constant's calls at build time, as the app making the checker gave
+   * What computes a constant's or an annotation's value at build time, as the app making the checker gave
    * it (surface/declared/constants/constant-evaluator.ts).
    */
   readonly constantEvaluator: ConstantEvaluator;
   /**
    * The type of the top-level constant `name` denotes in `module`, what a body reading it checks
-   * against, never its value: so checking a body runs no constant's call; undefined when it denotes
+   * against, never its value: so checking a body runs no constant's value; undefined when it denotes
    * anything else.
    */
   readonly constantTypeNamed: (module: ModuleId, name: Identifier) => Type | undefined;

@@ -1,19 +1,19 @@
 /**
- * What a constant's call gave, read back as the form the checker computes (§5.1; orm-foundations
- * design §2): the inverse of lowering a form into a persisted value (tables/constants.ts
- * `constantValue`), one home, so a constant whose value a call made is a form like any other.
+ * What a value's run gave, read back as the form the checker keeps (§5.1; orm-foundations design
+ * §2): the inverse of lowering a form into a persisted value (tables/constants.ts
+ * `constantValue`), one home, so a value a run made is a form like one read from literal syntax.
  *
  * - **Read by its type.** A run's value names its types and functions by the side program's
- *   numbers, so each part is read as the type the call's result says it is, laid out (`concrete`,
+ *   numbers, so each part is read as the type the value is checked to, laid out (`concrete`,
  *   `outerLayoutOf`): a struct's fields and an enum's variant by the checker's declared fields, a
  *   union's or an `any` type's variant by the members the side program's tables gave it
  *   (type-table/index.ts).
  * - **A function value** is the code its closure runs, found by the key its entry is numbered by
- *   in the side program (`loweredByNumber`): a named function's own entry, a lambda a constant's
- *   value wrote (one its arguments passed in), and a function value converted to a wider function
- *   type, its wrapping entry capturing the value it converts, each as tables/constants.ts writes
- *   it. A lambda the call made has its code in the side program alone, which the checker can't read
- *   its captures from, so it can't be a form; nor can a function only a kept std entry refers to
+ *   in the side program (`loweredByNumber`): a named function's own entry, a lambda the value's
+ *   own body or a default it runs writes, capturing nothing, and a function value converted to a
+ *   wider function type, its wrapping entry capturing the value it converts, each as
+ *   tables/constants.ts writes it. A lambda that captured what the run built holds values of the
+ *   run alone, so it can't be a form; nor can a function only a kept std entry refers to
  *   (tables/kept/kept-reuse.ts), nor a handle, nor a value of a type a host or the std implements
  *   (but a `Decimal`): each is refused, saying what it was.
  */

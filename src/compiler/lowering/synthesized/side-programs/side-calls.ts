@@ -1,13 +1,15 @@
 /**
- * A side program's calls (definition/run/side-programs.ts): each a closed call of a function, its
- * arguments values compile time computed, lowered as a start of its own taking nothing and giving
- * what the call gives, so the runner ends each on its own. The interface's leaves are the first
- * such calls, a codec writing each leaf (program-interface/constant-leaves.ts).
+ * A side program's calls (definition/run/side-programs.ts), each lowered as a start of its own
+ * taking nothing, so the runner ends each on its own: a closed call of a function, its arguments
+ * values already computed, giving what the call gives, as the interface's leaves are, a codec
+ * writing each (program-interface/constant-leaves.ts); or the whole body of a value the build
+ * computes, a constant's initializer or an annotation's value (§5.1, §5.5), written as the code of
+ * a function of no parameters (functions/index.ts `lowerValue`).
  *
  * - A call says what its caller reads of it (`SideReading`): its JSON, which its result's codec
- *   writes as its start's encoder, as the leaves' do; or its value, read in process, as a
- *   constant's call's is (§5.1), whose start lists no encoder, the one start a Definition lists
- *   without one (definition/tables/index.ts `start`), so no codec runs, whatever its result.
+ *   writes as its start's encoder, as the leaves' do; or its value, read in process, whose start
+ *   lists no encoder, the one start a Definition lists without one (definition/tables/index.ts
+ *   `start`), so no codec runs, whatever its result. A value's body is always read in process.
  */
 
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';

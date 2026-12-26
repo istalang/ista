@@ -2,7 +2,7 @@
  * A side program lowered (definition/run/side-programs.ts): the closed calls a build runs, each a
  * start of its own (synthesized/side-programs/side-calls.ts), in a Definition beside the program's,
  * never into it, over the tables and the worklist every lowering shares (lower.ts): the interface's
- * leaves (described-program.ts) and a constant's call (constant-evaluator.ts).
+ * leaves (described-program.ts) and a value the build computes (constant-evaluator.ts).
  *
  * - The calls are made over the side program's own lowering, which lays out the types their
  *   arguments are written as.

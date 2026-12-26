@@ -1,13 +1,12 @@
 /**
- * The seam through which the checker computes a top-level constant's call of a function (§5.1;
- * orm-foundations design §2, §4): the closed instance called and its arguments' forms in, the
- * result's form or why there is none out. The checker owns it and asks it lazily, once per
- * constant, while it checks; an app implements it (lowering the instance into a side program and
- * running it) and hands it in where it makes a program's checker (`checkProgram`). A checker made
- * without one reports each such call as needing one, never a partial value.
+ * The seam through which the checker computes a value at build time (§5.1, §5.5): one request, the
+ * whole body its owner owns, closed, in; the value's form or why there is none out. The checker
+ * owns it and asks it lazily, once per value, while it checks; an app implements it (lowering the
+ * body into a side program and running it) and hands it in where it makes a program's checker
+ * (`checkProgram`). Every checker has one.
  *
  * A failure is a run's (`RunFailure`, the one shape the runtime ends with), or the evaluator's own:
- * a result no form can hold, such as a lambda the call made, whose code lives in the run alone.
+ * a result no form can hold, such as a lambda its run made, whose code lives in the run alone.
  */
 
 import type { RunFailure } from '../../../../../foundation/language/run-failure.ts';
@@ -18,14 +17,14 @@ import type { Checker } from '../../../check.ts';
 import type { CheckerNote } from '../../../contexts/context.ts';
 import type { ConstantClosureOwner, ConstantForm } from './constant-form.ts';
 
-/** Why a constant's call gives no form: its run failed, or its result can't be a form. */
+/** Why a value has no form: its run failed, or what it gave can't be a form. */
 export type ConstantFailure =
   | RunFailure
   | { readonly kind: 'unconvertible'; readonly what: string };
 
 /**
- * What evaluating a constant's call gives: the result's form, why there is none, or that what it
- * reaches holds a mistake checking reports where it is, so it didn't run and reports nothing more.
+ * What evaluating a value gives: its form, why there is none, or that what it reaches holds a
+ * mistake checking reports where it is, so it didn't run and reports nothing more.
  */
 export type ConstantEvaluation =
   | { readonly form: ConstantForm }
@@ -55,7 +54,7 @@ export interface CheckedClean extends CleanQuestions {
   readonly shared: () => CleanQuestions;
 }
 
-/** What lowering asks of the code a constant's call reaches. */
+/** What lowering asks of the code a value's run reaches. */
 export interface CleanQuestions {
   /** Asked before a declaration is named by its key. */
   readonly named: (module: ModuleId, node: SyntaxNode) => boolean;

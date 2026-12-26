@@ -1,5 +1,5 @@
 /**
- * Whether code a constant's call reaches may run (orm-foundations design §2): the one rule, which
+ * Whether code a value's run reaches may run (orm-foundations design §2): the one rule, which
  * lowering asks of each declaration before naming it by its key, and of each body before writing it
  * (`CheckedClean`), since only lowering knows every function the call reaches, those its arguments'
  * values hold among them.
@@ -21,7 +21,7 @@
  * - Only what lowering or a run would break on is asked. The rules over a function's flow (its
  *   lifetimes, its lends) are left to whoever checks or uses the constant, to which the call's code
  *   is noted (`constantRun`): a build uses it with the constant, since it ran (used-code.ts).
- * - The mistake is reported where it is, so the constant calling into it reports nothing more.
+ * - The mistake is reported where it is, so the value running into it reports nothing more.
  * - Every answer is of the entry computing now: the constant's, or one constants share
  *   (`CheckedClean.shared`), where nothing of one constant may be noted or read, since each
  *   sharing it reaches all it holds. There the item alone is asked of, and the constant's own

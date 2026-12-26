@@ -195,11 +195,11 @@ export interface ConstantFuelOption {
   readonly constantFuel?: number;
 }
 
-/** `command` taking `--constant-fuel`, the fuel each constant's call may spend as it is computed. */
+/** `command` taking `--constant-fuel`, the fuel each value the build computes may spend. */
 export function withConstantFuel(command: Command): Command {
   return command.option(
     '--constant-fuel <units>',
-    `the fuel each top-level constant's call may spend (default: ${defaultSideFuel})`,
+    `the fuel each top-level constant's or annotation's value may spend (default: ${defaultSideFuel})`,
     fuelUnits,
   );
 }
