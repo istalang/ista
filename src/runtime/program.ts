@@ -38,7 +38,7 @@ export interface Start extends StartRequest {
 }
 
 /** An instance that panicked with no call hearing it, as a runtime tells its host (§17.1). */
-export interface UnheardPanic {
+interface UnheardPanic {
   readonly instance: string;
   readonly message: string;
   readonly trace: string;
