@@ -14,7 +14,10 @@
 
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { ValueOwner } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
+import {
+  type ValueOwner,
+  valueRootOf,
+} from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../../checker/surface/declared/constants/constant-form.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -68,7 +71,7 @@ export function sideCallEntry(lowering: Lowering, { call }: EntryOf<'sideCall'>)
     const value =
       valueLowering(lowering, call.owner) ??
       unreachable('A value run was checked, its type known.');
-    return value.lowerValue(call.owner);
+    return value.lowerValue(valueRootOf(call.owner));
   }
   const { anchor } = call;
   const code = new SynthesizedCode(lowering, anchor.span, {

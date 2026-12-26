@@ -35,10 +35,11 @@ import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
 import { itemHolding } from '../../../contexts/passes/holding-item.ts';
-import type {
-  CheckedClean,
-  CleanQuestions,
-  ValueOwner,
+import {
+  type CheckedClean,
+  type CleanQuestions,
+  type ValueOwner,
+  valueRootOf,
 } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
@@ -64,8 +65,7 @@ export function checkedCleanOf(
     ran: (declaring, item) => {
       if (!run.has(item)) {
         run.add(item);
-        const at = (owner.kind === 'constant' ? owner.declaration.initializer : owner.annotation)
-          .span;
+        const at = valueRootOf(owner).span;
         checker.entries.note({ kind: 'constantRun', module, at, ran: { module: declaring, item } });
       }
     },

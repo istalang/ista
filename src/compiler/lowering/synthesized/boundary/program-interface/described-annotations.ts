@@ -62,7 +62,7 @@ export interface AnnotationSet<Value> {
  * Annotations as checked, written in `module`; of a declaration's own, `of` is the instance of it
  * described, where one computed per instantiation has its value.
  */
-export interface WrittenAnnotations {
+interface WrittenAnnotations {
   readonly module: ModuleId;
   readonly annotations: readonly CheckedAnnotation[];
   readonly of?: NominalType;

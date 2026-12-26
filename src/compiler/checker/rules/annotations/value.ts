@@ -104,7 +104,7 @@ function formOf(
   const owner = { kind: 'annotation', module, annotation: node, ...(of && { of }) } as const;
   const form = computedValue(
     checker,
-    { owner, module, root: node.value, body: checked },
+    { owner, module, body: checked },
     checkedCleanOf(checker, module, owner),
   );
   if (form !== undefined && [...formsIn(form)].some((part) => part.kind === 'any')) {

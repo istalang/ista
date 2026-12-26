@@ -12,6 +12,7 @@
 import type { RunFailure } from '../../../../../foundation/language/run-failure.ts';
 import type { Entries } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerNote } from '../../../contexts/context.ts';
@@ -67,6 +68,11 @@ export interface CleanQuestions {
  * closed type arguments of the declaration it stands on where its value names them.
  */
 export type ValueOwner = Extract<ConstantClosureOwner, { kind: 'constant' | 'annotation' }>;
+
+/** The expression giving the value `owner` owns: a constant's initializer, an annotation's value. */
+export function valueRootOf(owner: ValueOwner): Expression {
+  return owner.kind === 'constant' ? owner.declaration.initializer : owner.annotation.value;
+}
 
 /** The one request: the whole body `owner` owns, closed, run as a function of no parameters. */
 export interface ValueRequest {

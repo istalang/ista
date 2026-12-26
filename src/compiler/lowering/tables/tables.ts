@@ -44,12 +44,10 @@ import type { RecordedClean } from '../checked-reading.ts';
 import type { Lowering } from '../context.ts';
 import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
 import {
-  declarationListed,
   type EntryIdentities,
   type HostExternDeclaration,
-  type ListedStart,
   type LoweredEntry,
-  type StartedEntry,
+  startDeclarationOf,
 } from './entries.ts';
 import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
@@ -437,4 +435,24 @@ export class DefinitionTables {
       dictionaries: shared.dictionaryKeys,
     });
   }
+}
+
+/** The entry a host starts through: a function's start entry, or a side program's call. */
+type StartedEntry = Extract<LoweredEntry, { readonly kind: 'start' | 'sideCall' }>;
+
+/**
+ * A start listed: the entry a host starts it through, and its row of the Definition's starts. Rows
+ * of one key name different declarations only where their keys clash, which refuses the build.
+ */
+export interface ListedStart {
+  readonly started: StartedEntry;
+  readonly row: Start;
+}
+
+/**
+ * What a start listed as `started` starts, which tells two rows of one key apart: a function's
+ * declaration, or a side program's own call, keyed by its place in the program.
+ */
+function declarationListed(started: StartedEntry) {
+  return started.kind === 'start' ? startDeclarationOf(started.target) : started.call;
 }

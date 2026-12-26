@@ -20,7 +20,6 @@
  */
 
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
-import type { ValueOwner } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { ConstantClosureOwner } from '../../../checker/surface/declared/constants/constant-form.ts';
 import { isMarkParameter, type MarkLookup } from '../../../checker/types/marks/marks.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
@@ -29,7 +28,6 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotation, TopConstant } from '../../../syntax/items.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 
@@ -50,11 +48,6 @@ export type BodyOwner = (
   | ConstantClosureOwner
   | { readonly kind: 'contextConstant'; readonly declaration: ContextConstantDeclaration }
 ) & { readonly passes?: readonly FieldPassStep[] };
-
-/** The expression giving the value `owner` owns: a constant's initializer, an annotation's value. */
-export function valueRoot(owner: ValueOwner): Expression {
-  return owner.kind === 'constant' ? owner.declaration.initializer : owner.annotation.value;
-}
 
 export function hasInstance(
   owner: BodyOwner,

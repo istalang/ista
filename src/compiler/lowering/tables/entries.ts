@@ -14,7 +14,6 @@
  *   variants are known, so it is written once.
  */
 
-import type { Start } from '../../../definition/tables/index.ts';
 import {
   type HoldingPath,
   holdingPathText,
@@ -33,7 +32,7 @@ import type { Dispatch } from '../calls/closed-calls.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import type { SideCall } from '../synthesized/side-programs/side-calls.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
-import { type ConversionEntry, type NestedInstance, ownerNode } from './instances/index.ts';
+import type { ConversionEntry, NestedInstance } from './instances/index.ts';
 import type { NameParts } from './instances/instance-keys.ts';
 
 /** An extern a host implements: a function, or a constant. */
@@ -159,28 +158,4 @@ export function identityOf(
   entry: LoweredEntry,
 ): EntryIdentity<EntryKind> {
   return identities[entry.kind] as EntryIdentity<EntryKind>;
-}
-
-/** The entry a host starts through: a function's start entry, or a side program's call. */
-export type StartedEntry = Extract<LoweredEntry, { readonly kind: 'start' | 'sideCall' }>;
-
-/**
- * A start listed: the entry a host starts it through, and its row of the Definition's starts. Rows
- * of one key name different declarations only where their keys clash, which refuses the build.
- */
-export interface ListedStart {
-  readonly started: StartedEntry;
-  readonly row: Start;
-}
-
-/**
- * What a start listed as `started` starts: a function's declaration, where a side call stands, or
- * the constant or annotation whose value a side program computes.
- */
-export function declarationListed(started: StartedEntry) {
-  if (started.kind === 'start') {
-    return startDeclarationOf(started.target);
-  }
-  const { call } = started;
-  return call.kind === 'call' ? call.anchor : ownerNode(call.owner);
 }

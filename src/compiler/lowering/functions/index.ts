@@ -44,6 +44,7 @@ import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
@@ -63,7 +64,6 @@ import {
   type NestedInstance,
   ownerInstance,
   ownerModule,
-  valueRoot,
 } from '../tables/instances/index.ts';
 import type { DefinitionTables } from '../tables/tables.ts';
 import { codeEntry } from './code/code-entry.ts';
@@ -339,10 +339,10 @@ class FunctionLowering implements EntryContext {
     return this.#entry(listed, [this.body]);
   }
 
-  /** The code entry giving the value `owner` owns, its body written whole (§5.1). */
-  lowerValue(owner: ValueOwner): CodeFunction {
+  /** The code entry giving what `root`, the whole expression of the value it owns, gives (§5.1). */
+  lowerValue(root: Expression): CodeFunction {
     const { listed } = declareFrame(this, this.#slots());
-    const flow = this.tables.declared.flowOf(this.body, valueRoot(owner));
+    const flow = this.tables.declared.flowOf(this.body, root);
     writeFlow(this, flow, { parameters: [], slots: [], end: { kind: 'return' } });
     return this.#entry(listed, [this.body]);
   }

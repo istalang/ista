@@ -18,24 +18,23 @@
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import type {
-  CheckedClean,
-  ConstantFailure,
-  ValueOwner,
+import {
+  type CheckedClean,
+  type ConstantFailure,
+  type ValueOwner,
+  valueRootOf,
 } from '../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
 import { literalValue } from './literal-value.ts';
 
-/** A value to compute: what owns it, its expression, of `module`, and that expression's checking. */
+/** A value to compute: what owns it, of `module`, and the checking of its expression. */
 export interface ComputedValue {
   readonly owner: ValueOwner;
   readonly module: ModuleId;
-  readonly root: Expression;
   readonly body: CheckedBody;
 }
 
@@ -45,9 +44,10 @@ export interface ComputedValue {
  */
 export function computedValue(
   checker: CheckerContext,
-  { owner, module, root, body }: ComputedValue,
+  { owner, module, body }: ComputedValue,
   checkedClean: CheckedClean,
 ): ConstantForm | undefined {
+  const root = valueRootOf(owner);
   const literal = literalValue(checker, root, { body, owner });
   if (literal !== undefined) {
     return literal;
