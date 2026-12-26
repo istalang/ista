@@ -6,23 +6,52 @@
  *   a call giving a future, or to a callee's `&` parameter that is. A caller lending it an element
  *   or a handle's value is the error: the async call may run past the lend.
  * - **Lent to a call of a function input** (`lendsToCalls`): a `&` parameter's place, through an
- *   element or a handle, passed by `&` to a call of a function it was given, or to a callee lending
- *   its own to the function input this one passes it. The caller, knowing the function passed,
- *   checks it against the place.
+ *   element or a handle, passed by `&` to a call of a function it was given, one read out of a
+ *   collection it was given among them, or to a callee lending its own to the function input this
+ *   one passes it. The caller, knowing the functions passed, checks them against the place.
  *
  * Both are read off the call's arguments: a `&` parameter is storage, no value whose nodes move.
  */
 
 import type { FlowCall, Place } from '../../../../surface/flow/flow-ir.ts';
-import { argumentFilling, isLentPlace, parameterFilledBy } from '../../../flow/passed-places.ts';
+import {
+  argumentFilling,
+  argumentsFilling,
+  isLentPlace,
+  parameterFilledBy,
+} from '../../../flow/passed-places.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
+import { inputRelations } from '../callers/result-relations.ts';
 import type { At } from '../state/bindings.ts';
+import type { NodeId } from '../state/node-numbering.ts';
 
-/** What a call runs, as far as its lends go: its callee's summary, or the function input it calls. */
+/**
+ * What a call runs, as far as its lends go: its callee's summary, or the function inputs the value
+ * it calls may be (`calledInputsOf`), asked only of a call lent a place: most calls of a function
+ * value, a cursor's each pass among them, are lent none.
+ */
 export interface LendingCallee {
   readonly summary?: Summary | undefined;
-  readonly invoked?: Input | undefined;
+  readonly invoked?: () => readonly Input[];
+}
+
+/**
+ * The function inputs the value `callee` may be: the input it is, or else each parameter it
+ * relates to, a function read out of a collection the caller passed being one the caller gave
+ * (`for f in fs: f(&grid[0])`). The caller checks every closure it put there: the whole parameter
+ * counts, a field beside the one called too, refused sooner than a part tracked apart (§7.3 leaves
+ * a copy changed and assigned back).
+ */
+export function calledInputsOf({ analysis, state }: At, callee: NodeId): readonly Input[] {
+  const input = analysis.functionInputOf(state, callee);
+  if (input !== undefined) {
+    return [input];
+  }
+  const parameters = analysis.nodes.inputs.filter(
+    (slot) => slot.input.kind === 'parameter' && analysis.nodes.isTracked(slot.node),
+  );
+  return inputRelations(analysis, state, callee, parameters).map((each) => each.input);
 }
 
 /** Notes what `call` does with the places of this function's `&` parameters (the banner). */
@@ -46,18 +75,22 @@ export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
     if (givesFuture || (parameter !== undefined && toAsync.has(parameter))) {
       analysis.noted.lendsToAsync.push(reference);
     }
-    if (callee.invoked !== undefined && isLentPlace(argument.place)) {
-      analysis.noted.lendsToCalls.push({ place: reference, call: callee.invoked });
+    if (isLentPlace(argument.place)) {
+      for (const invoked of callee.invoked?.() ?? []) {
+        analysis.noted.lendsToCalls.push({ place: reference, call: invoked });
+      }
     }
   });
   for (const { place, call: function_ } of callee.summary?.lendsToCalls ?? []) {
     const reference = place.kind === 'parameter' ? passed(place.index) : undefined;
-    const given =
-      function_.kind === 'parameter' ? argumentFilling(call, function_.index) : undefined;
-    const invoked =
-      given?.kind === 'value' ? analysis.functionInputOf(at.state, given.value) : undefined;
-    if (reference !== undefined && invoked !== undefined) {
-      analysis.noted.lendsToCalls.push({ place: reference, call: invoked });
+    const given = function_.kind === 'parameter' ? argumentsFilling(call, function_.index) : [];
+    if (reference !== undefined) {
+      const invoked = given.flatMap((each) =>
+        each.kind === 'value' ? calledInputsOf(at, each.value) : [],
+      );
+      analysis.noted.lendsToCalls.push(
+        ...invoked.map((input) => ({ place: reference, call: input })),
+      );
     }
   }
 }

@@ -3,11 +3,12 @@
  * as their summaries say (`Lifetimes.closureSummaryOf`): the captured variables they reassign or
  * open, and the handles whose state they write, through whatever they call.
  *
- * - **Which closures:** those it may be a copy of, followed back through the copies binding it. A
- *   temporary has the one operation that computed it, a variable every operation writing it
+ * - **Which closures:** those it may be a copy of, or holds as a part it was made of (`[f, g]`, a
+ *   tuple, a struct), followed back through the copies binding it and the parts of each value made.
+ *   A temporary has the one operation that computed it, a variable every operation writing it
  *   (surface/flow/uses.ts), a parameter none: it is what the caller passed. A value read out of
- *   another, or a call's result, is one whose closures nothing here knows: a lambda stored and read
- *   back is unseen code, left to P4a.
+ *   another, kept in one by a call (`fs.push(f)`), or a call's result, is one whose closures
+ *   nothing here knows: a lambda stored and read back is unseen code, left to P4a.
  * - **A closure's captures** are its inputs by position, the `make`'s parts in that order: a
  *   captured `let`'s cell or a captured value.
  */
@@ -49,11 +50,14 @@ export function closureWrites(
   return { captured, handles };
 }
 
-/** The `make`s of the closures `value` may be (the banner). */
+/** The `make`s of the closures `value` may be or hold (the banner). */
 function closuresOf(flow: FlowFunction, value: ValueId): readonly OperationOf<'make'>[] {
-  const copied = walkedBack(flow, value, (operation) =>
-    operation.op === 'copy' ? [operation.from] : [],
-  );
+  const copied = walkedBack(flow, value, (operation) => {
+    if (operation.op === 'copy') {
+      return [operation.from];
+    }
+    return operation.op === 'make' && operation.made.kind !== 'closure' ? operation.parts : [];
+  });
   return [...copied].flatMap((each) =>
     writesOf(flow, each).filter(
       (operation): operation is OperationOf<'make'> =>

@@ -22,23 +22,23 @@ import {
   isTakingApart,
   patternHead,
 } from '../../../../../compiler/syntax/patterns/readings.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
-import { parentOf } from '../../../../../compiler/syntax/tree/traversal.ts';
+import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Cursor } from '../../cursor.ts';
 import { placeholderChecker } from '../../placeholder/check.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
+import { holderIn } from '../../placeholder/parse.ts';
 
 type Parsed = ParsedPlace['parsed'];
 
 /**
- * The pattern the placeholder's name starts, `holder` of `tree` holding it: a bare name,
+ * The pattern the placeholder's name starts, `holder` of `parsed` holding it: a bare name,
  * or the struct or call pattern it names (`case Ok‸{value}`, `case Ok‸(v)`); undefined elsewhere.
  */
-export function patternStartedBy(tree: SyntaxTree, holder: SyntaxNode): HeadedPattern | undefined {
+export function patternStartedBy(parsed: Parsed, holder: SyntaxNode): HeadedPattern | undefined {
   if (holder.kind === 'NamePattern') {
     return holder;
   }
-  const pattern = parentOf(tree, holder);
+  const pattern = holderIn(parsed, holder);
   return pattern !== undefined && isTakingApart(pattern) && patternHead(pattern) === holder
     ? pattern
     : undefined;
@@ -89,8 +89,8 @@ function bodilessParameterType(
   parsed: Parsed,
   pattern: SyntaxNode,
 ): Type | undefined {
-  const parameter = parentOf(parsed.tree, pattern);
-  const holder = parameter && parentOf(parsed.tree, parameter);
+  const parameter = holderIn(parsed, pattern);
+  const holder = parameter && holderIn(parsed, parameter);
   if (parameter?.kind !== 'Parameter' || holder?.kind !== 'FunctionDeclaration') {
     return undefined;
   }

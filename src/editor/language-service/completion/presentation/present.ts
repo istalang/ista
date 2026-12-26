@@ -26,7 +26,6 @@ import { boolType } from '../../../../compiler/checker/types/type/primitives.ts'
 import { hasDefault } from '../../../../compiler/syntax/declarations/fields.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { documentationOf } from '../../reading/documentation.ts';
-import { signatureOf } from '../../signatures/signatures.ts';
 import type { Candidate, Subject } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
 import type { Place, PlaceKind } from '../place.ts';
@@ -37,8 +36,8 @@ import {
   givenAsValue,
   variantGivenAsValue,
 } from './accepted-text.ts';
-import { groupOf, shownEntity } from './entity-items.ts';
-import { type Completion, lowestPriority, type RankGroup, ranksBefore } from './item.ts';
+import { describedFunction, groupOf, shownEntity } from './entity-items.ts';
+import type { Completion } from './item.ts';
 import {
   documented,
   fitsExpected,
@@ -46,6 +45,7 @@ import {
   presentingAt,
   type Shown,
 } from './presenting.ts';
+import { lowestPriority, type RankGroup, ranksBefore } from './rank.ts';
 
 /** The completions `candidates` make at `cursor` in `place`, in their order. */
 export function present(
@@ -59,10 +59,10 @@ export function present(
       group,
       priority = 0,
       order,
-      gives = [],
+      gives,
       ...shown
     } = handlerOf(presenters, subject)(presenting, subject, name);
-    const fitting = gives.some((type) => fitsExpected(presenting, type));
+    const fitting = gives !== undefined && fitsExpected(presenting, gives);
     const ranked = covered === true ? Math.min(priority + coveredAfter, lowestPriority) : priority;
     return {
       name,
@@ -97,14 +97,14 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
     return {
       kind: 'keyword',
       group: 'keyword',
-      ...(value === undefined ? {} : { gives: [value] }),
+      ...(value === undefined ? {} : { gives: () => [value] }),
     };
   },
   field: ({ place }, { field }, name) => {
     const { declared } = field;
     return {
       kind: 'field',
-      detail: typeText(field.type),
+      describe: () => ({ detail: typeText(field.type) }),
       ...(declared === undefined ? {} : { priority: hasDefault(declared.node) ? 1 : 0 }),
       ...(givesValue.has(place.kind)
         ? { insert: { kind: 'text', text: `${name}: ` }, next: 'completion' }
@@ -113,29 +113,30 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
   },
   read: ({ cursor: { checker } }, { read: { declaration, type } }) => ({
     kind: 'field',
-    detail: typeText(type),
-    ...documented(documentationOf(checker, { kind: 'function', declaration })),
-    gives: [type],
+    describe: () => ({
+      detail: typeText(type),
+      ...documented(documentationOf(checker, { kind: 'function', declaration })),
+    }),
+    gives: () => [type],
   }),
   function: (presenting, { declaration, through }, name) => {
     const { checker } = presenting.cursor;
     return {
       kind: through === 'value' ? 'method' : 'function',
-      detail: signatureOf(checker, declaration).label,
-      ...documented(documentationOf(checker, { kind: 'function', declaration })),
+      describe: () => describedFunction(checker, declaration),
       priority: 1,
-      gives: [
+      gives: () => [
         checker.resultOf(declaration),
         ...(through === 'type' ? givenAsValue(presenting, declaration) : []),
       ],
       ...(through === 'type'
-        ? calledOrNamed(presenting, name, [checker.resultOf(declaration)])
+        ? calledOrNamed(presenting, name, () => [checker.resultOf(declaration)])
         : called(presenting, name)),
     };
   },
   argument: (presenting, { parameter }, name) => ({
     kind: 'variable',
-    detail: slotText(parameter),
+    describe: () => ({ detail: slotText(parameter) }),
     ...labelled(
       presenting,
       parameter.node.name?.text ?? '',
@@ -146,7 +147,7 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
     const { declared } = field;
     return {
       kind: 'field',
-      detail: typeText(field.type),
+      describe: () => ({ detail: typeText(field.type) }),
       ...(declared === undefined ? {} : { priority: hasDefault(declared.node) ? 1 : 0 }),
       ...labelled(presenting, field.name, `${name} `),
     };
@@ -156,18 +157,25 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
     const bare = presenting.place.kind !== 'member';
     return {
       kind: 'variant',
-      detail: typeText(type),
+      describe: () => ({ detail: typeText(type) }),
       ...(type.kind === 'nominal'
         ? {
             ...(bare ? { group: groupOf(checker, module, type.entity) } : {}),
             order: checker.variantsOf(type)?.findIndex((each) => each.name === variant.name) ?? 0,
           }
         : {}),
-      gives: [type, ...variantGivenAsValue(presenting, variant, type)],
-      ...constructed(presenting, name, { hasFields: variant.fields.length > 0, enums: [type] }),
+      gives: () => [type, ...variantGivenAsValue(presenting, variant, type)],
+      ...constructed(presenting, name, {
+        hasFields: variant.fields.length > 0,
+        enums: () => [type],
+      }),
     };
   },
-  literal: (_presenting, { type }) => ({ kind: 'constant', detail: typeText(type), gives: [type] }),
+  literal: (_presenting, { type }) => ({
+    kind: 'constant',
+    describe: () => ({ detail: typeText(type) }),
+    gives: () => [type],
+  }),
   modulePath: (_presenting, { to }) =>
     to === 'module' ? { kind: 'module' } : { kind: 'folder', next: 'completion' },
   label: () => ({ kind: 'label' }),

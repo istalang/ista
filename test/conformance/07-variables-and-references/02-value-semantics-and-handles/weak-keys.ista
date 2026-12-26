@@ -1,0 +1,21 @@
+# A weak reference holds nothing of what it watches (§5.5, §16): one made of a parameter is no
+# holder of it, so a map keyed by weak references keeps no key (§6.1) and its key is no second
+# holder a `clone` is owed for (§7.2), though the reference itself is kept in state and handed to
+# a call that outlives this one.
+
+struct Entry<V> { value: V, watch: Future<Unit, Ista> }
+
+shared struct Store<K: Disposable, V> { entries: Map<WeakRef<K>, Entry<V>> = [:] }
+ista fn dispose<K: Disposable, V>(self: Store<K, V>): ()
+
+ista async fn gone<K: Disposable, V>(store: WeakRef<Store<K, V>>, key: WeakRef<K>) -> Unit:
+  await key.disposed()
+  if store.deref() is Store as entries:
+    _ = entries->entries.delete(key)
+
+ista fn set<K: Disposable, V>(store: Store<K, V>, key: K, esc value: V):
+  const reference = WeakRef(key)
+  const watch = store->entries.get(reference)?.watch ?? gone(WeakRef(store), reference)
+  store->entries[reference] = Entry{value, watch}
+
+ista fn has<K: Disposable, V>(store: Store<K, V>, key: K) -> Bool: store->entries.has(WeakRef(key))

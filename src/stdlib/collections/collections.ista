@@ -56,7 +56,7 @@ ista fn includes<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool:
   """As `has`."""
   self.has(key)
 
-ista fn set<K: Disposable, V>(self: WeakMap<K, V>, esc key: K, esc value: V):
+ista fn set<K: Disposable, V>(self: WeakMap<K, V>, key: K, esc value: V):
   """Sets the value for `key`."""
   # Setting a key the map holds keeps its watch.
   const store = self->_store

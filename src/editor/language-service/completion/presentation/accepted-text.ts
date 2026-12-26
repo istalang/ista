@@ -105,17 +105,17 @@ function writesPattern({ place }: Presenting): boolean {
 /**
  * Accepting a function or a variant with fields, either of which may be named as a value (§6.4):
  * where a function value is expected that none of `results`, what its call gives, fits, the name
- * alone; else its call.
+ * alone; else its call. The results are asked only where a function value is expected.
  */
 export function calledOrNamed(
   presenting: Presenting,
   name: string,
-  results: readonly Type[],
+  results: () => readonly Type[],
 ): Partial<Shown> {
   const namesValue =
     !writesPattern(presenting) &&
     expectedFunction(presenting.expected) !== undefined &&
-    !results.some((result) => fitsExpected(presenting, result));
+    !fitsExpected(presenting, results);
   return namesValue ? { commit: ['('] } : called(presenting, name);
 }
 
@@ -126,7 +126,7 @@ export function calledOrNamed(
 export function constructed(
   presenting: Presenting,
   name: string,
-  { hasFields, enums }: { readonly hasFields: boolean; readonly enums: readonly Type[] },
+  { hasFields, enums }: { readonly hasFields: boolean; readonly enums: () => readonly Type[] },
 ): Partial<Shown> {
   return hasFields && presenting.follows !== '{' ? calledOrNamed(presenting, name, enums) : {};
 }

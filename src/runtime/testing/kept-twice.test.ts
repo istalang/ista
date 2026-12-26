@@ -268,6 +268,16 @@ const byLoopsAndCaptures: readonly (readonly [string, KeepingPart])[] = [
       `const all = [[[0]]]\nlet grid = [...all[0]]\nfor r in all[0]: grid.push(${second('r')})\ngrid[0].push(1)`,
   ],
   [
+    "a loop's element, the loop over a call's result holding the collection",
+    (second) =>
+      `const rows = [[0]]\nlet grid = [rows[0]]\nfor r in wrap(rows[0]): grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
+    "a loop's element, the loop over a fresh spread of the collection",
+    (second) =>
+      `const rows = [[0]]\nlet grid: Array<Array<Int>> = []\nfor r in rows: grid.push(r)\nfor r in [...rows]: grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
     "a loop's element, in two loops over one collection",
     (second) =>
       `const rows = [[0]]\nlet grid: Array<Array<Int>> = []\nfor r in rows: grid.push(r)\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
@@ -320,11 +330,6 @@ const missed: readonly (readonly [string, KeepingPart])[] = [
     "a loop's element, the loop run again by a loop around it",
     (second) =>
       `const rows = [[0]]\nlet grid: Array<Array<Int>> = []\nfor _ in 0..2: {\n  for r in rows: grid.push(${second('r')})\n}\ngrid[0].push(1)`,
-  ],
-  [
-    "a loop's element, the loop over a call's result holding the collection",
-    (second) =>
-      `const rows = [[0]]\nlet grid = [rows[0]]\nfor r in wrap(rows[0]): grid.push(${second('r')})\ngrid[0].push(1)`,
   ],
   [
     'a closure keeping what it captured, given to a call that runs it',

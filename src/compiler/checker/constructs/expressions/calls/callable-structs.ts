@@ -42,13 +42,15 @@ export function callStruct(
   }
   const name = operatorFunctions.call;
   const given: WrittenArgument[] = [{ node: callee, type, passing: 'receiver' }, ...call.written];
+  // Another struct's `op_call` is no function this value calls: left in, a wrong call of this one
+  // would be explained against it.
   const candidates = topLevelCandidates(
     context.checker,
     context.module,
     name,
     given.map((argument) => argument.type),
-  );
-  if (!candidates.some(({ declaration }) => declaredFor(context, declaration, type))) {
+  ).filter(({ declaration }) => declaredFor(context, declaration, type));
+  if (candidates.length === 0) {
     return undefined;
   }
   const through = isOptionallyChained(call.node) ? call.node : callee;

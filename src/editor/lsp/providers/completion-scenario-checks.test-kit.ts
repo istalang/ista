@@ -45,7 +45,7 @@ export interface Expect {
   readonly lacksKinds?: readonly (keyof typeof CompletionItemKind)[];
   /** Trigger characters the server must declare. */
   readonly triggers?: readonly string[];
-  /** The item of this label carries its declaration's documentation (the server resolves none). */
+  /** The item of this label, shown, carries its declaration's documentation. */
   readonly docs?: string;
 }
 
@@ -192,6 +192,14 @@ const checks: {
       ? [`${want} carries no documentation`]
       : [],
 };
+
+/**
+ * The labels whose items `expected` reads as an editor shows them, with the detail and
+ * documentation the server gives when it resolves one.
+ */
+export function shownBy({ detail = [], docs }: Expect): readonly string[] {
+  return [...detail.map(([label]) => label), ...(docs === undefined ? [] : [docs])];
+}
 
 export function problemsOf(answer: Answer, expected: Expect): string[] {
   return Object.entries(expected).flatMap(([key, want]) =>

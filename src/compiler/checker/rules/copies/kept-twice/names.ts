@@ -20,7 +20,8 @@
  * - **A key read out of a variable** names its element only while the variable holds that value:
  *   written again, the names keyed by it are forgotten, as a variable's own value is, so a loop
  *   keeping `rows[i]` each pass keeps an element of its own each time (`Named.keyedBy`). An item a
- *   cursor gives is some part of what it iterates, apart from that loop's other items.
+ *   cursor gives is some part of what it iterates or of what was kept in that, apart from that
+ *   loop's other items.
  *
  * Rejected: naming what a call gives by its summary's input paths. A summary relates a result to a
  * whole input, never to the part it read (`fn xsOf(s: S): s.xs` "aliases s"), so every such result
@@ -147,7 +148,8 @@ export function somePartOf(named: Named): Named {
 
 /**
  * The part of what `named` names that `step` leads to, of `type`; past `some`, which names every
- * part below, the path stays.
+ * part below, the path stays, but for the loop whose item it is: an item of some part is that
+ * loop's, apart from its other items, whichever part it is of.
  */
 function stepped(
   named: Named,
@@ -155,14 +157,32 @@ function stepped(
   type: Type | undefined,
   keyedBy: readonly ValueId[] = [],
 ): Named {
-  const path = named.path.at(-1)?.kind === 'some' ? named.path : [...named.path, step];
-  return { ...named, path, type, keyedBy: [...named.keyedBy, ...keyedBy] };
+  return {
+    ...named,
+    path: pathStepped(named.path, step),
+    type,
+    keyedBy: [...named.keyedBy, ...keyedBy],
+  };
 }
 
-/** What naming a value an operation gives reads beside: what each value it reads names. */
+function pathStepped(path: readonly NameStep[], step: NameStep): readonly NameStep[] {
+  const last = path.at(-1);
+  if (last?.kind !== 'some') {
+    return [...path, step];
+  }
+  return step.kind === 'some' && step.item !== undefined
+    ? [...path.slice(0, -1), { ...last, item: step.item }]
+    : path;
+}
+
+/**
+ * What naming a value an operation gives reads beside: what each value it reads names, and what it
+ * may hold, what was kept in it too.
+ */
 interface Naming {
   readonly copy: CopyFlow;
   readonly namesOf: (value: ValueId) => readonly Named[];
+  readonly heldBy: (value: ValueId) => readonly Named[];
 }
 
 /** A part of a variable's value a write writes: the variable and the steps into it. */
@@ -281,11 +301,12 @@ function namesOfItem(naming: Naming, call: OperationOf<'callValue'>): readonly N
  */
 function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Named[] {
   const { copy } = naming;
-  // A cursor names what it iterates, read where it is made: the collection may be a temporary
-  // (`pair.0`, `rows[0]`) let go of before the loop's first item.
+  // A cursor names what it iterates and what that holds, an item being any of it (`[...rows]`
+  // holds no `rows`, yet gives its items), read where it is made: the collection may be a
+  // temporary (`pair.0`, `rows[0]`) let go of before the loop's first item.
   const [iterated] = call.role === 'iterate' ? call.arguments : [];
   if (iterated?.kind === 'value') {
-    return naming.namesOf(iterated.value);
+    return naming.heldBy(iterated.value);
   }
   const type = copy.flow.values[call.into]?.type;
   const element = copy.elementReadBy(call);

@@ -79,6 +79,6 @@ describe('completion in an annotation', () => {
       '  value: T',
       '@Box<Array<Int>>{‸',
     ).find(({ name }) => name === 'value');
-    expect(value?.detail).toBe('Array<Int>');
+    expect(value?.describe?.().detail).toBe('Array<Int>');
   });
 });

@@ -5,7 +5,7 @@
 
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CompletionTriggerKind, TextEdit } from 'vscode-languageserver/node';
+import { CompletionTriggerKind, MarkupKind, TextEdit } from 'vscode-languageserver/node';
 import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { rangeOf, spanOf } from '../locations.ts';
@@ -28,6 +28,46 @@ describe('completion a typed character asks for', () => {
     expect(await labels(6, 7, '{')).toEqual(['second']);
     expect(await labels(6, 16, ',')).toEqual(['second']);
     expect(await labels(5, 15, ',')).toEqual([]);
+  });
+});
+
+describe('an item an editor shows', () => {
+  it('is listed without its detail and documentation, which resolving it gives', async () => {
+    const own = await connectedClient(conformanceDirectory);
+    const uri = pathToFileURL(`${conformanceDirectory}resolved-item.ista`).href;
+    const asked = 'fn f() -> Int: tw';
+    const lines = ['fn twice(n: Int) -> Int:', '  """Doubles `n`."""', '  n * 2', '', asked];
+    await own.open(uri, lines.join('\n'));
+    const items = await own.completed({
+      textDocument: { uri },
+      position: { line: lines.length - 1, character: asked.length },
+    });
+    const listed = items.find(({ label }) => label === 'twice');
+    expect(listed).toBeDefined();
+    expect(listed).not.toHaveProperty('detail');
+    expect(listed).not.toHaveProperty('documentation');
+    expect(listed && (await own.resolved(listed))).toMatchObject({
+      detail: 'fn twice(n: Int) -> Int',
+      documentation: { kind: MarkupKind.Markdown, value: 'Doubles `n`.' },
+    });
+    expect(own.initialized.capabilities.completionProvider?.resolveProvider).toBe(true);
+  });
+
+  it('is resolved as it was listed after the document was edited under the open list', async () => {
+    const own = await connectedClient(conformanceDirectory);
+    const uri = pathToFileURL(`${conformanceDirectory}resolved-late.ista`).href;
+    const before = ['fn twice(n: Int): n * 2', '', 'fn f() -> Int: tw'];
+    await own.open(uri, before.join('\n'));
+    const items = await own.completed({
+      textDocument: { uri },
+      position: { line: 2, character: before[2]?.length ?? 0 },
+    });
+    // A client filters an open list itself as more is typed, and resolves from it.
+    await own.change(uri, ['fn twice(n: Int): "no"', '', 'fn f() -> Int: twi'].join('\n'));
+    const listed = items.find(({ label }) => label === 'twice');
+    expect(listed && (await own.resolved(listed))).toMatchObject({
+      detail: 'fn twice(n: Int) -> Int',
+    });
   });
 });
 
