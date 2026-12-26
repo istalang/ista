@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-13
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 tags: [reuse, structures, memo, kind-table, invariants]
 ---
 
@@ -26,6 +26,7 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - push an iterable onto an explicit stack without overflowing the JS call stack → `pushAll` (`src/foundation/structures/collections/stack.ts`)
 - join sets of small numbers kept as bits → `joinBits` (`src/foundation/structures/collections/bits.ts`); never `TypedFastBitSet`'s own `union` into a narrower set, which doubles its width
 - build a map from what a reading finds for each key, the keys it finds nothing for left out → `foundBy` (`src/foundation/structures/collections/found.ts`); never a `new Map` filled by a loop testing `undefined`
+- find an item of a list by a key of its items, again and again (a field by its name, a union's member by its key): the list indexed once, the first item of each key and its place → `indexedBy`, `Placed` (`src/foundation/structures/collections/indexed.ts`); never `find` or `findIndex` on a list asked about once for each of its items, which costs its length squared
 - keep a group of items per key, adding them one at a time → `addToGroup` (`src/foundation/structures/collections/groups.ts`); group a whole list by a key every item has → `Map.groupBy`
 - number keys in the order first met and read a number back to its key, renumbering a table into numbers of its own → `FirstMetNumbering` (`src/foundation/structures/first-met.ts`); never a `Map` and an array of your own
 - spell a graph of parts (a type, an answer) as text equal exactly where the graphs unfold alike, each distinct part once, so sharing never makes it exponential → `spelledWhole` for one root, `SpelledParts` for many (`src/foundation/structures/spelled-parts.ts`); never a key that spells a part whole wherever it is reached
