@@ -180,6 +180,84 @@ live async fn main():
   },
 ];
 
+/**
+ * Two chains of reads by trait that never meet: `Grow<S>`'s annotation leads `one` on to
+ * `Mark<Array<S>>`, and `Mark<S>`'s leads `two` on to `Grow<S>`. Their edges close a growing
+ * cycle only pooled, which no reader makes: `mark` is the annotation `Mark` carries for `one`.
+ */
+function chainsApart(mark: string, onGrow: string): string {
+  return `
+trait D { fn d(self: Self) -> String }
+fn d<T>(self: T?) -> String: "maybe"
+fn d(self: Int) -> String: "int"
+fn wrap<T: D>(x: T) -> any(D): x
+trait One { fn one(self: Self) -> Int }
+trait Two { fn two(self: Self) -> Int }
+trait Go { fn go(self: Self) -> Int }
+struct R1<S> { n: Int }
+struct R2<S> { n: Int }
+struct R3<S> { n: Int }
+struct Bad<T: D> { v: T }
+fn one<T: D>(self: Bad<T>) -> Int: 1
+fn go<T: D>(self: Bad<T>) -> Int: wrap(self.v).d().length()
+fn one<S>(self: R3<S>) -> Int: 1
+fn go<S>(self: R3<S>) -> Int: R1<S>{1}.one()
+fn one<S>(self: R1<S>) -> Int:
+  let total = 0
+  for each in annotations<any(One), S>():
+    total = total + each.one()
+    if each is any(Go):
+      total = total + each.go()
+  total
+fn two<S>(self: R2<S>) -> Int:
+  let total = 0
+  for each in annotations<any(Two), S>():
+    total = total + each.two()
+  total
+@${onGrow}<Mark<Array<S>>>{1}
+struct Grow<S> { a: Int }
+@R2<Grow<S>>{1}
+@${mark}
+struct Mark<S> { a: Int }
+live async fn main():
+  const q = R2<Mark<Int>>{1}.two()
+  const r = R1<Grow<Int>>{1}.one()
+`;
+}
+
+/** `count` generic structs, each put into one `any`, the witness of each returning the next. */
+function witnessesInTurn(count: number): string {
+  const structs = Array.from({ length: count }, (_, at) => {
+    const next = at + 1 < count ? `Q${at + 1}<S>{self.v}` : 'self';
+    return `
+struct Q${at}<S> { v: S }
+fn a<S>(self: Q${at}<S>) -> any(A): ${next}
+fn b<S>(self: Q${at}<S>) -> Int: 1
+fn use${at}() -> Int: ask(Q${at}<Int>{1})`;
+  });
+  return `
+trait A { fn a(self: Self) -> any(A) }
+trait B { fn b(self: Self) -> Int }
+fn ask(x: any(A)) -> Int:
+  if x is any(B):
+    return x.b()
+  0
+${structs.join('')}
+live async fn main():
+  const r = use0()
+`;
+}
+
+/** The codes a check of `text` reports, and those a build of it does, or that it built. */
+function checkedAndBuilt(text: string) {
+  const program = stdProgramOf({ main: text });
+  const built = compileProgram(program, idOf('main'));
+  return {
+    checked: errorCodes(diagnose(program)),
+    built: built.kind === 'failed' ? errorCodes(built.diagnostics) : 'built',
+  };
+}
+
 /** The codes of the errors among `diagnostics`. */
 function errorCodes(diagnostics: ProgramDiagnostics): readonly number[] {
   return [...diagnostics.values()].flatMap(({ diagnostics: each }) => each.map(({ code }) => code));
@@ -187,11 +265,21 @@ function errorCodes(diagnostics: ProgramDiagnostics): readonly number[] {
 
 describe('an instantiation no call writes', () => {
   it.each(cases)('is refused by a check and by a build alike: $name', ({ code, text }) => {
-    const program = stdProgramOf({ main: text });
-    const built = compileProgram(program, idOf('main'));
-    expect({
-      checked: errorCodes(diagnose(program)),
-      built: built.kind === 'failed' ? errorCodes(built.diagnostics) : 'built',
-    }).toEqual({ checked: [code], built: [code] });
+    expect(checkedAndBuilt(text)).toEqual({ checked: [code], built: [code] });
+  });
+
+  it('is judged by its own chain, whatever chain the program runs beside it', () => {
+    expect(checkedAndBuilt(chainsApart('Bad<Int?>{none}', 'R1'))).toEqual({
+      checked: [5156],
+      built: [5156],
+    });
+    expect(checkedAndBuilt(chainsApart('Bad<Int>{1}', 'R3'))).toEqual({
+      checked: [],
+      built: 'built',
+    });
+  });
+
+  it('is found through eighty witnesses each putting in the next', () => {
+    expect(checkedAndBuilt(witnessesInTurn(80))).toEqual({ checked: [], built: 'built' });
   });
 });

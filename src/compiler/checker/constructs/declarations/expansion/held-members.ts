@@ -53,22 +53,11 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
-import {
-  type Conversion,
-  conversionsReadBy,
-  type SitedConversion,
-  witnessesPutIn,
-} from '../../../types/fitting/any-conversions.ts';
-import type { AnyType, Type } from '../../../types/type/index.ts';
+import { conversionsReadBy, type SitedConversion } from '../../../types/fitting/any-conversions.ts';
 import type { InstanceChains } from '../noted-checks/instance-chains.ts';
 import { awaitsReading } from '../noted-checks/left-conversions.ts';
-import { type CodeRun, type Found, HeldClosure, type MadeConversion } from './held-closure.ts';
-
-/** A type an `any` holds, and the values of it put into an `any` as written that reached it. */
-interface Held {
-  readonly member: Type;
-  readonly puts: Set<MadeConversion>;
-}
+import { type CodeRun, type Found, HeldClosure } from './held-closure.ts';
+import { HeldTypes } from './held-types.ts';
 
 /** What a module's code brings together. */
 interface Brought {
@@ -128,9 +117,7 @@ export class HeldMembers {
 
   /** A closure nothing was added to yet: the code run, and what its reads out of an `any` find. */
   closure(): HeldClosure {
-    return new HeldClosure(this.#checker, this.#code, this.#chains, (made) =>
-      this.foundAmong(made),
-    );
+    return new HeldClosure(this.#checker, this.#code, this.#chains, new HeldTypes(this.#checker));
   }
 
   #readsIn(module: ModuleId): boolean {
@@ -212,12 +199,32 @@ export class HeldMembers {
   }
 
   /**
+   * What gives the conversions `closure`, a run's, found so far, each where it is reported
+   * (`#reportedByRun`): placed once, however often the run grows, and again only where more
+   * values put in led to it or its chain proved endless.
+   */
+  placingRun(closure: HeldClosure): () => readonly Found[] {
+    const { typeKeys } = this.#checker;
+    const placed = new Map<string, readonly Found[]>();
+    return () =>
+      closure.found.flatMap((each) => {
+        const id = [
+          each.key,
+          typeKeys.identityOf(each.site),
+          each.puts.size,
+          each.endless !== undefined,
+        ];
+        return memo(placed, id.join(' '), () => this.#reportedByRun(closure, each));
+      });
+  }
+
+  /**
    * Where `found`, a conversion the run `closure` found, is reported as a check reports it: where
    * the module does whose own code among the code run reaches both a value put in and the read,
    * so a build names the place a check does. One no such module reports is the run's own, at the
    * value.
    */
-  reportedByRun(closure: HeldClosure, found: Found): readonly Found[] {
+  #reportedByRun(closure: HeldClosure, found: Found): readonly Found[] {
     const checker = this.#checker;
     const bringing = [...Map.groupBy(closure.run, (code) => checker.moduleOf(code)).values()]
       .map((codes) => {
@@ -240,78 +247,6 @@ export class HeldMembers {
   }
 
   /**
-   * The conversions `made` find (the banner), each as the read making it stands, in its code: a
-   * type follows every chain of moves, and is found where one names a trait it wasn't put in for.
-   */
-  foundAmong(made: readonly MadeConversion[]): readonly Found[] {
-    if (!made.some(isMove)) {
-      return [];
-    }
-    const { typeKeys } = this.#checker;
-    const held = new Map<string, Map<string, Held>>();
-    const holding = (any: AnyType) => {
-      const key = typeKeys.typeKey(any);
-      const members = held.get(key) ?? new Map<string, Held>();
-      held.set(key, members);
-      return members;
-    };
-    for (const put of made) {
-      if (isPut(this.#checker, put.conversion)) {
-        const { to, member } = put.conversion;
-        const into = holding(to);
-        const key = typeKeys.typeKey(member);
-        const puts = into.get(key)?.puts ?? new Set<MadeConversion>();
-        into.set(key, { member, puts: puts.add(put) });
-      }
-    }
-    const moves = made.filter(isMove);
-    const found = new Map<string, Found>();
-    // Round after round, until a round moves nothing: a chain of moves is no longer than they are.
-    for (let moved = true; moved; ) {
-      moved = moves.some((move) => this.#moves(move, holding, found));
-    }
-    return [...found.values()];
-  }
-
-  /**
-   * Moves what the `any` `move` reads out of holds into the `any` read, where that may hold it,
-   * adding to `found` each type moved into an `any` naming a trait the first didn't: whether it
-   * moved any, or told one moved before of another value put in.
-   */
-  #moves(
-    move: MadeConversion,
-    holding: (any: AnyType) => Map<string, Held>,
-    found: Map<string, Found>,
-  ): boolean {
-    const { typeKeys, traitObjects } = this.#checker;
-    const { to, member: from } = move.conversion;
-    if (from.kind !== 'any') {
-      return false;
-    }
-    const into = holding(to);
-    const isNamedAnew = !traitObjects.holds(from, to);
-    let moved = false;
-    for (const [memberKey, { member, puts }] of holding(from)) {
-      const there = into.get(memberKey);
-      if (there !== undefined || traitObjects.canHold(member, to)) {
-        const known = there?.puts ?? new Set<MadeConversion>();
-        const { size } = known;
-        for (const each of puts) {
-          known.add(each);
-        }
-        moved ||= there === undefined || known.size > size;
-        into.set(memberKey, { member, puts: known });
-        // An `any` of traits among the first's carries nothing the value didn't carry in.
-        if (isNamedAnew) {
-          const key = `${memberKey} ${typeKeys.typeKey(to)}`;
-          found.set(key, { ...move, conversion: { to, member }, key, puts: known });
-        }
-      }
-    }
-    return moved;
-  }
-
-  /**
    * Where the module of `own` reports `found`: at each value its own code puts in that the moves lead on to the read; nowhere where the code
    * of one other module brings it together alone, as `elsewhere` says of its key.
    */
@@ -319,7 +254,7 @@ export class HeldMembers {
     found: Found,
     own: ReadonlySet<RunCode>,
     elsewhere: (key: string) => boolean,
-  ): readonly Pick<MadeConversion, 'site' | 'code'>[] {
+  ): readonly Pick<Found, 'site' | 'code'>[] {
     const puts = [...found.puts].filter(({ code }) => own.has(code));
     if (puts.length > 0) {
       return puts.map(({ site, code }) => ({ site, code }));
@@ -423,13 +358,3 @@ function isEndless(found: Found): found is EndlessFound {
 
 /** A conversion found whose chain of instantiations has no end. */
 type EndlessFound = Found & { readonly endless: FunctionDeclaration };
-
-/** Whether `conversion` puts in a value of a type known here, whose witnesses are named. */
-function isPut(checker: Pick<CheckerContext, 'traitObjects'>, conversion: Conversion): boolean {
-  return conversion.member.kind !== 'any' && witnessesPutIn(checker, conversion) !== undefined;
-}
-
-/** Whether `made` reads an `any` out of another: a conversion of an `any`. */
-export function isMove({ conversion }: MadeConversion): boolean {
-  return conversion.member.kind === 'any';
-}

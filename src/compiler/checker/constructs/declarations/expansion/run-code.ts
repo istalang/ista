@@ -52,8 +52,8 @@ export const noneFound: FoundIn = () => [];
 export interface RunConversion extends SitedConversion {
   /** Absent for a value the code's own text puts in. */
   readonly written?: Written;
-  /** Whether no code writes the value in: an instantiation alone put it there (`DecidedConversion`). */
-  readonly isUnwritten: boolean;
+  /** What puts the value in (`DecidedConversion.by`). */
+  readonly by: DecidedConversion['by'];
 }
 
 /** What the code of one checker's program reaches, puts into an `any` and reads (the banner). */
@@ -142,7 +142,7 @@ export class RunCodeReads {
         ? this.#decidedBy(call).map((decided) => ({ site, ...decided }))
         : [],
     );
-    const written = this.#written(code).map((each) => ({ ...each, isUnwritten: false }));
+    const written = this.#written(code).map((each) => ({ ...each, by: 'code' as const }));
     return [...written, ...atCalls];
   }
 

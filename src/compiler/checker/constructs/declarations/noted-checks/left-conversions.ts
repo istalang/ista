@@ -8,7 +8,7 @@
  * - **A read of only some of what a value holds**, a type test's or a pattern's (§11.3), one of
  *   whose types isn't known yet: only an instantiation says whether it reads an `any` out, or
  *   takes a value of a type known into the `any` it was tested as. The second no code writes, so
- *   the witnesses it carries are instantiated where the instantiation is (`isUnwritten`).
+ *   the witnesses it carries are instantiated where the instantiation is (`DecidedConversion.by`).
  *
  * What an instantiation decides keeps its types as the function writes them (`Written`): whether a
  * chain of instantiations ends is read off them (instance-chains.ts).
@@ -53,11 +53,12 @@ export interface DecidedConversion {
   readonly conversion: Conversion;
   readonly written: Written;
   /**
-   * Whether no code writes the value into the `any`, nor names its witnesses: an annotation a
-   * read by trait takes, a value read as the `any` type it was tested as. Its witnesses are
-   * instantiated with the instantiation deciding it, and judged there.
+   * What puts the value in: code writing it there; a read, of a value of a type known as the
+   * `any` type it was tested as; or a read by trait, of an annotation it takes. Only code names
+   * the witnesses carried: those of the other two are instantiated with the instantiation
+   * deciding the value, and judged there.
    */
-  readonly isUnwritten: boolean;
+  readonly by: 'code' | 'read' | 'annotation';
 }
 
 /**
@@ -111,7 +112,7 @@ export class LeftConversions {
           {
             conversion: { to: mapping.any(to), member: mapping.type(member) },
             written: { asked: to, member, names },
-            isUnwritten: false,
+            by: 'code',
           },
         ];
       }
@@ -124,7 +125,7 @@ export class LeftConversions {
       return heldConversions(checker, decided).map((conversion) => ({
         conversion,
         written: { asked: left.to, member: left.holder, names },
-        isUnwritten: conversion.member.kind !== 'any',
+        by: conversion.member.kind === 'any' ? 'code' : 'read',
       }));
     });
   }

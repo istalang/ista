@@ -299,12 +299,15 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
 - A function putting in a value of a type built from its own type parameters leaves that value to the calls
   instantiating it, so each finds the conversion again at the types it gives.
 - A witness a value carries is an instance too, with no call written: it decides what its function left and takes
-  the annotations its reads find, each put in where the value carrying it is. So a chain has one step maker
-  (`noted-checks/instance-chains.ts`: what an instance decides, what a conversion carries, the edges of a step) and
-  two walks: an instantiation's own check, over the values no code writes; and the closure of what an `any` holds,
-  which alone knows what a read out of an `any` finds between two steps. A function's type parameters are nodes for
-  the values it leaves, as a declaration's are for its annotations. A growing chain of values code writes is the
-  expansion graph's to report, at the call growing it; one an annotation is on is reported where it starts.
+  the annotations its reads find, each put in where the value carrying it is. A chain is advanced and ended in one
+  place (`noted-checks/instance-chains.ts` `stepsFrom`: the instances a value carries, the edges each makes, whether
+  they close a growing cycle, what the instance decides), walked by an instantiation's own check over the values no
+  code writes, and by the closure of what an `any` holds, which gives between two steps what only it knows: what a
+  read out of an `any` finds. A chain's edges are its own, carried by each value along it: never pooled over a
+  program, where two chains that never meet would close a cycle neither makes. A function's type parameters are
+  nodes for the values it leaves, as a declaration's are for its annotations. Each growing chain has one reporter:
+  the expansion graph for one of values code writes, at the call growing it; the instantiation's check for one an
+  annotation is on; the closure for one a conversion found is on, where that is reported.
 - It always ends: a chain of distinct instances without end must grow through a parameter, which closes an expanding
   cycle; without one, the witnesses its annotations carry are noted as instantiations and judged, a finite chain.
 - Refused though it would end: a chain an argument deep enough stops meeting a trait for, past the cycle; and one

@@ -8,11 +8,15 @@
  * one whose declarations grow their own argument has no end: `@Box<Grow<Array<S>>>{1}` on
  * `Grow<S>` reads `Grow<Array<Int>>` after `Grow<Int>`, for good.
  *
- * - **One step maker, two walks.** What an instance decides (`decidedBy`), what a conversion
- *   carries (`carriedBy`) and the edges a carried call makes (`edgesOf`) are asked by the walk of
- *   one instantiation (`followed`), and by the walk of what an `any` holds
- *   (../expansion/held-closure.ts), which alone knows the conversions a read out of an `any` finds
- *   between two steps.
+ * - **One step, whoever walks.** A chain is advanced and ended in one place (`stepsFrom`): the
+ *   instances a value carries, the edges each makes, whether those close a growing cycle, and
+ *   what the instance decides. The check of one instantiation walks it over what the instances
+ *   decide (`followed`); the closure of what an `any` holds (../expansion/held-closure.ts) walks
+ *   it too, giving between two steps what only it knows: the conversions a read out of an `any`
+ *   finds.
+ * - **A chain's edges are its own** (`Link.edges`): each value carries those of the steps that
+ *   led to it. Pooled over a program, two chains that never meet would close a cycle neither
+ *   makes, and one's answer would depend on what else the program runs.
  * - **The end is a cycle over declarations**, as the expansion rule finds one (../expansion/
  *   edges.ts): the nodes are the type parameters of the annotated declarations read and of the
  *   functions instantiated, an edge leads from a parameter a conversion's written types name to
@@ -44,9 +48,10 @@
  * and ran a check out of memory before two growing annotations met it.
  */
 
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { type TypeBinder, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
+import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { witnessCallsPutIn } from '../../../rules/reach/carried-witnesses.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import {
@@ -66,7 +71,7 @@ import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { rangedNames } from '../../../types/type/fields/ranged-keys.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
-import { type ArgumentEdge, argumentEdges, growingAmong } from '../expansion/edges.ts';
+import { type ArgumentEdge, argumentEdges, growingAmong, isGeneric } from '../expansion/edges.ts';
 import type { DecidedConversion, Instance, LeftConversions, Written } from './left-conversions.ts';
 import { argumentsRead, namesWhole } from './written-arguments.ts';
 
@@ -83,19 +88,40 @@ export interface CarriedCall {
   readonly isWitness: boolean;
 }
 
-/** A carried call, and the types as written of the conversion carrying it. */
-interface Step extends CarriedCall {
-  readonly written: Written;
-  /** Whether no code writes the value carrying it into its `any` (`DecidedConversion`). */
-  readonly isUnwritten: boolean;
-  /** Whether the value carrying it is an annotation a read took. */
-  readonly isTaken: boolean;
+/** A value put into an `any` as a chain of instances reaches it. */
+export interface Link {
+  readonly conversion: Conversion;
+  /** The type asked for as written where an instantiation decided it; none where code wrote it. */
+  readonly asking: Written | undefined;
+  /**
+   * The value's type as written, wherever an instantiation decided it: several for a value a read
+   * out of an `any` finds, written where each value it may be was put in.
+   */
+  readonly members: readonly Written[];
+  /** The edges of the steps that led to it: its chain's alone, never another's. */
+  readonly edges: readonly ArgumentEdge[];
+}
+
+/** One step of a chain: an instance a link's value carries, and what it decides. */
+export interface Step {
+  readonly call: FunctionCall;
+  /** The chain's edges, this step's among them. */
+  readonly edges: readonly ArgumentEdge[];
+  /** Whether the step closes a growing cycle of its chain, so the chain has no end. */
+  readonly grows: boolean;
+  /** What the instance decides is put into an `any`; nothing where the chain has no end. */
+  readonly decided: readonly DecidedConversion[];
 }
 
 export class InstanceChains {
   readonly #checker: CheckerContext;
   readonly #reads: (declaration: FunctionDeclaration) => readonly AnnotationQuery[];
-  readonly #left: LeftConversions;
+  /**
+   * What each instance decides and each conversion carries, kept by their keys: a walk of what
+   * an `any` holds asks both of one instance wherever a value carries it.
+   */
+  readonly #decided: EntryTable<CheckerNote, string, readonly DecidedConversion[], Instance>;
+  readonly #carried: EntryTable<CheckerNote, string, readonly CarriedCall[], Conversion>;
 
   /** `reads` gives each function's reads, closed over the calls it makes (annotation-reads.ts). */
   constructor(
@@ -105,7 +131,17 @@ export class InstanceChains {
   ) {
     this.#checker = checker;
     this.#reads = reads;
-    this.#left = left;
+    this.#decided = checker.entries.table({
+      name: 'conversions an instance decides',
+      compute: (_key, call) => [...left.decidedBy(call), ...this.#taken(call)],
+    });
+    this.#carried = checker.entries.table({
+      name: 'calls a conversion carries',
+      compute: (_key, conversion) =>
+        (witnessCallsPutIn(checker, conversion) ?? []).flatMap(({ witness, calls }) =>
+          calls.map((call) => ({ call, isWitness: call === witness })),
+        ),
+    });
   }
 
   /** Each read `call`'s function reaches whose types its type arguments decide, once per field. */
@@ -125,14 +161,33 @@ export class InstanceChains {
    * annotation a read it decides takes, into the type asked for.
    */
   decidedBy(call: Instance): readonly DecidedConversion[] {
-    return [...this.#left.decidedBy(call), ...this.#taken(call)];
+    return this.#decided.get(instanceKey(this.#checker.typeKeys, call), call);
   }
 
   /** The calls the witnesses `conversion` puts into its `any` make. */
   carriedBy(conversion: Conversion): readonly CarriedCall[] {
-    return (witnessCallsPutIn(this.#checker, conversion) ?? []).flatMap(({ witness, calls }) =>
-      calls.map((call) => ({ call, isWitness: call === witness })),
-    );
+    const { typeKeys } = this.#checker;
+    const key = `${typeKeys.typeKey(conversion.member)} ${typeKeys.typeKey(conversion.to)}`;
+    return this.#carried.get(key, conversion);
+  }
+
+  /**
+   * The steps from `link` (the banner): one for each instance its value carries that `isNew`
+   * takes, with what the instance decides, unless the step closes a growing cycle of the chain's
+   * own edges. The one place a chain is advanced and ended, whoever walks it.
+   */
+  stepsFrom(link: Link, isNew: (call: FunctionCall) => boolean): readonly Step[] {
+    return this.carriedBy(link.conversion).flatMap((carried) => {
+      const { call } = carried;
+      const isInstance = isGeneric(call.function) && call.typeArguments.every(isKnown);
+      if (!(isInstance && isNew(call))) {
+        return [];
+      }
+      const made = this.#edgesOf(carried, link);
+      const edges = made.length === 0 ? link.edges : [...link.edges, ...made];
+      const grows = made.length > 0 && growingAmong(edges).growing.length > 0;
+      return [{ call, edges, grows, decided: grows ? [] : this.decidedBy(call) }];
+    });
   }
 
   /**
@@ -143,42 +198,37 @@ export class InstanceChains {
    * the call growing it.
    */
   followed(call: Instance): { readonly carried: readonly FunctionCall[]; readonly grows: boolean } {
-    const first = this.#steps(call, ({ isUnwritten }) => isUnwritten);
+    const { typeKeys } = this.#checker;
+    const first = this.decidedBy(call).filter(({ by }) => by !== 'code');
     const visited = new Set<string>();
-    const edges: ArgumentEdge[] = [];
-    const pending: Step[] = [...first];
-    let isTaken = false;
+    const isNew = (carried: FunctionCall) => {
+      const key = instanceKey(typeKeys, carried);
+      return !visited.has(key) && visited.add(key) !== undefined;
+    };
+    const linked = (
+      decided: DecidedConversion,
+      edges: readonly ArgumentEdge[],
+      isTaken: boolean,
+    ) => ({
+      ...linkOf(decided, edges),
+      isTaken: isTaken || decided.by === 'annotation',
+    });
+    const pending = first.map((each) => linked(each, [], false));
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      const made = this.edgesOf(next, next.written, [next.written]);
-      edges.push(...made);
-      isTaken ||= next.isTaken;
-      if (made.length > 0 && growingAmong(edges).growing.length > 0) {
-        return { carried: [], grows: isTaken };
-      }
-      const key = instanceKey(this.#checker.typeKeys, next.call);
-      if (!visited.has(key)) {
-        visited.add(key);
-        pending.push(...this.#steps(next.call, () => true));
+      const { isTaken } = next;
+      for (const step of this.stepsFrom(next, isNew)) {
+        if (step.grows) {
+          return { carried: [], grows: isTaken };
+        }
+        pending.push(...step.decided.map((each) => linked(each, step.edges, isTaken)));
       }
     }
-    return { carried: first.map((each) => each.call), grows: false };
-  }
-
-  /** Each call a value `instance` decides carries, of those `following` takes, with how it is written. */
-  #steps(instance: Instance, following: (decided: DecidedConversion) => boolean): readonly Step[] {
-    const stepsOf = (decided: readonly DecidedConversion[], isTaken: boolean) =>
-      decided.filter(following).flatMap(({ conversion, written, isUnwritten }) =>
-        this.carriedBy(conversion).map((carried) => ({
-          ...carried,
-          written,
-          isUnwritten,
-          isTaken,
-        })),
-      );
-    return [
-      ...stepsOf(this.#left.decidedBy(instance), false),
-      ...stepsOf(this.#taken(instance), true),
-    ];
+    return {
+      carried: first.flatMap(({ conversion }) =>
+        this.carriedBy(conversion).map((each) => each.call),
+      ),
+      grows: false,
+    };
   }
 
   /** Each annotation the reads `reader` decides take, put into the `any` asked for. */
@@ -204,22 +254,17 @@ export class InstanceChains {
           return conversions.map((conversion) => ({
             conversion,
             written: { asked: open.asked, member: annotation.type, names },
-            isUnwritten: true,
+            by: 'annotation' as const,
           }));
         });
       });
   }
 
   /**
-   * The edges `carried` makes (the banner): from each type parameter the type `asking` asked for
-   * names; and from each a value's type names, as each of `members` writes it, the value a read
-   * out of an `any` finds being written where each value it may be was put in.
+   * The edges `carried` makes (the banner): from each type parameter the type asked for names;
+   * and from each the value's type names, as each of `members` writes it.
    */
-  edgesOf(
-    carried: CarriedCall,
-    asking: Written | undefined,
-    members: readonly Written[],
-  ): readonly ArgumentEdge[] {
+  #edgesOf(carried: CarriedCall, { asking, members }: Link): readonly ArgumentEdge[] {
     const reaching = typeParametersOf(carried.call.function.typeParameters);
     const asked =
       asking === undefined
@@ -304,6 +349,14 @@ export class InstanceChains {
       found.size === own.size;
     return isRead ? found : undefined;
   }
+}
+
+/** `decided` as a link of the chain whose edges so far are `edges`. */
+export function linkOf(
+  { conversion, written }: DecidedConversion,
+  edges: readonly ArgumentEdge[],
+): Link {
+  return { conversion, asking: written, members: [written], edges };
 }
 
 /** The type parameters among `names` that `type` names. */

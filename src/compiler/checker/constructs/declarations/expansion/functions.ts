@@ -195,10 +195,10 @@ export class Expansion {
     const byModule = new Map<ModuleId, Set<RunCode>>();
     const closure = this.#held.closure();
     const judged = new Set<string>();
-    const placed = new Map<string, readonly Found[]>();
+    const placed = this.#held.placingRun(closure);
     let found: readonly Found[] = [];
-    const foundIn: FoundIn = (code) =>
-      found.filter((each) => each.code === code && each.endless === undefined);
+    let foundByCode = new Map<RunCode, Found[]>();
+    const foundIn: FoundIn = (code) => foundByCode.get(code) ?? [];
     let endless = false;
     let fails = false;
     return {
@@ -215,12 +215,11 @@ export class Expansion {
           memo(byModule, module, () => new Set<RunCode>()).add(code);
           grown.add(module);
         }
-        // Each conversion found is placed once, however often the run grows: again only where
-        // more values put in led to it.
-        found = closure.found.flatMap((each) => {
-          const id = `${each.key} ${typeKeys.identityOf(each.site)} ${each.puts.size} ${each.endless !== undefined}`;
-          return memo(placed, id, () => this.#held.reportedByRun(closure, each));
-        });
+        found = placed();
+        foundByCode = Map.groupBy(
+          found.filter((each) => each.endless === undefined),
+          (each) => each.code,
+        );
         const unjudged = found.filter((each) => {
           const key = `${each.key} ${typeKeys.identityOf(each.site)}`;
           return !judged.has(key) && judged.add(key) !== undefined;

@@ -7,11 +7,11 @@
  * function's code left it (../noted-checks/left-conversions.ts) and takes annotations
  * (../noted-checks/instance-chains.ts): each is put into its `any` where the value carrying the
  * instance is. A conversion a read out of an `any` finds carries instances too, which no call
- * writes and no instantiation's own check follows, so the chain they start is ended here, by the
- * edges its steps make (`InstanceChains.edgesOf`): one growing is never followed, and is an
- * endless instantiation (5111) where the conversion found is reported, if a value no code writes
- * is on it. A chain of values code writes is a cycle of the expansion graph (functions.ts), which
- * reports it at the call growing it.
+ * writes and no instantiation's own check follows.
+ *
+ * Every chain is advanced by the one step every walk takes (`InstanceChains.stepsFrom`), on the
+ * chain's own edges, which each conversion made carries with it: a step closing a growing cycle
+ * is never followed, and each such chain has one reporter (`reportsEndless`).
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -21,11 +21,10 @@ import { callsPutIn } from '../../../rules/reach/carried-witnesses.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import type { ReachedCall } from '../../../surface/calls/call-walks.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
+import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import type { SitedConversion } from '../../../types/fitting/any-conversions.ts';
-import { isKnown } from '../../../types/parts/knowing.ts';
-import { type InstanceChains, instanceKey } from '../noted-checks/instance-chains.ts';
-import type { Written } from '../noted-checks/left-conversions.ts';
-import { type ArgumentEdge, growingAmong, isGeneric } from './edges.ts';
+import { type InstanceChains, instanceKey, type Link } from '../noted-checks/instance-chains.ts';
+import type { ArgumentEdge } from './edges.ts';
 import type { RunConversion } from './run-code.ts';
 
 /** What the code of a program gives this rule, apart from what it finds (run-code.ts). */
@@ -46,9 +45,11 @@ export interface CodeRun {
 /** A conversion a module's code makes, in the code and at the site making it. */
 export interface MadeConversion extends RunConversion {
   readonly code: RunCode;
-  /**
-   * The conversion found that led to it, by its `foundId`: an instance one carries decided it.
-   */
+  /** The edges of the chain of instances that led to it (`Link.edges`); none for one code wrote. */
+  readonly edges: readonly ArgumentEdge[];
+  /** Whether a value no code writes is on that chain, itself among them. */
+  readonly isUnwritten: boolean;
+  /** The conversion found on that chain, by its `foundId`: an instance one carries decided it. */
   readonly via: string | undefined;
 }
 
@@ -70,6 +71,13 @@ export function carriedBy(
   return (callsPutIn(checker, conversion) ?? []).map((call) => ({ site, call }));
 }
 
+/** The types an `any` holds among the conversions made, and what they find (held-types.ts). */
+export interface Finder {
+  /** Takes conversions not taken before. */
+  readonly add: (made: readonly MadeConversion[]) => void;
+  readonly found: () => readonly Found[];
+}
+
 /**
  * The code some code runs, growing as code is added, with the conversions it makes and those
  * they find: the witnesses a conversion carries run too, so what they reach and decide is read in
@@ -82,27 +90,27 @@ export class HeldClosure {
   readonly #checker: CheckerContext;
   readonly #code: CodeRun;
   readonly #chains: InstanceChains;
-  readonly #foundAmong: (made: readonly MadeConversion[]) => readonly Found[];
-  /** How many of `made` had the instances they carry followed. */
-  #followed = 0;
-  /** Each instance followed, with the value carrying it. */
+  readonly #finder: Finder;
+  /** Each conversion made, by its place and its types. */
+  readonly #places = new Set<string>();
+  /** How many of `made` the finder took and had the instances they carry followed. */
+  #taken = 0;
+  /** The values put in that each conversion found was followed for, by its `foundId`. */
+  readonly #foundFollowed = new Map<string, Set<MadeConversion>>();
+  /**
+   * Each instance followed, with the place of the value carrying it: what it decides is put in
+   * there once. A chain reaching it there again adds nothing, and one that grows makes instances
+   * never seen.
+   */
   readonly #instances = new Set<string>();
-  /** The edges of the steps followed: never those of a step closing a growing cycle. */
-  readonly #edges: ArgumentEdge[] = [];
   /** The function a conversion found never ends instantiating, by the conversion's `foundId`. */
   readonly #endless = new Map<string, FunctionDeclaration>();
 
-  /** `foundAmong` gives the conversions some made find (held-members.ts). */
-  constructor(
-    checker: CheckerContext,
-    code: CodeRun,
-    chains: InstanceChains,
-    foundAmong: (made: readonly MadeConversion[]) => readonly Found[],
-  ) {
+  constructor(checker: CheckerContext, code: CodeRun, chains: InstanceChains, finder: Finder) {
     this.#checker = checker;
     this.#code = code;
     this.#chains = chains;
-    this.#foundAmong = foundAmong;
+    this.#finder = finder;
   }
 
   /** Adds `codes` and all they run; the code that wasn't run before. */
@@ -114,8 +122,14 @@ export class HeldClosure {
           const code = next;
           this.run.add(code);
           added.push(code);
-          this.made.push(
-            ...this.#code.conversions(code).map((each) => ({ ...each, code, via: undefined })),
+          this.#make(
+            this.#code.conversions(code).map((each) => ({
+              ...each,
+              code,
+              edges: [],
+              isUnwritten: each.by !== 'code',
+              via: undefined,
+            })),
           );
           pending.push(...this.#code.run(code));
         }
@@ -126,87 +140,125 @@ export class HeldClosure {
   }
 
   /**
-   * Finds what the conversions made find, and adds what the instances they and those found carry
-   * decide, until none decides more; the code those instances run.
+   * Adds `made` to the conversions made, each once for its place and its types: what a function
+   * leaves holds what the witnesses its values carry leave too (../noted-checks/left-conversions.ts),
+   * so the instances along a chain decide the same value again and again.
+   */
+  #make(made: readonly MadeConversion[]): void {
+    const { typeKeys } = this.#checker;
+    for (const each of made) {
+      const { site, code, conversion } = each;
+      const key = [
+        typeKeys.identityOf(site),
+        typeKeys.identityOf(code),
+        typeKeys.typeKey(conversion.member),
+        typeKeys.typeKey(conversion.to),
+      ].join(' ');
+      if (!this.#places.has(key)) {
+        this.#places.add(key);
+        this.made.push(each);
+      }
+    }
+  }
+
+  /**
+   * Finds what the conversions made since the last time find, and adds what the instances they
+   * and those found carry decide, until none decides more; the code those instances run.
    */
   #decided(): readonly RunCode[] {
     const run: RunCode[] = [];
-    for (let grew = true; grew; ) {
-      const found = this.#foundAmong(this.made);
-      const { length } = this.made;
-      for (; this.#followed < this.made.length; this.#followed += 1) {
-        const made = this.made[this.#followed];
-        if (made !== undefined) {
-          const members = made.written === undefined ? [] : [made.written];
-          run.push(...this.#follow(made, { members, found: made.via }));
-        }
+    while (this.#taken < this.made.length) {
+      const fresh = this.made.slice(this.#taken);
+      this.#taken = this.made.length;
+      this.#finder.add(fresh);
+      for (const made of fresh) {
+        const members = made.written === undefined ? [] : [made.written];
+        run.push(...this.#follow(made, { ...made, asking: made.written, members }));
       }
-      for (const each of found) {
-        const puts = [...each.puts];
-        const carrier = {
-          ...each,
-          isUnwritten: each.isUnwritten || puts.some((put) => put.isUnwritten),
-        };
-        const members = puts.flatMap((put) => put.written ?? []);
-        run.push(...this.#follow(carrier, { members, found: foundId(this.#checker, each) }));
+      for (const found of this.#finder.found()) {
+        run.push(...this.#followFound(found));
       }
-      grew = this.made.length > length;
-      this.found = found.map((each) => {
-        const endless = this.#endless.get(foundId(this.#checker, each));
-        return endless === undefined ? each : { ...each, endless };
-      });
     }
+    this.found = this.#finder.found().map((each) => {
+      const endless = this.#endless.get(foundId(this.#checker, each));
+      return endless === undefined ? each : { ...each, endless };
+    });
+    return run;
+  }
+
+  /**
+   * Follows `found` once for each value put in that led to it, as the next link of that value's
+   * chain: its edges, and its type as written there. The code the instances followed run, and,
+   * the first time, the code the witnesses `found` carries run.
+   */
+  #followFound(found: Found): readonly RunCode[] {
+    const id = foundId(this.#checker, found);
+    const followed = this.#foundFollowed.get(id);
+    const puts = followed ?? new Set<MadeConversion>();
+    this.#foundFollowed.set(id, puts);
+    const first = followed === undefined ? this.#code.runBy(carriedBy(this.#checker, found)) : [];
     return [
-      ...run,
-      ...this.found.flatMap((each) => this.#code.runBy(carriedBy(this.#checker, each))),
+      ...first,
+      ...[...found.puts]
+        .filter((put) => !puts.has(put) && puts.add(put) !== undefined)
+        .flatMap((put) =>
+          this.#follow(
+            { ...found, isUnwritten: found.isUnwritten || put.isUnwritten, via: id },
+            {
+              conversion: found.conversion,
+              asking: found.written,
+              members: put.written === undefined ? [] : [put.written],
+              edges: [...found.edges, ...put.edges],
+            },
+          ),
+        ),
     ];
   }
 
   /**
-   * Adds what each instance `carrier` carries decides, where the value is, `members` its type as
-   * written wherever it was put in; the code the instances run. An instance closing a growing
-   * cycle is never followed, and makes the conversion `found` that led to it endless (the banner).
+   * Adds what each instance `carrier` carries decides, where the value is, as one step of its
+   * chain `link` (`InstanceChains.stepsFrom`); the code the instances run. A step closing a
+   * growing cycle is never followed, and whoever knows the chain reports it (`reportsEndless`).
    */
-  #follow(
-    carrier: MadeConversion,
-    {
-      members,
-      found,
-    }: { readonly members: readonly Written[]; readonly found: string | undefined },
-  ): readonly RunCode[] {
+  #follow(carrier: MadeConversion, link: Link): readonly RunCode[] {
     const { typeKeys } = this.#checker;
-    const { site, code } = carrier;
+    const { site, code, via } = carrier;
     const at = `${typeKeys.identityOf(site)} ${typeKeys.identityOf(code)}`;
-    return this.#chains.carriedBy(carrier.conversion).flatMap((carried) => {
-      const { call } = carried;
+    const isNew = (call: FunctionCall) => {
       const key = `${instanceKey(typeKeys, call)} ${at}`;
-      if (
-        !(isGeneric(call.function) && call.typeArguments.every(isKnown)) ||
-        this.#instances.has(key)
-      ) {
-        return [];
+      return !this.#instances.has(key) && this.#instances.add(key) !== undefined;
+    };
+    return this.#chains.stepsFrom(link, isNew).flatMap(({ call, edges, grows, decided }) => {
+      if (grows && via !== undefined && reportsEndless(carrier)) {
+        this.#endless.set(via, call.function);
       }
-      this.#instances.add(key);
-      const edges = this.#chains.edgesOf(carried, carrier.written, members);
-      if (edges.length > 0 && growingAmong([...this.#edges, ...edges]).growing.length > 0) {
-        if (found !== undefined && carrier.isUnwritten) {
-          this.#endless.set(found, call.function);
-        }
-        return [];
-      }
-      this.#edges.push(...edges);
-      this.made.push(
-        ...this.#chains.decidedBy(call).map((decided) => ({
+      this.#make(
+        decided.map((each) => ({
           site,
           code,
-          ...decided,
-          isUnwritten: decided.isUnwritten || carrier.isUnwritten,
-          via: found,
+          ...each,
+          edges,
+          isUnwritten: carrier.isUnwritten || each.by !== 'code',
+          via,
         })),
       );
-      return this.#code.runBy([{ site, call }]);
+      return grows ? [] : this.#code.runBy([{ site, call }]);
     });
   }
+}
+
+/**
+ * Whether a chain without end through `carrier`, which a conversion found is on, is this
+ * closure's to report (the banner): one a value no code writes is on. Every other chain has
+ * another reporter, which sees all of it:
+ *
+ * - no conversion found on it, a value no code writes on it: the check of the instantiation
+ *   deciding that value, which walks the same steps (`InstanceChains.followed`);
+ * - only values code writes: the expansion graph, whose edges those values and the conversions
+ *   found among them are (functions.ts).
+ */
+function reportsEndless(carrier: MadeConversion): boolean {
+  return carrier.isUnwritten;
 }
 
 /** What tells a conversion found at one site from every other. */
