@@ -23,6 +23,7 @@
  *   defaults table.
  */
 
+import { indexedBy } from '../../../../../foundation/structures/collections/indexed.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -30,8 +31,9 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import {
   defaultValuesOf,
   type Parameter,
-  parameterNames,
+  parameterPlacesByName,
   parameterSite,
+  writtenParametersOf,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
@@ -71,14 +73,16 @@ interface DefaultsChecking {
 
 /**
  * A body checking a function's defaults through `checking`, each default seeing the parameters
- * declared before it, and its flow taking them, as a call leaving it out runs it with them.
+ * declared before it: its flow takes those of them it reads, as a call leaving it out runs it with
+ * them. Every default's root shares the one list of the parameters declared, and says how many
+ * are before it: a list of its own for each would cost the parameters squared.
  */
 export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
   const declared: SignatureParameter[] = [];
-  const before = new Map<Expression, readonly SignatureParameter[]>();
+  const before = new Map<Expression, number>();
   return {
     check: (value, type) => {
-      before.set(value, [...declared]);
+      before.set(value, declared.length);
       return checking.expect(value, type);
     },
     declare: (node, type) => {
@@ -94,7 +98,13 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
       checking.declare(parameter);
     },
     checked: (values) =>
-      checking.finished(values.map((root) => ({ root, parameters: before.get(root) ?? [] }))),
+      checking.finished(
+        values.map((root) => ({
+          root,
+          parameters: declared,
+          takes: { readBefore: before.get(root) ?? 0 },
+        })),
+      ),
   };
 }
 
@@ -316,15 +326,7 @@ export class Parameters {
     if (defaultValue === undefined) {
       return unreachable('Only a parameter with a default takes its type from it.');
     }
-    const written = declaration.parameters.filter(
-      (node): node is Parameter => node.kind === 'Parameter',
-    );
-    const before = parametersRead(
-      this.#unit.checker,
-      declaration,
-      defaultValue,
-      written.slice(0, written.indexOf(parameter)),
-    );
+    const before = parametersRead(this.#unit.checker, declaration, parameter, defaultValue);
     return this.#unit.withDefaults(declaration, 'declared', (body) => {
       for (const node of before) {
         body.declare(node, this.#typeAlone(declaration, node));
@@ -357,24 +359,34 @@ function nodesRunningUnder(node: SyntaxNode, checked: CheckedBody): readonly Syn
   ];
 }
 
+const placeAmong = indexedBy((parameter: Parameter) => parameter);
+
 /**
- * Those of `parameters`, the ones before a default of `declaration`, that the default `value` names:
- * only they are declared to type it, each typed alone, so a default never types a parameter it
- * doesn't read, one whose own default may be typing now (§6.1).
+ * The parameters of `declaration` before `parameter` that its default `value` names, in order: only
+ * they are declared to type it, each typed alone, so a default never types a parameter it doesn't
+ * read, one whose own default may be typing now (§6.1). Found by the names `value` writes, never
+ * by a walk over the parameters before it, which a struct's fields, each typed by its default,
+ * would make once for each of them.
  */
 function parametersRead(
   checker: CheckerContext,
   declaration: FunctionDeclaration,
+  parameter: Parameter,
   value: Expression,
-  parameters: readonly Parameter[],
 ): readonly Parameter[] {
   const module = checker.moduleOf(declaration);
-  const named = new Set(
+  const written = writtenParametersOf(declaration.parameters);
+  const own = placeAmong(written).get(parameter)?.index ?? 0;
+  const places = parameterPlacesByName(written);
+  const read = new Set(
     nodesUnder(checker.inputs.treeOf(module), value).flatMap((node) => {
       const entity =
         node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
-      return entity?.kind === 'variable' ? [entity.name] : [];
+      const place = entity?.kind === 'variable' ? places.get(entity.name) : undefined;
+      return place !== undefined && place < own ? [place] : [];
     }),
   );
-  return parameters.filter((each) => parameterNames(each).some((name) => named.has(name)));
+  return [...read]
+    .toSorted((first, second) => first - second)
+    .flatMap((place) => written[place] ?? []);
 }

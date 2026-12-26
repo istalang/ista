@@ -9,6 +9,7 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import { parameterAt } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -23,7 +24,7 @@ interface Callees {
 
 /** Whether `flow` keeps its parameter at `index`, a pack, only as it hands it on (the banner). */
 export function forwardsPackOnly(flow: FlowFunction, index: number, callees: Callees): boolean {
-  const parameter = flow.parameters[index];
+  const parameter = parameterAt(flow, index);
   if (parameter === undefined) {
     return false;
   }

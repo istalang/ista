@@ -153,7 +153,9 @@ function lingeringAround(
     operation: (operation, state) => step(operation, state),
   };
   // A parameter the flow owns is its variable from the start.
-  const owned = flow.parameters.filter((value) => !copy.heldThroughout(value) && lingers(value));
+  const owned = flow.parameters
+    .map(({ value }) => value)
+    .filter((value) => !copy.heldThroughout(value) && lingers(value));
   const reaching = runForward(flow, rule, new Set(owned.map(holderKey)));
   flow.blocks.forEach(({ operations }, block) => {
     const entering = reaching[block];

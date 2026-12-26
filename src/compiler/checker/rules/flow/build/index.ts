@@ -21,6 +21,7 @@
  * its value but the value, after its scope's end (build/builder/scopes.ts).
  */
 
+import { indexedBy } from '../../../../../foundation/structures/collections/indexed.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -40,7 +41,12 @@ import { FlowBuilder } from './builder/flow-builder.ts';
 import type { Constructs, FlowInputs } from './builder/flow-inputs.ts';
 import { closeChain, openChain, stepTarget } from './expressions/chains.ts';
 import { coreFlow, expressionFlows, unitAt } from './expressions/index.ts';
-import { bindParameters } from './parts.ts';
+import {
+  bindParameters,
+  type OfferedParameters,
+  offeredBy,
+  readingParameters,
+} from './parameters.ts';
 import { statementFlows } from './statements.ts';
 
 /**
@@ -54,11 +60,19 @@ export interface FlowSource {
   readonly roots: readonly FlowRoot[];
 }
 
-/** A root a body was checked from: a function's block or a value, and the parameters it sees. */
+/**
+ * A root a body was checked from: a function's block or a value, and the parameters it sees. A
+ * default's value sees those before it in its function's list, which every default of the function
+ * shares, and its flow takes the ones it reads (parameters.ts).
+ */
 export interface FlowRoot {
   readonly root: Block | Expression;
   readonly parameters: readonly NestedParameter[];
+  /** Each of `parameters`, or of the first `before` of them those the root reads. */
+  readonly takes: 'each' | { readonly readBefore: number };
 }
+
+const rootsByNode = indexedBy(({ root }: FlowRoot) => root);
 
 /**
  * The flows of the body `bodyOf` gives, built from `source`: each root's (a function's body block,
@@ -71,6 +85,10 @@ export function flowsOf(
   // A lambda may be both: a constant's initializer, and the function it makes.
   const ofRoots = new WeakMap<FlowChecker, Map<SyntaxNode, FlowFunction>>();
   const ofNested = new WeakMap<FlowChecker, Map<NestedFunction, FlowFunction>>();
+  const offered = new WeakMap<
+    FlowChecker,
+    WeakMap<readonly NestedParameter[], OfferedParameters>
+  >();
   const inputs = (checker: FlowChecker): FlowInputs => ({
     checker,
     module: source.module,
@@ -84,14 +102,25 @@ export function flowsOf(
         memo(ofRoots, checker, () => new Map()),
         root,
         () => {
-          const { parameters } =
-            source.roots.find((each) => each.root === root) ??
+          const { parameters, takes } =
+            rootsByNode(source.roots).get(root)?.item ??
             unreachable(`No body was checked from the ${root.kind} at ${root.span.from}.`);
           const builder = new FlowBuilder(inputs(checker), root, constructs);
-          bindParameters(builder, parameters);
-          const value =
+          const built = () =>
             root.kind === 'Block' ? builder.functionBlock(root) : builder.expression(root);
-          return builder.finished(value);
+          if (takes === 'each') {
+            bindParameters(builder, parameters);
+            return builder.finished(built());
+          }
+          const offer = {
+            before: takes.readBefore,
+            offered: memo(
+              memo(offered, checker, () => new WeakMap()),
+              parameters,
+              () => offeredBy(builder, parameters),
+            ),
+          };
+          return builder.finished(readingParameters(builder, parameters, offer, built));
         },
       ),
     nestedFlowOf: (node, checker) =>

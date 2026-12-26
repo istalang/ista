@@ -21,7 +21,7 @@ const entryValues = new WeakMap<FlowFunction, readonly EntryValue[]>();
 /** `flow`'s entry values (`EntryValue`): its parameters, captures, `self` and transients, in order. */
 export function entryValuesOf(flow: FlowFunction): readonly EntryValue[] {
   return memo(entryValues, flow, () => [
-    ...flow.parameters.map((value, index): EntryValue => ({ role: 'parameter', index, value })),
+    ...flow.parameters.map(({ index, value }): EntryValue => ({ role: 'parameter', index, value })),
     ...flow.captures.map((value, index): EntryValue => ({ role: 'capture', index, value })),
     ...(flow.self === undefined ? [] : [{ role: 'self', value: flow.self } as const]),
     ...transientsOf(flow).map((value): EntryValue => ({ role: 'transient', value })),

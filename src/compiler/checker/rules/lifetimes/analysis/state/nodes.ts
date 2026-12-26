@@ -28,7 +28,7 @@
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
-import { operationsOf } from '../../../../surface/flow/flow-graph.ts';
+import { operationsOf, parameterPositionOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { namedReadEndsOf } from '../../../../surface/flow/releases.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
@@ -210,7 +210,7 @@ export class Nodes {
    */
   isStable(value: ValueId): boolean {
     const given =
-      this.flow.parameters.includes(value) ||
+      parameterPositionOf(this.flow, value) !== undefined ||
       this.#inputs.some((slot) => slot.input.kind === 'capture' && slot.value === value);
     return given && !this.#assigned.has(value);
   }

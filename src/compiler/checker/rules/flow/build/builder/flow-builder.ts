@@ -28,6 +28,7 @@ import type {
   Exit,
   FlowBlock,
   FlowFunction,
+  FlowParameter,
   FlowValue,
   Operation,
   ValueId,
@@ -48,7 +49,7 @@ export class FlowBuilder {
   readonly root: SyntaxNode;
   /** What the function returns: its body's result; undefined where checking found none. */
   readonly result: Type | undefined;
-  readonly parameters: ValueId[] = [];
+  readonly parameters: FlowParameter[] = [];
   readonly captures: ValueId[] = [];
   readonly scopes = new Scopes({
     emit: (operation) => this.emit(operation),
@@ -253,6 +254,11 @@ export class FlowBuilder {
       temporaries: made.filter((value) => !this.#reads.has(value)),
       namedReads: made.filter((value) => this.#reads.has(value)),
     };
+  }
+
+  /** Each variable named so far, by what declares it, in the order first named. */
+  get variables(): ReadonlyMap<VariableEntity, ValueId> {
+    return this.#variables;
   }
 
   /** The variable a name of the body declares, one value wherever it is named. */

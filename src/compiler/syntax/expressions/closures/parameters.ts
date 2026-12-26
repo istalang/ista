@@ -9,6 +9,7 @@
  * function type a lambda is expected as.
  */
 
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { Pattern } from '../../patterns/index.ts';
 import { patternHead, targetNames, unparenthesizedPattern } from '../../patterns/readings.ts';
 import type { StructPattern } from '../../patterns/structs.ts';
@@ -36,17 +37,6 @@ export function parameterNames(
  */
 export function patternNamedType(parameter: Parameter): NamedType | undefined {
   return typingPattern(parameter)?.type;
-}
-
-/** The default values `parameters` write, in order. */
-export function defaultValuesOf(
-  parameters: readonly (Parameter | Invalid)[],
-): readonly Expression[] {
-  return parameters.flatMap((parameter) =>
-    parameter.kind === 'Parameter' && parameter.defaultValue !== undefined
-      ? [parameter.defaultValue]
-      : [],
-  );
 }
 
 /**
@@ -94,3 +84,53 @@ export type ParameterBinding =
   | { readonly name: undefined; readonly pattern: Pattern };
 
 export type Parameter = ParameterParts & ParameterBinding;
+
+const written = new WeakMap<readonly (Parameter | Invalid)[], readonly Parameter[]>();
+
+/**
+ * The parameters among `nodes`, a function's as written, the invalid ones apart, in order. Kept by
+ * the list, so asked again it is the very array: one read by place or by name for each of its
+ * items is indexed once (foundation/structures/collections/indexed.ts).
+ */
+export function writtenParametersOf(nodes: readonly (Parameter | Invalid)[]): readonly Parameter[] {
+  return memo(written, nodes, () => nodes.filter((node) => node.kind === 'Parameter'));
+}
+
+const placesByName = new WeakMap<readonly Parameter[], ReadonlyMap<Identifier, number>>();
+
+/**
+ * The place among `parameters`, a list kept as `writtenParametersOf`'s is, of the parameter binding
+ * each name: by the name's own node (`parameterNames`), which one parameter writes.
+ */
+export function parameterPlacesByName(
+  parameters: readonly Parameter[],
+): ReadonlyMap<Identifier, number> {
+  return memo(
+    placesByName,
+    parameters,
+    () =>
+      new Map(
+        parameters.flatMap((parameter, place) =>
+          parameterNames(parameter).map((name) => [name, place] as const),
+        ),
+      ),
+  );
+}
+
+const defaultValues = new WeakMap<readonly (Parameter | Invalid)[], readonly Expression[]>();
+
+/**
+ * The default values `parameters` write, in order: kept by the list, which a function's defaults
+ * are asked of about once for each of them.
+ */
+export function defaultValuesOf(
+  parameters: readonly (Parameter | Invalid)[],
+): readonly Expression[] {
+  return memo(defaultValues, parameters, () =>
+    parameters.flatMap((parameter) =>
+      parameter.kind === 'Parameter' && parameter.defaultValue !== undefined
+        ? [parameter.defaultValue]
+        : [],
+    ),
+  );
+}

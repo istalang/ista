@@ -201,7 +201,7 @@ export function declaringWrites(flow: FlowFunction): ReadonlySet<Operation> {
     return flowValue?.kind === 'variable' && flowValue.inCell;
   };
   const bound = [
-    ...flow.parameters,
+    ...flow.parameters.map(({ value }) => value),
     ...flow.captures,
     ...(flow.self === undefined ? [] : [flow.self]),
   ];

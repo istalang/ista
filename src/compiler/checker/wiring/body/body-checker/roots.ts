@@ -72,7 +72,7 @@ export class BodyRoots {
       holding: parameters.map(({ type }) => type),
       failing: [],
     });
-    return this.#finished([{ root: body, parameters }], result);
+    return this.#finished([{ root: body, parameters, takes: 'each' }], result);
   }
 
   /**
@@ -91,13 +91,16 @@ export class BodyRoots {
   checkValue(node: Expression): CheckedBody {
     const { declared } = this.#result;
     const type = this.#context.expect(node, declared);
-    return this.#finished([{ root: node, parameters: [] }], declared ?? type);
+    return this.#finished([{ root: node, parameters: [], takes: 'each' }], declared ?? type);
   }
 
   /** Checks a top-level constant (§5.1): its initializer as `checkValue` does, then its targets. */
   checkConstant(declaration: VariableDeclaration): CheckedBody {
     const value = initializedType(this.#context, declaration, this.#result.declared);
     declareTargets(this.#context, declaration, value);
-    return this.#finished([{ root: declaration.initializer, parameters: [] }], value);
+    return this.#finished(
+      [{ root: declaration.initializer, parameters: [], takes: 'each' }],
+      value,
+    );
   }
 }
