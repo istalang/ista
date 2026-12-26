@@ -7,12 +7,12 @@
  *   it declared its work costs in the elements it walks or makes (natives/costs.ts). The language's
  *   own walks spend too: joining strings (`concat`), `==` and a map key's hashing per step they walk
  *   (the run's `ValueSemantics.charging`), a copy per part.
- * - **What a step builds spends by its size**: a unit stands for a bounded number of bytes
- *   (foundation/language/fuel-units.ts, which names each weight once), so a step building values
- *   without end runs out of fuel before its host runs out of memory. Compiled code spends for each
- *   value it builds (codegen/control/built-units.ts); the run spends for what only it can count.
- *   Two things stay unpriced, a string `+` joined and an `Int`'s size (§14): a side run bounds them
- *   by the heap it really grew (./heap-growth.ts).
+ * - **What a step keeps grows by no more than it spent**: a unit stands for a bounded number of
+ *   bytes (foundation/language/fuel-units.ts, which names each weight once), so a step building
+ *   without end runs out of fuel before its host runs out of memory, and there is no second budget
+ *   of what a run keeps; `Int`s alone stay outside it, a unit an operation however large (§14).
+ *   Compiled code spends for each value it builds
+ *   (codegen/control/built-units.ts); the run spends for what only it can count.
  * - **One check, budgeted or not.** Compiled code decrements `left` and calls `ranOut` once it falls
  *   below zero. Without a budget `ranOut` hands out another chunk, so a budgeted run executes the
  *   same check as an unbudgeted one, the same decrement and compare of a small integer. Measured
@@ -29,9 +29,7 @@
  *   message.
  */
 
-import type { ProcessHeap } from '../../../definition/run/side-programs.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { HeapGrowth, lookEvery } from './heap-growth.ts';
 import { OutOfFuel } from './out-of-fuel.ts';
 
 /**
@@ -45,50 +43,24 @@ export class Fuel {
   left: number;
   /** The units a step may spend; none without a budget. */
   readonly #limit: number | undefined;
-  /** The heap of the run's process, where each stretch of `lookEvery` units ends in a look at it. */
-  readonly #heap: ProcessHeap | undefined;
-  /** The step's bound on the heap's growth, and the units of its budget not handed out yet. */
-  #growth: HeapGrowth | undefined;
-  #held = 0;
 
-  constructor(limit: number | undefined, heap?: ProcessHeap) {
+  constructor(limit: number | undefined) {
     this.#limit = limit;
-    this.#heap = heap;
-    this.left = 0;
-    this.refill();
+    this.left = limit ?? chunk;
   }
 
-  /** A step starts: the whole budget is left again, and the heap is measured from here. */
+  /** A step starts: the whole budget is left again. */
   refill(): void {
-    const whole = this.#limit ?? chunk;
-    if (this.#heap === undefined) {
-      this.left = whole;
-      return;
-    }
-    this.#growth = new HeapGrowth(this.#heap);
-    this.left = Math.min(whole, lookEvery);
-    this.#held = whole - this.left;
+    this.left = this.#limit ?? chunk;
   }
 
-  /**
-   * Called once `left` fell below zero: another chunk without a budget, else the step's panic. A
-   * run looking at its heap is handed its budget a stretch at a time, so it lands here at each
-   * stretch's end: a look, then the stretches the spending took.
-   */
+  /** Called once `left` fell below zero: another chunk without a budget, else the step's panic. */
   readonly ranOut = (): void => {
-    this.#growth?.look();
     if (this.#limit === undefined) {
       this.left = chunk;
       return;
     }
-    while (this.#held > 0 && this.left < 0) {
-      const stretch = Math.min(this.#held, lookEvery);
-      this.#held -= stretch;
-      this.left += stretch;
-    }
-    if (this.left < 0) {
-      throw new OutOfFuel();
-    }
+    throw new OutOfFuel();
   };
 
   /**

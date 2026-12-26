@@ -8,19 +8,13 @@
  * - **One policy for every side program** (orm-foundations design §2): each run refuses the clock,
  *   random values, the log and a host's externs (run/executions/refused-capabilities.ts), so what a
  *   build computes depends on its program and environment alone, and each start may spend `fuel`
- *   (§14), so a call that never ends fails as out of fuel rather than hanging the build, and, given
- *   the heap of its process (`heap`), may grow it only so far (run/executions/heap-growth.ts), so
- *   one keeping what fuel doesn't price fails rather than killing the build. The leaves' codecs
- *   reach none of them.
+ *   (§14), so a call that never ends fails as out of fuel rather than hanging the build. The
+ *   leaves' codecs reach none of them.
  * - Its natives are given by the composition root: the runtime can't import the std's.
  */
 
 import { keyedTablesOf } from '../../definition/run/program-identity.ts';
-import {
-  defaultSideFuel,
-  type ProcessHeap,
-  type SideProgramRunner,
-} from '../../definition/run/side-programs.ts';
+import { defaultSideFuel, type SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { realTime } from '../clock.ts';
 import type { Natives } from '../natives/index.ts';
 import { startLiveNow } from '../program.ts';
@@ -31,13 +25,10 @@ import type { Refusing } from '../run/executions/refused-capabilities.ts';
 /** What every side run refuses (the banner). */
 const refusing: Refusing = new Set(['clock', 'random', 'log', 'host']);
 
-/**
- * The runner starting each side program's starts on `natives`, each spending `fuel` at most and
- * growing `heap`, if given, no further than a side run may.
- */
+/** The runner starting each side program's starts on `natives`, each spending `fuel` at most. */
 export function sideProgramRunner(
   natives: Natives,
-  { fuel = defaultSideFuel, heap }: { readonly fuel?: number; readonly heap?: ProcessHeap } = {},
+  { fuel = defaultSideFuel }: { readonly fuel?: number } = {},
 ): SideProgramRunner {
   return {
     run: ({ definition, keys }) => {
@@ -45,13 +36,7 @@ export function sideProgramRunner(
       const live = { code: compiledInProcess(definition) };
       return keys.map((key) => {
         // Neither is read: a side run refuses both; a start binds them all the same.
-        const binding = {
-          natives,
-          clock: realTime,
-          seed: freshSeed(),
-          refusing,
-          ...(heap && { heap }),
-        };
+        const binding = { natives, clock: realTime, seed: freshSeed(), refusing };
         return startLiveNow(keyed, binding, { function: key, budget: { fuel } }, live).end;
       });
     },

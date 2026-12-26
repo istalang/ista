@@ -120,7 +120,7 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 
 **Fuel** (`run/executions/fuel.ts`, §14 *Budgets*) is the run's: compiled code counts it down
 (docs/arch/codegen.md), for each turn of a loop and each value it builds, at the weights of
-`foundation/language/fuel-units.ts` (a unit stands for a bounded number of bytes of what code builds);
+`foundation/language/fuel-units.ts` (a unit stands for a bounded number of bytes kept, so fuel is the one budget);
 the run spends for what only it can count: a spread's items (`compiled/value-builders.ts`) and each entry a map takes
 (`foundation/language/values`); each native's call spends a unit and the cost its table entry declares
 (`natives/costs.ts`), charged in `bindNatives`, and what it built spends as it enters the run (`Lifetimes.adoptBuilt`),
@@ -129,10 +129,7 @@ so no native prices its own result; a collection change spends what it adds and 
 walk, through the run's charging view of the program's `ValueSemantics` (`charging`), which shares
 its tables; and string `+` the shorter part (`Fuel.concat`). The world refills it where a step starts: a resident's
 segment (`Resident.beginSegment`) or a live run's drive. Without a budget it hands out chunks, so the
-check costs the same either way. A run given the heap of its process (`ProcessHeap`, a side program's alone) is handed its
-budget 10,000 units at a time and looks at how far the heap grew at each stretch's end (`run/executions/heap-growth.ts`),
-which bounds the two things fuel doesn't price by size, a joined string and an `Int`; where it panics isn't the same on
-every run, so a durable instance's host is never given one. A host's `Budget` also caps a committed snapshot's UTF-8 bytes, which
+check costs the same either way. A host's `Budget` also caps a committed snapshot's UTF-8 bytes, which
 `commit` checks as it checks depth.
 
 ## Holders and disposal (`run/holders/lifetimes/index.ts`)

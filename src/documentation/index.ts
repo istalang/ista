@@ -29,7 +29,6 @@ import { renderDiagnostics } from '../foundation/diagnostics/render.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
-import { processHeap } from '../project/process/process-heap.ts';
 import { loadProject } from '../project/project.ts';
 import { diskFiles } from '../project/project-files.ts';
 import { sideProgramRunner } from '../runtime/host/side-program.ts';
@@ -93,7 +92,7 @@ export function checkExamples(
  * side-program.ts): this entry is the composition root of whoever checks a document, so it names
  * the runner itself, one a process, and a caller has none to forget.
  */
-const sideRunner = sideProgramRunner(stdNatives, { heap: processHeap });
+const sideRunner = sideProgramRunner(stdNatives);
 
 /** `example` checked on `ground`, and what is left of that beside it. */
 function checkedOn(

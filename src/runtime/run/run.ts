@@ -127,7 +127,7 @@ export class Run {
     this.instance = seams.instance;
     this.world = seams.world;
     this.seed = seams.seed;
-    this.fuel = new Fuel(seams.fuel, seams.heap);
+    this.fuel = new Fuel(seams.fuel);
     this.slots = new Slots(this);
     const { spend } = this.fuel;
     this.values = valueSemanticsOf(tables.functions).charging(spend);

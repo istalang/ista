@@ -11,7 +11,6 @@
  *   non-negative safe integer is refused before anything runs, rather than read as unlimited.
  */
 
-import type { ProcessHeap } from '../../definition/run/side-programs.ts';
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
@@ -33,12 +32,6 @@ export interface HostBinding {
   readonly store: InstanceStore;
   readonly reports?: HostReports;
   readonly budget?: Budget;
-  /**
-   * The heap of the process, for runs whose steps are bounded by how far they grow it
-   * (run/executions/heap-growth.ts): a side program's. Never a durable instance's host: where such
-   * a bound stops a step differs from run to run, and a retry must panic alike.
-   */
-  readonly heap?: ProcessHeap;
   /**
    * The capabilities its runs refuse, each where it is reached
    * (run/executions/refused-capabilities.ts).
