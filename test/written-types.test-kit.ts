@@ -11,7 +11,7 @@ import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.
 import { typeKeys } from '../src/compiler/checker/types/identity/type-keys/index.ts';
 import { typeText } from '../src/compiler/checker/types/text/type-text.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
-import { checkProgram } from '../src/compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../src/compiler/compile.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
 
 /** A checked program with `declarations` and a probe function `fn _probe(...parameters)`. */
@@ -36,7 +36,7 @@ export function resolveWrittenTypes(
   const typeParameters = generics.length === 0 ? '' : `<${generics.join(', ')}>`;
   const source = [...declarations, `fn _probe${typeParameters}(${params}):`, '  ()'].join('\n');
   const program = stdProgramOf({ 'main.ista': source });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const mod = program.modules.get(idOf('main.ista'));
   const types = parameterTypesOf(checker, program, '_probe');
   const syntaxErrors = (mod?.tree.diagnostics ?? []).map((d) => d.code);

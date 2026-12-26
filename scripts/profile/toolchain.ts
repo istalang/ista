@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import { ProgramChecker } from '../../src/compiler/checker/wiring/program/program-checker.ts';
-import { checkerOf, compileTests, diagnose } from '../../src/compiler/compile.ts';
+import { checkerOf, compileTests, diagnose, evaluatorOn } from '../../src/compiler/compile.ts';
 import { lowerStarts } from '../../src/compiler/lowering/lower.ts';
 import { parse } from '../../src/compiler/parser/parse.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
@@ -167,7 +167,8 @@ async function profileFormBuilderTools(outDir: string | undefined, fbDir: string
   const supOrig = readFileSync(resolve(fbDir, 'src/forms/supplier/supplier.gen.ista'), 'utf8');
   const supEdited = supOrig.replace('120', '121');
   const prog1 = loadProject(fbDir, fbSources, { sideRunner: testSideRunner }).program;
-  const checker1 = new ProgramChecker(prog1);
+  const evaluatorOf = evaluatorOn(testSideRunner);
+  const checker1 = new ProgramChecker(prog1, { evaluatorOf });
   checker1.diagnosticsOf(supId);
   const prog2 = loadProject(fbDir, fbSources, {
     sideRunner: testSideRunner,
@@ -180,6 +181,7 @@ async function profileFormBuilderTools(outDir: string | undefined, fbDir: string
   const recomputedTables: Record<string, number> = {};
   const fbIncProf = await withCpuProfile(outDir, 'formbuilder-inc-edit', () => {
     const checker2 = new ProgramChecker(prog2, {
+      evaluatorOf,
       previous: checker1,
       observe: (table) => {
         recomputedTables[table] = (recomputedTables[table] ?? 0) + 1;

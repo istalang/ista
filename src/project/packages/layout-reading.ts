@@ -29,21 +29,20 @@ import type { Lock } from '../../packages/lock.ts';
 import type { Manifest } from '../../packages/manifest.ts';
 import type { Problem } from '../../packages/schema/data-decoding.ts';
 import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
-import { diskFiles, type ProjectFiles } from '../project-files.ts';
 import { vendoredPathsIn } from '../vendor/package-files.ts';
 import { vendoredFolderOf, vendoredKnown } from '../vendor/vendored.ts';
-import { declaredLock, declaredManifest, whyUnread } from './manifests.ts';
+import { declaredLock, declaredManifest, type PackageReading, whyUnread } from './manifests.ts';
 import { type CopyFolder, noPackages, type PackageLayout } from './package-layout.ts';
 
 /** The packages of the project at `root`, as its files lay them out. */
-export function packageLayoutOf(root: string, files: ProjectFiles = diskFiles): PackageLayout {
-  const manifest = declaredManifest(root, files);
+export function packageLayoutOf(root: string, reading: PackageReading): PackageLayout {
+  const manifest = declaredManifest(root, reading);
   if (manifest.kind !== 'read') {
     return noPackages;
   }
-  const lockRead = declaredLock(root, files);
+  const lockRead = declaredLock(root, reading);
   const lock: Lock = lockRead.kind === 'read' ? lockRead.value : new Map();
-  const vendored = vendoredKnown(root, lock, files);
+  const vendored = vendoredKnown(root, lock, reading);
   if (vendored.unreadable.size > 0) {
     return {
       ...noPackages,

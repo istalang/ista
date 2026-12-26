@@ -2,8 +2,7 @@
  * A top-level constant's call of a function computes through the program's evaluator, asked once
  * with the closed instance and its arguments' forms, its answer the constant's value everywhere a
  * value is read; its failures are reported at the call, and nothing more where the failed constant
- * is read. A call is not run where its result holds a shared struct, or where its module is read as
- * data; a checker made without an evaluator reports each call as needing one. What a call reaches,
+ * is read. A call is not run where its result holds a shared struct. What a call reaches,
  * read as lowering reaches it, is constant-call-reaches.test.ts's, and calls run by a real evaluator
  * are conformance tests (test/conformance/05-declarations/01-top-level-declarations/).
  */
@@ -11,8 +10,6 @@
 import { describe, expect, it } from 'vitest';
 import { outOfFuelMessage } from '../../../../../foundation/language/failure-messages.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { idOf } from '../../../../program/program.test-kit.ts';
-import { reportedMessages } from '../../../check.test-kit.ts';
 import type { ConstantEvaluation } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { checkedWithEvaluator, intData, intForm } from './constant-calls.test-kit.ts';
@@ -96,29 +93,6 @@ describe('a call not run', () => {
     expect([...marked.asked, ...kinded.asked]).toEqual([]);
   });
 
-  it('in a module an app reads as data is refused (5975)', () => {
-    const plain = stdProgramOf({ 'main.ista': 'fn v() -> String: "1.0"\nconst version = v()' });
-    const data = { ...plain, dataModules: new Set([idOf('main.ista')]) };
-    const { codes, asked } = checkedWithEvaluator('', answering({ form: intForm(1) }), data);
-    expect(codes).toEqual([5975]);
-    expect(asked).toEqual([]);
-  });
-
-  it('in a module whose constant an app checks still runs', () => {
-    const plain = stdProgramOf({ 'main.ista': 'fn v() -> Int: 1\nconst version = v()' });
-    const checked = {
-      ...plain,
-      constantChecks: [{ module: idOf('main.ista'), constant: 'version', check: () => [] }],
-    };
-    const { codes, constantValue } = checkedWithEvaluator(
-      '',
-      answering({ form: intForm(1) }),
-      checked,
-    );
-    expect(codes).toEqual([]);
-    expect(constantValue('version')).toEqual(intData(1));
-  });
-
   it("asks a program's checker for another evaluator than it was made with, as a broken invariant", () => {
     const program = stdProgramOf({ 'main.ista': 'fn one() -> Int: 1\nconst x = one()' });
     const evaluatorOf = () => ({ evaluate: answering({ form: intForm(1) }) });
@@ -127,12 +101,6 @@ describe('a call not run', () => {
     expect(() =>
       checkProgram(program, { evaluatorOf: () => ({ evaluate: answering({ form: intForm(2) }) }) }),
     ).toThrow(anotherEvaluator);
-  });
-
-  it('without an evaluator is reported as needing one (5974)', () => {
-    expect(reportedMessages('fn one() -> Int: 1', 'const x = one()', 'const y = x').codes).toEqual([
-      5974,
-    ]);
   });
 });
 

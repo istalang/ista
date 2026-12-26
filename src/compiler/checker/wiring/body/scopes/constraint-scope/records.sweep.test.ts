@@ -10,6 +10,7 @@ import {
 } from '../../../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../../compile.ts';
 import { programModule } from '../../../../../program/modules.ts';
 import { idOf } from '../../../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../../../syntax/declarations/field-defaults.ts';
@@ -18,7 +19,6 @@ import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import { expressionHandlers } from '../../../../constructs/expressions/expressions.ts';
 import { mentionsAnyVariable } from '../../../../types/inference/variables.ts';
-import { checkProgram } from '../../../program/program-checking.ts';
 
 describe('records', () => {
   /** Whether `node` is an expression, whose type a body records. */
@@ -28,7 +28,7 @@ describe('records', () => {
   it('never keep a variable, over the corpus', { timeout: longTestTimeout }, () => {
     for (const { text } of [...runPrograms, ...invalidPrograms]) {
       const program = stdProgramOf({ 'main.ista': text });
-      const checker = checkProgram(program);
+      const checker = checkerOf(program);
       const { tree } = programModule(program, idOf('main.ista'));
       for (const declaration of functionsOf(tree.root)) {
         const body = checker.bodyOf(declaration);

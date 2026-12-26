@@ -10,6 +10,7 @@ import { mainGives } from '../../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { reportedNothing } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { lines } from '../../../../parser/parse.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
@@ -18,11 +19,10 @@ import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { reported } from '../../../check.test-kit.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 function constantTypeOf(source: string, name = 'target'): Type | undefined {
   const program = stdProgramOf({ 'main.ista': source });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const module = idOf('main.ista');
   const { tree } = programModule(program, module);
   const identifier = nodesUnder(tree, tree.root).find(

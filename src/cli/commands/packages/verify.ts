@@ -8,6 +8,7 @@
  * Exit codes: 0 when `vendor/` matches the lock; 1 when it doesn't, or the lock doesn't read.
  */
 
+import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
 import type { CopyPath } from '../../../foundation/language/names/package-paths.ts';
 import { packageFolderOf } from '../../../packages/hash.ts';
 import type { Locked } from '../../../packages/lock.ts';
@@ -20,6 +21,7 @@ import {
   type ExitCode,
   exitCodes,
 } from '../../command.ts';
+import { loadedSideRunner } from '../side-runner.ts';
 import { PackageError, reportingPackageErrors } from './vendoring/package-error.ts';
 import { linkRefusal } from './vendoring/staged-package.ts';
 import { vendoredFolders } from './vendoring/vendor-folders.ts';
@@ -28,14 +30,15 @@ export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitW
   cli
     .command('verify')
     .description('check vendor/ against package-lock.ista')
-    .action(() => {
-      exitWith(reportingPackageErrors(environment, () => verify(environment)));
+    .action(async () => {
+      const sideRunner = await loadedSideRunner();
+      exitWith(reportingPackageErrors(environment, () => verify(environment, sideRunner)));
     });
 };
 
-function verify(environment: CliEnvironment): ExitCode {
+function verify(environment: CliEnvironment, sideRunner: SideProgramRunner): ExitCode {
   const root = packageRootOf(environment.cwd);
-  const lock = readLock(root);
+  const lock = readLock(root, { sideRunner });
   if (lock.kind === 'invalid') {
     throw new PackageError(`${lockFileName} has errors.`, { program: lock.program });
   }
@@ -44,7 +47,7 @@ function verify(environment: CliEnvironment): ExitCode {
   );
   const folders = new Set(fetched.map(([, locked]) => packageFolderOf(locked)));
   const problems = [
-    ...fetched.flatMap(([copy, locked]) => problemsOf(root, copy, locked)),
+    ...fetched.flatMap(([copy, locked]) => problemsOf(root, copy, locked, sideRunner)),
     ...vendoredFolders(root)
       .filter((folder) => !folders.has(folder))
       .map((folder) => `${folder} is vendored but locked by no entry; \`ista vendor\` prunes it.`),
@@ -57,7 +60,12 @@ function verify(environment: CliEnvironment): ExitCode {
 }
 
 /** What is wrong with the folder a fetched copy is vendored in, as the one judgement of it says. */
-function problemsOf(root: string, copy: CopyPath, locked: Locked): readonly string[] {
+function problemsOf(
+  root: string,
+  copy: CopyPath,
+  locked: Locked,
+  sideRunner: SideProgramRunner,
+): readonly string[] {
   const folder = packageFolderOf(locked);
   const state = vendoredStateOf(root, locked);
   switch (state.kind) {
@@ -68,18 +76,23 @@ function problemsOf(root: string, copy: CopyPath, locked: Locked): readonly stri
     case 'differs':
       return [
         `${copy}: ${folder} differs from what was vendored.`,
-        ...misnamed(root, copy, locked),
+        ...misnamed(root, copy, locked, sideRunner),
       ];
     case 'intact':
-      return misnamed(root, copy, locked);
+      return misnamed(root, copy, locked, sideRunner);
     default:
       return state satisfies never;
   }
 }
 
 /** The problem when the manifest in `locked`'s folder names another package or version. */
-function misnamed(root: string, copy: CopyPath, locked: Locked): readonly string[] {
-  const manifest = readManifest(vendoredFolderOf(root, locked));
+function misnamed(
+  root: string,
+  copy: CopyPath,
+  locked: Locked,
+  sideRunner: SideProgramRunner,
+): readonly string[] {
+  const manifest = readManifest(vendoredFolderOf(root, locked), { sideRunner });
   const named =
     manifest.kind === 'read' &&
     manifest.value.name === locked.name &&

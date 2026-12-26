@@ -5,7 +5,8 @@
 
 import { expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedApart, parameterTypesOf } from '../../check.test-kit.ts';
+import { parameterTypesOf } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { typeText } from '../../types/text/type-text.ts';
 
 const source = `

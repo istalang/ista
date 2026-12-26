@@ -49,14 +49,17 @@ export function servedProjects(
   const projectAt = (packageRoot: string) =>
     memo(byRoot, packageRoot, () => {
       const workspace = new Workspace(projectProgramLoader(packageRoot, sideRunner));
-      return { workspace, documents: projectDocuments(packageRoot, () => workspace.openTexts) };
+      return {
+        workspace,
+        documents: projectDocuments(packageRoot, () => workspace.openTexts, sideRunner),
+      };
     });
   /**
    * How the package at `packageRoot` is seen now, making no project for it: through its project's
    * open texts, else the disk alone, read afresh, as nothing keeps such a root's view.
    */
   const viewOf = (packageRoot: string) =>
-    editorView(packageRoot, byRoot.get(packageRoot)?.workspace.openTexts ?? new Map());
+    editorView(packageRoot, byRoot.get(packageRoot)?.workspace.openTexts ?? new Map(), sideRunner);
   /** Whether the package at `packageRoot` serves `file` as a module of one of its copies. */
   const servesAsCopy = (packageRoot: string, file: string) => {
     const { files, packages } = viewOf(packageRoot);

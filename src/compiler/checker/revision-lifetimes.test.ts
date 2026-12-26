@@ -9,10 +9,9 @@ import { describe, expect, it } from 'vitest';
 import { collectWhile } from '../../../test/garbage.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { compileProgram } from '../compile.ts';
+import { checkerOf, compileProgram } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
-import { checkProgram } from './wiring/program/program-checking.ts';
 
 /**
  * A program whose bodies, checked once, every later revision takes over: one of each kind of body
@@ -57,7 +56,7 @@ function revision(n: number, previous: Program | undefined): Program {
  * compiles it, so lowering reads every body it takes over too; how the compile ended.
  */
 function checkedAfter(program: Program, previous: Program | undefined): string {
-  checkProgram(program, { previous }).diagnosticsOf(idOf('main'));
+  checkerOf(program, { previous }).diagnosticsOf(idOf('main'));
   return compileProgram(program, idOf('main')).kind;
 }
 
@@ -73,7 +72,7 @@ describe('a checker made after an earlier one', () => {
     const registry = new FinalizationRegistry(() => {
       released = true;
     });
-    registry.register(checkProgram(previous), undefined);
+    registry.register(checkerOf(previous), undefined);
     for (let n = 1; n <= 3; n += 1) {
       const next = revision(n, previous);
       expect(checkedAfter(next, previous)).toBe('compiled');

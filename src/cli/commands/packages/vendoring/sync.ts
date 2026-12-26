@@ -21,6 +21,7 @@ import { externHeadsOf } from '../../../../compiler/program/extern-heads.ts';
 import { projectPathOf } from '../../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
+import type { SideProgramRunner } from '../../../../definition/run/side-programs.ts';
 import { formatText } from '../../../../formatter/format.ts';
 import {
   type CopyPath,
@@ -51,6 +52,7 @@ import { loadProject } from '../../../../project/project.ts';
 import { diskFiles, overlaidFiles, type ProjectFiles } from '../../../../project/project-files.ts';
 import { findSources } from '../../../../project/sources.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../../../command.ts';
+import { loadedSideRunner } from '../../side-runner.ts';
 import { PackageError, reportingPackageErrors } from './package-error.ts';
 import { linksRefusal, type PendingPackage, resolvePackages } from './resolve.ts';
 import { pruneVendor, vendorPackage } from './vendor-folders.ts';
@@ -73,6 +75,8 @@ interface RootPackage {
   readonly program: Program;
   /** Where its texts come from: the disk, with the manifest edited in memory over it. */
   readonly files: ProjectFiles;
+  /** What runs a manifest's constants' calls as it is read (§13.2). */
+  readonly sideRunner: SideProgramRunner;
   readonly lock: Lock;
 }
 
@@ -89,9 +93,13 @@ export function copiesAt(key: LinkKey): (copy: CopyPath) => boolean {
 }
 
 /** Makes `change`, then the lock and `vendor/` match; the command's exit code. */
-export function syncPackages(environment: CliEnvironment, change: PackageChange): ExitCode {
+export async function syncPackages(
+  environment: CliEnvironment,
+  change: PackageChange,
+): Promise<ExitCode> {
+  const sideRunner = await loadedSideRunner();
   return reportingPackageErrors(environment, () => {
-    const read = rootPackage(environment.cwd);
+    const read = rootPackage(environment.cwd, sideRunner);
     const edited =
       change.links === undefined ? read : editedLinks(read, change.links(read.manifest));
     const unshared = withoutSharing(edited.manifest);
@@ -118,9 +126,9 @@ export function syncPackages(environment: CliEnvironment, change: PackageChange)
 }
 
 /** The root package `cwd` lies in; a PackageError when its manifest or lock doesn't read. */
-function rootPackage(cwd: string): RootPackage {
+function rootPackage(cwd: string, sideRunner: SideProgramRunner): RootPackage {
   const root = packageRootOf(cwd);
-  const manifest = readManifest(root);
+  const manifest = readManifest(root, { sideRunner });
   if (manifest.kind === 'none') {
     throw new PackageError(`no ${manifestFileName} here or above; \`ista init\` writes one.`, {
       exitCode: exitCodes.couldNotRun,
@@ -129,7 +137,7 @@ function rootPackage(cwd: string): RootPackage {
   if (manifest.kind === 'invalid') {
     throw new PackageError(`${manifestFileName} has errors.`, { program: manifest.program });
   }
-  const lock = readLock(root);
+  const lock = readLock(root, { sideRunner });
   if (lock.kind === 'invalid') {
     throw new PackageError(`${lockFileName} has errors.`, { program: lock.program });
   }
@@ -138,6 +146,7 @@ function rootPackage(cwd: string): RootPackage {
     manifest: manifest.value,
     program: manifest.program,
     files: diskFiles,
+    sideRunner,
     lock: lock.kind === 'read' ? lock.value : new Map(),
   };
 }
@@ -159,7 +168,10 @@ function editedLinks(read: RootPackage, change: LinkChange): RootPackage {
     text === undefined
       ? undefined
       : overlaidFiles(new Map([[join(read.root, manifestFileName), text]]), read.files);
-  const reread = files === undefined ? undefined : readManifest(read.root, files);
+  const reread =
+    files === undefined
+      ? undefined
+      : readManifest(read.root, { sideRunner: read.sideRunner, files });
   if (files === undefined || reread?.kind !== 'read') {
     throw new PackageError(
       `the edited ${manifestFileName} doesn't read back; it is left as it was.`,
@@ -236,7 +248,7 @@ function writeOutcome(environment: CliEnvironment, { read, final, lock, pending 
   const pruned = pruneVendor(root, kept);
   listExterns(
     environment,
-    root,
+    final,
     lock,
     vendored.map(({ folder }) => folder),
   );
@@ -255,17 +267,13 @@ function writeIfChanged(file: string, text: string): void {
 /** Lists the extern declarations of each package folder vendored by this command, by its copies. */
 function listExterns(
   environment: CliEnvironment,
-  root: string,
+  { root, sideRunner }: RootPackage,
   lock: Lock,
   folders: readonly string[],
 ): void {
   for (const folder of folders) {
     const at = join(root, folder);
-    // Only the extern declarations are read, no constant's value.
-    const { program } = loadProject(at, findSources(at, sourceExtension), {
-      root: at,
-      sideRunner: undefined,
-    });
+    const { program } = loadProject(at, findSources(at, sourceExtension), { root: at, sideRunner });
     const copies = [...lock].flatMap(([copy, locked]) =>
       packageFolderOf(locked) === folder ? [copy] : [],
     );

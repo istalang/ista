@@ -167,7 +167,7 @@ function diagnosed(text: string, { isTest, sideRunner }: Checking): readonly Fou
       ...environment,
       sideRunner,
     },
-    stdBase(),
+    stdBase(sideRunner),
   );
   return diagnoseModule(program, exampleModule.id).diagnostics;
 }

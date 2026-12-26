@@ -6,8 +6,8 @@
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { cycleTemplates } from '../../diagnostics/lifetimes.ts';
-import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 
 /** The kind a test names each cycle by, by the template reporting it. */
 const cycleKinds = {
@@ -42,7 +42,7 @@ export function findingsIn(main: string): readonly string[] {
 /** What reports each cycle in `main`, which must check but for its cycles. */
 export function cyclesIn(main: string) {
   const program = stdProgramOf({ main });
-  const checker = new ProgramChecker(program);
+  const checker = checkedApart(program);
   const diagnostics = checker.diagnosticsOf(idOf('main'));
   const errors = diagnostics.filter((diagnostic) => isError(diagnostic) && !isCycle(diagnostic));
   if (errors.length > 0) {

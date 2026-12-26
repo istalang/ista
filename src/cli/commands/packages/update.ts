@@ -16,10 +16,10 @@ export const defineUpdateCommand: CommandDefinition = (cli, { environment, exitW
     .command('update')
     .description("resolve refs afresh, every link's or one mount's, then vendor")
     .argument('[mount]', 'the mount to update (default: every link)')
-    .action((mount: string | undefined) => {
+    .action(async (mount: string | undefined) => {
       const key = mount === undefined ? undefined : mountKeyOf(mount);
       exitWith(
-        syncPackages(environment, {
+        await syncPackages(environment, {
           links: (manifest) => {
             if (mount !== undefined && (key === undefined || !manifest.links.has(key))) {
               throw new PackageError(`'${mount}' is no link of this package.`);

@@ -14,11 +14,11 @@ import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { declaredTypesOf } from '../../../lowering/declared-types.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { instantiationBy } from '../../wiring/body/facts/instantiation.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
@@ -200,7 +200,7 @@ describe('Rule 2: a question past its budget', () => {
       const checked = stdProgramOf({
         'main.ista': 'struct A { n: Int }\nstruct B { n: Int }\ntype TA = A\ntype TB = B\n',
       });
-      const program = checkProgram(checked);
+      const program = checkerOf(checked);
       const alias = (name: string) =>
         program.aliasedType(
           checked.modules
@@ -284,7 +284,7 @@ describe('Rule 9: a type match meets by its relations', () => {
         'type B = Box<Int>',
       ].join('\n'),
     });
-    const program = checkProgram(matching);
+    const program = checkerOf(matching);
     const alias = (name: string) =>
       matching.modules
         .get(idOf('main.ista'))
@@ -317,7 +317,7 @@ describe('Rule 9: a type match meets by its relations', () => {
         'type Awaiting<T> = Pair<Int, T>',
       ].join('\n'),
     });
-    const program = checkProgram(matching);
+    const program = checkerOf(matching);
     const alias = (name: string) =>
       matching.modules
         .get(idOf('main.ista'))

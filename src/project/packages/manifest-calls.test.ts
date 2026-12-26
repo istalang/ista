@@ -1,20 +1,22 @@
 /**
- * A manifest is read as data, without running code (§13.2): a call in `package.ista` is an error
- * on the file itself, whichever app reads it, never a value the manifest holds.
+ * A manifest is an ordinary module (§13.2): a call in `package.ista` runs as any constant's call
+ * does (§5.1), whichever app reads it, and gives the value the manifest holds. What such a run
+ * refuses or runs out of is an error on the file itself, never a command left hanging.
  */
 
 import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../test/project.test-kit.ts';
 import { diagnoseModule } from '../../compiler/compile.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { rootManifest } from '../package-root.ts';
 import { declaredManifest, readManifest } from './manifests.ts';
 
-/** A manifest whose name is `name`, with the rest in order. */
-const manifestNamed = (name: string, before = '') =>
+/** A manifest whose name is `name`, with `before` declared ahead of it. */
+const manifestNamed = (name: string, ...before: readonly string[]) =>
   [
     "from '/std/package' import Package",
-    before,
+    ...before,
     'const package = Package:',
     `  name: ${name}`,
     '  version: "1.0.0"',
@@ -23,25 +25,37 @@ const manifestNamed = (name: string, before = '') =>
     '',
   ].join('\n');
 
-describe("a manifest's constant", () => {
+/** Each way an app reads a manifest: its own value, and what resolving packages reads. */
+const readings = [
+  ['its own value', readManifest],
+  ['what resolving packages reads', declaredManifest],
+] as const;
+
+/** The codes the manifest of a project holding `text` reports, read by `reading`. */
+function codesReading(reading: (typeof readings)[number][1], text: string): readonly number[] {
+  const read = reading(tempProject({ 'package.ista': text }), { sideRunner: testSideRunner });
+  if (read.kind !== 'invalid') {
+    throw new Error(`the manifest read as ${read.kind}`);
+  }
+  return codesIn(diagnoseModule(read.program, rootManifest).diagnostics);
+}
+
+describe.each(readings)("a manifest's constant, read as %s", (_, reading) => {
   it.each([
-    ['its own value', readManifest],
-    ['what resolving packages reads', declaredManifest],
-  ])('holds no call, read as %s: its file reports it (5975)', (_, reading) => {
-    const root = tempProject({
-      'package.ista': manifestNamed('named()', 'fn named() -> String: "github.com/acme/app"'),
-    });
-    const read = reading(root);
-    expect(read.kind).toBe('invalid');
-    if (read.kind === 'none') {
-      throw new Error('the manifest is on disk');
-    }
-    const codes = codesIn(diagnoseModule(read.program, rootManifest).diagnostics);
-    expect(codes).toContain(5975);
+    ['a function of its own', 'named()', ['fn named() -> String: "github.com/acme/app"']],
+    ['a std function', '"GitHub.com/Acme/App".toLowerCase()', []],
+  ])('calling %s holds what the call gave', (_what, name, before) => {
+    const root = tempProject({ 'package.ista': manifestNamed(name, ...before) });
+    const read = reading(root, { sideRunner: testSideRunner });
+    expect(read.kind === 'read' && read.value.name).toBe('github.com/acme/app');
   });
 
-  it('reads once its name is a literal', () => {
-    const root = tempProject({ 'package.ista': manifestNamed('"github.com/acme/app"') });
-    expect(readManifest(root).kind).toBe('read');
+  it('reaching the clock is an error at the manifest (5971)', () => {
+    const text = manifestNamed(
+      'stamped()',
+      "from '/std/time' import * as time",
+      'fn stamped() -> String: String(time.now().value)',
+    );
+    expect(codesReading(reading, text)).toEqual([5971]);
   });
 });

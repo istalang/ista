@@ -23,8 +23,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { expect } from 'vitest';
-import { checkProgram } from '../../../src/compiler/checker/wiring/program/program-checking.ts';
-import { suitesOf } from '../../../src/compiler/compile.ts';
+import { checkerOf, suitesOf } from '../../../src/compiler/compile.ts';
 import { lowerStarts, lowerTests } from '../../../src/compiler/lowering/lower.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
@@ -94,7 +93,7 @@ async function outcomesOfTests(definition: Definition): Promise<readonly string[
 
 async function suiteAlike(_: undefined, { subject }: { readonly subject: SuiteSubject }) {
   const { program, definition } = suiteCompiledOf(subject);
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const unoptimized = lowerTests(checker, suitesOf(program, checker));
   const optimized = await outcomesOfTests(definition);
   expect(optimized.length).toBeGreaterThan(0);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkProgram } from '../../compiler/checker/wiring/program/program-checking.ts';
-import { diagnoseModule } from '../../compiler/compile.ts';
+import { checkerOf, diagnoseModule } from '../../compiler/compile.ts';
 import { type Files, idOf, programOf } from '../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../compiler/syntax/declarations/functions.ts';
@@ -36,7 +35,7 @@ function workspaceOver(files: Files) {
     },
     (program, previous) => {
       const bodies = memo(checked, program, () => [] as FunctionDeclaration[]);
-      return checkProgram(program, {
+      return checkerOf(program, {
         previous,
         observe: (table, key) => {
           if (table === 'bodies') {

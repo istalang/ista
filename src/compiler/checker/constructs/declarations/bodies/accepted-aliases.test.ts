@@ -9,10 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { batchOf } from '../../../../../../test/conformance/harness/batch.ts';
 import { programRunning } from '../../../../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { parameterTypesOf } from '../../../check.test-kit.ts';
 import { computedTypesIn, errorIn } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 /**
  * Aliases to build `A`, `B` and `S.Data` from: transparent, forwarding, union-making and matching.
@@ -97,7 +97,7 @@ describe('a program the checker accepts', () => {
         const lowered = batchOf(files, accepted);
         for (const key of accepted) {
           const { program } = lowered.compiled(key);
-          const types = parameterTypesOf(checkProgram(program), program, 'f', key);
+          const types = parameterTypesOf(checkerOf(program), program, 'f', key);
           expect(types.map(unexplained)).toEqual(types.map(() => undefined));
         }
       }),

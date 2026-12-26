@@ -10,6 +10,7 @@
  */
 
 import { built } from '../../../test/built-modules.test-kit.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import decimalTests from '../../stdlib/decimal/decimal.test.ista';
 import preludeTests from '../../stdlib/prelude/prelude.test.ista';
 
@@ -42,6 +43,7 @@ export function benchWorkspace() {
           },
         ],
         ...stdEnvironment(),
+        sideRunner: testSideRunner,
       },
       previous,
     ),

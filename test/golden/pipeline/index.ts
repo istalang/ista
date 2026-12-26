@@ -89,7 +89,7 @@ export function loadedAt(directory: string, path: string, text: string) {
  * before anything numbered the std's (../../sweep/checks/compile-order.ts).
  */
 export function loadedApart(directory: string, path: string, text: string) {
-  return loadedOver(stdAlone(), directory, path, text);
+  return loadedOver(stdAlone(testSideRunner), directory, path, text);
 }
 
 function loadedOver(previous: Program, directory: string, path: string, text: string) {

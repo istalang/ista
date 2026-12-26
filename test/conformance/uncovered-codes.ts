@@ -30,11 +30,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   // 05-declarations
   [5752, 'not covered yet (p3b)'],
   [
-    5974,
-    "a program with no side runner, which no batch is: each runs its constants' calls (constant-calls.test.ts)",
-  ],
-  [5975, 'a module an app reads as data, which no batch can make (constant-calls.test.ts)'],
-  [
     5977,
     "a constant's call left open by its instantiation, which no written constant was found to make",
   ],

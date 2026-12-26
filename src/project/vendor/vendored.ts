@@ -23,8 +23,7 @@ import type { Known, KnownCopy } from '../../packages/graph/graph.ts';
 import { contentHash, packageFolderOf } from '../../packages/hash.ts';
 import type { Lock, Locked } from '../../packages/lock.ts';
 import type { Manifest } from '../../packages/manifest.ts';
-import { declaredManifest, type SchemaRead } from '../packages/manifests.ts';
-import { diskFiles, type ProjectFiles } from '../project-files.ts';
+import { declaredManifest, type PackageReading, type SchemaRead } from '../packages/manifests.ts';
 import { packageFilesIn } from './package-files.ts';
 
 /** Where `folder`, relative to `root` and written with `/`, lies on disk. */
@@ -59,14 +58,14 @@ type UnreadManifest = Extract<SchemaRead<Manifest>, { readonly kind: 'invalid' }
 export function vendoredKnown(
   root: string,
   lock: Lock,
-  files: ProjectFiles = diskFiles,
+  reading: PackageReading,
   admits: Admits = everyEntry,
 ): Vendored {
   const known = new Map<CopyPath, KnownCopy>();
   const unreadable = new Map<CopyPath, UnreadManifest>();
   for (const [copy, locked] of lock) {
     const read = admits(copy, locked)
-      ? declaredManifest(vendoredFolderOf(root, locked), files)
+      ? declaredManifest(vendoredFolderOf(root, locked), reading)
       : undefined;
     if (read?.kind === 'read') {
       known.set(copy, { manifest: read.value, pinned: locked.source });

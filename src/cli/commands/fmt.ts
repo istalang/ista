@@ -21,6 +21,7 @@ import { writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { formattingOf } from '../../compiler/compile.ts';
 import { programModule } from '../../compiler/program/modules.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { formatCheckedModule } from '../../formatter/format.ts';
 import { loadProject } from '../../project/project.ts';
 import { findProjectSources } from '../../project/sources.ts';
@@ -31,6 +32,7 @@ import {
   exitCodes,
 } from '../command.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
+import { loadedSideRunner } from './side-runner.ts';
 
 interface FmtOptions {
   readonly check?: boolean;
@@ -42,22 +44,20 @@ export const defineFmtCommand: CommandDefinition = (cli, { environment, exitWith
     .description('rewrite modules in the canonical format')
     .argument('[files...]', 'modules to format (default: every .ista file in the project)')
     .option('--check', 'list the files that would change, without writing them')
-    .action((files: string[], options: FmtOptions) => {
-      exitWith(fmt(files, options.check === true, environment));
+    .action(async (files: string[], options: FmtOptions) => {
+      exitWith(fmt(files, options.check === true, environment, await loadedSideRunner()));
     });
 };
 
-function fmt(files: readonly string[], check: boolean, environment: CliEnvironment): ExitCode {
+function fmt(
+  files: readonly string[],
+  check: boolean,
+  environment: CliEnvironment,
+  sideRunner: SideProgramRunner,
+): ExitCode {
   const { cwd } = environment;
   const named = files.length > 0 ? files : findProjectSources(cwd);
-  // Formatting reads what names and calls resolve to, no constant's value.
-  const {
-    program,
-    named: modules,
-    unloadable,
-  } = loadProject(cwd, named, {
-    sideRunner: undefined,
-  });
+  const { program, named: modules, unloadable } = loadProject(cwd, named, { sideRunner });
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;

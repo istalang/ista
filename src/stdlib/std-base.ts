@@ -4,20 +4,22 @@
  */
 
 import { buildProgram, type Program } from '../compiler/program/program.ts';
+import type { SideProgramRunner } from '../definition/run/side-programs.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import { stdEnvironment } from './stdlib-loader.ts';
 
 /** A program of the std modules every program loads and nothing else, parsed anew. */
-export function stdAlone(): Program {
-  return buildProgram({ roots: [], ...stdEnvironment() });
+export function stdAlone(sideRunner: SideProgramRunner): Program {
+  return buildProgram({ roots: [], ...stdEnvironment(), sideRunner });
 }
 
-let parsedStd: Program | undefined;
+const parsedStds = new WeakMap<SideProgramRunner, Program>();
 
 /**
- * `stdAlone`, parsed once per process: the `previous` of a program with none of its own, whose std
- * trees it shares. A process builds several, a package's manifest, its lockfile and its modules.
+ * `stdAlone`, parsed once per runner, of which a process has one: the `previous` of a program with
+ * none of its own, whose std trees it shares. A process builds several, a package's manifest, its
+ * lockfile and its modules.
  */
-export function stdBase(): Program {
-  parsedStd ??= stdAlone();
-  return parsedStd;
+export function stdBase(sideRunner: SideProgramRunner): Program {
+  return memo(parsedStds, sideRunner, () => stdAlone(sideRunner));
 }

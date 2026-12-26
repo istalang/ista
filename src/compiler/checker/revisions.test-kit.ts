@@ -15,8 +15,9 @@ import type { ModuleId } from '../program/module-ids.ts';
 import { type Files, ownModules } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
-import { checkedApart, diagnosticsOf } from './check.test-kit.ts';
+import { diagnosticsOf } from './check.test-kit.ts';
 import type { Checker } from './check.ts';
+import { checkedApart } from './checked-apart.test-kit.ts';
 import { spelledAnswers } from './lookup/lookup.test-kit.ts';
 import type { ProgramChecker } from './wiring/program/program-checker.ts';
 

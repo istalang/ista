@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import type { Checker } from '../../../checker/check.ts';
-import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { declaredFunctions } from '../../../syntax/declarations/functions.ts';
@@ -25,7 +25,7 @@ const keyedAlike = /keyed alike/u;
 /** The checker of a program whose `main` is `text`, and `main`'s functions in source order. */
 function checkedMain(text: string) {
   const program = stdProgramOf({ main: text });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const functions = declaredFunctions(programModule(program, idOf('main')).tree.root);
   return { checker, functions };
 }

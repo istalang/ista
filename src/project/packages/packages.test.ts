@@ -95,7 +95,11 @@ describe('two copies of one package', () => {
     ];
     const root = project(app(takes), twins);
     const folder = join(root, packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b'))));
-    const place = { root, cwd: root, packages: packageLayoutOf(root) };
+    const place = {
+      root,
+      cwd: root,
+      packages: packageLayoutOf(root, { sideRunner: testSideRunner }),
+    };
     expect(moduleIdOfFile(join(folder, 'form.ista'), place)).toBe('/lib/d:/lib/forms/form');
   });
 });

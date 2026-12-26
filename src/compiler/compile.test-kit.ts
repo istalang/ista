@@ -22,8 +22,7 @@ import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
 import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
 import { typeKeys } from './checker/types/identity/type-keys/index.ts';
-import { checkProgram } from './checker/wiring/program/program-checking.ts';
-import { diagnose, mainOf } from './compile.ts';
+import { checkerOf, diagnose, mainOf } from './compile.ts';
 import { lowerStarts } from './lowering/lower.ts';
 import type { ModuleDiagnostics } from './module-diagnostics.ts';
 import { optimize } from './optimizer/index.ts';
@@ -39,7 +38,7 @@ let lastOriginal: { readonly key: string; readonly program: Program } | undefine
 /**
  * `files`, an edit of `original`, as `stdProgramOf` makes them, made as an editor makes an edit:
  * its trees keep the nodes the edit left alike (program.ts), and its checker takes over every
- * result that reads only those (check.ts `checkProgram`). `original`'s own modules are checked
+ * result that reads only those (check.ts `checkerOf`). `original`'s own modules are checked
  * once, until another original is asked, so a test probing many edits of one program checks each
  * edit alone.
  */
@@ -47,14 +46,14 @@ export function editedProgramOf(files: Files, original: Files): Program {
   const key = filesKey(original);
   if (lastOriginal?.key !== key) {
     const program = stdProgramOf(original);
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     for (const name of Object.keys(original)) {
       checker.diagnosticsOf(idOf(name));
     }
     lastOriginal = { key, program };
   }
   const program = stdProgramOf(files, lastOriginal.program);
-  checkProgram(program, { previous: lastOriginal.program });
+  checkerOf(program, { previous: lastOriginal.program });
   return program;
 }
 
@@ -71,7 +70,7 @@ type Reported = ModuleDiagnostics['diagnostics'][number];
  */
 export function checkedFiles(files: Files, refused: (diagnostic: Reported) => boolean = isError) {
   const program = stdProgramOf(files);
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const reported = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
     diagnostics.filter(refused).map(({ code, message }) => `${code} ${message}`),
   );

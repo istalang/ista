@@ -6,8 +6,7 @@
 
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
-import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
-
+import { checkerOf } from '../../../compiler/compile.ts';
 import { type ModuleId, projectPathOf, stdNameOf } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
@@ -84,7 +83,7 @@ export function isAliasUse(program: Program, declaring: NamePlace, use: NamePlac
   if (declaring.name.kind !== 'Identifier' || use.name.kind !== 'Identifier') {
     return false;
   }
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const { module, name } = declaring;
   const declared = entityInBody(
     { checker, module, body: checker.lookup.bodyHolding(module, name) },

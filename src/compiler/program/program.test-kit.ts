@@ -13,6 +13,7 @@ import {
 } from '../../foundation/language/names/source-files.ts';
 import { isTestModulePath } from '../../foundation/language/well-known/testing.ts';
 import type { Span } from '../../foundation/text/span.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { projectImports } from '../../stdlib/stdlib-loader.ts';
 import { type AnchoredSpan, spanIn } from '../syntax/tree/positions.ts';
@@ -77,7 +78,7 @@ export function programOf(
     roles,
     stdLiterals: literals = stdLiterals,
     loaders = [],
-    sideRunner,
+    sideRunner = testSideRunner,
   }: ProgramOfOptions = {},
 ): Program {
   const load = memoryLoader(files);

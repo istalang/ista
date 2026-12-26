@@ -23,13 +23,11 @@ import type { Outcome } from './forms.ts';
 
 /**
  * What a call of a function computes to where the walk meets one (§5.1, §5.5): refused, in an
- * annotation, which stays call-free; refused as data, in a module an app reads without running
- * code (`ProgramInputs.isDataModule`); or run at build time by `run`, the closed instance called
+ * annotation, which stays call-free; or run at build time by `run`, the closed instance called
  * with its arguments' forms, one per parameter.
  */
 export type ConstantCalls =
   | { readonly kind: 'refused' }
-  | { readonly kind: 'data' }
   | {
       readonly kind: 'run';
       readonly run: (

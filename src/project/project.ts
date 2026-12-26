@@ -80,11 +80,10 @@ export interface ProjectOptions {
    */
   readonly packages?: PackageLayout;
   /**
-   * What runs the code its build runs as it compiles (compiler/program `Program.sideRunner`): each
-   * caller's to say, so none reports a constant's call as unrun by forgetting it; undefined where
-   * nothing it reads of the program needs a constant's value.
+   * What runs the code its build runs as it compiles (compiler/program `Program.sideRunner`), the
+   * package's manifest and lockfile among it: the app's to make, `project` reaching no runtime.
    */
-  readonly sideRunner: SideProgramRunner | undefined;
+  readonly sideRunner: SideProgramRunner;
 }
 
 /**
@@ -101,14 +100,14 @@ export function loadProject(
     files = diskFiles,
     root,
     std,
-    previous = stdBase(),
+    previous,
     buffers = [],
     packages: given,
     sideRunner,
   }: ProjectOptions,
 ): Project {
   const packageRoot = root ?? packageRootOf(cwd, files);
-  const packages = given ?? packageLayoutOf(packageRoot, files);
+  const packages = given ?? packageLayoutOf(packageRoot, { sideRunner, files });
   const place = { root: packageRoot, cwd: resolve(cwd), packages };
   const loader = fileLoader(place, files);
   const named = paths.map((path) => {
@@ -145,12 +144,11 @@ export function loadProject(
         }),
         lockCheck(rootLock),
       ],
-      dataModules: [rootManifest, rootLock],
       mounts: packages.mounts,
       packages: packages.identities,
       sideRunner,
     },
-    previous,
+    previous ?? stdBase(sideRunner),
   );
   const unloadable = roots.flatMap(({ path, found }) =>
     typeof found === 'string' ? [{ path, reason: found }] : [],
