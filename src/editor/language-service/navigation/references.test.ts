@@ -9,6 +9,7 @@ import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
 import { checkerOf } from '../../../compiler/compile.ts';
+import { isStdModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { isWrittenName } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
@@ -94,6 +95,20 @@ describe('the references of a declaration', () => {
     const found = referencesAt(program, written.module, spanOfUse(program, written).start);
     const inMain = found.filter((each) => each.module === written.module);
     expect(inMain.map((each) => placeOf(program, each))).toEqual([placeOf(program, written)]);
+  });
+
+  it("are a std declaration's names in std and in the program, a program's own in the program alone", () => {
+    const { program, named } = navigable({
+      main: 'fn twice(x: Int) -> Int: abs(x) + abs(x)\nfn main() -> Int: twice(1)\n',
+    });
+    const modulesAt = (use: NamePlace) =>
+      referencesAt(program, use.module, spanOfUse(program, use).start).map((each) =>
+        isStdModule(program, each.module),
+      );
+    const ofAbs = modulesAt(named('main', 'abs'));
+    expect(ofAbs.filter((isStd) => !isStd)).toHaveLength(2);
+    expect(ofAbs.filter((isStd) => isStd).length).toBeGreaterThan(0);
+    expect(modulesAt(named('main', 'twice'))).toEqual([false, false]);
   });
 
   it('say which name declares it', () => {

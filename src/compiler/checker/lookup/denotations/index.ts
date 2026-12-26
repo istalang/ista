@@ -28,7 +28,6 @@ import type { Break, Continue } from '../../../syntax/statements/index.ts';
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { type Identifier, lastName } from '../../../syntax/tree/node.ts';
-import { ancestorsOf } from '../../../syntax/tree/traversal.ts';
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/passes/holding-body.ts';
@@ -56,7 +55,7 @@ export function denotationsOf(
   module: ModuleId,
   name: Identifier,
 ): readonly Denotation[] {
-  const [, ...holders] = ancestorsOf(checker.inputs.treeOf(module), name);
+  const [, ...holders] = checker.inputs.holdersOf(module, name);
   const body = bodyHolding(checker, module, name);
   return denotationsAt({ checker, module, name, holders, body });
 }

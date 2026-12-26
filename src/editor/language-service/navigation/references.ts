@@ -8,7 +8,11 @@
  * knows which names reach them, and asking one query of every name keeps references, renaming and
  * going to a definition in agreement.
  * This is the program's one index of the names denoting each declaration. The answer depends on the
- * whole program, so it is made once per program, on the first question, and kept with it.
+ * whole program, so it is made once per program, on the first question, and kept with it: in two
+ * halves, the std modules' names and the others', since a std module can name nothing declared
+ * outside std. A declaration of the program's own is answered from its half alone, so finding its
+ * references checks no std body the program does not reach (the tracker's P29: 87% of a first
+ * request).
  */
 
 import { checkerOf } from '../../../compiler/compile.ts';
@@ -38,11 +42,16 @@ interface Reference extends NamePlace {
 type PlaceKey = `${ModuleId} ${number}`;
 
 type ReferenceIndex = ReadonlyMap<PlaceKey, readonly NamePlace[]>;
-const indexes = new WeakMap<Program, ReferenceIndex>();
+const stdIndexes = new WeakMap<Program, ReferenceIndex>();
+const ownIndexes = new WeakMap<Program, ReferenceIndex>();
 
 /** Every name of `program` denoting what `declaring` declares, `declaring` among them. */
 export function namesDenoting(program: Program, declaring: NamePlace): readonly NamePlace[] {
-  return memo(indexes, program, () => indexOf(program)).get(placeKeyOf(program, declaring)) ?? [];
+  const key = placeKeyOf(program, declaring);
+  const own = memo(ownIndexes, program, () => indexOf(program, false)).get(key) ?? [];
+  return isStdModule(program, declaring.module)
+    ? [...(memo(stdIndexes, program, () => indexOf(program, true)).get(key) ?? []), ...own]
+    : own;
 }
 
 function placeKeyOf(program: Program, use: NamePlace): PlaceKey {
@@ -67,9 +76,11 @@ export function referencesAt(
   );
 }
 
-function indexOf(program: Program): ReferenceIndex {
+/** The names of `program`'s std modules, or of its others, by the declaration each denotes. */
+function indexOf(program: Program, ofStd: boolean): ReferenceIndex {
   const checker = checkerOf(program);
-  const denoting = [...program.modules].flatMap(([module, { tree }]) =>
+  const modules = [...program.modules].filter(([module]) => isStdModule(program, module) === ofStd);
+  const denoting = modules.flatMap(([module, { tree }]) =>
     nodesUnder(tree, tree.root).flatMap((name) =>
       isName(program, module, tree, name)
         ? actedOnBy(checker, module, name).map(({ at }) => ({

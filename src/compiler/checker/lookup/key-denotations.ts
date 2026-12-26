@@ -22,7 +22,7 @@ import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import { literalNaming } from '../../syntax/expressions/structs/built-types.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
-import { ancestorsOf, parentOf } from '../../syntax/tree/traversal.ts';
+import { parentOf } from '../../syntax/tree/traversal.ts';
 import type { LiteralType } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/passes/holding-body.ts';
@@ -64,7 +64,7 @@ function keptParameterDenotations(
   module: ModuleId,
   literal: StringLiteral,
 ): readonly Denotation[] | undefined {
-  const path = ancestorsOf(checker.inputs.treeOf(module), literal);
+  const path = checker.inputs.holdersOf(module, literal);
   const at = path.findIndex((node) => node.kind === 'Annotation');
   const [annotation, declaration] = [path[at], path[at + 1]];
   if (annotation?.kind !== 'Annotation' || declaration?.kind !== 'FunctionDeclaration') {
