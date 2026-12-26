@@ -3,23 +3,21 @@
  * `previous`, so a caller sees it, and one needing std trees of its own asks for them.
  */
 
-import { buildProgram, type Program } from '../compiler/program/program.ts';
-import type { SideProgramRunner } from '../definition/run/side-programs.ts';
-import { memo } from '../foundation/structures/memo/index.ts';
+import { loadModules, type ParsedModules } from '../compiler/program/program.ts';
 import { stdEnvironment } from './stdlib-loader.ts';
 
-/** A program of the std modules every program loads and nothing else, parsed anew. */
-export function stdAlone(sideRunner: SideProgramRunner): Program {
-  return buildProgram({ roots: [], ...stdEnvironment(), sideRunner });
+/** The std modules every program loads and nothing else, parsed anew. */
+export function stdAlone(): ParsedModules {
+  return { modules: loadModules({ roots: [], ...stdEnvironment() }) };
 }
 
-const parsedStds = new WeakMap<SideProgramRunner, Program>();
+let parsedStd: ParsedModules | undefined;
 
 /**
- * `stdAlone`, parsed once per runner, of which a process has one: the `previous` of a program with
- * none of its own, whose std trees it shares. A process builds several, a package's manifest, its
- * lockfile and its modules.
+ * `stdAlone`, parsed once per process: the `previous` of a program with none of its own, whose std
+ * trees it shares. A process builds several, a package's manifest, its lockfile and its modules.
  */
-export function stdBase(sideRunner: SideProgramRunner): Program {
-  return memo(parsedStds, sideRunner, () => stdAlone(sideRunner));
+export function stdBase(): ParsedModules {
+  parsedStd ??= stdAlone();
+  return parsedStd;
 }

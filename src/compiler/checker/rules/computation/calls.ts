@@ -1,14 +1,14 @@
 /**
  * A call of a function in a computed value (§5.1): judged here, computed by the owner of the walk
  * (`ComputationScope.calls`). An annotation stays call-free (§5.5), so its walk refuses one.
- * Otherwise the call runs at build time: only an
- * unmarked callee, as the call instantiates it (a mark parameter given none is unmarked), and only
- * for a result a value made outside every instance can be, so no shared struct or future. A
- * constant is simple code (§9.1), so the kind rules report a marked callee and a result of live or
- * ista data where they check it; computing reports nothing more. Its arguments are computed as a
- * constructor's are (`boundForms`), and the call is closed where it is written, as lowering would
- * close it; one whose type arguments stay open needs an instantiation compile time doesn't make, so
- * it is refused. Each refusal before a run says why (`CallRefusal`).
+ * Otherwise the call runs at build time: only an unmarked callee, as the call instantiates it (a
+ * mark parameter given none is unmarked), and only for a result a value made outside every
+ * instance can be, so no shared struct or future. A constant is simple code (§9.1), so the kind
+ * rules report a marked callee and a result of live or ista data where they check it; computing
+ * reports nothing more. Its arguments are computed as a constructor's are (`boundForms`), and the
+ * call is closed where it is written, as lowering would close it; one whose type arguments stay
+ * open needs an instantiation compile time doesn't make, so it is refused. Each refusal before a
+ * run says why (`CallRefusal`).
  */
 
 import type { Call } from '../../../syntax/expressions/calls/index.ts';

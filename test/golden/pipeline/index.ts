@@ -17,7 +17,7 @@ import { loadHostModule } from '../../../src/cli/hosts/host-module.ts';
 import { overCheckedStd } from '../../../src/compiler/binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
-import type { Program } from '../../../src/compiler/program/program.ts';
+import type { ParsedModules, Program } from '../../../src/compiler/program/program.ts';
 import { type EncodedDefinition, encodeDefinition } from '../../../src/definition/definition.ts';
 import { keyedTablesOf } from '../../../src/definition/run/program-identity.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
@@ -89,10 +89,10 @@ export function loadedAt(directory: string, path: string, text: string) {
  * before anything numbered the std's (../../sweep/checks/compile-order.ts).
  */
 export function loadedApart(directory: string, path: string, text: string) {
-  return loadedOver(stdAlone(testSideRunner), directory, path, text);
+  return loadedOver(stdAlone(), directory, path, text);
 }
 
-function loadedOver(previous: Program, directory: string, path: string, text: string) {
+function loadedOver(previous: ParsedModules, directory: string, path: string, text: string) {
   const id = moduleIdIn(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
     buffers: [{ id, label: path, read: () => text }],

@@ -14,7 +14,6 @@
  */
 
 import { join } from 'node:path';
-import type { SideProgramRunner } from '../../../../definition/run/side-programs.ts';
 import type { CopyPath } from '../../../../foundation/language/names/package-paths.ts';
 import type { KnownCopy, PackageGraph } from '../../../../packages/graph/graph.ts';
 import { resolveGraph } from '../../../../packages/graph/graph.ts';
@@ -24,8 +23,7 @@ import { type PackageFile, packageFolderOf } from '../../../../packages/hash.ts'
 import { type Lock, type PinnedGit, pins } from '../../../../packages/lock.ts';
 import type { FetchedSource, Manifest } from '../../../../packages/manifest.ts';
 import { manifestFileName } from '../../../../project/package-root.ts';
-import { readManifest } from '../../../../project/packages/manifests.ts';
-import type { ProjectFiles } from '../../../../project/project-files.ts';
+import { type PackageReading, readManifest } from '../../../../project/packages/manifests.ts';
 import { isIntact, vendoredHash, vendoredKnown } from '../../../../project/vendor/vendored.ts';
 import { commitOf, fetchCommit, type Remote } from './git.ts';
 import { PackageError } from './package-error.ts';
@@ -46,10 +44,8 @@ export interface Resolved {
 /** What to resolve: the root's manifest, its lock as written, and the copies to resolve afresh. */
 export interface ResolveRequest {
   readonly root: string;
-  /** Where the root's texts come from: the disk, with a manifest edited in memory over it. */
-  readonly files: ProjectFiles;
-  /** What runs a manifest's constants' calls as it is read (§13.2). */
-  readonly sideRunner: SideProgramRunner;
+  /** How manifests are read: the root's from the disk with its manifest edited in memory over it. */
+  readonly reading: PackageReading;
   readonly manifest: Manifest;
   readonly lock: Lock;
   readonly refreshed: (copy: CopyPath) => boolean;
@@ -63,7 +59,7 @@ export function resolvePackages(request: ResolveRequest): Resolved {
     vendoredKnown(
       request.root,
       request.lock,
-      { sideRunner: request.sideRunner },
+      request.reading,
       (copy, locked) => !request.refreshed(copy) && isIntact(request.root, locked),
     ).known,
   );
@@ -109,9 +105,7 @@ class Fetcher {
   /** The copy at `copy` from `source`: its manifest and pin. */
   copyOf(copy: CopyPath, source: FetchedSource): KnownCopy {
     if (source.kind === 'path') {
-      const read = readManifest(join(this.#request.root, source.dir), {
-        sideRunner: this.#request.sideRunner,
-      });
+      const read = readManifest(join(this.#request.root, source.dir), this.#request.reading);
       if (read.kind !== 'read') {
         throw new PackageError(`the folder ${source.dir} holds no valid package.ista.`, {
           program: read.kind === 'invalid' ? read.program : undefined,
@@ -151,7 +145,7 @@ class Fetcher {
             `${commit} no longer gives the content the lock recorded; \`ista update\` takes what it gives now.`,
           );
         }
-        const read = readManifest(staged.folder, { sideRunner: this.#request.sideRunner });
+        const read = readManifest(staged.folder, this.#request.reading);
         if (read.kind !== 'read') {
           throw new PackageError(`it has no valid package.ista at ${commit}.`, {
             program: read.kind === 'invalid' ? read.program : undefined,
@@ -182,10 +176,10 @@ class Fetcher {
  * that writes it), so the CLI shows each at its file and line.
  */
 export function linksRefusal(
-  { root, files, sideRunner }: Pick<ResolveRequest, 'root' | 'files' | 'sideRunner'>,
+  { root, reading }: Pick<ResolveRequest, 'root' | 'reading'>,
   errors: readonly GraphError[],
 ): PackageError {
-  const read = readManifest(root, { sideRunner, files }, errors.map(rootManifestProblemOf));
+  const read = readManifest(root, reading, errors.map(rootManifestProblemOf));
   return new PackageError(`${manifestFileName}'s links don't resolve.`, {
     program: read.kind === 'none' ? undefined : read.program,
   });

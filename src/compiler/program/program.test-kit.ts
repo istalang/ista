@@ -23,6 +23,7 @@ import {
   buildProgram,
   type LocatedModule,
   type ModuleLoader,
+  type ParsedModules,
   type Program,
   type ProgramModule,
   type ProgramOptions,
@@ -61,7 +62,7 @@ export interface ProgramOfOptions {
   /** The keys to start from; the first file by default. */
   readonly roots?: readonly string[] | undefined;
   /** The snapshot whose unchanged trees the new one reuses. */
-  readonly previous?: Program | undefined;
+  readonly previous?: ParsedModules | undefined;
   readonly roles?: ProgramOptions['roles'];
   readonly stdLiterals?: ProgramOptions['stdLiterals'];
   /** Loaders asked after the in-memory one, such as the std modules'. */

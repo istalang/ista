@@ -6,17 +6,18 @@
  *
  * - Each is an ordinary module (§13.2), so its constant may call a function, which runs on the
  *   app's side runner as any constant's call does (§5.1): a reader is handed the runner, since
- *   `project` reaches no runtime. A run can't reach the clock or a host and spends fuel, so a
- *   dependency's manifest costs a build at most its budget.
+ *   `project` reaches no runtime. A run can't reach the clock or a host, and each call spends its
+ *   own fuel budget, so a dependency's manifest never hangs a build: each reading of it costs at
+ *   most its calls' budgets.
  * - A manifest imports only from `/std`, so it is read in a program of its own, with no packages:
  *   reading the root's manifest is how the project's packages are found (layout-reading.ts), and a
  *   dependency's is read in its vendored folder the same way.
  * - The lockfile is no module of the package (../file-loader.ts), so it is loaded as a root of its
  *   own under its id.
  * - What resolving the packages reads (`declaredManifest`, `declaredLock`) is each file's value
- *   alone, which its text and the runner decide, so it is kept by both: an editor resolving the packages at every
- *   keystroke compiles a manifest once per edit of it. What an app reports (`readManifest`) checks
- *   against the disk too (a program's entry), so it is read afresh.
+ *   alone, which its text and the runner decide, so it is kept by both: an editor resolving the
+ *   packages at every keystroke compiles a manifest once per edit of it. What an app reports
+ *   (`readManifest`) checks against the disk too (a program's entry), so it is read afresh.
  */
 
 import { join } from 'node:path';
@@ -142,7 +143,7 @@ function schemaProgram(
 ): Program {
   return buildProgram(
     { roots: [module], ...stdEnvironment([loader]), constantChecks, sideRunner },
-    stdBase(sideRunner),
+    stdBase(),
   );
 }
 

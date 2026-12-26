@@ -21,7 +21,6 @@ import { externHeadsOf } from '../../../../compiler/program/extern-heads.ts';
 import { projectPathOf } from '../../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
-import type { SideProgramRunner } from '../../../../definition/run/side-programs.ts';
 import { formatText } from '../../../../formatter/format.ts';
 import {
   type CopyPath,
@@ -47,9 +46,13 @@ import {
   packageRootOf,
   rootManifest,
 } from '../../../../project/package-root.ts';
-import { readLock, readManifest } from '../../../../project/packages/manifests.ts';
+import {
+  type PackageReading,
+  readLock,
+  readManifest,
+} from '../../../../project/packages/manifests.ts';
 import { loadProject } from '../../../../project/project.ts';
-import { diskFiles, overlaidFiles, type ProjectFiles } from '../../../../project/project-files.ts';
+import { diskFiles, overlaidFiles } from '../../../../project/project-files.ts';
 import { findSources } from '../../../../project/sources.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../../../command.ts';
 import { loadedSideRunner } from '../../side-runner.ts';
@@ -73,10 +76,8 @@ interface RootPackage {
   readonly manifest: Manifest;
   /** The program the manifest was read in, whose tree edits go by. */
   readonly program: Program;
-  /** Where its texts come from: the disk, with the manifest edited in memory over it. */
-  readonly files: ProjectFiles;
-  /** What runs a manifest's constants' calls as it is read (§13.2). */
-  readonly sideRunner: SideProgramRunner;
+  /** How it is read: from the disk, with the manifest edited in memory over it. */
+  readonly reading: PackageReading;
   readonly lock: Lock;
 }
 
@@ -99,7 +100,7 @@ export async function syncPackages(
 ): Promise<ExitCode> {
   const sideRunner = await loadedSideRunner();
   return reportingPackageErrors(environment, () => {
-    const read = rootPackage(environment.cwd, sideRunner);
+    const read = rootPackage(environment.cwd, { sideRunner });
     const edited =
       change.links === undefined ? read : editedLinks(read, change.links(read.manifest));
     const unshared = withoutSharing(edited.manifest);
@@ -126,9 +127,9 @@ export async function syncPackages(
 }
 
 /** The root package `cwd` lies in; a PackageError when its manifest or lock doesn't read. */
-function rootPackage(cwd: string, sideRunner: SideProgramRunner): RootPackage {
+function rootPackage(cwd: string, reading: PackageReading): RootPackage {
   const root = packageRootOf(cwd);
-  const manifest = readManifest(root, { sideRunner });
+  const manifest = readManifest(root, reading);
   if (manifest.kind === 'none') {
     throw new PackageError(`no ${manifestFileName} here or above; \`ista init\` writes one.`, {
       exitCode: exitCodes.couldNotRun,
@@ -137,7 +138,7 @@ function rootPackage(cwd: string, sideRunner: SideProgramRunner): RootPackage {
   if (manifest.kind === 'invalid') {
     throw new PackageError(`${manifestFileName} has errors.`, { program: manifest.program });
   }
-  const lock = readLock(root, { sideRunner });
+  const lock = readLock(root, reading);
   if (lock.kind === 'invalid') {
     throw new PackageError(`${lockFileName} has errors.`, { program: lock.program });
   }
@@ -145,8 +146,7 @@ function rootPackage(cwd: string, sideRunner: SideProgramRunner): RootPackage {
     root,
     manifest: manifest.value,
     program: manifest.program,
-    files: diskFiles,
-    sideRunner,
+    reading,
     lock: lock.kind === 'read' ? lock.value : new Map(),
   };
 }
@@ -167,12 +167,13 @@ function editedLinks(read: RootPackage, change: LinkChange): RootPackage {
   const files =
     text === undefined
       ? undefined
-      : overlaidFiles(new Map([[join(read.root, manifestFileName), text]]), read.files);
-  const reread =
-    files === undefined
-      ? undefined
-      : readManifest(read.root, { sideRunner: read.sideRunner, files });
-  if (files === undefined || reread?.kind !== 'read') {
+      : overlaidFiles(
+          new Map([[join(read.root, manifestFileName), text]]),
+          read.reading.files ?? diskFiles,
+        );
+  const reading = files === undefined ? undefined : { ...read.reading, files };
+  const reread = reading === undefined ? undefined : readManifest(read.root, reading);
+  if (reading === undefined || reread?.kind !== 'read') {
     throw new PackageError(
       `the edited ${manifestFileName} doesn't read back; it is left as it was.`,
       {
@@ -184,7 +185,7 @@ function editedLinks(read: RootPackage, change: LinkChange): RootPackage {
     ...read,
     manifest: reread.value,
     program: reread.program,
-    files,
+    reading,
   };
 }
 
@@ -267,7 +268,7 @@ function writeIfChanged(file: string, text: string): void {
 /** Lists the extern declarations of each package folder vendored by this command, by its copies. */
 function listExterns(
   environment: CliEnvironment,
-  { root, sideRunner }: RootPackage,
+  { root, reading: { sideRunner } }: RootPackage,
   lock: Lock,
   folders: readonly string[],
 ): void {

@@ -8,12 +8,15 @@
  * Exit codes: 0 when `vendor/` matches the lock; 1 when it doesn't, or the lock doesn't read.
  */
 
-import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
 import type { CopyPath } from '../../../foundation/language/names/package-paths.ts';
 import { packageFolderOf } from '../../../packages/hash.ts';
 import type { Locked } from '../../../packages/lock.ts';
 import { lockFileName, packageRootOf } from '../../../project/package-root.ts';
-import { readLock, readManifest } from '../../../project/packages/manifests.ts';
+import {
+  type PackageReading,
+  readLock,
+  readManifest,
+} from '../../../project/packages/manifests.ts';
 import { vendoredFolderOf, vendoredStateOf } from '../../../project/vendor/vendored.ts';
 import {
   type CliEnvironment,
@@ -32,13 +35,13 @@ export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitW
     .description('check vendor/ against package-lock.ista')
     .action(async () => {
       const sideRunner = await loadedSideRunner();
-      exitWith(reportingPackageErrors(environment, () => verify(environment, sideRunner)));
+      exitWith(reportingPackageErrors(environment, () => verify(environment, { sideRunner })));
     });
 };
 
-function verify(environment: CliEnvironment, sideRunner: SideProgramRunner): ExitCode {
+function verify(environment: CliEnvironment, reading: PackageReading): ExitCode {
   const root = packageRootOf(environment.cwd);
-  const lock = readLock(root, { sideRunner });
+  const lock = readLock(root, reading);
   if (lock.kind === 'invalid') {
     throw new PackageError(`${lockFileName} has errors.`, { program: lock.program });
   }
@@ -47,7 +50,7 @@ function verify(environment: CliEnvironment, sideRunner: SideProgramRunner): Exi
   );
   const folders = new Set(fetched.map(([, locked]) => packageFolderOf(locked)));
   const problems = [
-    ...fetched.flatMap(([copy, locked]) => problemsOf(root, copy, locked, sideRunner)),
+    ...fetched.flatMap(([copy, locked]) => problemsOf(root, copy, locked, reading)),
     ...vendoredFolders(root)
       .filter((folder) => !folders.has(folder))
       .map((folder) => `${folder} is vendored but locked by no entry; \`ista vendor\` prunes it.`),
@@ -64,7 +67,7 @@ function problemsOf(
   root: string,
   copy: CopyPath,
   locked: Locked,
-  sideRunner: SideProgramRunner,
+  reading: PackageReading,
 ): readonly string[] {
   const folder = packageFolderOf(locked);
   const state = vendoredStateOf(root, locked);
@@ -76,10 +79,10 @@ function problemsOf(
     case 'differs':
       return [
         `${copy}: ${folder} differs from what was vendored.`,
-        ...misnamed(root, copy, locked, sideRunner),
+        ...misnamed(root, copy, locked, reading),
       ];
     case 'intact':
-      return misnamed(root, copy, locked, sideRunner);
+      return misnamed(root, copy, locked, reading);
     default:
       return state satisfies never;
   }
@@ -90,9 +93,9 @@ function misnamed(
   root: string,
   copy: CopyPath,
   locked: Locked,
-  sideRunner: SideProgramRunner,
+  reading: PackageReading,
 ): readonly string[] {
-  const manifest = readManifest(vendoredFolderOf(root, locked), { sideRunner });
+  const manifest = readManifest(vendoredFolderOf(root, locked), reading);
   const named =
     manifest.kind === 'read' &&
     manifest.value.name === locked.name &&

@@ -21,7 +21,7 @@ import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import type { Files } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
-import type { Program } from '../program/program.ts';
+import type { ParsedModules, Program } from '../program/program.ts';
 import { nameDeclaredBy } from '../syntax/declared-names.ts';
 import { type Identifier, isWrittenName } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
@@ -38,17 +38,17 @@ export function preludeProgramOf(files: Files, previous?: Program): Program {
   const options = { roles: { prelude, math, strings }, loaders: [stdlibLoader()] };
   return programOf(files, {
     ...options,
-    previous: previous ?? stdBase(testSideRunner),
+    previous: previous ?? stdBase(),
   });
 }
 
 /**
  * The program rooted at `roots` of `files`, the first of them by default, as an app loads it: with
- * every std module, its constants' calls run on `sideRunner`, the tests' own by default. Without a `previous`, the
- * std modules every program loads are parsed once per worker, not per program, and what most
- * programs ask of them is checked once too (../checked-std.sweep.test.ts holds that this changes
- * nothing); a program on a test's own runner is checked from nothing, since what a checker found of
- * constants' calls holds for the one runner.
+ * every std module, its constants' calls run on `sideRunner`, the tests' own by default. Without a
+ * `previous`, the std modules every program loads are parsed once per worker, not per program, and
+ * what most programs ask of them is checked once too (../checked-std.sweep.test.ts holds that this
+ * changes nothing); a program on a test's own runner is checked from nothing, since what a checker
+ * found of constants' calls holds for the one runner.
  */
 export function stdProgramOf(
   files: Files,
@@ -67,7 +67,7 @@ export function stdProgramOf(
 /** `stdProgramOf`, its checker taking over nothing. */
 export function stdProgramApart(
   files: Files,
-  previous?: Program,
+  previous?: ParsedModules,
   roots?: readonly string[],
   sideRunner: SideProgramRunner = testSideRunner,
 ): Program {
@@ -75,7 +75,7 @@ export function stdProgramApart(
   return programOf(files, {
     ...options,
     roots,
-    previous: previous ?? stdBase(sideRunner),
+    previous: previous ?? stdBase(),
     sideRunner,
   });
 }
@@ -109,9 +109,9 @@ export function checkedStd(sideRunner: SideProgramRunner): Program {
  */
 export function overCheckedStd<Loaded extends { readonly program: Program }>(
   sideRunner: SideProgramRunner,
-  load: (std: Program) => Loaded,
+  load: (std: ParsedModules) => Loaded,
 ): Loaded {
-  const loaded = load(stdBase(sideRunner));
+  const loaded = load(stdBase());
   startFrom(loaded.program, () => checkedStd(sideRunner));
   return loaded;
 }

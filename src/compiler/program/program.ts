@@ -140,8 +140,18 @@ export interface ProgramOptions {
   readonly packages?: ReadonlyMap<CopyPath, PackageIdentity>;
 }
 
-/** Loads the modules reachable from the roots, reusing what an edit left alike of `previous`. */
-export function buildProgram(options: ProgramOptions, previous?: Program): Program {
+/** What a program reuses of an earlier one: its modules' trees, wherever a text is unchanged. */
+export type ParsedModules = Pick<Program, 'modules'>;
+
+/**
+ * The modules reachable from `options`' roots, each read once and parsed, reusing what an edit left
+ * alike of `previous`: all of a program that depends on no runner, so parsed modules are shared
+ * between programs whatever runs them.
+ */
+export function loadModules(
+  options: Pick<ProgramOptions, 'roots' | 'roles' | 'loaders'>,
+  previous?: ParsedModules,
+): ReadonlyMap<ModuleId, ProgramModule> {
   const modules = new Map<ModuleId, ProgramModule>();
   const roles = Object.entries(options.roles ?? {});
   const queue = [...options.roots, ...roles.map(([, module]) => module)];
@@ -163,11 +173,18 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
       queue.push(...found);
     }
   }
+  return modules;
+}
+
+/** The program over the modules reachable from the roots (`loadModules`). */
+export function buildProgram(options: ProgramOptions, previous?: ParsedModules): Program {
   return {
     roots: [...new Set(options.roots.map(({ id }) => id))],
     stdLiterals: options.stdLiterals,
-    roles: Object.fromEntries(roles.map(([role, { id }]) => [role, id])),
-    modules,
+    roles: Object.fromEntries(
+      Object.entries(options.roles ?? {}).map(([role, { id }]) => [role, id]),
+    ),
+    modules: loadModules(options, previous),
     constantChecks: options.constantChecks ?? [],
     sideRunner: options.sideRunner,
     mounts: options.mounts ?? noMounts,
