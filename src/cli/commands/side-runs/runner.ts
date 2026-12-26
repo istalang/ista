@@ -27,16 +27,27 @@ function slotOf(number: number): WrittenSlot {
   return slot;
 }
 
-port.on('message', ({ definition, keys, written, released }: RunRequest) => {
-  for (const number of released) {
+/** How running what `request` asks ended; what it threw, where a bug of the toolchain's met it. */
+function answerTo({ definition, keys, written }: RunRequest): RunAnswer {
+  try {
+    const slotsOf = written && new Map(written.map(([key, number]) => [key, slotOf(number)]));
+    return { ends: runner.run({ definition, keys, written: slotsOf }) };
+  } catch (threw) {
+    return { threw };
+  }
+}
+
+port.on('message', (request: RunRequest) => {
+  for (const number of request.released) {
     slots.delete(number);
   }
-  const ends = runner.run({
-    definition,
-    keys,
-    written: written && new Map(written.map(([key, number]) => [key, slotOf(number)])),
-  });
-  port.postMessage({ ends } satisfies RunAnswer);
+  // An answer that can't cross (a value no message carries) crosses as the error saying so.
+  const answer = answerTo(request);
+  try {
+    port.postMessage(answer);
+  } catch (threw) {
+    port.postMessage({ threw } satisfies RunAnswer);
+  }
   Atomics.store(woken, 0, signals.answered);
   Atomics.notify(woken, 0);
 });

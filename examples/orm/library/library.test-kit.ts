@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll } from 'vitest';
-import { loadedSideRunner } from '../../../src/cli/commands/side-runs/in-process.ts';
+import { inProcessSideRunner } from '../../../src/cli/commands/side-runs/in-process.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import { projectModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
@@ -45,7 +45,7 @@ live async fn _created(...schemas: Array<Schema>) -> Result<Tx, DbError>:
   Ok(tx)
 `;
 
-const sideRunner = await loadedSideRunner();
+const sideRunner = await inProcessSideRunner();
 
 /** The library's package checked last, whose checks the next one starts from: only the test's module differs. */
 let checked: Program | undefined;

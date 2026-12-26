@@ -2,7 +2,8 @@
  * The executable's side runs are bounded by the worker they run in (worker-runner.ts), as its users
  * meet it: a constant's call keeping what fuel doesn't price (§14, *Budgets*) is an error at the
  * call, the toolchain alive and the constant after it computed on a fresh runner, and so is a
- * dependency's manifest doing so. The built `ista`, a process of its own: only the executable
+ * dependency's manifest doing so; what fuel prices still ends by its fuel there, and a bug met in
+ * a run keeps its own error. The built `ista`, a process of its own: only the executable
  * composes the worker-backed runner, and a run past its limit would take a test's process with it
  * otherwise.
  */
@@ -10,9 +11,10 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { istaProcess } from '../../../../test/built-modules.test-kit.ts';
+import { built, istaProcess } from '../../../../test/built-modules.test-kit.ts';
 import { tempProject } from '../../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
+import type { SideProgram } from '../../../definition/run/side-programs.ts';
 import { heapOverrunMessage } from '../../../foundation/language/failure-messages.ts';
 
 /** A function's body keeping ever more of what costs fuel a unit or less whatever its size. */
@@ -70,6 +72,35 @@ describe('a constant whose call keeps what fuel does not price', {
       expect(code).toBe(1);
     },
   );
+
+  it('ends by its fuel, with its trace, where it keeps what fuel prices (5972)', () => {
+    const root = tempProject({
+      'main.ista': [
+        'fn mapped() -> Int:',
+        '  let all: Map<Int, Int> = [:]',
+        '  let n = 0',
+        '  while true:',
+        '    all[n] = n',
+        '    n = n + 1',
+        '  n',
+        'const kept = mapped()',
+        'fn main(): none',
+        '',
+      ].join('\n'),
+    });
+    const { code, out } = istaProcess(root, 'check', 'main.ista');
+    expect(out).toContain('error 5972');
+    expect(out).toContain('at /pkg/main.mapped');
+    expect(code).toBe(1);
+  });
+
+  it("gives a bug of the toolchain's met in a run as its own error", async () => {
+    const { workerSideRunner } = await built<typeof import('./worker-runner.ts')>(
+      'cli/commands/side-runs/worker-runner.js',
+    );
+    const malformed = { definition: {}, keys: ['none'] } as unknown as SideProgram;
+    expect(() => workerSideRunner().run(malformed)).toThrow(TypeError);
+  });
 
   it("is an error at a dependency's manifest, through `check` and `vendor`", () => {
     const manifest = (name: readonly string[], ...links: readonly string[]) =>

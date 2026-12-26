@@ -6,8 +6,10 @@
  * - **Why a worker.** Fuel bounds what code builds (foundation/language/fuel-units.ts), but two
  *   things it can't price by size, a string joined and then written out whole by its first read, and
  *   an `Int` of any size (§14, *Budgets*). A run keeping those took the toolchain down with it. In a
- *   worker the engine's own limit ends the run, the same on every run, and the toolchain reports it
- *   as a panic (5970) and goes on to the next constant on a fresh runner.
+ *   worker the engine's own limit ends the run, a fixed one, and the toolchain reports it as a
+ *   panic (5970) and goes on to the next constant on a fresh runner. A run growing without end
+ *   always ends so; one keeping about as much as the limit may pass or not, by what the engine has
+ *   collected.
  *   - Rejected, both built and measured (docs/work/done/compile-time-functions/research/
  *     spike-memory-bound.md): a look at the process's heap every so many units of fuel, which a
  *     burst inside one stretch escapes and whose limit depends on the collector's timing; pricing
@@ -39,14 +41,18 @@ import {
   type RunRequest,
   type SupervisorStart,
   signals,
+  workerFile,
 } from './protocol.ts';
 import { SlotNumbers } from './slot-numbers.ts';
 
-/** The megabytes a runner's heap may take: what a side run may keep. */
-const runnerMemoryMb = 512;
-
-/** This module's extension, its neighbours': `.ts` run from the sources, `.js` built. */
-const extensionHere = import.meta.url.slice(import.meta.url.lastIndexOf('.'));
+/**
+ * The megabytes a runner's heap may take: what a side run may keep. Above what the default fuel can
+ * pay for (`defaultSideFuel` units at `mostBytesPerUnit`, 1.6 GB), so a run building what fuel prices
+ * ends by its fuel, at the same point every time and with its trace, and the limit is left to what
+ * fuel doesn't price (worker-runner.test.ts holds the two to each other). A build given more fuel
+ * (`--constant-fuel`) may meet the limit first.
+ */
+export const runnerMemoryMb = 2048;
 
 /** A live runner as its caller knows it: the port to it, and the numbers of the slots it keeps. */
 interface LiveRunner {
@@ -63,7 +69,7 @@ function endsOutOfMemory({ keys }: SideProgram): readonly LiveEnd[] {
 /** The thread starting runners of at most `runnerMemoryMb`, and the caller's port to it. */
 function startedSupervisor(): MessagePort {
   const { port1, port2 } = new MessageChannel();
-  const supervisor = new Worker(new URL(`./supervisor${extensionHere}`, import.meta.url), {
+  const supervisor = new Worker(workerFile('supervisor'), {
     workerData: { port: port2, memoryMb: runnerMemoryMb } satisfies SupervisorStart,
     transferList: [port2],
   });
@@ -85,6 +91,11 @@ class WorkerSideRunner implements SideProgramRunner {
   }
 
   readonly run = (program: SideProgram): readonly LiveEnd[] => {
+    // A runner that died since its last answer left its signal with nobody waiting: it is no
+    // answer to this program, which goes to a fresh one.
+    if (Atomics.exchange(this.#woken, 0, signals.waiting) !== signals.waiting) {
+      this.#lost();
+    }
     this.#live ??= this.#started();
     const runner = this.#live;
     const { definition, keys, written } = program;
@@ -98,16 +109,24 @@ class WorkerSideRunner implements SideProgramRunner {
     const signal = Atomics.exchange(this.#woken, 0, signals.waiting);
     if (signal === signals.answered) {
       const answer = receiveMessageOnPort(runner.port)?.message as RunAnswer;
+      if ('threw' in answer) {
+        // A bug of the toolchain's, met in the run: its own error, with the stack it had there.
+        throw answer.threw;
+      }
       return answer.ends;
     }
-    // The runner is gone, and what it kept with it: the next program starts another.
-    runner.port.close();
-    this.#live = undefined;
+    this.#lost();
     if (signal === signals.outOfMemory) {
       return endsOutOfMemory(program);
     }
-    throw new Error('The thread running a side program ended without an answer.');
+    throw new Error('The thread running a side program was lost without an answer.');
   };
+
+  /** The runner is gone, and what it kept with it: the next program starts another. */
+  #lost(): void {
+    this.#live?.port.close();
+    this.#live = undefined;
+  }
 
   /** A runner the supervisor starts, which takes the programs posted to it once it is up. */
   #started(): LiveRunner {

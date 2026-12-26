@@ -6,7 +6,7 @@
  */
 
 import { Worker, workerData } from 'node:worker_threads';
-import { type RunnerStart, type SupervisorStart, signals } from './protocol.ts';
+import { type RunnerStart, type SupervisorStart, signals, workerFile } from './protocol.ts';
 
 const { port, memoryMb } = workerData as SupervisorStart;
 
@@ -15,7 +15,7 @@ const outOfMemory = 'ERR_WORKER_OUT_OF_MEMORY';
 
 port.on('message', (start: RunnerStart) => {
   const woken = new Int32Array(start.flag);
-  const runner = new Worker(new URL(`./runner${extensionHere}`, import.meta.url), {
+  const runner = new Worker(workerFile('runner'), {
     workerData: start,
     transferList: [start.port],
     resourceLimits: { maxOldGenerationSizeMb: memoryMb },
@@ -37,6 +37,3 @@ port.on('message', (start: RunnerStart) => {
     left(signals.died);
   });
 });
-
-/** This module's extension, its neighbours': `.ts` run from the sources, `.js` built. */
-const extensionHere = import.meta.url.slice(import.meta.url.lastIndexOf('.'));

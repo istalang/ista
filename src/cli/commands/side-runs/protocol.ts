@@ -14,6 +14,15 @@ import type { MessagePort } from 'node:worker_threads';
 import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { SideProgram } from '../../../definition/run/side-programs.ts';
 
+/**
+ * The file of the worker thread `name`, a neighbour of this module: `.ts` run from the sources,
+ * `.js` built.
+ */
+export function workerFile(name: 'runner' | 'supervisor'): URL {
+  const extension = import.meta.url.slice(import.meta.url.lastIndexOf('.'));
+  return new URL(`./${name}${extension}`, import.meta.url);
+}
+
 /** The flag's values: nothing yet, an answer on the port, or the runner gone, and why. */
 export const signals = { waiting: 0, answered: 1, outOfMemory: 2, died: 3 } as const;
 
@@ -38,7 +47,5 @@ export interface RunRequest {
   readonly released: readonly number[];
 }
 
-/** How each start of the program asked for ended. */
-export interface RunAnswer {
-  readonly ends: readonly LiveEnd[];
-}
+/** How each start of the program asked for ended, or what running it threw, a bug of the toolchain's. */
+export type RunAnswer = { readonly ends: readonly LiveEnd[] } | { readonly threw: unknown };

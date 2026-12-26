@@ -11,7 +11,7 @@
  */
 
 import process, { exit } from 'node:process';
-import { loadedSideRunner } from '../../../src/cli/commands/side-runs/in-process.ts';
+import { inProcessSideRunner } from '../../../src/cli/commands/side-runs/in-process.ts';
 import { reportDiagnostics } from '../../../src/cli/report.ts';
 import { compileTests, diagnose } from '../../../src/compiler/compile.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
@@ -31,7 +31,7 @@ const testLimit = 60_000n;
 const natives = withHost(stdNatives, { '/lib/contract/app.zone': () => 'UTC' });
 
 const [baseFolder = ''] = process.argv.slice(2);
-const sideRunner = await loadedSideRunner();
+const sideRunner = await inProcessSideRunner();
 const base = loadProject(baseFolder, findProjectSources(baseFolder), { sideRunner }).program;
 const baseChecked = checked(base);
 if (baseChecked.errors.length > 0) {

@@ -23,6 +23,9 @@
  *     checked at every construction for what fuel bounds already.
  */
 
+/** The most bytes a unit of fuel stands for of what a step builds (the invariant above). */
+export const mostBytesPerUnit = 32;
+
 /** A value's own record: a tuple, a struct, a variant, an array, a map, a closure or a cell. */
 export const recordUnits = 6;
 
