@@ -228,6 +228,79 @@ struct Order:
 - "Built first" is this task; the others are designed here so the first three don't close them
   off, and each is built when a use needs it.
 
+### 7. Every witness instantiated is judged where its value is put into an `any`
+
+*Phase P11. Approved by the human before its code.*
+
+A generic witness is instantiated when a value is **put into** an `any`, and code checked once (§8.1) must be judged again
+at each instantiation: an entry into an `any` (5156), a read of annotations (5962), a reduction, an endless
+instantiation (5111). The checker sees a value put in where a conversion is written (P9). Two more constructs put
+values in, and until now only lowering saw them:
+
+| What puts a value in | Which values | Into |
+|---|---|---|
+| a conversion written, a literal's default (today, P9) | the value converted | the `any` expected |
+| **a type test or pattern** `x is any(B)`, `case any(B)`, on a value an `any` or a union's `any` member holds | every member that `any` holds and `any(B)` can hold (`canHold`) | `any(B)`, or the member it narrows to |
+| **a read by trait** `annotations<any(C), S, K>()` | every annotation it takes | `any(C)` |
+
+**One definition.** Both become the `Conversion` (`{ to, member }`) that a written conversion already is, given by
+`rules/reach/`. Everything that judges a conversion judges them with no code of its own: the noted `instantiates` checks
+(5156, 5962, reductions, narrowed traits), the expansion graph's edge from a requirement to the witness carried
+(5111), what an instantiation makes anew (`passingCallsOf`), the lifetimes of what a witness does with its arguments.
+Lowering's `unreachable` on a fit a generic body promised stays, as the proof nothing is left.
+
+**What an `any` holds** is a question of the whole program, so it is asked as the expansion rule asks its own: per
+module, over the code that module's own code runs, kept as a set closed over callees (`closedSets`), a cycle of calls
+closed together.
+
+- The items: a value put in (`member → any(X)`) and an `any` moved into another (`any(X) → any(B)`: a test, a pattern,
+  a conversion to an `any` of fewer traits). A test on a value of a type parameter is an item the calls instantiating
+  the function decide, as a conversion of one is today.
+- A member reaches `any(B)` through any chain of moves. Each such pair is one more conversion, exactly lowering's
+  `heldVariants`: never a member lowering wouldn't move, so no program is refused that would have run.
+- Asked only where a move by a test is among the code run. A program with no such test pays one empty set.
+
+**Where it is reported:** at the code that brings the value and the test together, once.
+
+| The module's own code holds | Reported at |
+|---|---|
+| the value put in (`ask(Box<String?>{none})`, the test in `ask`, any module) | the value, as 5156 is today |
+| only the test (the value built by a function it calls) | the test |
+| neither: one call reaches the value put in, another the test | the call reaching the test, the value's site related |
+
+A function reaching both through one callee reports nothing: the callee's module did. So a module's diagnostics never
+depend on a module importing it.
+
+**A read by trait whose annotation's witness reads again** (`counts<S>` reading `annotations<any(Counts), S>()`,
+`@Box<Grow<Array<S>>>{1}` on `Grow<S>`) makes a chain only an instantiation starts: each read decided puts annotations
+in, each witness carried reads again. Its end is found over declarations, never by following it:
+
+- A fourth user of the expansion graph (`expansion/edges.ts`, beside functions, types and cases). Nodes are the type
+  parameters of annotated generic declarations. An annotation of `D<P>` read by trait carries a witness; the reads that
+  witness reaches (P9's closed set, its type parameters given by the annotation's type) each name a declaration
+  `D'<π(P)>`: an edge from `P` to the parameters of `D'`, expanding where `P` is nested in `π(P)`. A cycle with an
+  expanding edge is endless.
+- So `@Box<Grow<Array<S>>>{1}` on `Grow<S>` is the edge `S → S` through `Array<S>`: endless. `@Box<Grow<S>>` on
+  `Grow<S>` is `S → S` whole: one instance reading itself, fine, as `@Box<Loop>` on `Loop` is.
+- An annotation is followed for the traits a read reaching its declaration asks for, told apart by the trait's
+  declaration, not its type arguments: conservative, a cycle through two instantiations of one trait that never meet
+  is still refused.
+- Asked where a read is decided (P9's check, at the read or at the instantiation deciding it): no growing cycle from
+  it, so the witnesses its annotations carry are noted as instantiations and judged, a finite chain; else 5111 there,
+  the growing annotation related. A constant's run is already held back by a noted check that failed.
+
+**Cost.** The expansion rule already walks the code a module runs; this adds two closed sets on that walk, empty in a
+program with no test from one `any` into another, and one graph over annotated generic declarations, built when a
+read by trait is first decided. Measured on `examples/orm/shop` and the showcase in the phase: under 5% of `ista check`.
+
+**Rejected.**
+- *Judging at the test:* its members aren't known there, only to the code putting them in.
+- *A value put into any `any` carrying the witnesses of every trait tested for anywhere:* no chain of moves to keep,
+  but it refuses programs lowering would build, a value never reaching the test.
+- *Following the chain with a depth bound:* a bound doesn't tell endless from deep, and two growing annotations ran a
+  check out of memory before meeting it (P9).
+- *A type test finding only what the value carried in:* a change of §8.3's meaning, to save a compiler rule.
+
 ## What changes in power
 
 - Key filters and per-field types by annotation, field type or name are library code; §21's entries for them close.
