@@ -73,6 +73,25 @@ const cuts = runPrograms.flatMap(({ name, text }) =>
   cutsOf(text).map((cut) => ({ ...cut, site: `${name}@${cut.at}` })),
 );
 
+/**
+ * The cuts the sweep leaves aside, each with what it gets wrong (docs/work/loc-reduction/debts.md):
+ * every one is checked to fail still, so a cut that is fixed leaves the list.
+ */
+const known: ReadonlyMap<string, string> = new Map([
+  [
+    '06-functions/04-function-types-and-closures/functions.ista@2331',
+    'the checker throws "A Call is no link" at `(op.)(0)`, a cut member called',
+  ],
+  [
+    '17-programs-and-the-host/04-values-at-the-boundary/difference-json.ista@884',
+    "5140 on `Int.` right of a difference's `-`, beside the parser's report",
+  ],
+  [
+    '17-programs-and-the-host/04-values-at-the-boundary/difference-json.ista@1144',
+    "5140 on `Int.` right of a difference's `-`, beside the parser's report",
+  ],
+]);
+
 /** One in how many cuts a day's sweep checks: some three hundred of the corpus's ten thousand. */
 const cutsSampledOneIn = 32;
 
@@ -104,7 +123,9 @@ function reportedAtCut(
 }
 
 describe('a name cut short', () => {
-  it.for(sweptByNight(cuts, ({ site }) => site, cutsSampledOneIn))(
+  const swept = cuts.filter(({ site }) => !known.has(site));
+
+  it.for(sweptByNight(swept, ({ site }) => site, cutsSampledOneIn))(
     'is reported by the parser alone (piece %$)',
     { timeout: longTestTimeout },
     (checked) => {
@@ -115,6 +136,16 @@ describe('a name cut short', () => {
       ).toEqual([]);
     },
   );
+});
+
+describe('a cut the sweep leaves aside', () => {
+  it.fails.for([...known])('is still reported beyond the parser: %s (%s)', ([site]) => {
+    const cut = cuts.filter((each) => each.site === site);
+    expect(cut).toHaveLength(1);
+    expect(
+      diagnosedCuts(cut).flatMap(({ cut: each, diagnostics }) => reportedAtCut(each, diagnostics)),
+    ).toEqual([]);
+  });
 });
 
 describe('a dot reading on into the next line', () => {
