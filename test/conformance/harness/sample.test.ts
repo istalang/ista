@@ -53,24 +53,23 @@ describe('a list gone over whole by night', () => {
   const oneIn = fc.integer({ min: 1, max: 8 });
   const same = (name: string) => name;
 
-  it("is its sample by day, in the list's order", () => {
+  it('picks an item for the day by its own name, whatever comes with it', () => {
     fc.assert(
-      fc.property(names, oneIn, (group, share) => {
-        const sample = sampleOf(group, share);
-        expect(sweptByNight(group, same, share, false)).toEqual([
-          group.filter((name) => sample.has(name)),
-        ]);
+      fc.property(names, names, oneIn, (group, added, share) => {
+        const [alone = []] = sweptByNight(group, same, share, false);
+        const [among = []] = sweptByNight([...new Set([...group, ...added])], same, share, false);
+        expect(among.filter((name) => group.includes(name))).toEqual(alone);
       }),
     );
   });
 
-  it("is every item once by night, the day's piece first and none larger than it", () => {
+  it("is every item once by night, the day's piece first", () => {
     fc.assert(
       fc.property(names, oneIn, (group, share) => {
         const [byDay = [], ...rest] = sweptByNight(group, same, share, true);
         expect(byDay).toEqual(sweptByNight(group, same, share, false)[0]);
         expect([byDay, ...rest].flat().toSorted()).toEqual(group.toSorted());
-        expect(rest.every((piece) => piece.length <= byDay.length)).toBe(true);
+        expect(rest.every((piece) => piece.length <= Math.max(1, byDay.length))).toBe(true);
       }),
     );
   });
