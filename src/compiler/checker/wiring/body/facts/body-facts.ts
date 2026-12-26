@@ -162,12 +162,18 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
           .flatMap(([, pattern]) => everyNameBound(pattern))
           .flatMap(({ name, own, type, path }) => [
             ...(own === undefined ? [] : [{ site: name, from: own, member: type }]),
-            // A part a test narrowed on the way to the name is read as the member it narrowed to.
-            ...path.flatMap((step) =>
-              typeof step !== 'number' && step.kind === 'member'
-                ? [{ site: name, from: step.union, member: step.member }]
-                : [],
-            ),
+            // A part a test narrowed on the way to the name is read as what it narrowed to.
+            ...path.flatMap((step) => {
+              if (typeof step === 'number') {
+                return [];
+              }
+              if (step.kind === 'member') {
+                return [{ site: name, from: step.union, member: step.member }];
+              }
+              return step.kind === 'downcast'
+                ? [{ site: name, from: step.from, member: step.to }]
+                : [];
+            }),
           ]),
       ],
     instantiated: asChecked,

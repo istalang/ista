@@ -79,6 +79,65 @@ live async fn main():
 `,
   },
   {
+    name: 'a value read out through the name a pattern binds it to',
+    code: 5156,
+    text: `${declared}
+fn named(x: any(A)) -> Int:
+  if x is any(B) as g:
+    return g.b()
+  0
+live async fn main():
+  const v: Int? = none
+  const r = named(Q<Int?>{v})
+`,
+  },
+  {
+    name: 'a value of a type parameter tested as an `any`, at the call deciding its type',
+    code: 5156,
+    text: `${declared}
+fn tested<T>(x: T) -> Int:
+  if x is any(B):
+    return x.b()
+  0
+live async fn main():
+  const v: Int? = none
+  const r = tested(Q<Int?>{v})
+`,
+  },
+  {
+    name: 'a value a witness puts in, its type parameter deciding the type',
+    code: 5156,
+    text: `${shared}
+trait G { fn get(self: Self) -> any(A) }
+struct K<T: D> { v: T }
+fn get<T: D>(self: K<T>) -> any(A): Q<T>{self.v}
+live async fn main():
+  const v: Int? = none
+  const k: any(G) = K<Int?>{v}
+  const r = ask(k.get())
+`,
+  },
+  {
+    name: 'a read by trait whose annotation a type test reads out, growing its own argument',
+    code: 5111,
+    text: `
+trait A { fn a(self: Self) -> Int }
+trait B { fn b(self: Self) -> Int }
+struct Q<S> { n: Int }
+fn a<S>(self: Q<S>) -> Int: 1
+fn b<S>(self: Q<S>) -> Int:
+  let total = 0
+  for each in annotations<any(A), S>():
+    if each is any(B):
+      total = total + each.b()
+  total
+@Q<Grow<Array<S>>>{1}
+struct Grow<S> { a: Int }
+live async fn main():
+  const r = Q<Grow<Int>>{1}.b()
+`,
+  },
+  {
     name: 'an annotation a read by trait takes, read out as another `any`',
     code: 5156,
     text: `${shared}

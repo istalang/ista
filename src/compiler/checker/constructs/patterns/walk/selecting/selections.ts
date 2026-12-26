@@ -280,7 +280,7 @@ function castWithin(
   const { from, to, decided } = cast;
   return {
     test: { kind: 'downcast', path: part.path, from, to },
-    part: partWithin(part, to, [...part.path, { kind: 'downcast', to }], rules),
+    part: partWithin(part, to, [...part.path, { kind: 'downcast', from, to }], rules),
     selects: to,
     decided,
   };

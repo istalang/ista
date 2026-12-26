@@ -44,7 +44,6 @@ import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
-import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
@@ -55,9 +54,9 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
-import { type Instance, instanceKey } from './annotation-chains.ts';
 import { AnnotationReads, instanceAt } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
+import { type InstanceChains, instanceKey } from './instance-chains.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
@@ -145,9 +144,9 @@ export class NotedChecks {
     return undefined;
   }
 
-  /** What each function's reads of annotations put into an `any` (annotation-reads.ts). */
-  conversionsRead(call: Instance): readonly Conversion[] {
-    return this.#annotationReads.conversionsRead(call);
+  /** What an instantiation decides and carries, for whoever walks instances. */
+  get chains(): InstanceChains {
+    return this.#annotationReads.chains;
   }
 
   /** Runs the check `note` asked for, read by the entry computing now. */

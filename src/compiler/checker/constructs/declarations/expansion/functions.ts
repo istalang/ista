@@ -52,7 +52,10 @@ import { edgesReachedFrom } from '../../../../../foundation/structures/graphs/re
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
+import {
+  declaredFunctionName,
+  functionsOf,
+} from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { Invalid, NodeOf } from '../../../../syntax/tree/node.ts';
@@ -75,10 +78,11 @@ import {
   dispatchedWitnesses,
   instanceOf,
 } from '../../../surface/calls/witness-closing/index.ts';
-import type { Conversion, SitedConversion } from '../../../types/fitting/any-conversions.ts';
+import type { SitedConversion } from '../../../types/fitting/any-conversions.ts';
 import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { Type } from '../../../types/type/index.ts';
+import type { InstanceChains } from '../noted-checks/instance-chains.ts';
 import { growingAmong, isGeneric } from './edges.ts';
 import {
   closedBy,
@@ -128,15 +132,20 @@ export class Expansion {
   constructor(checker: CheckerContext, instantiations: Instantiations) {
     this.#checker = checker;
     this.#instantiations = instantiations;
-    this.#code = new RunCodeReads(checker, (call) => instantiations.conversionsRead(call));
-    this.#held = new HeldMembers(checker, {
-      own: (module) => [...this.#own(module)],
-      bodies: (code) => this.#code.bodies(code),
-      conversions: (code) => this.#code.conversions(code),
-      calls: (code) => this.#code.callsReached(code, noneFound),
-      runBy: (calls) => this.#functionsRunBy(calls),
-      run: (code) => this.#runs.get(code),
-    });
+    const { chains } = instantiations;
+    this.#code = new RunCodeReads(checker, (call) => chains.decidedBy(call));
+    this.#held = new HeldMembers(
+      checker,
+      {
+        own: (module) => [...this.#own(module)],
+        bodies: (code) => this.#code.bodies(code),
+        conversions: (code) => this.#code.conversions(code),
+        calls: (code) => this.#code.callsReached(code, noneFound),
+        runBy: (calls) => this.#functionsRunBy(calls),
+        run: (code) => this.#runs.get(code),
+      },
+      chains,
+    );
     this.#requirements = openRequirementCalls(checker);
     this.#edges = checker.entries.table({
       name: 'expansion edges',
@@ -165,6 +174,9 @@ export class Expansion {
   check(module: ModuleId): void {
     for (const maker of this.#own(module)) {
       this.#reports.get(maker, module);
+      for (const found of this.#held.endlessIn(maker)) {
+        this.#checker.report(module, endlessDiagnostic(found.site, found.endless));
+      }
       // A conversion a read out of an `any` finds instantiates its witnesses with no call written.
       for (const found of this.#held.foundIn(maker)) {
         for (const { site, call } of carriedBy(this.#checker, found)) {
@@ -183,8 +195,10 @@ export class Expansion {
     const byModule = new Map<ModuleId, Set<RunCode>>();
     const closure = this.#held.closure();
     const judged = new Set<string>();
+    const placed = new Map<string, readonly Found[]>();
     let found: readonly Found[] = [];
-    const foundIn: FoundIn = (code) => found.filter((each) => each.code === code);
+    const foundIn: FoundIn = (code) =>
+      found.filter((each) => each.code === code && each.endless === undefined);
     let endless = false;
     let fails = false;
     return {
@@ -201,8 +215,12 @@ export class Expansion {
           memo(byModule, module, () => new Set<RunCode>()).add(code);
           grown.add(module);
         }
-        // Everything run is the run's own: each conversion found is judged at the value put in.
-        found = this.#held.reportedAmong(closure, closure.run, () => false);
+        // Each conversion found is placed once, however often the run grows: again only where
+        // more values put in led to it.
+        found = closure.found.flatMap((each) => {
+          const id = `${each.key} ${typeKeys.identityOf(each.site)} ${each.puts.size} ${each.endless !== undefined}`;
+          return memo(placed, id, () => this.#held.reportedByRun(closure, each));
+        });
         const unjudged = found.filter((each) => {
           const key = `${each.key} ${typeKeys.identityOf(each.site)}`;
           return !judged.has(key) && judged.add(key) !== undefined;
@@ -215,7 +233,7 @@ export class Expansion {
         const reported = [...grown].flatMap((module) =>
           this.#endlessAmong(byModule.get(module) ?? new Set(), foundIn),
         );
-        endless ||= reported.length > 0;
+        endless ||= reported.length > 0 || unjudged.some((each) => each.endless !== undefined);
         for (const [maker, each] of Map.groupBy(reported, ({ edge }) => edge.maker)) {
           memo(mistaken, maker, (): CheckerDiagnostic[] => []).push(
             ...this.#expanding(maker, each, foundIn),
@@ -230,7 +248,10 @@ export class Expansion {
   #mistakenAmong(found: readonly Found[]): Map<RunCode, CheckerDiagnostic[]> {
     const mistaken = new Map<RunCode, CheckerDiagnostic[]>();
     for (const each of found) {
-      const problem = this.#problemOf(each);
+      const problem =
+        each.endless === undefined
+          ? this.#problemOf(each)
+          : endlessDiagnostic(each.site, each.endless);
       if (problem !== undefined) {
         memo(mistaken, each.code, (): CheckerDiagnostic[] => []).push(problem);
       }
@@ -422,13 +443,18 @@ export class Expansion {
   }
 }
 
-/** What judges an instantiation no site writes, and gives what a read of annotations puts in. */
+/** What judges an instantiation no site writes, and gives what an instantiation decides. */
 export interface Instantiations {
-  readonly conversionsRead: (call: FunctionCall) => readonly Conversion[];
+  readonly chains: InstanceChains;
   /** The first thing `call`'s instantiation fails, made where it is reported; else undefined. */
   readonly problemInstantiated: (
     call: FunctionCall,
   ) => ((at: AnchoredSpan) => CheckerDiagnostic) | undefined;
+}
+
+/** That the chain of instantiations `found` starts has no end (held-closure.ts), where it is reported. */
+function endlessDiagnostic(site: NodeOf<string>, endless: FunctionDeclaration): CheckerDiagnostic {
+  return checkerDiagnostics.expandingInstantiation(site.span, declaredFunctionName(endless));
 }
 
 /** `edges` apart from where their calls stand. */

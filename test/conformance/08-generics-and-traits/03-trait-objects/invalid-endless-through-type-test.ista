@@ -16,3 +16,17 @@ fn asking(x: any(Named)) -> Int:
     0
 
 fn started() -> Int: asking(Seed<Int>{1})
+
+# A test on a value of a type parameter is decided by each instantiation (§8.3), so the witness it
+# finds growing its own argument never stops either: refused at the call growing it.
+
+struct Sprout<T> { v: Int }
+fn grows<T>(self: Sprout<T>) -> Int: testing(Sprout<Array<T>>{1})
+#~^ 5111 `testing(Sprout<Array<T>>{1})`
+
+fn testing<T>(x: T) -> Int:
+    if x is any(Grows):
+        return x.grows()
+    0
+
+fn sprouted() -> Int: testing(Sprout<Int>{1})

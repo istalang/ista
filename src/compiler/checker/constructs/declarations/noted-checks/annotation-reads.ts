@@ -14,7 +14,8 @@
  *   loop's key ranges over (`rangedNames`), as lowering writes one pass per field.
  * - A read converts each annotation it takes into the type asked for, as code converts a value,
  *   in no body: the witnesses one carries into an `any` are instantiated where the read is
- *   decided (`carried`), unless following them has no end (annotation-chains.ts), an endless
+ *   decided (`carried`), with those of every value the instantiation puts into an `any` with no
+ *   code writing it, unless following them has no end (instance-chains.ts), an endless
  *   instantiation reported there as a function calling itself so is (5111).
  * - `annotation` reads by identity, so it has no such case.
  *
@@ -41,12 +42,12 @@ import {
   concreteQuery,
   readBy,
 } from '../../../surface/declared/annotations/annotation-queries.ts';
-import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { parameterType } from '../../../types/type/index.ts';
-import { AnnotationChains, type Instance } from './annotation-chains.ts';
 import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
+import { InstanceChains } from './instance-chains.ts';
+import { type Instance, LeftConversions } from './left-conversions.ts';
 
 /** What a function's reads make of an instantiation: its first failure, or what they carry. */
 interface Reading {
@@ -54,11 +55,10 @@ interface Reading {
   readonly carried: readonly FunctionCall[];
 }
 
-const noReading: Reading = { problem: undefined, carried: [] };
-
 export class AnnotationReads implements InstantiationCheck {
   readonly #checker: CheckerContext;
-  readonly #chains: AnnotationChains;
+  /** What an instantiation decides and carries, for whoever walks instances (instance-chains.ts). */
+  readonly chains: InstanceChains;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
@@ -69,7 +69,7 @@ export class AnnotationReads implements InstantiationCheck {
       mapped: (query, { type }) => concreteQuery(query, type),
       keyedBy: askedTypes,
     });
-    this.#chains = new AnnotationChains(checker, reads);
+    this.chains = new InstanceChains(checker, reads, new LeftConversions(checker));
   }
 
   /** That a read `declaration` reaches can't read an annotation it finds (the banner). */
@@ -77,23 +77,14 @@ export class AnnotationReads implements InstantiationCheck {
     return this.reading(instanceAt(declaration, typeArguments)).problem;
   }
 
-  /** What the reads `call` decides put into an `any`, each annotation into the type asked for. */
-  conversionsRead(call: Instance): readonly Conversion[] {
-    return this.#chains.conversionsRead(call);
-  }
-
   /**
    * What `call`'s function's reads make of its type arguments (the banner): the first thing one
-   * fails, or the calls the annotations they take carry into the `any` types asked for.
+   * fails, or the calls the values it puts into an `any` with no code writing them carry there.
    */
   reading(call: Instance): Reading {
     const checker = this.#checker;
-    const reads = this.#chains.decided(call);
-    if (reads.length === 0) {
-      return noReading;
-    }
     const readers = writtenReaders(checker);
-    const [unread] = reads.flatMap(({ decided }) => {
+    const [unread] = this.chains.decided(call).flatMap(({ decided }) => {
       const annotation = unreadType(readers, decided, checker);
       return annotation === undefined ? [] : [{ annotation, asked: decided.asked }];
     });
@@ -105,7 +96,7 @@ export class AnnotationReads implements InstantiationCheck {
         carried: [],
       };
     }
-    const { carried, grows } = this.#chains.followed(call, reads);
+    const { carried, grows } = this.chains.followed(call);
     return grows
       ? { problem: (at) => checkerDiagnostics.expandingInstantiation(at, name), carried: [] }
       : { problem: undefined, carried };
