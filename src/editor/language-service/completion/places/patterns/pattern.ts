@@ -46,12 +46,12 @@ import type { PatternWord } from '../../../../../compiler/syntax/tokens/words/ty
 import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import { lastName } from '../../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
-import { parentOf } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { bindsInPattern } from '../../../../../foundation/language/names/naming.ts';
 import type { Candidate } from '../../candidate.ts';
 import { type Cursor, touchingBefore } from '../../cursor.ts';
 import { expectedTypeAt } from '../../expected.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
+import { holderIn } from '../../placeholder/parse.ts';
 import { visibleNames } from '../../visible.ts';
 import { wordCandidates } from '../grammar/words.ts';
 import { fieldsMatchedBy, patternStartedBy } from './matched-type.ts';
@@ -66,7 +66,7 @@ export function offerPattern(cursor: Cursor, place: PatternPlace): readonly Cand
   if (holder?.kind === 'NamedPatternArgument' && innermost === holder.name) {
     return fieldLabels(cursor, parsed, holder).names;
   }
-  const started = holder === undefined ? undefined : patternStartedBy(parsed.tree, holder);
+  const started = holder === undefined ? undefined : patternStartedBy(parsed, holder);
   if (started !== undefined) {
     return patternStarts(cursor, place, started);
   }
@@ -129,7 +129,7 @@ function fieldLabels(
   parsed: Parsed,
   argument: SyntaxNode,
 ): { readonly names: readonly Candidate[]; readonly namedOnward: boolean } {
-  const call = parentOf(parsed.tree, argument);
+  const call = holderIn(parsed, argument);
   if (call?.kind !== 'VariantCallPattern') {
     return { names: [], namedOnward: false };
   }
@@ -203,7 +203,8 @@ type FieldsOfVariant = (name: string) => readonly FieldMember[];
 
 /**
  * The variants the unguarded cases of a `match` take whole, when `pattern` stands at its case's
- * top, past alternatives, parentheses and `as` only; none elsewhere.
+ * top, past alternatives, parentheses and `as` only; none elsewhere. `pattern` itself, being
+ * written, takes none: its name so far may spell a variant.
  */
 function variantsCovered(
   { chain }: Parsed,
@@ -220,7 +221,7 @@ function variantsCovered(
   return new Set(
     casesOf(match)
       .filter(({ guard }) => guard === undefined)
-      .flatMap(({ pattern: each }) => variantsTakenWhole(each, fieldsOf)),
+      .flatMap(({ pattern: each }) => variantsTakenWhole(each, pattern, fieldsOf)),
   );
 }
 
@@ -229,9 +230,17 @@ const wholeKinds: ReadonlySet<string> = new Set(['OrPattern', 'ParenthesizedPatt
 
 /**
  * The variants `pattern` matches every value of: by name, or with fields it only binds, a call
- * pattern testing no item of the rest field, whose length that would test (§11.3).
+ * pattern testing no item of the rest field, whose length that would test (§11.3); none for
+ * `written`, the pattern being written.
  */
-function variantsTakenWhole(pattern: Pattern, fieldsOf: FieldsOfVariant): readonly string[] {
+function variantsTakenWhole(
+  pattern: Pattern,
+  written: HeadedPattern,
+  fieldsOf: FieldsOfVariant,
+): readonly string[] {
+  if (pattern === written) {
+    return [];
+  }
   switch (pattern.kind) {
     case 'NamePattern':
       return [lastName(pattern.path).text];
@@ -245,11 +254,11 @@ function variantsTakenWhole(pattern: Pattern, fieldsOf: FieldsOfVariant): readon
     }
     case 'OrPattern':
       return pattern.alternatives.flatMap((alternative) =>
-        variantsTakenWhole(alternative, fieldsOf),
+        variantsTakenWhole(alternative, written, fieldsOf),
       );
     case 'ParenthesizedPattern':
     case 'AsPattern':
-      return variantsTakenWhole(pattern.pattern, fieldsOf);
+      return variantsTakenWhole(pattern.pattern, written, fieldsOf);
     default:
       return [];
   }

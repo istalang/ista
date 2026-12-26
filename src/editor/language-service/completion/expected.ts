@@ -182,7 +182,7 @@ function expectedOfString(
  */
 function expectedOfPatternStart(cursor: Cursor, { parsed }: ParsedPlace): Type | undefined {
   const holder = parsed.chain.at(-2);
-  const pattern = holder === undefined ? undefined : patternStartedBy(parsed.tree, holder);
+  const pattern = holder === undefined ? undefined : patternStartedBy(parsed, holder);
   return pattern === undefined ? undefined : matchedTypeOf(cursor, parsed, pattern);
 }
 

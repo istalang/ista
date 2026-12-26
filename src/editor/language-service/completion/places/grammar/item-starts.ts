@@ -8,10 +8,10 @@
 
 import type { Token } from '../../../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
-import { extentIn, nodesAt, parentOf } from '../../../../../compiler/syntax/tree/traversal.ts';
+import { extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { type Cursor, writingStart } from '../../cursor.ts';
-import type { PlaceholderParse } from '../../placeholder/parse.ts';
+import { holderIn, type PlaceholderParse } from '../../placeholder/parse.ts';
 
 /** Whether what the cursor writes starts an item (`opens`). */
 export function startsItem(cursor: Cursor): boolean {
@@ -76,18 +76,19 @@ function ownStartOf(tree: SyntaxTree, item: SyntaxNode): number | undefined {
  * annotations, if a block holds it.
  */
 export function itemStartedBy(
-  { tree }: PlaceholderParse,
+  parsed: PlaceholderParse,
   name: SyntaxNode,
 ): { readonly block: SyntaxNode; readonly node: SyntaxNode } | undefined {
+  const { tree } = parsed;
   const { start } = extentIn(tree, name);
   let node = name;
   for (
-    let holder = parentOf(tree, node);
+    let holder = holderIn(parsed, node);
     holder !== undefined && holder.kind !== 'Block' && ownStartOf(tree, holder) === start;
-    holder = parentOf(tree, node)
+    holder = holderIn(parsed, node)
   ) {
     node = holder;
   }
-  const block = parentOf(tree, node);
+  const block = holderIn(parsed, node);
   return block?.kind === 'Block' ? { block, node } : undefined;
 }
