@@ -12,8 +12,8 @@
  *   holds. A plain entry is its compiled function alone, whose arity the code states
  *   (codegen/calling-convention.ts `plainArityOf`).
  * - **A start states how many arguments it takes,** which a host is held to before anything runs.
- * - **A type is its facts** (../tables/types.ts `runType`): no entry's name, no field's
- *   annotations, nor what completes an older value, its program's keys'.
+ * - **A type is its facts** (../tables/types.ts `runType`): no entry's name, nor what completes
+ *   an older value, its program's keys'.
  * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it.
  * - **Embedded as values, keyed by their text.** A built module holds them as a literal of its
  *   code (codegen/build/built-module.ts `embeddedOf`), which a browser receives
@@ -31,7 +31,7 @@ import { defineFormat, requireEnvelope } from '../formats/format.ts';
 import { functionId, moduleId } from '../table-ids.ts';
 import { type FunctionDefinition, ownsParameters, startsExecution } from '../tables/functions.ts';
 import { type Definition, sourceModule, start, tables } from '../tables/index.ts';
-import { type Field, type RunType, runType, type TypeDefinition } from '../tables/types.ts';
+import { type RunType, runType, type TypeDefinition } from '../tables/types.ts';
 import type { ProgramKeys } from './program-keys.ts';
 import { frame, projectedFrame, type RunFrame } from './run-frames.ts';
 
@@ -108,7 +108,7 @@ function runTypeOf({ name: _entryName, ...entry }: TypeDefinition): RunType {
   switch (entry.kind) {
     case 'struct': {
       const { defaults: _defaults, ...rest } = entry;
-      return { ...rest, fields: entry.fields.map(runFieldOf) };
+      return rest;
     }
     case 'shared': {
       const { defaults: _defaults, ...rest } = entry;
@@ -118,19 +118,12 @@ function runTypeOf({ name: _entryName, ...entry }: TypeDefinition): RunType {
       const { none: _none, ...rest } = entry;
       return {
         ...rest,
-        variants: entry.variants.map(({ defaults: _defaults, ...variant }) => ({
-          ...variant,
-          fields: variant.fields.map(runFieldOf),
-        })),
+        variants: entry.variants.map(({ defaults: _defaults, ...variant }) => variant),
       };
     }
     default:
       return entry;
   }
-}
-
-function runFieldOf({ annotations: _lowered, ...field }: Field): Omit<Field, 'annotations'> {
-  return field;
 }
 
 function runFunctionOf(entry: FunctionDefinition): RunFunction {

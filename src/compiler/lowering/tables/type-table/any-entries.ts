@@ -28,7 +28,7 @@ export interface AnyEntry {
 export function anyEnum(entry: AnyEntry): TypeDefinition {
   const variants = entry.members.map(({ name, reference }) => ({
     name,
-    fields: [{ name: unionLayout.valueField, type: reference, annotations: [] }],
+    fields: [{ name: unionLayout.valueField, type: reference }],
   }));
   return {
     kind: 'enum',

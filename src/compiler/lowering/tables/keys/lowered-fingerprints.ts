@@ -97,12 +97,11 @@ export function fingerprintsOf(tables: Unfolded, keys: TableKeys): readonly (big
  * What labels and places an entry, blanked: no part of what its code does. Only an entry names a
  * module, so `spelled` names none: this one's number would be whichever lowering reached first.
  */
-const placed: Pick<UnfoldedCode, 'name' | 'module' | 'span' | 'spans' | 'annotations'> = {
+const placed: Pick<UnfoldedCode, 'name' | 'module' | 'span' | 'spans'> = {
   name: '',
   module: 0,
   span: { start: 0, end: 0 },
   spans: [],
-  annotations: [],
 };
 
 /** `part`, of `schema`, as text naming what it refers to by key, in the order it is met. */

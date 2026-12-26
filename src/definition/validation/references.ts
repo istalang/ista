@@ -1,6 +1,6 @@
 /**
  * Where a Definition refers into its own tables, in a table or in code: every index lands in its
- * table, a register in its frame and a label in its code, and no constant or annotation holds a
+ * table, a register in its frame and a label in its code, and no constant holds a
  * handle, which names a heap object of a running instance (../values/values.ts).
  *
  * - **The schema's walk finds every reference** (../references.ts), so one a table or an
@@ -56,11 +56,9 @@ const words: Readonly<Record<string, string>> = {
   types: 'type {#} ({name})',
   'types.arguments': 'argument',
   'types.fields': 'field {name}',
-  'types.fields.annotations': 'annotation',
   'types.defaults': 'defaults',
   'types.variants': 'variant {name}',
   'types.variants.fields': 'field {name}',
-  'types.variants.fields.annotations': 'annotation',
   'types.variants.defaults': 'defaults',
   'types.value': 'value',
   'types.dispose': 'dispose',
@@ -69,7 +67,6 @@ const words: Readonly<Record<string, string>> = {
   functions: 'function {#} ({name})',
   'functions.module': 'module',
   'functions.body': 'body',
-  'functions.annotations': 'annotation',
   'functions.registers': 'register {#}',
   'functions.parameters': 'parameter',
   'functions.result': 'result',

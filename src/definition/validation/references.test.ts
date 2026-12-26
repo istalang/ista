@@ -1,6 +1,6 @@
 /**
  * Validation refuses an index outside its table wherever the tables hold one, not only in code,
- * and a handle in a constant or an annotation, which only a running instance may hold.
+ * and a handle in a constant, which only a running instance may hold.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -26,11 +26,7 @@ const valid = programOf([entry]);
 
 const withType = (type: TypeDefinition): Definition => ({ ...valid, types: [type] });
 const withConstant = (constant: Value): Definition => ({ ...valid, constants: [constant] });
-const field = (type: typeof outside | typeof unit, annotations: Value[] = []) => ({
-  name: 'x',
-  type,
-  annotations,
-});
+const field = (type: typeof outside | typeof unit) => ({ name: 'x', type });
 const handle: Value = { kind: 'handle', object: 0 };
 
 describe("validation of the tables' references", () => {
@@ -123,11 +119,6 @@ describe("validation of the tables' references", () => {
       'constant 0: runs function 1, carrying dictionary 0 of function 0.',
     ],
     ['a handle in a constant', withConstant(handle), 'constant 0: holds a handle'],
-    [
-      'a handle in an annotation',
-      { ...valid, functions: [{ ...entry, annotations: [{ kind: 'array', elements: [handle] }] }] },
-      'function 0 (main.f) annotation: holds a handle',
-    ],
     [
       "a code operand's negative register",
       {
