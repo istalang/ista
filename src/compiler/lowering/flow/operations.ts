@@ -34,6 +34,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
 import { closureOf, fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
+import { arrayOf } from '../values/array-values.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
 import { fieldsRead, structValue, tupleOf } from '../values/struct-values.ts';
@@ -139,14 +140,11 @@ function made(
     case 'tuple':
       return tupleOf(context, registers, span);
     case 'array': {
-      const dst = code.allocate(tables.types.reference(type));
-      const elements = registers.map((value, index) =>
-        what.spreads.includes(index)
-          ? { value, spread: true }
-          : { value: code.take(value, span), spread: false },
-      );
-      code.emit({ kind: 'array', span, dst, elements });
-      return dst;
+      const items = registers.map((value, index) => ({
+        value,
+        spread: what.spreads.includes(index),
+      }));
+      return arrayOf(context, items, type, span);
     }
     case 'map': {
       const dst = code.allocate(tables.types.reference(type));

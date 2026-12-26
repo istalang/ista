@@ -25,16 +25,12 @@ import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { alternativesOf, conditionOf } from '../../conditions/condition/index.ts';
-import { guaranteedBy, upperBoundOf } from '../../conditions/reading/guarantees.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { substitutionFor } from '../../parts/substitution-building.ts';
-import { mentions, mentionsError } from '../../parts/type-parts.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
-import { errorType } from '../../type/primitives.ts';
 import { partsOfKind } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 
@@ -189,60 +185,6 @@ export function caseTypesOf(
   return form.cases.map(({ node }) =>
     substitute(queries.caseTypeOf(use.declaration, node), substitution, checker.typeRules),
   );
-}
-
-/**
- * What `use`, an unreduced type `match`, is known by (§4.6): a case each, within the type it gives,
- * each `infer` it binds at its bound, so the use fits the union of its cases' types. A case reaching
- * its own alias again, naming an `infer` nothing bounds, or typed in error (as a cycle's stand-in
- * is) is known by `unknown`, what the use is known by alone, and so is the union; so is a use asked
- * while a type `match` resolves (`resolving`), as before its cases' types are known.
- */
-export function caseBoundsOf(
-  checker: Pick<CheckerContext, 'typeMatches' | 'typeRules'>,
-  use: MatchType,
-  unknown: Condition,
-): readonly Condition[] {
-  const rules = checker.typeRules;
-  const { declaration } = use;
-  if (checker.typeMatches.resolving()) {
-    return [unknown];
-  }
-  const form = checker.typeMatches.typeMatchOf(declaration);
-  const types = caseTypesOf(checker, use);
-  if (form === undefined || types.length === 0) {
-    return [unknown];
-  }
-  // Read off the case as written, its uses unreduced: substituting reduces those it can.
-  const reaching = (node: TypeCase) =>
-    matchUsesIn(checker.typeMatches.caseTypeOf(declaration, node)).some(
-      (each) =>
-        each.declaration === declaration ||
-        checker.typeMatches.reachedFrom(each.declaration).has(declaration),
-    );
-  return form.cases.map(({ pattern, node }, index) => {
-    const type = types[index] ?? errorType;
-    const bounds = new Map(
-      alternativesOf(pattern).flatMap((alternative) =>
-        guaranteedBy(conditionOf([alternative], rules)).variables.map(
-          ({ variable, condition }) => [variable, upperBoundOf(condition)] as const,
-        ),
-      ),
-    );
-    const unbounded = [...bounds].some(
-      ([key, bound]) => bound === undefined && mentions(type, key),
-    );
-    if (unbounded || mentionsError(type) || reaching(node)) {
-      return unknown;
-    }
-    const atBounds = new Map(
-      [...bounds].flatMap(([key, bound]) => (bound === undefined ? [] : [[key, bound] as const])),
-    );
-    return conditionOf(
-      [{ within: substitute(type, atBounds, rules), traits: [], variables: [] }],
-      rules,
-    );
-  });
 }
 
 /**

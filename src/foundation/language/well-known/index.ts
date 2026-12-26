@@ -119,9 +119,11 @@ export const wellKnown = {
   clone: { role: 'prelude', name: 'clone' },
   /**
    * The annotation of a type on a struct's field or declaration, a value the compiler decides from
-   * the call's type arguments (§5.5), and the one it answers for every declared struct: its name.
+   * the call's type arguments (§5.5), and the one it answers for every declared struct: its name;
+   * and every annotation there converting into a type, read by the same rule.
    */
   annotation: { role: 'prelude', name: 'annotation' },
+  annotations: { role: 'prelude', name: 'annotations' },
   typeName: { role: 'prelude', name: 'TypeName' },
   warn: { role: 'prelude', name: 'Warn' },
   blocksRelease: { role: 'prelude', name: 'BlocksRelease' },

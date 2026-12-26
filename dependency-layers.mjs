@@ -233,6 +233,7 @@ export const checkerSurface = [
   'surface/body/checked-body.ts',
   'surface/body/checked-fit.ts',
   'surface/body/checked-function.ts',
+  'surface/body/checked-iteration.ts',
   'surface/body/equality-fit.ts',
   'surface/calls/call-bindings.ts',
   'surface/calls/resolved-call.ts',

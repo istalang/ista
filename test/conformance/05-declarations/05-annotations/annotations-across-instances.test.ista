@@ -1,0 +1,60 @@
+# What `annotations` reads stays each instance's own (§5.5): annotations of one generic struct at
+# several type arguments are all found by a trait, a field default reads at its struct's
+# instantiation, and each read gives a value of its own.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+trait Shown { fn shown(self: Self) -> String }
+
+struct DefaultValue<T: Stringable> { value: T }
+fn shown<T: Stringable>(self: DefaultValue<T>) -> String:
+  `${self.value}`
+
+struct Column { name: String }
+
+@Column{"accounts"}
+struct Account:
+  @Column{"id"}
+  @DefaultValue{0}
+  id: Int
+
+  @DefaultValue{"none"}
+  note: String
+
+@Column{"teams"}
+struct Team { id: Int }
+
+struct Source<T>:
+  columns: Array<Column> = annotations<Column, T>()
+
+fn defaults<S: { [_]: _ }>() -> Array<Array<String>>: [
+  for K in keyof(S): [for each in annotations<any(Shown), S, K>(): each.shown()]
+]
+
+fn changed() -> Array<Column>:
+  let first = annotations<Column, Account>()
+  first[0].name = "changed"
+  first.push(Column{"more"})
+  annotations<Column, Account>()
+
+@Suite{"annotations across instances"}
+fn suite() -> Array<Test>: [
+  test(
+    "one generic annotation is found by its trait at every type argument"
+    fn(): assertEq(defaults<Account>(), [["0"], ["none"]])
+  )
+  test(
+    "a field default reads at its struct's instantiation"
+    fn(): assertEq(
+      (Source<Account>{}.columns, Source<Team>{}.columns)
+      (
+        [Column{"accounts"}]
+        [Column{"teams"}]
+      )
+    )
+  )
+  test(
+    "a read changed by its reader leaves the next one as written"
+    fn(): assertEq(changed(), [Column{"accounts"}])
+  )
+]

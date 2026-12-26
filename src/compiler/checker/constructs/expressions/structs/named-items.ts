@@ -12,7 +12,7 @@ import { itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldSource } from '../../../surface/body/checked-body.ts';
-import { expectedField } from '../../../types/inference/anonymous-struct-expectations.ts';
+import { expectedField } from '../../../types/inference/expectations/anonymous-struct-expectations.ts';
 import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import type { FieldExpectations, FieldMember } from '../../../types/type/index.ts';
 import { builtItem } from '../literals/built-item.ts';

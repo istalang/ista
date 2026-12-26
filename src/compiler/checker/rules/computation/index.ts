@@ -65,7 +65,7 @@ import type { ComputationScope, ConstantCalls } from './scope.ts';
  */
 export function computedValues(calls: ConstantCalls): string {
   const called = calls.kind === 'run' ? 'calls of unmarked functions, ' : '';
-  return `literals, lambdas, named functions, other constants, ${called}\`annotation\` calls, and tuples, structs, enum variants, arrays and maps built from them`;
+  return `literals, lambdas, named functions, other constants, ${called}\`annotation\` and \`annotations\` calls, and tuples, structs, enum variants, arrays and maps built from them`;
 }
 
 /** What compile time makes of `initializer`. */

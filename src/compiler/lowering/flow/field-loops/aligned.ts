@@ -84,7 +84,7 @@ export function alignedPasses(
   }
   const aligned = read as readonly (readonly Written[])[];
   const members = owns.map((each) => memberOf(scope, each, own));
-  return alike(aligned, members) ? { passes: aligned, owns, members } : undefined;
+  return alike(aligned, members, own) ? { passes: aligned, owns, members } : undefined;
 }
 
 /** The first pass's code, an operand reading its pass's item by `sharing` where passes differ. */
@@ -166,9 +166,15 @@ function readAsFirst(
 /**
  * Whether `passes`, read as the first, are alike: each label placed at the same spot, each
  * instruction one a run-time loop runs, and their code of one shape (`shapeOf`), each read as its
- * member.
+ * member. A shape states the registers a pass owns (`own`, as the first's) and no other: the rest
+ * are the same in every member, and stating the whole function's for each pass made a loop's
+ * lowering quadratic in its passes.
  */
-function alike(passes: readonly (readonly Written[])[], members: readonly MemberScope[]): boolean {
+function alike(
+  passes: readonly (readonly Written[])[],
+  members: readonly MemberScope[],
+  own: readonly Register[],
+): boolean {
   const [first = []] = passes;
   const placedAt = (each: Written | undefined) =>
     each !== undefined && each.kind === 'label' ? each.placed.id : undefined;
@@ -182,9 +188,13 @@ function alike(passes: readonly (readonly Written[])[], members: readonly Member
   if (firstCode.some(({ kind }) => refused.has(kind))) {
     return false;
   }
-  const shapes = code.map((each, at) =>
-    shapeOf(members[at] ?? unreachable('A member per pass.'), each),
-  );
+  const shapes = code.map((each, at) => {
+    const member = members[at] ?? unreachable('A member per pass.');
+    const held = own.map(
+      (register) => member.entry.registers[register] ?? unreachable('A register per own.'),
+    );
+    return shapeOf(member, each, held);
+  });
   return shapes.every((shape) => shape === shapes[0]);
 }
 

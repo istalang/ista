@@ -61,10 +61,17 @@ export function literalSetOf(type: Type, rules: BoundRules): Type | undefined {
 
 /**
  * Whether every value of `type` is one literal each instantiation (§4.3): a literal, a struct's
- * opaque keys, or a type ranging over some literals (`literalSetOf`).
+ * opaque keys, one member of a union of such (`unionStoodFor`), as the key a mapped type's field is
+ * read at is, or a type ranging over some literals (`literalSetOf`).
  */
 export function isLiteralEach(type: Type, rules: BoundRules): boolean {
-  return isLiteralLike(type) || literalSetOf(type, rules) !== undefined;
+  if (isLiteralLike(type)) {
+    return true;
+  }
+  const union = unionStoodFor(type, rules);
+  return union === undefined
+    ? literalSetOf(type, rules) !== undefined
+    : membersOf(union).every((member) => isLiteralEach(member, rules));
 }
 
 /**

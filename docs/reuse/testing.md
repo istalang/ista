@@ -90,6 +90,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)
 - encode a Definition, or build what a world runs of it (its tables and code, as `deploy` takes them), once however many runs and checks ask → `encodedDefinitionOf`, `worldProgramOf` (`test/golden/pipeline/index.ts`)
 - read what a run shows as a pipeline-independent observation (ending, log lines, host-call lines) → `Observation`, `logLine`, `hostCallLine`, `panicEnding` (`test/golden/observation.ts`)
+- test how work grows with its input, counted and never timed, on a loaded machine as on an idle one → `blocksRunBy`, `blocksIn` (`test/work-counts.test-kit.ts`): the blocks of the build's code a run of the built `ista` entered, by file, without a JIT; never V8's counts taken in the test's own process, which fall once code is optimized; a `*.slow.test.ts`
 - time the build (`dist/`), the code that ships, in a benchmark, not the sources through vitest's module runner → `built`; the build's folder, for a file written or read there → `distRoot` (`test/built-modules.test-kit.ts`); only the slow project builds it, so a test using either is named `*.slow.test.ts`, and a quick one asking fails
 - run a test in the slow tier, which `npm test` skips: whole-corpus work → `*.sweep.test.ts`; the build run as users run it, Git repositories or a whole example app → `*.slow.test.ts` (`vitest.config.ts`)
 - run a test needing a server of its own, which only a night's run takes → `*.nightly.test.ts`; on a real Postgres → `postgresServer` (`examples/orm/library/host/postgres/server.test-kit.ts`)
@@ -104,7 +105,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - read fenced code examples from the chapters of `docs/spec/`, and list those → `specExamples`, `specCode`, `isPlaceholder`, `documentPaths`, `specDocumentsIn` (`test/spec-examples.ts`); of any other text in hand → `examplesOf` (`docs/reuse/documentation.md`)
 - list the documents whose every example is checked (the README, the skill, the site's pages), and the setups beside them → `documentsIn`, `setupsIn` (`test/documents.ts`)
 - load the conformance tree's whole programs, or its modules marking a diagnostic → `runPrograms`, `invalidPrograms` (`test/conformance/harness/tree.ts`)
-- see what a `FinalizationRegistry` is told: collect garbage until it is, a bounded number of times, since one collection is a sample, not a proof → `collectWhile` (`test/garbage.ts`)
+- see what a `FinalizationRegistry` is told, so that nothing holds a value any more: collect garbage until it is, a bounded number of times, since one collection is a sample, not a proof → `collectWhile` (`test/garbage.ts`); never by a `WeakRef` read in its loop, which keeps what it reads until the job ends
 - use the M2.4 subset program and its outcome → `subsetSource`, `subsetOutcome` (`test/subset.ts`)
 
 ## One-way rules

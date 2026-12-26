@@ -26,7 +26,7 @@ import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { builtFrom } from '../../../types/fitting/expected/index.ts';
-import { takesAnonymousStruct } from '../../../types/inference/anonymous-struct-expectations.ts';
+import { takesAnonymousStruct } from '../../../types/inference/expectations/anonymous-struct-expectations.ts';
 import { anonymousStructFields } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { knownShapeOf } from '../../../types/traits/conditions/known.ts';

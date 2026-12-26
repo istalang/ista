@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-19
-last_updated: 2026-12-22
+last_updated: 2026-12-26
 tags: [language, spec]
 ---
 
@@ -60,6 +60,8 @@ extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>   # a n
 fn clone<T>(value: T) -> T
 fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?   # a field's annotation, decided at compile time (§5.5)
 fn annotation<A: {}, S>() -> A?                                # the declaration's, a struct's or an enum's
+fn annotations<X, S: {}, K in keyof(S)>() -> Array<X>          # every one of a field's converting into X (§5.5)
+fn annotations<X, S>() -> Array<X>                             # the declaration's
 extern fn panic(message: String) -> Never
 ```
 

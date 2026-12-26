@@ -1,0 +1,15 @@
+#@ spec: §4.2
+# A generic alias's use standing for keys is read as a type right of `-` however many of its
+# arguments are written, its defaults giving the rest (§8.1), as it is as `Omit`'s argument.
+
+struct User { id: Int, name: String }
+type Keys<R: {}, X = Int> = keyof(R)
+
+type Omitted<R: {}> = Omit<R, Keys<R>>
+type Less<R: {}> = { [F in keyof(R) - Keys<R>]: R[F] }
+
+fn f(a: Omitted<User>, b: Less<User>) -> Int: 1
+
+type All<R: {} = User> = keyof(R)
+type Nothing = { [F in keyof(User) - All]: User[F] }
+fn g(a: Nothing) -> Int: 1

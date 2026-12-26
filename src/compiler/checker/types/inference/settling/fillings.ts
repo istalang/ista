@@ -10,11 +10,14 @@
  * as it stands, its being one member judged once it settles.
  */
 
+import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { openTypeBoundOf } from '../../conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../fitting/fit/index.ts';
 import { isOneMember } from '../../fitting/member-arguments.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { numericEvidence } from '../../fitting/producer.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { mentionsAnyOf } from '../../parts/type-parts.ts';
@@ -92,7 +95,9 @@ export type Ranging = 'oneMember' | 'someLiterals' | 'anyType';
  * The types `lower` bounds give `variable`, as the banner says: a type argument a fresh one
  * widened, but for one ranging over some literals, any other as it is `joined`; a placeholder a
  * fresh literal as its base unless an upper bound holds a literal of that base, each read on its
- * own, so `Int - 0` beside `Int` keeps `1` though their union is `Int`.
+ * own, so `Int - 0` beside `Int` keeps `1` though their union is `Int`. Bounds giving alike
+ * (`givesAlike`) give once: a join asks nothing of a type twice, so a literal's many items of one
+ * type cost it one.
  */
 export function loweredTypes(
   variable: OpenKey,
@@ -101,7 +106,8 @@ export function loweredTypes(
   ranging: Ranging,
 ): readonly TypedProducer[] {
   const isParameter = standingParameter(variable) !== undefined;
-  return lower.map(({ type, fresh, joined, numeric }) => {
+  const distinct = distinctItems(lower, givesAlike, ({ type }) => typeKeys.typeKey(type));
+  return distinct.map(({ type, fresh, joined, numeric }) => {
     const given = numericEvidence({ type, numeric }, fitting);
     if (isParameter) {
       return { type: argumentGiven({ type, fresh, joined }, ranging, fitting), numeric: given };
@@ -112,6 +118,24 @@ export function loweredTypes(
       upper.some((bound) => literalOrBase(type.value, bound.type, fitting).kind === 'literal');
     return { type: kept ? type : baseOf(type), numeric: given };
   });
+}
+
+/**
+ * Whether two lower bounds give a variable the same (`loweredTypes`): one type, as fresh, joined
+ * alike, with the very digits written, all it reads of a bound.
+ */
+function givesAlike(first: LowerBound, second: LowerBound): boolean {
+  const sameJoined =
+    first.joined === second.joined ||
+    (first.joined !== undefined &&
+      second.joined !== undefined &&
+      sameNormalForm(first.joined, second.joined));
+  return (
+    first.fresh === second.fresh &&
+    first.numeric === second.numeric &&
+    sameJoined &&
+    sameNormalForm(first.type, second.type)
+  );
 }
 
 /** What a lower bound gives a type argument (`loweredTypes`): as `joined`, else widened unless kept. */

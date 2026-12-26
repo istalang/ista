@@ -1,0 +1,11 @@
+#@ spec: §5.2
+# A type written inside a loop over a type's keys is resolved in each pass (§11.2), and a mistake
+# in it is reported there as anywhere: only a struct type has keys (5160), in the loop's header and
+# in a type argument its body writes.
+
+fn sized<X>(x: X?) -> Int: 1
+
+fn eachField<T>() -> Array<Int>:
+  [for K in keyof(T): sized<T[K]>(none)]
+  #~^ 5160 `T`
+  #~^^ 5160 `T`

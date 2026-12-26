@@ -229,7 +229,7 @@ function readOf(
 /**
  * Whether a path from the read at `at` meets an operation `changing` finds, then a use of it in
  * `used`, without reaching the read again; a call that changes it while using it counts. Only the
- * blocks between the read and its uses are walked.
+ * blocks between the read and its uses are walked (`blocksBefore`).
  */
 function changedBeforeUse(
   flow: FlowFunction,
@@ -240,12 +240,7 @@ function changedBeforeUse(
     return changedBeforeUseInBlock(blockAt(flow, at.block), { at, used }, changing);
   }
   const usedAt = new Set(used.map(positionKey));
-  const after = nodesReachedFrom([at.block], (block) => successorsOf(blockAt(flow, block).exit));
-  const before = nodesReachedFrom(
-    used.map(({ block }) => block),
-    (block) => predecessorsOf(flow).get(block) ?? [],
-  );
-  const between = (block: BlockId) => after.has(block) && before.has(block);
+  const between = blocksBefore(flow, { at, used });
   const seen = new Set<string>();
   const pending = successors(flow, at).map((position) => ({ position, changed: false }));
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
@@ -264,12 +259,30 @@ function changedBeforeUse(
       const now = changed || changesHere;
       pending.push(
         ...successors(flow, position)
-          .filter(({ block }) => between(block))
+          .filter(({ block }) => between.has(block))
           .map((each) => ({ position: each, changed: now })),
       );
     }
   }
   return false;
+}
+
+/**
+ * The blocks a path leads from to a use in `used` without passing the read at `at`: of the blocks
+ * after the read, those a walk from it to its uses goes through. Found from the uses back, never
+ * from the read on: a read comes before its uses on every path, so the way back ends at its
+ * block, where the way on runs to the function's end, which made a function of many reads, as a
+ * field loop's passes are, quadratic in its blocks.
+ */
+function blocksBefore(
+  flow: FlowFunction,
+  { at, used }: { readonly at: FlowPosition; readonly used: readonly FlowPosition[] },
+): ReadonlySet<BlockId> {
+  const predecessors = predecessorsOf(flow);
+  return nodesReachedFrom(
+    used.map(({ block }) => block),
+    (block) => (block === at.block ? [] : (predecessors.get(block) ?? [])),
+  );
 }
 
 /**

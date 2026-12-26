@@ -7,13 +7,12 @@
  * the constant reporting its own cycle (5027).
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { isLanguageFunction } from '../../surface/declared/language-functions.ts';
+import { readBy } from '../../surface/declared/annotations/annotation-answers.ts';
 
 /** Reports the cycle `item`'s annotations, of `module`, stand on. */
 export function reportAnnotationCycle(
@@ -28,15 +27,13 @@ export function reportAnnotationCycle(
   }
 }
 
-/** Whether `annotation`'s value names the prelude's `annotation`, a read of annotations. */
+/** Whether `annotation`'s value names the prelude's `annotation` or `annotations`, a read of them. */
 function readsAnnotations(checker: CheckerContext, module: ModuleId, annotation: Annotation) {
   return nodesUnder(checker.inputs.treeOf(module), annotation.value).some((node) => {
     const entity = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
     return (
       entity?.kind === 'functions' &&
-      entity.overloads.some((declaration) =>
-        isLanguageFunction(checker, wellKnown.annotation, declaration),
-      )
+      entity.overloads.some((declaration) => readBy(checker, declaration) !== undefined)
     );
   });
 }

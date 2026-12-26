@@ -113,9 +113,10 @@ export function fixedBound(type: Type, by: CallVariables | undefined, site?: Bou
  * into (`converting`), where an upper bound would be refused and the match holds by converting each
  * of its values instead, as `[Stat{…}, Bad{…}]` going into an `Array<any(Component<E>)>` does. A
  * converting bound decides nothing, refuses nothing and is never checked against the others: it
- * tells only where the values go (system-reading.ts `destinationIn`). It is not an apart lower
- * bound's converse: an apart lower says the values share no type to agree on, so the upper bound is
- * kept unchecked against them; a converting bound says the destination is reached by conversion.
+ * tells only where the values go (expectations/expectation-reading.ts `destinationIn`). It is not
+ * an apart lower bound's converse: an apart lower says the values share no type to agree on, so the
+ * upper bound is kept unchecked against them; a converting bound says the destination is reached by
+ * conversion.
  */
 export interface VariableBounds {
   readonly equal: Bound | undefined;

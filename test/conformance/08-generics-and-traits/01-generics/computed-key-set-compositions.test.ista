@@ -1,0 +1,36 @@
+#@ spec: §19.1
+# A key set computed by an alias composes as a key set parameter does (§8.1): through a second
+# alias taking keys out of it, in `Pick` and `Omit` alike, on a generic struct's fields and in a
+# generic function's signature, each instantiation naming the fields kept.
+
+from '/std/json' import stringify
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Generated<T> { value: T }
+struct User { id: Generated<Int>, name: String }
+
+type IfGenerated<T, K: String> = match T:
+  case Generated<_>: K
+type GeneratedKeys<R: {}> = { [K in keyof(R)]: IfGenerated<R[K], K> }[keyof(R)]
+type Given<R: {}> = keyof(R) - GeneratedKeys<R>
+
+struct Halves<R: {}> {
+  given: { [F in keyof(R) - GeneratedKeys<R>]: R[F] }
+  generated: Omit<R, Given<R>>
+}
+
+fn given<R: {}>(row: Pick<R, Given<R>>) -> Array<String>: [for k, _ in ...row: k]
+fn generated<R: {}>(halves: Halves<R>) -> Array<String>: [for k, _ in ...halves.generated: k]
+
+fn halves() -> Halves<User>:
+  Halves<User>{given: struct{name: "a"}, generated: struct{id: Generated<Int>{1}}}
+
+@Suite{"computed key set compositions"}
+fn suite() -> Array<Test>: [
+  test("Pick keeps the keys an alias of a difference computes", fn():
+    assertEq(given<User>(struct{name: "a"}), ["name"])),
+  test("a generic struct's fields take the computed keys out", fn():
+    assertEq(stringify(halves().given), `{"name":"a"}`)),
+  test("a generic struct's fields keep the computed keys", fn():
+    assertEq(generated(halves()), ["id"]))
+]

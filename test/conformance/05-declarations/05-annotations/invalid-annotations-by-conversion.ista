@@ -1,0 +1,48 @@
+# `annotations` takes an ordinary type to convert into, a struct type and a key of it for a
+# field's (§5.5): a trait's bare name is no type. An annotation's type arguments are checked where
+# it is written. A constant computes a call whose type arguments are concrete (§5.1), and one
+# reading the annotations it stands among is a cycle.
+
+trait Refers { fn target(self: Self) -> String }
+
+struct Customer { id: Int }
+struct References<R: {}, K in keyof(R)>
+fn target<R: {}, K in keyof(R)>(self: References<R, K>) -> String: K
+
+struct Order:
+    @References<Customer, "nope">
+    #~^ 5131 `References<Customer, "nope">`
+    customerId: Int
+
+fn bareTrait() -> Int:
+    annotations<Refers, Order, "customerId">().length()
+    #~^ 5019 `Refers`
+
+fn notAKey() -> Array<any(Refers)>:
+    annotations<any(Refers), Order, "nope">()
+    #~^ 5131 `annotations<any(Refers), Order, "nope">()`
+
+enum Status { Active }
+
+fn notAStructSubject() -> Array<any(Refers)>:
+    annotations<any(Refers), Status, "Active">()
+    #~^ 5134 `annotations<any(Refers), Status, "Active">()`
+
+struct Found { of: Array<any(Refers)> }
+
+# Compile time computes no `annotations` its declaration's type parameters leave open.
+@Found{annotations<any(Refers), T>()}
+#~^ 5909 `annotations<any(Refers), T>()`
+struct Open<T> { value: T }
+
+@Found{annotations<any(Refers), Order>()}
+struct Closed<T> { value: T }
+
+struct Table { name: String }
+struct Mirror { of: Array<Table> }
+
+# One reading the annotations it stands among needs its own value first.
+@Mirror{annotations<Table, Loop>()}
+#~^ 5961 `@Mirror{annotations<Table, Loop>()}`
+@Table{"x"}
+struct Loop { a: Int }

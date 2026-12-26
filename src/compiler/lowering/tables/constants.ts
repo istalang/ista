@@ -23,7 +23,6 @@ import {
 } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { decimalPayload } from '../../../foundation/language/values/decimal.ts';
-import type { CheckedAnnotation } from '../../checker/surface/declared/annotations/checked-annotation.ts';
 import type {
   ConstantCode,
   ConstantForm,
@@ -122,12 +121,4 @@ function functionConstant(lowering: Lowering, code: ConstantCode): Value {
     default:
       return code satisfies never;
   }
-}
-
-/** The values of `annotations`, as an entry carries them for tools to read (§5.5). */
-export function annotationValues(
-  lowering: Lowering,
-  annotations: readonly CheckedAnnotation[],
-): Value[] {
-  return annotations.map(({ form }) => constantValue(lowering, form));
 }

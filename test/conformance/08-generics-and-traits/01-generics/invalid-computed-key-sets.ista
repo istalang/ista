@@ -1,0 +1,16 @@
+#@ spec: §4.2
+# A generic alias's use is a key set only where it is within keys (§8.1): one giving its fields'
+# types meets no `K: String` (5134), and right of `-` it is read as a pattern is, which gives type
+# arguments only on a union (5419), as any generic type's use is.
+
+type FieldTypes<R: {}> = { [K in keyof(R)]: R[K] }[keyof(R)]
+type Items<T> = Array<T>
+
+type OmitsTypes<R: {}> = Omit<R, FieldTypes<R>>
+#~^ 5134 `Omit<R, FieldTypes<R>>`
+
+type LessTypes<R: {}> = { [F in keyof(R) - FieldTypes<R>]: R[F] }
+#~^ 5419 `FieldTypes<R>`
+
+type LessItems<R: {}> = { [F in keyof(R) - Items<R>]: R[F] }
+#~^ 5419 `Items<R>`

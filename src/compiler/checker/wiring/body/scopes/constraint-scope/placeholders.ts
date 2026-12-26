@@ -8,9 +8,10 @@
 
 import type { PostponedMember } from '../../../../contexts/body/scopes.ts';
 import { expectedFunction } from '../../../../types/fitting/expected/index.ts';
+import { expectationIn } from '../../../../types/inference/expectations/expectation-reading.ts';
 import type { Inference } from '../../../../types/inference/infer.ts';
 import type { SettlingOf } from '../../../../types/inference/settling/settle.ts';
-import { expectationIn, fixedIn, waitsOn } from '../../../../types/inference/system-reading.ts';
+import { fixedIn, waitsOn } from '../../../../types/inference/system-reading.ts';
 import { mentionsAnyOf, openKeysIn } from '../../../../types/parts/type-parts.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { membersOf } from '../../../../types/type/index.ts';
@@ -170,7 +171,8 @@ export class ScopePlaceholders {
     if (root === undefined || waited === undefined) {
       return false;
     }
-    const given = waiting.flatMap((other) => (other === member ? [] : [this.#givenBy(other)]));
+    const given = () =>
+      waiting.flatMap((other) => (other === member ? [] : [this.#givenBy(other)]));
     return waitsOn(waited, given, root.reading);
   }
 
@@ -180,7 +182,7 @@ export class ScopePlaceholders {
    */
   #gives(member: PostponedMember, waited: Type): boolean {
     const root = this.#scope.root();
-    const given = [member.type, this.#givenBy(member)];
+    const given = () => [member.type, this.#givenBy(member)];
     return root !== undefined && waitsOn(waited, given, root.reading);
   }
 

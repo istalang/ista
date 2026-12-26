@@ -19,9 +19,9 @@
  *   (rules/lifetimes/type-facts/externs.ts reads them), and any other struct on fields, functions, struct declarations and constants, extern
  *   ones included, kept for tools. The same annotation twice on one item says nothing new, so it
  *   is an error.
- * - A field's and a function's annotations are carried by every instance's entry (lowering), and
- *   their values are computed once, so they name none of their declaration's type parameters; a
- *   struct declaration's, which no entry carries, may (`@Holds<T>`).
+ * - A field's and a function's annotations have their values computed once for the declaration,
+ *   whatever instance asks, so they name none of its type parameters; a struct declaration's,
+ *   answered at each instance, may (`@Holds<T>`).
  * - Fields of one struct or variant that end up with the same JSON name are reported where they
  *   are declared, since the clash is in the declaration whether or not the type ever crosses.
  */

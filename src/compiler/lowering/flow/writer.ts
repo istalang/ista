@@ -98,6 +98,8 @@ export class FlowWriter {
   readonly end: FlowEnd;
   readonly #layout: FlowLayout;
   readonly #registers = new Map<ValueId, Register>();
+  /** The registers of `#registers`: a value is given one once, a pass's temporaries being its own. */
+  readonly #given = new Set<Register>();
   /** The values whose register is another's, a variable's read at a name: nothing releases them. */
   readonly #aliases = new Set<ValueId>();
   /** What each value's operations allocated beside it, by the value and the pass scope it is in. */
@@ -220,7 +222,7 @@ export class FlowWriter {
   #isValues(register: Register): boolean {
     return (
       this.context.variables.isVariable(register) ||
-      [...this.#registers.values()].includes(register) ||
+      this.#given.has(register) ||
       this.waits.holdsGiven(register)
     );
   }
@@ -297,6 +299,7 @@ export class FlowWriter {
   /** Makes `register` `value`'s; a variable's, or a value read twice, is copied where taken. */
   bind(value: ValueId, register: Register): void {
     this.#registers.set(value, register);
+    this.#given.add(register);
     nameValue(this.context, this.valueOf(value), register);
     if (this.valueOf(value).kind === 'variable' || (this.#uses.reads.get(value)?.length ?? 0) > 1) {
       this.context.code.pin(register);
@@ -311,6 +314,7 @@ export class FlowWriter {
   /** Makes `value` the variable's read `register` is, which nothing releases. */
   alias(value: ValueId, register: Register): void {
     this.#registers.set(value, register);
+    this.#given.add(register);
     this.#aliases.add(value);
   }
 

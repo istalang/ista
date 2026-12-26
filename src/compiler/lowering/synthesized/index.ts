@@ -40,6 +40,7 @@ import { CodeWriter } from '../functions/code/code-writer.ts';
 import { roleKey } from '../functions/code/keep-keys.ts';
 import { emitConstant } from '../tables/constants.ts';
 import type { DefinitionTables, EntryHeader } from '../tables/tables.ts';
+import { arrayOf } from '../values/array-values.ts';
 import { equal } from '../values/operators.ts';
 import { construct, tupleOf } from '../values/struct-values.ts';
 import { buildVariant, payloadOf, payloadOr } from '../values/variant-values.ts';
@@ -132,11 +133,8 @@ export class SynthesizedCode implements CodeContext {
 
   /** An array of `type` of `items`, moved in. */
   array(items: readonly Register[], type: Type): Register {
-    const { code } = this;
-    const dst = code.allocate(this.typed(type));
-    const elements = items.map((value) => ({ value: code.take(value, this.span), spread: false }));
-    code.emit({ kind: 'array', span: this.span, dst, elements });
-    return dst;
+    const moved = items.map((value) => ({ value, spread: false }));
+    return arrayOf(this, moved, type, this.span);
   }
 
   /** A `Map` of `type` of `entries`, moved in. */
