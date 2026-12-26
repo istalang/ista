@@ -15,7 +15,11 @@ interface Written {
   readonly text: string;
 }
 
-const declarations = 'struct Spot { a: Int, b: String = "d", c: Float = 2 }';
+const declarations = [
+  'struct Spot { a: Int, b: String = "d", c: Float = 2 }',
+  'enum Side { Left, Right }',
+  'enum End { Open, At(n: Int, again: Int = -1) }',
+].join('\n');
 
 const integer = fc.bigInt({ min: -99n, max: 99n }).map(String);
 const fraction = fc.tuple(integer, fc.integer({ min: 0, max: 99 })).map(([n, f]) => `${n}.${f}`);
@@ -29,6 +33,11 @@ const written = fc.letrec<{ value: Written }>((tie) => {
     text.map((value) => ({ type: 'String', text: value })),
     fc.boolean().map((value) => ({ type: 'Bool', text: String(value) })),
     fc.oneof(integer, text).map((value) => ({ type: 'Int | String', text: value })),
+    fc.constantFrom('Side.Left', 'Right').map((value) => ({ type: 'Side', text: value })),
+    fc.tuple(integer, fc.option(integer)).map(([n, again]) => ({
+      type: 'End',
+      text: again === null ? `End.At(${n})` : `At(again: ${again}, n: ${n})`,
+    })),
     fc.tuple(integer, fc.option(text), fc.option(integer)).map(([a, b, c]) => ({
       type: 'Spot',
       text: `Spot{a: ${a}${b === null ? '' : `, b: ${b}`}${c === null ? '' : `, c: ${c}`}}`,
@@ -81,6 +90,11 @@ describe('a value read from literal syntax', () => {
     ['a tuple', 'const pair = (1, "x")'],
     ['a value put into a union', 'const either: Int | String = "s"'],
     ['a lambda capturing nothing', 'const next = fn(n: Int) -> Int: n + 1'],
+    ['a variant with no fields', 'const side = Side.Left\nconst bare: Side = Right'],
+    [
+      'a variant of literal arguments and a default',
+      'const ends = [End.At(3), End.At(n: 1, again: 2)]',
+    ],
     ['a map of arrays of optionals', 'const names: Map<String, Array<Int?>> = ["a": [1, none]]'],
     [
       'an annotation of a struct with no fields',
@@ -100,12 +114,12 @@ describe('a value read from literal syntax', () => {
     ['a name', 'const limit = 3\nconst copy = limit'],
     ['an operator', 'const sum = 1 + 2'],
     ['a spread', 'const more = [...[1, 2], 3]'],
-    ['a variant', 'enum Side { Left, Right }\nconst side = Side.Left'],
+    ['a variant of a computed argument', 'const end = End.At(1 + 2)'],
     [
       'a lambda in a default',
       'struct Stride { by: fn(Int) -> Int = fn(n): n + 1 }\nconst stride = Stride{}',
     ],
   ])('leaves %s to a run', (_, main) => {
-    expect(checkedValues(main)).toMatchObject({ codes: [], runs: 1 });
+    expect(checkedValues(`${declarations}\n${main}`)).toMatchObject({ codes: [], runs: 1 });
   });
 });

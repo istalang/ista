@@ -92,7 +92,7 @@ export function annotationValue(
   }
   // Naming a type parameter, it is literal data, whose types each instance makes its own, or a
   // value only a closed instantiation computes: a lambda among it, code an instance owns.
-  const literal = literalValue(checker, node.value, { body: checked, owner: undefined });
+  const literal = literalValue(checker, node.value, { module, body: checked, owner: undefined });
   const value =
     literal === undefined
       ? ({ kind: 'perInstance' } as const)

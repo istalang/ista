@@ -1,7 +1,8 @@
 /**
  * A value read from literal syntax with no run (§5.1): a literal, a number negated, a lambda
- * capturing nothing, and a tuple, an array, a map or a struct literal of them, a field left out its
- * declared default read the same way, each put into a union or made the number its place takes. It is a shortcut and never a
+ * capturing nothing, an enum variant (literal-variants.ts), and a tuple, an array, a map or a struct
+ * literal of them, a field left out its declared default read the same way, each put into a union
+ * or made the number its place takes. It is a shortcut and never a
  * second meaning: what it reads is the value a run of the same expression gives
  * (literal-value.test.ts holds the two equal), and anything else is undefined, the run's to give.
  *
@@ -14,6 +15,7 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections.ts';
@@ -37,9 +39,17 @@ import {
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { laidOut } from '../../types/type/fields/field-order.ts';
+import {
+  constructedVariantValue,
+  fieldlessVariant,
+  type VariantReading,
+} from './literal-variants.ts';
 
 /** What reading a literal takes of the checker: layouts, and a struct's declared defaults. */
-export type LiteralReader = Pick<CheckerContext, 'fieldsOf' | 'parametersOf' | 'defaultsOf'>;
+export type LiteralReader = Pick<
+  CheckerContext,
+  'fieldsOf' | 'parametersOf' | 'defaultsOf' | 'moduleOf' | 'bindings' | 'variantsOf'
+>;
 
 /**
  * A value's own expression: the checked body it stands in, and what owns that body, which a
@@ -47,6 +57,8 @@ export type LiteralReader = Pick<CheckerContext, 'fieldsOf' | 'parametersOf' | '
  * types, whose lambda only a closed instance owns.
  */
 export interface LiteralSource {
+  /** The module the expression is written in. */
+  readonly module: ModuleId;
   readonly body: CheckedBody;
   readonly owner: ConstantClosureOwner | undefined;
 }
@@ -113,6 +125,12 @@ function written(reading: Reading, node: Expression): ConstantForm | undefined {
       return part(reading, node.expression);
     case 'Lambda':
       return lambdaValue(reading, node);
+    case 'Identifier':
+    case 'MemberAccess':
+    case 'TypeApplication':
+      return fieldlessVariant(variantReading(reading), node);
+    case 'Call':
+      return constructedVariantValue(variantReading(reading), node);
     case 'Tuple': {
       const elements = allOf(reading, node.elements);
       return elements && (elements.length === 0 ? unitForm : { kind: 'tuple', elements });
@@ -131,6 +149,15 @@ function written(reading: Reading, node: Expression): ConstantForm | undefined {
 /** A part of the value `reading` reads, read as the value itself is. */
 function part({ checker, ...source }: Reading, node: Expression): ConstantForm | undefined {
   return literalValue(checker, node, source);
+}
+
+/** `reading` as a variant's reader takes it (literal-variants.ts). */
+function variantReading(reading: Reading): VariantReading {
+  return {
+    ...reading,
+    part: (node) => part(reading, node),
+    defaultAt: (declaration, at) => defaultValue(reading.checker, declaration, at),
+  };
 }
 
 /** Each of `nodes` read; undefined where any isn't literal data. */
@@ -242,7 +269,11 @@ function defaultValue(
   const form =
     value === undefined || checked === undefined
       ? undefined
-      : literalValue(checker, value, { body: checked, owner: undefined });
+      : literalValue(checker, value, {
+          module: checker.moduleOf(declaration),
+          body: checked,
+          owner: undefined,
+        });
   const isClosed =
     form !== undefined && typesIn(form).every((type) => openKeysIn(type).length === 0);
   return isClosed ? form : undefined;

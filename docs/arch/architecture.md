@@ -642,7 +642,7 @@ whose arguments are values already computed (the interface's leaves, `--interfac
 - **One producer of values.** The checker builds no value of its own: a constant's and an annotation's value is its
   expression run whole (`checker/rules/computed-values/`), so compile time and run time can't disagree on what an
   expression gives. What it reads with no run is a shortcut giving the value the run would
-  (`computed-values/literal-value.ts`: literal syntax, a lambda capturing nothing; an annotation of a struct with no
+  (`computed-values/literal-value.ts`: literal syntax, an enum variant of it, a lambda capturing nothing; an annotation of a struct with no
   fields is its type), held by a property reading each value both ways. An annotation naming its declaration's type
   parameters is computed per closed instantiation, the request at the owner's closed type arguments
   (`rules/annotations/value.ts`), where a read first decides its types (`noted-checks/annotation-reads.ts`).
