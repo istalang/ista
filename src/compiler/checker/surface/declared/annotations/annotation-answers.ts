@@ -27,6 +27,7 @@
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
+import { convertsIntoSeveral, type Fitting } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import {
   noSubstitution,
@@ -104,17 +105,18 @@ export function annotationsRead(
 
 /**
  * The type of the first annotation `query`, an `annotations` read concrete already, can't read:
- * one converting into several members of the union asked for, none closer (`intoSeveral`), which
- * a value given so is refused for (§4.2, §5.5); undefined where it reads every one.
+ * one converting into several members of the union asked for, none closer, which a value given so
+ * is refused for (§4.2, §5.5); undefined where it reads every one.
  */
 export function unreadType(
   readers: AnswerReaders,
   query: AnnotationQuery,
-  intoSeveral: (found: Type, expected: Type) => boolean,
+  fitting: Fitting,
 ): Type | undefined {
   const { asked } = query;
   return writtenOn(readers, query).find(
-    ({ type }) => readers.checker.fitOf(type, asked) === undefined && intoSeveral(type, asked),
+    ({ type }) =>
+      readers.checker.fitOf(type, asked) === undefined && convertsIntoSeveral(fitting, type, asked),
   )?.type;
 }
 

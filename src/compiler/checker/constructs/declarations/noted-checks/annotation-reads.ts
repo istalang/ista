@@ -21,7 +21,9 @@
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   unreadType,
   writtenReaders,
@@ -33,26 +35,16 @@ import {
   concreteQuery,
   readBy,
 } from '../../../surface/declared/annotations/annotation-queries.ts';
-import { convertsIntoSeveral } from '../../../types/fitting/fit/index.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { rangedNames } from '../../../types/type/fields/ranged-keys.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
-import { closedOverCalls } from './closed-over-calls.ts';
+import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
 
-/**
- * An annotation a read can't read at an instantiation: the function instantiated, as named, the
- * annotation's type and the union asked for there.
- */
-export interface UnreadAnnotation {
-  readonly function: string;
-  readonly annotation: Type;
-  readonly asked: Type;
-}
-
-export class AnnotationReads {
+export class AnnotationReads implements InstantiationCheck {
   readonly #checker: CheckerContext;
   readonly #reads: (declaration: FunctionDeclaration) => readonly AnnotationQuery[];
 
@@ -67,30 +59,28 @@ export class AnnotationReads {
     });
   }
 
-  /**
-   * The first annotation a read `declaration`, instantiated by `typeArguments`, reaches can't read
-   * there (the banner); undefined for none.
-   */
-  unread(
-    declaration: FunctionDeclaration,
-    typeArguments: Substitution,
-  ): UnreadAnnotation | undefined {
+  /** That a read `declaration` reaches can't read an annotation it finds (the banner). */
+  problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    const intoSeveral = (found: Type, expected: Type) =>
-      convertsIntoSeveral(checker.fitting, found, expected);
-    for (const read of this.#reads(declaration)) {
-      const instantiated = concreteQuery(read, (type) =>
-        substitute(type, typeArguments, checker.typeRules),
-      );
-      for (const query of perField(instantiated)) {
-        const annotation = isDecided(query) ? unreadType(readers, query, intoSeveral) : undefined;
-        if (annotation !== undefined) {
-          return { function: declaredFunctionName(declaration), annotation, asked: query.asked };
-        }
-      }
-    }
-    return undefined;
+    const concrete = (type: Type) => substitute(type, typeArguments, checker.typeRules);
+    const [unread] = this.#reads(declaration)
+      .flatMap((read) => perField(concreteQuery(read, concrete)))
+      .filter(isDecided)
+      .flatMap((query) => {
+        const annotation = unreadType(readers, query, checker.fitting);
+        return annotation === undefined ? [] : [{ annotation, asked: query.asked }];
+      });
+    return (
+      unread &&
+      ((at: AnchoredSpan) =>
+        checkerDiagnostics.annotationIntoSeveral(
+          at,
+          declaredFunctionName(declaration),
+          typeText(unread.annotation),
+          typeText(unread.asked),
+        ))
+    );
   }
 }
 

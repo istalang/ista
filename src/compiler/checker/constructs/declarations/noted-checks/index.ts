@@ -24,7 +24,6 @@ import type { WalkedEntries } from '../../../../../foundation/structures/memo/en
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type {
   CheckerContext,
@@ -44,7 +43,7 @@ import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goal
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
-import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { mustHold } from '../../../types/type/answers.ts';
@@ -181,40 +180,12 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
     if (declaration.kind !== 'FunctionDeclaration') {
       return;
     }
-    const misfit = anyEntries.misfit(declaration, typeArguments);
-    if (misfit !== undefined) {
-      site.report((at) =>
-        checkerDiagnostics.memberOutsideAny(
-          at,
-          misfit.function,
-          typeText(misfit.from),
-          typeText(misfit.to),
-        ),
-      );
-      return;
-    }
-    const shortfall = narrowedTraits.shortfall(declaration, typeArguments);
-    if (shortfall !== undefined) {
-      site.report((at) =>
-        checkerDiagnostics.narrowedUnmet(
-          at,
-          declaredFunctionName(declaration),
-          typeText(shortfall.type),
-          traitBoundText(shortfall.traitBound),
-        ),
-      );
-      return;
-    }
-    const unread = annotationReads.unread(declaration, typeArguments);
-    if (unread !== undefined) {
-      site.report((at) =>
-        checkerDiagnostics.annotationIntoSeveral(
-          at,
-          unread.function,
-          typeText(unread.annotation),
-          typeText(unread.asked),
-        ),
-      );
+    for (const check of [anyEntries, narrowedTraits, annotationReads]) {
+      const problem = check.problem(declaration, typeArguments);
+      if (problem !== undefined) {
+        site.report(problem);
+        return;
+      }
     }
   },
   objectSafe: ({ checker, site }, { traitBound }) => {

@@ -8,15 +8,29 @@
  * - A cycle of calls is closed together (foundation/structures/graphs/closed-sets.ts).
  */
 
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { ownParametersOf, passingCallsOf } from '../../../rules/reach/index.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import { substitute, substituteAny } from '../../../types/parts/substitution.ts';
+import { type Substitution, substitute, substituteAny } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import type { AnyType, OpenKey, Type } from '../../../types/type/index.ts';
+
+/**
+ * A check of what a generic function's code asks at an instantiation: the diagnostic of the first
+ * thing `declaration`, instantiated by `typeArguments`, fails there, made at the site instantiating
+ * it; undefined where it fails nothing.
+ */
+export interface InstantiationCheck {
+  readonly problem: (
+    declaration: FunctionDeclaration,
+    typeArguments: Substitution,
+  ) => ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined;
+}
 
 /** How a call maps the types of what its callee holds. */
 export interface TypeMapping {

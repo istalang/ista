@@ -14,8 +14,11 @@
  *   given.
  */
 
+import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
@@ -28,15 +31,10 @@ import {
   traitAsAny,
 } from '../../../types/parts/substitution.ts';
 import { mentionsAnyOf, mentionsError } from '../../../types/parts/type-parts.ts';
+import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey } from '../../../types/type/index.ts';
-import {
-  type AnyType,
-  membersOf,
-  soleTraitBound,
-  type TraitBound,
-  type Type,
-} from '../../../types/type/index.ts';
-import { closedOverCalls } from './closed-over-calls.ts';
+import { type AnyType, membersOf, soleTraitBound, type Type } from '../../../types/type/index.ts';
+import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
 
 /** A narrowed type, and the trait asked of it as `any` takes it. */
 interface NarrowedNeed {
@@ -44,13 +42,7 @@ interface NarrowedNeed {
   readonly through: AnyType;
 }
 
-/** A trait a narrowed type no longer meets at an instantiation: the type there, and the trait. */
-export interface NarrowedShortfall {
-  readonly type: Type;
-  readonly traitBound: TraitBound;
-}
-
-export class NarrowedTraits {
+export class NarrowedTraits implements InstantiationCheck {
   readonly #checker: CheckerContext;
   readonly #needs: (declaration: FunctionDeclaration) => readonly NarrowedNeed[];
 
@@ -65,14 +57,8 @@ export class NarrowedTraits {
     });
   }
 
-  /**
-   * The first trait `declaration`, instantiated by `typeArguments`, needs of a narrowed type that
-   * no longer meets it there (the banner); undefined for none.
-   */
-  shortfall(
-    declaration: FunctionDeclaration,
-    typeArguments: Substitution,
-  ): NarrowedShortfall | undefined {
+  /** That the first trait `declaration` needs of a narrowed type is no longer met (the banner). */
+  problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
     const { typeRules, traitObjects } = this.#checker;
     const unmet = this.#needs(declaration)
       .map(({ on, through }) => ({
@@ -85,7 +71,16 @@ export class NarrowedTraits {
           !mentionsError(type) &&
           traitObjects.memberWitnesses(through, type) === undefined,
       );
-    return unmet && { type: unmet.type, traitBound: soleTraitBound(unmet.through) };
+    return (
+      unmet &&
+      ((at: AnchoredSpan) =>
+        checkerDiagnostics.narrowedUnmet(
+          at,
+          declaredFunctionName(declaration),
+          typeText(unmet.type),
+          traitBoundText(soleTraitBound(unmet.through)),
+        ))
+    );
   }
 }
 
