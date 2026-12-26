@@ -93,10 +93,10 @@ export function flowsOf(
             rootsByNode(source.roots).get(root)?.item ??
             unreachable(`No body was checked from the ${root.kind} at ${root.span.from}.`);
           const builder = new FlowBuilder(inputs(checker), root, constructs);
-          const built = () =>
-            root.kind === 'Block' ? builder.functionBlock(root) : builder.expression(root);
           bindParameters(builder, parameters);
-          return builder.finished(built());
+          return builder.finished(
+            root.kind === 'Block' ? builder.functionBlock(root) : builder.expression(root),
+          );
         },
       ),
     nestedFlowOf: (node, checker) =>
