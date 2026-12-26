@@ -60,9 +60,10 @@ interface MemberSite {
  * The fields and methods offered at `site` that don't resolve when written in its place: each
  * offered member is written after the site's receiver, a method called with as many arguments as a
  * method of its name takes, each `panic("")`, which fits any parameter. It resolves when its name
- * then denotes a declaration, or when what is reported is only what such arguments leave undecided
- * among the functions taking the receiver (`undecided`); what is reported of the receiver alone,
- * ending before the name, is the receiver's. A site inside a reported error is aside: a probe there
+ * then denotes a declaration, or names a tuple's element and nothing is reported of it, or when
+ * what is reported is only what such arguments leave undecided among the functions taking the
+ * receiver (`undecided`); what is reported of the receiver alone, ending before the name, is the
+ * receiver's. A site inside a reported error is aside: a probe there
  * may change the receiver it probes, as a local's uses decide its type (proposal 21).
  */
 function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
@@ -103,11 +104,6 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
     typesAskedFor(checkProgram(program).diagnosticsOf(module));
   const resolves = ({ name, text: written }: (typeof probes)[number], start: number) => {
     const nameStart = start + written.indexOf(name, before.length);
-    const probedName = nodesAt(probed.tree, nameStart).at(-1);
-    if (probedName?.kind !== 'Identifier') {
-      throw new Error(`No member at ${start} of the probed program.`);
-    }
-    const denoted = checker.lookup.denotationsOf(probed.module, probedName);
     const reported = checker
       .diagnosticsOf(probed.module)
       .filter(
@@ -115,6 +111,15 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
           start <= span.start && nameStart < span.end && span.end <= start + written.length,
       )
       .map(({ code }) => code);
+    const probedName = nodesAt(probed.tree, nameStart).at(-1);
+    // A tuple's element, written by its position, is no name and denotes no declaration (§4.5).
+    if (probedName?.kind === 'TupleElement' && `${probedName.element}` === name) {
+      return reported.length === 0;
+    }
+    if (probedName?.kind !== 'Identifier') {
+      throw new Error(`No member at ${start} of the probed program.`);
+    }
+    const denoted = checker.lookup.denotationsOf(probed.module, probedName);
     // A receiver an earlier report left in error (a local whose uses disagree, 5310) calls
     // whatever it is offered silently, choosing nothing: no member missing.
     const probedAccess = parentOf(probed.tree, probedName);
@@ -277,6 +282,7 @@ describe('member completion offers only what resolves there', () => {
     ['10-expressions-and-operators/02-operators/keyed-reads.ista', 't.size'],
     ['08-generics-and-traits/02-traits/witness-fitting.ista', 't.put'],
     ['05-declarations/02-structs/invalid-getters.ista', 'self.n'],
+    ['04-types/02-unions/invalid-differences.ista', '(1, 2).m8'],
   ])('at %s, %s', (name, written) => {
     expect(unresolvedOffers(corpusSite(name, written))).toEqual([]);
   });
@@ -300,6 +306,7 @@ describe('member completion offers only what resolves there', () => {
     ['an optional', 'fn f(x: String?) -> Int:', '  x.‸', '  1'],
     ['inside an optional', 'fn f(x: String?) -> Int:', '  x?.‸', '  1'],
     ['an array', 'fn f(x: Array<Int>) -> Int:', '  x.‸', '  1'],
+    ['a tuple', 'fn f(x: (Int, String)) -> Int:', '  x.‸', '  1'],
     ['a constrained type parameter', 'fn f<T: Stringable>(x: T) -> Int:', '  x.‸', '  1'],
     [
       "a requirement's own constrained type parameter",
