@@ -87,7 +87,9 @@ export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
       const invoked = given.flatMap((each) =>
         each.kind === 'value' ? calledInputsOf(at, each.value) : [],
       );
-      analysis.noted.lendsToCalls.push(...invoked.map((input) => ({ place: reference, call: input })));
+      analysis.noted.lendsToCalls.push(
+        ...invoked.map((input) => ({ place: reference, call: input })),
+      );
     }
   }
 }
