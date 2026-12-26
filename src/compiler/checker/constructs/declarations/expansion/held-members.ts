@@ -21,8 +21,9 @@
  *   other module it runs brings them together alone, which reports it.
  * - **Asked only of a program holding such a read.** Finding what an `any` holds reads every body
  *   the module's code runs, which a check otherwise leaves alone; a read out of an `any` into
- *   another needs a pattern, so a program none of whose functions with a pattern makes one is
- *   answered without reading any other body.
+ *   another needs a pattern naming an `any` type, which its names tell without a check, so a
+ *   program none of whose functions written with one makes such a read is answered without
+ *   reading any other body.
  * - **Whatever instantiates code asks it of the code it has run** (`closure`), a build and a
  *   constant's call lowered while the program is checked: neither runs a module's check, and
  *   each has read those bodies already and reads no other, whose mistakes would be taken for its
@@ -38,11 +39,16 @@
  * refuses programs that never bring the two together.
  */
 
+import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import { eachReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import { isStdModuleId, type ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { Is, IsNot, MatchCase } from '../../../../syntax/expressions/control/match.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
@@ -105,18 +111,44 @@ export class HeldMembers {
   }
 
   #readsIn(module: ModuleId): boolean {
-    const tree = this.#checker.inputs.treeOf(module);
-    return this.#code
-      .own(module)
-      .filter((code) => nodesUnder(tree, code).some(({ kind }) => patternKinds.has(kind)))
-      .some((code) =>
+    const { bindings, inputs } = this.#checker;
+    const tree = inputs.treeOf(module);
+    // Only a pattern naming an `any` type narrows to one, and a name tells that without a check:
+    // a struct's or an enum's never does, so most functions written with a pattern are left alone.
+    return memo(patterned, tree, () => patternsIn(tree, this.#code.own(module)))
+      .filter(
+        ({ writesAny, names }) =>
+          writesAny || names.some((name) => mayNameAny(bindings.entityOf(module, name))),
+      )
+      .some(({ code }) =>
         this.#code.bodies(code).some((body) => conversionsReadBy(this.#checker, body).length > 0),
       );
   }
 
+  /**
+   * Whether any module of the program reads an `any` out of another (`#reads`). The std's modules
+   * import only each other, so their answer is a matter of their trees alone: kept by them, a
+   * program over the same std asks it of none of their bodies again.
+   */
+  #readsAnywhere(): boolean {
+    const { inputs } = this.#checker;
+    const modules = inputs.modules();
+    const std = modules.filter(isStdModuleId);
+    const others = modules.filter((module) => !isStdModuleId(module));
+    const trees = std.map((module) => inputs.treeOf(module));
+    const [first] = trees;
+    const kept = first === undefined ? undefined : stdReads.get(first);
+    const isKept = kept !== undefined && sameItems<SyntaxTree>()(kept.trees, trees);
+    const inStd = isKept ? kept.reads : std.some((module) => this.#reads.get(module));
+    if (first !== undefined && !isKept) {
+      stdReads.set(first, { trees, reads: inStd });
+    }
+    return inStd || others.some((module) => this.#reads.get(module));
+  }
+
   #broughtBy(module: ModuleId): Brought {
     const checker = this.#checker;
-    if (!checker.inputs.modules().some((each) => this.#reads.get(each))) {
+    if (!this.#readsAnywhere()) {
       return none;
     }
     const own = new Set(this.#code.own(module));
@@ -267,8 +299,69 @@ export class HeldMembers {
   }
 }
 
-/** The nodes holding a pattern, which alone narrow an `any` to another (§11.3). */
-const patternKinds: ReadonlySet<NodeOf<string>['kind']> = new Set(['Is', 'IsNot', 'MatchCase']);
+/** Whether a std reads an `any` out of another, kept by its first module's tree with them all. */
+const stdReads = new WeakMap<
+  SyntaxTree,
+  { readonly trees: readonly SyntaxTree[]; readonly reads: boolean }
+>();
+
+/** What each code of a tree is written with in its patterns: syntax alone, alike in every program. */
+const patterned = new WeakMap<SyntaxTree, readonly Patterned[]>();
+
+/** A code written with patterns: whether one writes an `any` type, and the names they hold. */
+interface Patterned {
+  readonly code: RunCode;
+  readonly writesAny: boolean;
+  readonly names: readonly Identifier[];
+}
+
+/** Each of `codes`, of `tree`, written with a pattern, with what its patterns hold. */
+function patternsIn(tree: SyntaxTree, codes: readonly RunCode[]): readonly Patterned[] {
+  return codes.flatMap((code) => {
+    const within = nodesUnder(tree, code)
+      .filter(isPatterned)
+      .flatMap((node) => nodesUnder(tree, node.pattern));
+    return within.length === 0
+      ? []
+      : [
+          {
+            code,
+            writesAny: within.some((node) => node.kind === 'AnyType'),
+            names: within.filter((node): node is Identifier => node.kind === 'Identifier'),
+          },
+        ];
+  });
+}
+
+/** Whether `node` holds a pattern, which alone narrows an `any` to another (§11.3). */
+function isPatterned(node: SyntaxNode): node is Is | IsNot | MatchCase {
+  return node.kind === 'Is' || node.kind === 'IsNot' || node.kind === 'MatchCase';
+}
+
+/** The declarations a type's name is of that never name an `any` type. */
+const declaredTypes: ReadonlySet<string> = new Set([
+  'StructDeclaration',
+  'SharedStructDeclaration',
+  'ExternStructDeclaration',
+  'EnumDeclaration',
+]);
+
+/**
+ * Whether a name of `entity` in a pattern may name an `any` type: an alias, a type parameter, a
+ * trait or a shape, `Self`, or what a namespace's member is; never a declared struct or enum, a
+ * variant, a primitive or a value.
+ */
+function mayNameAny(entity: Entity | undefined): boolean {
+  switch (entity?.kind) {
+    case 'type':
+      return !declaredTypes.has(entity.declaration.kind);
+    case 'self':
+    case 'namespace':
+      return true;
+    default:
+      return false;
+  }
+}
 
 /** Whether `conversion` puts in a value of a type known here, whose witnesses are named. */
 function isPut(checker: Pick<CheckerContext, 'traitObjects'>, conversion: Conversion): boolean {
