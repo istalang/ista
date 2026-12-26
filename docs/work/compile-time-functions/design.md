@@ -301,8 +301,9 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
   whose only way back to a declaration is through an edge counted as expanding above.
 
 **Cost.** Measured in the phase, base and phase builds run in turn, 9 runs each, median CPU time of `ista check`:
-`examples/orm/shop` 9.74 s to 9.82 s (0.8%), the showcase 11.60 s to 12.02 s (3.6%). Neither reads an `any` out of
-another, so what they pay is the search for such a read and, in the shop, each read by trait asked what it carries.
+`examples/orm/shop` 10.16 s to 10.52 s (3.5%), the showcase 12.18 s to 12.37 s (1.6%). Neither reads an `any` out of
+another, so what they pay is the search for such a read, each call site's conversions left by its callee, and, in the
+shop, each read by trait asked what it carries.
 
 **Rejected.**
 - *Judging at the test:* its members aren't known there, only to the code putting them in.
