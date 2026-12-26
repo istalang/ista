@@ -125,10 +125,11 @@ export class Cursor {
 
   /** The token `ahead` positions further on; a line break or the end hides all beyond it. */
   peek(ahead: number): CursorToken {
-    if (ahead === 0) {
-      return this.token;
+    const next = this.token;
+    if (ahead === 0 || next.kind === 'lineBreak' || next.kind === 'end') {
+      return next;
     }
-    for (let offset = 0; offset < ahead; offset += 1) {
+    for (let offset = 1; offset < ahead; offset += 1) {
       const index = this.#index + offset;
       if (this.#breaksLine(index) || this.#rawAt(index).kind === 'end') {
         return this.#tokenAt(index);
