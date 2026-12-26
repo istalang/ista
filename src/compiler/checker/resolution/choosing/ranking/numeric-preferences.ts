@@ -5,7 +5,7 @@
 import { eachReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import { matchConversion } from '../../../types/fitting/fit/index.ts';
 import { numericEvidence } from '../../../types/fitting/producer.ts';
-import { expectationOf } from '../../../types/inference/expectation-reading.ts';
+import { expectationOf } from '../../../types/inference/expectations/expectation-reading.ts';
 import { constructionVariable } from '../../../types/inference/settling/aggregate-agreement.ts';
 import { type SystemReading, tentativeIn } from '../../../types/inference/system-reading.ts';
 import type { LowerBound } from '../../../types/inference/variable-bounds.ts';

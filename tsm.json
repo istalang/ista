@@ -699,9 +699,6 @@
       // questions every phase asks of one (opaque, decided by, an associated type's own, the opaque
       // keys a type is).
       "src/compiler/checker/types/type/computed/computed-types.ts=15",
-      // The system's readings of open types, one function per question, where a value goes among
-      // them (see the contract entry), whether one met the error type among them.
-      "src/compiler/checker/types/inference/system-reading.ts=13",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
       "src/compiler/checker/types/inference/variable-bounds.ts=25",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.

@@ -1,24 +1,24 @@
 /**
- * What is expected of a system's variable so far, and where its values go (system-reading.ts), read
- * from outside the system and mutating nothing: a placeholder's readiness, a choice among callees
- * and an open branch's destination all ask it here. A variable tells by its own bounds first, then
- * by what a variable above it tells, then by the siblings bounding that one.
+ * What is expected of a system's variable so far, and where its values go (../system-reading.ts),
+ * read from outside the system and mutating nothing: a placeholder's readiness, a choice among
+ * callees and an open branch's destination all ask it here. A variable tells by its own bounds
+ * first, then by what a variable above it tells, then by the siblings bounding that one.
  */
 
-import { substitute } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
-import type { OpenKey, Type } from '../type/index.ts';
-import { errorType } from '../type/primitives.ts';
+import { substitute } from '../../parts/substitution.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
+import type { OpenKey, Type } from '../../type/index.ts';
+import { errorType } from '../../type/primitives.ts';
+import { aggregateGuides, constructionVariable } from '../settling/aggregate-agreement.ts';
+import { typedBounds } from '../shapes.ts';
+import { type SystemReading, settlingViewOf, tentativeIn, tentativeOf } from '../system-reading.ts';
+import { isAdvice, type LowerBound, type VariableBounds } from '../variable-bounds.ts';
 import { anonymousStructExpected } from './anonymous-struct-expectations.ts';
-import { aggregateGuides, constructionVariable } from './settling/aggregate-agreement.ts';
-import { typedBounds } from './shapes.ts';
-import { type SystemReading, settlingViewOf, tentativeIn, tentativeOf } from './system-reading.ts';
-import { isAdvice, type LowerBound, type VariableBounds } from './variable-bounds.ts';
 
 /**
  * Which siblings of a variable tell what is expected of it (`expectationOf`): all of them; those of
  * a type of their own alone, as a `struct{…}`, which gives none, takes the join of the typed values
- * beside it (shapes.ts `isAnonymousStruct`); or none.
+ * beside it (../shapes.ts `isAnonymousStruct`); or none.
  */
 type SiblingsTelling = 'all' | 'typed' | 'none';
 
@@ -113,7 +113,7 @@ function toldFromAbove(
 }
 
 /**
- * Where a value of `type`, one of the system's variables, goes (variable-bounds.ts): what is
+ * Where a value of `type`, one of the system's variables, goes (../variable-bounds.ts): what is
  * expected of it (`expectationIn`), else the first type its values convert into. A member's own
  * variable is matched by its consumer first, once its items are given, so the first is where the
  * member goes; one a later match made (a local's further use) is not. Undefined where neither

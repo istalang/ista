@@ -2,8 +2,9 @@
  * What a system's variables are as read from outside it (system/index.ts), by what it holds alone:
  * so far (`tentativeOf`), fixed (`fixedIn`), and what settling waits on (`waitsOn`). Each reads the
  * system through `SystemReading`, so none mutates it. What the system reads of itself while solving
- * is system/reading.ts's; what is expected of a variable is expectation-reading.ts's; whether a
- * struct takes a literal's anonymous struct is anonymous-struct-expectations.ts's.
+ * is system/reading.ts's; what is expected of a variable is expectations/expectation-reading.ts's;
+ * whether a struct takes a literal's anonymous struct is
+ * expectations/anonymous-struct-expectations.ts's.
  */
 
 import { eachReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
@@ -13,7 +14,7 @@ import type { TypedProducer } from '../fitting/producer.ts';
 import { substitute } from '../parts/substitution.ts';
 import { mentionsError, openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
-import { takesAnonymousStruct } from './anonymous-struct-expectations.ts';
+import { takesAnonymousStruct } from './expectations/anonymous-struct-expectations.ts';
 import { callConditionsOf, discounted, withConditions } from './settling/condition-bounds.ts';
 import type { SettlingView } from './settling/settle.ts';
 import {
