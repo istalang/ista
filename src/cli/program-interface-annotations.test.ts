@@ -223,6 +223,26 @@ fn take(box: Box<Inner>) -> Int: box.value.id
     });
   });
 
+  it('refuses an annotation computed for each instance of its declaration', async () => {
+    const files = {
+      'main.ista': `struct Named<T> { name: String }
+fn nameOf<T>() -> String: annotation<TypeName, T>()?.name ?? "none"
+
+@Named<T>{name: nameOf<T>()}
+struct Box<T>:
+  value: T
+
+struct A { n: Int }
+fn box() -> Box<A>: Box{value: A{n: 1}}
+`,
+    };
+    // An interface describes the declaration: such a value is each instance's, none as written.
+    expect(await built(files, '--start', 'box')).toEqual({
+      code: 1,
+      err: 'ista: /pkg/main:4:1: an annotation computed for each instance of its declaration has no value an interface describes.\n',
+    });
+  });
+
   it("refuses a function in a struct declaration's annotation no start lists", async () => {
     const files = {
       'main.ista': `struct Check { run: fn(Int) -> Bool }

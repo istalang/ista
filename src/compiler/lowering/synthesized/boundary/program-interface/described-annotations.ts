@@ -11,12 +11,9 @@
  */
 
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
-import {
-  type CheckedAnnotation,
-  sharedFormOf,
-} from '../../../../checker/surface/declared/annotations/checked-annotation.ts';
+import type { CheckedAnnotation } from '../../../../checker/surface/declared/annotations/checked-annotation.ts';
 import type { JsonDirection } from '../../../../checker/surface/declared/json-form.ts';
-import type { NominalType, Type } from '../../../../checker/types/type/index.ts';
+import type { Type } from '../../../../checker/types/type/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Lowering } from '../../../context.ts';
 import type { StartTarget } from '../../../tables/entries.ts';
@@ -58,44 +55,43 @@ export interface AnnotationSet<Value> {
   readonly problems: readonly DescribedProblem[];
 }
 
-/**
- * Annotations as checked, written in `module`; of a declaration's own, `of` is the instance of it
- * described, where one computed per instantiation has its value.
- */
+/** Annotations as checked, written in `module`. */
 interface WrittenAnnotations {
   readonly module: ModuleId;
   readonly annotations: readonly CheckedAnnotation[];
-  readonly of?: NominalType;
 }
 
-/** `written`, each walked for its JSON: its value as written, or its instance's (`of`). */
+/**
+ * `written`, each walked for its JSON, its value as written: an interface describes a declaration,
+ * so an annotation whose value only an instantiation computes has none to describe, a problem at
+ * it, as a function that is no start is.
+ */
 export function walkedAnnotations(
   lowering: Lowering,
-  { module, annotations, of }: WrittenAnnotations,
+  { module, annotations }: WrittenAnnotations,
 ): AnnotationSet<WalkedValue> {
-  const walked = annotations.flatMap((annotation) => {
+  const walked = annotations.map((annotation) => {
     const { node, type } = annotation;
-    const form =
-      sharedFormOf(annotation) ??
-      (of && lowering.checker.annotations.formAt(annotation, of, (each) => each));
-    return form === undefined
-      ? []
-      : [
-          {
-            type,
-            value: exportedValue(lowering, { form, type, own: undefined }),
-            location: locationIn(lowering, module, node.span),
-          },
-        ];
+    const form = lowering.checker.annotations.valueAt(annotation);
+    const value = form && exportedValue(lowering, { form, type, own: undefined });
+    return { type, value, location: locationIn(lowering, module, node.span) };
   });
   return {
-    annotations: walked.map(({ type, value }) => ({ type, json: value.json })),
+    annotations: walked.flatMap(({ type, value }) => (value ? [{ type, json: value.json }] : [])),
     functions: walked.flatMap(({ value, location }) =>
-      value.functions.map((target) => ({ target, location })),
+      (value?.functions ?? []).map((target) => ({ target, location })),
     ),
-    problems: walked.flatMap(({ value, location }) => located(value.problems, () => location)),
+    problems: walked.flatMap(({ value, location }) =>
+      value === undefined
+        ? [{ location, message: perInstanceMessage }]
+        : located(value.problems, () => location),
+    ),
   };
 }
+
+/** What an annotation with no value as written is refused by. */
+const perInstanceMessage =
+  'an annotation computed for each instance of its declaration has no value an interface describes';
 
 /** A walked value described as it is written, by `typed`. */
 export function describedBy(typed: Typed): (walked: WalkedValue) => DescribedValue {

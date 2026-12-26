@@ -14,10 +14,7 @@ import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { Program } from '../../../program/program.ts';
 import type { Checker } from '../../check.ts';
-import {
-  declarationPlace,
-  sharedFormOf,
-} from '../../surface/declared/annotations/checked-annotation.ts';
+import { declarationPlace } from '../../surface/declared/annotations/checked-annotation.ts';
 import { checkedValues } from '../computed-values/computed-values.test-kit.ts';
 
 const module = idOf('main');
@@ -38,7 +35,7 @@ function markedIn(program: Program) {
 function firstFieldsOn(checker: Checker, program: Program) {
   const marked = markedIn(program);
   return checker.annotations.of(module, marked, declarationPlace(marked)).map((annotation) => {
-    const form = sharedFormOf(annotation);
+    const form = checker.annotations.valueAt(annotation);
     const [first] = form?.kind === 'struct' ? form.fields : [];
     return first?.kind === 'primitive' ? first.value : first?.kind;
   });

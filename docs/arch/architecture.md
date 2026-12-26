@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-16
-last_updated: 2026-12-26
+last_updated: 2026-12-27
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -648,8 +648,13 @@ whose arguments are values already computed (the interface's leaves, `--interfac
   (`rules/annotations/value.ts`), where a read first decides its types (`noted-checks/annotation-reads.ts`).
 - **A run needs code, never annotations.** An item's check is two entries, its code and its own annotations
   (`constructs/declarations/declarations.ts`, `declaration-annotations.ts`); a run asks only the first of what it
-  reaches (`constants/checked-clean.ts`), and a body's check asks for no annotation, a statement's being its item's own.
-  So `@Hook{fn(): f()}` on `f` is no cycle, and a mistaken annotation nothing reads stops no run.
+  reaches (`constants/checked-clean.ts`), and a body's check asks for none of its statements' annotations, which are
+  its item's own. So `@Hook{fn(): f()}` on `f` is no cycle, and a mistaken annotation nothing reads stops no run.
+- **An annotation's type and its value are entries apart,** as a constant's are (`rules/annotations/`): asking which
+  annotations stand on an item computes none, and a reader computes the one it chose (`AnnotationQueries.valueAt`, the
+  one home of a value as written or at an instance). The toolchain chooses its own by the struct head alone, so a
+  body's check deriving a codec reads `@JsonName` and nothing beside it. A value whose run needs a body being checked
+  is a cycle reported at the value (5961), never a crash.
 
 - **The runner seam** (`SideProgramRunner`) sits in `definition/` because the compiler can't import the runtime; its one
   implementation, `runtime/host/side-program.ts`, starts each call in process as a host starts a program, on the one start

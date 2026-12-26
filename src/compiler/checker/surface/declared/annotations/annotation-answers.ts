@@ -41,16 +41,17 @@ import { noneType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../types/type/well-known.ts';
 import type { ConstantForm } from '../constants/constant-form.ts';
-import { withTypesMapped } from '../constants/form-types.ts';
 import { unitForm } from '../constants/literal-forms.ts';
 import type { AnnotationQuery } from './annotation-queries.ts';
-import { type CheckedAnnotation, sharedFormOf } from './checked-annotation.ts';
+import type { CheckedAnnotation } from './checked-annotation.ts';
 
 /** What a reader of answers gives: the checker's annotations, and its own reading of types. */
 export interface AnswerReaders {
   readonly checker: Pick<Checker, 'annotations' | 'wellKnownType' | 'fitOf' | 'fieldNamed'>;
   /** `type` made concrete by `substitution`. */
   readonly concreteIn: (substitution: Substitution, type: Type) => Type;
+  /** Stops a read of an annotation with no value, a mistake checking reported at it. */
+  readonly unread: () => never;
 }
 
 /** An annotation a query reads: its value, and the type it is a value of, both concrete. */
@@ -96,7 +97,7 @@ export function annotationsRead(
 
 /**
  * Computes the value of each annotation `query`, concrete already, reads, where its types are
- * what closes it: one computed per instantiation (checked-annotation.ts `AnnotationValue`), whose
+ * what closes it: one computed per instantiation (rules/annotations/value.ts), whose
  * failure is reported at the annotation. Asked where a read's types are decided, so code reading
  * them never meets one that has none.
  */
@@ -156,6 +157,7 @@ export function writtenReaders(
   return {
     checker,
     concreteIn: (substitution, type) => substitute(type, substitution, checker.typeRules),
+    unread: () => unreachable('The checker judges a read by its types, and reads no value.'),
   };
 }
 
@@ -217,32 +219,21 @@ function typed(
 }
 
 /**
- * What reading `written` gives. One computed per instantiation that failed there was reported
- * where the read's types were decided (`computeRead`), so code never reads one with no value.
+ * What reading `written` gives. One with no value, its run failed or on a cycle, is an error
+ * reported at it, so code reading it is never written (`AnswerReaders.unread`).
  */
 function readOf(readers: AnswerReaders, written: Written): AnnotationRead {
-  return {
-    form:
-      formOf(readers, written) ??
-      unreachable('An annotation with no value at an instance is never read.'),
-    type: written.type,
-  };
+  return { form: formOf(readers, written) ?? readers.unread(), type: written.type };
 }
 
-/**
- * The value of `written` as its reader's instance has it: one for every instance, its types made
- * the instance's; or the one computed at `of`. A field's is always the first (5914 refuses any
- * other), so it needs no instance.
- */
+/** The value of `written` as its reader's instance has it (`AnnotationQueries.valueAt`). */
 function formOf(
   readers: AnswerReaders,
   { annotation, substitution, of }: Written,
 ): ConstantForm | undefined {
   const concrete = (each: Type) => readers.concreteIn(substitution, each);
-  const shared = sharedFormOf(annotation);
-  return shared === undefined
-    ? of && readers.checker.annotations.formAt(annotation, of, concrete)
-    : withTypesMapped(shared, concrete);
+  // A field's is read as written: no instance closes it, and it names no type to make concrete.
+  return readers.checker.annotations.valueAt(annotation, of && { of, concrete });
 }
 
 /** `subject`'s `TypeName`, the type `asked`: its declaration's own name. */

@@ -134,7 +134,7 @@ export const boundaryTemplates = {
   annotationCycle: {
     code: 5961,
     message: () =>
-      "This annotation reads, through 'annotation', the annotations it stands among, so computing it needs its own value first (§5.1, §5.5).",
+      "Computing this annotation's value needs the value itself first: its code reads it, through 'annotation' or through code whose check reads it (§5.1, §5.5).",
   },
   annotationIntoSeveral: {
     code: 5962,

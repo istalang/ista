@@ -6,10 +6,9 @@
  * computes, a constant's initializer or an annotation's value (§5.1, §5.5), written as the code of
  * a function of no parameters (functions/index.ts `lowerValue`).
  *
- * - A call says what its caller reads of it (`SideReading`): its JSON, which its result's codec
- *   writes as its start's encoder, as the leaves' do; or its value, read in process, whose start
- *   lists no encoder, the one start a Definition lists without one (definition/tables/index.ts
- *   `start`), so no codec runs, whatever its result. A value's body is always read in process.
+ * - A call is read as JSON, which its result's codec writes as its start's encoder; a value's
+ *   body is read in process, its start listing no encoder, the one start a Definition lists
+ *   without one (definition/tables/index.ts `start`), so no codec runs, whatever it gives.
  */
 
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
@@ -36,12 +35,10 @@ interface SideArgument {
   readonly type: Type;
 }
 
-/** What a side call's caller reads of it: the JSON its result's codec writes, or its value. */
-type SideReading = 'json' | 'value';
-
 /**
- * What a side program runs as one start: a closed call of a function, or the whole body of a value
- * the build computes (§5.1), a function of no parameters, always read in process.
+ * What a side program runs as one start: a closed call of a function, read as the JSON its
+ * result's codec writes, or the whole body of a value the build computes (§5.1), a function of no
+ * parameters, read in process.
  */
 export type SideCall =
   | {
@@ -50,7 +47,6 @@ export type SideCall =
       readonly anchor: SideAnchor;
       readonly callee: ClosedCall;
       readonly arguments: readonly SideArgument[];
-      readonly reads: SideReading;
     }
   | { readonly kind: 'value'; readonly owner: ValueOwner };
 
@@ -94,7 +90,7 @@ export function listSideCalls(lowering: Lowering, calls: readonly SideCall[]): r
     const key = `side call ${index}`;
     const entry = { kind: 'sideCall', call, key } as const;
     const encoder =
-      call.kind === 'value' || call.reads === 'value'
+      call.kind === 'value'
         ? undefined
         : (outcomeCodecCall(checker, resultOfCall(lowering, call.callee)) ??
           unreachable('A side call read as JSON gives what no codec writes.'));

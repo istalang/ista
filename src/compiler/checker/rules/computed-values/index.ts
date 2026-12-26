@@ -9,6 +9,8 @@
  * - **Nothing runs over a mistake**: the value's own checking must hold none, and lowering asks of
  *   each declaration it reaches (`CheckedClean`). The mistake is reported where it is, so the value
  *   reports nothing more.
+ * - **A value whose run needs a body being checked is a cycle** (5961, 5027): that check waits on
+ *   the value, as a body's derived codec reads a `@JsonName`; reported at the value, nothing run.
  * - **A run's failure is reported at the value**: a panic, spent fuel, a capability a build
  *   refuses, a result no form holds; its trace names the function that failed.
  *
@@ -18,6 +20,7 @@
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
+import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -59,6 +62,9 @@ export function computedValue(
   if ('failure' in evaluation) {
     checker.report(module, failureDiagnostic(root.span, evaluation.failure));
   }
+  if ('reachesMistake' in evaluation && checkedClean.reachedChecking()) {
+    checker.report(module, cycleOf(owner));
+  }
   return 'form' in evaluation ? evaluation.form : undefined;
 }
 
@@ -76,4 +82,14 @@ function failureDiagnostic(span: AnchoredSpan, failure: ConstantFailure) {
     default:
       return failure satisfies never;
   }
+}
+
+/** The diagnostic of a value whose run needs code whose check waits on the value: a cycle. */
+function cycleOf(owner: ValueOwner) {
+  if (owner.kind === 'annotation') {
+    return checkerDiagnostics.annotationCycle(owner.annotation.span);
+  }
+  const [name] = owner.declaration.targets.flatMap(targetNames);
+  const { span } = name ?? owner.declaration;
+  return checkerDiagnostics.constantCycle(span, name?.text ?? '');
 }

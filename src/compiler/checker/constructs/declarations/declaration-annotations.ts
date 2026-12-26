@@ -36,7 +36,7 @@ import {
 /** A function's annotations, and what they claim of it: what it holds alive, that it is a suite. */
 function checkFunctionAnnotations(checker: CheckerContext, node: FunctionDeclaration): void {
   const module = checker.moduleOf(node);
-  checker.annotations.of(module, node, functionPlace(node));
+  checker.annotations.check(module, node, functionPlace(node));
   checkHoldsAlive(checker, node);
   if (checker.annotations.suiteTitleOf(module, node) !== undefined) {
     checkSuite(checker, module, node);
@@ -46,7 +46,7 @@ function checkFunctionAnnotations(checker: CheckerContext, node: FunctionDeclara
 /** Checks the annotations on a declaration none may stand on, which `description` names. */
 function annotatedNowhere(description: string) {
   return (checker: CheckerContext, node: Annotatable & NodeOf<string>, module: ModuleId): void => {
-    checker.annotations.of(module, node, { kind: 'other', description });
+    checker.annotations.check(module, node, { kind: 'other', description });
   };
 }
 
@@ -56,7 +56,7 @@ function checkStructAnnotations(
   node: DeclaredStruct,
   module: ModuleId,
 ): void {
-  checker.annotations.of(module, node, declarationPlace(node));
+  checker.annotations.check(module, node, declarationPlace(node));
   checkAssociatedAnnotations(checker, node, module);
   checker.annotations.checkFields(checker.declaredFieldsOf(node));
 }
@@ -78,11 +78,11 @@ const annotationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], void
   ImportDeclaration: annotatedNowhere('an import'),
   ExportDeclaration: annotatedNowhere('a re-export'),
   ExternStructDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, declarationPlace(node));
+    checker.annotations.check(module, node, declarationPlace(node));
     checkAssociatedAnnotations(checker, node, module);
   },
   TraitDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, declarationPlace(node));
+    checker.annotations.check(module, node, declarationPlace(node));
     for (const member of node.members) {
       if (member.kind === 'FunctionDeclaration') {
         checkFunctionAnnotations(checker, member);
@@ -96,7 +96,7 @@ const annotationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], void
   StructDeclaration: checkStructAnnotations,
   SharedStructDeclaration: checkStructAnnotations,
   EnumDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, declarationPlace(node));
+    checker.annotations.check(module, node, declarationPlace(node));
     checkAssociatedAnnotations(checker, node, module);
     for (const variant of node.variants) {
       if (variant.kind === 'Variant') {
@@ -120,7 +120,7 @@ function declarationAnnotations(
   node: GenericDeclaration,
   module: ModuleId,
 ): void {
-  checker.annotations.of(module, node, declarationPlace(node));
+  checker.annotations.check(module, node, declarationPlace(node));
 }
 
 /** The annotations on a constant of any kind. */
@@ -129,7 +129,7 @@ function constantAnnotations(
   node: Parameters<typeof constantPlace>[0],
   module: ModuleId,
 ): void {
-  checker.annotations.of(module, node, constantPlace(node));
+  checker.annotations.check(module, node, constantPlace(node));
 }
 
 /**
@@ -146,7 +146,7 @@ export function checkDeclarationAnnotations(
   handlerOf(annotationHandlers, declaration)(checker, declaration, module);
   for (const node of nodesUnder(checker.inputs.treeOf(module), declaration)) {
     if (node !== declaration && isStatementKind(node) && node.annotations !== undefined) {
-      checker.annotations.of(module, node, statementPlace(node));
+      checker.annotations.check(module, node, statementPlace(node));
     }
   }
 }

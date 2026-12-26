@@ -245,6 +245,11 @@ export class Parameters {
     return this.#defaulted.anyRunning();
   }
 
+  /** Whether `declaration`'s defaults are being checked now. */
+  checking(declaration: FunctionDeclaration): boolean {
+    return this.#defaults.running(declaration);
+  }
+
   /**
    * The checked defaults of `declaration`; none, without an entry, where it writes none, or where
    * they never end, reaching themselves (5112). While they are being checked, what reads them (a

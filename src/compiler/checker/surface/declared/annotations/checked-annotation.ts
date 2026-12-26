@@ -44,25 +44,21 @@ export type AnnotationPlace =
   | { readonly kind: 'other'; readonly description: string };
 
 /**
- * An annotation's value (§5.5): one for every instance of what it stands on, the types it names
- * its declaration's type parameters where it names them, each made the instance's at a read; or,
- * where computing it needs those type parameters closed, one per closed instantiation of its
- * declaration, asked for there (`AnnotationQueries.formAt`).
+ * An annotation as checked: where it is written, and its struct type, as written. Its value is an
+ * answer apart (`AnnotationQueries.valueAt`), as a constant's is from its type: asking which
+ * annotations stand on something computes none of them.
  */
-export type AnnotationValue =
-  | { readonly kind: 'shared'; readonly form: ConstantForm }
-  | { readonly kind: 'perInstance' };
-
-/** An annotation as checked: its struct type, as written, and its value. */
 export interface CheckedAnnotation {
   readonly node: Annotation;
+  readonly module: ModuleId;
   readonly type: NominalType;
-  readonly value: AnnotationValue;
 }
 
-/** The value `annotation` has for every instance; undefined for one computed per instantiation. */
-export function sharedFormOf({ value }: CheckedAnnotation): ConstantForm | undefined {
-  return value.kind === 'shared' ? value.form : undefined;
+/** Where a value is read: a closed instance of the declaration its annotation stands on. */
+export interface ReadAt {
+  readonly of: NominalType;
+  /** A type the value names, as the reader has it at that instance. */
+  readonly concrete: (type: Type) => Type;
 }
 
 /** Whether what `entity` declares may annotate (§5.5): a struct, not a shared or an extern one. */
@@ -120,7 +116,9 @@ export function constantPlace(
  * and any other statement's whether it waits, at an `await` or `select` of its own rather than in
  * a function it nests.
  */
-export function statementPlace(statement: Statement): AnnotationPlace {
+export function statementPlace(
+  statement: Statement,
+): Extract<AnnotationPlace, { kind: 'function' | 'statement' }> {
   return statement.kind === 'FunctionDeclaration'
     ? functionPlace(statement)
     : { kind: 'statement', waits: waits(statement) };
@@ -150,14 +148,12 @@ export interface AnnotationQueries {
    */
   readonly ofDeclarationOf: (type: NominalType) => readonly CheckedAnnotation[];
   /**
-   * The value of `annotation`, one written on the declaration of `of`, at that closed instance,
-   * the types it names made `of`'s by `concrete`; undefined once its run's failure is reported.
+   * The value of `annotation`, the one home every reader asks: as written, for a reader of the
+   * declaration itself, or `at` a closed instance of the declaration it stands on, the types it
+   * names made the instance's. Undefined once its run's failure is reported, and, read as
+   * written, for one only an instantiation computes (rules/annotations/value.ts).
    */
-  readonly formAt: (
-    annotation: CheckedAnnotation,
-    of: NominalType,
-    concrete: (type: Type) => Type,
-  ) => ConstantForm | undefined;
+  readonly valueAt: (annotation: CheckedAnnotation, at?: ReadAt) => ConstantForm | undefined;
   /** The name a statement's `@Waypoint` gives where it waits (§18); undefined without one. */
   readonly waypointOf: (module: ModuleId, statement: Statement) => string | undefined;
   /** The title a function's `@Suite` gives its suite (§18); undefined without one. */

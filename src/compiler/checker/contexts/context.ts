@@ -240,6 +240,11 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * that running its code needs right (constructs/declarations/declarations.ts).
    */
   readonly checkCode: (module: ModuleId, item: Declaration) => void;
+  /**
+   * Whether `declaration`'s body or its defaults are being checked now: code a value's run would
+   * read while its check waits on that value, a cycle (constants/checked-clean.ts).
+   */
+  readonly checkingBodyOf: (declaration: FunctionDeclaration) => boolean;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
   readonly report: (module: ModuleId, diagnostic: CheckerDiagnostic) => void;
   /**
@@ -401,5 +406,7 @@ export interface AnnotationChecks extends AnnotationQueries {
    * Checks the annotations of each of `fields`, declared together, and reports each field whose
    * JSON name an earlier one already has.
    */
+  /** Checks the annotations on an item, at its place, and computes each value every instance shares. */
+  readonly check: (...standing: Parameters<AnnotationQueries['of']>) => void;
   readonly checkFields: (fields: readonly FieldMember[]) => void;
 }

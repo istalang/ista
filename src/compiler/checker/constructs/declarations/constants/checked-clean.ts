@@ -22,6 +22,9 @@
  *   lifetimes, its lends) are left to whoever checks or uses the constant, to which the call's code
  *   is noted (`constantRun`): a build uses it with the constant, since it ran (used-code.ts).
  * - The mistake is reported where it is, so the value running into it reports nothing more.
+ * - A body being checked now can't be read: its check waits on this value, as where a body's
+ *   derived codec reads a `@JsonName` whose value calls that body's function. Nothing runs, and
+ *   the value's owner is told (`reachedChecking`), which reports the cycle at the value.
  * - Every answer is of the entry computing now: the constant's, or one constants share
  *   (`CheckedClean.shared`), where nothing of one constant may be noted or read, since each
  *   sharing it reaches all it holds. There the item alone is asked of, and the constant's own
@@ -57,11 +60,16 @@ export function checkedCleanOf(
     instantiated.add([owner.declaration]);
   }
   const reached = new ReachedMistakes(checker);
+  let reachedChecking = false;
+  const cyclic = () => {
+    reachedChecking = true;
+  };
   const own = questions(checker, {
     instantiated,
     reached,
     // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
     noted: (declaring) => [declaring, module],
+    cyclic,
     ran: (declaring, item) => {
       if (!run.has(item)) {
         run.add(item);
@@ -72,6 +80,7 @@ export function checkedCleanOf(
   });
   return {
     ...own,
+    reachedChecking: () => reachedChecking,
     ownSoFar: () => {
       reached.checkNoted([module]);
       return !(instantiated.isEndless() || reached.any());
@@ -82,6 +91,7 @@ export function checkedCleanOf(
         reached: new ReachedMistakes(checker),
         noted: (declaring) => [declaring],
         ran: () => undefined,
+        cyclic,
       }),
   };
 }
@@ -95,12 +105,14 @@ interface Asking {
   readonly noted: (declaring: ModuleId) => readonly ModuleId[];
   /** Told each item the call runs, of `declaring`. */
   readonly ran: (declaring: ModuleId, item: Declaration) => void;
+  /** Told that a body the run reads is being checked now, its check waiting on this value. */
+  readonly cyclic: () => void;
 }
 
 /** The questions of `asking`, answered by the entry computing now (the banner). */
 function questions(
   checker: CheckerContext,
-  { instantiated, reached, noted, ran }: Asking,
+  { instantiated, reached, noted, ran, cyclic }: Asking,
 ): CleanQuestions {
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
     const item = itemHolding(checker, declaring, node);
@@ -109,9 +121,13 @@ function questions(
     }
     ran(declaring, item);
     if (isBody && node.kind === 'FunctionDeclaration') {
+      instantiated.add([node]);
+      if (instantiated.reachesChecking()) {
+        cyclic();
+        return false;
+      }
       checker.checkCode(declaring, item);
       reached.checkNoted(noted(declaring));
-      instantiated.add([node]);
     }
     return !(
       instantiated.isEndless() ||

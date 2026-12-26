@@ -152,8 +152,7 @@ export class ProgramChecker implements CheckerContext {
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
-  readonly heldAliveOf: CheckerContext['heldAliveOf'] = (declaration) =>
-    heldAliveOf(this, declaration);
+  readonly heldAliveOf: CheckerContext['heldAliveOf'] = (d) => heldAliveOf(this, d);
   readonly bodyFlowOf: CheckerContext['bodyFlowOf'];
   readonly defaultFlowsOf: CheckerContext['defaultFlowsOf'];
   readonly markOf: CheckerContext['markOf'];
@@ -167,8 +166,7 @@ export class ProgramChecker implements CheckerContext {
   readonly variantsOf: CheckerContext['variantsOf'] = (type) => this.#layouts.variantsOf(type);
   readonly fieldNamesOf: CheckerContext['fieldNamesOf'] = (t) => this.#layouts.fieldNamesOf(t);
 
-  readonly linkedValueOf: CheckerContext['linkedValueOf'] = (type) =>
-    this.#layouts.linkedValueOf(type);
+  readonly linkedValueOf: CheckerContext['linkedValueOf'] = (t) => this.#layouts.linkedValueOf(t);
 
   readonly sharedValueOf: CheckerContext['sharedValueOf'] = (type) =>
     this.#layouts.sharedValueOf(type);
@@ -299,6 +297,8 @@ export class ProgramChecker implements CheckerContext {
   readonly usedCode = () => this.#moduleChecks.usedCode();
   readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
   readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
+  readonly checkingBodyOf = (declaration: FunctionDeclaration) =>
+    this.#functions.checking(declaration) || this.#parameters.checking(declaration);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {

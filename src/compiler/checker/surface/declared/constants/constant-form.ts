@@ -40,7 +40,7 @@ export type ConstantClosureOwner =
       readonly annotation: Annotation;
       /**
        * The closed instance of the declaration it stands on that its value is computed at; none
-       * for a value that is one for every instance (checked-annotation.ts `AnnotationValue`).
+       * for a value that is one for every instance (rules/annotations/value.ts).
        */
       readonly of?: NominalType;
     }

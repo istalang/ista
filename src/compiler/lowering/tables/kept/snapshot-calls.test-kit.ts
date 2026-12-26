@@ -75,7 +75,7 @@ export function callProgram(call: Call, kept: Kept, observe?: (key: string) => v
   } as const;
   return lowerSideProgram(
     checker,
-    () => [{ kind: 'call', anchor: declaration, callee, arguments: [], reads: 'value' }],
+    () => [{ kind: 'call', anchor: declaration, callee, arguments: [] }],
     { ...kept, fold: false, observe },
   ).program;
 }

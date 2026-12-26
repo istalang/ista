@@ -1,9 +1,13 @@
 # An annotation's value is run while the program is built (§5.5, §5.1), so what its run can't give
-# is an error at the value: a panic, with the trace naming the function (5970), a value kept as no
-# data, a shared struct (5973), and its own value, read directly or through a function it calls
-# (5961). A value on a declaration nothing instantiates names no type parameter: a local function's
-# in a generic function (5914). A misplaced annotation is reported once, where it stands, and stops
-# no run of the function it stands on.
+# is an error at the value: a panic, with the trace naming the function (5970); a value kept as no
+# data, a shared struct (5973); and its own value (5961), read directly or through a function it
+# calls, or needed by the check of code it runs, as a `@JsonName` whose value encodes the struct it
+# names a field of. A value on a declaration nothing instantiates names no type parameter: a local
+# function's in a generic function (5914). A misplaced annotation is reported once, where it
+# stands, and stops no run of the function it stands on.
+
+from '/std/json' import * as json
+from '/std/json' import JsonName
 
 struct Tag { n: Int }
 
@@ -25,6 +29,14 @@ fn readsBack() -> Int: annotation<Tag, ThroughAFunction>()?.n ?? 0
 @Tag{n: readsBack()}
 #~^ 5961 `@Tag{n: readsBack()}`
 struct ThroughAFunction { a: Int }
+
+fn spelled(user: Spelled) using{} -> String: json.stringify(json.encode(user))
+fn sample() using{} -> String: spelled(Spelled{age: 3})
+
+struct Spelled:
+  @JsonName{name: sample()}
+  #~^ 5961 `@JsonName{name: sample()}`
+  age: Int
 
 fn sized<V>() -> Int: { const v: V? = none; 1 }
 

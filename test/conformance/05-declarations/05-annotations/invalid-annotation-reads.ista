@@ -33,24 +33,25 @@ struct Closed<T> { value: T }
 
 struct Table { name: String }
 struct Mirror { of: Table? }
+struct Seen { was: Bool }
 
-# An annotation reading, through `annotation`, the annotations it stands among needs its own value
-# first: a cycle, its own declaration's or through another's.
+# An annotation reads the others it stands among, and another declaration's. Only one whose value
+# reads that value, its own or through another's coming back to it, needs it first: a cycle.
 @Mirror{annotation<Table, Loop>()}
-#~^ 5961 `@Mirror{annotation<Table, Loop>()}`
 @Table{"x"}
+@Seen{was: annotation<Seen, Loop>() != none}
+#~^ 5961 `@Seen{was: annotation<Seen, Loop>() != none}`
 struct Loop { a: Int }
 
 @Mirror{annotation<Table, Choice>()}
-#~^ 5961 `@Mirror{annotation<Table, Choice>()}`
 enum Choice { A }
 
-@Mirror{annotation<Table, Second>()}
-#~^ 5961 `@Mirror{annotation<Table, Second>()}`
+@Seen{was: annotation<Seen, Second>() != none}
+#~^ 5961 `@Seen{was: annotation<Seen, Second>() != none}`
 struct First { a: Int }
 
-@Mirror{annotation<Table, First>()}
-#~^ 5961 `@Mirror{annotation<Table, First>()}`
+@Seen{was: annotation<Seen, First>() != none}
+#~^ 5961 `@Seen{was: annotation<Seen, First>() != none}`
 struct Second { a: Int }
 
 @Mirror{annotation<Table, Other>()}

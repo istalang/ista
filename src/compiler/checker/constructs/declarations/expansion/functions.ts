@@ -150,14 +150,21 @@ export class Expansion {
     const run = new Set<RunCode>();
     const byModule = new Map<ModuleId, Set<RunCode>>();
     let endless = false;
+    let checking = false;
+    const isChecking = (code: RunCode) =>
+      code.kind === 'FunctionDeclaration' && this.#checker.checkingBodyOf(code);
     return {
       functions,
       isEndless: () => endless,
+      reachesChecking: () => checking,
       add: (added) => {
         const grown = new Set<ModuleId>();
         const pending: RunCode[] = [...added];
         for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-          if (!run.has(next)) {
+          // Its body can't be read while it is checked, nor what it runs judged: left to the asker.
+          if (isChecking(next)) {
+            checking = true;
+          } else if (!run.has(next)) {
             run.add(next);
             if (next.kind === 'FunctionDeclaration') {
               functions.add(next);
@@ -168,9 +175,9 @@ export class Expansion {
             pending.push(...this.#runs.get(next));
           }
         }
-        const reported = [...grown].flatMap((module) =>
-          this.#endlessAmong(byModule.get(module) ?? new Set()),
-        );
+        const reported = checking
+          ? []
+          : [...grown].flatMap((module) => this.#endlessAmong(byModule.get(module) ?? new Set()));
         endless ||= reported.length > 0;
         const byMaker = Map.groupBy(reported, ({ edge }) => edge.maker);
         return new Map([...byMaker].map(([maker, each]) => [maker, this.#expanding(maker, each)]));
