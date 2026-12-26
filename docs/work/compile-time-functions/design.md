@@ -240,7 +240,7 @@ values in, and until now only lowering saw them:
 | What puts a value in | Which values | Into |
 |---|---|---|
 | a conversion written, a literal's default (today, P9) | the value converted | the `any` expected |
-| **a type test or pattern** `x is any(B)`, `case any(B)`, on a value an `any` or a union's `any` member holds | every member that `any` holds and `any(B)` can hold (`canHold`) | `any(B)`, or the member it narrows to |
+| **a read of a value a type test or pattern narrowed** to `any(B)` (`x is any(B)`, `case any(B) as g`), on a value an `any` or a union's `any` member holds; a test nothing reads the value of puts in none | every member that `any` holds and `any(B)` can hold (`canHold`) | `any(B)`, or the member it narrows to |
 | **a read by trait** `annotations<any(C), S, K>()` | every annotation it takes | `any(C)` |
 
 **One definition.** Both become the `Conversion` (`{ to, member }`) that a written conversion already is, given by
@@ -268,26 +268,26 @@ closed together.
 | only the test (the value built by a function it calls) | the test |
 | neither: one call reaches the value put in, another the test | the call reaching the test, the value's site related |
 
-A function reaching both through one callee reports nothing: the callee's module did. So a module's diagnostics never
-depend on a module importing it.
+Code reaching both through another module's code alone reports nothing: that module did. So a module's diagnostics
+never depend on a module importing it.
 
 **A read by trait whose annotation's witness reads again** (`counts<S>` reading `annotations<any(Counts), S>()`,
 `@Box<Grow<Array<S>>>{1}` on `Grow<S>`) makes a chain only an instantiation starts: each read decided puts annotations
-in, each witness carried reads again. Its end is found over declarations, never by following it:
+in, each witness carried reads again. Its end is a cycle over declarations, found as the expansion rule finds one:
 
-- A fourth user of the expansion graph (`expansion/edges.ts`, beside functions, types and cases). Nodes are the type
-  parameters of annotated generic declarations. An annotation of `D<P>` read by trait carries a witness; the reads that
-  witness reaches (P9's closed set, its type parameters given by the annotation's type) each name a declaration
-  `D'<π(P)>`: an edge from `P` to the parameters of `D'`, expanding where `P` is nested in `π(P)`. A cycle with an
-  expanding edge is endless.
-- So `@Box<Grow<Array<S>>>{1}` on `Grow<S>` is the edge `S → S` through `Array<S>`: endless. `@Box<Grow<S>>` on
-  `Grow<S>` is `S → S` whole: one instance reading itself, fine, as `@Box<Loop>` on `Loop` is.
-- An annotation is followed for the traits a read reaching its declaration asks for, told apart by the trait's
-  declaration, not its type arguments: conservative, a cycle through two instantiations of one trait that never meet
-  is still refused.
-- Asked where a read is decided (P9's check, at the read or at the instantiation deciding it): no growing cycle from
-  it, so the witnesses its annotations carry are noted as instantiations and judged, a finite chain; else 5111 there,
-  the growing annotation related. A constant's run is already held back by a noted check that failed.
+- Whether an annotation of `D<P>` converts into the `any` asked for is decided only at an instantiation
+  (`Box<Grow<Array<S>>>` into `any(Counts)` is refused with `S` open where `counts` asks `S: Describe`, and holds for
+  `Int`). So the edges are learned from the instantiations the chain visits: conformance is the ordinary one there,
+  exact, and the edge it adds is between declarations' type parameters, read off the annotation's written type and the
+  witness's reads as written (P9's closed set): from `P` to the parameters of the declaration `D'<π(P)>` read next,
+  expanding where `P` is nested in `π(P)` (`expansion/edges.ts`, its fourth user).
+- The chain is followed only until its declarations close a growing cycle: 5111 where the first read is decided, the
+  growing annotation related. `@Box<Grow<Array<S>>>{1}` on `Grow<S>` is the edge `S → S` through `Array<S>`, met at
+  the first step. `@Box<Grow<S>>` on `Grow<S>` and `@Box<Loop>` on `Loop` are one instance reading itself: a check
+  already run.
+- It always ends: a chain of distinct instances without end must grow through a parameter, which closes an expanding
+  cycle; without one, the witnesses its annotations carry are noted as instantiations and judged, a finite chain.
+- Nothing is refused that would end, but a chain an argument deep enough stops meeting a trait for, past the cycle.
 
 **Cost.** The expansion rule already walks the code a module runs; this adds two closed sets on that walk, empty in a
 program with no test from one `any` into another, and one graph over annotated generic declarations, built when a
