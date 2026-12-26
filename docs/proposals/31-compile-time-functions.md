@@ -66,9 +66,8 @@ fn insert<R: { [_]: Encodable }>(into: TableOf<R>, row: Omit<R, GeneratedOf<R>>)
 - **The body of an alias, whole, may be a call** of a named function with type arguments and no value arguments, whose
   result is `Type`. The alias states a **bound**, a condition of §8.5 (`: keyof(R)`, `: String`, `: Encodable`, `: {}`);
   without one it is within nothing but `Any`.
-- **`Type`** is a std struct no program reads into: `Type.of<T>()` is the type `T`, `Type.literal(value)` a `String`,
-  `Int` or `Bool` literal type, `Type.union(members)` their union, `Never` for none. Every type the type syntax spells
-  is reached by `Type.of`, its type arguments the function's own: `Type.of<Array<R[K]>?>()`.
+- **`Type`** is a std struct that is made and never read into; rule 6 lists what makes one. Every type the type syntax
+  spells is reached by `Type.of`, its type arguments the function's own: `Type.of<Array<R[K]>?>()`.
 - **The function is ordinary code.** It reads types as generic code does today: field loops, `keyof`, `S[K]`,
   `annotation<A, S, K>()`, type `match` through its type arguments. No reflection data is added.
 - **Reduced when its type arguments are known,** by one run; until then it is opaque, and a generic body knows of it its
@@ -119,12 +118,36 @@ struct Order:
     customerId: Int
 ```
 
-- `annotation<any(Refers), S, K>()` gives the annotation of the field whose type meets `Refers`, as `any(Refers)?`; two
-  meeting it are an error at the read. The same for a declaration's own, `annotation<any(X), S>()`.
+- **`annotations<X, S, K>()`,** `X` a trait, gives every annotation of the field `K` of `S` whose type meets `X`, as an
+  `Array<any(X)>` in the order written; `annotations<X, S>()` those of the declaration. A trait requiring nothing gives
+  them all, so generic code works over annotations whose types it never names.
+- `annotation<A, S, K>()` stays the read of one annotation by its exact type.
 - So an annotation carries types as type arguments, checked where it is written, and a value of any type as a field
   (`struct DefaultValue<T: Encodable> { value: T }`, `@DefaultValue{0}`), found whatever its arguments.
 - An annotation's value stays literal data, calling nothing (§5.5): the compiler reads its own annotations while it
   checks, before anything can run.
+
+### 6. What makes a `Type`
+
+`Type` is written, never read: code reads types as generic code does (field loops, `keyof`, `S[K]`, `annotation`, type
+`match`), through type arguments. So there is one way to read a type and one to make one.
+
+| Function | Gives | Built first |
+|---|---|---|
+| `Type.of<T>()` | the type `T` | yes |
+| `Type.literal(value: String \| Int \| Bool)` | its literal type | yes |
+| `Type.union(members: Array<Type>)` | their union; `Never` for none | yes |
+| `Type.intersection(members: Array<Type>)` | `A & B & …` | later |
+| `Type.tuple(elements: Array<Type>)` | `(A, B, …)` | later |
+| `Type.struct(fields: Array<TypeField>)` | the anonymous struct of `TypeField{name: String, type: Type}`, so with keys renamed or made from data | later |
+| `Type.function(parameters: Array<Type>, result: Type)` | `fn(A, B) -> R`, unmarked | later |
+
+- A type given by another computed alias goes in as `Type.of<Other<R>>()`, so calls compose through aliases, each
+  reduced on its own.
+- A generic applied to a `Type` held as data (`Array` of one) has no constructor: the type is named instead, by an alias.
+- A `Type.struct`'s fields carry no annotation or default, as an anonymous struct's never do (§5.2).
+- "Built first" is this proposal's implementation; the others are designed here so the first three don't close them
+  off, and each is built when a use needs it.
 
 ## What changes in power
 
@@ -152,14 +175,14 @@ arguments on an annotation), §8.5 (the bound on an alias), §19 (`Type`, `Compi
   editor's recheck as a constant's are. `Type` is read back by its run type. Identity is the call's normal form.
 - **Found on the way, to fix with it:** `Omit<R, Alias<R>>` refused where the alias is within `String` (5134), a
   difference's right side read as a pattern (5419), a crash reporting a diagnostic inside a key loop's written type.
-- **Sizes, estimated:** rule 1 medium; rules 2 to 4 some 1,000 to 1,800 lines of `src`; rule 5 some 300 to 500.
+- **Sizes, estimated:** rule 1 medium; rules 2 to 4 and 6's first three some 1,000 to 1,800 lines of `src`; rule 5 some 300 to 500.
 
 ## Left for later
 
 - **Declared inverses.** A second function proposing the input from the output, accepted only if the first, run on its
   proposal, gives the output back: sound whatever the library writes. Nothing needs it today.
 - **`if` in a field loop's header** and in an array comprehension over fields.
-- **Renamed keys** in a mapped struct type, and a struct type built whole from data.
+- **`Type.intersection`, `tuple`, `struct` and `function`** (rule 6): designed, built when needed.
 - **Derivation in the library:** JSON codecs, annotation placements and hints, some 1,800 lines of the compiler. Needs
   field loops over enums and tuples, a recursive witness, diagnostics reported by library code.
 - **Functions giving code:** macros proper; the six desugared expressions would move to the std.
@@ -172,9 +195,11 @@ arguments on an annotation), §8.5 (the bound on an alias), §19 (`Type`, `Compi
 - `@CompileTime` is an annotation, for explicit enforcement; the graph check for cycles is the default.
 - This proposal is steps 1 to 3; derivation and macros follow.
 - An annotation's value calls no function, a better form of `@References` being given (rule 5).
+- Every `Type` constructor is designed here; `of`, `literal` and `union` are what is built.
+- Annotations are read by trait through a second function giving all of them, for generic code over annotations of
+  types it doesn't know.
+- `for K in keyof(R)` and the other type-position forms stay the one way to read a type; `Type` only makes one.
 
 ## Open questions
 
 1. **Spelling of the alias.** A bare call, `= generatedKeys<R>()`, as written here; or a word before it.
-2. **`Type`'s constructors.** `of`, `literal`, `union` only; anything data-driven beyond them waits for a need.
-3. **Reading by trait** spelled `annotation<any(X), S, K>()`, or a second function, `annotations<X, S, K>()`, giving all.
