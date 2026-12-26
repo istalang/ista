@@ -46,7 +46,7 @@ function transientVariable(builder: FlowBuilder, node: VariableDeclaration): Val
 function transient(builder: FlowBuilder, node: VariableDeclaration, variable: ValueId): void {
   const [shared, unmade] = builder.branch({ kind: 'transient', variable }) as [BlockId, BlockId];
   builder.resumeIn(unmade);
-  const { made } = builder.claimedIn(() =>
+  const { made } = builder.scopes.claimedIn(() =>
     bindTargets(builder, node, builder.expression(node.initializer)),
   );
   builder.scopes.releaseMade(made, node);

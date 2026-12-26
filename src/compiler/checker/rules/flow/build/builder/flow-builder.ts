@@ -244,22 +244,6 @@ export class FlowBuilder {
     return this.compute(this.temporary(site, type), site, { kind: 'constant', form });
   }
 
-  /** What `build` gives, and what it made (`Made`), as lowering allocates registers. */
-  madeIn<Result>(build: () => Result): { readonly result: Result; readonly made: Made } {
-    const first = this.#values.length;
-    const result = build();
-    return { result, made: this.#madeSince(first) };
-  }
-
-  /**
-   * What `build` gives, and what it made that no scope releases yet, claimed for its construct to
-   * release (`Scopes.claim`): a header's, released on each path out of it, once.
-   */
-  claimedIn<Result>(build: () => Result): { readonly result: Result; readonly made: Made } {
-    const { result, made } = this.madeIn(build);
-    return { result, made: this.scopes.claim(made) };
-  }
-
   /** The temporaries computed since value `first`, the reads of variables at a name apart. */
   #madeSince(first: number): Made {
     const made = this.#values

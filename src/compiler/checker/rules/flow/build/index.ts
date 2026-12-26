@@ -170,7 +170,7 @@ const constructs: Constructs = {
     if (node.kind === 'Invalid') {
       return;
     }
-    const { made } = builder.madeIn(() =>
+    const { made } = builder.scopes.madeIn(() =>
       handlerOf(statementFlows, node as Statement)(builder, node as Statement),
     );
     if (!leaves(node)) {
@@ -181,7 +181,7 @@ const constructs: Constructs = {
   // block's value is released in the block's scope.
   block: (builder, node) =>
     builder.scopes.inScope(node, () => {
-      const { result: value, made } = builder.madeIn(() =>
+      const { result: value, made } = builder.scopes.madeIn(() =>
         builder.owned(blockValue(builder, node), node),
       );
       const others = made.temporaries.filter((temporary) => temporary !== value);

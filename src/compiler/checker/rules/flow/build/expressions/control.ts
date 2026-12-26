@@ -116,7 +116,9 @@ export function guarded(
   const otherwise = builder.newBlock();
   builder.scopes.inScope(scope, () => {
     before?.();
-    const { result: value, made: header } = builder.claimedIn(() => builder.expression(condition));
+    const { result: value, made: header } = builder.scopes.claimedIn(() =>
+      builder.expression(condition),
+    );
     const [holds, fails] = builder.branch({ kind: 'condition', value }) as [BlockId, BlockId];
     builder.resumeIn(fails);
     builder.scopes.leave(condition, header);
@@ -134,7 +136,7 @@ export function guarded(
  * the subject's temporaries are released and its body gives the `match`'s value.
  */
 export function matchFlow(builder: FlowBuilder, node: Match): ValueId {
-  const { result: subject, made: header } = builder.claimedIn(() =>
+  const { result: subject, made: header } = builder.scopes.claimedIn(() =>
     builder.expression(node.subject),
   );
   const given = { result: builder.temporaryOf(node), end: builder.newBlock() };
