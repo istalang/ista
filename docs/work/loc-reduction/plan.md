@@ -407,3 +407,20 @@ Decided by the lead (2026-12-26), as P27. Tests and checks only.
   the one main wrapper.
 
 **P31–P35:** the rule of P27–P30 holds for each row.
+
+## P36 · `esc` and `@KeepsAlive` told apart
+
+Decided by the human (2026-12-26): the spec says explicitly that the two answer different
+questions, and the std's annotation takes a two-word name saying which.
+- Spec §6.1 (parameter words), §5.5 (annotations) and §16: `esc` is the copy analysis' word (the
+  value may be held after the call, so the caller may need a `clone`; value types only; written by
+  everyone, checked against the body); the annotation is the lifetimes analysis' claim (which
+  handle parameter comes to hold which parameters, for cycles and disposal; any parameter, handles
+  included; the std's only, trusted, standing for the body). Each section states the difference
+  once and cites the other; the two examples that show they differ on purpose (`onAwait`'s `done`,
+  a handle with no word; `resolve`'s `esc value` beside an empty claim) are in §5.5.
+- `@Keeps` is renamed `@KeepsAlive` everywhere: `lifetimes.ista`, the std's 15 uses, the checker's
+  well-known name, diagnostics, docs, the skill (`npm run skill-std`), the site.
+- Q270: the conformance case pinning that a plain function parameter's result is judged by
+  substitution at each call, and its sentence in §6.1.
+- No behaviour moves; QA reads the spec text against proposal 25B.
