@@ -87,6 +87,25 @@ describe('constants sharing the code their calls reach', () => {
     expect(gave).toEqual([4n, 6n, 22n, 24n]);
   });
 
+  it('are computed again when a type their code holds is edited in another module', () => {
+    const { runner, gave } = watchingRunner();
+    const shapes = (more: string) => `struct Shape:\n  side: Int\n${more}`;
+    const files = (more: string) => ({
+      main: "from '/pkg/lib' import area\nconst a = area(1)\nconst b = area(2)\n",
+      lib: "from '/pkg/shapes' import Shape\nfn area(n: Int) -> Int: Shape{side: n}.side * 2\n",
+      shapes: shapes(more),
+    });
+    const first = stdProgramOf(files(''), undefined, ['main'], runner);
+    diagnose(first);
+    expect(gave).toEqual([2n, 4n]);
+    // The second constant took `area` over: its entry reads what lowering it read, by the struct's
+    // own declaration, which the edited module holds no more.
+    const edited = stdProgramOf(files('  label: String = ""\n'), first, ['main'], runner);
+    checkerOf(edited, { previous: first });
+    expect([...diagnose(edited).values()].flatMap(({ diagnostics }) => diagnostics)).toEqual([]);
+    expect(gave).toEqual([2n, 4n, 2n, 4n]);
+  });
+
   it('keep code only as long as their snapshot', async () => {
     const { runner, slots } = watchingRunner();
     let first: Program | undefined = checked(runner, { text: lib(1) });

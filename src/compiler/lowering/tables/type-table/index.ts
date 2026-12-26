@@ -56,6 +56,7 @@ import {
 import { LoweredMistake, type LoweringChecker } from '../../declared-types.ts';
 import { entryParametersOf } from '../entry-parameters.ts';
 import type { LoweringReads } from '../kept/lowering-reads.ts';
+import { readModulesNamed } from '../kept/named-modules.ts';
 import type { TableRequests } from '../requests.ts';
 import { type AnyEntry, anyEnum } from './any-entries.ts';
 import {
@@ -370,7 +371,12 @@ export class TypeTable {
     }
     // An entry taken over by key reads again what laying it out read; one laid out here logs it.
     this.#entries[index] = this.#requests.during({ kind: 'type', index }, () =>
-      madeFor === undefined ? layout() : this.#reads.during({ kind: 'type', key }, layout),
+      madeFor === undefined
+        ? layout()
+        : this.#reads.during({ kind: 'type', key }, () => {
+            readModulesNamed(this.#checker, madeFor);
+            return layout();
+          }),
     );
     return index;
   }

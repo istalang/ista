@@ -55,9 +55,8 @@ import { ownerNode, rootInstance } from './tables/instances/index.ts';
 import { unlogged } from './tables/kept/lowering-reads.ts';
 import type { SnapshotLowering } from './tables/kept/snapshot-lowering.ts';
 import { type StdLowering, stdLoweringOf } from './tables/kept/std-lowering.ts';
-import { declarationListed, type ListedStart } from './tables/listed-starts.ts';
 import { TableRequests } from './tables/requests.ts';
-import { DefinitionTables } from './tables/tables.ts';
+import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the

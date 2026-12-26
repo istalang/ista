@@ -32,6 +32,7 @@ import type { UnfoldedFunction } from './folding/unfolded.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { NameParts } from './instances/instance-keys.ts';
 import type { LoweringReads } from './kept/lowering-reads.ts';
+import { readModulesSpelled } from './kept/named-modules.ts';
 import type { TableRequests } from './requests.ts';
 import type { TypeTable, VariantRead } from './type-table/index.ts';
 
@@ -251,7 +252,11 @@ export class FunctionTable {
       return taken;
     }
     this.#seams.observe?.(key);
-    return this.#seams.reads.during({ kind: 'function', key }, () => lowerEntry(entry));
+    const { identity } = identityOf(this.#seams.identities, entry);
+    return this.#seams.reads.during({ kind: 'function', key }, () => {
+      readModulesSpelled(this.#seams.checker, (keys) => identity(keys, entry));
+      return lowerEntry(entry);
+    });
   }
 
   /**

@@ -45,7 +45,12 @@ import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
 import type { RecordedClean } from '../checked-reading.ts';
 import type { Lowering } from '../context.ts';
 import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
-import type { EntryIdentities, HostExternDeclaration, LoweredEntry } from './entries.ts';
+import {
+  type EntryIdentities,
+  type HostExternDeclaration,
+  type LoweredEntry,
+  startDeclarationOf,
+} from './entries.ts';
 import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
 import {
@@ -64,7 +69,6 @@ import { KeptReuse } from './kept/kept-reuse.ts';
 import type { LoweringReads } from './kept/lowering-reads.ts';
 import { orderedByKeys } from './keys/key-order.ts';
 import { fingerprintsOf } from './keys/lowered-fingerprints.ts';
-import { declarationListed, type ListedStart, type StartedEntry } from './listed-starts.ts';
 import type { TableRequests } from './requests.ts';
 import { completed, defaultsOfType, type TypeDefaults } from './type-table/field-defaults.ts';
 import { TypeTable } from './type-table/index.ts';
@@ -97,8 +101,6 @@ export class DefinitionTables {
   readonly #requests: TableRequests;
   /** Entries taken over from programs lowered before, and offered to those after (kept/kept-reuse.ts). */
   readonly #reuse: KeptReuse;
-  /** Where the code of each entry a layer keeps is kept written, by key, once the tables are finished. */
-  #slots: WrittenSlots = new Map();
 
   /** How the finished entries are classed to fold: by their code, or each apart. */
   readonly #classesOf: ClassesOf;
@@ -400,7 +402,7 @@ export class DefinitionTables {
    * unfolded, whose entries are the kept ones.
    */
   writtenSlots(): WrittenSlots {
-    return this.#slots;
+    return this.#reuse.slots;
   }
 
   /**
@@ -409,11 +411,7 @@ export class DefinitionTables {
    */
   finish(purpose: Purpose): Definition {
     const { functions, keys, nameParts } = this.#functions.finished();
-    this.#slots = this.#reuse.offer({
-      functionKeys: keys,
-      modules: this.#modules,
-      constants: this.#constants,
-    });
+    this.#reuse.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
     const types = this.types.entries;
     const unfolded = {
       modules: this.#modules,
@@ -439,4 +437,21 @@ export class DefinitionTables {
       dictionaries: shared.dictionaryKeys,
     });
   }
+}
+
+/** The entry a host starts through: a function's start entry, or a side program's call. */
+type StartedEntry = Extract<LoweredEntry, { readonly kind: 'start' | 'sideCall' }>;
+
+/**
+ * A start listed: the entry a host starts it through, and its row of the Definition's starts. Rows
+ * of one key name different declarations only where their keys clash, which refuses the build.
+ */
+export interface ListedStart {
+  readonly started: StartedEntry;
+  readonly row: Start;
+}
+
+/** What a start listed as `started` starts: a function's declaration, or where a side call stands. */
+export function declarationListed(started: StartedEntry) {
+  return started.kind === 'start' ? startDeclarationOf(started.target) : started.anchor;
 }

@@ -83,7 +83,10 @@ export class KeptReuse {
   readonly #seams: KeptReuseSeams;
   /** How a kept entry is numbered here: by key, asking for what it lacks. */
   readonly #keyNumbering: KeyNumbering;
-  /** Where the code of each entry here that a layer keeps is kept written, by its key's number. */
+  /**
+   * Where the code of each entry here that a layer keeps, taken over or, once `offer` ran, kept
+   * now, is kept written, by its key's number.
+   */
   readonly #slots = new Map<bigint, WrittenSlot>();
 
   constructor(kept: KeptEntries, seams: KeptReuseSeams) {
@@ -170,12 +173,12 @@ export class KeptReuse {
     return kept.adopted(this.#keyNumbering);
   }
 
-  /**
-   * Offers each layer what this program lowered that the layer decides, and gives where the code
-   * of each entry here that a layer keeps, taken over or kept now, is kept written, by its key's
-   * number.
-   */
-  offer(numbered: NumberedTables): WrittenSlots {
+  get slots(): WrittenSlots {
+    return this.#slots;
+  }
+
+  /** Offers each layer what this program lowered that the layer decides. */
+  offer(numbered: NumberedTables): void {
     const std = this.#kept.over ?? this.#kept;
     const kept = [std.keep(this.#offered('std', numbered))];
     if (this.#kept.over !== undefined) {
@@ -184,7 +187,6 @@ export class KeptReuse {
     for (const { number, slot } of kept.flat()) {
       this.#slots.set(number, slot);
     }
-    return this.#slots;
   }
 
   /** What this program lowered that `layer` decides. */
