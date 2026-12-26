@@ -58,7 +58,7 @@ import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
 import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import { requirementType } from '../../types/traits/trait-bounds/index.ts';
 import { traitsImply } from '../../types/traits/trait-implication.ts';
-import { writtenTypesOf } from '../../types/traits/trait-record.ts';
+import { getterResultOf, writtenTypesOf } from '../../types/traits/trait-record.ts';
 import { opaqueKeysOf } from '../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalPartsOf, structuralProjection } from '../../types/type/fields/field-projections.ts';
@@ -249,7 +249,13 @@ function variancesIn(
       : variances.get(declaration);
 }
 
-/** Whether a type one of `declaration`'s requirements writes, a trait's, is being resolved now. */
+/**
+ * Whether a type one of `declaration`'s requirements writes, a trait's, is being resolved now: a
+ * read of what runs, which answers by where it is asked from (structures/memo/entries/, the
+ * banner's readers). It is asked only of the trait whose own type is resolved, so the answer is
+ * that type's alone, whichever entry was asked first: the union it writes is built as before the
+ * trait is known.
+ */
 function resolvingOwnType(checker: CheckerContext, declaration: VariedDeclaration): boolean {
   return isTrait(declaration) && writtenTypesOf(declaration).some(checker.resolvingType);
 }
@@ -308,11 +314,12 @@ function instantiationsIn(
     });
   const { typeKeys: keys } = checker;
   return {
+    // While a type one of the trait's requirements writes is resolved, nothing more is found to
+    // meet it, as its variance reads invariant (`variancesIn`): the search would read that type.
     metInstantiation: (found, traitBound) =>
-      met.get(goalKey(keys, found, traitBound, spelledSorted), {
-        found,
-        traitBound,
-      }),
+      resolvingOwnType(checker, traitBound.trait)
+        ? { kind: 'none' }
+        : met.get(goalKey(keys, found, traitBound, spelledSorted), { found, traitBound }),
     proposedInstantiations: (found, trait) =>
       proposedInstantiations(checker, found, (type) =>
         proposed.get(`${keys.spelledKey(type)} ${keys.identityOf(trait)}`, { type, trait }),
@@ -376,7 +383,7 @@ function partsOf(
               ];
         }
         case 'getter':
-          return [given(requirement.result)];
+          return [given(getterResultOf(checker, requirement))];
         case 'associated':
           // A bound says what a witness's associated type is, which no variance of its own relates.
           return typesNamedBy(checker.conditionOf(requirement.declaration.binder)).map(

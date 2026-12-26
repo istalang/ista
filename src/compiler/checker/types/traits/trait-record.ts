@@ -25,7 +25,7 @@ import { traitBoundSubstitution } from './trait-bounds/index.ts';
 export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => TraitRecord {
   const records = checker.entries.table({
     name: 'trait records',
-    compute: (trait: Trait) => resolveTraitRecord(checker, trait),
+    compute: resolveTraitRecord,
   });
   return (trait) => records.get(trait);
 }
@@ -34,7 +34,7 @@ export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => Trait
  * What `trait` requires, in the one order: functions, getters, associated types. A converted trait
  * requires the getter of its field, giving its parameter (types/type/traits/trait.ts).
  */
-function resolveTraitRecord(checker: Pick<CheckerContext, 'resultOf'>, trait: Trait): TraitRecord {
+function resolveTraitRecord(trait: Trait): TraitRecord {
   if (trait.kind === 'ConvertedTrait') {
     const getter: GetterRequirement = {
       kind: 'getter',
@@ -51,18 +51,7 @@ function resolveTraitRecord(checker: Pick<CheckerContext, 'resultOf'>, trait: Tr
   );
   const getters = trait.members.flatMap((member): GetterRequirement[] =>
     member.kind === 'FunctionDeclaration' && member.isGetter
-      ? [
-          {
-            kind: 'getter',
-            name: member.name.text,
-            // Read when asked: a result naming its own trait in a union asks the trait's record
-            // while it is resolved (§8.3), which listing the requirements must not wait on.
-            get result() {
-              return checker.resultOf(member);
-            },
-            declaration: member,
-          },
-        ]
+      ? [{ kind: 'getter', name: member.name.text, declaration: member }]
       : [],
   );
   const associated = trait.members.flatMap((member): AssociatedRequirement[] =>
@@ -148,15 +137,23 @@ export function getterNamed(record: TraitRecord, name: string): GetterRequiremen
   return requirementsOf(record, 'getter').find((getter) => getter.name === name);
 }
 
+/** What `getter` gives, in its trait's own parameters and `Self`. */
+export function getterResultOf(
+  checker: Pick<CheckerContext, 'resultOf'>,
+  getter: GetterRequirement,
+): Type {
+  return getter.declaration === undefined ? getter.result : checker.resultOf(getter.declaration);
+}
+
 /** What `traitBound` requires its getter `getter` to give, for the type `constrained`. */
 export function getterResultFor(
-  checker: Pick<CheckerContext, 'typeRules'>,
+  checker: Pick<CheckerContext, 'typeRules' | 'resultOf'>,
   traitBound: TraitBound,
   getter: GetterRequirement,
   constrained: Type,
 ): Type {
   return substitute(
-    getter.result,
+    getterResultOf(checker, getter),
     traitBoundSubstitution(traitBound, constrained),
     checker.typeRules,
   );

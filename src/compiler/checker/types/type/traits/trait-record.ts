@@ -7,8 +7,10 @@
  *
  * - A getter requirement, `fn get x(self: Self) -> T` (proposal 22, Rule 1), requires a value
  *   read by `.x`, met by a field the type stores or by a getter giving it
- *   (resolution/conformance/witnesses/meetings.ts). Its result is resolved, in the trait's own
- *   parameters and `Self`, so no rule reads its syntax.
+ *   (resolution/conformance/witnesses/meetings.ts). It keeps its declaration, as a function does,
+ *   and each reader asks its result of the checker it has (`getterResultOf`), so the record holds
+ *   no type: one read here would be resolved before the record is, and a result naming its own
+ *   trait in a union asks the record back (§8.3).
  * - Functions keep their declaration: a witness search and lowering call through it.
  * - An associated type keeps its declaration, whose binder `conditionOf` resolves.
  */
@@ -31,15 +33,22 @@ export interface FunctionRequirement {
 }
 
 /**
- * A value read by `.name`, of `result` in the trait's own parameters and `Self`; `declaration` is
- * the getter requirement writing it, for tools and spans, never for rules, and none for a converted
- * trait's.
+ * A value read by `.name`: `declaration` is the getter requirement writing it, whose result is
+ * what it gives; a converted trait's has none and gives `result`, its trait's parameter.
  */
-export interface GetterRequirement {
+export type GetterRequirement = DeclaredGetter | ConvertedGetter;
+
+interface DeclaredGetter {
   readonly kind: 'getter';
   readonly name: string;
+  readonly declaration: FunctionDeclaration;
+}
+
+interface ConvertedGetter {
+  readonly kind: 'getter';
+  readonly name: string;
+  readonly declaration: undefined;
   readonly result: Type;
-  readonly declaration: FunctionDeclaration | undefined;
 }
 
 export interface AssociatedRequirement {

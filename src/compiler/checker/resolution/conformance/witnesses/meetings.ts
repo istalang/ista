@@ -85,6 +85,7 @@ export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Fai
   // A converted trait has no declaration for hints to concern.
   const origin = traitOriginOf(traitBound.trait);
   const subject = origin === undefined ? undefined : subjectOf(origin, traitBound.arguments, type);
+  const needs = shortfallText(missing, shortfallWording(site.checker, type), type);
   if (missing.kind === 'unconfined') {
     const { name, witness } = missing;
     const module = site.checker.moduleOf(witness);
@@ -95,14 +96,9 @@ export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Fai
     }));
     return 'failed';
   }
-  // Worded where it is reported: a probe words nothing, and what a requirement's own result asks
-  // while it is resolved (§8.3) is a probe.
-  site.report((at) => {
-    const needs = shortfallText(missing, shortfallWording(site.checker, type), type);
-    return concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, needs), {
-      subject,
-    });
-  });
+  site.report((at) =>
+    concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, needs), { subject }),
+  );
   return 'failed';
 }
 
@@ -158,19 +154,11 @@ export function getterRequirementWitness(
   if (isPrimitive(type, 'Never')) {
     return { kind: 'field', field: name };
   }
-  // Read once a member is found, or the lack is worded: a result naming its own trait in a union
-  // asks this of the union's other members while it is resolved (§8.3), none having the member.
-  const required = () => getterResultFor(checker, traitBound, getter, type);
-  const shortfall: Shortfall = {
-    kind: 'noGetter',
-    name,
-    get type() {
-      return required();
-    },
-  };
+  const result = getterResultFor(checker, traitBound, getter, type);
+  const shortfall: Shortfall = { kind: 'noGetter', name, type: result };
   const held = fieldOf(checker, type, name, traitBound);
   if (held !== undefined) {
-    return resultFitBetween(checker, held.member.type, required()) === undefined
+    return resultFitBetween(checker, held.member.type, result) === undefined
       ? { kind: 'unfit', shortfall }
       : { kind: 'field', field: name };
   }
