@@ -26,12 +26,12 @@ import { originOf } from '../../contexts/synthesized.ts';
 import { type UseSite, useSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
+import { markOfCall } from '../../surface/calls/call-mark.ts';
 import { instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
-import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
-import { type FunctionMarkLookup, markOfFunction } from '../../types/marks/function-marks.ts';
+import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
@@ -49,18 +49,6 @@ import { type OpenKey, parameterType, type Type } from '../../types/type/index.t
 import { callMade } from '../choosing/calls-made.ts';
 import type { Application } from '../choosing/choice.ts';
 import { judgeSettledConditions } from '../conformance/settling/instantiated.ts';
-
-/**
- * The kind of the function `call` calls, as the call instantiates it: a requirement's through its
- * trait's `Self` and type parameters too.
- */
-export function markOfCall(checker: FunctionMarkLookup, call: ResolvedCall): Type {
-  return substitute(
-    markOfFunction(checker, call.function),
-    callSubstitution(call),
-    checker.typeRules,
-  );
-}
 
 /** A function code making a call calls, and its mark there. */
 interface ChosenCall {

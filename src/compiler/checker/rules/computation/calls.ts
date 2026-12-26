@@ -11,7 +11,7 @@
  */
 
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
-import { markOfCall } from '../../resolution/applying/call-marks.ts';
+import { markOfCall } from '../../surface/calls/call-mark.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { type Closing, closedFunctionCall } from '../../surface/calls/witness-closing/index.ts';
 import { substitute } from '../../types/parts/substitution.ts';
