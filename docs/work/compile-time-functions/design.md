@@ -250,23 +250,25 @@ values in, and until now only lowering saw them:
 Lowering's `unreachable` on a fit a generic body promised stays, as the proof nothing is left.
 
 **What an `any` holds** is a question of the whole program, so it is asked as the expansion rule asks its own: per
-module, over the code that module's own code runs, kept as a set closed over callees (`closedSets`), a cycle of calls
-closed together.
+module, over the code that module's own code runs (`expansion/held-members.ts`); a constant's run asks it of the code
+it has run. A type is held by its type, as lowering holds it: a value put into `any(X)` anywhere among that code is one
+a read out of `any(X)` finds, whether or not that very value reaches the read.
 
 - The items: a value put in (`member → any(X)`) and an `any` moved into another (`any(X) → any(B)`: a test, a pattern,
   a conversion to an `any` of fewer traits). A test on a value of a type parameter is an item the calls instantiating
   the function decide, as a conversion of one is today.
 - A member reaches `any(B)` through any chain of moves. Each such pair is one more conversion, exactly lowering's
   `heldVariants`: never a member lowering wouldn't move, so no program is refused that would have run.
-- Asked only where a move by a test is among the code run. A program with no such test pays one empty set.
+- Asked only of a program holding such a read, found among its functions written with a pattern: any other is
+  answered without reading a body the check would have left alone.
 
 **Where it is reported:** at the code that brings the value and the test together, once.
 
 | The module's own code holds | Reported at |
 |---|---|
-| the value put in (`ask(Box<String?>{none})`, the test in `ask`, any module) | the value, as 5156 is today |
-| only the test (the value built by a function it calls) | the test |
-| neither: one call reaches the value put in, another the test | the call reaching the test, the value's site related |
+| the value put in (`ask(Box<String?>{none})`, the read in `ask`, any module) | each value its code puts in that the moves lead to the read, as 5156 is today |
+| only the read (the value built by a function another module declares) | the read of the narrowed value |
+| neither: one call reaches the value put in, another the read | the call reaching the read |
 
 Code reaching both through another module's code alone reports nothing: that module did. So a module's diagnostics
 never depend on a module importing it.
@@ -280,18 +282,22 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
   `Int`). So the edges are learned from the instantiations the chain visits: conformance is the ordinary one there,
   exact, and the edge it adds is between declarations' type parameters, read off the annotation's written type and the
   witness's reads as written (P9's closed set): from `P` to the parameters of the declaration `D'<π(P)>` read next,
-  expanding where `P` is nested in `π(P)` (`expansion/edges.ts`, its fourth user).
+  expanding where `P` is nested in `π(P)` (`expansion/edges.ts`, its fourth user). An edge is whole only where that
+  is written: the witness takes the annotation as its receiver, its type parameters the annotation's arguments, and
+  reads the next declaration at the parameter itself. A witness's own witnesses, a receiver taking an argument
+  apart, a computed type between: each counts as expanding, since what it keeps of the argument isn't written.
 - The chain is followed only until its declarations close a growing cycle: 5111 where the first read is decided, the
   growing annotation related. `@Box<Grow<Array<S>>>{1}` on `Grow<S>` is the edge `S → S` through `Array<S>`, met at
   the first step. `@Box<Grow<S>>` on `Grow<S>` and `@Box<Loop>` on `Loop` are one instance reading itself: a check
   already run.
 - It always ends: a chain of distinct instances without end must grow through a parameter, which closes an expanding
   cycle; without one, the witnesses its annotations carry are noted as instantiations and judged, a finite chain.
-- Nothing is refused that would end, but a chain an argument deep enough stops meeting a trait for, past the cycle.
+- Refused though it would end: a chain an argument deep enough stops meeting a trait for, past the cycle; and one
+  whose only way back to a declaration is through an edge counted as expanding above.
 
-**Cost.** The expansion rule already walks the code a module runs; this adds two closed sets on that walk, empty in a
-program with no test from one `any` into another, and one graph over annotated generic declarations, built when a
-read by trait is first decided. Measured on `examples/orm/shop` and the showcase in the phase: under 5% of `ista check`.
+**Cost.** Measured in the phase, base and phase builds run in turn, 9 runs each, median CPU time of `ista check`:
+`examples/orm/shop` 9.74 s to 9.82 s (0.8%), the showcase 11.60 s to 12.02 s (3.6%). Neither reads an `any` out of
+another, so what they pay is the search for such a read and, in the shop, each read by trait asked what it carries.
 
 **Rejected.**
 - *Judging at the test:* its members aren't known there, only to the code putting them in.
