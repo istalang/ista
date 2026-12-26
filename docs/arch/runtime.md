@@ -4,14 +4,14 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-21
+last_updated: 2026-12-25
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
 # The run
 
 Compiled code (docs/arch/codegen.md) runs on one runtime, `src/runtime/run/`, whatever host starts it:
-`ista run`, `ista test`, a built module (`istalang/live`) or an embedding host. There is no
+`ista run`, `ista test`, a built module (`ista/live`) or an embedding host. There is no
 interpreter; a live run is a run that never commits.
 
 ## One run per instance
@@ -35,7 +35,7 @@ interpreter; a live run is a run that never commits.
 - The one `World` is `host/durable-world.ts`, made from the one host binding (`host/binding.ts`:
   natives, clock, seed, store, reports, budget). The host runtime makes one per host call that runs
   code, bound to what that call gives (`HostEntry`: its externs, its budget laid over the runtime's
-  field by field, each field checked), over the host's store (`host/entries/hosting.ts`); an
+  field by field, each field checked), over the host's store (`host/entries/entry-worlds.ts`); an
   activation's is scoped to one instance and what it spawns there. `startLive`
   (`runtime/program.ts`) runs over a memory store that ends with the start, a test's world
   (`testing/test-world.ts`) over its own, answering what the test asks. Every driver drives it with
@@ -52,7 +52,7 @@ timer's (`time.at`; the timers due at one instant settle as one event, in the or
 (`run/executions/settling.ts`). The other primitives are park and unpark of an execution, `_later` (enqueue a
 closure call), weak references, cells, stopping a disposed call and, in a test build, function
 slots, which the testing library makes its mocks of.
-Everything above them is Istalang in the prelude:
+Everything above them is Ista in the prelude:
 
 - **Futures** are run objects carrying what waits on them as the prelude keeps it, a `_Waiters`
   record made as something first comes to wait (`_waitersMade`, the `_wait` primitive): the
@@ -102,9 +102,9 @@ Everything above them is Istalang in the prelude:
   take nothing waits on keeps its place, and one only a losing case waited on consumes nothing
   (§15.4), whichever operation serves the slot meanwhile.
   Reads at the head are one event and a take after them the next, so a `select` the reads decide
-  has cancelled a losing take before it is reached. `put`, `take` and `read` carry `@Keeps` (below).
+  has cancelled a losing take before it is reached. `put`, `take` and `read` carry `@HoldsAlive` (below).
 - **Instance ends** cross as a plain `(Array<R>, String, String)` ending; `Instance.result()` and
-  `runtime._ended` are Istalang wrappers making the `Result`. No native builds an optional, a
+  `runtime._ended` are Ista wrappers making the `Result`. No native builds an optional, a
   `Result` or an enum: natives speak primitives (decision 8; `stdlib/values/results.ts`).
 - **Outcome encoders.** An `Instance<T>` type entry carries `encoder`, the entry of `T`'s codec
   writing it, where one does (lowering's type table). An instance spawned as one calls it, in the
@@ -114,7 +114,7 @@ Everything above them is Istalang in the prelude:
   is too deep to persist. `outcomeText` writes `encoded` as JSON text, and a plain outcome's text
   where there is none.
 
-`@Keeps` stands on a std function with a body when its body calls code the lifetime analysis can't
+`@HoldsAlive` stands on a std function with a body when its body calls code the lifetime analysis can't
 follow (closures held in a resolver; a slot's queue read back through weak references): callers read
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
 
@@ -242,7 +242,7 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
 In a Definition built to run tests (spec §18), the run's one mocking primitive: a function value
 bound to a function-table entry's slot runs in place of the entry's calls. The testing library
 makes its mocks of it (testing.ista): `mock` binds a replacement recording its calls, a `Mock`'s
-`dispose` unbinds it, and `calls()` reads what it recorded, all Istalang.
+`dispose` unbinds it, and `calls()` reads what it recorded, all Ista.
 
 - An instance's bindings (`Slots`) stack per entry: the newest wins, and unbinding one, in any
   order, brings back the one before. The snapshot keeps them (`bindings`), each function held by
@@ -300,14 +300,18 @@ activates or starts reads its snapshot by the older one's legend (definition.md,
 one deployed last, for a host call naming none (`KnownPrograms.runs`, asked alone by `programOf`). A
 snapshot another program runs is `translated` into its terms.
 
-- `plan.ts`: how two legends meet, kept per pair. An instance by its key, one of several sharing an
-  entry only where all of them still do; a closure's captures and a row's fields by name, each of
+- `plan.ts`: how two legends meet, kept per pair. An instance by its key, its entry's own or its
+  dictionary's; a closure's captures and a row's fields by name, each of
   the same type; a type by its key.
 - `values.ts`, `frames.ts`, `index.ts`: the walk. A frame moves only to a function of an equal
   fingerprint, at the same site, its registers by keep key. A field no more is let go of; one added is
   what its declaration computes, else `none` where its type admits it. Objects keep their ids, so what
-  was shared still is. Each field of the format is stated (`allOf`), so one added later fails to
-  compile here until it says how it is read. A type that came to reach a disposable, or no longer
+  was shared still is. The format's schema says where each object, type, instance and value is
+  (`renumbered`, `definition/references.ts`), so a field holding one is read with no line here; by
+  hand stays what means more than its schema (a parked call, a shared struct's value, a weak
+  reference, the context constants). A field added later doesn't fail to compile here: one
+  holding a bare entry, constant, module or dictionary is refused by the translation's line of that kind
+  (its type demands one of each) until it gets a line of its own, as `bindings` has. A type that came to reach a disposable, or no longer
   does, needs nothing: its holders are counted by the running program's types.
 - `settle.ts`: what only code can finish, in a run of the instance's own that reaches no other: the
   fields declarations compute, each as something first reads it, so a default sees what another
@@ -328,12 +332,12 @@ snapshot another program runs is `translated` into its terms.
 - `index.ts`: `createRuntime(binding)`, a binding without externs, gives `deploy`, `retry`,
   `terminate`, `inspect` and `programOf`. A program's identity is a Definition's or a built module's
   alike (definition.md, "Legend"); a Definition is read, validated and compiled in process
-  once per identity and written to the store under it, and a built module (`istalang/live`'s
+  once per identity and written to the store under it, and a built module (`ista/live`'s
   `compiled`) is taken as it is, known until the runtime ends. Either's legend is written too.
-- **A world per host call** (`hosting.ts`): each call that runs code runs in a world of its own over
+- **A world per host call** (`entry-worlds.ts`): each call that runs code runs in a world of its own over
   the shared store, bound to the externs it gives, so nothing of it outlives the call but what it
   committed. Which call runs an instance when is the host's to serialize.
-- **Host turns** (`entries/host-turns.ts`): a world's work runs synchronously to its end once begun, and a
+- **Host calls apart** (`entries/apart-calls.ts`): a world's work runs synchronously to its end once begun, and a
   host's extern runs inside it. So every host call that runs code starts on a turn of its own, one
   an extern makes included.
 - `activation.ts`: `DeployedProgram.activate(context, {call?, now?, signal?, externs?, budget?})` runs one

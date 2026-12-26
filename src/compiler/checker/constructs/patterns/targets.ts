@@ -38,7 +38,7 @@ export function declareTargetsOf(
   for (const { name, type: part } of bindings) {
     context.variables.declare(name, part);
   }
-  context.variables.recordTargets(owner, bindings);
+  context.records.targets.set(owner, bindings);
 }
 
 /**

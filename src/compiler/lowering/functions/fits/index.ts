@@ -134,10 +134,8 @@ function convertedValue(
     }
     case 'undecided':
       return unreachable('Lowering reads an instance, which fits its own types (`fitsAt`).');
-    default: {
-      const unhandled: never = conversion;
-      return unhandled;
-    }
+    default:
+      return conversion satisfies never;
   }
 }
 
@@ -288,10 +286,7 @@ export function convertingEntry(
     result: tables.types.reference(to),
     mode: 'simple',
   });
-  const [value] = code.parameters;
-  if (value === undefined) {
-    unreachable('A conversion takes the value it converts.');
-  }
+  const value = code.parameter(0);
   code.return(convertedInEntry(code, { register: value, type: from }, to, at.span));
   return code.entry(tables.headerAt(conversionName(checker, entry), at.module, at.span));
 }
@@ -343,10 +338,8 @@ export function fittedResult(
       );
     case 'resolved':
       return unreachable('Only an async entry returning a plain result makes its future.');
-    default: {
-      const unhandled: never = fit.kind;
-      return unhandled;
-    }
+    default:
+      return fit.kind satisfies never;
   }
 }
 

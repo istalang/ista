@@ -21,6 +21,7 @@ import { foldingRangesSweep } from './providers/outline/folding-ranges.sweep.ts'
 import { semanticTokensSweep } from './providers/semantic-tokens.sweep.ts';
 import { signatureHelpSweep } from './providers/signature-help.sweep.ts';
 import { leftOpenSignatureHelpSweep } from './providers/signature-help-left-open.sweep.ts';
+import { standingNamesSweep } from './providers/standing-names.sweep.ts';
 
 const sweeps: readonly CorpusSweep[] = [
   diagnosticsSweep,
@@ -36,6 +37,7 @@ const sweeps: readonly CorpusSweep[] = [
   semanticTokensSweep,
   signatureHelpSweep,
   leftOpenSignatureHelpSweep,
+  standingNamesSweep,
 ];
 
 /** Registers every sweep's share of the slice `file` (its `import.meta.url`), on one client. */

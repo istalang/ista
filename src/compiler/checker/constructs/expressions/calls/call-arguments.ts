@@ -15,6 +15,7 @@ import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { recordIteration } from '../../loops/iteration.ts';
 import { spreadArgumentType } from '../collections/collections.ts';
 
 /**
@@ -33,7 +34,7 @@ export function writtenArgument(
     case 'Spread':
       return spreadArgument(context, argument, known);
     case 'NamedArgument':
-      return { ...valueArgument(context, argument.value, known), name: argument.name };
+      return { ...valueArgument(context, argument.value, known), name: argument.name.text };
     default:
       return valueArgument(context, argument, known);
   }
@@ -60,10 +61,11 @@ function spreadArgument(
       passing: 'value',
       ...spreadArgumentType(context, argument, known),
       isSpread: true,
+      exact: true,
     };
   }
-  context.iterations.record(argument, { kind: 'copied', item: items });
-  return { node: expression, passing: 'value', type: items, isSpread: true };
+  recordIteration(context, argument, { kind: 'copied', item: items });
+  return { node: expression, passing: 'value', type: items, isSpread: true, exact: true };
 }
 
 /**

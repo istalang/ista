@@ -9,44 +9,21 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning } from '../../../../../../test/main-runs.test-kit.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { programRunning } from '../../../../../../test/main-programs.test-kit.ts';
+import { definitionOf } from '../../../../../../test/main-runs.test-kit.ts';
 import { lines } from '../../../../parser/parse.test-kit.ts';
-import { programModule } from '../../../../program/modules.ts';
-import { type Files, idOf } from '../../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { Files } from '../../../../program/program.test-kit.ts';
+import { checkedParameters } from '../../../check.test-kit.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
-import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitute } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Type } from '../../../types/type/index.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
-
-function parameterTypesOf(source: string): {
-  readonly types: readonly Type[];
-  readonly fn: FunctionDeclaration;
-  readonly checker: ReturnType<typeof checkProgram>;
-} {
-  const program = stdProgramOf({ 'main.ista': source });
-  const checker = checkProgram(program);
-  const module = idOf('main.ista');
-  const fn = programModule(program, module).tree.root.items.find(
-    (item): item is FunctionDeclaration => item.kind === 'FunctionDeclaration',
-  );
-  if (fn === undefined) {
-    throw new Error('Expected a FunctionDeclaration in main.ista');
-  }
-  return {
-    types: checker.parametersOf(fn).map((parameter) => parameter.type),
-    fn,
-    checker,
-  };
-}
 
 describe('identity, typeKey, normal forms, substitution and union absorption (§2, note 11)', () => {
   it('makes Tree<T> instantiated with Int equal to Tree<Int>, with the same typeKey', () => {
-    const { types, fn, checker } = parameterTypesOf(
+    const { types, fn, checker } = checkedParameters(
       lines(
         'type Tree<T> = T | Array<Tree<T>>',
         'fn check<T>(open: Tree<T>, concrete: Tree<Int>): ()',
@@ -66,7 +43,7 @@ describe('identity, typeKey, normal forms, substitution and union absorption (§
   });
 
   it('makes two recursive aliases with equal bodies one type (equi-recursive)', () => {
-    const { types } = parameterTypesOf(
+    const { types } = checkedParameters(
       lines(
         'type A = Int | Array<A>',
         'type B = Int | Array<B>',
@@ -84,7 +61,7 @@ describe('identity, typeKey, normal forms, substitution and union absorption (§
   });
 
   it('absorbs members that a recursive union alias already holds (Tree<Int> | Int is Tree<Int>)', () => {
-    const { types } = parameterTypesOf(
+    const { types } = checkedParameters(
       lines(
         'type Tree<T> = T | Array<Tree<T>>',
         'fn check(t: Tree<Int>, tOrInt: Tree<Int> | Int, tOrArr: Tree<Int> | Array<Tree<Int>>): ()',
@@ -99,7 +76,7 @@ describe('identity, typeKey, normal forms, substitution and union absorption (§
   });
 
   it('flattens a recursive union in a union: Tree<Int> | String holds its members and String', () => {
-    const { types } = parameterTypesOf(
+    const { types } = checkedParameters(
       lines(
         "from '/std/json' import Json",
         'type Tree<T> = T | Array<Tree<T>>',
@@ -119,7 +96,7 @@ describe('identity, typeKey, normal forms, substitution and union absorption (§
   });
 
   it('spells a recursive alias by its alias name in typeText', () => {
-    const { types } = parameterTypesOf(
+    const { types } = checkedParameters(
       lines(
         'type Tree<T> = T | Array<Tree<T>>',
         'type List = { head: Int, tail: List? }',
@@ -130,7 +107,7 @@ describe('identity, typeKey, normal forms, substitution and union absorption (§
   });
 
   it('holds typeKey(a) === typeKey(b) iff sameNormalForm(a, b) over generated types built with recursive aliases', () => {
-    const { types } = parameterTypesOf(
+    const { types } = checkedParameters(
       lines(
         'type Tree<T> = T | Array<Tree<T>>',
         'type Other<T> = T | Array<Other<T>>',

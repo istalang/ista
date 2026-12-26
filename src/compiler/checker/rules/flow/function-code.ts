@@ -13,12 +13,17 @@
 
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TopConstant } from '../../../syntax/items.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody, FlowChecker } from '../../surface/body/checked-body.ts';
+import type { CheckedFunction } from '../../surface/body/checked-function.ts';
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { DefaultFlow, FunctionFlows } from '../../surface/flow/function-flows.ts';
 
 type CodeReader = Pick<CheckerContext, 'bodyOf' | 'defaultsOf'>;
+
+type ConstantReader = Pick<CheckerContext, 'constantBodyOf' | 'contextConstants'>;
 
 type FlowReader = FlowChecker & CodeReader & Pick<CheckerContext, 'inputs' | 'moduleOf'>;
 
@@ -38,6 +43,23 @@ export function codeBodiesOf(
 ): readonly CheckedBody[] {
   const body = hasBody(declaration) ? checker.bodyOf(declaration) : undefined;
   return [body, checker.defaultsOf(declaration)].filter((each) => each !== undefined);
+}
+
+/** Whether `node` is a top-level item declaring a constant with an initializer of its own. */
+export function isTopConstant<Node extends { readonly kind: string }>(
+  node: Node,
+): node is Node & TopConstant {
+  return node.kind === 'VariableDeclaration' || node.kind === 'ContextConstantDeclaration';
+}
+
+/** The checked initializer of `constant`, a top-level `const`'s or a context constant's. */
+export function constantCodeOf(
+  checker: ConstantReader,
+  constant: TopConstant,
+): CheckedBody | undefined {
+  return constant.kind === 'ContextConstantDeclaration'
+    ? checker.contextConstants.bodyOf(constant)
+    : checker.constantBodyOf(constant);
 }
 
 /** The flows of `checker`'s functions, each an entry (the banner). */
@@ -96,13 +118,40 @@ function builtDefaultFlows(
   );
 }
 
+/** A closure a function's code makes: its flow, and the lambda or local function checked as it. */
+export interface NestedFunction {
+  readonly flow: FlowFunction;
+  readonly checked: CheckedFunction | undefined;
+}
+
+/** The closures `declaration`'s code makes, at any depth, each as its body checked it. */
+export function nestedFunctionsOf(
+  checker: CodeReader & FunctionFlows,
+  declaration: FunctionDeclaration,
+): readonly NestedFunction[] {
+  const bodies = codeBodiesOf(checker, declaration);
+  return codeFlowsOf(checker, declaration)
+    .flatMap(nestedFlowsOf)
+    .map((flow) => {
+      const node = flow.root;
+      const checked =
+        node.kind === 'Lambda' || node.kind === 'FunctionDeclaration'
+          ? bodies.map((body) => body.functionOf(node)).find((each) => each !== undefined)
+          : undefined;
+      return { flow, checked };
+    });
+}
+
+/** `flows` and the flows of the closures they make, at any depth. */
+export function withNestedFlows(flows: readonly FlowFunction[]): readonly FlowFunction[] {
+  return flows.flatMap((flow) => [flow, ...nestedFlowsOf(flow)]);
+}
+
 /** The flows of the closures `flow` makes, at any depth. */
 export function nestedFlowsOf(flow: FlowFunction): readonly FlowFunction[] {
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) =>
-      operation.op === 'make' && operation.made.kind === 'closure'
-        ? [operation.made.function, ...nestedFlowsOf(operation.made.function)]
-        : [],
-    ),
+  return operationsOf(flow).flatMap((operation) =>
+    operation.op === 'make' && operation.made.kind === 'closure'
+      ? [operation.made.function, ...nestedFlowsOf(operation.made.function)]
+      : [],
   );
 }

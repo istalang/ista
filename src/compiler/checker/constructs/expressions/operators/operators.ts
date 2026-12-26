@@ -26,6 +26,7 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { isImplicitOperator } from '../../../../syntax/expressions/operators/calling.ts';
 import {
   type Comparison,
@@ -200,8 +201,37 @@ function expectBool(context: BodyContext, result: Type, span: AnchoredSpan): voi
 }
 
 function operandsOf(context: BodyContext, node: Binary): readonly Operand[] {
+  settleChain(context, node);
   return [node.left, node.right].map((operand) => ({
     node: operand,
     type: operandType(context, operand, node),
   }));
+}
+
+/**
+ * Settles the links of the chain `node` ends, `a + b + c …`, from the innermost out. A chain nests
+ * on its left as deep as it is long, so each link settled inside the next one's check would hold
+ * the host's stack that deep: 600 terms overflowed it (B948).
+ */
+function settleChain(context: BodyContext, node: Binary): void {
+  const links: { readonly link: Binary; readonly operation: Binary }[] = [];
+  let operation = node;
+  let { left } = node;
+  while (isLink(left) && !context.ahead.has(left)) {
+    links.push({ link: left, operation });
+    operation = left;
+    ({ left } = left);
+  }
+  for (const each of links.reverse()) {
+    context.ahead.set(each.link, operandType(context, each.link, each.operation));
+  }
+}
+
+/** Whether `node` is a link of a chain: an operator checked through `operandsOf`. */
+function isLink(node: Expression): node is Binary {
+  return (
+    node.kind === 'Binary' &&
+    !isComparison(node) &&
+    binaryOperators[node.operator].meaning.kind === 'call'
+  );
 }

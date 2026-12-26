@@ -1,0 +1,89 @@
+# A union subject holding a type not known yet takes no case with a union pattern (§4.6, §8.1): the
+# type may turn out to be one of the pattern's members, or to hold one, so what would be left for
+# an `infer` is not known. A member built of one (`Array<T>`) is itself whatever `T` is.
+
+struct Box<V> { v: V }
+type Un<X> = match X:
+  case Box<infer R | None>: Int
+  case _: String
+type Other<X> = match X:
+  case Box<infer R | Int>: Int
+  case _: String
+struct Kept<X> { u: Un<X> }
+struct Held<X> { u: Other<X> }
+
+fn known(h: Kept<Box<Int?>>) -> Int: h.u
+fn alone(h: Kept<Box<None>>) -> String: h.u
+fn built<T>(h: Kept<Box<Array<T>?>>) -> Int: h.u
+fn same<T>(h: Kept<Box<T?>>) -> Un<Box<T?>>: h.u
+
+# `T` may be `None`, which leaves the `infer` nothing: `Un<Box<None>>` is `String`
+fn asInt<T>(h: Kept<Box<T?>>) -> Int: h.u
+#~^ 5001 `h.u`
+
+# `T` may be `Int`, which is the member the pattern asks for: `Other<Box<Int?>>` is `Int`
+fn asString<T>(h: Held<Box<T?>>) -> String: h.u
+#~^ 5001 `h.u`
+
+# a pattern holding no `infer` waits alike: `Box<T>` may be a `Box<Int>`, as may `Box<T | Int>`,
+# and `Box<T | None>` a `Box<Int | None>`, also where the pattern names the alias's own parameter
+type Plain<X> = match X:
+  case Box<Int>: Int
+  case _: String
+type Wide<X> = match X:
+  case Box<Int | None>: Int
+  case _: String
+type Named<X, Y> = match X:
+  case Box<Y | None>: Int
+  case _: String
+struct Has<X> { u: Plain<X> }
+struct HasWide<X> { u: Wide<X> }
+struct HasNamed<X, Y> { u: Named<X, Y> }
+fn plainKnown(h: Has<Box<Int>>) -> Int: h.u
+fn plainOther(h: Has<Box<String>>) -> String: h.u
+fn plain<T>(h: Has<Box<T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn plainUnion<T>(h: Has<Box<T | Int>>) -> String: h.u
+#~^ 5001 `h.u`
+fn wide<T>(h: HasWide<Box<T | None>>) -> String: h.u
+#~^ 5001 `h.u`
+fn named<T>(h: HasNamed<Box<Int?>, T>) -> String: h.u
+#~^ 5001 `h.u`
+
+# a known part that differs still skips the case, whatever the rest becomes
+type Arrays<X> = match X:
+  case Box<Array<infer R> | None>: Int
+  case _: String
+struct HasArrays<X> { u: Arrays<X> }
+fn otherHead<T>(h: Has<Array<T>>) -> String: h.u
+fn otherPart<T>(h: Has<Box<Array<T>>>) -> String: h.u
+
+# a union holding the parameter waits whatever its other members are: `T` may absorb one
+# (`"a" | T` at `T = String`), and a member that could never be taken is not looked for
+fn otherMember<T>(h: HasArrays<Box<T | Int>>) -> String: h.u
+#~^ 5001 `h.u`
+type Texts<X> = match X:
+  case Box<String | Array<infer R>>: Int
+  case _: String
+struct HasTexts<X> { u: Texts<X> }
+fn absorbed<T>(h: HasTexts<Box<"a" | T>>) -> String: h.u
+#~^ 5001 `h.u`
+trait Src<V>:
+  fn give(self: Self) -> V
+struct S { n: Int }
+fn give(self: S) -> Int: self.n
+type Sources<X> = match X:
+  case Box<any(Src<infer R>) | None>: Int
+  case _: String
+struct HasSources<X> { u: Sources<X> }
+fn held<T>(h: HasSources<Box<S | T>>) -> String: h.u
+#~^ 5001 `h.u`
+
+# and one level down, beside an `infer`
+struct Pair<A, B> { a: A, b: B }
+type Pairs<X> = match X:
+  case Box<Pair<infer R, Int> | None>: Int
+  case _: String
+struct HasPairs<X> { u: Pairs<X> }
+fn nested<T>(h: HasPairs<Box<Pair<Bool, T | Int> | None>>) -> String: h.u
+#~^ 5001 `h.u`

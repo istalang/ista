@@ -14,6 +14,7 @@
  * last until its test's limit and end without the stack naming the bug.
  */
 
+import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { beforeAll } from 'vitest';
@@ -22,6 +23,7 @@ import {
   type CompletionItem,
   type CompletionParams,
   CompletionRequest,
+  CompletionResolveRequest,
   createConnection,
   createProtocolConnection,
   type Diagnostic,
@@ -40,6 +42,7 @@ import {
   StreamMessageReader,
   StreamMessageWriter,
 } from 'vscode-languageserver/node';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { whenFileDone } from '../../../test/teardowns.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { addToGroup } from '../../foundation/structures/collections/groups.ts';
@@ -61,6 +64,8 @@ export interface TestClient {
   readonly highlighted: (uri: string) => Promise<readonly HighlightedToken[]>;
   /** The items a completion request lists, whether the server answers with a list or an array. */
   readonly completed: (params: CompletionParams) => Promise<readonly CompletionItem[]>;
+  /** `item` of the list last completed as the editor shows it: with its detail and documentation. */
+  readonly resolved: (item: CompletionItem) => Promise<CompletionItem>;
 }
 
 interface HighlightedToken {
@@ -104,6 +109,19 @@ export async function connectedClient(
   const { client, stop } = await startedClient(root, capabilities, sideRunner);
   whenFileDone(stop);
   return client;
+}
+
+/**
+ * A client of a project of `files` whose empty `main.ista` is open as `text`: the client, the
+ * document's URI, and the diagnostics its opening published.
+ */
+export async function openedMain(text: string, files: Readonly<Record<string, string>> = {}) {
+  const root = tempProject({ 'main.ista': '', ...files });
+  const uri = pathToFileURL(join(root, 'main.ista')).href;
+  const client = await connectedClient(root);
+  const publishing = client.nextDiagnostics(uri);
+  await client.open(uri, text);
+  return { root, uri, client, diagnostics: await publishing };
 }
 
 /** `connectedClient`, its server running until `stop`, whichever file is running. */
@@ -186,6 +204,7 @@ export async function startedClient(
       const reply = await connection.sendRequest(CompletionRequest.type, params);
       return Array.isArray(reply) ? reply : (reply?.items ?? []);
     },
+    resolved: (item) => connection.sendRequest(CompletionResolveRequest.type, item),
   };
   return { client, stop };
 }

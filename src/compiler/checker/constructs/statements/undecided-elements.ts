@@ -18,7 +18,7 @@ import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { Assignment } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { EndElement } from '../../contexts/body/unit-records.ts';
+import type { EndElement } from '../../contexts/body/body-records.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { elementTakenFor, runsAtOnce } from '../../resolution/calls/collection-functions.ts';
 import { makesWrite } from '../../resolution/calls/element-writes.ts';
@@ -75,16 +75,14 @@ export function writeByCall(
         },
         value,
       ],
-      typeArguments: undefined,
-      expected: undefined,
       form: 'call',
       hint: () => refusedValue(context, element, value, node.value.span),
     });
   });
-  const call = context.implicit.of(element.node, 'write');
+  const call = context.records.implicit.get(element.node)?.get('write');
   if (call !== undefined) {
     const type = context.typeOf(node.value);
-    context.variables.recordAssigned(node, [{ target: written, path: [], type, fits: [] }]);
+    context.records.assigned.set(node, [{ target: written, path: [], type, fits: [] }]);
   }
   runsAtOnce(context, call, element.node.span);
   context.narrowing.changedWithin(element.node);

@@ -35,7 +35,6 @@ import type {
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
-import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
@@ -44,6 +43,7 @@ import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
 import type { ValueSite } from '../surface/body/checked-fit.ts';
 import type { ReachedCall } from '../surface/calls/call-walks.ts';
+import type { ExpansionRun } from '../surface/calls/expansion-run.ts';
 import type {
   AnnotationQueries,
   CheckedAnnotation,
@@ -53,7 +53,7 @@ import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { FunctionFlows } from '../surface/flow/function-flows.ts';
-import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
+import type { Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Condition, ConditionStage, Shape } from '../types/type/conditions/conditions.ts';
@@ -145,6 +145,8 @@ export interface ProgramInputs {
   readonly mayNamePrivate: (reader: ModuleId, owner: ModuleId) => boolean;
   /** Whether `module` is a test module (§18), as the program loaded it. */
   readonly isTestModule: (module: ModuleId) => boolean;
+  /** Whether `reader` may import `imported` (program/import-rules.ts `importRefusal`). */
+  readonly mayImport: (reader: ModuleId, imported: ModuleId) => boolean;
   /** The package the copy holding `module` is a copy of, as the program's packages give. */
   readonly packageOf: (module: ModuleId) => PackageIdentity | undefined;
   readonly stdLiterals: () => StdLiterals;
@@ -167,11 +169,6 @@ export interface ProgramInputs {
   readonly unloadedImportsIn: (module: ModuleId) => readonly number[];
   /** The body of `declaration`, a function of `module`, read apart from the rest of its tree. */
   readonly bodyOf: (module: ModuleId, declaration: FunctionDeclaration) => Block | undefined;
-  /**
-   * Whether the declaration supplies code or an extern, independent of its body contents and
-   * metadata.
-   */
-  readonly hasImplementation: (module: ModuleId, declaration: FunctionDeclaration) => boolean;
   /**
    * The nodes holding `node` of `module`, from `node` out to its top-level item; none outside
    * every item. An edit leaving that item alike keeps each, so they answer alike.
@@ -223,6 +220,11 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly reachedCalls: (declaration: FunctionDeclaration) => readonly ReachedCall[];
   /**
+   * A run of functions nothing was added to yet (expansion/functions.ts `Expansion.run`): what
+   * whatever instantiates code asks, before it makes an instance, whether instantiating ends (§8.1).
+   */
+  readonly expansionRun: () => ExpansionRun;
+  /**
    * What computes a top-level constant's calls at build time, as the app making the checker gave
    * it (surface/declared/constants/constant-evaluator.ts); none where it gave none.
    */
@@ -247,6 +249,11 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly errorCount: () => number;
   /** The type `node` denotes in `module`. */
   readonly resolveType: (module: ModuleId, node: TypeNode) => Type;
+  /**
+   * Whether `node` is being resolved now: asking for its type would reach it running, which
+   * answers the error type (types/written/resolved-type-entries.ts).
+   */
+  readonly resolvingType: (node: TypeNode) => boolean;
   /**
    * The type `name`, in `module`, checks to as a value of its own, nothing expected of it: what
    * `const copy = name` gives, which `typeof` reads of a function (§5.2, §6.4).
@@ -298,12 +305,6 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly rootGoals: RootGoals;
   /** What fitting a value where a type is expected asks of the program (§4.1). */
   readonly fitting: Fitting;
-  /**
-   * How `found` fits `expected`, by implicit conversions; undefined when nothing makes it (§4.1,
-   * §6.4).
-   */
-  readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
-  readonly fitValue: (producer: TypedProducer, expected: Type) => Fit | undefined;
   /**
    * What `binder` is declared to meet (§8.1, §8.2, §4.6): a type parameter's, an associated type
    * requirement's (each trait's `Self` the associated type of the trait's own `Self`), an `infer`
@@ -396,9 +397,6 @@ export interface AnnotationChecks extends AnnotationQueries {
   readonly carries: (declaration: GenericDeclaration, name: Known) => boolean;
   /** The String fields of `annotation`, by name. */
   readonly textsOf: (annotation: CheckedAnnotation) => ReadonlyMap<string, string>;
-  readonly aliasOf: (
-    declaration: FunctionDeclaration,
-  ) => { readonly name: string; readonly node: Annotation; readonly warned: boolean } | undefined;
   /**
    * Checks the annotations of each of `fields`, declared together, and reports each field whose
    * JSON name an earlier one already has.

@@ -35,10 +35,8 @@ function ownTypesOf(form: ConstantForm): readonly Type[] {
     case 'map':
     case 'primitive':
       return [];
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
+    default:
+      return form satisfies never;
   }
 }
 
@@ -54,10 +52,8 @@ function codeTypesIn(code: ConstantCode): readonly Type[] {
       return code.instance.typeArguments;
     case 'converted':
       return [code.from, code.to];
-    default: {
-      const unhandled: never = code;
-      return unhandled;
-    }
+    default:
+      return code satisfies never;
   }
 }
 
@@ -111,9 +107,7 @@ export function withTypesMapped(form: ConstantForm, map: (type: Type) => Type): 
           }
         : form;
     }
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
+    default:
+      return form satisfies never;
   }
 }

@@ -10,12 +10,11 @@ import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/re
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
-import { parameterTypesOf } from '../../../check.test-kit.ts';
+import { functionNamed, parameterTypesOf } from '../../../check.test-kit.ts';
 import { successorsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, FlowFunction } from '../../../surface/flow/flow-ir.ts';
-import { substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { checkProgram } from '../../program/program-checking.ts';
 
@@ -35,13 +34,10 @@ function fieldsReached(declaration: string, argument?: string): readonly string[
   const program = stdProgramOf({ 'main.ista': `${shapes}\n${declaration}` });
   const checker = checkProgram(program);
   const { tree } = programModule(program, idOf('main.ista'));
-  const subject = tree.root.items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === 'subject',
-  );
-  const body = subject === undefined ? undefined : checker.bodyOf(subject);
-  const block = subject === undefined ? undefined : bodyOf(tree, subject);
-  if (subject === undefined || body === undefined || block === undefined) {
+  const subject = functionNamed(program, 'subject');
+  const body = checker.bodyOf(subject);
+  const block = bodyOf(tree, subject);
+  if (body === undefined || block === undefined) {
     throw new Error('The fixture declares `subject`.');
   }
   const given = ['point', 'nothing', 'a', 'b'];

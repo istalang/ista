@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
+import { compiledEncoded, encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { keyedTablesOf } from '../../../definition/run/program-identity.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';
 import { ManualClock } from '../../clock.ts';
@@ -168,6 +168,23 @@ describe('a value given to a host again', () => {
     expect(at(third, 'b')).toBe(at(first, 'b'));
   });
 
+  // Guards `Lifetimes.owned` forgetting what was derived (`forgetDerived`): without it the host
+  // gets the object made before the change.
+  it('is new for JSON changed in place, showing the change', async () => {
+    const documents: Showing = {
+      declarations: ['extern fn show(value: Json)'],
+      key: '/pkg/main.show(/std/json.Json)',
+    };
+    const [first, second] = await shown(documents, [
+      'let list: Array<Json> = [1]',
+      'show(list)',
+      'list.push(2)',
+      'show(list)',
+    ]);
+    expect(first).toEqual([1n]);
+    expect(second).toEqual([1n, 2n]);
+  });
+
   it('is unchanged when code changes the JSON it was written as', async () => {
     const items: Showing = {
       declarations: ['struct Item { name: String }', 'extern fn show(item: Item)'],
@@ -205,22 +222,20 @@ describe('a value given to a host again', () => {
   });
 
   it('is the same object when given to an extern and returned in the outcome, its codec running once', async () => {
-    const program = compiledEncoded(
-      [
-        "from '/std/json' import Json",
-        'struct Item { name: String }',
-        'struct Tree { total: Int, items: Array<Item>, fixed: Array<Int> }',
-        'extern fn note()',
-        'fn toJson(self: Item) -> Json:',
-        '  note()',
-        '  ["name": self.name]',
-        'extern fn show(tree: Tree)',
-        'live async fn main() -> (Tree, Item):',
-        '  const item = Item{name: "a"}',
-        '  const kept = Tree{total: 1, items: [item], fixed: [1, 2]}',
-        '  show(kept)',
-        '  (kept, item)',
-      ].join('\n'),
+    const program = encodedLines(
+      "from '/std/json' import Json",
+      'struct Item { name: String }',
+      'struct Tree { total: Int, items: Array<Item>, fixed: Array<Int> }',
+      'extern fn note()',
+      'fn toJson(self: Item) -> Json:',
+      '  note()',
+      '  ["name": self.name]',
+      'extern fn show(tree: Tree)',
+      'live async fn main() -> (Tree, Item):',
+      '  const item = Item{name: "a"}',
+      '  const kept = Tree{total: 1, items: [item], fixed: [1, 2]}',
+      '  show(kept)',
+      '  (kept, item)',
     );
     const seen: unknown[] = [];
     let encodedItems = 0;

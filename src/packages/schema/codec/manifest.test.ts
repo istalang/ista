@@ -4,10 +4,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../../test/project.test-kit.ts';
 import { formatText } from '../../../formatter/format.ts';
 import { manifestFileName } from '../../../project/package-root.ts';
 import { readManifest } from '../../../project/packages/manifests.ts';
-import { tempProject } from '../../../project/project.test-kit.ts';
 import { key, manifest } from '../../graph/packages.test-kit.ts';
 import type { Manifest } from '../../manifest.ts';
 import { manifestText } from './manifest.ts';

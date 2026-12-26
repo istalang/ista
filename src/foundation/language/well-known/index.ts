@@ -123,7 +123,6 @@ export const wellKnown = {
    */
   annotation: { role: 'prelude', name: 'annotation' },
   typeName: { role: 'prelude', name: 'TypeName' },
-  aliasFor: { role: 'prelude', name: 'AliasFor' },
   warn: { role: 'prelude', name: 'Warn' },
   blocksRelease: { role: 'prelude', name: 'BlocksRelease' },
   /** Hints (§5.5): what a declaration says about the diagnostics it causes. */
@@ -146,7 +145,7 @@ export const wellKnown = {
    * keep (§5.5): what the analysis of lifetimes can't read off code.
    */
   holds: { role: 'lifetimes', name: 'Holds' },
-  keeps: { role: 'lifetimes', name: 'Keeps' },
+  holdsAlive: { role: 'lifetimes', name: 'HoldsAlive' },
   /**
    * A std extern value struct whose natives change its values in place, of unbounded width, and a
    * std function handing over what it removed (proposal 25B, Rules 1 and 5).

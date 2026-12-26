@@ -5,9 +5,11 @@
  *   again in every test's instance and finds the test by its position, so the function must build
  *   the same list each time: an `fn` or `ista fn`, which the runner, ista code, may call, not
  *   async, taking nothing and returning `Array<Test>`, whose own
- *   body calls no extern and touches no handle (types/properties/handles.ts). A value of those can
- *   only come from a call or a `new`, since a constant can't hold one, so those are what is
- *   checked. The functions it calls and the tests it builds run elsewhere or later, so only its own
+ *   body calls no extern of its host and touches no handle (types/properties/handles.ts). A value
+ *   of those can only come from a call or a `new`, since a constant can't hold one, so those are
+ *   what is checked. An extern a std module declares is the runtime's (surface/declared/
+ *   host-externs.ts), part of the language as an operator is: a template's `toString` of an `Int`
+ *   is one, and refusing it would refuse a title the spelling `"a " + n` builds alike. The functions it calls and the tests it builds run elsewhere or later, so only its own
  *   body is; the runner checks each test's title at its position as it runs it.
  * - The testing module's calls whose arguments its signatures can't constrain: a mock's target must
  *   name a function, since a lambda or a variable has no identity to replace, nor a variant, built
@@ -38,10 +40,14 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { childrenRunning } from '../../surface/body/sugars.ts';
 import { passesAll } from '../../surface/calls/call-bindings.ts';
-import type { FunctionNaming, ResolvedSite } from '../../surface/calls/call-sites.ts';
+import {
+  type FunctionNaming,
+  isCalling,
+  type ResolvedSite,
+} from '../../surface/calls/call-sites.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
-import { isHostType } from '../../surface/declared/host-externs.ts';
+import { isHostExtern, isHostType } from '../../surface/declared/host-externs.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
@@ -64,7 +70,7 @@ export function checkTestingCalls(
   const [handle] = checker.languageFunctions(languageModules.testing, testingFunctions.handle);
   const targets = new Set<NodeOf<string>>();
   for (const [site, call] of calls) {
-    if (isWrittenCall(site) && call.kind === 'function') {
+    if (isCalling(site) && call.kind === 'function') {
       if (mocks.includes(call.function)) {
         const target = checkTarget(context, site, call);
         if (target !== undefined) {
@@ -112,7 +118,7 @@ function checkTarget(
   mock: FunctionCall,
 ): FunctionNaming | undefined {
   const { argument, target, recorded } = writtenTarget(site, mock);
-  const named = recorded === undefined ? undefined : context.calls.valueOf(recorded);
+  const named = recorded === undefined ? undefined : context.records.functionValues.get(recorded);
   const names = named?.kind === 'function' && constructedVariant(named.function) === undefined;
   if (target === undefined || recorded === undefined || !names) {
     context.report(checkerDiagnostics.mockTarget((argument ?? site).span));
@@ -141,11 +147,6 @@ function checkHandle(context: BodyContext, site: Call, made: Type | undefined): 
   if (made !== undefined && made.kind !== 'error' && !isHostType(context.checker, made)) {
     context.report(checkerDiagnostics.handleOfNonExtern(site.span, typeText(made)));
   }
-}
-
-/** Whether `site` is a call written as one, `f(…)`, rather than an operator's or a name's. */
-function isWrittenCall(site: NodeOf<string>): site is Call {
-  return site.kind === 'Call';
 }
 
 /** Checks the suite function `declaration` of `module`. */
@@ -183,7 +184,7 @@ export function checkSuite(
       .filter(
         ({ kind, call }) =>
           kind === 'call' &&
-          (call.function.isExtern || isHandleType(checker.resultOf(call.function))),
+          (isHostExtern(checker, call.function) || isHandleType(checker.resultOf(call.function))),
       )
       .map(({ site }) => site),
   );
@@ -195,7 +196,7 @@ export function checkSuite(
 
 /**
  * The first node of `node`'s own code, as checked (`coreOf`), that makes a shared struct or is one
- * of `effectSites`, the calls of the body that call an extern or give a handle.
+ * of `effectSites`, the calls of the body that call a host's extern or give a handle.
  */
 function firstEffect(
   effectSites: ReadonlySet<NodeOf<string>>,

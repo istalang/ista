@@ -8,9 +8,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { decidedValuesOf, diagnosedMain } from '../../src/compiler/checker/check.test-kit.ts';
+import {
+  decidedValuesOf,
+  diagnosedMain,
+  messagesOf,
+} from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { hoverCodeAt } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 
 /** The hover of the binder `name` a case of `match x` binds, after `cases` on `x: type`. */
 function binderOf(
@@ -52,18 +56,18 @@ describe('exhaustiveness splits a type as the algebra does', () => {
       '    case Circle: 1',
       '    case Square: 2',
     ];
-    expect(
-      diagnosedMain(byEachShape('any(Shape)')).diagnostics.map(({ message }) => message),
-    ).toEqual(["This 'match' doesn't handle _; add a case, or end with 'case _'."]);
+    expect(messagesOf(byEachShape('any(Shape)'))).toEqual([
+      "This 'match' doesn't handle _; add a case, or end with 'case _'.",
+    ]);
   });
 
   it('names a value of an open type the cases leave, as the algebra samples it', () => {
     const missing = (type: string, cases: readonly string[]) =>
-      diagnosedMain([
+      messagesOf([
         `fn f(x: ${type}) -> Int:`,
         '  match x:',
         ...cases.map((each) => `    ${each}: 1`),
-      ]).diagnostics.map(({ message }) => message);
+      ]);
     expect(missing('Int', ['case 0', 'case 1'])).toEqual([
       "This 'match' doesn't handle 2; add a case, or end with 'case _'.",
     ]);

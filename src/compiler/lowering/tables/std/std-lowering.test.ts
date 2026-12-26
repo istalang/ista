@@ -7,18 +7,18 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { definitionBytes, encodeDefinition } from '../../../../definition/definition.ts';
 import { contentHash } from '../../../../definition/formats/binary-format.ts';
-import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { languageModules } from '../../../../foundation/language/well-known/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { bindProgram } from '../../../binder/bind.ts';
 import type { Checker } from '../../../checker/check.ts';
 import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
-import { diagnose, mainOf, suitesOf } from '../../../compile.ts';
+import { checkedFiles } from '../../../compile.test-kit.ts';
+import { mainOf, suitesOf } from '../../../compile.ts';
 import { blockUnder } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -135,17 +135,7 @@ type Subject = (typeof programs)[number];
 const checkers = new Map<Subject, Checker>();
 
 function checkerOf(subject: Subject): Checker {
-  return memo(checkers, subject, () => {
-    const program = stdProgramOf(subject.files);
-    const checker = checkProgram(program);
-    const errors = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
-      diagnostics.filter(isError).map(({ message }) => message),
-    );
-    if (errors.length > 0) {
-      throw new Error(`${subject.name} doesn't compile: ${errors.join('; ')}`);
-    }
-    return checker;
-  });
+  return memo(checkers, subject, () => checkedFiles(subject.files).checker);
 }
 
 /** `subject` lowered, taking over what `std` kept, its Definition's hash. */

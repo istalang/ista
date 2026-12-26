@@ -4,50 +4,38 @@
  * it again is so.
  */
 
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { builtCli, istaProcess } from '../../test/built-modules.test-kit.ts';
+import { tempProject } from '../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 
 const programs = import.meta.dirname;
-const ista = fileURLToPath(new URL('../../dist/cli/main.js', import.meta.url));
-const run = promisify(execFile);
 const packages = globSync('*/package.ista', { cwd: programs }).map((manifest) => dirname(manifest));
 
 describe.each(packages)('%s', (name) => {
-  const inPackage = (...words: string[]) =>
-    run(process.execPath, [ista, ...words], { cwd: join(programs, name) });
+  const inPackage = (...words: string[]) => istaProcess(join(programs, name), ...words);
 
-  it('checks, formatted', { timeout: longTestTimeout }, async () => {
-    await expect(inPackage('check')).resolves.toMatchObject({ stdout: '' });
-    await expect(inPackage('fmt', '--check')).resolves.toMatchObject({ stdout: '' });
+  it('checks, formatted', { timeout: longTestTimeout }, () => {
+    expect(inPackage('check')).toMatchObject({ code: 0, out: '' });
+    expect(inPackage('fmt', '--check')).toMatchObject({ code: 0, out: '' });
   });
 
   const tested = globSync('**/*.test.ista', { cwd: join(programs, name) }).length > 0;
-  it('passes the tests it has', { timeout: longTestTimeout, skip: !tested }, async () => {
-    const { stdout } = await inPackage('test');
-    expect(stdout).toContain(', 0 failed, 0 skipped.');
+  it('passes the tests it has', { timeout: longTestTimeout, skip: !tested }, () => {
+    expect(inPackage('test').out).toContain(', 0 failed, 0 skipped.');
   });
 });
-
-/** A folder a program saves in, gone after the test. */
-function newStore(): string {
-  const store = mkdtempSync(join(tmpdir(), 'istalang-program-'));
-  onTestFinished(() => rmSync(store, { recursive: true, force: true }));
-  return store;
-}
 
 /** A run of the package `name` saving in `store`, started as its page has a reader start it. */
 function started(name: string, store: string, { port }: { readonly port?: number } = {}) {
   const host = existsSync(join(programs, name, 'host.mjs')) ? ['--host', 'host.mjs'] : [];
-  const child = spawn(process.execPath, [ista, 'run', '--store', store, ...host], {
+  const child = spawn(process.execPath, [builtCli(), 'run', '--store', store, ...host], {
     cwd: join(programs, name),
     env: port === undefined ? {} : Object.fromEntries([['PORT', String(port)]]),
   });
@@ -104,7 +92,7 @@ async function written(output: AsyncIterable<unknown>, wanted: string): Promise<
 it('the quickstart’s countdown carries on where it was stopped', {
   timeout: longTestTimeout,
 }, async () => {
-  const store = newStore();
+  const store = tempProject();
   const first = started('greeting', store);
   await first.said('step 2');
   await first.stop();
@@ -115,13 +103,13 @@ it('the quickstart’s countdown carries on where it was stopped', {
 
 it('the landing’s host answers what its program asks', { timeout: longTestTimeout }, async () => {
   // Stopped once it has answered: a run stays until its deadline's timer fires (debts.md).
-  await expect(started('landing', newStore()).outcome).resolves.toBe('"paid: rcpt_PR-0193"\n');
+  await expect(started('landing', tempProject()).outcome).resolves.toBe('"paid: rcpt_PR-0193"\n');
 });
 
 it('the agent, stopped at its second draft, asks only its reader again', {
   timeout: longTestTimeout,
 }, async () => {
-  const store = newStore();
+  const store = tempProject();
   const first = started('agent', store);
   await first.said('Draft 1');
   first.answer('Margins?');
@@ -138,7 +126,7 @@ it('the agent, stopped at its second draft, asks only its reader again', {
 it('the expense, stopped at each step, shows both their screens again', {
   timeout: longTestTimeout,
 }, async () => {
-  const store = newStore();
+  const store = tempProject();
   const port = await freePort();
   const { screen, tell } = pagesAt(port);
   const restarted = async () => {

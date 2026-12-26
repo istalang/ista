@@ -17,8 +17,8 @@
  *   it captured.
  */
 
+import { nodesReachedFrom } from '../../../../../../foundation/structures/graphs/reachable.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
-import { exactInputKey } from '../../input.ts';
 import {
   type HandleReach,
   mayHoldOne,
@@ -76,7 +76,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
     }
   }
   if (call !== undefined) {
-    separate(analysis, state, reached, !all && call.substituted !== true);
+    separate(analysis, state, { reached, held }, !all && call.substituted !== true);
   }
   closeOver(
     analysis,
@@ -123,17 +123,14 @@ function accessFrom(
   state: FlowState,
   { given, confined = false }: UnseenCall,
 ): readonly NodeId[] {
-  const globals = confined ? [] : analysis.nodes.globalNodes;
-  const reached = new Set<NodeId>();
-  const pending = [...given, ...globals, ...(confined ? [] : state.reach.leaked())];
-  while (pending.length > 0) {
-    const node = pending.pop() as NodeId;
-    if (!reached.has(node) && state.reach.isLive(node)) {
-      reached.add(node);
-      pending.push(...state.reach.reachedFrom(node), ...state.reach.aliasesOf(node));
-    }
-  }
-  return [...reached];
+  const { reach } = state;
+  const live = (nodes: readonly NodeId[]) => nodes.filter((node) => reach.isLive(node));
+  const open = confined ? [] : [...analysis.nodes.globalNodes, ...reach.leaked()];
+  return [
+    ...nodesReachedFrom(live([...given, ...open]), (node: NodeId) =>
+      live([...reach.reachedFrom(node), ...reach.aliasesOf(node)]),
+    ),
+  ];
 }
 
 /**
@@ -153,8 +150,6 @@ export function heldByWords(
     return new Set();
   }
   const readOnly = call?.readOnly ?? [];
-  // A plain parameter stays its caller's whatever was leaked before: a callee keeping one is the
-  // words' error where it does, and a handle a part of it holds leaks as the whole input.
   const given = (call?.given ?? []).filter((node) => !readOnly.includes(node));
   const handed = new Set([...given, ...state.reach.leaked()]);
   const handedHere = new Set(given);
@@ -176,8 +171,17 @@ export function heldByWords(
     ),
   );
   const held = new Set<NodeId>();
-  hold([...readOnly, ...captured], handed);
-  hold(parameters, handedHere);
+  hold(captured, handed);
+  // What fills a plain parameter stays its giver's, as a plain parameter stays its caller's,
+  // whatever was leaked before: its callee may leak a handle a part of it holds as the whole
+  // input, and keeping the value itself is the words' error where it does.
+  hold([...readOnly, ...parameters], handedHere);
+  // A capture by value is its closure's copy of one value: given to read as the variable holding
+  // it, the input as given is held with it.
+  const capturesGiven = analysis.nodes.inputs.flatMap(({ input, node, value }) =>
+    input.kind === 'capture' && held.has(value) && analysis.nodes.isStable(value) ? [node] : [],
+  );
+  hold(capturesGiven, handed);
   return held;
 
   function hold(roots: readonly NodeId[], away: ReadonlySet<NodeId>): void {
@@ -205,14 +209,15 @@ function isHandleTyped(type: Parameters<typeof isHandleType>[0] | undefined): bo
 }
 
 /**
- * Notes the inputs unseen code may reach (`access`), and, where the body relies on that
+ * Notes the inputs unseen code may reach (`access`), those of them it may come to hold
+ * (`holdable`: all but the ones words hold for their owner, `held`), and, where the body relies on that
  * (`requires`), the separation of each input (or part of one) it reaches from each that shares
  * nothing with what it reaches: one sharing with that already comes to reach what it may.
  */
 function separate(
   analysis: BodyAnalysis,
   state: FlowState,
-  reached: ReadonlySet<NodeId>,
+  { reached, held }: { readonly reached: ReadonlySet<NodeId>; readonly held: ReadonlySet<NodeId> },
   requires: boolean,
 ): void {
   if (!analysis.recording) {
@@ -220,8 +225,11 @@ function separate(
   }
   const candidates = candidatesIn(analysis, state);
   const inside = candidates.filter(({ node }) => reached.has(node));
-  for (const { input } of inside.filter(({ input: each }) => each.kind !== 'path')) {
-    analysis.access.set(exactInputKey(input), input);
+  for (const { input, node } of inside.filter(({ input: each }) => each.kind !== 'path')) {
+    analysis.noted.access.push(input);
+    if (!held.has(node)) {
+      analysis.noted.holdable.push(input);
+    }
   }
   const outside = candidates.filter(
     ({ node }) =>

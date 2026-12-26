@@ -37,16 +37,14 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { CollectionRecord } from '../../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { recordImplicit } from '../../../resolution/applying/made-calls.ts';
 import { writeElement } from '../../../resolution/calls/collection-functions.ts';
 import {
   declaresDefault,
   defaultWitness,
 } from '../../../resolution/conformance/witnesses/default-witness.ts';
-import type { CollectionForm } from '../../../surface/body/checked-iteration.ts';
 import { collectionTarget } from '../../../types/fitting/expected/index.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -57,24 +55,7 @@ import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement, arrayOf } from '../../../types/type/well-known.ts';
 import { type Produced, producedBy, settleAgreement } from '../../agreement/agreement.ts';
 import { spreadOf } from '../../declarations/layout/spreads.ts';
-import { checkIterated, iteratedItem } from '../../loops/iteration.ts';
-
-/** The form of each collection literal of one body, for lowering. */
-export class CollectionForms implements CollectionRecord {
-  readonly #forms: PassTable<ArrayLiteral | MapLiteral, CollectionForm>;
-
-  constructor(passes: Passes) {
-    this.#forms = passes.table();
-  }
-
-  record(literal: ArrayLiteral | MapLiteral, form: CollectionForm): void {
-    this.#forms.set(literal, form);
-  }
-
-  of(literal: ArrayLiteral | MapLiteral, pass?: Pass): CollectionForm {
-    return this.#forms.get(literal, pass) ?? (literal.kind === 'MapLiteral' ? 'map' : 'array');
-  }
-}
+import { checkIterated, iteratedItem, recordIteration } from '../../loops/iteration.ts';
 
 /**
  * The item type of the array `expected` is, seen through optionals around it, as it guides an
@@ -97,14 +78,14 @@ export function checkDeclaredLiteral(
   node: ArrayLiteral | MapLiteral,
   type: NominalType,
 ): Type {
-  context.collections.record(node, 'declared');
+  context.records.collectionForms.set(node, 'declared');
   const failure = () => checkerDiagnostics.mapLiteralType(node.span, typeText(type));
   // With no default declared the literal says what it needs; one declared that doesn't meet
   // Default is reported by conformance, which says why.
   const declared = declaresDefault(context.checker, type);
   const made = declared ? defaultWitness(bodySite(context, node), type) : undefined;
   if (made !== undefined) {
-    context.implicit.record(node, 'default', made);
+    recordImplicit(context, node, 'default', made);
   } else if (!declared) {
     context.report(failure());
   }
@@ -190,7 +171,7 @@ export function itemsOf(context: BodyContext, spread: Spread, type: Type, item?:
   if (element === undefined || (fit !== undefined && !isExact(fit))) {
     return iteratedItem(context, spread, spread.expression, type) ?? errorType;
   }
-  context.iterations.record(spread, { kind: 'copied', item: element });
+  recordIteration(context, spread, { kind: 'copied', item: element });
   return element;
 }
 

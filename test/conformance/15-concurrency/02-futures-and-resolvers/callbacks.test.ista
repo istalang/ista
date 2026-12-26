@@ -65,7 +65,7 @@ ista async fn livesWithFuture() -> Int:
   await runtime.commit()
   got * 10 + seen->value + 0 * await slow
 
-ista async fn survivingPosition() -> Int:
+ista async fn survivingPosition() -> (Int, Int):
   const seen = new Seen{value: 0}
   const cancelled = new Seen{value: 0}
   const kept = later(7)
@@ -82,7 +82,7 @@ ista async fn survivingPosition() -> Int:
   await runtime.commit()
   _ = await kept
   await runtime.commit()
-  seen->value * 100 + cancelled->value
+  (seen->value, cancelled->value)
 
 ista async fn nestedPositions() -> Int:
   const seen = new Seen{value: 0}
@@ -110,7 +110,7 @@ ista async fn tracked(seen: Seen, tag: Int) -> Int:
     0
   }
 
-ista async fn losersDisposed() -> Int:
+ista async fn losersDisposed() -> (Int, Int, Int):
   const seen = new Seen{value: 0}
   const s = Slot.create<Int>()
   const won = await select:
@@ -120,7 +120,7 @@ ista async fn losersDisposed() -> Int:
     case later(4) as fast: fast
   const offer = s.put(9)
   const left = await s.take()
-  won * 1000 + left * 100 + seen->value
+  (won, left, seen->value)
 
 ista async fn unregistered() -> Int:
   const seen = new Seen{value: 0}
@@ -162,7 +162,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "a callback stays alive through a surviving Resolver.at registration when another position future is let go of"
-    async fn(): assertEq(await survivingPosition(), 2701)
+    async fn(): assertEq(await survivingPosition(), (27, 1))
   )
   test(
     "a callback is cancelled once every Resolver.at future holding its chain is let go of, and resolves through nested chains"
@@ -170,7 +170,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "the losing futures.first and select cases are disposed when the winner resolves across commits"
-    async fn(): assertEq(await losersDisposed(), 4930)
+    async fn(): assertEq(await losersDisposed(), (4, 9, 30))
   )
   test(
     "a callback let go of unresolved, registered on nothing, is cancelled"

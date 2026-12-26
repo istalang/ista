@@ -1,11 +1,11 @@
 /**
- * A host's call made inside its extern (§17.3, host-turns.ts), halfway through the segment calling
+ * A host's call made inside its extern (§17.3, apart-calls.ts), halfway through the segment calling
  * it, starts on a turn of its own, never inside the world's work. Which of a host's calls on one
  * instance runs when is the host's to serialize (activation.ts).
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { type TestRuntime, testRuntime } from '../../runtime.test-kit.ts';
 import { snapshotFormat } from '../instances/snapshot/format.ts';

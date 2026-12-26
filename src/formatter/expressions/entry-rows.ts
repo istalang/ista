@@ -12,36 +12,49 @@ import type { Printer } from '../printer.ts';
 
 const { join } = builders;
 
+/** How an entry is read as written: the node it starts at, and its doc. */
+export interface EntryForm {
+  readonly startOf: (entry: SyntaxNode, index: number) => SyntaxNode;
+  readonly print: (entry: SyntaxNode, index: number) => builders.Doc;
+}
+
 /**
  * `entries` on the lines they were written on, `newline` between two lines: a hard line, or one
- * that breaks no group, for a form only a broken group prints.
+ * that breaks no group, for a form only a broken group prints. An entry starts at itself and
+ * prints as its node does, unless `form` says otherwise, as an item after its `-` does.
  */
 export function entryRows(
   printer: Printer,
   entries: readonly SyntaxNode[],
   newline: builders.Doc,
+  form: EntryForm = { startOf: (entry) => entry, print: (entry) => printer.print(entry) },
 ): builders.Doc {
-  const rows: SyntaxNode[][] = [];
-  for (const entry of entries) {
+  const written = entries.map((entry, index) => ({
+    entry,
+    start: form.startOf(entry, index),
+    doc: form.print(entry, index),
+  }));
+  const rows: (typeof written)[] = [];
+  for (const each of written) {
     const row = rows.at(-1);
     const last = row?.at(-1);
-    if (row !== undefined && last !== undefined && sharesLine(printer, last, entry)) {
-      row.push(entry);
+    if (row !== undefined && last !== undefined && sharesLine(printer, last.entry, each.start)) {
+      row.push(each);
     } else {
-      rows.push([entry]);
+      rows.push([each]);
     }
   }
   return rows.map((row, index) => {
     const printed = join(
       ', ',
-      row.map((entry) => printer.print(entry)),
+      row.map(({ doc }) => doc),
     );
     const above = rows[index - 1]?.at(-1);
     const [first] = row;
     if (above === undefined || first === undefined) {
       return printed;
     }
-    return [newline, blankBetween(printer, above, first) ? newline : '', printed];
+    return [newline, blankBetween(printer, above.entry, first.start) ? newline : '', printed];
   });
 }
 

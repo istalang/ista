@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
-import { programAt } from '../language-service.test-kit.ts';
+import { completedAt, completionNamesAt } from '../language-service.test-kit.ts';
 import { completionsAt } from './index.ts';
 
-function names(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
+const names = completionNamesAt;
 
 /** The fields offered, leaving out what else a literal's item may start with. */
 function fields(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset)
-    .items.filter(({ kind }) => kind === 'field')
+  return completedAt(...lines)
+    .filter(({ kind }) => kind === 'field')
     .map(({ name }) => name);
 }
 
@@ -30,12 +26,6 @@ const pair = [
 ];
 
 describe('completion', () => {
-  it("offers a value's fields and methods after a `.`, while the member is still missing", () => {
-    expect(names(...pair, 'fn f(p: Pair) -> Int:', '  p.‸', '  1')).toEqual(
-      expect.arrayContaining(['first', 'second', 'sum']),
-    );
-  });
-
   it('offers the value inside an optional after `?.`', () => {
     expect(names(...pair, 'fn f(p: Pair?) -> Int?: p?.fi‸rst')).toEqual(
       expect.arrayContaining(['first', 'second']),
@@ -236,8 +226,7 @@ describe('completion', () => {
   it('offers the leading spread where the first item stands, and a variable as its field shorthand', () => {
     expect(names(...pair, 'fn f() -> Pair: Pair{‸}')).toContain('...');
     expect(names(...pair, 'fn f(p: Pair) -> Pair: Pair{...p, ‸}')).not.toContain('...');
-    const { program, module, offset } = programAt(...pair, 'fn f(first: Int) -> Pair: Pair{‸}');
-    const firsts = completionsAt(program, module, offset).items.filter(
+    const firsts = completedAt(...pair, 'fn f(first: Int) -> Pair: Pair{‸}').filter(
       ({ name }) => name === 'first',
     );
     expect(firsts.map(({ kind, insert }) => ({ kind, insert }))).toEqual([
@@ -252,9 +241,8 @@ describe('completion', () => {
 
   it("details each field with its type as the literal's type arguments make it", () => {
     const box = ['struct Box<T>:', '  value: T', '  count: Int', ''];
-    const { program, module, offset } = programAt(...box, 'fn f() -> Box<Int>: Box<Int>{‸}');
-    const offered = completionsAt(program, module, offset).items;
-    expect(offered.map(({ name, detail }) => ({ name, detail }))).toEqual([
+    const offered = completedAt(...box, 'fn f() -> Box<Int>: Box<Int>{‸}');
+    expect(offered.map((item) => ({ name: item.name, detail: item.describe?.().detail }))).toEqual([
       { name: 'value', detail: 'Int' },
       { name: 'count', detail: 'Int' },
       { name: '...', detail: undefined },
@@ -305,10 +293,9 @@ describe('completion', () => {
       '  at: Int',
       '',
     ];
-    const { program, module, offset } = programAt(...documented, 'fn f() -> Int:', '  ‸', '  1');
-    const docs = completionsAt(program, module, offset)
-      .items.filter(({ name }) => ['twice', 'Marker', 'f'].includes(name))
-      .map(({ name, documentation }) => ({ name, documentation }));
+    const docs = completedAt(...documented, 'fn f() -> Int:', '  ‸', '  1')
+      .filter(({ name }) => ['twice', 'Marker', 'f'].includes(name))
+      .map((item) => ({ name: item.name, documentation: item.describe?.().documentation }));
     expect(docs).toEqual([
       { name: 'twice', documentation: 'Doubles `n`.' },
       { name: 'Marker', documentation: 'Marks a spot.' },
@@ -318,12 +305,8 @@ describe('completion', () => {
 
   it("writes a call's parentheses only where none follow, and offers no variant before braces", () => {
     const decision = ['enum Decision:', '  Approved(by: String)', '  Expired', ''];
-    const inserted = (...lines: readonly string[]) => {
-      const { program, module, offset } = programAt(...decision, ...lines);
-      return new Map(
-        completionsAt(program, module, offset).items.map(({ name, insert }) => [name, insert]),
-      );
-    };
+    const inserted = (...lines: readonly string[]) =>
+      new Map(completedAt(...decision, ...lines).map(({ name, insert }) => [name, insert]));
     const bare = inserted('fn f() -> Decision:', '  Decision.‸', '  Decision.Expired');
     expect(bare.get('Approved')).toEqual({ kind: 'snippet', snippet: 'Approved($0)' });
     expect(bare.get('Expired')).toBeUndefined();
@@ -334,15 +317,6 @@ describe('completion', () => {
     const call = { kind: 'snippet', snippet: 'f($0)' };
     expect(inserted('fn f() -> Int:', '  f‸', '  1').get('f')).toEqual(call);
     expect(inserted('fn f() -> Int:', '  f‸()', '  1').get('f')).toBeUndefined();
-  });
-
-  it("answers a typed `>` only where it writes a member's `->`", () => {
-    const { program, module, offset } = programAt('fn f(a: Int) -> Bool: a >‸ 1');
-    expect(completionsAt(program, module, offset, { trigger: '>' }).items).toEqual([]);
-  });
-
-  it("doesn't offer a block's name before its declaration", () => {
-    expect(names('fn f() -> Int:', '  ‸', '  let later = 1', '  later')).not.toContain('later');
   });
 
   it('offers nothing after a `.` where no member can stand, a keyword spelling included', () => {
@@ -390,8 +364,7 @@ describe('completion', () => {
   });
 
   it("offers no unmarked async head's implicit mark parameter, which no code names (§9.2)", () => {
-    const { program, module, offset } = programAt('async fn pause() -> Int:', '  let y: ‸Int = 1');
-    const { items } = completionsAt(program, module, offset);
+    const items = completedAt('async fn pause() -> Int:', '  let y: ‸Int = 1');
     expect(items.filter(({ kind }) => kind === 'typeParameter')).toEqual([]);
   });
 });

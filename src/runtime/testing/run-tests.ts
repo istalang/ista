@@ -113,7 +113,7 @@ export async function* runTests(
   for (const [place, { title, function: suite }] of purpose.suites.entries()) {
     // biome-ignore lint/performance/noAwaitInLoops: tests run one at a time, each in its own world.
     const listing = await run(
-      { function: purpose.list, arguments: [closureOf(suite), title] },
+      { function: purpose.list, arguments: [closureValue(suite, []), title] },
       title,
     );
     if (listing.kind === 'failed') {
@@ -148,7 +148,7 @@ async function* runListed(
       if (test.skipped || (focused && !test.only)) {
         yield { title: test.title, outcome: { kind: 'skipped' }, suite: place };
       } else {
-        const passed = [closureOf(suite), title, BigInt(position), test.title];
+        const passed = [closureValue(suite, []), title, BigInt(position), test.title];
         // biome-ignore lint/performance/noAwaitInLoops: tests run one at a time, each in its own world.
         const ended = await run({ function: runner, arguments: passed }, test.title);
         yield { title: test.title, outcome: outcomeOf(ended, test.failing), suite: place };
@@ -167,11 +167,6 @@ function outcomeOf(ended: Ended, failing: string | undefined): TestOutcome {
   }
   const message = `It passes, though marked failing (${failing}): remove the mark.`;
   return { kind: 'failed', message, trace: '', logs: [] };
-}
-
-/** The suite function `suite` as a value, which a listing and a test's run call. */
-function closureOf(suite: number): Value {
-  return closureValue(suite, []);
 }
 
 /** The tests a listing gave, each a `Listed` struct read by its field names. */

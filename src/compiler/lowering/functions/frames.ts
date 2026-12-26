@@ -112,42 +112,27 @@ function passBody(body: CheckedBody, step: FieldPassStep): CheckedBody {
   return own?.body ?? unreachable(`No pass of a field loop reads the field '${step.field}'.`);
 }
 
-/** The frame of a top-level function's instance, whose body `lowered` reads: every parameter. */
-export function instanceFrame(lowered: LoweredFunction, instance: FunctionInstance): Frame {
-  const { tables, body } = lowered;
-  const { declaration } = instance;
-  return {
-    header: tables.entryHeader(instance),
-    mode: entryModeOf(awaits(declaration.qualifiers), instanceKind(lowered, instance)),
-    parameters: tables.declared.parametersOf(declaration, substitutionOf(instance)),
-    context: tables.declared.contextParameterOf(declaration, substitutionOf(instance)),
-    captures: [],
-    function: declaration,
-    result: body.result,
-    self: undefined,
-  };
-}
-
 /**
- * The frame of an entry built from `instance`'s parameters, with no body of its own, taking every
- * parameter: plain, giving what the function gives; or, when it awaits what it gives, `awaited`,
- * async.
+ * The frame of a top-level function's instance, taking every parameter and giving `result`: its
+ * body's, or, of an entry built from its parameters with no body of its own, what its function
+ * gives, plain, or what it awaits, `waits`.
  */
-export function builtFrame(lowering: Lowering, instance: FunctionInstance, awaited?: Type): Frame {
+export function instanceFrame(
+  lowering: Lowering,
+  instance: FunctionInstance,
+  { waits, result }: { readonly waits: boolean; readonly result: Type },
+): Frame {
   const { tables } = lowering;
   const { declaration } = instance;
   const substitution = substitutionOf(instance);
   return {
     header: tables.entryHeader(instance),
-    mode: entryModeOf(awaited !== undefined, instanceKind(lowering, instance)),
+    mode: entryModeOf(waits, instanceKind(lowering, instance)),
     parameters: tables.declared.parametersOf(declaration, substitution),
     context: tables.declared.contextParameterOf(declaration, substitution),
     captures: [],
     function: declaration,
-    result:
-      awaited === undefined
-        ? tables.declared.resultOf(declaration, substitution)
-        : tables.declared.concreteIn(substitution, awaited),
+    result,
     self: undefined,
   };
 }

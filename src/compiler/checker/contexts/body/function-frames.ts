@@ -9,7 +9,7 @@ import type { Return } from '../../../syntax/statements/index.ts';
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckedFunction, NestedFunction } from '../../surface/body/checked-function.ts';
+import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import type { PropagationExit } from '../../surface/body/propagation.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { BodyContext } from './body-context.ts';
@@ -30,8 +30,6 @@ export interface Functions {
   readonly noteUse: (context: BodyContext, name: Identifier, entity: VariableEntity) => void;
   /** The type of a local function or named lambda used by `name`, or the error after a report. */
   readonly typeOfFunction: (context: BodyContext, name: Identifier, entity: VariableEntity) => Type;
-  readonly record: (node: NestedFunction, checked: CheckedFunction) => void;
-  readonly checkedOf: (node: NestedFunction) => CheckedFunction | undefined;
 }
 
 /**

@@ -5,20 +5,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programAt } from '../language-service.test-kit.ts';
-import { checkedModule } from '../reading/checked-module.ts';
-import { cursorAt } from './cursor.ts';
+import { cursorOf, programAt } from '../language-service.test-kit.ts';
 import { type PlaceKind, placeAt } from './place.ts';
 
 const decision = ['enum Decision:', '  Approved(by: String)', '  Expired', ''];
 
 function placeIn(...lines: readonly string[]): PlaceKind {
-  const { program, module, offset } = programAt(...lines);
-  const checked = checkedModule(program, module);
-  if (checked === undefined) {
-    throw new Error('the program holds no main module');
-  }
-  return placeAt(cursorAt(checked, offset, undefined, [])).kind;
+  const at = programAt(...lines);
+  return placeAt(cursorOf(at, at.offset)).kind;
 }
 
 const generics = [
@@ -89,6 +83,13 @@ describe('the place a cursor is in', () => {
   it('reads a line by its first token, not by how a name there is spelled', () => {
     expect(placeIn('fn f(imports: Int) -> Int:', '  imports + ‸', '  0')).toBe('grammar');
     expect(placeIn("from '/std/time' import ‸")).toBe('import');
+  });
+
+  it("is an import's path inside it, the import past it, and a String literal's text elsewhere", () => {
+    expect(placeIn("from '/std/‸' import x")).toBe('importPath');
+    expect(placeIn('from "/std/‸" export *')).toBe('importPath');
+    expect(placeIn("from '/std/time' ‸")).toBe('import');
+    expect(placeIn('fn f() -> String: "a‸"')).toBe('stringText');
   });
 
   it("reads the cursor's own line, not the line before a blank one", () => {

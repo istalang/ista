@@ -29,6 +29,7 @@ import { typeChildren } from '../../../types/type/type-children.ts';
 import type { Input } from '../input.ts';
 import { isUnboundedSize, sends, summarizedByDeclaration, takes } from '../type-facts/externs.ts';
 import { type Grain, nodesAreValues, reachesAnything, reachOf } from '../type-facts/reach.ts';
+import { holdsNothing } from './holds-nothing.ts';
 import { emptySummary, type Summary, summaryOf } from './summary.ts';
 import type { Effect, Requirement, ResultRelation } from './summary-items.ts';
 
@@ -55,7 +56,7 @@ export function clonedSummary(
 type DeclarationReader = CheckerContext;
 
 /**
- * What a function without a body of its own to analyse does, at `grain`: a native's or `@Keeps`'s
+ * What a function without a body of its own to analyse does, at `grain`: a native's or `@HoldsAlive`'s
  * declaration, a host extern's fixed summary, or a fields function's construction.
  */
 export function bodilessSummary(
@@ -77,7 +78,7 @@ const declaredByGrain: Readonly<
     const awaited = awaitedOf(checker, checker.resultOf(native))?.value;
     return nativeSummary(checker, native, {
       leaks: watchedParameters(checker, parameters, checker.resultOf(native)),
-      requirements: keptRequirements(parameters, checker.keepsOf(native)),
+      requirements: keptRequirements(parameters, checker.heldAliveOf(native)),
       result: givenValueOf(handleResult(checker, native)),
       gives: givenValueOf(awaited === undefined ? [] : handleGives(checker, native, awaited)),
     });
@@ -93,8 +94,8 @@ const declaredByGrain: Readonly<
       ...nodeItems(parameters),
       leaks: watchedParameters(checker, parameters, result),
       effects: [
-        ...keptEffects(checker.keepsOf(native)),
-        ...escapingEffects(parameters, checker.keepsOf(native)),
+        ...keptEffects(checker.heldAliveOf(native)),
+        ...escapingEffects(parameters, checker.heldAliveOf(native)),
       ],
       result: nodeValues(checker, native, result),
       gives: awaited === undefined ? givenValueOf([]) : nodeValues(checker, native, awaited),
@@ -127,13 +128,13 @@ function nativeSummary(
     reassigns: parameters.flatMap((slot, index) =>
       slot.passing.kind === 'reference' ? [parameter(index)] : [],
     ),
-    effects: keptEffects(checker.keepsOf(native)),
+    effects: keptEffects(checker.heldAliveOf(native)),
     ...own,
   });
 }
 
 /** The effects of what `kept` says each parameter keeps: behind the handle keeping it (§5.5). */
-function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly Effect[] {
+function keptEffects(kept: ReturnType<DeclarationReader['heldAliveOf']>): readonly Effect[] {
   return kept.flatMap(({ holder, kept: values }) =>
     values.map((value) => ({
       from: parameter(holder),
@@ -147,13 +148,13 @@ function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly E
 
 /**
  * At the `nodes` grain, what a native keeps of each parameter it claims `esc` on that `kept` (its
- * `@Keeps`) doesn't place (proposal 25B, rule 4: the word says whether, `@Keeps` where): kept in
+ * `@HoldsAlive`) doesn't place (proposal 25B, rule 4: the word says whether, `@HoldsAlive` where): kept in
  * each handle and each place by `&` it is given, where it may put it: behind the handle, or behind
  * the collection a place holds, as its items.
  */
 function escapingEffects(
   parameters: readonly SignatureParameter[],
-  kept: ReturnType<DeclarationReader['keepsOf']>,
+  kept: ReturnType<DeclarationReader['heldAliveOf']>,
 ): readonly Effect[] {
   const placed = new Set(kept.flatMap(({ kept: values }) => values));
   const holders = parameters.flatMap(({ type, passing }, index) =>
@@ -212,7 +213,7 @@ function nodeValues(checker: DeclarationReader, native: FunctionDeclaration, val
   if (value.kind === 'nominal' && isUnbounded(value)) {
     return { ...givenValueOf(watched), items: givenValueOf(freshItems(checker, parameters)) };
   }
-  const relationsOf = isHandleType(value) ? reachedWhole : nodeValueRelations(checker);
+  const relationsOf = isHandleType(value) ? reachesOf(checker, value) : nodeValueRelations(checker);
   return givenValueOf([
     ...argumentRelations(parameters, relationsOf, sends(checker, native)).map(
       ({ input, relation }) => ({
@@ -255,7 +256,7 @@ function watchedValue(
 /** What a native writing what its `kept` say requires of its callers, at the `handles` grain. */
 function keptRequirements(
   parameters: readonly SignatureParameter[],
-  kept: ReturnType<DeclarationReader['keepsOf']>,
+  kept: ReturnType<DeclarationReader['heldAliveOf']>,
 ): readonly Requirement[] {
   return kept.flatMap(({ holder, kept: values }) => {
     const holderType = parameters[holder]?.type;
@@ -307,7 +308,7 @@ function handleResult(
 ): readonly ResultRelation[] {
   const parameters = checker.parametersOf(native);
   const result = checker.resultOf(native);
-  const relationsOf = isHandleType(result) ? reachedWhole : handleValueRelations;
+  const relationsOf = isHandleType(result) ? reachesOf(checker, result) : handleValueRelations;
   return [
     ...argumentRelations(parameters, relationsOf, sends(checker, native)),
     ...watchedValue(checker, parameters, result),
@@ -322,7 +323,9 @@ function handleValueRelations(type: Type): readonly ResultRelation['relation'][]
 /**
  * How a native's value result, no unbounded node, relates to an argument of `type` at the `nodes`
  * grain (the banner): a part read through it where it is an unbounded node or a handle, a part of
- * it where it is another value, and either where its type isn't known yet.
+ * it where it is another value, and either where its type isn't known yet. A handle holding nothing
+ * (`@Holds<()>`, a `WeakRef`) has no part to read: what it gives back is the watched value alone,
+ * or every `deref` would make its handle hold whatever else the caller was given.
  */
 function nodeValueRelations(
   checker: DeclarationReader,
@@ -330,7 +333,10 @@ function nodeValueRelations(
   const unbounded = (type: Type) => type.kind === 'nominal' && isUnboundedSize(checker, type);
   return (type) => {
     const { kind } = type;
-    if (unbounded(type) || isHandleType(type)) {
+    if (isHandleType(type)) {
+      return holdsNothing(checker, type) ? [] : ['reachedBy'];
+    }
+    if (unbounded(type)) {
       return ['reachedBy'];
     }
     return kind === 'nominal' || kind === 'tuple' ? ['aliases'] : ['aliases', 'reachedBy'];
@@ -402,9 +408,10 @@ function argumentRelations(
   );
 }
 
-/** A new handle a native gives reaches each argument whole. */
-function reachedWhole(): readonly ResultRelation['relation'][] {
-  return ['reaches'];
+/** A new handle a native gives reaches each argument whole; one holding nothing reaches none. */
+function reachesOf(checker: Pick<CheckerContext, 'externHeldOf'>, handle: Type) {
+  return (): readonly ResultRelation['relation'][] =>
+    holdsNothing(checker, handle) ? [] : ['reaches'];
 }
 
 /**

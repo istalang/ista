@@ -30,7 +30,7 @@ export class LastUseMoves {
   copyToMove(code: readonly Written[], register: Register): number | undefined {
     for (let at = code.length - 1; at >= 0; at -= 1) {
       const written = code[at] as Written;
-      if ('placed' in written || endsBlock(written) || operandsOf(written).labels.length > 0) {
+      if (written.kind === 'label' || endsBlock(written) || operandsOf(written).labels.length > 0) {
         return undefined;
       }
       if (written.kind === 'copy' && written.src === register) {

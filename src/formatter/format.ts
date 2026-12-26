@@ -1,6 +1,6 @@
 /**
  * The formatter's entry (formatter.md): a syntax tree to its canonical text, and the public API
- * `istalang/formatter` over text.
+ * `ista/formatter` over text.
  *
  * The style has no options (2-space indent, width 100, and 66 for a line holding a compressed
  * form, layout/compact.ts); only code shown for reading, as a hover's, is printed narrower
@@ -26,6 +26,7 @@
 
 import { type builders, printer as docPrinter } from 'prettier/doc';
 import { parseSource } from '../compiler/parser/parse.ts';
+import { isIndented } from '../compiler/syntax/expressions/indented-literals.ts';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { spanIn } from '../compiler/syntax/tree/positions.ts';
 import { childrenOf, extentIn } from '../compiler/syntax/tree/traversal.ts';
@@ -46,7 +47,7 @@ import {
 import { declarationPrinters } from './declarations.ts';
 import { branchPrinters } from './expressions/branches.ts';
 import { collectionPrinters } from './expressions/collections.ts';
-import { indentedValuePrinters } from './expressions/indented-values.ts';
+import { indentedLiteral } from './expressions/indented-values.ts';
 import { expressionPrinters } from './expressions/index.ts';
 import { isMultiLine, literalPrinters } from './expressions/literals.ts';
 import { importPrinters } from './imports.ts';
@@ -72,12 +73,11 @@ const printers: Printers<SyntaxNode> = {
   ...branchPrinters,
   ...collectionPrinters,
   ...expressionPrinters,
-  ...indentedValuePrinters,
   ...literalPrinters,
   ...patternPrinters,
   ...typePrinters,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.
-  Identifier: (printer, node) => printer.facts.replacements?.get(node) ?? node.text,
+  Identifier: (_, node) => node.text,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.
   Missing: errorNode,
   // biome-ignore lint/style/useNamingConvention: the keys are the tree's node kinds.
@@ -91,6 +91,7 @@ interface TreeLayout {
   readonly width: number;
   readonly facts: FormattingFacts;
   readonly keepsWrittenLines: boolean;
+  readonly printsAssertions: boolean;
   /** What stands before and after each node printed (`Printer.opening`, `Printer.closing`). */
   readonly opening: (node: SyntaxNode) => builders.Doc;
   readonly closing: (node: SyntaxNode) => builders.Doc;
@@ -103,6 +104,7 @@ class TreePrinter implements Printer {
   readonly width: number;
   readonly facts: FormattingFacts;
   readonly keepsWrittenLines: boolean;
+  readonly printsAssertions: boolean;
   readonly opening: TreeLayout['opening'];
   readonly closing: TreeLayout['closing'];
   readonly #placement: ReadonlyMap<SyntaxNode, CommentsOf>;
@@ -121,6 +123,7 @@ class TreePrinter implements Printer {
     this.width = layout.width;
     this.facts = layout.facts;
     this.keepsWrittenLines = layout.keepsWrittenLines;
+    this.printsAssertions = layout.printsAssertions;
     this.opening = layout.opening;
     this.closing = layout.closing;
     this.#placement = placement;
@@ -134,7 +137,9 @@ class TreePrinter implements Printer {
     return memo(this.#docs, node, () =>
       this.withComments(
         node,
-        handlerOf<Printer, SyntaxNode, [], builders.Doc>(printers, node)(this, node),
+        isIndented(node)
+          ? indentedLiteral(this, node)
+          : handlerOf<Printer, SyntaxNode, [], builders.Doc>(printers, node)(this, node),
       ),
     );
   }
@@ -260,6 +265,7 @@ function formattedWithin(
     width,
     facts,
     keepsWrittenLines: true,
+    printsAssertions: true,
     opening: nothing,
     closing: nothing,
   });
@@ -279,7 +285,7 @@ function formattedWithin(
 
 /**
  * `tree`'s printer for its normalized code (normalized-code.ts): no comments, no line kept as
- * written, any tree, broken or not, each node printed between its `opening` and `closing` marks.
+ * written, no `implements` clause, any tree, broken or not, each node printed between its `opening` and `closing` marks.
  */
 export function codePrinter(
   tree: SyntaxTree,
@@ -289,6 +295,7 @@ export function codePrinter(
     width: Number.POSITIVE_INFINITY,
     facts: uncheckedFacts,
     keepsWrittenLines: false,
+    printsAssertions: false,
     ...marks,
   });
 }

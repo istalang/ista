@@ -159,6 +159,8 @@ it.each([
   ['return /#/', '/#/'],
   ['[/[/]/i]', '/[/]/i'],
   ['r = /[[:digit:]/]/', '/[[:digit:]/]/'],
+  ['  /#/.test(s)', '/#/'],
+  ['  / #/.test(s)', '/ #/'],
 ])('scopes the slash literal in %s', (source, literal) => {
   const pattern = new RegExp(grammar.repository.regex.match, 'u');
   expect(pattern.exec(source)?.[1]).toBe(literal);

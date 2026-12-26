@@ -214,7 +214,7 @@ function joinedCollection(
         })),
       );
       const taken = parameters.map((parameter, index) =>
-        agreementTarget(checker, inference, {
+        agreementTarget(checker.fitting, inference, {
           type: inference.open(parameterType(parameter)),
           settled: settled?.[index],
           produced: produced[index] ?? [],
@@ -254,7 +254,7 @@ function agreeOnNone(context: BodyContext, items: readonly Item[]): boolean {
     !types.some((type) => context.scopes.holds(type)) &&
     joinOf(
       items.map(({ produced }) => produced),
-      context.checker,
+      context.checker.fitting,
     ) === undefined
   );
 }
@@ -273,7 +273,7 @@ function itemsSettling(
     parameters.map((parameter, index) => [
       parameter,
       agreedDefault(
-        checker,
+        checker.fitting,
         (items[index] ?? []).map(({ produced }) => produced),
       ),
     ]),

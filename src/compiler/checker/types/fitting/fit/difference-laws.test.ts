@@ -9,6 +9,7 @@ import { differenceOf, isTestable } from '../../algebra/index.ts';
 import { areDisjoint, isEmpty } from '../../algebra/questions.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
 import { typeText } from '../../text/type-text.ts';
+import { isNo, isYes } from '../../type/answers.ts';
 import { madeValueOf } from './conversions/conversion.ts';
 import { fitOf } from './index.ts';
 
@@ -22,12 +23,12 @@ describe('a value fitted into a difference', () => {
         return difference.kind === 'difference' ? [difference] : [];
       }),
     );
-    const inhabited = types.filter((each) => isEmpty(each, rules).kind === 'no');
+    const inhabited = types.filter((each) => isNo(isEmpty(each, rules)));
     const broken = inhabited.flatMap((found) =>
       differences.flatMap((difference) => {
         const fit = fitOf(found, difference, fitting);
         const value = fit === undefined ? undefined : (madeValueOf(found, fit.conversion) ?? found);
-        return value === undefined || areDisjoint(value, difference.minus, rules).kind === 'yes'
+        return value === undefined || isYes(areDisjoint(value, difference.minus, rules))
           ? []
           : [`${typeText(found)} into ${typeText(difference)}`];
       }),

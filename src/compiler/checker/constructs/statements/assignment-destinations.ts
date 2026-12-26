@@ -5,7 +5,7 @@
  * authored producer until the selected field is known. A stored aggregate supplies only its type.
  */
 
-import { freshStructItems } from '../../../syntax/expressions/indented-values/forms.ts';
+import { freshStructItems } from '../../../syntax/expressions/indented-literals.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { itemValue } from '../../../syntax/expressions/structs/index.ts';
@@ -16,7 +16,7 @@ import {
   isUnnamedTarget,
 } from '../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { EndElement } from '../../contexts/body/unit-records.ts';
+import type { EndElement } from '../../contexts/body/body-records.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 import { anonymousStructPlaceholder, placeholderOf } from '../agreement/placeholders.ts';

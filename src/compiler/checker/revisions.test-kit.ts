@@ -121,6 +121,24 @@ export function answeredBothWays(first: ProgramChecker, sequence: Edited) {
 }
 
 /**
+ * What a program of `files` answers once its `lib` has `before` replaced by `after`: as a revision
+ * taking over a first checker asked `asked`, and as a checker made afresh.
+ */
+export function answeredAfterLibEdit(
+  files: Files & { readonly lib: string },
+  [before, after]: readonly [before: string, after: string],
+  asked: Asked = ownModules,
+) {
+  const first = stdProgramOf(files);
+  const second = stdProgramOf({ ...files, lib: files.lib.replace(before, after) }, first);
+  const previous = checkedRevision(first, asked);
+  return {
+    incremental: answered(checkedApart(second, { previous })),
+    fresh: answered(checkedApart(second)),
+  };
+}
+
+/**
  * The bodies each revision of an edit sequence checked, by revision, every module's diagnostics
  * asked: after `first`, a property's first revision, else from a first revision checked here.
  */

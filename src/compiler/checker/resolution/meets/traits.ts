@@ -12,7 +12,7 @@ import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { traitBoundFits } from '../../types/fitting/fit/index.ts';
 import { proposedAt } from '../../types/fitting/met-instantiation.ts';
 import { substituteTraitBound, traitBoundOn } from '../../types/parts/substitution.ts';
-import { pendingAnswer, type YesAnswer, yesAnswer } from '../../types/type/answers.ts';
+import { mustHold, pendingAnswer, type YesAnswer, yesAnswer } from '../../types/type/answers.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../types/type/index.ts';
 import { relatesTraitBound } from './inclusion.ts';
@@ -65,9 +65,11 @@ function boundThroughMet(matching: Matching, written: TraitBound, subject: Type)
   const relating = checker.fitting
     .proposedInstantiations(subject, bound.trait)
     .map(({ traitBound }) => proposedAt(traitBound, sought))
-    .filter(
-      (met) =>
-        probed(matching, () => relatesTraitBound(matching, sought, met, rules)).kind === 'yes',
+    .filter((met) =>
+      mustHold(
+        probed(matching, () => relatesTraitBound(matching, sought, met, rules)),
+        'fails',
+      ),
     );
   const closest = relating.find((met) =>
     relating.every((other) => traitBoundFits(met, other, checker.fitting)),

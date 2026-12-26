@@ -7,9 +7,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { encodedLines } from '../../compiler/compile.test-kit.ts';
 import { outOfFuelMessage } from '../../foundation/language/failure-messages.ts';
 import { Refusal } from '../refusal.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
@@ -17,73 +16,67 @@ import type { Budget } from './binding.ts';
 import { snapshotFormat } from './instances/snapshot/format.ts';
 
 /** `main` calling `bump`, then `spin`, in the context "c": `spin` changes the count, then loops on. */
-const spinning = compiledEncoded(
-  lines(
-    runtimeImport,
-    'ista const count = new Shared<Int>{value: 0}',
-    'ista fn bump() -> Int:',
-    '  count->value += 1',
-    '  count->value',
-    'ista fn spin() -> Int:',
-    '  count->value += 100',
-    '  let n = 0',
-    '  while n >= 0:',
-    '    n += 1',
-    '  n',
-    'live async fn main() -> Int:',
-    '  const rt = await runtime.Runtime.open(runtime.hostStore())',
-    '  _ = await rt.call("c") bump()',
-    '  match await rt.call("c") spin():',
-    '    case Ok(v): v',
-    '    case Err(_): -1',
-  ),
+const spinning = encodedLines(
+  runtimeImport,
+  'ista const count = new Shared<Int>{value: 0}',
+  'ista fn bump() -> Int:',
+  '  count->value += 1',
+  '  count->value',
+  'ista fn spin() -> Int:',
+  '  count->value += 100',
+  '  let n = 0',
+  '  while n >= 0:',
+  '    n += 1',
+  '  n',
+  'live async fn main() -> Int:',
+  '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+  '  _ = await rt.call("c") bump()',
+  '  match await rt.call("c") spin():',
+  '    case Ok(v): v',
+  '    case Err(_): -1',
 );
 
 /**
  * `work` counting to `loops` in a loop, summing to `depth` by recursion, and measuring `text`, the
  * host's, which `length`, a native, walks.
  */
-const working = compiledEncoded(
-  lines(
-    "from '/std/strings' import * as strings",
-    "from '/std/log' import * as log",
-    "from '/std/json' import Json",
-    'fn sum(n: Int) -> Int:',
-    '  if n == 0: 0 else: n + sum(n - 1)',
-    'live async fn work(loops: Int, depth: Int, text: String) -> Int:',
-    '  let counted = 0',
-    '  while counted < loops:',
-    '    counted += 1',
-    '  counted + sum(depth) + text.length()',
-    'live async fn repeated(count: Int) -> Int:',
-    '  strings.repeat("x", count).utf16Length()',
-    'live async fn logged(text: String):',
-    '  log.info("note", text)',
-    // Fields whose parts are shared, a tree of 2^n leaves built in n steps.
-    'live async fn loggedShared(n: Int):',
-    '  let shared: Json = 1',
-    '  for _ in 0..n: shared = [shared, clone(shared)]',
-    '  log.info("note", shared)',
-    'live async fn main(): return',
-  ),
+const working = encodedLines(
+  "from '/std/strings' import * as strings",
+  "from '/std/log' import * as log",
+  "from '/std/json' import Json",
+  'fn sum(n: Int) -> Int:',
+  '  if n == 0: 0 else: n + sum(n - 1)',
+  'live async fn work(loops: Int, depth: Int, text: String) -> Int:',
+  '  let counted = 0',
+  '  while counted < loops:',
+  '    counted += 1',
+  '  counted + sum(depth) + text.length()',
+  'live async fn repeated(count: Int) -> Int:',
+  '  strings.repeat("x", count).utf16Length()',
+  'live async fn logged(text: String):',
+  '  log.info("note", text)',
+  // Fields whose parts are shared, a tree of 2^n leaves built in n steps.
+  'live async fn loggedShared(n: Int):',
+  '  let shared: Json = 1',
+  '  for _ in 0..n: shared = [shared, clone(shared)]',
+  '  log.info("note", shared)',
+  'live async fn main(): return',
 );
 
 /** `fill` filling the context it is called into with `n` items, which `fillIn` calls from live code. */
-const filling = compiledEncoded(
-  lines(
-    runtimeImport,
-    'ista const items = new Shared<Array<Int>>{value: []}',
-    'ista async fn fill(n: Int) -> Int:',
-    '  for i in 0..n: items->value.push(i)',
-    '  await runtime.commit()',
-    '  items->value.length()',
-    'live async fn fillIn(key: String, n: Int) -> Int:',
-    '  const rt = await runtime.Runtime.open(runtime.hostStore())',
-    '  match await rt.call(key) fill(n):',
-    '    case Ok(v): v',
-    '    case Err(_): -1',
-    'live async fn main(): return',
-  ),
+const filling = encodedLines(
+  runtimeImport,
+  'ista const items = new Shared<Array<Int>>{value: []}',
+  'ista async fn fill(n: Int) -> Int:',
+  '  for i in 0..n: items->value.push(i)',
+  '  await runtime.commit()',
+  '  items->value.length()',
+  'live async fn fillIn(key: String, n: Int) -> Int:',
+  '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+  '  match await rt.call(key) fill(n):',
+  '    case Ok(v): v',
+  '    case Err(_): -1',
+  'live async fn main(): return',
 );
 
 /** A host's call of `fill(n)` into a context it makes. */
@@ -177,18 +170,16 @@ describe('a budget', () => {
   });
 
   it('charges `==` per part it compares', async () => {
-    const comparing = compiledEncoded(
-      lines(
-        'live async fn same(n: Int) -> Bool:',
-        '  let xs: Array<Int> = []',
-        '  for i in 0..n: xs.push(i)',
-        '  let ys = clone(xs)',
-        '  ys.push(0)',
-        '  let equal = true',
-        '  for _ in 0..10: equal = xs == ys',
-        '  equal',
-        'live async fn main(): return',
-      ),
+    const comparing = encodedLines(
+      'live async fn same(n: Int) -> Bool:',
+      '  let xs: Array<Int> = []',
+      '  for i in 0..n: xs.push(i)',
+      '  let ys = clone(xs)',
+      '  ys.push(0)',
+      '  let equal = true',
+      '  for _ in 0..10: equal = xs == ys',
+      '  equal',
+      'live async fn main(): return',
     );
     const compare = (budget: Budget) =>
       startToEnd(testRuntime({ budget }), comparing, {

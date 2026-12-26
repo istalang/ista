@@ -1,6 +1,6 @@
 # The standard library
 
-What the std offers, by module, but for operators, second names of a function, and the text and JSON conversions the language
+What the std offers, by module, but for operators and the text and JSON conversions the language
 calls itself. Search this file for a name rather than reading it whole. The prelude needs no import, nor does
 a method declared beside its type, `text.trim()` say; the rest is imported: `from '/std/time' import * as time, Duration`.
 A default is written `…`.
@@ -140,6 +140,8 @@ struct Range:
 fn includes(self: Range, value: Int) -> Bool
 # Whether an item is equal to this one.
 fn includes<T>(self: Array<T>, item: T) -> Bool
+# As `has`.
+fn includes<K, V>(self: Map<K, V>, key: K) -> Bool
 # Stops the workflow for a bug, never for a failure you expect: that is a `Result`.
 fn panic(message: String) -> Never
 # Stands for code you haven't written yet, in a function of any type.
@@ -166,6 +168,8 @@ fn lastIndexOf<T>(self: Array<T>, item: T, from: Int? = …) -> Int
 fn unique<T>(self: Array<T>) -> Array<T>
 # As `includes`.
 fn contains<T>(self: Array<T>, item: T) -> Bool
+# As `has`.
+fn contains<K, V>(self: Map<K, V>, key: K) -> Bool
 # Reverses the array in place, giving nothing.
 fn reverse<T>(self: &Array<T>) -> Unit
 # One array of the items of all the arrays in this one, one level deep.
@@ -182,6 +186,8 @@ fn has<K, V>(self: Map<K, V>, key: K) -> Bool
 fn delete<K, V>(self: &Map<K, V>, key: K) -> Bool
 # Sets the value for `k`.
 fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V) -> Unit
+# As `has`.
+fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool
 # The keys, in the order they were first set.
 fn keys<K, V>(self: Map<K, V>) -> Array<K>
 # The values, in the order of their keys.
@@ -214,6 +220,16 @@ M fn findLastIndex<T, M: Persistence>(
   self: Array<T>
   test: Fn<(T,), Bool, M>
 ) -> Int
+# As `some`.
+M fn any<T, M: Persistence>(
+  self: Array<T>
+  predicate: Fn<(T,), Bool, M>
+) -> Bool
+# As `every`.
+M fn all<T, M: Persistence>(
+  self: Array<T>
+  predicate: Fn<(T,), Bool, M>
+) -> Bool
 # Whether `test` gives `true` for any item.
 M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool
 # Whether `test` gives `true` for every item.
@@ -312,8 +328,6 @@ struct OnEmpty { message: String }
 struct OnUnmet { message: String, note: String = "" }
 # On a struct or an enum, a compile error wherever a value of it is left unused.
 struct MustUse { message: String = "" }
-# On a function without a body, makes it another name for the function named.
-struct AliasFor { name: String }
 # On a statement that waits, a name for that wait, which tests and operators see: `@Waypoint{"approval"}`.
 struct Waypoint { label: String }
 # The annotation of type `A` on a struct's field, or `none`: `annotation<Column, User, "email">()`.
@@ -499,7 +513,8 @@ annotations here describe the standard library to the compiler; a program has no
 # For the standard library: what a value of the annotated type keeps alive.
 struct Holds<T>
 # For the standard library: which arguments the annotated function keeps alive, and in which.
-struct Keeps { into: Map<String, Array<String>> }
+struct HoldsAlive:
+  into: Map<String, Array<String>>
 # For the standard library: marks a container that is changed in place.
 struct UnboundedSize
 # For the standard library: marks a function that hands out a value it removed from its argument.
@@ -547,6 +562,14 @@ struct First<T, K in Persistence>:
   type Mode = K
 # The first of `futures` to arrive, with its position: `const (index, value) = await futures.first(calls)`.
 K fn first<T, K in Persistence>(futures: Array<Future<T, K>>) -> First<T, K>
+# As `all`.
+K async fn every<T, E, K in Persistence>(
+  futures: Array<Future<Result<T, E>, K>>
+) -> Result<Array<T>, E>
+# As `any`.
+K async fn some<T, E, K in Persistence>(
+  futures: Array<Future<Result<T, E>, K>>
+) -> Result<T, Array<E>>
 # Every value, in the order of the list, or the first `Err` as soon as one arrives.
 K async fn all<T, E, K in Persistence>(
   futures: Array<Future<Result<T, E>, K>>
@@ -713,15 +736,12 @@ ista async fn purchase(card: String) -> String:
   const paid = await runtime.delegate charge(card, 900)
   if paid: "paid" else: "declined"
 
-ista const running = purchase("4242")
-ista async fn outcome() -> String: await running
-
 live async fn main() -> String:
-  await runtime.run("order-17") outcome()
+  await runtime.once("order-17") purchase("4242")
 ```
 
-An `ista const` is made once in a workflow, so a program started again carries on the purchase it
-began. `runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
+`once` begins the purchase the first time, so a program started again carries on the one it began.
+`runtime.run("order-17") purchase("4242")` would begin a second one, and charge again.
 
 Durable code is saved at every `await` and can't call the outside world itself: it hands that to
 `delegate`, which runs it as `live` code. A context is a workflow instance with a name, its key,
@@ -757,8 +777,13 @@ live fn call<R: Sendable>(
   key: String
   f: sendable ista async fn() -> R
 ) -> Call<R>
-# Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await runtime.run("order-17") outcome()`.
+# Opens the host's store and runs `f` in the workflow named `key`, giving what it gives: `await runtime.run("order-17") purchase("4242")`.
 live async fn run<R: Sendable>(
+  key: String
+  f: sendable ista async fn() -> R
+) -> R
+# Opens the host's store and gives what `f` gives in the workflow named `key`, which starts `f` only the first time: `await runtime.once("order-17") purchase("4242")`.
+live async fn once<R: Sendable & Encodable & Decodable>(
   key: String
   f: sendable ista async fn() -> R
 ) -> R
@@ -832,6 +857,8 @@ fn length(self: String) -> Int
 fn at(self: String, index: Int) -> String?
 # Whether `search` stands anywhere in the string.
 fn includes(self: String, search: String) -> Bool
+# As `includes`.
+fn contains(self: String, search: String) -> Bool
 # Goes over the code points.
 fn iterate(self: String) -> fn() -> Step<String>
 # Any value's `toString`: `String(42)`.
@@ -903,10 +930,12 @@ shared struct WeakMap<K: Disposable, V>:
 ista fn get<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> V?
 # Whether the map has `key`.
 ista fn has<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
+# As `has`.
+ista fn includes<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
 # Sets the value for `key`.
 ista fn set<K: Disposable, V>(
   self: WeakMap<K, V>
-  esc key: K
+  key: K
   esc value: V
 ) -> Unit
 # Removes `key`, and says whether it was there.

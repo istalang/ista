@@ -205,7 +205,7 @@ export class ReturnScope implements Returns {
         return open;
       }
     }
-    const { decided, disagreeing } = agreedType(produced, context.checker);
+    const { decided, disagreeing } = agreedType(produced, context.checker.fitting);
     if (decided === undefined) {
       return { type: tail.type };
     }

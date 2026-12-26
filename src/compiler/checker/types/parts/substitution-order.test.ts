@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { isBelow } from '../algebra/questions.ts';
 import { universe } from '../algebra/universe.test-kit.ts';
 import { typeText } from '../text/type-text.ts';
+import { isYes, yesAnswer } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { intType, neverType } from '../type/primitives.ts';
 import { substitute } from './substitution.ts';
@@ -37,15 +38,15 @@ describe('substitution', () => {
         fc.constantFrom(...opened, ...instantiations),
         fc.constantFrom(...instantiations),
         (lower, upper, given) => {
-          if (key === undefined || isBelow(lower, upper, rules).kind !== 'yes') {
+          if (key === undefined || !isYes(isBelow(lower, upper, rules))) {
             return;
           }
           const substitution = new Map([[key, given]]);
           const [low, up] = [lower, upper].map((each) => substitute(each, substitution, rules));
           expect(
-            isBelow(low as Type, up as Type, rules).kind,
+            isBelow(low as Type, up as Type, rules),
             `${typeText(lower)} <= ${typeText(upper)} at ${typeText(given)}`,
-          ).toBe('yes');
+          ).toBe(yesAnswer);
         },
       ),
       { numRuns: 400 },

@@ -33,6 +33,7 @@ import {
   infixWords,
   type Word,
 } from '../../../../../compiler/syntax/tokens/words/grammar-words.ts';
+import { headForms, startsOf } from '../../../../../compiler/syntax/tokens/words/head-forms.ts';
 import { isKeyword } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
 import { isModifierWord } from '../../../../../compiler/syntax/tokens/words/modifiers.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
@@ -42,7 +43,7 @@ import { relationsAt } from '../../../../../compiler/syntax/types/conditions.ts'
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { adjoins, adjoinsBefore, type Cursor, touchingBefore, writingStart } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
-import { holderIn } from './chain.ts';
+import { holderIn } from '../../placeholder/parse.ts';
 import { itemStartedBy, startsItem, startsItemOf } from './item-starts.ts';
 import { type Surroundings, surroundingsOf } from './surroundings.ts';
 
@@ -111,6 +112,9 @@ function positionAfter(
       ? (topLevelFollowers[modifier.text] ?? [])
       : [];
     return words([...followers[modifier.text], ...topLevel]);
+  }
+  if (node.kind === 'Invalid' && parent.kind === 'TraitDeclaration') {
+    return words(traitMemberWords(cursor, parsed));
   }
   if (iteratesOver(parent, node) && !writesIn(parsed, parent)) {
     return words(['in']);
@@ -188,8 +192,8 @@ function heldIn(parsed: Parse, parent: SyntaxNode, surroundings: Surroundings): 
 }
 
 /** Whether `reference` is a call's argument, the only place a `&` may stand (§7.3). */
-function passesArgument({ chain }: Parse, reference: SyntaxNode): boolean {
-  const holder = holderIn(chain, reference);
+function passesArgument(parsed: Parse, reference: SyntaxNode): boolean {
+  const holder = holderIn(parsed, reference);
   return holder?.kind === 'Call' || holder?.kind === 'NamedArgument';
 }
 
@@ -213,6 +217,19 @@ function statement(
   return { kind: 'statement', surroundings, continuesIf: continuesIf(tree, block, item) };
 }
 
+/**
+ * What a name the parser made nothing of in a trait may be. A trait has no fields (§8.2), so a name
+ * starting its member (`startsItemOf`) is a requirement's first word or an associated type's;
+ * inside a refused field or after one on its line, nothing.
+ */
+function traitMemberWords(cursor: Cursor, { tree }: Parse): readonly Word[] {
+  const start = writingStart(cursor);
+  const name = codeTokensOf(tree).find(({ span }) => span.start === start);
+  return name !== undefined && startsItemOf('TraitDeclaration', tree, name)
+    ? ['type', ...startsOf(headForms.requirement)]
+    : [];
+}
+
 /** A name the parser could make nothing of, as `unplaced`, an item of what holds it. */
 function unplacedIn(
   cursor: Cursor,
@@ -220,7 +237,7 @@ function unplacedIn(
   unplaced: Invalid,
   surroundings: Surroundings,
 ): GrammarPosition {
-  const parent = holderIn(parsed.chain, unplaced);
+  const parent = holderIn(parsed, unplaced);
   switch (parent?.kind) {
     case 'Match':
       return words(['case']);
@@ -228,6 +245,8 @@ function unplacedIn(
       return words(parent.awaits || parent.elseClause !== undefined ? ['case'] : ['case', 'else']);
     case 'Module':
       return words(startsItem(cursor) ? moduleItemWords : []);
+    case 'TraitDeclaration':
+      return words(traitMemberWords(cursor, parsed));
     default:
       if (parent !== undefined && startsItem(cursor)) {
         return statement(parsed, parent, unplaced, surroundings);

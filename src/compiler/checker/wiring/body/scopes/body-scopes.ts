@@ -29,9 +29,10 @@ import type {
 } from '../../../contexts/body/scopes.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
-import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
+import { closed } from '../../../types/inference/variables.ts';
 import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
+import { errorType } from '../../../types/type/primitives.ts';
 import type { BodyLocals } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope/index.ts';
 import type { Here } from './here.ts';
@@ -285,6 +286,15 @@ export class BodyScopes implements Scopes {
       : byUses.map((type) => (type === undefined ? type : fixedIn(type, root.reading)));
   }
 
+  reportedAlready(types: readonly (Type | undefined)[]): readonly (Type | undefined)[] | undefined {
+    const scope = this.#stack.current;
+    const isReported = (type: Type | undefined) =>
+      type !== undefined && scope?.isReported(type) === true;
+    return types.some(isReported)
+      ? types.map((type) => (isReported(type) ? errorType : type))
+      : undefined;
+  }
+
   /**
    * `type`, read by a choice made now at `site`, settled in the system owning what it holds, those
    * of its variables `among` says if given, or only its heads (settle-now.ts).
@@ -411,12 +421,4 @@ export class BodyScopes implements Scopes {
   #opening<Result>(scope: ConstraintScope, check: () => Result): Result {
     return this.#stack.inside(scope, check, () => scope.settle(this.#settling));
   }
-}
-
-/**
- * `expected` as an expression checked outside a scope reads it: none where it mentions a call's
- * variable, which only the scope holding it knows.
- */
-export function closed(expected: Type | undefined): Type | undefined {
-  return expected !== undefined && mentionsAnyVariable(expected) ? undefined : expected;
 }

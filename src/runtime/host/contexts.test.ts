@@ -7,9 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { encodedLines } from '../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
 import { keyedTablesOf } from '../../definition/run/program-identity.ts';
 import type { Value } from '../../definition/values/values.ts';
@@ -45,13 +44,11 @@ const header = [
 
 /** A program whose live `main` runs `body` after opening a runtime `rt` over the host's store. */
 function opening(...body: readonly string[]): EncodedDefinition {
-  return compiledEncoded(
-    lines(
-      ...header,
-      'live async fn main() -> Int:',
-      '  const rt = await runtime.Runtime.open(runtime.hostStore())',
-      ...body,
-    ),
+  return encodedLines(
+    ...header,
+    'live async fn main() -> Int:',
+    '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+    ...body,
   );
 }
 
@@ -147,19 +144,17 @@ describe('a context', () => {
   });
 
   it('starts an invocation when its Call is let go of unawaited', async () => {
-    const unawaited = compiledEncoded(
-      lines(
-        runtimeImport,
-        "from '/std/log' import * as log",
-        'ista fn touch() -> Int:',
-        '  log.info("touched")',
-        '  1',
-        'live async fn main() -> Int:',
-        '  const rt = await runtime.Runtime.open(runtime.hostStore())',
-        '  const pending = rt.call("o1") touch()',
-        '  drop pending',
-        '  0',
-      ),
+    const unawaited = encodedLines(
+      runtimeImport,
+      "from '/std/log' import * as log",
+      'ista fn touch() -> Int:',
+      '  log.info("touched")',
+      '  1',
+      'live async fn main() -> Int:',
+      '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+      '  const pending = rt.call("o1") touch()',
+      '  drop pending',
+      '  0',
     );
     const logged: string[] = [];
     const test = testRuntime({
@@ -180,29 +175,27 @@ describe('a context', () => {
   it('disposes what a call still waiting holds as its instance finishes, before its constants', async () => {
     // Program code calls contexts alone, by key (§17.1); the loop serving jobs calls into any instance
     // by its name, a spawned one's too, as the world is driven here.
-    const encoded = compiledEncoded(
-      lines(
-        runtimeImport,
-        "from '/std/time' import * as time",
-        "from '/std/log' import * as log",
-        'shared struct Lease { name: String }',
-        'fn dispose(self: Lease): log.info("disposed " + self->name)',
-        'ista const lease = new Lease{name: "constant"}',
-        'ista async fn child() -> Int:',
-        '  const held = lease',
-        '  await time.delay(10ms)',
-        '  1',
-        'ista fn cleanup(): log.info("query cleaned up")',
-        'ista async fn slowQuery() -> Int:',
-        '  const onRelease = onExit cleanup()',
-        '  await time.delay(1s)',
-        '  2',
-        'ista async fn spawner():',
-        '  _ = spawn child()',
-        'live async fn main() -> Int:',
-        '  await runtime.run("o1") spawner()',
-        '  await runtime.run("o1") slowQuery()',
-      ),
+    const encoded = encodedLines(
+      runtimeImport,
+      "from '/std/time' import * as time",
+      "from '/std/log' import * as log",
+      'shared struct Lease { name: String }',
+      'fn dispose(self: Lease): log.info("disposed " + self->name)',
+      'ista const lease = new Lease{name: "constant"}',
+      'ista async fn child() -> Int:',
+      '  const held = lease',
+      '  await time.delay(10ms)',
+      '  1',
+      'ista fn cleanup(): log.info("query cleaned up")',
+      'ista async fn slowQuery() -> Int:',
+      '  const onRelease = onExit cleanup()',
+      '  await time.delay(1s)',
+      '  2',
+      'ista async fn spawner():',
+      '  _ = spawn child()',
+      'live async fn main() -> Int:',
+      '  await runtime.run("o1") spawner()',
+      '  await runtime.run("o1") slowQuery()',
     );
     const program = { ...keyedTablesOf(encoded), code: compiledInProcess(encoded.definition) };
     const logged: string[] = [];
@@ -246,20 +239,18 @@ describe('a context', () => {
   });
 
   it("tells the host of a context's panic that only a call let go of was waiting on", async () => {
-    const dropped = compiledEncoded(
-      lines(
-        runtimeImport,
-        "from '/std/time' import * as time",
-        'ista async fn bad() -> Int:',
-        '  await time.delay(5ms)',
-        '  panic("bad")',
-        'live async fn main() -> Int:',
-        '  const rt = await runtime.Runtime.open(runtime.hostStore())',
-        '  const pending = rt.call("o1") bad()',
-        '  drop pending',
-        '  await time.delay(20ms)',
-        '  0',
-      ),
+    const dropped = encodedLines(
+      runtimeImport,
+      "from '/std/time' import * as time",
+      'ista async fn bad() -> Int:',
+      '  await time.delay(5ms)',
+      '  panic("bad")',
+      'live async fn main() -> Int:',
+      '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+      '  const pending = rt.call("o1") bad()',
+      '  drop pending',
+      '  await time.delay(20ms)',
+      '  0',
     );
     const panicked: string[] = [];
     const test = testRuntime({
@@ -275,19 +266,17 @@ describe('a context', () => {
 
 describe("a context's key", () => {
   it("can't name an instance a context spawned: it holds no '/', which spawned names take (§17.1)", async () => {
-    const program = compiledEncoded(
-      lines(
-        runtimeImport,
-        "from '/std/time' import * as time",
-        'ista async fn waiting() -> Int:',
-        '  await time.delay(1h)',
-        '  0',
-        'ista fn spawning() -> Instance<Int>: spawn waiting()',
-        'ista fn named() -> String: runtime.id()',
-        'live async fn main() -> String:',
-        '  _ = await runtime.run("x") spawning()',
-        '  await runtime.run("x/1") named()',
-      ),
+    const program = encodedLines(
+      runtimeImport,
+      "from '/std/time' import * as time",
+      'ista async fn waiting() -> Int:',
+      '  await time.delay(1h)',
+      '  0',
+      'ista fn spawning() -> Instance<Int>: spawn waiting()',
+      'ista fn named() -> String: runtime.id()',
+      'live async fn main() -> String:',
+      '  _ = await runtime.run("x") spawning()',
+      '  await runtime.run("x/1") named()',
     );
     expect(await startToEnd(testRuntime(), program)).toMatchObject({
       kind: 'panicked',

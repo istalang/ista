@@ -1,0 +1,248 @@
+# A part of a value kept twice in one holder is two holders of that part (§7.2), as a whole kept
+# twice is: a field, a tuple's part, an element by one key, a part read by a function, a value and
+# a part of it, a part of the holder beside where it lies; and a function value keeping into the
+# holder keeps as a function named does, of what it is passed or captured; a loop's item is a part
+# of what it loops over. Two fields, two elements at keys known to differ, an
+# element each pass of a loop and a part written between its keeps are apart.
+
+struct S { xs: Array<Int> }
+
+struct Two { a: Array<Int>, b: Array<Int> }
+
+fn firstOf(rows: Array<Array<Int>>) -> Array<Int>: rows[0]
+
+fn wrap(r: Array<Int>) -> Array<Array<Int>>: [r]
+
+fn aField(s: S) -> Array<Array<Int>>:
+  let grid = [s.xs]
+  grid.push(s.xs)
+  #~^ 5232 `s.xs`
+  grid
+
+fn aFieldInOneLiteral(s: S) -> Array<Array<Int>>: [s.xs, s.xs]
+#~^ 5232 `s.xs`
+
+fn anElement(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [rows[0]]
+  grid.push(rows[0])
+  #~^ 5232 `rows[0]`
+  grid
+
+fn aTuplesPart(t: (Array<Int>, Int)) -> Array<Array<Int>>:
+  let grid = [t.0]
+  grid.push(t.0)
+  #~^ 5232 `t.0`
+  grid
+
+fn anElementOfTheHolder() -> Array<Array<Int>>:
+  let grid = [[0]]
+  grid.push(grid[0])
+  #~^ 5232 `grid[0]`
+  grid
+
+fn aValueAndAPartOfIt(s: S) -> (S, Array<Int>): (s, s.xs)
+#~^ 5232 `s.xs`
+
+fn aFieldInAnotherField() -> Two:
+  let two = Two{a: [0], b: []}
+  two.b = two.a
+  #~^ 5232 `two.a`
+  two
+
+fn whatAFunctionReadOutOfIt(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [firstOf(rows)]
+  grid.push(rows[0])
+  #~^ 5232 `rows[0]`
+  grid
+
+fn byAClosureTakingTheHolder(row: Array<Int>) -> Array<Array<Int>>:
+  const keep = fn(g: &Array<Array<Int>>, esc r: Array<Int>): g.push(r)
+  let grid = [row]
+  keep(&grid, row)
+  #~^ 5232 `row`
+  grid
+
+fn byAClosureKeepingInWhatItCaptured(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  const keep = fn(esc r: Array<Int>): grid.push(r)
+  keep(row)
+  #~^ 5232 `row`
+  grid
+
+fn aLoopsItemBesideItsKey(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [rows[0]]
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn inTwoLoops(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn aLoopsItemBesideTheSpread(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [...rows]
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+# The collection looped over may be a part read where the loop starts, a temporary by its first item.
+fn aLoopsItemBesideTheSpreadOfAPart(two: (Array<Array<Int>>, Int)) -> Array<Array<Int>>:
+  let grid = [...two.0]
+  for r in two.0: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+# A loop's items are what its collection holds, a fresh spread's the items spread into it.
+fn aLoopOverAFreshSpread(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in [...rows]: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn aLoopOverACollectionOfIt(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  for r in [row]: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn aLoopOverWhatWasKept(row: Array<Int>) -> Array<Array<Int>>:
+  let rows: Array<Array<Int>> = []
+  rows.push(row)
+  let grid = [row]
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+# One loop keeps each item once, whatever its collection was made of.
+fn oneLoopOverAFreshSpread(rows: Array<Array<Int>>, more: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in [...rows, ...more]: grid.push(r)
+  grid
+
+fn oneLoopOverASpreadKept(rows: Array<Array<Int>>, extra: Array<Int>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  const todo = [extra, ...rows]
+  for r in todo: grid.push(r)
+  grid
+
+fn oneLoopOverItemsOfItems(all: Array<Array<Array<Int>>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for rows in all: for r in rows: grid.push(r)
+  grid
+
+fn oneLoopOverACallsResult(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in [second(rows[0], rows[1])]: grid.push(r)
+  grid
+
+fn same(rows: Array<Array<Int>>) -> Array<Array<Int>>: rows
+
+fn oneLoopOverAResultThatIsItsArgument(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in same(rows): grid.push(r)
+  grid
+
+# A loop over a collection made of clones keeps values of its own.
+fn aLoopOverClones(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in clone(rows): grid.push(r)
+  grid
+
+# A fresh spread's items are each apart from that loop's other items, as the collection's are: one
+# loop over it keeps each once.
+fn oneLoopOverASpreadCopy(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in [...rows]: grid.push(r)
+  grid
+
+fn oneLoopOverTwoSpreads(a: Array<Array<Int>>, b: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in [...a, ...b]: grid.push(r)
+  grid
+
+fn oneLoopOverASpreadCopyInAConstant(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  const all = [...rows]
+  for r in all: grid.push(r)
+  grid
+
+fn oneLoopOverASpreadOfWhatWasKept() -> Array<Array<Int>>:
+  let rows: Array<Array<Int>> = []
+  rows.push([1])
+  rows.push([2])
+  let grid: Array<Array<Int>> = []
+  for r in [...rows]: grid.push(r)
+  grid
+
+# What a function read out of a collection gives is no item of that collection.
+fn resultsOfAFunctionReadOut(fs: Array<fn(Int) -> Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  grid.push(fs[0](1))
+  grid.push(fs[0](2))
+  grid
+
+fn second(...rows: Array<Array<Int>>) -> Array<Int>: rows[1]
+
+# What a call gives may be any item its rest parameter collected, the last as the first.
+fn aRestsLastItem(a: Array<Int>, b: Array<Int>) -> Array<Array<Int>>:
+  let grid = [b]
+  grid.push(second(a, b))
+  #~^ 5232 `second(a, b)`
+  grid
+
+fn aRestsFirstItem(a: Array<Int>, b: Array<Int>) -> Array<Array<Int>>:
+  let grid = [a]
+  grid.push(second(a, b))
+  #~^ 5232 `second(a, b)`
+  grid
+
+fn noItemOfARest(a: Array<Int>, b: Array<Int>, c: Array<Int>) -> Array<Array<Int>>:
+  let grid = [c]
+  grid.push(second(a, b))
+  grid
+
+fn byAClosureKeepingWhatItCaptured(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  const keep = fn(): grid.push(row)
+  keep()
+  #~^ 5232 `keep()`
+  grid
+
+fn oneLoop(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  grid
+
+fn twoFields(two: Two) -> Array<Array<Int>>: [two.a, two.b]
+
+fn twoElements(rows: Array<Array<Int>>) -> Array<Array<Int>>: [rows[0], rows[1]]
+
+fn anElementEachPass(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for i in 0..rows.length(): grid.push(rows[i])
+  grid
+
+fn writtenBetween() -> Array<Array<Int>>:
+  let s = S{xs: [0]}
+  let grid = [s.xs]
+  s.xs = [5]
+  grid.push(s.xs)
+  grid
+
+fn writtenBackWhereItLies() -> Two:
+  let two = Two{a: [0], b: [1]}
+  two.a = two.a
+  two
+
+# A clone at the second keep counts where a call's result holds the value kept first.
+fn besideACallsResult() -> Array<Array<Int>>:
+  const row = [0]
+  let grid = wrap(row)
+  grid.push(clone(row))
+  grid[0].push(1)
+  grid

@@ -7,6 +7,7 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject } from '../../../test/project.test-kit.ts';
 import { constantReadingOf, diagnoseModule } from '../../compiler/compile.ts';
 import {
   type Reported,
@@ -17,7 +18,6 @@ import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { textOf } from '../../foundation/text/span.ts';
 import { rootManifest } from '../../project/package-root.ts';
 import { readManifest } from '../../project/packages/manifests.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
 import { loadProject } from '../../project/project.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { linkProblemOf } from '../graph/link-errors.ts';
@@ -133,6 +133,20 @@ describe('a manifest', () => {
     expect(reported(text)).toEqual({
       codes: [6006, 6006, 6007, 6007],
       spanTexts: ['"tools/reindex"', '"main.ista"', '"tools/seed"', '"/std/json"'],
+    });
+  });
+
+  it("reports a program's bad entry beside its bad name, as a link's source beside its bad key", () => {
+    const text = manifestText(
+      ...required,
+      'programs:',
+      '  "tools/seed": Program{main: "tools/seed"}',
+      'links:',
+      '  "lib": Source.Path(dir: "/abs")',
+    );
+    expect(reported(text)).toEqual({
+      codes: [6006, 6007, 6008, 6021],
+      spanTexts: ['"tools/seed"', '"tools/seed"', '"lib"', '"/abs"'],
     });
   });
 

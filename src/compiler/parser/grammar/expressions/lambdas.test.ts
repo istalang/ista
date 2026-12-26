@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { dumpClean, int } from '../../parse.test-kit.ts';
+import { dumpClean, int, readsAs } from '../../parse.test-kit.ts';
 
 const param = (name: string, type = '_', value = '_') => `(Parameter _ ${name} _ ${type} ${value})`;
 
@@ -35,9 +35,7 @@ describe('lambda forms', () => {
       'fn(x): fn(y): x + y',
       `(Lambda _ [${param('x')}] _ (Lambda _ [${param('y')}] _ (Binary x + y)))`,
     ],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('expression', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('expression'));
 
   it('ends a body at the next comma or closing parenthesis', () => {
     expect(dumpClean('expression', 'f(fn(x): x, y)')).toBe(

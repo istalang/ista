@@ -1,4 +1,4 @@
-#@ outcome: 707
+#@ outcome: [7,7]
 # A context constant is made once, though a temporary of its initializer reads it as that temporary
 # is let go of (§7.1, §16).
 
@@ -18,5 +18,5 @@ ista fn bump() -> Int:
 shared struct Box { x: Int }
 ista fn dispose(self: Box): made->value = made->value + c
 ista const c: Int = (new Box{x: 7})->x
-live async fn main() -> Int: await runtime.run("a") _read()
-ista fn _read() -> Int: c * 100 + made->value
+live async fn main() -> (Int, Int): await runtime.run("a") _read()
+ista fn _read() -> (Int, Int): (c, made->value)

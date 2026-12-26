@@ -4,8 +4,8 @@
  * diagnostic. Over the corpus's member accesses, and over receivers of every kind.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sweptByNight } from '../../../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { mentionsError } from '../../../../compiler/checker/types/parts/type-parts.ts';
@@ -21,7 +21,9 @@ import {
   nodesUnder,
   parentOf,
 } from '../../../../compiler/syntax/tree/traversal.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import {
+  completionNamesAt,
   insideReportedError,
   type MainProgram,
   mainProgram,
@@ -59,9 +61,10 @@ interface MemberSite {
  * The fields and methods offered at `site` that don't resolve when written in its place: each
  * offered member is written after the site's receiver, a method called with as many arguments as a
  * method of its name takes, each `panic("")`, which fits any parameter. It resolves when its name
- * then denotes a declaration, or when what is reported is only what such arguments leave undecided
- * among the functions taking the receiver (`undecided`); what is reported of the receiver alone,
- * ending before the name, is the receiver's. A site inside a reported error is aside: a probe there
+ * then denotes a declaration, or names a tuple's element and nothing is reported of it, or when
+ * what is reported is only what such arguments leave undecided among the functions taking the
+ * receiver (`undecided`); what is reported of the receiver alone, ending before the name, is the
+ * receiver's. A site inside a reported error is aside: a probe there
  * may change the receiver it probes, as a local's uses decide its type (proposal 21).
  */
 function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
@@ -102,11 +105,6 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
     typesAskedFor(checkProgram(program).diagnosticsOf(module));
   const resolves = ({ name, text: written }: (typeof probes)[number], start: number) => {
     const nameStart = start + written.indexOf(name, before.length);
-    const probedName = nodesAt(probed.tree, nameStart).at(-1);
-    if (probedName?.kind !== 'Identifier') {
-      throw new Error(`No member at ${start} of the probed program.`);
-    }
-    const denoted = checker.lookup.denotationsOf(probed.module, probedName);
     const reported = checker
       .diagnosticsOf(probed.module)
       .filter(
@@ -114,6 +112,15 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
           start <= span.start && nameStart < span.end && span.end <= start + written.length,
       )
       .map(({ code }) => code);
+    const probedName = nodesAt(probed.tree, nameStart).at(-1);
+    // A tuple's element, written by its position, is no name and denotes no declaration (§4.5).
+    if (probedName?.kind === 'TupleElement' && `${probedName.element}` === name) {
+      return reported.length === 0;
+    }
+    if (probedName?.kind !== 'Identifier') {
+      throw new Error(`No member at ${start} of the probed program.`);
+    }
+    const denoted = checker.lookup.denotationsOf(probed.module, probedName);
     // A receiver an earlier report left in error (a local whose uses disagree, 5310) calls
     // whatever it is offered silently, choosing nothing: no member missing.
     const probedAccess = parentOf(probed.tree, probedName);
@@ -201,6 +208,37 @@ function siteText({ name, main, access }: MemberSite): string {
 
 const corpus = [...runPrograms, ...invalidPrograms];
 
+/**
+ * The member sites the sweep leaves aside, each with what goes wrong there
+ * (docs/work/loc-reduction/debts.md): every one is checked to fail still, so a site that is fixed
+ * leaves the list.
+ */
+const known: ReadonlyMap<string, string> = new Map([
+  [
+    '07-variables-and-references/01-variables/invalid-type-arguments-decided-by-use.ista@4171 xs.length',
+    "the checker's stack overflows on the probed program",
+  ],
+  [
+    '07-variables-and-references/01-variables/invalid-type-arguments-decided-by-use.ista@5080 xs.length',
+    "the checker's stack overflows on the probed program",
+  ],
+  [
+    '09-marks/02-mark-parameters/unmarked-async-heads.ista@691 self.n',
+    "the checker's stack overflows on the probed program",
+  ],
+  [
+    '08-generics-and-traits/02-traits/witness-fitting.ista@4465 self.void',
+    'resolve and tryResolve are offered and do not resolve',
+  ],
+  [
+    '10-expressions-and-operators/02-operators/invalid-keyed-writes.ista@1061 it.id',
+    'id, name and read are offered and do not resolve',
+  ],
+]);
+
+/** One in how many of the corpus's member sites a day's run checks: some forty of two thousand. */
+const memberSitesSampledOneIn = 50;
+
 /** The member site of the corpus program `name` whose access is written `written`. */
 function corpusSite(name: string, written: string): MemberSite {
   const text = corpus.find((program) => program.name === name)?.text ?? '';
@@ -214,70 +252,86 @@ function corpusSite(name: string, written: string): MemberSite {
 }
 
 describe('member completion offers only what resolves there', () => {
-  const corpusSites = corpus.flatMap(({ name, text }) => memberSites(name, mainProgram(text)));
-
-  it('shows a generic getter and its alias at the concrete receiver type', () => {
-    const { program, module, offset } = programAt(
-      'struct Box<T> { value: T }',
-      'fn get actual<T>(self: Box<T>) -> T: self.value',
-      '@AliasFor{"actual"} fn get old<U>(self: Box<U>) -> U',
-      'fn read(x: Box<Int>): x.‸',
-    );
-    const offered = completionsAt(program, module, offset).items;
-    expect(offered.find(({ name }) => name === 'actual')?.detail).toBe('Int');
-    expect(offered.find(({ name }) => name === 'old')?.detail).toBe('Int');
-  });
+  // A site is kept as its program's name and its own text, and found again where it is checked: one
+  // keeping its program would keep the checker of it for the file's whole run, every site's by night.
+  const corpusSites = corpus.flatMap(({ name, text }) =>
+    memberSites(name, mainProgram(text)).map((site) => ({ name, at: siteText(site) })),
+  );
+  const siteAt = ({ name, at }: (typeof corpusSites)[number]): MemberSite =>
+    memberSites(
+      name,
+      mainProgram(corpus.find((program) => program.name === name)?.text ?? ''),
+    ).find((site) => siteText(site) === at) ?? unreachable(`No member site ${at}.`);
 
   it("offers a call's result the members its read found, though the call fails once settled", () => {
-    const { program, module, offset } = programAt(
+    const offered = completionNamesAt(
       'struct Phantom<T> { tag: Int }',
       'struct Plain { x: Int }',
       'fn kept<P: Default>() -> P: P.default()',
       'fn f() -> Int: kept<Phantom<Plain>>().ta‸g',
     );
-    const offered = completionsAt(program, module, offset).items.map(({ name }) => name);
     expect(offered).toContain('tag');
   });
 
   it("offers a static function through a type indexed by a key, a field's own type", () => {
-    const { program, module, offset } = programAt(
-      'trait Node { fn Self.make(seed: Int) -> Self }',
-      'fn build<S: { [_]: Node }>() -> S:',
-      '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
-    );
-    expect(completionsAt(program, module, offset).items.map(({ name }) => name)).toContain('make');
+    expect(
+      completionNamesAt(
+        'trait Node { fn Self.make(seed: Int) -> Self }',
+        'fn build<S: { [_]: Node }>() -> S:',
+        '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
+      ),
+    ).toContain('make');
   });
 
   it('offers a static function through an indexed type every pass of a field loop has', () => {
-    const { program, module, offset } = programAt(
-      'trait Node { fn Self.make(seed: Int) -> Self }',
-      'struct Tag { text: String }',
-      'fn Tag.make(seed: Int) -> Tag: Tag{text: ""}',
-      'fn build<S: { id: exactly Tag, [_]: Node }>() -> S:',
-      '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
-    );
-    expect(completionsAt(program, module, offset).items.map(({ name }) => name)).toContain('make');
+    expect(
+      completionNamesAt(
+        'trait Node { fn Self.make(seed: Int) -> Self }',
+        'struct Tag { text: String }',
+        'fn Tag.make(seed: Int) -> Tag: Tag{text: ""}',
+        'fn build<S: { id: exactly Tag, [_]: Node }>() -> S:',
+        '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
+      ),
+    ).toContain('make');
   });
 
   it("offers what each pass's receiver has in a loop over a struct's fields", () => {
-    const { program, module, offset } = programAt(
+    const offered = completionNamesAt(
       'struct Pair { a: Int, b: String }',
       'fn f(pair: Pair):',
       '  for _, value in ...pair:',
       '    _ = [value].‸',
     );
-    const offered = completionsAt(program, module, offset).items.map(({ name }) => name);
     expect(offered).toEqual(expect.arrayContaining(['map', 'length']));
   });
 
-  it('at member accesses of the corpus', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...corpusSites), (site) => {
-        expect(unresolvedOffers(site), siteText(site)).toEqual([]);
-      }),
-      { numRuns: 40, seed: -418_065_609 },
-    );
+  /** What is wrong at `site`: each offer that doesn't resolve, or the probe's own throw. */
+  const wrongAt = (site: (typeof corpusSites)[number]): readonly string[] => {
+    try {
+      return unresolvedOffers(siteAt(site)).map((name) => `${site.at} offers ${name}`);
+    } catch (error) {
+      return [`${site.at} throws ${String(error).slice(0, 80)}`];
+    }
+  };
+
+  const swept = corpusSites.filter(({ at }) => !known.has(at));
+
+  it('leaves aside only sites of the corpus', () => {
+    const sites = new Set(corpusSites.map(({ at }) => at));
+    expect([...known.keys()].filter((at) => !sites.has(at))).toEqual([]);
   });
+
+  it.fails.for([...known])('still goes wrong at %s (%s)', { timeout: longTestTimeout }, ([at]) => {
+    expect(corpusSites.filter((site) => site.at === at).flatMap(wrongAt)).toEqual([]);
+  });
+
+  it.for(sweptByNight(swept, ({ at }) => at, memberSitesSampledOneIn))(
+    'at member accesses of the corpus (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(sites.flatMap(wrongAt)).toEqual([]);
+    },
+  );
 
   it.each([
     ['10-expressions-and-operators/02-operators/keyed-members.ista', 'maybe?.city'],
@@ -288,6 +342,7 @@ describe('member completion offers only what resolves there', () => {
     ['10-expressions-and-operators/02-operators/keyed-reads.ista', 't.size'],
     ['08-generics-and-traits/02-traits/witness-fitting.ista', 't.put'],
     ['05-declarations/02-structs/invalid-getters.ista', 'self.n'],
+    ['04-types/02-unions/invalid-differences.ista', '(1, 2).m8'],
   ])('at %s, %s', (name, written) => {
     expect(unresolvedOffers(corpusSite(name, written))).toEqual([]);
   });
@@ -311,6 +366,7 @@ describe('member completion offers only what resolves there', () => {
     ['an optional', 'fn f(x: String?) -> Int:', '  x.‸', '  1'],
     ['inside an optional', 'fn f(x: String?) -> Int:', '  x?.‸', '  1'],
     ['an array', 'fn f(x: Array<Int>) -> Int:', '  x.‸', '  1'],
+    ['a tuple', 'fn f(x: (Int, String)) -> Int:', '  x.‸', '  1'],
     ['a constrained type parameter', 'fn f<T: Stringable>(x: T) -> Int:', '  x.‸', '  1'],
     [
       "a requirement's own constrained type parameter",

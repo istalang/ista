@@ -2,8 +2,8 @@
  * What a program persists by number keeps its key across edits that change none of it
  * (docs/work/stable-persistence/design.md §1): code inserted above, a comment, other layout. The
  * program holds every kind of entry a key names: a generic function with shared and unfolded
- * instances, a trait's dictionaries, a variant's constructor, a static, a field loop, an annotation
- * and a local function.
+ * instances, overloads, a trait's dictionaries, a variant's constructor, a static, a field loop, an
+ * annotation, a local function and lambdas of one type, apart by their code.
  */
 
 import fc from 'fast-check';
@@ -23,6 +23,9 @@ const items = [
   'enum Shape:\n  Rect(width: Int, height: Int)\n  Dot',
   'fn shown<T: Shown>(x: T) -> String: x.show()',
   'fn pick<T>(first: T, second: T) -> T: first',
+  'fn sized(n: Int) -> Int: n',
+  'fn sized(s: String) -> Int: s.length()',
+  'fn Box.make() -> Box: Box{n: 1}',
   'fn sums(p: P) -> Array<Int>: [for k, v in ...p: v]',
   '@Note{"x"}\nfn noted() -> Int: 1',
   'fn locals() -> Int:\n  fn helper(n: Int) -> Int: n + 1\n  const same = fn(n: Int) -> Int: n\n  const other = fn(n: Int) -> Int: -n\n  helper(1) + same(2) + other(3)',
@@ -33,7 +36,8 @@ const items = [
     '    case Rect(width, ...): width',
     '    case _: 0',
     '  const text = shown(Box{n: 1}) + shown(P{a: 1, b: 2}) + pick("a", "b")',
-    '  text.length() + pick(1, 2) + sums(P{a: 1, b: 2}).length() + noted() + locals() + w',
+    '  const shapes = sized(1) + sized("a") + Box.make().n',
+    '  text.length() + pick(1, 2) + sums(P{a: 1, b: 2}).length() + noted() + locals() + w + shapes',
   ].join('\n'),
 ] as const;
 
@@ -43,15 +47,24 @@ const insertions = [
   'fn extra() -> Int: 7',
   'struct Extra { s: String }',
   'fn pick(first: Bool, second: Bool) -> Bool: first',
+  'fn sized(b: Bool) -> Int: 0',
   'enum Mood { Calm, Upset(why: String) }',
 ] as const;
 
-/** `items` with each of `inserted` above the item it names. */
-function programWith(inserted: readonly { readonly at: number; readonly code: string }[]): string {
+/** A lambda of another type than its siblings', inserted above them. */
+const otherLambda = '  const spelled = fn(s: String) -> String: s';
+
+/** `items` with each of `inserted` above the item it names, and maybe `otherLambda` above its siblings. */
+function programWith(
+  inserted: readonly { readonly at: number; readonly code: string }[],
+  withLambda = false,
+): string {
   return items
-    .map((item, at) =>
-      [...inserted.filter((each) => each.at === at).map(({ code }) => `${code}\n`), item].join(''),
-    )
+    .map((item, at) => {
+      const above = inserted.filter((each) => each.at === at).map(({ code }) => `${code}\n`);
+      const own = withLambda ? item.replace('  const same =', `${otherLambda}\n$&`) : item;
+      return [...above, own].join('');
+    })
     .join('\n\n');
 }
 
@@ -63,7 +76,7 @@ function keysOf(definition: Definition) {
 describe('persisted keys across edits that change none of them', () => {
   const before = keysOf(compiledEncoded(programWith([])).definition);
 
-  it('hold, entries and types, when code is inserted above an item', {
+  it('hold, entries and types, when code is inserted above an item, an overload or a lambda', {
     timeout: longTestTimeout,
   }, () => {
     const insertion = fc.record({
@@ -72,15 +85,16 @@ describe('persisted keys across edits that change none of them', () => {
     });
     fc.assert(
       fc.property(
-        fc.uniqueArray(insertion, { minLength: 1, maxLength: 3, selector: ({ code }) => code }),
-        (inserted) => {
-          const after = keysOf(compiledEncoded(programWith(inserted)).definition);
+        fc.uniqueArray(insertion, { maxLength: 3, selector: ({ code }) => code }),
+        fc.boolean(),
+        (inserted, withLambda) => {
+          const after = keysOf(compiledEncoded(programWith(inserted, withLambda)).definition);
           for (const table of ['entries', 'types'] as const) {
             expect([...after[table]], table).toEqual(expect.arrayContaining([...before[table]]));
           }
         },
       ),
-      { numRuns: 12 },
+      { numRuns: 15 },
     );
   });
 

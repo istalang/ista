@@ -34,23 +34,23 @@ import {
   patternPairs,
   type TypePair,
 } from '../../types/fitting/fit/paired-parts.ts';
-import { joiningOf, joinOf } from '../../types/fitting/join.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { joinOf } from '../../types/fitting/join.ts';
+import { sameNormalForm, sameTypeOf } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { substitute, substituteTraitBound } from '../../types/parts/substitution.ts';
 import {
   type Answer,
   everyAnswer,
+  isYes,
   noAnswer,
   pendingAnswer,
   yesAnswer,
 } from '../../types/type/answers.ts';
-import { argumentVariance, type FormVariance } from '../../types/type/form-variance.ts';
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { flipped, type Variance } from '../../types/type/variance-lattice.ts';
+import { composed, type Variance } from '../../types/type/variance-lattice.ts';
 import { bindToError, type Matching, mentionsVariable, variableOf } from './matching.ts';
 import { relatesExactly } from './relations.ts';
 
@@ -74,7 +74,7 @@ export function relatesWithin(
   }
   return relatesPairs(
     matching,
-    [{ first: pattern, second: subject, variance: { kind: 'covariant' } }],
+    [{ first: pattern, second: subject, variance: 'covariant' }],
     rules,
   );
 }
@@ -90,9 +90,7 @@ export function relatesTraitBound(
   rules: TypeRules,
 ): Answer {
   const pattern = substituteTraitBound(written, matching.bound, rules);
-  const pairs = pairedTraitBound(pattern, met, () =>
-    rules.varianceOf(pattern.trait).map(argumentVariance),
-  );
+  const pairs = pairedTraitBound(pattern, met, () => rules.varianceOf(pattern.trait));
   return pairs === undefined ? noAnswer : relatesPairs(matching, pairs, rules);
 }
 
@@ -110,7 +108,7 @@ function relatesPairs(
   const collected = everyAnswer(pairs, ({ first, second, variance }) =>
     collect(relating, first, second, composed('covariant', variance)),
   );
-  if (collected.kind !== 'yes') {
+  if (!isYes(collected)) {
     return collected;
   }
   if (!settledAndBound(matching, bounds)) {
@@ -278,9 +276,8 @@ function settledOf(
 function settledType(bounds: Bounds, matching: Matching): Type | undefined {
   const { covariant: lower, contravariant: upper, invariant: exact } = bounds;
   const { fitting, typeRules } = matching.asking.checker;
-  const [first, ...others] = exact;
-  if (first !== undefined) {
-    return others.every((other) => sameNormalForm(other, first)) ? first : undefined;
+  if (exact.length > 0) {
+    return sameTypeOf(exact);
   }
   if (lower.length > 0) {
     // `Never` joins anything, so bounds all `Never` settle on it. Not `joinOf`'s rule: it joins
@@ -289,21 +286,8 @@ function settledType(bounds: Bounds, matching: Matching): Type | undefined {
       ? lower[0]
       : joinOf(
           lower.map((type) => ({ type })),
-          joiningOf(fitting),
+          fitting,
         );
   }
   return meetOfAll(upper, typeRules);
-}
-
-/** Where a part at `variance` stands, inside a position at `at`. */
-function composed(at: Variance, variance: FormVariance): Variance {
-  switch (variance.kind) {
-    case 'covariant':
-      return at;
-    case 'contravariant':
-      return flipped(at);
-    default:
-      // Invariant, and the orders of marks and futures, which a variable takes as the very type.
-      return 'invariant';
-  }
 }

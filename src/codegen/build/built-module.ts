@@ -20,6 +20,7 @@ import { type EmbeddedTables, runTablesFormat } from '../../definition/run/run-t
 import type { Definition } from '../../definition/tables/index.ts';
 import { emitProgram } from '../emit.ts';
 import { literal } from '../literal.ts';
+import type { CompiledCode } from '../program-debug.ts';
 
 /**
  * The module of a debug build of `definition`, its code keeping its debug information and naming
@@ -27,13 +28,13 @@ import { literal } from '../literal.ts';
  */
 export function builtModule(definition: Definition): string {
   const { body, debug } = emitProgram(definition, { naming: 'indexed' });
-  return moduleOf(definition, `{ debug: ${JSON.stringify(debug)}, ${instantiator(body)} }`);
+  return moduleOf(definition, { debug: literal(debug), instantiate: instantiator(body) });
 }
 
 /** The module of a release build of `definition`. */
 export function releaseModule(definition: Definition): string {
   const { body } = emitProgram(definition);
-  return minified(moduleOf(definition, `{ ${instantiator(body)} }`));
+  return minified(moduleOf(definition, { instantiate: instantiator(body) }));
 }
 
 /** `text`, an ES module's, minified: names mangled and code compressed. */
@@ -41,13 +42,19 @@ function minified(text: string): string {
   return minifySync(text, { module: true, compress: true, mangle: true }).code;
 }
 
+/** `body` as the function instantiating a program's entries over a run. */
 function instantiator(body: string): string {
-  return `instantiate: function (rt) {\n${body}\n}`;
+  return `function (rt) {\n${body}\n}`;
 }
 
-function moduleOf(definition: Definition, code: string): string {
+/** A program's code as its module writes it: each of its fields as an expression. */
+type WrittenProgram = { readonly [Field in keyof CompiledCode<unknown>]: string };
+
+function moduleOf(definition: Definition, written: WrittenProgram): string {
   const tables = literal(embeddedOf(definition));
-  return `import { program } from "istalang/live";\n\nexport default program(${tables}, ${code});\n`;
+  const fields = Object.entries(written).map(([field, expression]) => `${field}: ${expression}`);
+  const code = `{ ${fields.join(', ')} }`;
+  return `import { program } from "ista/live";\n\nexport default program(${tables}, ${code});\n`;
 }
 
 /** What a built module embeds of `definition`. */

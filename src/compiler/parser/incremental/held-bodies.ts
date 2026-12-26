@@ -4,7 +4,8 @@
  *
  * Recovery lets go of nodes in many places, undoing a parse or making a node Invalid, so a body
  * recorded may belong to a function no tree holds. Keeping only what the nodes reach leaves none,
- * however it was let go of. Order doesn't matter here, so the walk reads fields as they are.
+ * however it was let go of; a parse that let none go (`Parser.letGoOfBodies`) is not walked. Order
+ * doesn't matter here, so the walk reads fields as they are.
  */
 
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';

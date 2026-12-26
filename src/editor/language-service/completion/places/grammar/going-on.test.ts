@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { completionNamesAt } from '../../../../../../test/written-types.test-kit.ts';
 import { keywords } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
+import { completionNamesAt } from '../../../language-service.test-kit.ts';
 
 const infix = ['or', 'and', 'in', 'not', 'is', 'as'];
 

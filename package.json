@@ -1,13 +1,13 @@
 {
-  "name": "istalang",
+  "name": "ista",
   "version": "0.1.0",
   "private": true,
-  "description": "Toolchain for Istalang, a strongly typed language for durable, long-running workflows",
+  "description": "Toolchain for Ista, a strongly typed language for durable, long-running workflows",
   "license": "Apache-2.0 WITH Swift-exception",
   "author": "Arash Shakery",
   "type": "module",
   "engines": {
-    "node": ">=22.18.0"
+    "node": "^24.19.0 || >=26.4.0"
   },
   "workspaces": [
     "examples",
@@ -42,6 +42,14 @@
       "types": "./dist/live/program.d.ts",
       "default": "./dist/live/program.js"
     },
+    "./host": {
+      "types": "./dist/hosting/host.d.ts",
+      "default": "./dist/hosting/host.js"
+    },
+    "./binding": {
+      "types": "./dist/runtime/host/binding.d.ts",
+      "default": "./dist/runtime/host/binding.js"
+    },
     "./store": {
       "types": "./dist/runtime/store.d.ts",
       "default": "./dist/runtime/store.js"
@@ -68,10 +76,11 @@
     }
   },
   "scripts": {
-    "build": "tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild istalang --ignore-scripts --silent",
-    "typecheck": "tsc -p tsconfig.json && tsc -p examples && tsc -p website",
-    "lint": "biome ci && depcruise src examples website",
+    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild ista --ignore-scripts --silent",
+    "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p website",
+    "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples website",
     "fix": "biome check --write",
+    "own-install": "node scripts/own-install.ts",
     "test": "vitest run --project quick --bail=1",
     "test:full": "vitest run --project quick && vitest run --project slow",
     "test:nightly": "ISTA_NIGHTLY=1 npm run test:full",
@@ -86,17 +95,18 @@
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
     "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p website/tsconfig.json cohesion",
-    "citations": "stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
+    "citations": "stale=$(tsm mentions --stale docs/reuse docs/arch) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
+    "sweep:comments": "node --import ./scripts/ista-text-hook.ts scripts/formatter-comment-sweep.ts",
     "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
     "skill-std": "node --import ./scripts/ista-text-hook.ts scripts/skill-std.ts",
-    "examples": "npm run dev --workspace examples",
-    "site": "npm run build --workspace website"
+    "examples": "node scripts/own-install.ts --check && npm run dev --workspace examples",
+    "site": "node scripts/own-install.ts --check && npm run build --workspace website"
   },
   "devDependencies": {
     "@arash16/tsm": "0.1.1",
     "@biomejs/biome": "2.6.2",
-    "@types/node": "22.20.5",
+    "@types/node": "24.19.5",
     "@types/semver": "7.8.0",
     "@types/vscode": "1.91.0",
     "covertable": "3.4.0",

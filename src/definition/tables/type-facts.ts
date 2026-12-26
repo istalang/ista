@@ -9,26 +9,6 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { InstanceReference } from './instance-reference.ts';
 import type { EnumRole, ExternRole, RunType, TypeReference } from './types.ts';
 
-/** The type-table entries `reference` names, at any depth. */
-export function typesIn(reference: TypeReference): readonly number[] {
-  switch (reference.kind) {
-    case 'primitive':
-      return [];
-    case 'named':
-      return [reference.type];
-    case 'tuple':
-      return reference.elements.flatMap(typesIn);
-    case 'function':
-      return [...reference.parameters, reference.result].flatMap(typesIn);
-    case 'reference':
-      return typesIn(reference.to);
-    default: {
-      const unhandled: never = reference;
-      return unhandled;
-    }
-  }
-}
-
 /**
  * Whether a value of `reference` may reach a disposable: a function value as its type's `Send`
  * says (§7.4), and a reference what its place holds.
@@ -45,10 +25,8 @@ export function reachesDisposable(types: readonly RunType[], reference: TypeRefe
       return reference.reachesDisposable;
     case 'reference':
       return reachesDisposable(types, reference.to);
-    default: {
-      const unhandled: never = reference;
-      return unhandled;
-    }
+    default:
+      return reference satisfies never;
   }
 }
 
@@ -91,10 +69,8 @@ export function lifetimeOf(types: readonly RunType[], reference: TypeReference):
         entry.kind === 'shared';
       return behindSeam ? 'plain' : 'counted';
     }
-    default: {
-      const unhandled: never = reference;
-      return unhandled;
-    }
+    default:
+      return reference satisfies never;
   }
 }
 
@@ -136,10 +112,8 @@ export function representationOf(
     case 'tuple':
     case 'function':
       return unreachable('A tuple or a function is never plain.');
-    default: {
-      const unhandled: never = reference;
-      return unhandled;
-    }
+    default:
+      return reference satisfies never;
   }
 }
 

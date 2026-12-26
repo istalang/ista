@@ -5,7 +5,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { completionNamesAt } from '../../../../../test/written-types.test-kit.ts';
+import { completionNamesAt } from '../../language-service.test-kit.ts';
 
 it("completion offers traits and a condition's words in a bound's type arguments (proposal 22, Rule 3)", () => {
   const offers = completionNamesAt(

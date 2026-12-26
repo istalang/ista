@@ -29,16 +29,14 @@
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { parameterNames } from '../../../syntax/expressions/closures/parameters.ts';
 import { targetNames } from '../../../syntax/patterns/readings.ts';
-import type { Assignment, VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../syntax/statements/readings.ts';
 import { wholeBindingName } from '../../../syntax/statements/targets.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext, Variables } from '../../contexts/body/body-context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
+import type { ConstructRecords, Keep } from '../../contexts/body/body-records.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { AssignedPart } from '../../surface/body/checked-fit.ts';
-import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { widened } from '../../types/parts/widening.ts';
@@ -49,88 +47,46 @@ import { declareTargets } from '../patterns/targets.ts';
 import { teachAsRead, teachAssigned, variantsHeldBy } from './assignments.ts';
 
 /**
- * What a body recorded of its variables, read without the scope that recorded them: a checked
- * body keeps this, never the scope, whose handler reaches the checker that checked it.
+ * Whether `variable` may change: a `let`, or a parameter taking a reference, by its written `&` or
+ * its expected function type's as `passings` holds it. Top-level constants are `const`, so the
+ * declaration's own keyword decides for them too.
  */
-export interface VariableRecords {
-  readonly declaredTypeOf: (name: Identifier, pass?: Pass) => Type | undefined;
-  readonly declaredTypes: () => readonly (readonly [Identifier, Type])[];
-  readonly inCell: (name: Identifier) => boolean;
-  /**
-   * Whether `variable` may change: a `let`, or a parameter taking a reference, by its written `&`
-   * or its expected function type's. Top-level constants are `const`, so the declaration's own
-   * keyword decides for them too.
-   */
-  readonly isChangeable: (variable: VariableEntity) => boolean;
-  readonly targetsOf: (owner: TargetOwner, pass?: Pass) => readonly TargetBinding[];
-  readonly assignedOf: (assignment: Assignment, pass?: Pass) => readonly AssignedPart[];
+export function isChangeable(
+  passings: ConstructRecords['passings'],
+  { name, owner }: VariableEntity,
+): boolean {
+  switch (owner.kind) {
+    case 'Parameter': {
+      const passing = passings.get(name);
+      return passing?.kind === 'reference' || passing?.mut === true;
+    }
+    case 'VariableDeclaration':
+      return owner.isMutable;
+    default:
+      return false;
+  }
 }
 
 /**
- * The variables of one body: each one's type by its declaring name, which were changed, and what
- * lowering reads of the declarations and assignments.
+ * The variables of one body: what is told of each as it is declared, which were changed, and how
+ * parameters pass; their types, bindings and parts are the body's records.
  */
 export class VariableScope implements Variables {
-  readonly #types: PassTable<Identifier, Type>;
+  readonly #records: ConstructRecords;
   readonly #changed = new Set<Identifier>();
-  readonly #inCell = new Set<Identifier>();
-  /** How each parameter takes its argument: a `&` or `mut` one its own body may change (§6.1). */
-  readonly #passings = new Map<Identifier, Passing>();
-  readonly #targets: PassTable<TargetOwner, readonly TargetBinding[]>;
-  readonly #assigned: PassTable<Assignment, readonly AssignedPart[]>;
-
   /** What is told of each type a name is declared at: what the function declaring it handles. */
   readonly #handles: (type: Type) => void;
-  /** Writes a type again once what it holds open has settled (`Scopes.recorded`). */
-  readonly #recorded: (type: Type, write: (solved: Type) => void) => void;
+  readonly #keep: Keep;
 
-  /** What it recorded, over its tables alone (`VariableRecords`). */
-  readonly recorded: VariableRecords;
-
-  constructor(
-    passes: Passes,
-    handles: (type: Type) => void = () => undefined,
-    recorded: (type: Type, write: (solved: Type) => void) => void = () => undefined,
-  ) {
-    const types = passes.table<Identifier, Type>((type, by) => by.type(type));
-    const inCell = this.#inCell;
-    const passings = this.#passings;
-    const targets = passes.table<TargetOwner, readonly TargetBinding[]>((bindings, by) =>
-      bindings.map(by.target),
-    );
-    const assigned = passes.table<Assignment, readonly AssignedPart[]>((parts, by) =>
-      parts.map(by.assigned),
-    );
-    this.#types = types;
-    this.#targets = targets;
-    this.#assigned = assigned;
+  constructor(records: ConstructRecords, handles: (type: Type) => void, keep: Keep) {
+    this.#records = records;
     this.#handles = handles;
-    this.#recorded = recorded;
-    this.recorded = {
-      declaredTypeOf: (name, pass) => types.get(name, pass),
-      declaredTypes: () => types.entries(),
-      inCell: (name) => inCell.has(name),
-      isChangeable: ({ name, owner }) => {
-        switch (owner.kind) {
-          case 'Parameter': {
-            const passing = passings.get(name);
-            return passing?.kind === 'reference' || passing?.mut === true;
-          }
-          case 'VariableDeclaration':
-            return owner.isMutable;
-          default:
-            return false;
-        }
-      },
-      targetsOf: (owner, pass) => targets.get(owner, pass) ?? [],
-      assignedOf: (assignment, pass) => assigned.get(assignment, pass) ?? [],
-    };
+    this.#keep = keep;
   }
 
   declare(name: Identifier, type: Type): void {
-    this.#types.set(name, type);
     this.#handles(type);
-    this.#recorded(type, (solved) => this.#types.set(name, solved));
+    this.#keep(this.#records.declaredTypes, name, type, (solved) => solved);
   }
 
   /**
@@ -139,7 +95,7 @@ export class VariableScope implements Variables {
    */
   declareParameter(parameter: Pick<NestedParameter, 'node' | 'type' | 'passing'>): void {
     for (const each of parameterNames(parameter.node)) {
-      this.#passings.set(each, parameter.passing);
+      this.#records.passings.set(each, parameter.passing);
     }
     const { name } = parameter.node;
     if (name !== undefined) {
@@ -148,30 +104,20 @@ export class VariableScope implements Variables {
   }
 
   isReference(variable: VariableEntity): boolean {
-    return this.#passings.get(variable.name)?.kind === 'reference';
+    return this.#records.passings.get(variable.name)?.kind === 'reference';
   }
 
   /** How the parameter `variable` takes its argument; undefined for any other variable. */
   passingOf(variable: VariableEntity): Passing | undefined {
-    return this.#passings.get(variable.name);
+    return this.#records.passings.get(variable.name);
   }
 
   isChangeable(variable: VariableEntity): boolean {
-    return this.recorded.isChangeable(variable);
+    return isChangeable(this.#records.passings, variable);
   }
 
   typeOf(variable: VariableEntity): Type {
-    return this.declaredTypeOf(variable.name) ?? errorType;
-  }
-
-  /** The type `name` was declared with; undefined for a name this body doesn't declare. */
-  declaredTypeOf(name: Identifier, pass?: Pass): Type | undefined {
-    return this.recorded.declaredTypeOf(name, pass);
-  }
-
-  /** Every name this body declares, with the type it was declared with, in every pass. */
-  declaredTypes(): readonly (readonly [Identifier, Type])[] {
-    return this.recorded.declaredTypes();
+    return this.#records.declaredTypes.get(variable.name) ?? errorType;
   }
 
   noteChanged(variable: VariableEntity): void {
@@ -179,27 +125,7 @@ export class VariableScope implements Variables {
   }
 
   noteInCell(variable: VariableEntity): void {
-    this.#inCell.add(variable.name);
-  }
-
-  inCell(name: Identifier): boolean {
-    return this.recorded.inCell(name);
-  }
-
-  targetsOf(owner: TargetOwner, pass?: Pass): readonly TargetBinding[] {
-    return this.recorded.targetsOf(owner, pass);
-  }
-
-  assignedOf(assignment: Assignment, pass?: Pass): readonly AssignedPart[] {
-    return this.recorded.assignedOf(assignment, pass);
-  }
-
-  recordTargets(owner: TargetOwner, bindings: readonly TargetBinding[]): void {
-    this.#targets.set(owner, bindings);
-  }
-
-  recordAssigned(assignment: Assignment, parts: readonly AssignedPart[]): void {
-    this.#assigned.set(assignment, parts);
+    this.#records.inCell.add(variable.name);
   }
 
   /**
@@ -207,7 +133,7 @@ export class VariableScope implements Variables {
    * change, a `const` of its own.
    */
   warnUnchanged(context: BodyContext): void {
-    const declared = new Set(this.#types.entries().map(([name]) => name));
+    const declared = new Set(this.#records.declaredTypes.entries().map(([name]) => name));
     for (const name of declared) {
       const entity = context.entityOf(name);
       const owner = entity?.kind === 'variable' ? entity.owner : undefined;

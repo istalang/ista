@@ -35,7 +35,8 @@ import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
-import { substitute, substitutionFor } from '../parts/substitution.ts';
+import { substitute } from '../parts/substitution.ts';
+import { substitutionFor } from '../parts/substitution-building.ts';
 import { isOpaque, type MatchType } from '../type/computed/computed-types.ts';
 import { nominalPartsOf } from '../type/fields/field-projections.ts';
 import type { FunctionType, NominalType, Type } from '../type/index.ts';
@@ -114,10 +115,8 @@ function checkedFieldTypes(reader: FieldReader, type: NominalType): readonly Typ
       return parts.variants.flatMap((variant) => variant.fields);
     case 'opaque':
       return type.arguments;
-    default: {
-      const unhandled: never = parts;
-      return unhandled;
-    }
+    default:
+      return parts satisfies never;
   }
 }
 

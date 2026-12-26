@@ -6,36 +6,29 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { lines } from '../../../parser/parse.test-kit.ts';
-import { diagnosedMain } from '../../check.test-kit.ts';
-
-/** The messages checking `source` as `main.ista` reports. */
-function messagesOf(...source: readonly string[]): readonly string[] {
-  const { diagnostics } = diagnosedMain(lines(...source));
-  return diagnostics.map(({ message }) => message);
-}
+import { messagesOf } from '../../check.test-kit.ts';
 
 describe('a condition in a message', () => {
   it('writes a bare struct type with `struct`, and the type a keyword takes without', () => {
-    expect(messagesOf('fn f<T: struct { a: Int }>(t: T) -> Int: 0', 'fn g() -> Int: f(1)')).toEqual(
-      ["Isn't within { a: Int }, so Int doesn't meet struct { a: Int } (§8.1)."],
-    );
+    expect(
+      messagesOf(['fn f<T: struct { a: Int }>(t: T) -> Int: 0', 'fn g() -> Int: f(1)']),
+    ).toEqual(["Isn't within { a: Int }, so Int doesn't meet struct { a: Int } (§8.1)."]);
   });
 
   it("writes a trait's struct type argument with `struct`", () => {
-    const [message] = messagesOf(
+    const [message] = messagesOf([
       'trait Holds<T> { fn held(self: Self) -> T }',
       'fn f<S: Holds<struct { a: Int }> or None>(s: S) -> Int: 0',
       'fn g() -> Int: f(1)',
-    );
+    ]);
     expect(message).toContain("doesn't meet Holds<struct { a: Int }> or None");
   });
 
   it("writes a struct type in a shape's entry with `struct`", () => {
-    const [message] = messagesOf(
+    const [message] = messagesOf([
       'fn f<S: { a: struct { b: Int } }>(s: S) -> Int: 0',
       'fn g() -> Int: f(1)',
-    );
+    ]);
     expect(message).toContain("doesn't meet { a: struct { b: Int } }");
   });
 });

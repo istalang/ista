@@ -26,7 +26,6 @@ import { headResult } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type Provisional, type ReadBody } from '../body-passes.ts';
-import { functionAliases } from './function-aliases.ts';
 import { declaredResultOf } from './signatures.ts';
 
 /** What ProgramChecker gives the unit: how to check a body against its declared result. */
@@ -45,7 +44,6 @@ interface FunctionSeams {
 }
 
 export class FunctionChecks {
-  readonly functionAliasOf: CheckerContext['functionAliasOf'];
   readonly #checker: CheckerContext;
   readonly #checkBody: FunctionSeams['checkBody'];
   readonly #declaredResults: EntryTable<CheckerNote, FunctionDeclaration, Type | undefined>;
@@ -55,13 +53,20 @@ export class FunctionChecks {
   constructor({ checker, checkBody }: FunctionSeams) {
     this.#checker = checker;
     this.#checkBody = checkBody;
-    this.functionAliasOf = functionAliases(checker);
     const { entries } = checker;
+    const reportMember = (member: FunctionDeclaration) =>
+      checker.report(
+        checker.moduleOf(member),
+        checkerDiagnostics.recursiveReturnType(member.name.span, member.name.text),
+      );
     this.#declaredResults = entries.table({
       name: 'declared results',
       compute: (declaration) =>
         declaredResultOf(checker, checker.moduleOf(declaration), declaration),
       equal: sameOptionalType,
+      // A written result reaching itself while it is resolved, through a union holding an `any`
+      // type of its own trait (§8.3, B954), is refused as the result it makes is.
+      cyclic: { standIn: () => errorType, reportMember },
     });
     this.#results = entries.table({
       name: 'results',
@@ -78,14 +83,7 @@ export class FunctionChecks {
         );
       },
       equal: sameNormalFormSpelled,
-      cyclic: {
-        standIn: () => errorType,
-        reportMember: (member) =>
-          checker.report(
-            checker.moduleOf(member),
-            checkerDiagnostics.recursiveReturnType(member.name.span, member.name.text),
-          ),
-      },
+      cyclic: { standIn: () => errorType, reportMember },
     });
     this.#bodies = new BodyPasses(checker, {
       name: 'bodies',

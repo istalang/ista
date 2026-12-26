@@ -54,7 +54,8 @@ const checkerContracts = '^src/compiler/checker/([^/]+\\.ts$|contexts/|surface/)
  * inference too, whose system of variables a scope is. Only what checks a body imports it, never
  * the type model or inference, which it would otherwise reach through them.
  */
-const bodyContract = '^src/compiler/checker/contexts/body/(body-context|scopes|locals)\\.ts$';
+const bodyContract =
+  '^src/compiler/checker/contexts/body/(body-context|body-records|scopes|locals)\\.ts$';
 
 /** The layers the checker's contracts may name: diagnostics, and the type model beneath everything. */
 const checkerModel = ['diagnostics', ...typeModelLayers];
@@ -192,12 +193,12 @@ export default {
       to: { path: '^src/runtime/|natives\\.ts$', reachable: true },
     },
     {
-      // Compiled JavaScript runs in a browser too, so nothing its runtime library reaches, however
-      // far, is one of Node's built-ins, but the `buffer` avsc needs, which `avscBuffers` alone
-      // imports (above).
+      // Compiled JavaScript runs in a browser too, and a host's loop beside it, so nothing its
+      // runtime library or that loop reaches, however far, is one of Node's built-ins, but the
+      // `buffer` avsc needs, which `avscBuffers` alone imports (above).
       name: 'live-reaches-node',
       severity: 'error',
-      from: { path: '^src/live/' },
+      from: { path: '^src/(live|hosting)/' },
       to: {
         path: `^(node:)?(${nodeBuiltins.join('|')})(/|$)`,
         pathNot: '^buffer$',
@@ -286,7 +287,7 @@ export default {
     // Tests, and the examples' gitignored build output (`build/`), which no layer rule is about.
     exclude: { path: [`\\.(${testCode.join('|')})\\.tsx?$`, '^examples/[^/]+/build/'] },
     doNotFollow: { path: 'node_modules' },
-    // The examples import `istalang`, a link to the root: kept as the package it is, never followed
+    // The examples import `ista`, a link to the root: kept as the package it is, never followed
     // into the build it resolves to.
     preserveSymlinks: true,
     // Subpaths resolve through a package's `exports`, as Node resolves them: some exist nowhere

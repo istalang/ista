@@ -28,6 +28,7 @@
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
+import { operationsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { namedReadEndsOf } from '../../../../surface/flow/releases.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
@@ -106,9 +107,7 @@ export class Nodes {
     this.#inputs = [...inputSlots(flow, this.#size, facts.cellOf)];
     this.#owned = this.#inputs.filter((slot) => !this.isCellNode(slot.node)).length;
     this.#assigned = new Set(
-      flow.blocks.flatMap(({ operations }) =>
-        operations.flatMap((operation) => ('into' in operation ? [operation.into] : [])),
-      ),
+      operationsOf(flow).flatMap((operation) => ('into' in operation ? [operation.into] : [])),
     );
   }
 
@@ -204,9 +203,16 @@ export class Nodes {
     return this.#size + value;
   }
 
-  /** Whether `value` is a parameter nothing assigns: it holds what the function was given. */
+  /**
+   * Whether `value` is a parameter, or a variable a closure captured by value, that nothing
+   * assigns: it holds what the function was given. A captured `let`'s cell is no such: whoever
+   * shares the cell may assign it.
+   */
   isStable(value: ValueId): boolean {
-    return this.flow.parameters.includes(value) && !this.#assigned.has(value);
+    const given =
+      this.flow.parameters.includes(value) ||
+      this.#inputs.some((slot) => slot.input.kind === 'capture' && slot.value === value);
+    return given && !this.#assigned.has(value);
   }
 
   /** The lexical variable using this particular cell node (a saved copy does not name a variable). */

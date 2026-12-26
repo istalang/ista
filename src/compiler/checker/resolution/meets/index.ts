@@ -43,6 +43,10 @@ import {
   type Answer,
   answerFor,
   everyAsked,
+  isNo,
+  isNotYet,
+  isYes,
+  mustHold,
   type NotYet,
   noAnswer,
   pendingAnswer,
@@ -85,7 +89,7 @@ type Standing = 'asked' | 'entry';
 export function meets(subject: Type, condition: Condition, asking: Asking): Met {
   const matching = matchingOf(condition, asking);
   const judged = memberwiseJudged(matching, subject, condition, 'asked');
-  return judged.kind === 'yes' ? { ...judged, bound: matching.bound } : judged;
+  return isYes(judged) ? { ...judged, bound: matching.bound } : judged;
 }
 
 /**
@@ -99,7 +103,7 @@ function memberwiseJudged(
   standing: Standing,
 ): Held | Exclude<Judged, YesAnswer> {
   const judged = conditionJudged(matching, type, condition, standing);
-  if (judged.kind === 'yes') {
+  if (isYes(judged)) {
     return judged;
   }
   return byMembers(matching, type, condition, standing) ?? judged;
@@ -160,9 +164,8 @@ function byMembers(
   if (shares === undefined) {
     return undefined;
   }
-  const implying = implyingThrough(
-    matching.asking.checker.typeRules,
-    (exact, asked) => memberwiseJudged(matching, exact, asked, standing).kind === 'yes',
+  const implying = implyingThrough(matching.asking.checker.typeRules, (exact, asked) =>
+    mustHold(memberwiseJudged(matching, exact, asked, standing), 'fails'),
   );
   const apart = heldApart(
     matching,
@@ -182,14 +185,14 @@ function byMembers(
       return noAnswer;
     }
     const own = ownConditionsJudged(matching, apart.variables, () => 'waits');
-    return own.kind === 'yes' ? traitsJudged(matching, alternative.traits, subject, false) : own;
+    return isYes(own) ? traitsJudged(matching, alternative.traits, subject, false) : own;
   });
-  return joined.kind === 'yes' ? { ...joined, alternative } : undefined;
+  return isYes(joined) ? { ...joined, alternative } : undefined;
 }
 
 /** `answer`, lacking `shortfall` when it doesn't hold. */
 function judgedAs(answer: Answer, shortfall: () => Shortfall): Judged {
-  return answer.kind === 'yes' ? answer : { ...answer, shortfall: shortfall() };
+  return isYes(answer) ? answer : { ...answer, shortfall: shortfall() };
 }
 
 /** Whether `subject`, standing as `standing` says, meets one of `condition`'s alternatives. */
@@ -203,13 +206,13 @@ function conditionJudged(
   let open: NotYet | undefined;
   for (const alternative of condition.alternatives) {
     const judged = alternativeJudged(matching, alternative, subject, standing);
-    if (judged.kind === 'yes') {
+    if (isYes(judged)) {
       return { ...judged, alternative };
     }
     if (judged.shortfall !== undefined) {
       known.push({ alternative, lacks: judged.shortfall });
     }
-    if (judged.kind === 'notYet') {
+    if (isNotYet(judged)) {
       open ??= judged;
     }
   }
@@ -238,15 +241,15 @@ function alternativeJudged(
   }
   return tried(matching, (): Witnessed | Exclude<Judged, YesAnswer> => {
     const held = conjunctionJudged(matching, alternative, subject, standing);
-    if (held.kind === 'no') {
+    if (isNo(held)) {
       return held;
     }
     const own = ownConditionsJudged(matching, alternative.variables, () =>
-      held.kind === 'yes' ? errorTookPlace(alternative) : 'waits',
+      isYes(held) ? errorTookPlace(alternative) : 'waits',
     );
     // The first no wins, as `everyAsked` gives it: a variable known to miss its bound fails the
     // alternative, though a part of the subject awaits.
-    return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
+    return isYes(own) || (isNotYet(held) && isNotYet(own)) ? held : own;
   });
 }
 
@@ -261,7 +264,7 @@ function exactJudged(
   standing: Standing,
 ): Witnessed | Exclude<Judged, YesAnswer> {
   const whole = exactlyJudged(matching, exactly, subject);
-  return whole.kind === 'yes' ? memberwiseJudged(matching, subject, rest, standing) : whole;
+  return isYes(whole) ? memberwiseJudged(matching, subject, rest, standing) : whole;
 }
 
 /** Whether `subject` is exactly `exactly`, lacking it where it isn't. */
@@ -283,7 +286,7 @@ function conjunctionJudged(
   const rules = checker.typeRules;
   const open = standing === 'asked' && awaitsInstantiation(subject);
   const decided = (judged: Judged): Judged =>
-    open && judged.kind === 'no' ? { ...pendingAnswer, shortfall: judged.shortfall } : judged;
+    open && isNo(judged) ? { ...pendingAnswer, shortfall: judged.shortfall } : judged;
   const holds = (holding: boolean, shortfall: Shortfall): Judged =>
     decided(holding ? yesAnswer : lacking(shortfall));
   const entry = (field: Type, entryCondition: Condition) =>
@@ -312,11 +315,11 @@ function conjunctionJudged(
         ]),
     ...(shape === undefined ? [] : [() => decided(shapeJudged(matching, shape, subject, entry))]),
   ]);
-  if (relations.kind === 'no') {
+  if (isNo(relations)) {
     return relations;
   }
   const traitsHeld = traitsJudged(matching, traits, subject, open);
-  return traitsHeld.kind === 'no' || relations.kind === 'yes' ? traitsHeld : relations;
+  return isNo(traitsHeld) || isYes(relations) ? traitsHeld : relations;
 }
 
 /**
@@ -350,8 +353,10 @@ function errorTookPlace(alternative: Alternative): Unbound {
 
 /**
  * Whether each of `variables` meets its own condition, the bound ones first, again while judging
- * one binds another (a shape at a nested position binds the `infer` in its entries); those nothing
- * binds stand as `unbound` says, asked only then.
+ * one binds another (a shape at a nested position binds the `infer` in its entries, a trait the
+ * `infer` it is met at); those nothing binds stand as `unbound` says, asked only then. One left
+ * unbound while a bound one's own condition is not yet decided waits on it: `Box<Give<infer R>>`
+ * on a `Box<T>` binds `R` once `T` is known.
  */
 function ownConditionsJudged(
   matching: Matching,
@@ -365,7 +370,7 @@ function ownConditionsJudged(
       matching.bound.has(variable),
     );
     if (ready.length === 0) {
-      if (unbound() === 'waits') {
+      if (open !== undefined || unbound() === 'waits') {
         return pendingAnswer;
       }
       bindToError(matching, { variables: waiting.map(({ variable }) => variable) });
@@ -374,10 +379,10 @@ function ownConditionsJudged(
     const judged = everyAsked<Judged>(
       ready.map((variable) => () => ownConditionJudged(matching, variable)),
     );
-    if (judged.kind === 'no') {
+    if (isNo(judged)) {
       return judged;
     }
-    open ??= judged.kind === 'notYet' ? judged : undefined;
+    open ??= isNotYet(judged) ? judged : undefined;
     waiting = waiting.filter((each) => !ready.includes(each));
   }
   return open ?? yesAnswer;

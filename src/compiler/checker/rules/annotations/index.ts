@@ -14,7 +14,7 @@
  *   a field with a declared initializer or a default witness for its type,
  *   rules/boundary/json-forms.ts; `@JsonBigInt` only on an `Int`), `@Waypoint` on a statement that
  *   waits, `@BlocksRelease` only beside `@Warn`, `@Suite` on a function (rules/testing/index.ts
- *   says which), `lifetimes`' `@Holds` on an extern struct and `@Keeps` on an extern function, both
+ *   says which), `lifetimes`' `@Holds` on an extern struct and `@HoldsAlive` on an extern function, both
  *   of the std's only, since a host keeps no language values and other code shows what it holds
  *   (rules/lifetimes/type-facts/externs.ts reads them), and any other struct on fields, functions, struct declarations and constants, extern
  *   ones included, kept for tools. The same annotation twice on one item says nothing new, so it
@@ -36,7 +36,7 @@ import {
   isGenericDeclaration,
 } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../../syntax/declared-names.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -173,18 +173,6 @@ export class Annotations implements AnnotationChecks {
   suiteTitleOf(_module: ModuleId, declaration: FunctionDeclaration): string | undefined {
     const suite = this.namedOn(declaration, known.suite);
     return suite === undefined ? undefined : this.textsOf(suite).get('title');
-  }
-
-  aliasOf(declaration: FunctionDeclaration) {
-    const alias = this.namedOn(declaration, known.aliasFor);
-    const name = alias === undefined ? undefined : this.textsOf(alias).get('name');
-    return alias !== undefined && name !== undefined
-      ? {
-          name,
-          node: alias.node,
-          warned: this.namedOn(declaration, known.warn) !== undefined,
-        }
-      : undefined;
   }
 
   /** The String fields of `annotation`, by name. */

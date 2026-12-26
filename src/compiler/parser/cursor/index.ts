@@ -45,7 +45,6 @@ import {
   type Opener,
   openers,
 } from '../../syntax/tokens/lexical/brackets.ts';
-import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
 import { groupEnd, isPastEnd } from './groups.ts';
 import {
   angleListRegion,
@@ -75,7 +74,6 @@ export type CursorKind = CursorToken['kind'];
 
 export class Cursor {
   readonly #tokens: readonly Token[];
-  readonly #goals: SlashGoals | undefined;
   /** Undefined in a template's value, where no line ends a bracket or a list. */
   readonly #indentation: Indentation | undefined;
   /** The regions enclosing the current one, outermost first. */
@@ -89,18 +87,9 @@ export class Cursor {
   readonly #lastRead = new LastReading((index) => this.#tokenAt(index));
   readonly inTemplateValue: boolean;
 
-  /**
-   * `tokens` ends with the `end` token unless `goals` supplies further lookahead;
-   * `indentation` reads theirs.
-   */
-  constructor(
-    tokens: readonly Token[],
-    valueOrigin?: number,
-    indentation?: Indentation,
-    goals?: SlashGoals,
-  ) {
+  /** `tokens` ends with the `end` token; `indentation` reads theirs. */
+  constructor(tokens: readonly Token[], valueOrigin?: number, indentation?: Indentation) {
     this.#tokens = tokens;
-    this.#goals = goals;
     this.#indentation = indentation;
     this.#origin = valueOrigin ?? 0;
     this.inTemplateValue = valueOrigin !== undefined;
@@ -112,10 +101,7 @@ export class Cursor {
 
   /** The next token, or a line break that ends the current construct. */
   get token(): CursorToken {
-    // A slash the grammar is still to interpret may yet read otherwise (`#goals`).
-    return this.#goals === undefined
-      ? this.#lastRead.at(this.#index, this.#current, this.#remainder)
-      : this.#tokenAt(this.#index);
+    return this.#lastRead.at(this.#index, this.#current, this.#remainder);
   }
 
   get kind(): CursorKind {
@@ -132,20 +118,6 @@ export class Cursor {
     return clause?.region === this.#current && this.at(clause.kind);
   }
 
-  /** Whether the scanner is waiting for the grammar to interpret this slash. */
-  provisionalSlash(ahead = 0, spacing?: 'glued'): boolean {
-    if (this.#goals === undefined) {
-      return false;
-    }
-    const kind = this.kindAt(ahead);
-    return (kind === '/' || kind === '/=') && this.#goals.hasChoice(this.#index + ahead, spacing);
-  }
-
-  /** Selects the operand goal at this slash, optionally requiring a closing delimiter. */
-  readRegex(requireCloser = false): boolean {
-    return this.provisionalSlash() && this.#goals?.asRegex(this.#index, requireCloser) === true;
-  }
-
   /** What the token `ahead` positions further on reads as. */
   kindAt(ahead: number): CursorKind {
     return this.peek(ahead).kind;
@@ -153,10 +125,11 @@ export class Cursor {
 
   /** The token `ahead` positions further on; a line break or the end hides all beyond it. */
   peek(ahead: number): CursorToken {
-    if (ahead === 0) {
-      return this.token;
+    const next = this.token;
+    if (ahead === 0 || next.kind === 'lineBreak' || next.kind === 'end') {
+      return next;
     }
-    for (let offset = 0; offset < ahead; offset += 1) {
+    for (let offset = 1; offset < ahead; offset += 1) {
       const index = this.#index + offset;
       if (this.#breaksLine(index) || this.#rawAt(index).kind === 'end') {
         return this.#tokenAt(index);
@@ -217,15 +190,11 @@ export class Cursor {
       remainder: this.#remainder,
       regionStart: this.#current.start,
       blockEnd: this.#current.blockEnd,
-      goalMark: this.#goals?.mark(),
     };
   }
 
   /** Returns to the state `mark` recorded, in the region it was recorded in. */
   reset(mark: CursorMark): void {
-    if (mark.goalMark !== undefined) {
-      this.#goals?.reset(mark.goalMark);
-    }
     this.#index = mark.index;
     this.#remainder = mark.remainder;
     this.#current.start = mark.regionStart;
@@ -416,12 +385,12 @@ export class Cursor {
 
   /** Where the bracket whose region starts at `start` ends if no closer matches it. */
   #unclosedEnd(opener: number): number | undefined {
-    return this.#indentation?.unclosedEnds.get(this.#rawAt(opener).span.start);
+    return this.#indentation?.unclosedEnds.get(opener);
   }
 
   /** Whether `index` is at or past where a bracket no closer matches ends the current region. */
   #isPastEnd(index: number): boolean {
-    return isPastEnd(this.#rawAt(index), this.#current);
+    return isPastEnd(index, this.#current);
   }
 
   /**
@@ -440,6 +409,6 @@ export class Cursor {
     if (index === this.#index && this.#remainder !== undefined) {
       return this.#remainder;
     }
-    return this.#goals?.read(index) ?? tokenAt(this.#tokens, index);
+    return tokenAt(this.#tokens, index);
   }
 }

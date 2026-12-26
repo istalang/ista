@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { edgesReachedFrom, nodesReachedFrom } from './reachable.ts';
+import { eachReachedFrom, edgesReachedFrom, nodesReachedFrom } from './reachable.ts';
 
 interface Edge {
   readonly from: number;
@@ -58,6 +58,15 @@ describe('edgesReachedFrom', () => {
       (edge) => edge.to,
     );
     expect(reached).toHaveLength(length);
+  });
+});
+
+describe('eachReachedFrom', () => {
+  it('gives a node before asking what it leads to, so a search stops there', () => {
+    const walk = eachReachedFrom([0], () => {
+      throw new Error('The walk went on.');
+    });
+    expect(walk.next().value).toBe(0);
   });
 });
 

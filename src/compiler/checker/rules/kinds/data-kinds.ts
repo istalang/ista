@@ -37,12 +37,11 @@ import {
   isFieldsFunction,
 } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { TopConstant } from '../../../syntax/items.ts';
 import { isOverFields } from '../../../syntax/statements/readings.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
@@ -65,7 +64,8 @@ import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
 import { isComputed } from '../../types/type/computed/computed-types.ts';
 import { isSimpleMark, kindType, simpleMark } from '../../types/type/functions/code-marks.ts';
 import { ownInstanceOf, type Type } from '../../types/type/index.ts';
-import { boundNominalEntityOf } from '../../types/written/names/named-types.ts';
+import { boundNominalEntityOf } from '../../types/written/names/nominal-entities.ts';
+import { constantCodeOf } from '../flow/function-code.ts';
 import { type Holding, heldKindRefusal, signatureRefusal } from './signature-kinds.ts';
 
 /**
@@ -168,12 +168,10 @@ function checkDefaultTypedFields(
 export function checkConstantKinds(
   checker: CheckerContext,
   module: ModuleId,
-  declaration: VariableDeclaration | ContextConstantDeclaration,
+  declaration: TopConstant,
 ): void {
   const isContext = declaration.kind === 'ContextConstantDeclaration';
-  const body = isContext
-    ? checker.contextConstants.bodyOf(declaration)
-    : checker.constantBodyOf(declaration);
+  const body = constantCodeOf(checker, declaration);
   const own = isContext ? kindType(checker.typeRules, 'ista') : simpleMark;
   const holder = isContext ? `'${declaration.name.text}'` : 'a constant';
   if (body !== undefined) {

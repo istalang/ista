@@ -24,7 +24,6 @@ import { RevisionMemo } from '../../../../../foundation/structures/memo/revision
 import type { NumericSource } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { Admits } from '../../fitting/expected/member-taken.ts';
 import { type ConversionRules, type Fitting, matchConversion } from '../../fitting/fit/index.ts';
-import { joiningOf } from '../../fitting/join.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { mentionsAnyOf, openKeysIn } from '../../parts/type-parts.ts';
@@ -48,6 +47,7 @@ import {
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
+import { advisedApart } from './advised-apart.ts';
 import { VariableBinding } from './bounding/binding.ts';
 import { BoundStore } from './bounding/bounds/index.ts';
 import { MatchNotes } from './bounding/notes.ts';
@@ -141,7 +141,6 @@ export class ConstraintSystem {
       store: this.#store,
       notes: this.#notes,
       fitting,
-      joining: joiningOf(fitting),
       callOf: (variable) => this.#variables.callOf(variable),
       isHeldOpen: (variable) => this.#variables.isHeldOpen(variable),
       notesConflictingUses: this.notesConflictingUses,
@@ -228,7 +227,8 @@ export class ConstraintSystem {
   /**
    * Notes `result`, a construct's, holding its variables: those at its top; and bounds
    * it by the type it is `expected` to give, if any, which only advises: where the two disagree,
-   * nothing is bounded. Expected to be of the error type, its cause reported, it is given the error
+   * nothing is bounded, but apart at each type argument of a result of the declaration expected
+   * (`advisedApart`). Expected to be of the error type, its cause reported, it is given the error
    * type, so what only the expectation would have bounded settles to it, reporting nothing more.
    */
   yields(result: Type, expected: Type | undefined): void {
@@ -236,7 +236,13 @@ export class ConstraintSystem {
     if (expected?.kind === 'error') {
       this.abandon(result);
     } else if (expected !== undefined) {
-      this.#as(expectedMatch, () => this.#atomic(() => this.#constrain(result, expected)));
+      this.#as(expectedMatch, () => {
+        if (!this.#constrain(result, expected)) {
+          for (const [apart, asked] of advisedApart(result, expected)) {
+            this.#constrain(apart, asked);
+          }
+        }
+      });
     }
   }
 

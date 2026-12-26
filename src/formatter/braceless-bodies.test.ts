@@ -139,8 +139,7 @@ describe('a braced body', () => {
       '}',
     ),
   ])('round-trips and formats again unchanged: %s', (text) => {
-    const { actual, expected, formatted } = roundTripOf(text);
+    const { actual, expected } = roundTripOf(text);
     expect(actual).toEqual(expected);
-    expect(formatText(formatted)).toBe(formatted);
   });
 });

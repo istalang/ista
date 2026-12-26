@@ -1,6 +1,6 @@
 /**
  * One program identity for a Definition and its built module (real codegen output, debug and
- * release, loaded as `istalang/live`): a host deploys either over one store and each goes on where
+ * release, loaded as `ista/live`): a host deploys either over one store and each goes on where
  * the other left off.
  */
 
@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../../../codegen/build/built-module.ts';
 import { builtProgram } from '../../../live/built-program.test-kit.ts';
-import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
-import { call, compiled, recording } from './host-contexts.test-kit.ts';
+import { call, recordingStore, testRuntime } from '../../runtime.test-kit.ts';
+import { compiled, recording } from './host-contexts.test-kit.ts';
 
 describe('a built module', () => {
   const builds = [

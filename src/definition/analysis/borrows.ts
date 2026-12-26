@@ -10,6 +10,7 @@
  * - A register written by several instructions borrows from each one's source.
  */
 
+import { eachReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import type { Instruction } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
@@ -73,16 +74,9 @@ export function ownersOf(
  * Every register `register` borrows from at any depth, each once, in the order reached. An owning
  * register is never borrowed, so it has no sources and the walk ends there.
  */
-function* reachedFrom(register: Register, sources: BorrowSources): Generator<Register> {
-  const reached = new Set<Register>();
-  const pending = [...(sources.get(register) ?? [])];
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    if (!reached.has(next)) {
-      reached.add(next);
-      yield next;
-      pending.push(...(sources.get(next) ?? []));
-    }
-  }
+function reachedFrom(register: Register, sources: BorrowSources): Generator<Register> {
+  const borrowed = (from: Register) => sources.get(from) ?? [];
+  return eachReachedFrom(borrowed(register), borrowed);
 }
 
 /**

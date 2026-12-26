@@ -39,6 +39,7 @@ import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../compiler/syntax/types/index.ts';
+import { handlerOrElse, type SomeHandlers } from '../../../foundation/structures/kind-table.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type CheckedModule, checkedModule } from '../reading/checked-module.ts';
 import { documentationOf } from '../reading/documentation.ts';
@@ -190,22 +191,17 @@ function typedCode(checker: Checker, line: string, type: Type | undefined): read
  * Per kind, what a node shows as, where not as itself: another node, or, undefined, nothing of its
  * own, so the node holding it shows.
  */
-const showsAs: {
-  readonly [Kind in SyntaxNode['kind']]?: (
-    node: Extract<SyntaxNode, { readonly kind: Kind }>,
-  ) => SyntaxNode | undefined;
-} = {
+const showsAs: SomeHandlers<undefined, SyntaxNode, [], SyntaxNode | undefined> = {
   // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-  Dereference: (node) => (node.operator === '->' ? undefined : node),
+  Dereference: (_, node) => (node.operator === '->' ? undefined : node),
   // The short form's block covers its one call's text, which shows instead (§6.5).
-  Lambda: (node) => (node.form === 'short' ? undefined : node),
+  Lambda: (_, node) => (node.form === 'short' ? undefined : node),
   // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 };
 
 /** The node `node` shows as (`showsAs`): itself, another, or none, so the node holding it shows. */
 export function shownAs(node: SyntaxNode): SyntaxNode | undefined {
-  const showing = showsAs[node.kind] as ((node: SyntaxNode) => SyntaxNode | undefined) | undefined;
-  return showing === undefined ? node : showing(node);
+  return handlerOrElse(showsAs, node, () => node)(undefined, node);
 }
 
 /**

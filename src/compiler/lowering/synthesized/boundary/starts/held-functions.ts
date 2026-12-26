@@ -135,9 +135,7 @@ function namedStartOf(form: FunctionForm): InstanceEntry | undefined {
       return code.value.kind === 'function' ? namedStartOf(code.value) : undefined;
     case 'lambda':
       return undefined;
-    default: {
-      const unhandled: never = code;
-      return unhandled;
-    }
+    default:
+      return code satisfies never;
   }
 }

@@ -16,6 +16,7 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
@@ -27,7 +28,7 @@ import {
 } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { known } from '../../../surface/declared/annotations/checked-annotation.ts';
-import { substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
@@ -130,11 +131,7 @@ export class Hints {
   /** The warning a use of a function marked `@Warn` makes, its message a template naming nothing. */
   #warning({ span, declaration }: AnnotatedUse): readonly Diagnostic<AnchoredSpan>[] {
     const { annotations } = this.#checker;
-    // Only invalid headers can survive here as aliases; reporting their own warning would cascade.
-    const warn =
-      annotations.aliasOf(declaration) === undefined
-        ? annotations.namedOn(declaration, known.warn)
-        : undefined;
+    const warn = annotations.namedOn(declaration, known.warn);
     const message = warn === undefined ? undefined : annotations.textsOf(warn).get('message');
     return message === undefined
       ? []
@@ -157,26 +154,23 @@ export class Hints {
  * here rather than kept on every type, outer first.
  */
 function emptyAliasUses(checker: CheckerContext, type: Type): readonly DiagnosticSubject[] {
-  const found: DiagnosticSubject[] = [];
-  const seen = new Set<Type>();
-  const pending = [type];
-  for (let part = pending.pop(); part !== undefined; part = pending.pop()) {
-    if (!seen.has(part)) {
-      seen.add(part);
-      const { alias } = part;
-      if (isPrimitive(part, 'Never') && alias?.kind === 'alias') {
-        const { declaration, arguments: given } = alias;
-        found.push(subjectOf(declaration, given));
-        const body = checker.aliasedType(declaration);
-        const substitution = substitutionFor(declaration.typeParameters, given);
-        pending.push(
-          ...typeChildren(part),
-          aliasInstance(declaration, body, substitution, checker.typeRules),
-        );
-      } else {
-        pending.push(...typeChildren(part));
-      }
+  const emptied = (part: Type) =>
+    isPrimitive(part, 'Never') && part.alias?.kind === 'alias' ? part.alias : undefined;
+  const parts = nodesReachedFrom([type], (part: Type) => {
+    const alias = emptied(part);
+    if (alias === undefined) {
+      return typeChildren(part);
     }
-  }
-  return found;
+    const { declaration } = alias;
+    const substitution = substitutionFor(declaration.typeParameters, alias.arguments);
+    const body = checker.aliasedType(declaration);
+    return [
+      ...typeChildren(part),
+      aliasInstance(declaration, body, substitution, checker.typeRules),
+    ];
+  });
+  return [...parts].flatMap((part) => {
+    const alias = emptied(part);
+    return alias === undefined ? [] : subjectOf(alias.declaration, alias.arguments);
+  });
 }

@@ -4,16 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { Program } from '../../../compiler/program/program.ts';
-import type { NamePlace } from './declarations.ts';
-import { spanOfUse } from './declarations.ts';
-import { navigable, renamed } from './navigation.test-kit.ts';
+import { navigable, refusalOf, renamed } from './navigation.test-kit.ts';
 import { renamingAt } from './rename.ts';
-
-function refusalOf(program: Program, use: NamePlace): string | undefined {
-  const renaming = renamingAt(program, use.module, spanOfUse(program, use).start);
-  return renaming?.kind === 'refused' ? renaming.reason : undefined;
-}
 
 describe('renaming refuses', () => {
   it("refuses a declaration a module's `*` imports make ambiguous where it uses the name (§13.1)", () => {
@@ -125,7 +117,7 @@ describe('renaming refuses', () => {
 
   it('refuses a name a type may meet a trait by, or the language calls', () => {
     const { program, named } = navigable({
-      main: 'trait Shows:\n  label: String\n  fn show(self: Self) -> String\nstruct Point:\n  label: String\nfn show(self: Point) -> String: self.label\nfn main(): 0\n',
+      main: 'trait Shows:\n  fn get label(self: Self) -> String\n  fn show(self: Self) -> String\nstruct Point:\n  label: String\nfn show(self: Point) -> String: self.label\nfn main(): 0\n',
     });
     for (const use of [
       named('main', 'show'),

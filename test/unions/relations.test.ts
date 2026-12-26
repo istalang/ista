@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverCodeAt, spelledTypeOf } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../../src/editor/language-service/language-service.test-kit.ts';
+import { spelledTypeOf } from '../written-types.test-kit.ts';
 
 describe('a union merges members below another (Rule 4)', () => {
   it('through a covariant argument, a function order and trait implication', () => {

@@ -11,10 +11,9 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { directFunction } from '../../../binder/function-names.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { checkedApart, codesOf, reported } from '../../check.test-kit.ts';
+import { checkedApart, codesOf, messagesOf, reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { intType, stringType } from '../../types/type/primitives.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { callWithTypes } from '../applying/silent-choice.ts';
 import { formNodeLibrary } from './conformance.test-kit.ts';
 
@@ -53,7 +52,7 @@ describe('a required field', () => {
         const field = `${declared.name}: ${declaredType}`;
         const type = isNamed ? 'Item' : `struct { ${field} }`;
         const text = [
-          `trait Priced { ${required.name}: ${required.type[0]} }`,
+          `trait Priced { fn get ${required.name}(self: Self) -> ${required.type[0]} }`,
           `struct Item { ${field} }`,
           'fn priceOf<T: Priced>(item: T) -> Int: 1',
           'fn main() -> Int:',
@@ -80,11 +79,10 @@ describe('declared witness constraints and typed calls', () => {
       'fn toJson<T: Stringable>(self: Box<T>) -> json.Json: json.encodeText(self.value)',
       'fn main() -> String: json.stringify(Box{value: Point{x: 1, y: 2}})',
     ].join('\n');
-    const diagnostics = stdProgramOf({ 'main.ista': text });
-    const checked = checkProgram(diagnostics).diagnosticsOf(idOf('main.ista'));
-    expect(checked.map((each) => each.message)).toEqual([
-      expect.stringContaining('Point') && expect.stringContaining('Stringable'),
-    ]);
+    const [message, ...others] = messagesOf(text);
+    expect(others).toEqual([]);
+    expect(message).toContain('Point');
+    expect(message).toContain('Stringable');
   });
 
   it('callWithTypes sizes arguments per candidate when overloads differ in arity', () => {

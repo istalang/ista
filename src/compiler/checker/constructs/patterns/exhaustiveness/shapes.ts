@@ -82,10 +82,8 @@ function keyedConstructors(constructors: Constructors): readonly ConstructorOf<T
       return [{ key: tupleKey, arguments: constructors.items }];
     case 'open':
       return undefined;
-    default: {
-      const unhandled: never = constructors;
-      return unhandled;
-    }
+    default:
+      return constructors satisfies never;
   }
 }
 
@@ -125,10 +123,8 @@ export function shapeWithin(shape: Shape, member: Type): Shape {
       return eitherOf(shape.alternatives.map((alternative) => shapeWithin(alternative, member)));
     case 'array':
       return eitherOf([]);
-    default: {
-      const unhandled: never = shape;
-      return unhandled;
-    }
+    default:
+      return shape satisfies never;
   }
 }
 

@@ -288,10 +288,10 @@ fn f(box: Box, l: Line):
 
   it('S13: a call writing a global input asks nothing', () => {
     expect(
-      demandsOf(`${orders}transient let current: Cart = new Cart{}
-fn now() -> Cart: current
+      demandsOf(`${orders}ista const current = new Cart{}
+ista fn now() -> Cart: current
 fn clearCart(c: Cart): c->items = []
-fn f(): clearCart(now())`),
+ista fn f(): clearCart(now())`),
     ).toEqual(none);
   });
 
@@ -324,7 +324,7 @@ ista async fn f(r: Line):
       demandsOf(`shared struct Node { edges: Array<Int> = [] }
 fn f(n: Node): n->edges.sort()`),
     ).toEqual(none);
-    expect(demandsOf('fn f(xs: &Array<Int>): xs.swapAt(0, 1)')).toEqual(none);
+    expect(demandsOf('fn f(xs: &Array<Int>): xs.reverse()')).toEqual(none);
   });
 
   it('S24: a callback given handle state it may change', () => {

@@ -49,7 +49,7 @@ describe('the outline', () => {
       '  Circle(radius: Int)',
       '  Empty',
       'trait Sized:',
-      '  size: Int',
+      '  fn get size(self: Self) -> Int',
       '  fn area(self) -> Int',
     );
     expect(outline(symbolsOf(tree))).toEqual([
@@ -65,7 +65,7 @@ describe('the outline', () => {
         'Sized',
         'trait',
         [
-          ['size', 'field'],
+          ['size', 'method'],
           ['area', 'method'],
         ],
       ],

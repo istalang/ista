@@ -10,7 +10,7 @@ trait Source<T> { fn next(self: Self) -> T }
 
 trait Sink<T> { fn put(self: Self, x: T) -> Int }
 
-trait Sized<T> { size: T }
+trait Sized<T> { fn get size(self: Self) -> T }
 
 trait Later<T> { ista async fn later(self: Self) -> T }
 

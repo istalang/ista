@@ -11,10 +11,12 @@
  *   it takes, never by its place among its name's. A top-level or context constant's initializer
  *   and a field's default call as their declarations.
  * - **A nested function**, a lambda or a local function (§6.4), is keyed from its parent, the
- *   innermost function or annotation holding it, recursively. Among its siblings, the nested
+ *   innermost caller or annotation holding it, a field whose default declares it as any other,
+ *   recursively. Among its siblings, the nested
  *   functions with that parent, it is its parent's key and its type, where no sibling has the same
  *   type; else and its normalized code (formatter/normalized-code.ts), where no sibling
- *   has the same type and code.
+ *   has the same type and code. Inside a field loop its type is every type a pass checked it as
+ *   (§11.2): one written function is one caller, whatever the pass.
  * - **An annotation** (§5.5) is keyed from what it annotates, the innermost function, constant,
  *   field or named type holding it, else its module, and its normalized code: a lambda it holds is
  *   nested in the annotation, which is checked on its own.
@@ -47,6 +49,7 @@ import { isNode, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/i
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { childrenOf, nestsFunction, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { bodyHolding } from '../../contexts/passes/holding-body.ts';
 import { originOf } from '../../contexts/synthesized.ts';
 import type {
   DurableKeyQueries,
@@ -61,7 +64,6 @@ import {
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import type { IdentitySpelling } from '../../types/identity/type-keys/structure.ts';
 import type { Type } from '../../types/type/index.ts';
-import { bodyHolding } from './checked-bodies.ts';
 import { FingerprintedCode, type FingerprintingChecker } from './fingerprinted-code.ts';
 import {
   type AnnotationHolder,
@@ -88,6 +90,7 @@ export type KeyingChecker = Pick<
   | 'overloadsOf'
   | 'annotations'
   | 'contextConstants'
+  | 'typeRules'
 > &
   FingerprintingChecker;
 
@@ -168,7 +171,7 @@ export class DurableKeys implements DurableKeyQueries {
       if (node.kind === 'Annotation') {
         return this.#annotationKey(module, node, ties);
       }
-      const nested = this.#asNested(module, node);
+      const nested = asNested(node);
       if (nested !== undefined) {
         return this.#nestedKey(module, nested, ties);
       }
@@ -311,21 +314,13 @@ export class DurableKeys implements DurableKeyQueries {
     });
   }
 
-  /** A nested function's type, as the body checking it found it; `?` where none did. */
+  /**
+   * A nested function's type, as the body checking it found it: each type a pass of a field loop
+   * around it checked it as (§11.2), one function whatever the pass; `?` where none did.
+   */
   #nestedTypeKey(module: ModuleId, nested: Nested): string {
-    const type = bodyHolding(this.#checker, module, nested)?.functionOf(nested)?.type;
-    return type === undefined ? '?' : this.#callerType(type);
-  }
-
-  /** `node`, where it is a lambda or a function declared inside another function. */
-  #asNested(module: ModuleId, node: Keyed): Nested | undefined {
-    if (node.kind === 'Lambda') {
-      return node;
-    }
-    const parent = node.kind === 'FunctionDeclaration' ? this.#callerOf(module, node) : undefined;
-    return node.kind === 'FunctionDeclaration' && parent !== undefined && nestsFunction(parent)
-      ? node
-      : undefined;
+    const checked = bodyHolding(this.#checker, module, nested)?.functionsOf(nested) ?? [];
+    return checked.map(({ type }) => this.#callerType(type)).join(' | ') || '?';
   }
 
   /** The innermost caller holding `node`, itself aside. */
@@ -355,6 +350,13 @@ export class DurableKeys implements DurableKeyQueries {
   #tree(module: ModuleId): SyntaxTree {
     return this.#checker.inputs.treeOf(module);
   }
+}
+
+/** `node`, where it is a lambda or a local function, whatever caller's body declares it. */
+function asNested(node: Keyed): Nested | undefined {
+  return node.kind === 'Lambda' || (node.kind === 'FunctionDeclaration' && node.isLocal)
+    ? node
+    : undefined;
 }
 
 /** The written node `node` stands for, and its part in its sugar (`DurableKeyQueries.written`). */

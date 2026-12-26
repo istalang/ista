@@ -36,36 +36,36 @@ fn callerSeesNone() -> String:
   const p = Point{x: 1, y: 2}
   `${grown(clone(xs))} ${xs.length()} ${moved(p, 2)} ${p.x} ${summed(p)} ${p.x}`
 
-fn capturedInACell() -> Int:
+fn capturedInACell() -> (Int, Int, Int):
   const base = [1]
-  counted(clone(base)) * 100 + countedFrom(base) * 10 + base.length()
+  (counted(clone(base)), countedFrom(base), base.length())
 
-fn defaultedGiven() -> Int:
+fn defaultedGiven() -> (Int, Int, Int):
   const xs = [1, 2]
-  grownOr(xs) * 100 + grownOr([5]) * 10 + grownOr()
+  (grownOr(xs), grownOr([5]), grownOr())
 
 fn fold(xs: Array<Int>, mut acc: Array<Int>, f: fn(mut Array<Int>, Int) -> Array<Int>) -> Array<Int>:
   for x in xs:
     acc = f(acc, x)
   acc
 
-fn lambdaWords() -> Int:
+fn lambdaWords() -> (Int, Int):
   const inherited = fold([1, 2, 3], [], fn(acc, x): { acc.push(x); acc }).length()
   const written = fold([1, 2], [], fn(mut acc: Array<Int>, x: Int) -> Array<Int>: { acc.push(x); acc }).length()
-  inherited * 100 + written
+  (inherited, written)
 
-fn cloned() -> Int:
+fn cloned() -> (Int, Int):
   let xs = [1, 2]
   #~^ 5009 `xs`
   let ys = clone(xs)
   ys.push(3)
-  xs.length() * 10 + ys.length()
+  (xs.length(), ys.length())
 
 @Suite{"mut parameters"}
 fn suite() -> Array<Test>: [
   test("a mut parameter is changed by its body alone, the caller seeing none of it", fn(): assertEq(callerSeesNone(), "3 2 30 1 13 1"))
-  test("a mut parameter lives in a cell a closure capturing it changes", fn(): assertEq(capturedInACell(), 321))
-  test("a mut parameter with a default takes what its call gives, or its default", fn(): assertEq(defaultedGiven(), 322))
-  test("a lambda takes its words from the expected type, or writes them", fn(): assertEq(lambdaWords(), 302))
-  test("clone gives its argument, sharing it", fn(): assertEq(cloned(), 23))
+  test("a mut parameter lives in a cell a closure capturing it changes", fn(): assertEq(capturedInACell(), (3, 2, 1)))
+  test("a mut parameter with a default takes what its call gives, or its default", fn(): assertEq(defaultedGiven(), (3, 2, 2)))
+  test("a lambda takes its words from the expected type, or writes them", fn(): assertEq(lambdaWords(), (3, 2)))
+  test("clone gives its argument, sharing it", fn(): assertEq(cloned(), (2, 3)))
 ]

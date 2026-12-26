@@ -10,6 +10,11 @@
  *   walk looking for type parameters, errors or nominal types finds; the graph itself is rebuilt
  *   from them (algebra/recursion/closing.ts), a bound parameter kept as it is. A graph's parts hold
  *   no recursive type: closing a graph copies in the nodes of every graph it reaches.
+ * - How deep a type nests is counted here too, with the depth past which the compiler takes one
+ *   for a mistake (`nestsTooDeep`): no code writes a type a hundred levels deep, while an endless
+ *   instantiation and a question growing as it is asked both reach it in a few steps. One measure
+ *   and one limit, for whoever must stop before a walk over such a type costs the stack
+ *   (algebra/emptiness/measures.ts, lowering's tables/instances/endless-instances.ts).
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
@@ -21,9 +26,6 @@ import type { RecursiveGraph } from './recursive-types.ts';
 
 /** Each graph's parts, which never change: a graph is immutable. */
 const graphPartsOf = new WeakMap<RecursiveGraph, readonly Type[]>();
-
-/** Whether each type holds a recursive type at any depth. */
-const recursionHeld = new WeakMap<Type, boolean>();
 
 /** What a type built from no other is built from: one array, never written to. */
 const noChildren: readonly Type[] = Object.freeze([]);
@@ -204,27 +206,63 @@ function mentionsAnyOf(type: Type, keys: ReadonlySet<ParameterKey>): boolean {
   return typeChildren(type).some((child) => mentionsAnyOf(child, keys));
 }
 
-/**
- * Whether `type` is, or is built from, a recursive type (§4.6). A type built from no other, most
- * of those asked, answers without a lookup: the memo's lookups were most of what asking cost.
- */
-export function holdsRecursion(type: Type): boolean {
-  if (type.kind === 'recursive') {
-    return true;
-  }
-  if (isLeafType(type)) {
-    return false;
-  }
-  return memo(recursionHeld, type, () => typeChildren(type).some(holdsRecursion));
-}
-
 /** Whether `type` is built from no other type. */
 export function isLeafType(type: Type): boolean {
   return typeChildren(type).length === 0;
 }
 
-/** The nominal types `type` is or is built from, outermost first. */
-export function nominalsIn(type: Type): readonly NominalType[] {
-  const inner = typeChildren(type).flatMap(nominalsIn);
-  return type.kind === 'nominal' ? [type, ...inner] : inner;
+/** How deep a type may nest (the banner). */
+const deepestNesting = 100;
+
+const depths = new WeakMap<Type, number>();
+
+/** How deep `type` nests: one for a type built from no other. */
+function depthOf(type: Type): number {
+  return memo(depths, type, () =>
+    typeChildren(type).reduce((deepest, child) => Math.max(deepest, depthOf(child) + 1), 1),
+  );
 }
+
+/** Whether `type` nests deeper than any type code writes (the banner). */
+export function nestsTooDeep(type: Type): boolean {
+  return depthOf(type) > deepestNesting;
+}
+
+/**
+ * Whether a type is, or is built from, a part `is` takes, kept per type. A type built from no
+ * other, most of those asked, answers without a lookup: the memo's lookups were most of what
+ * asking cost.
+ */
+export function holdsPart(is: (type: Type) => boolean): (type: Type) => boolean {
+  const held = new WeakMap<Type, boolean>();
+  const holds = (type: Type): boolean =>
+    is(type) || (!isLeafType(type) && memo(held, type, () => typeChildren(type).some(holds)));
+  return holds;
+}
+
+/** Whether `type` is, or is built from, a recursive type (§4.6). */
+export const holdsRecursion = holdsPart((type) => type.kind === 'recursive');
+
+/**
+ * The parts a type is or is built from that `picks` takes, outermost first, kept per type: those
+ * inside one it takes too where `inside`, else a part taken is read no further.
+ */
+export function partsOfKind<Part extends Type>(
+  picks: (type: Type) => type is Part,
+  { inside }: { readonly inside: boolean },
+): (type: Type) => readonly Part[] {
+  const found = new WeakMap<Type, readonly Part[]>();
+  const partsIn = (type: Type): readonly Part[] =>
+    memo(found, type, () => {
+      const taken = picks(type) ? [type] : [];
+      return taken.length > 0 && !inside
+        ? taken
+        : [...taken, ...typeChildren(type).flatMap(partsIn)];
+    });
+  return partsIn;
+}
+
+/** The nominal types `type` is or is built from, outermost first. */
+export const nominalsIn = partsOfKind((type): type is NominalType => type.kind === 'nominal', {
+  inside: true,
+});

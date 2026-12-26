@@ -1,7 +1,7 @@
 /**
  * Waiting, the one way lowering writes it (proposal 8, Rule 5; ir-first design, decision 6).
  *
- * Futures, resolvers and waits are the prelude's Istalang, so lowering writes calls into it around
+ * Futures, resolvers and waits are the prelude's Ista, so lowering writes calls into it around
  * the one instruction that waits:
  * - a wait of the running call (`_wait`), opened by a wait's first case;
  * - for each case, at its position, a shared value holding none of the case's type yet (`_caseInto`),
@@ -26,17 +26,15 @@ import type { Persistence } from '../../../../foundation/language/well-known/mar
 import { awaitFunction, waitFunctions } from '../../../../foundation/language/well-known/waits.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type WaitFunction, waitArguments } from '../../../checker/surface/calls/wait-calls.ts';
-import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
 import { kindType } from '../../../checker/types/type/functions/code-marks.ts';
 import type { NominalType, Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall } from '../../calls/call-instructions.ts';
+import { callPrelude, type PreludeCall } from '../../calls/prelude-calls.ts';
 import type { CodeContext } from '../../context.ts';
 import type { KeptMeaning } from '../../functions/code/keep-keys.ts';
 import { emitConstant } from '../../tables/constants.ts';
-import { rootInstance } from '../../tables/instances/index.ts';
 
 /**
  * A wait being written: where it waits, which its park stands at and its registers are named from
@@ -221,36 +219,6 @@ function waitCall(
   waited: Parameters<typeof waitArguments>[1],
 ): Pick<PreludeCall, 'name' | 'typeArguments'> {
   return { name: waitFunctions[name], typeArguments: waitArguments(name, waited) };
-}
-
-/** A call lowering makes of a prelude function: its name, type arguments and arguments. */
-interface PreludeCall {
-  readonly name: string;
-  readonly typeArguments: readonly Type[];
-  readonly arguments?: readonly Register[];
-}
-
-/**
- * Calls the prelude function `call` names, as it says; the register of what it gives, of the type
- * its declaration's result is at the call's type arguments.
- */
-function callPrelude(context: CodeContext, call: PreludeCall, span: AnchoredSpan): Register {
-  const { checker, tables } = context;
-  const [declaration] = checker.languageFunctions('prelude', call.name);
-  if (declaration === undefined) {
-    return unreachable(`The prelude declares no '${call.name}'.`);
-  }
-  const instance = rootInstance(checker, declaration, call.typeArguments);
-  const result = tables.declared.resultOf(declaration, substitutionOf(instance));
-  return emitCall(
-    context,
-    {
-      span,
-      callee: tables.index({ kind: 'instance', instance }),
-      arguments: [...(call.arguments ?? [])],
-    },
-    tables.types.reference(result),
-  );
 }
 
 function wellKnownTypeOf(

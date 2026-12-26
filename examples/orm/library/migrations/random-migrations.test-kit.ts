@@ -146,7 +146,7 @@ fn _story(numbers: Array<Int>) -> Story:
     let (now, held) = (state, clone(rows))
     for _ in 0..(1 + _pick(&picks, 3)):
       const op = _operation(&picks, now)
-      if stepped(now, op) is Ok(after) and _kept(held, op, now) is Rows as kept and _isUnique(kept, after) and _isWhole(kept, after):
+      if stepped(now, clone(op)) is Ok(after) and _kept(held, op, now) is Rows as kept and _isUnique(kept, after) and _isWhole(kept, after):
         ops.push(op)
         now = after
         held = kept
@@ -155,7 +155,7 @@ fn _story(numbers: Array<Int>) -> Story:
       rest.push(Migration{name: \`000\${place + 1}\`, after: [if place == 0: "0000" else: \`000\${place}\`], ops})
       state = now
       rows = held
-  Story{first, rest, state, born, seeds, rows}
+  Story{first, rest, state, born: clone(born), seeds, rows}
 
 fn _seed(each: TableColumn, row: Int, earlier: Array<String>) -> Json:
   match each.references:

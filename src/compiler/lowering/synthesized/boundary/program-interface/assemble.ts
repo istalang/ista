@@ -100,9 +100,7 @@ function filled(
       return json.items.map((item) => filled(item, leaves));
     case 'object':
       return Object.fromEntries(json.entries.map(([key, value]) => [key, filled(value, leaves)]));
-    default: {
-      const unhandled: never = json;
-      return unhandled;
-    }
+    default:
+      return json satisfies never;
   }
 }

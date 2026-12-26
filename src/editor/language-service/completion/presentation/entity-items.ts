@@ -23,15 +23,17 @@ import { typeText } from '../../../../compiler/checker/types/text/type-text.ts';
 import { nominalType } from '../../../../compiler/checker/types/type/index.ts';
 import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/functions.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { documentationOf } from '../../reading/documentation.ts';
 import { importedModule } from '../../reading/namespaces.ts';
 import { variableType } from '../../reading/variable-type.ts';
 import { signatureOf } from '../../signatures/signatures.ts';
-import { annotationValue, calledOrNamed, functionGivenAsValue } from './accepted-text.ts';
-import type { CompletionKind, RankGroup } from './item.ts';
+import { annotationValue, calledOrNamed, givenAsValue } from './accepted-text.ts';
+import type { CompletionKind, Description } from './item.ts';
 import { documented, type Presenting, type Shown } from './presenting.ts';
+import type { RankGroup } from './rank.ts';
 
 /** How `entity`, offered as `name`, shows. */
 export function shownEntity(presenting: Presenting, entity: Entity, name: string): Shown {
@@ -83,8 +85,11 @@ const entityItems: Handlers<Presenting, Entity, [name: string], Shown> = {
     const type = variableType(checker, entity);
     return {
       kind: variableKind(checker, entity),
-      ...(type === undefined ? {} : { detail: typeText(type), gives: [type] }),
-      ...documented(documentationOf(checker, { kind: 'variable', entity })),
+      describe: () => ({
+        ...(type === undefined ? {} : { detail: typeText(type) }),
+        ...documented(documentationOf(checker, { kind: 'variable', entity })),
+      }),
+      ...(type === undefined ? {} : { gives: () => [type] }),
       commit: goesOn,
     };
   },
@@ -93,20 +98,14 @@ const entityItems: Handlers<Presenting, Entity, [name: string], Shown> = {
     const [first] = overloads;
     return {
       kind: 'function',
-      ...(first === undefined
-        ? {}
-        : {
-            detail: signatureOf(checker, first).label,
-            ...documented(documentationOf(checker, { kind: 'function', declaration: first })),
-          }),
-      gives: overloads.flatMap((overload) =>
-        isMethod(overload)
-          ? []
-          : [checker.resultOf(overload), ...functionGivenAsValue(presenting, overload)],
-      ),
-      ...calledOrNamed(
-        presenting,
-        name,
+      ...(first === undefined ? {} : { describe: () => describedFunction(checker, first) }),
+      gives: () =>
+        overloads.flatMap((overload) =>
+          isMethod(overload)
+            ? []
+            : [checker.resultOf(overload), ...givenAsValue(presenting, overload)],
+        ),
+      ...calledOrNamed(presenting, name, () =>
         overloads.map((overload) => checker.resultOf(overload)),
       ),
     };
@@ -116,8 +115,10 @@ const entityItems: Handlers<Presenting, Entity, [name: string], Shown> = {
     const [kind, detail] = typeKinds[entity.declaration.kind];
     return {
       kind,
-      detail,
-      ...documented(documentationOf(checker, { kind: 'type', entity })),
+      describe: () => ({
+        detail,
+        ...documented(documentationOf(checker, { kind: 'type', entity })),
+      }),
       commit: goesOn,
       ...(presenting.place.kind === 'annotation'
         ? annotationValue(
@@ -137,12 +138,22 @@ const entityItems: Handlers<Presenting, Entity, [name: string], Shown> = {
     const imported = importedModule(checker, entity);
     return {
       kind: 'module',
-      ...(imported === undefined ? {} : { detail: imported.id }),
-      ...documented(documentationOf(checker, { kind: 'namespace', entity })),
+      describe: () => ({
+        ...(imported === undefined ? {} : { detail: imported.id }),
+        ...documented(documentationOf(checker, { kind: 'namespace', entity })),
+      }),
       commit: goesOn,
     };
   },
 };
+
+/** A function as an editor shows it: its signature and its docstring. */
+export function describedFunction(checker: Checker, declaration: FunctionDeclaration): Description {
+  return {
+    detail: signatureOf(checker, declaration).label,
+    ...documented(documentationOf(checker, { kind: 'function', declaration })),
+  };
+}
 
 function variableKind(checker: Checker, entity: VariableEntity): CompletionKind {
   const { owner } = entity;

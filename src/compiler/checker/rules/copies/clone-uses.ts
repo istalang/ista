@@ -15,24 +15,22 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { UnneededBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isCloneCall } from '../../surface/declared/language-functions.ts';
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
-import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { keptValuesOf } from './keeps.ts';
+import { heldInResult, keptValuesOf } from './keeps.ts';
 
 /** The warnings of the `clone`s `copy`'s flow writes that count for nothing (the banner). */
 export function cloneUseDiagnostics(
   checker: CheckerContext,
   copy: CopyFlow,
 ): readonly Diagnostic<AnchoredSpan>[] {
-  return copy.flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) =>
-      operation.op === 'call' && isCloneCall(checker, operation)
-        ? unneededCloneOf(copy, operation)
-        : [],
-    ),
+  return operationsOf(copy.flow).flatMap((operation) =>
+    operation.op === 'call' && isCloneCall(checker, operation)
+      ? unneededCloneOf(copy, operation)
+      : [],
   );
 }
 
@@ -56,48 +54,23 @@ function unneededCloneOf(
   return copy.cloneHandsOn(operation) ? unneeded('handedOn') : [];
 }
 
-/** The `clone` calls the value `value` came from, through copies. */
-export function cloneSitesOf(
-  checker: CheckerContext,
-  copy: CopyFlow,
-  value: ValueId,
-): readonly AnchoredSpan[] {
-  const seen = new Set<ValueId>();
-  const sites: AnchoredSpan[] = [];
-  const visit = (each: ValueId) => {
-    if (seen.has(each)) {
-      return;
-    }
-    seen.add(each);
-    const writes =
-      copy.flow.values[each]?.kind === 'variable'
-        ? copy.writersOf(each).map(({ operation }) => operation)
-        : [copy.producerOf(each)];
-    for (const operation of writes) {
-      if (operation?.op === 'copy') {
-        visit(operation.from);
-      } else if (operation?.op === 'call' && isCloneCall(checker, operation)) {
-        sites.push(copy.siteOf(operation.into)?.span ?? operation.site.span);
-      }
-    }
-  };
-  if (copy.fromClone(value)) {
-    visit(value);
-  }
-  return sites;
+/** Where the `clone` calls the value `value` came from are written, through copies. */
+export function cloneSitesOf(copy: CopyFlow, value: ValueId): readonly AnchoredSpan[] {
+  return copy
+    .clonedBy(value)
+    .flatMap((call) =>
+      call.op === 'call' ? [copy.siteOf(call.into)?.span ?? call.site.span] : [],
+    );
 }
 
 /**
  * Whether `clone` call `call` hands its source on (the banner's unneeded `clone`): a variable at its
- * last use, holding only what the flow made, which no keep gave another holder before; never one
+ * last use, holding only what the flow made, which no keep gave another holder before, a call's
+ * result holding it among them; never one
  * in a cell (captured, or taken by `&`), read out of the cell, where lowering moves only a register
  * (lowering/functions/code/last-use-moves.ts).
  */
-export function handsItsSourceOn(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  call: OperationOf<'call'>,
-): boolean {
+export function handsItsSourceOn(copy: CopyFlow, call: OperationOf<'call'>): boolean {
   const [argument] = call.arguments;
   const source = argument?.kind === 'value' ? copy.sourceOf(argument.value) : undefined;
   const at = copy.positionOf(call);
@@ -109,7 +82,8 @@ export function handsItsSourceOn(
     operations.some(
       (operation, index) =>
         copy.runsBefore({ block, index }, at) &&
-        keptValuesOf(copy, summaryAt, operation).some(
+        // A call's result holding it is one more holder it was given (`heldInResult`).
+        [...keptValuesOf(copy, operation), ...heldInResult(copy, operation)].some(
           ({ value }) => copy.sourceOf(value) === source,
         ),
     ),

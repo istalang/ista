@@ -8,7 +8,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../test/main-programs.test-kit.ts';
+import { definitionOf, mainGives } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

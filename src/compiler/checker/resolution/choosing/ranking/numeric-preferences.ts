@@ -2,6 +2,7 @@
  * candidate-specific destination reveals whether its base is kept, even inside a fresh aggregate.
  * Only a fully known group can report an overload tie before the enclosing scope settles. */
 
+import { eachReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import { matchConversion } from '../../../types/fitting/fit/index.ts';
 import { numericEvidence } from '../../../types/fitting/producer.ts';
 import { constructionVariable } from '../../../types/inference/settling/aggregate-agreement.ts';
@@ -62,18 +63,13 @@ function conversionsFor(
 }
 
 /** Only construction variables give access to producers; a stored value contributes its own type. */
-function* constructionParts(parts: readonly OpenKey[], reading: SystemReading): Generator<OpenKey> {
-  const pending = [...parts];
-  const seen = new Set<OpenKey>();
-  for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
-    if (!seen.has(key) && reading.isVariable(key)) {
-      seen.add(key);
-      yield key;
-      if (constructionVariable(key) !== undefined) {
-        for (const bound of reading.boundsOf(key).lower) {
-          pending.push(...openKeysIn(bound.type));
-        }
-      }
-    }
-  }
+function constructionParts(parts: readonly OpenKey[], reading: SystemReading): Generator<OpenKey> {
+  return eachReachedFrom(parts.filter(reading.isVariable), (key) =>
+    constructionVariable(key) === undefined
+      ? []
+      : reading
+          .boundsOf(key)
+          .lower.flatMap((bound) => openKeysIn(bound.type))
+          .filter(reading.isVariable),
+  );
 }

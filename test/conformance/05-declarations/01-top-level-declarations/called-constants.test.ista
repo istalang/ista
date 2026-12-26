@@ -2,8 +2,8 @@
 # the call while it checks the program, and the constant holds what the call gave, read back as any
 # value compile time computes: embedded in another constant, a struct, an enum's variant, a union's
 # member, a map, a function it names (the std's too, however often), a lambda the constant passed
-# it, a function converted to a wider type, a value of an `any` type. Its result is read as a
-# value, so no codec of it runs.
+# it, a function converted to a wider type, a value of an `any` type, and one of any mark (`M fn`)
+# given an unmarked function. Its result is read as a value, so no codec of it runs.
 
 from '/std/json' import Json
 from '/std/math' import * as math
@@ -24,6 +24,11 @@ fn paired<T>(value: T) -> (T, T): (value, clone(value))
 
 const users = tableOf("users", ["email"])
 const named = ("users", paired(users))
+
+fn even(n: Int) -> Bool: n % 2 == 0
+
+# `some` is of the mark its function has (`M fn`), so of none here: the call is unmarked.
+const marks = ([1, 2].some(even), [1, 2].every(even), [1, 2].any(even), [1, 2].all(even), [1, 2].some(fn n: n > 1))
 
 enum Shape { Circle(radius: Int), Square(side: Int) }
 
@@ -94,4 +99,5 @@ fn suite() -> Array<Test>: [
   test("a lambda the constant passed in", fn(): assertEq(held.run(2), 20))
   test("a function converted to a wider type", fn(): assertEq(wide(1) == 2, true))
   test("a value whose codec it never runs", fn(): assertEq(kept.x, 1))
+  test("a function of any mark, given an unmarked one", fn(): assertEq(marks, (true, false, true, false, true)))
 ]

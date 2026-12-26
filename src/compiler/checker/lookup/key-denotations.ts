@@ -10,7 +10,7 @@
  *   of `S`, and a literal type given as a type argument for a parameter ranging over a struct's
  *   keys, `Entry<Settings, "region">`, is a key of the struct the instantiation makes it.
  *
- * A literal in an extern function's `@Keeps` names one of its parameters (§5.5), so it denotes
+ * A literal in an extern function's `@HoldsAlive` names one of its parameters (§5.5), so it denotes
  * that parameter instead, which its annotation's check reads by name.
  */
 
@@ -22,7 +22,7 @@ import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import { literalNaming } from '../../syntax/expressions/structs/built-types.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
-import { ancestorsOf, parentOf } from '../../syntax/tree/traversal.ts';
+import { parentOf } from '../../syntax/tree/traversal.ts';
 import type { LiteralType } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/passes/holding-body.ts';
@@ -31,14 +31,14 @@ import { functionPlace } from '../surface/declared/annotations/checked-annotatio
 import type { Denotation } from '../surface/denotation.ts';
 import { distinctFields } from '../surface/fields/checked-keys.ts';
 import { variantOfName } from '../surface/fields/named-variants.ts';
-import { substitutionFor } from '../types/parts/substitution.ts';
+import { substitutionFor } from '../types/parts/substitution-building.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';
 import { membersOf } from '../types/type/index.ts';
 import { argumentKeyType, keyTypeOperands } from '../types/written/keys/key-types.ts';
 
 /**
  * The field the String literal `literal` of `module` names as a key, or the parameter it names in a
- * `@Keeps`; none where it is neither.
+ * `@HoldsAlive`; none where it is neither.
  */
 export function keyDenotationsOf(
   checker: CheckerContext,
@@ -56,7 +56,7 @@ export function keyDenotationsOf(
 }
 
 /**
- * The parameter `literal` names when it stands in the `@Keeps` of a function, none for a name no
+ * The parameter `literal` names when it stands in the `@HoldsAlive` of a function, none for a name no
  * parameter has; undefined where it stands anywhere else.
  */
 function keptParameterDenotations(
@@ -64,13 +64,13 @@ function keptParameterDenotations(
   module: ModuleId,
   literal: StringLiteral,
 ): readonly Denotation[] | undefined {
-  const path = ancestorsOf(checker.inputs.treeOf(module), literal);
+  const path = checker.inputs.holdersOf(module, literal);
   const at = path.findIndex((node) => node.kind === 'Annotation');
   const [annotation, declaration] = [path[at], path[at + 1]];
   if (annotation?.kind !== 'Annotation' || declaration?.kind !== 'FunctionDeclaration') {
     return undefined;
   }
-  const keeps = checker.wellKnownEntity(wellKnown.keeps);
+  const keeps = checker.wellKnownEntity(wellKnown.holdsAlive);
   const checked = checker.annotations.of(module, declaration, functionPlace(declaration));
   if (!checked.some(({ node, type }) => node === annotation && type.entity === keeps)) {
     return undefined;

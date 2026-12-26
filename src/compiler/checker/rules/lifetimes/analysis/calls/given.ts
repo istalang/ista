@@ -20,7 +20,7 @@ import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/b
 import type { Given, Settled } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { ReachState } from '../state/reach-state/index.ts';
-import type { Via } from '../state/reach-state/via.ts';
+import { tracedThrough, type Via } from '../state/reach-state/via.ts';
 import { relateByTypes } from '../unseen/index.ts';
 import { calleesOf, type Instantiation } from './composition.ts';
 
@@ -57,9 +57,7 @@ export function giveResult(
   // A `clone` shares with what it was cloned from through the value it gives (rule 2).
   const { instance } = made;
   const cloned = instance?.kind === 'call' && analysis.context.isClone(instance.call.function);
-  const via: Via = cloned
-    ? { clones: new Set([into]), cells: new Set(), byTypes: false }
-    : undefined;
+  const via: Via = cloned ? tracedThrough('clone', into) : undefined;
   giveValue(at, into, immediateResult(at, result, bound), via);
   givePartsApart(at, into, result, bound);
   giveItems(at, into, result, bound);
@@ -69,11 +67,10 @@ export function giveResult(
   const { gives } = summary;
   if (gives.relations.length > 0 || gives.reachesItself) {
     const settled = bind(gives);
-    // A closure can end before its future settles: the future keeps its own node for each path
-    // it settles related to, independently of what the future holds.
-    const relations = settled.relations.map((given) =>
-      analysis.nodes.pathOf(given.node) === undefined ? given : relatedSlot(at, into, given),
-    );
+    // What the call was given can end before its future settles, a closure's capture and a
+    // block's variable alike: the future keeps its own node for each value it settles related
+    // to, independently of what the future holds.
+    const relations = settled.relations.map((given) => relatedSlot(at, into, given));
     state.gives.set(into, { ...settled, relations });
   }
 }

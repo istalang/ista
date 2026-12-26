@@ -52,7 +52,7 @@ import {
   checkDeclaredKinds,
 } from '../../rules/kinds/data-kinds.ts';
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
-import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
+import { checkHoldsAlive } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
@@ -65,7 +65,6 @@ import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
 import { checkImplementsClause } from './conditions/head-clauses/implements-clauses.ts';
 import { enteredByHost } from './functions/contexts/contexts.ts';
-import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
 import { checkRecording } from './functions/members/recording-functions.ts';
@@ -111,15 +110,10 @@ function checkPack(
   }
 }
 
-function checkFunction(
-  checker: CheckerContext,
-  node: FunctionDeclaration,
-  place: 'module' | 'trait' = 'module',
-): void {
+function checkFunction(checker: CheckerContext, node: FunctionDeclaration): void {
   const module = checker.moduleOf(node);
   checkTypeParameters(checker, node);
   checker.annotations.of(module, node, functionPlace(node));
-  checkFunctionHeader(checker, module, node, place);
   checker.parametersOf(node);
   checker.defaultsOf(node);
   checker.resultOf(node);
@@ -135,7 +129,7 @@ function checkFunction(
     refusePatterns(checker, module, node, 'an extern function');
   }
   checkHostCalledClause(checker, module, node);
-  checkKeeps(checker, node);
+  checkHoldsAlive(checker, node);
   if (checker.annotations.suiteTitleOf(module, node) !== undefined) {
     checkSuite(checker, module, node);
   }
@@ -261,15 +255,12 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     checker.extendedTraitsOf(node);
     for (const member of node.members) {
       if (member.kind === 'FunctionDeclaration') {
-        checkFunction(checker, member, 'trait');
+        checkFunction(checker, member);
         refuseRequiredDefaults(checker, module, member);
         refusePatterns(checker, module, member, "a trait's requirement");
         if (member.isGetter) {
           refuseGetterRequirementForm(checker, module, node, member);
         }
-      } else if (member.kind === 'FieldDeclaration') {
-        checker.resolveType(module, member.type);
-        checker.annotations.of(module, member, { kind: 'field' });
       } else if (member.kind === 'RequiredAssociatedType') {
         annotatedNowhere('an associated type')(checker, member, module);
         // Resolving its bounds reports what they misname (§8.1).
@@ -352,7 +343,7 @@ function checkMadeCalls(
   checkInferredWitnesses(checker, module, bodies);
 }
 
-/** A getter requirement's two spellings are one requirement, so a trait writes each name once. */
+/** A getter requirement is written once per name: a second is the same requirement again (5810). */
 function refuseGettersRequiredTwice(
   checker: CheckerContext,
   module: ModuleId,

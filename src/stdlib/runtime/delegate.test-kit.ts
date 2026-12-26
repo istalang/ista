@@ -3,7 +3,7 @@
  * host answering it with a receipt, counting its calls.
  */
 
-import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 
 export const chargeKey = '/pkg/main.charge(String)';

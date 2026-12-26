@@ -50,27 +50,33 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
-  resolveCall,
+  resolveWritten,
   type WrittenArgument,
   type WrittenCall,
 } from '../../../resolution/calls/resolve/index.ts';
 import { staticTargetOf } from '../../../resolution/choosing/argument-homes.ts';
 import { callableThrough } from '../../../resolution/choosing/candidates.ts';
-import { valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
 import { staticCandidates } from '../../../resolution/choosing/static-candidates.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { accessOwner, namedType } from '../../../types/written/names/named-types.ts';
+import { recordedOwner, recordedType } from '../../../types/written/names/named-types.ts';
 import { variantsSharingName } from '../../variants/bare-variants.ts';
 import { namedCandidates } from '../access/function-values/named-candidates.ts';
 import { insideOptional } from '../access/inside-optional.ts';
 import { keyMissed, missedStatic, readsNothing, recordFieldRead } from '../access/member-access.ts';
+import { missingMember } from '../access/unimported-members.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantCall } from '../structs/variants.ts';
 import { writtenArgument } from './call-arguments.ts';
-import { type CalleeRead, calleeRead, type MemberRead, type NamedEntity } from './callee-reads.ts';
+import {
+  type CalleeRead,
+  calleeRead,
+  type MemberRead,
+  type NamedEntity,
+  valuedMember,
+} from './callee-reads.ts';
 import { methodsFor } from './method-receivers.ts';
 import { checkValueCall, valueParameterTypes } from './value-calls.ts';
 
@@ -103,7 +109,8 @@ function checkCallMade(
     if (argument === misplaced) {
       return { ...writtenArgument(context, argument, undefined), type: errorType };
     }
-    return writtenArgument(context, argument, known[index]);
+    const given = writtenArgument(context, argument, known[index]);
+    return argument === node.trailing ? { ...given, trailing: true } : given;
   });
   const call: WrittenCall = { node, expected, typeArguments, written };
   const type = calledBy(context, call, read);
@@ -141,9 +148,9 @@ function callNamed(
   if (nothing !== undefined) {
     return nothing;
   }
-  // Read even where the member names an entity: reading the type written records it, which tools
-  // read (`Shape` of `Shape.Circle(1)`, completion's statics and variants).
-  const owner = accessOwner(context, callee);
+  // Recorded whatever the member names: tools read the type written (`Shape` of
+  // `Shape.Circle(1)`, completion's statics and variants).
+  const owner = recordedOwner(context, callee);
   if (entity !== undefined) {
     return callEntity(context, call, callee, entity);
   }
@@ -195,23 +202,14 @@ function callMethod(context: BodyContext, call: WrittenCall, read: MemberRead): 
           ? checkerDiagnostics.receiverNotPlace(receiver.span, name)
           : (insideReceiver() ??
               keyMissed(context, callee.member, receiving) ??
-              checkerDiagnostics.noMember(callee.member.span, typeText(receiving), name)),
+              missingMember(context, callee.member, 'methods', { ...lookedUp, type: receiving })),
       );
     }
     return errorType;
   }
-  return resolveCall(context, {
-    site: call.node,
-    recorded: call.node,
-    name,
-    candidates,
-    arguments: [argument, ...call.written],
-    typeArguments: call.typeArguments,
-    expected: call.expected,
-    form: 'call',
-    receiver,
-    hint: insideReceiver,
-  });
+  const given = [argument, ...call.written];
+  const asked = { name, candidates, arguments: given, receiver, hint: insideReceiver };
+  return resolveWritten(context, call, asked);
 }
 
 function callEntity(
@@ -229,7 +227,7 @@ function callEntity(
         entity,
         call.written.map((argument) => argument.type),
       );
-      return resolve(context, call, name, candidates);
+      return resolveWritten(context, call, { name, candidates });
     }
     case undefined:
       return errorType;
@@ -239,7 +237,7 @@ function callEntity(
     case 'type':
     case 'primitive': {
       // A trait names no type, so nothing converts into it (§8.2): it can't be called.
-      const owner = namedType(context, callee);
+      const owner = recordedType(context, callee);
       if (owner !== undefined) {
         return callStatic(context, call, owner, conversionFunction);
       }
@@ -274,23 +272,5 @@ function callStatic(context: BodyContext, call: WrittenCall, owner: Type, name: 
     const missed = { node: call.node, written, name, at: call.node.span };
     return missedStatic(context, missed, owner);
   }
-  return resolve(context, call, staticName(typeText(owner), name), candidates);
-}
-
-function resolve(
-  context: BodyContext,
-  call: WrittenCall,
-  name: string,
-  candidates: Parameters<typeof resolveCall>[1]['candidates'],
-): Type {
-  return resolveCall(context, {
-    site: call.node,
-    recorded: call.node,
-    name,
-    candidates,
-    arguments: call.written,
-    typeArguments: call.typeArguments,
-    expected: call.expected,
-    form: 'call',
-  });
+  return resolveWritten(context, call, { name: staticName(typeText(owner), name), candidates });
 }

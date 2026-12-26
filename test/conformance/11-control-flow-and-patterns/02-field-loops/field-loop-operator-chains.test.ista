@@ -1,0 +1,31 @@
+# A chain of operators on a field loop's value is checked pass by pass, as its nested form is: each
+# pass has its field's own type (§11.2).
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct P { a: Int, b: String }
+
+fn chained(p: P) -> String:
+  let out = ""
+  for field, v in ...p:
+    out = `${out}${field}=${v + v + v};`
+  out
+
+fn longer(p: P) -> String:
+  let out = ""
+  for field, v in ...p:
+    out = `${out}${field}=${v + v + v + v + v};`
+  out
+
+fn grouped(p: P) -> String:
+  let out = ""
+  for field, v in ...p:
+    out = `${out}${field}=${(v + v) + v};`
+  out
+
+@Suite{"an operator chain in a field loop"}
+fn suite() -> Array<Test>: [
+  test("adds each pass's field by its own type", fn(): assertEq(chained(P{a: 1, b: "x"}), "a=3;b=xxx;"))
+  test("however long the chain", fn(): assertEq(longer(P{a: 1, b: "x"}), "a=5;b=xxxxx;"))
+  test("as its grouped form does", fn(): assertEq(grouped(P{a: 1, b: "x"}), "a=3;b=xxx;"))
+]

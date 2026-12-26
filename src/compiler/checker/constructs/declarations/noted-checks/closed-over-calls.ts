@@ -13,12 +13,13 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { ownParametersOf, passingCallsOf } from '../../../rules/reach/index.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import { substitute, substituteAny, substitutionFor } from '../../../types/parts/substitution.ts';
+import { substitute, substituteAny } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import type { AnyType, OpenKey, Type } from '../../../types/type/index.ts';
 
 /** How a call maps the types of what its callee holds. */
-interface TypeMapping {
+export interface TypeMapping {
   readonly type: (type: Type) => Type;
   readonly any: (type: AnyType) => AnyType;
 }
@@ -50,11 +51,7 @@ export function closedOverCalls<Item>(
     targetOf: (call) => call.function,
     through: (caller, call, callees) => {
       const own = ownParametersOf(caller);
-      const substitution = substitutionFor(call.function.typeParameters, call.typeArguments);
-      const mapping: TypeMapping = {
-        type: (type) => substitute(type, substitution, checker.typeRules),
-        any: (type) => substituteAny(type, substitution, checker.typeRules),
-      };
+      const mapping = typeMappingOf(checker, call);
       return callees
         .map((item) => mapped(item, mapping))
         .filter((item) => mentionsAnyOf(typeOf(item), own));
@@ -65,4 +62,16 @@ export function closedOverCalls<Item>(
         .join(' '),
   });
   return (declaration) => (ownParametersOf(declaration).size === 0 ? [] : items(declaration));
+}
+
+/** How `call` maps the types of what its callee holds: by its type arguments. */
+export function typeMappingOf(
+  { typeRules }: Pick<CheckerContext, 'typeRules'>,
+  call: FunctionCall,
+): TypeMapping {
+  const substitution = substitutionFor(call.function.typeParameters, call.typeArguments);
+  return {
+    type: (type) => substitute(type, substitution, typeRules),
+    any: (type) => substituteAny(type, substitution, typeRules),
+  };
 }

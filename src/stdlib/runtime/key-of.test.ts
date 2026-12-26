@@ -6,7 +6,8 @@
  */
 
 import { expect, it } from 'vitest';
-import { programGives, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { programGives } from '../../../test/main-runs.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 
 it('gives the start key of a function value, and none where no start is it', async () => {

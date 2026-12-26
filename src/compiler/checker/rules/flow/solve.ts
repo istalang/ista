@@ -15,8 +15,7 @@
 
 import { reversePostorder } from '../../../../foundation/structures/graphs/dominators.ts';
 import { visitUntilSettled } from '../../../../foundation/structures/graphs/settling.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { successorsOf } from '../../surface/flow/flow-graph.ts';
+import { blockAt, successorsOf } from '../../surface/flow/flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction, Operation } from '../../surface/flow/flow-ir.ts';
 
 /** What a forward rule decides: what reaches where paths meet, and what an operation does. */
@@ -147,10 +146,6 @@ export function reachedBlocks(flow: FlowFunction): readonly boolean[] {
     true,
   );
   return reached.map((state) => state !== undefined);
-}
-
-function blockAt(flow: FlowFunction, block: BlockId): FlowBlock {
-  return flow.blocks[block] ?? unreachable(`No block ${block}.`);
 }
 
 /** Joins `state` into what reaches `block`; whether that grew, so `block` runs again. */

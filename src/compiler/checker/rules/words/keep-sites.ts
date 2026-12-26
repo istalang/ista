@@ -10,6 +10,7 @@
  */
 
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { operationsOf } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -34,35 +35,31 @@ export function keepSitesOf(
   }
   const { copies } = boundTo(flow, parameter);
   const uses = new Map<ValueId, AnchoredSpan>();
-  for (const { operations } of flow.blocks) {
-    for (const operation of operations) {
-      if (operation.op === 'copy' && copies.has(operation.into)) {
-        uses.set(operation.into, operation.site.span);
-      }
+  for (const operation of operationsOf(flow)) {
+    if (operation.op === 'copy' && copies.has(operation.into)) {
+      uses.set(operation.into, operation.site.span);
     }
   }
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation): readonly AnchoredSpan[] => {
-      if (operation.op === 'write') {
-        const site = uses.get(operation.value);
-        return site !== undefined && isKeptPlace(flow, operation.place, references) ? [site] : [];
-      }
-      if (operation.op !== 'call') {
-        return [];
-      }
-      const summary = summaryOf(operation);
-      return operation.arguments.flatMap((argument, position) => {
-        const site = argument.kind === 'value' ? uses.get(argument.value) : undefined;
-        const filled = parameterFilledBy(operation, position);
-        return site !== undefined &&
-          summary !== undefined &&
-          filled !== undefined &&
-          keepsParameter(summary, filled)
-          ? [site]
-          : [];
-      });
-    }),
-  );
+  return operationsOf(flow).flatMap((operation): readonly AnchoredSpan[] => {
+    if (operation.op === 'write') {
+      const site = uses.get(operation.value);
+      return site !== undefined && isKeptPlace(flow, operation.place, references) ? [site] : [];
+    }
+    if (operation.op !== 'call') {
+      return [];
+    }
+    const summary = summaryOf(operation);
+    return operation.arguments.flatMap((argument, position) => {
+      const site = argument.kind === 'value' ? uses.get(argument.value) : undefined;
+      const filled = parameterFilledBy(operation, position);
+      return site !== undefined &&
+        summary !== undefined &&
+        filled !== undefined &&
+        keepsParameter(summary, filled)
+        ? [site]
+        : [];
+    });
+  });
 }
 
 /** Whether a value written into `place` outlives the flow: it is behind a handle, or not the flow's own. */

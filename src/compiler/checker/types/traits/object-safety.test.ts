@@ -27,7 +27,10 @@ function unsafety(declaration: string, trait = 'Tested') {
 
 describe('a trait following any', () => {
   it.each([
-    ['trait Tested:\n  next: Self?', "its field 'next' has a type built from Self"],
+    [
+      'trait Tested:\n  fn get next(self: Self) -> Self?',
+      "its field 'next' has a type built from Self",
+    ],
     ['trait Tested:\n  fn Self.zero() -> Self', "'zero' is static"],
     ['trait Tested:\n  fn count(n: Int) -> Int', "'count' doesn't take Self first"],
     [
@@ -50,7 +53,7 @@ describe('a trait following any', () => {
     ['trait Tested:\n  fn name(self: Self) -> String', 'Tested'],
     ['trait Tested:\n  fn rename(self: &Self, name: String)', 'Tested'],
     ['trait Tested<C = Self>:\n  fn joined(self: Self, other: C) -> Int', 'Tested<Int>'],
-    ['trait Tested:\n  label: String', 'Tested'],
+    ['trait Tested:\n  fn get label(self: Self) -> String', 'Tested'],
   ])('%s is taken as %s', (declaration, trait) => {
     expect(unsafety(declaration, trait)).toEqual({ codes: [], reasons: [] });
   });

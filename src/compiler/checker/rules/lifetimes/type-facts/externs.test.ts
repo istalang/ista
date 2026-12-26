@@ -1,6 +1,6 @@
 /**
  * What the std's externs hold and keep (§5.5): `@Holds` read by everything asking what a value
- * holds, `@Keeps` read by parameter position, and where the lifetime annotations stand inside the
+ * holds, `@HoldsAlive` read by parameter position, and where the lifetime annotations stand inside the
  * std. That a program's declarations take none is the conformance tree's
  * (`test/conformance/05-declarations/05-annotations/invalid-std-only-lifetime-annotations.ista`).
  */
@@ -78,16 +78,16 @@ describe('what a value of an extern type holds', () => {
 });
 
 describe('what an extern function keeps', () => {
-  it("is its @Keeps', by position: a slot's put keeps the value put", () => {
-    expect(checker.keepsOf(preludeMethod('put', 'slot'))).toEqual([{ holder: 0, kept: [1] }]);
+  it("is its @HoldsAlive', by position: a slot's put keeps the value put", () => {
+    expect(checker.heldAliveOf(preludeMethod('put', 'slot'))).toEqual([{ holder: 0, kept: [1] }]);
   });
 
   it('is, without one, what each & parameter may store: every other', () => {
-    expect(checker.keepsOf(preludeMethod('push', 'array'))).toEqual([{ holder: 0, kept: [1] }]);
+    expect(checker.heldAliveOf(preludeMethod('push', 'array'))).toEqual([{ holder: 0, kept: [1] }]);
   });
 
   it('is nothing for one taking nothing by &', () => {
-    expect(checker.keepsOf(preludeMethod('take', 'slot'))).toEqual([]);
+    expect(checker.heldAliveOf(preludeMethod('take', 'slot'))).toEqual([]);
   });
 });
 
@@ -103,12 +103,12 @@ function reportedInStd(text: string) {
   return reportedIn(programModule(program, id).tree.source, diagnostics);
 }
 
-describe('where @Holds and @Keeps stand', () => {
+describe('where @Holds and @HoldsAlive stand', () => {
   it('names only parameters the function has, each reported where it is spelled', () => {
     const text = lines(
-      "from '/std/lifetimes' import Keeps",
+      "from '/std/lifetimes' import HoldsAlive",
       'extern shared struct Box<T>',
-      '@Keeps{["self": ["nope"], "value": ["self", "nope"]]}',
+      '@HoldsAlive{["self": ["nope"], "value": ["self", "nope"]]}',
       'extern ista fn stash<T>(self: Box<T>, value: T)',
     );
     expect(reportedInStd(text)).toEqual({
@@ -117,13 +117,13 @@ describe('where @Holds and @Keeps stand', () => {
     });
   });
 
-  it("is, for @Holds, only an extern struct, and for @Keeps any of the std's functions", () => {
+  it("is, for @Holds, only an extern struct, and for @HoldsAlive any of the std's functions", () => {
     const text = lines(
-      "from '/std/lifetimes' import Holds, Keeps",
+      "from '/std/lifetimes' import Holds, HoldsAlive",
       '@Holds<T>',
       'struct Box<T>:',
       '  item: T',
-      '@Keeps{["x": ["x"]]}',
+      '@HoldsAlive{["x": ["x"]]}',
       'fn keep(x: Int): ()',
       '@Holds<Int>',
       'extern fn other()',

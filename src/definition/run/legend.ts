@@ -62,9 +62,9 @@ const legend = z.strictObject({
 export type Legend = z.output<typeof legend>;
 
 /** The format's version, bumped with every change to its shape (../formats/format.ts). */
-const version = 1;
+const version = 2;
 
-export const legendFormat = defineFormat('istalang-legend', version, legend);
+export const legendFormat = defineFormat('ista-legend', version, legend);
 
 const legends = new WeakMap<ProgramKeys, Legend>();
 const legendTexts = new WeakMap<Legend, string>();

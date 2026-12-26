@@ -118,7 +118,7 @@ ista async fn earlyExitNot() -> String:
   `${fInEarly((3, 2))}`
 
 trait HasV:
-  v: Int?
+  fn get v(self: Self) -> Int?
 
 struct Stored:
   v: Int?

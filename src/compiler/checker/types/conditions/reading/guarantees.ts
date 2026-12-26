@@ -4,7 +4,7 @@
  * there asks the same answers its constructor (../condition/index.ts) folds.
  */
 
-import { sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
+import { sameTraitBound, sameTypeOf } from '../../identity/identity.ts';
 import {
   type Condition,
   type Conjunction,
@@ -27,16 +27,8 @@ export function guaranteedBy(condition: Condition): Conjunction {
   if (others.length === 0) {
     return first;
   }
-  const shared = (pick: (each: Conjunction) => Type | undefined) => {
-    const type = pick(first);
-    return type !== undefined &&
-      others.every((each) => {
-        const other = pick(each);
-        return other !== undefined && sameNormalForm(other, type);
-      })
-      ? type
-      : undefined;
-  };
+  const shared = (pick: (each: Conjunction) => Type | undefined) =>
+    sameTypeOf([first, ...others].map(pick));
   return {
     memberOf: shared((each) => each.memberOf),
     within: shared((each) => each.within),

@@ -339,10 +339,8 @@ function done(run: LentRun, each: Act): boolean {
     case 'missed':
       missedWrite(over, at, each.how);
       return true;
-    default: {
-      const unhandled: never = each;
-      return unhandled;
-    }
+    default:
+      return each satisfies never;
   }
 }
 

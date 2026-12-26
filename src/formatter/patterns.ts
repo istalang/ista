@@ -5,13 +5,11 @@
  * the short form of `struct{…}` it was written as (§6.1).
  */
 
-import { builders } from 'prettier/doc';
+import type { builders } from 'prettier/doc';
 import type { Pattern, PatternPart } from '../compiler/syntax/patterns/index.ts';
 import type { StructPattern } from '../compiler/syntax/patterns/structs.ts';
-import { angled, bracketed, enclosed, qualified, tupleList } from './layout/lists.ts';
+import { angled, bracketed, enclosed, joined, tupleList } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
-
-const { join } = builders;
 
 type PatternKind = Exclude<Pattern | PatternPart, { kind: 'Missing' | 'Invalid' }>;
 
@@ -19,7 +17,7 @@ type PatternKind = Exclude<Pattern | PatternPart, { kind: 'Missing' | 'Invalid' 
 export const patternPrinters: Printers<PatternKind> = {
   WildcardPattern: () => '_',
   NamePattern: (printer, node) => [
-    qualified(printer, node.path),
+    joined(printer, '.', node.path),
     angled(printer, node.typeArguments),
   ],
   LiteralPattern: (printer, node) => printer.print(node.value),
@@ -58,11 +56,7 @@ export const patternPrinters: Printers<PatternKind> = {
     ' is ',
     printer.print(node.pattern),
   ],
-  OrPattern: (printer, node) =>
-    join(
-      ' | ',
-      node.alternatives.map((alternative) => printer.print(alternative)),
-    ),
+  OrPattern: (printer, node) => joined(printer, ' | ', node.alternatives),
   ArrayPattern: (printer, node) => bracketed(printer, node, ['[', ']'], node.elements),
   RestPattern: (printer, node) => ['...', printer.print(node.target)],
   RangePattern: (printer, node) => [

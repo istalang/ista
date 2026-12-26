@@ -70,7 +70,20 @@ export const scannerDiagnostics = defineDiagnostics('scanner', {
 
   unterminatedRegex: {
     code: 1015,
-    message: () => 'A regex literal must close with / on the same line.',
+    // Where a slash opens a regex though an operand stands before it (§3.1), a division was
+    // likely meant: `division` is how one is written there (regex.ts `divisionSpelling`).
+    message: (division: 'inParentheses' | 'endingItsLine' | undefined) => {
+      switch (division) {
+        case 'inParentheses':
+          return 'A / right after > opens a regex literal, which must close with / on the same line. To divide, write the left side in parentheses, as in (pick<Int>) / 2.';
+        case 'endingItsLine':
+          return 'A / first on its line opens a regex literal, which must close with / on the same line. To divide, end the line before with the /, as in total / over 2.';
+        case undefined:
+          return 'A regex literal must close with / on the same line.';
+        default:
+          return division satisfies never;
+      }
+    },
   },
   invalidRegexFlag: {
     code: 1016,

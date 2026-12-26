@@ -71,10 +71,8 @@ export function partsOf(form: DerivedForm): readonly Part[] {
         type,
       }));
     }
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
+    default:
+      return form satisfies never;
   }
 }
 

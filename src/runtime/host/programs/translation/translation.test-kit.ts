@@ -4,25 +4,27 @@
  * then the newer in a fresh runtime over that store.
  */
 
-import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import { embeddedOf } from '../../../../codegen/build/built-module.ts';
-import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../../../../compiler/compile.test-kit.ts';
 import { program as builtProgram } from '../../../../live/program.ts';
 import { compiledInProcess } from '../../../run/compiled/in-process.ts';
-import { type RecordingStore, recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
+import {
+  call,
+  type RecordingStore,
+  recordingStore,
+  testRuntime,
+} from '../../../runtime.test-kit.ts';
 import type { HostExterns } from '../../boundary/host-natives.ts';
 import type { DeployedProgram } from '../../entries/programs.ts';
 
 /** `source`'s program as a host deploys its Definition. */
 export function encoded(...source: readonly string[]) {
-  return compiledEncoded(
-    lines(
-      runtimeImport,
-      "from '/std/inbox' import Inbox",
-      ...source,
-      'live async fn main(): return',
-    ),
+  return encodedLines(
+    runtimeImport,
+    "from '/std/inbox' import Inbox",
+    ...source,
+    'live async fn main(): return',
   );
 }
 
@@ -31,13 +33,6 @@ export function built(...source: readonly string[]) {
   const { definition } = encoded(...source);
   return builtProgram(embeddedOf(definition), compiledInProcess(definition)).compiled;
 }
-
-export const call = (id: string, start: string, given: readonly unknown[] = []) => ({
-  id,
-  start: `/pkg/main.${start}`,
-  arguments: given,
-  create: true,
-});
 
 export type Built = ReturnType<typeof built>;
 

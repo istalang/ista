@@ -55,11 +55,8 @@ import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
-import {
-  type Substitution,
-  substitute,
-  substitutionFor,
-} from '../../../types/parts/substitution.ts';
+import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { spellingText, typeText } from '../../../types/text/type-text.ts';
 import type { UnreducedUse } from '../../../types/type/error-type.ts';
 import {
@@ -72,7 +69,7 @@ import { unfoldRecursive } from '../../../types/type/recursive-types.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import { declaredMembers } from '../../../types/written/keys/declared-fields.ts';
 import { aliasInstance, type TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
-import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
+import { nominalEntityOf } from '../../../types/written/names/nominal-entities.ts';
 import { fieldNamesOfDeclaration } from '../layout/named-fields.ts';
 import { spreadOf } from '../layout/spreads.ts';
 
@@ -101,10 +98,8 @@ export function failureDiagnostic(
       return checkerDiagnostics.recursiveField(at, spelled(failure.use), failure.field);
     case 'expandsItself':
       return checkerDiagnostics.associatedItself(at, spellingText(failure.use));
-    default: {
-      const unhandled: never = failure;
-      return unhandled;
-    }
+    default:
+      return failure satisfies never;
   }
 }
 

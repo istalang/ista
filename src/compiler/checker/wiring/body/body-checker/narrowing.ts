@@ -10,7 +10,7 @@ import { BodyNarrowing, type NarrowingReads } from '../../../constructs/narrowin
 import type { LoopTurns } from '../../../constructs/narrowing/loop-turns.ts';
 import type { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
 import type { Variables } from '../../../contexts/body/body-context.ts';
-import type { FieldReadRecord } from '../../../contexts/body/unit-records.ts';
+import type { BodyRecords } from '../../../contexts/body/body-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
   meansSomething,
@@ -21,9 +21,8 @@ import { storedFieldName } from '../../../surface/fields/checked-field.ts';
 /** What composing a body's facts reads of its body checker. */
 interface NarrowedBody extends Pick<NarrowingReads, 'entityOf' | 'recordType'> {
   readonly variables: Pick<Variables, 'isReference' | 'typeOf'>;
-  readonly sugars: { readonly coreOf: NarrowingReads['coreOf'] };
+  readonly records: Pick<BodyRecords, 'cores' | 'fieldReads'>;
   readonly narrowedReads: NarrowedReads;
-  readonly fieldReads: Pick<FieldReadRecord, 'of'>;
 }
 
 /** The facts of `body`, a body of `module`, as `checker` checks it, its loops' as `turns` says. */
@@ -39,14 +38,14 @@ export function bodyNarrowing(
       rules: checker.typeRules,
       entityOf: (name) => body.entityOf(name),
       storedField: (access) => {
-        const read = body.fieldReads.of(access);
+        const read = body.records.fieldReads.get(access);
         return read === undefined ? undefined : storedFieldName(read);
       },
       isReference: (variable) => body.variables.isReference(variable),
       declaredOf: (variable) => body.variables.typeOf(variable),
       holdersOf: (node) => inputs.holdersOf(module, node),
       bodyOf: (declaration) => inputs.bodyOf(module, declaration),
-      coreOf: (node) => body.sugars.coreOf(node),
+      coreOf: (node) => body.records.cores.get(node),
       recordType: (read, type) => body.recordType(read, type),
       namesMember: (access, type) =>
         meansSomething(membersOfAccess(checker, module, access, { type })),

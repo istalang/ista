@@ -148,10 +148,8 @@ function declaredLayout(
       const role = roleOf(checker, externRoles, declaration);
       return extern(role, role === 'instance' ? outcomeEncoder(context, type) : undefined);
     }
-    default: {
-      const unhandled: never = declaration;
-      return unhandled;
-    }
+    default:
+      return declaration satisfies never;
   }
 }
 

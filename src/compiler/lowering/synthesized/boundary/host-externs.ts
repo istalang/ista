@@ -38,11 +38,11 @@ import type { ExternConstantDeclaration } from '../../../syntax/declarations/ind
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/call-instructions.ts';
 import { emitFunctionCall } from '../../calls/emit-call.ts';
+import { callPrelude } from '../../calls/prelude-calls.ts';
 import type { CodeContext, Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { awaitFuture } from '../../flow/waits/prelude.ts';
 import type { HostExternDeclaration } from '../../tables/entries.ts';
-import { rootInstance } from '../../tables/instances/index.ts';
 import { keyOf, keyType } from '../../tables/keys/extern-keys.ts';
 import { SynthesizedCode } from '../index.ts';
 import { codecCall } from './codec-calls.ts';
@@ -226,16 +226,11 @@ export function writeHostCall(
     return emitInbound(context, native, inbound, span);
   }
   const futureType = futureOf(checker, json, awaited.mode);
-  const [declaration] = checker.languageFunctions('prelude', hostFutureFunction);
-  if (declaration === undefined) {
-    return unreachable(`The prelude declares no '${hostFutureFunction}'.`);
-  }
-  const instance = rootInstance(checker, declaration, [json, awaited.mode]);
   const unit = { kind: 'primitive', name: 'Unit' } as const;
-  const future = emitCall(
+  const future = callPrelude(
     context,
-    { span, callee: tables.index({ kind: 'instance', instance }), arguments: [] },
-    tables.types.reference(futureType),
+    { name: hostFutureFunction, typeArguments: [json, awaited.mode] },
+    span,
   );
   code.pin(future);
   code.letGo(

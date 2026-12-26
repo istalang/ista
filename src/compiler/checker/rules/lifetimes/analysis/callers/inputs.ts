@@ -27,7 +27,7 @@
 
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, inputKey } from '../../input.ts';
-import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
+import type { Opening, Requirement, Write } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { noteCopyOpenings } from '../copy-openings/index.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
@@ -160,6 +160,21 @@ export function apart(first: Input, second: Input): boolean {
 }
 
 /**
+ * Whether `first` and `second` are, or are parts of, members of one union value sharing no value
+ * (`Nodes.areExclusiveMembers`): the value given is one member, so no call relates the two, though
+ * a body reading both, each on its own branch, holds both live where its branches join.
+ */
+export function inExclusiveMembers(nodes: Nodes, first: NodeId, second: NodeId): boolean {
+  const wholes = (node: NodeId): readonly NodeId[] => {
+    const root = nodes.pathOf(node)?.root;
+    return root === undefined ? [node] : [node, ...wholes(root)];
+  };
+  return wholes(first).some((one) =>
+    wholes(second).some((other) => nodes.areExclusiveMembers(one, other)),
+  );
+}
+
+/**
  * The pairs of inputs a write of `value` into `holder` (or, `share`, their separation) would
  * require apart: the one sharing with `value`, the other holding `holder`; or, where no input
  * or part read names `holder` (a recursive group's part, one a call read out), each reaching it:
@@ -217,7 +232,7 @@ interface Located {
 }
 
 /** Which of an analysis's items a node's holders are named in. */
-type Items = BodyAnalysis['opens'] | BodyAnalysis['writes'];
+type Items = (Opening | Write)[];
 
 /**
  * Notes that the inputs opening any of `named` opens (`openersOf`) have an unbounded `type` node
@@ -229,7 +244,7 @@ export function opened(
   { named, opener }: { readonly named: readonly NodeId[]; readonly opener?: NodeId | undefined },
   type: Type,
 ): void {
-  note(at, at.analysis.opens, openersOf(at.analysis, at.state, named), type);
+  note(at, at.analysis.noted.opens, openersOf(at.analysis, at.state, named), type);
   noteCopyOpenings(at, opener === undefined ? named : [opener], false);
 }
 
@@ -244,12 +259,12 @@ export function openedThroughAliases(at: Located, value: NodeId, type: Type): vo
   const aliased = candidatesIn(at.analysis, at.state).filter(
     ({ node }) => node === value || at.state.reach.aliases(node, value),
   );
-  note(at, at.analysis.opens, aliased, type);
+  note(at, at.analysis.noted.opens, aliased, type);
 }
 
 /** Notes that the inputs holding or reaching any of `nodes` have the state of a `type` written. */
 export function written(at: Located, nodes: readonly NodeId[], type: Type): void {
-  note(at, at.analysis.writes, holdersOf(at.analysis, at.state, nodes), type);
+  note(at, at.analysis.noted.writes, holdersOf(at.analysis, at.state, nodes), type);
   for (const node of nodes) {
     endPathsThrough(at.analysis.nodes, at.state, { node, exact: false });
   }
@@ -259,10 +274,7 @@ function note({ analysis }: Located, into: Items, holders: readonly Candidate[],
   if (!analysis.recording) {
     return;
   }
-  for (const { input } of holders) {
-    const item = { input, type };
-    into.set(nodeItemKey(item), item);
-  }
+  into.push(...holders.map(({ input }) => ({ input, type })));
 }
 
 /** The inputs, and parts read of them, that are, hold or reach one of `nodes`. */

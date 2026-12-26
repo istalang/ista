@@ -30,9 +30,8 @@ import {
 import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall } from '../../calls/call-instructions.ts';
+import { callPrelude } from '../../calls/prelude-calls.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
-import { rootInstance } from '../../tables/instances/index.ts';
 import { eachMember } from '../../values/members/index.ts';
 import { construct, tupleOf } from '../../values/struct-values.ts';
 import { buildVariant } from '../../values/variant-values.ts';
@@ -95,21 +94,22 @@ export function rebuilt(
       return rebuiltVariant(context, register, parts, how);
     case 'array':
     case 'map':
-      return preludeConversion(context, {
-        name: parts.kind === 'map' ? partConversionFunctions.values : partConversionFunctions.items,
-        typeArguments: [...parts.from.arguments, parts.item.to],
-        arguments: [register, how.converter(parts.item.from, parts.item.to)],
-        result: parts.to,
-        span: how.span,
-      });
+      return callPrelude(
+        context,
+        {
+          name:
+            parts.kind === 'map' ? partConversionFunctions.values : partConversionFunctions.items,
+          typeArguments: [...parts.from.arguments, parts.item.to],
+          arguments: [register, how.converter(parts.item.from, parts.item.to)],
+        },
+        how.span,
+      );
     case 'opaque':
       return register;
     case 'unresolved':
       return unreachable('A concrete conversion has a value form to rebuild.');
-    default: {
-      const unhandled: never = parts;
-      return unhandled;
-    }
+    default:
+      return parts satisfies never;
   }
 }
 
@@ -134,36 +134,14 @@ export function convertedFuture(
     return future;
   }
   const mode = awaitedOf(checker, type)?.mode ?? unreachable('A widened future has a kind.');
-  return preludeConversion(context, {
-    name: partConversionFunctions.futureValue,
-    typeArguments: [value, into, mode],
-    arguments: [future, how.converter(value, into)],
-    result: type,
-    span: how.span,
-  });
-}
-
-/** What the prelude's conversion function `name` gives of `arguments`, as `result`. */
-function preludeConversion(
-  context: CodeContext,
-  conversion: {
-    readonly name: string;
-    readonly typeArguments: readonly Type[];
-    readonly arguments: readonly Register[];
-    readonly result: Type;
-    readonly span: AnchoredSpan;
-  },
-): Register {
-  const { checker, tables } = context;
-  const { name, span } = conversion;
-  const declaration =
-    checker.languageFunctions('prelude', name)[0] ??
-    unreachable(`The prelude declares no '${name}'.`);
-  const instance = rootInstance(checker, declaration, conversion.typeArguments);
-  return emitCall(
+  return callPrelude(
     context,
-    { span, callee: tables.index({ kind: 'instance', instance }), arguments: conversion.arguments },
-    tables.types.reference(conversion.result),
+    {
+      name: partConversionFunctions.futureValue,
+      typeArguments: [value, into, mode],
+      arguments: [future, how.converter(value, into)],
+    },
+    how.span,
   );
 }
 

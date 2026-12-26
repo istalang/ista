@@ -5,11 +5,11 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { specCode } from '../../../test/spec-examples.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { diagnose } from '../../compiler/compile.ts';
-import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista, istaWith } from '../cli.test-kit.ts';
 import { loadedSideRunner } from '../compile-entry.ts';
 import { testProgramOf } from './test.ts';

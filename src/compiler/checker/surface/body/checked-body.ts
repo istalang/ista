@@ -93,7 +93,7 @@ export interface ChainLink {
 export type FieldGiver = Identifier | PatternArgument;
 
 /** The loops one body's exits name, as lowering and the flow model read it. */
-export interface LabelResolution {
+interface LabelResolution {
   /** The scope `exit` leaves or goes on with; undefined where the checker found none. */
   readonly exitOf: (exit: Break | Continue) => Loop | undefined;
 }
@@ -161,7 +161,9 @@ export interface BodyFacts {
   readonly madeTypes: () => readonly MadeType[];
   /**
    * Every conversion the body records, nested functions' included, in every pass, each in the
-   * body's own types, at the site fitted: what an instantiation fits again (`fitsAt`).
+   * body's own types, at the site fitted: what an instantiation fits again (`fitsAt`), and a
+   * value assigned into its place, at the place written: into each field a key naming several
+   * may give.
    */
   readonly madeFits: () => readonly MadeFit[];
   /**

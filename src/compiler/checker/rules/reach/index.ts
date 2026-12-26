@@ -30,6 +30,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   callsMadeWith,
   instantiatingTypesOf,
@@ -38,7 +39,8 @@ import {
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { waitCallsMade } from '../../surface/calls/wait-calls.ts';
 import { codeParameters } from '../../surface/declared/parameters.ts';
-import { substitute, substitutionFor } from '../../types/parts/substitution.ts';
+import { substitute } from '../../types/parts/substitution.ts';
+import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
@@ -151,7 +153,15 @@ function writtenCallsOf(
   checker: ReachSeams,
   declaration: FunctionDeclaration,
 ): readonly ReachedCall[] {
-  return codeBodiesOf(checker, declaration)
+  return writtenCallsIn(checker, codeBodiesOf(checker, declaration));
+}
+
+/** The calls `bodies` make, through the witnesses they pass and waits, each at the node making it. */
+export function writtenCallsIn(
+  checker: Parameters<typeof waitCallsMade>[0],
+  bodies: readonly CheckedBody[],
+): readonly ReachedCall[] {
+  return bodies
     .flatMap((body) => body.madeCalls())
     .flatMap((recorded) =>
       [...callsMadeWith(recorded.call), ...waitCallsMade(checker, recorded)].map((call) => ({
@@ -231,7 +241,7 @@ function unencodedBy(
       return (
         outcome !== undefined &&
         mentionsAnyOf(outcome, parameters) &&
-        checker.json.codecOf(outcome, 'write') === undefined
+        checker.json.outcomeCodecOf(outcome) === undefined
       );
     });
 }
@@ -250,7 +260,7 @@ function entryCallsOf(checker: ReachSeams, type: Type): readonly ResolvedCall[] 
     return [];
   }
   const outcome = outcomeOf(checker, type);
-  const codec = outcome === undefined ? undefined : checker.json.codecOf(outcome, 'write');
+  const codec = outcome === undefined ? undefined : checker.json.outcomeCodecOf(outcome);
   const { kind } = type.entity.declaration;
   const disposed = kind === 'SharedStructDeclaration' || kind === 'ExternStructDeclaration';
   const disposal = disposed ? checker.disposalOf(type) : undefined;

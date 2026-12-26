@@ -1,0 +1,16 @@
+# A closure kept after the call that reads a plain parameter inside a template keeps it as one
+# reading it anywhere else does (§6.1, §3.1): 5180, whether the template writes a field of it or
+# what a call on a field gives. A quoted string is no template, so one spelling `${…}` reads
+# nothing.
+
+struct Order { id: String, total: Int, lines: Array<String> }
+struct Box { fns: Array<fn() -> String> }
+
+fn field(order: Order, box: &Box): box.fns.push(fn(): `id ${order.id}`)
+#~^ 5180 `order: Order`
+fn call(order: Order, box: &Box): box.fns.push(fn(): `n ${order.lines.length()}`)
+#~^ 5180 `order: Order`
+fn whole(order: Order, box: &Box): box.fns.push(fn(): `${order.total}`)
+#~^ 5180 `order: Order`
+fn quoted(order: Order, box: &Box): box.fns.push(fn(): "id ${order.id}")
+fn escaping(esc order: Order, box: &Box): box.fns.push(fn(): `id ${order.id}`)

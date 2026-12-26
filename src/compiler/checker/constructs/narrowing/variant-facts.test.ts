@@ -5,11 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { ownModules } from '../../../program/program.test-kit.ts';
-import { checkedApart } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { answered, checkedRevision } from '../../revisions.test-kit.ts';
+import { answeredAfterLibEdit } from '../../revisions.test-kit.ts';
 import { unknownField } from './narrowing.test-kit.ts';
 
 const {
@@ -39,14 +36,9 @@ describe('an edit of an enum another module reads a variant fact of', () => {
     },
   ];
   it.each(rows)('$rule', ({ main, edit: [before, after], reports }) => {
-    const first = stdProgramOf({ 'main.ista': header + main, lib: library });
-    const second = stdProgramOf(
-      { 'main.ista': header + main, lib: library.replace(before, after) },
-      first,
-    );
-    const previous = checkedRevision(first, ownModules);
-    const incremental = answered(checkedApart(second, { previous }));
-    expect(incremental).toEqual(answered(checkedApart(second)));
+    const files = { 'main.ista': header + main, lib: library };
+    const { incremental, fresh } = answeredAfterLibEdit(files, [before, after]);
+    expect(incremental).toEqual(fresh);
     const seen = [...incremental.diagnostics.values()].flat().map(({ code }) => code);
     expect(seen).toEqual(expect.arrayContaining([...reports]));
   });

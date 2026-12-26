@@ -75,8 +75,8 @@ function takesExpectedValues({ checker, module }: BodyContext): boolean {
 
 /** Whether `node`'s core call chose the overload of `_unwrap` taking a `Result`. */
 function choseResult(context: BodyContext, node: Unwrap): boolean {
-  const core = context.sugars.coreOf(node);
-  const call = core?.kind === 'Call' ? context.calls.of(core) : undefined;
+  const core = context.records.cores.get(node);
+  const call = core?.kind === 'Call' ? context.records.calls.get(core) : undefined;
   return call !== undefined && takesResult(context, call);
 }
 

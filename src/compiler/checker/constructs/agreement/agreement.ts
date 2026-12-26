@@ -19,16 +19,21 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { isItemsLiteral } from '../../../syntax/expressions/index.ts';
 import type { Block } from '../../../syntax/statements/index.ts';
 import { tailExpressionOf, tailNodeOf } from '../../../syntax/statements/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { ValueSite } from '../../surface/body/checked-fit.ts';
 import { optionalOf } from '../../types/algebra/index.ts';
-import { type Fit, isExact } from '../../types/fitting/fit/index.ts';
+import {
+  type Fit,
+  type Fitting,
+  fitOf,
+  isExact,
+  matchConversion,
+} from '../../types/fitting/fit/index.ts';
 import { numericTarget } from '../../types/fitting/fit/numeric/index.ts';
-import { besideNone, holdsEach, type Joining, joinOf } from '../../types/fitting/join.ts';
+import { besideNone, holdsEach, joinOf } from '../../types/fitting/join.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { numericEvidence } from '../../types/fitting/producer.ts';
 import { widened } from '../../types/parts/widening.ts';
@@ -78,38 +83,49 @@ interface Agreement {
 }
 
 /**
- * The type `produced` agree on. `checker.fitOf` says how a type fits the agreed one; a producer
+ * The type `produced` agree on. `fitting` says how a type fits the agreed one; a producer
  * that fits only by converting its value (§4.2, §6.4) still disagrees, so its caller fits it and
  * records it.
  */
 export function agreedType(
   produced: readonly Produced[],
-  checker: Joining,
+  fitting: Fitting,
   expected?: Type,
 ): Agreement {
   const decided =
     expected === undefined
-      ? joinedAgreement(produced, checker)
-      : expectedAgreement(expected, produced, checker);
+      ? joinedAgreement(produced, fitting)
+      : expectedAgreement(expected, produced, fitting);
   return {
     decided,
     disagreeing:
-      decided === undefined ? [] : produced.filter(({ type }) => !agrees(checker, type, decided)),
+      decided === undefined ? [] : produced.filter(({ type }) => !agrees(fitting, type, decided)),
   };
 }
 
 /**
- * What `types` agree on where `expected` is expected: `expected` when it holds them all, else its
- * widening as an expected type when that does, else `expected`, against which the others are
- * reported.
+ * What `types` agree on where `expected` is expected: what of it holds them all, else `expected`,
+ * against which the others are reported.
  */
 function expectedAgreement(
   expected: Type,
   types: readonly TypedProducer[],
-  checker: Joining,
+  fitting: Fitting,
 ): Type {
-  const wide = widened(expected, 'expected', checker.typeRules);
-  return holdsEach(expected, types, checker) || !holdsEach(wide, types, checker) ? expected : wide;
+  return expectedHolder(expected, types, fitting) ?? expected;
+}
+
+/**
+ * What of `expected` holds every one of `types`: `expected` itself, else its widening as an
+ * expected type; undefined when neither does.
+ */
+export function expectedHolder(
+  expected: Type,
+  types: readonly TypedProducer[],
+  fitting: Fitting,
+): Type | undefined {
+  const wide = widened(expected, 'expected', fitting);
+  return [expected, wide].find((holder) => holdsEach(holder, types, fitting));
 }
 
 /**
@@ -117,44 +133,43 @@ function expectedAgreement(
  * `none`, made optional when some may be, the others then reported against it. Undefined when none
  * has a value.
  */
-function joinedAgreement(produced: readonly Produced[], checker: Joining): Type | undefined {
+function joinedAgreement(produced: readonly Produced[], fitting: Fitting): Type | undefined {
   const valued = produced.filter(({ type }) => !isPrimitive(type, 'Never'));
-  const joined = joinOf(valued, checker);
+  const joined = joinOf(valued, fitting);
   return joined === undefined
-    ? diagnosticTarget(valued, checker)
-    : inferredResult(joined, valued, checker);
+    ? diagnosticTarget(valued, fitting)
+    : inferredResult(joined, valued, fitting);
 }
 
 /** Multiple result producers widen covariant refinements, with stored tags and invariant parts intact. */
-export function inferredResult(type: Type, produced: readonly Produced[], checker: Joining): Type {
+export function inferredResult(type: Type, produced: readonly Produced[], fitting: Fitting): Type {
   return produced.filter((each) => !isPrimitive(each.type, 'Never')).length > 1
-    ? widened(type, 'inferred', checker.typeRules)
+    ? widened(type, 'inferred', fitting)
     : type;
 }
 
 /** Whether an exact number has a construction here, including one whose value is out of range. */
-function hasNumericTarget(input: TypedProducer, target: Type, checker: Joining): boolean {
-  const source = numericEvidence(input, checker.fitting);
-  return source !== undefined && numericTarget(source, target, checker.fitting) !== undefined;
+function hasNumericTarget(input: TypedProducer, target: Type, fitting: Fitting): boolean {
+  const source = numericEvidence(input, fitting);
+  return source !== undefined && numericTarget(source, target, fitting) !== undefined;
 }
 
 /** The common numeric destination, if only a representability failure prevented a join.
  * Otherwise diagnose against the first present producer, optional when necessary. */
-function diagnosticTarget(types: readonly TypedProducer[], checker: Joining): Type | undefined {
-  const { typeRules } = checker;
-  const { present, withNone } = besideNone(types, typeRules);
+function diagnosticTarget(types: readonly TypedProducer[], fitting: Fitting): Type | undefined {
+  const { present, withNone } = besideNone(types, fitting);
   // An unrepresentable constant is diagnosed at its use in the only representation offered.
   const numeric = present.find(
     ({ type }) =>
-      (isPrimitive(type, 'Float') ||
-        (type.kind === 'nominal' && checker.fitting.isDecimal(type))) &&
+      (isPrimitive(type, 'Float') || (type.kind === 'nominal' && fitting.isDecimal(type))) &&
       present.every(
         (input) =>
-          checker.fitValue(input, type) !== undefined || hasNumericTarget(input, type, checker),
+          matchConversion(input, type, fitting) !== undefined ||
+          hasNumericTarget(input, type, fitting),
       ),
   );
   const first = numeric ?? present[0];
-  return first !== undefined && withNone ? optionalOf(first.type, typeRules) : first?.type;
+  return first !== undefined && withNone ? optionalOf(first.type, fitting) : first?.type;
 }
 
 /**
@@ -166,17 +181,17 @@ function diagnosticTarget(types: readonly TypedProducer[], checker: Joining): Ty
 export function producedWidened(
   decided: Type,
   produced: readonly Produced[],
-  checker: Joining,
+  fitting: Fitting,
 ): Type {
   const built = produced.every(({ isLiteral }) => isLiteral === true);
-  return widened(decided, built ? 'built' : 'joined', checker.typeRules);
+  return widened(decided, built ? 'built' : 'joined', fitting);
 }
 
 /** Whether a producer of `type` agrees with `decided` as it is, or once widened. */
-function agrees(checker: Joining, type: Type, decided: Type): boolean {
-  const { fitOf: fits, typeRules: rules } = checker;
+function agrees(fitting: Fitting, type: Type, decided: Type): boolean {
   return (
-    fitsExactly(fits(type, decided)) || fitsExactly(fits(widened(type, 'kept', rules), decided))
+    fitsExactly(fitOf(type, decided, fitting)) ||
+    fitsExactly(fitOf(widened(type, 'kept', fitting), decided, fitting))
   );
 }
 
@@ -190,7 +205,7 @@ export function settleAgreement(
   expected: Type | undefined,
   mismatch: (span: AnchoredSpan, decided: Type, found: Type) => Diagnostic<AnchoredSpan>,
 ): Type | undefined {
-  const { decided, disagreeing } = agreedType(produced, context.checker, expected);
+  const { decided, disagreeing } = agreedType(produced, context.checker.fitting, expected);
   if (decided === undefined) {
     return undefined;
   }
@@ -217,7 +232,7 @@ interface Agreed {
  */
 export function settleProduced(context: BodyContext, produced: Produced, agreed: Agreed): void {
   const { decided, expected, mismatch } = agreed;
-  if (produced.site === undefined || agrees(context.checker, produced.type, decided)) {
+  if (produced.site === undefined || agrees(context.checker.fitting, produced.type, decided)) {
     return;
   }
   if (
@@ -225,7 +240,7 @@ export function settleProduced(context: BodyContext, produced: Produced, agreed:
     !context.locals.holdsOpen(produced.type) &&
     !context.locals.holdsOpen(decided) &&
     context.checker.fitValue(produced, decided) === undefined &&
-    !hasNumericTarget(produced, decided, context.checker)
+    !hasNumericTarget(produced, decided, context.checker.fitting)
   ) {
     context.report(mismatch(produced.span, decided, produced.type));
   } else {
@@ -245,4 +260,24 @@ export function fitProduced(context: BodyContext, produced: Produced, expected: 
 /** Whether a fit was found, and converts nothing. */
 function fitsExactly(fit: Fit | undefined): boolean {
   return fit !== undefined && isExact(fit);
+}
+
+/**
+ * Whether `node` is a literal of items naming no type: a tuple, an array or map literal, a
+ * `struct{…}` in either spelling (§3.2), maybe parenthesized. Its type is its items',
+ * so it converts as they do (§3.3); a literal naming its type is that type.
+ */
+function isItemsLiteral(node: Expression): boolean {
+  switch (node.kind) {
+    case 'Tuple':
+    case 'ArrayLiteral':
+    case 'MapLiteral':
+      return true;
+    case 'StructLiteral':
+      return node.type === undefined;
+    case 'Parenthesized':
+      return isItemsLiteral(node.expression);
+    default:
+      return false;
+  }
 }

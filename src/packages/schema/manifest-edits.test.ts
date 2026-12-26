@@ -4,7 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { parse, scan } from '../../compiler/parser/parse.ts';
+import { parse } from '../../compiler/parser/parse.ts';
+import { scan } from '../../compiler/scanner/scan.ts';
 import { formatText } from '../../formatter/format.ts';
 import { type LinkKey, linkKeyOf } from '../../foundation/language/names/package-paths.ts';
 import { applyEdits } from '../../foundation/text/edits.ts';

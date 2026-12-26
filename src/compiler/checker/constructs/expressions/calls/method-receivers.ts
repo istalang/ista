@@ -63,6 +63,7 @@ export function readReceiver(
       context.chains.target(context, link),
       link,
     );
+    context.recordLookedUpOn(access, target);
     // A variable narrowing narrowed is still its declared type's receiver where the narrowed one
     // names nothing (`self: &Box?`): passed whole, so nothing is known of it after (proposal 19).
     const stored = context.narrowing.narrowedFrom(access.target);

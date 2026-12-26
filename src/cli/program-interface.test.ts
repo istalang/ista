@@ -8,9 +8,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tempProject as project } from '../../test/project.test-kit.ts';
 import { interfaceFormat } from '../definition/formats/interface.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
-import { tempProject as project } from '../project/project.test-kit.ts';
 import { ista } from './cli.test-kit.ts';
 import { built } from './program-interface.test-kit.ts';
 

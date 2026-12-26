@@ -39,6 +39,6 @@ function runMatchedOrNot(context: BodyContext, condition: Expression): readonly 
     return [];
   }
   const { left, right } = bare;
-  const own = context.calls.of(bare) === undefined ? [] : [right];
+  const own = context.records.calls.get(bare) === undefined ? [] : [right];
   return [...own, ...runMatchedOrNot(context, left), ...runMatchedOrNot(context, right)];
 }

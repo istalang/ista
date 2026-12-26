@@ -9,6 +9,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { Entries } from '../memo/entries/index.ts';
 import { type ClosedSetOptions, closedSets } from './closed-sets.ts';
+import { nodesReachedFrom } from './reachable.ts';
 
 interface Node {
   readonly id: number;
@@ -20,19 +21,8 @@ interface Edge {
 }
 
 /** Each node `start` reaches by edges, itself included. */
-function reachedFrom(edges: ReadonlyMap<Node, readonly Edge[]>, start: Node): ReadonlySet<Node> {
-  const reached = new Set([start]);
-  const pending = [start];
-  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-    for (const { to } of edges.get(node) ?? []) {
-      if (!reached.has(to)) {
-        reached.add(to);
-        pending.push(to);
-      }
-    }
-  }
-  return reached;
-}
+const reachedFrom = (edges: ReadonlyMap<Node, readonly Edge[]>, start: Node) =>
+  nodesReachedFrom([start], (node: Node) => (edges.get(node) ?? []).map(({ to }) => to));
 
 /** A graph of `size` nodes with `pairs` as its edges, and a table of sets over it. */
 function graphOf(

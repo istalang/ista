@@ -165,7 +165,7 @@ export function takeVariantCall(
   if (variant === undefined) {
     return byHead(() => anyShape);
   }
-  walk.context.patterns.recordFields(node, variant.declared);
+  walk.context.records.patternFields.set(node, variant.declared);
   walk.found.push(variant.test);
   const leavesOthers = node.arguments.some(({ kind }) => kind === 'OtherFieldsPattern');
   // Past an argument the parser refused, no field is missing: it may have meant to give it.
@@ -378,10 +378,8 @@ function failureReport(
       return unreachable('A variant has no pack to name.');
     case 'takesNoTrailing':
       return unreachable('A call pattern gives no trailing lambda.');
-    default: {
-      const unhandled: never = failure;
-      return unhandled;
-    }
+    default:
+      return failure satisfies never;
   }
 }
 

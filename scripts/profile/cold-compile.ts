@@ -27,7 +27,7 @@ import { createRuntime } from '../../src/runtime/host/index.ts';
 import { memoryStore } from '../../src/runtime/store.ts';
 import { runTests } from '../../src/runtime/testing/run-tests.ts';
 import { stdNatives } from '../../src/stdlib/natives.ts';
-import { programRunning } from '../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../test/main-programs.test-kit.ts';
 import { round, withCpuProfile } from './cpu-profile.ts';
 import { formBuilderProgram, programOf, stdTestsProgram } from './inputs.ts';
 

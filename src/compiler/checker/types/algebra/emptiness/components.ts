@@ -54,7 +54,7 @@ export function productEmpty(question: Question, pos: readonly Type[], neg: read
   if (first === undefined) {
     return noAnswer;
   }
-  if (childVariances(first).some((variance) => variance.kind !== 'covariant')) {
+  if (childVariances(first).some((variance) => variance !== 'covariant')) {
     unreachable('A product splits by items only where every item is covariant.');
   }
   const items = typeChildren(first).map(
@@ -145,14 +145,14 @@ function alike(
     const children = lowers.map((lower) => typeChildren(lower)[index] as Type);
     // A future of `Never` is one of every future of its kind: its meet with one is itself.
     const valued =
-      variance.kind === 'futureValue'
+      variance === 'futureValue'
         ? children.filter((child) => !isPrimitive(child, 'Never'))
         : children;
     const [reference] = valued;
-    return (variance.kind === 'same' || variance.kind === 'futureValue') &&
+    return (variance === 'invariant' || variance === 'futureValue') &&
       first !== undefined &&
       reference !== undefined
-      ? related(question.nested, same, valued, reference)
+      ? related(question.nested, 'invariant', valued, reference)
       : yesAnswer;
   });
 }
@@ -248,7 +248,7 @@ export function related(
   lowers: readonly Type[],
   upper: Type,
 ): Answer {
-  switch (variance.kind) {
+  switch (variance) {
     case 'covariant':
       return nested(lowers, [upper]);
     case 'contravariant':
@@ -256,13 +256,10 @@ export function related(
     case 'futureValue':
       return lowers.some((lower) => isPrimitive(lower, 'Never'))
         ? yesAnswer
-        : related(nested, same, lowers, upper);
+        : related(nested, 'invariant', lowers, upper);
     default:
       return everyAnswer(lowers, (lower) =>
         everyAsked([() => nested([lower], [upper]), () => nested([upper], [lower])]),
       );
   }
 }
-
-/** A position relating only the same set. */
-const same: FormVariance = { kind: 'same' };

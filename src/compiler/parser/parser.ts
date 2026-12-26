@@ -20,6 +20,7 @@
  * against a comma that belongs to an enclosing call. A failed attempt is undone completely, cursor
  * (cursor/index.ts) and diagnostics together, and while speculating, recovery gives up instead of
  * skipping tokens. A failed guess therefore costs only the tokens a well-formed one would have read.
+ * A body it recorded stays recorded, and is noted (`letGoOfBodies`).
  * Attempts fail on anything they report (`speculate`), but type arguments also tolerate a name found
  * missing (`speculateCutShort`): a name cut short while code is typed keeps their reading and its own
  * diagnostic, so `echo<String.>("hi")` stays a call, not a chain of comparisons. Any other error,
@@ -108,17 +109,18 @@ export class Parser {
   #speculationDepth = 0;
   /** How many required names were found missing (`identifier`), each reported once. */
   #missingNames = 0;
-  readonly #nesting: { depth: number };
+  #nesting = 0;
   /** Where the parse stands among segments, and where each starts in the text. */
   readonly segments: SegmentPlaces;
   /** The body of each function parsed. */
   readonly bodies = new FunctionBodies();
+  /** How many bodies attempts undone had recorded. */
+  #bodiesUndone = 0;
 
-  constructor(source: SourceText, cursor: Cursor, grammar: Grammar, nesting = { depth: 0 }) {
+  constructor(source: SourceText, cursor: Cursor, grammar: Grammar) {
     this.#source = source;
     this.segments = new SegmentPlaces(source.path);
     this.#cursor = cursor;
-    this.#nesting = nesting;
     this.#grammar = grammar;
   }
 
@@ -142,6 +144,14 @@ export class Parser {
     return this.#diagnostics;
   }
 
+  /**
+   * Whether a function whose body is recorded may be in no node: an attempt undone had recorded
+   * one, or recovery, which lets go in more places than can be listed, reported.
+   */
+  get letGoOfBodies(): boolean {
+    return this.#bodiesUndone > 0 || this.#diagnostics.length > 0;
+  }
+
   get isSpeculating(): boolean {
     return this.#speculationDepth > 0;
   }
@@ -155,7 +165,7 @@ export class Parser {
     return this.segments.anchor(span);
   }
 
-  /** Starts a header segment at the next token, where a module's or a trait's item starts. */
+  /** Starts a header segment at the next token: a module's or a trait's item, or what recovery skips after one. */
   startHeader(): void {
     this.segments.enter('header', this.cursor.token.span.start);
   }
@@ -203,12 +213,12 @@ export class Parser {
    * limit is reached (grammar/nesting.ts).
    */
   descend<Result>(parse: () => Result): Result | undefined {
-    if (this.#nesting.depth >= nestingLimit) {
+    if (this.#nesting >= nestingLimit) {
       return undefined;
     }
-    this.#nesting.depth += 1;
+    this.#nesting += 1;
     const result = parse();
-    this.#nesting.depth -= 1;
+    this.#nesting -= 1;
     return result;
   }
 
@@ -235,6 +245,7 @@ export class Parser {
   ): Result | undefined {
     const mark = this.cursor.mark();
     const before = { reported: this.#diagnostics.length, missingNames: this.#missingNames };
+    const recorded = this.bodies.recorded.size;
     this.#speculationDepth += 1;
     const result = attempt();
     this.#speculationDepth -= 1;
@@ -242,6 +253,7 @@ export class Parser {
       this.cursor.reset(mark);
       this.#diagnostics.length = before.reported;
       this.#missingNames = before.missingNames;
+      this.#bodiesUndone += this.bodies.recorded.size - recorded;
       return undefined;
     }
     return result;

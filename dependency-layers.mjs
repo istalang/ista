@@ -22,7 +22,7 @@ export const layers = {
   'compiler/scanner': syntaxDependencies,
   'compiler/parser': [...syntaxDependencies, 'compiler/scanner'],
   // A program names the runner of what its build runs (definition/run/side-programs.ts).
-  'compiler/program': [...syntaxDependencies, 'compiler/parser', 'definition'],
+  'compiler/program': [...syntaxDependencies, 'compiler/scanner', 'compiler/parser', 'definition'],
   'compiler/binder': [
     'foundation/text',
     'foundation/diagnostics',
@@ -52,12 +52,6 @@ export const layers = {
     'formatter',
   ],
   'compiler/optimizer': ['definition'],
-  'compiler/alias-rewrites': [
-    'foundation/text',
-    'compiler/checker',
-    'compiler/program',
-    'compiler/syntax',
-  ],
   'compiler/module-diagnostics': [
     'foundation/text',
     'foundation/diagnostics',
@@ -76,7 +70,6 @@ export const layers = {
   'compiler/compile': [
     'compiler/compiled-by-use',
     'compiler/module-diagnostics',
-    'compiler/alias-rewrites',
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',
@@ -88,7 +81,7 @@ export const layers = {
     'definition',
   ],
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],
-  formatter: [...syntaxDependencies, 'compiler/parser'],
+  formatter: [...syntaxDependencies, 'compiler/scanner', 'compiler/parser'],
   // Pure: manifests arrive as data the compiler read (constant checks); I/O is the apps' and project's.
   packages: [...syntaxDependencies, 'compiler/program', 'formatter'],
   // A project's packages are read from its manifests, which are compiled to be read.
@@ -106,13 +99,13 @@ export const layers = {
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',
+    'compiler/scanner',
     'compiler/parser',
     'compiler/program',
     'compiler/binder',
     'compiler/checker',
     'compiler/compile',
     'compiler/module-diagnostics',
-    'compiler/alias-rewrites',
     'formatter',
   ],
   'editor/lsp': [
@@ -125,7 +118,7 @@ export const layers = {
     'project',
     'stdlib',
   ],
-  // What documents Istalang code reads the language as an editor does, over a project or the std.
+  // What documents Ista code reads the language as an editor does, over a project or the std.
   documentation: [
     'foundation/text',
     'foundation/diagnostics',
@@ -139,6 +132,10 @@ export const layers = {
     'formatter',
     'project',
     'stdlib',
+    // An example is checked as a build checks it, so its entry names the runner of what a build
+    // runs (runtime/host/side-program.ts), as the CLI's does.
+    'definition',
+    'runtime',
   ],
   cli: [
     'foundation/text',
@@ -162,6 +159,8 @@ export const layers = {
   runtime: ['definition', 'foundation/text', 'codegen'],
   // The runtime library of a built program: the run, over the code built with it.
   live: ['foundation/text', 'definition', 'runtime', 'stdlib'],
+  // A host's loop around the runtime, which a browser runs too: no Node built-in.
+  hosting: ['definition', 'runtime', 'stdlib'],
   codegen: ['definition'],
 };
 

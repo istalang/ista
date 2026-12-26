@@ -2,7 +2,7 @@
 description: P6 language rules, post-P21 baseline and observable changes in calls, numeric literals, ranges, modules, fields and lifetimes. Read when checking a P6 language rule or migrating older code.
 owner: tech-lead
 status: done
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-24
 last_updated: 2026-11-24
 tags: [proposal, language, patterns, annotations, stdlib, literals, lifetimes]
@@ -46,7 +46,7 @@ The annotations are ordinary prelude structs placed on function declarations in 
   - **Formatting.** A written method or qualified module call can take its canonical name when ordinary lookup on that receiver or module finds only the intended target. For example, `xs.any(predicate: f)` can become `xs.some(test: f)`, and `futures.some(fs)` can become `futures.any(fs)`. Map explicit labels by their parameter positions and keep the written argument order. When another overload competes, the formatter keeps the call as written. Function values, unqualified calls and uses lacking one accessible target keep their spelling too.
   - **Editor.** Show the alias target in a hint, hover and go-to-definition. An explicit rewrite uses the same simple call rule as formatting. A competing overload produces a refusal and zero edits. An alias supplies a source-level spelling. The ordinary declaration owns any host start key, entry point, test suite or runtime disposal hook.
 - **`@Warn{"message"}`** marks a function whose every call, and every use as a value, is a warning carrying the message (5915). `ista check` reports it and the language server shows it, as every checker diagnostic is. The function itself is ordinary: calling it does what its body does.
-- **Standard aliases** are listed in [§19.2](../../spec/19-standard-library/02-standard-modules.md#standard-function-aliases). The array and futures spellings below preserve each domain’s canonical operation.
+- **Standard aliases** are listed in [§19.2](../../spec/19-standard-library/02-standard-modules.md#second-names). The array and futures spellings below preserve each domain’s canonical operation.
   `Map.includes` stays the function `in` calls, now an alias of `has` instead of a function calling it, and `WeakMap.includes` alike. Because `in` calls it, the formatter leaves `in` as written; only a written call `m.includes(k)` is rewritten. On arrays, `any/all` are predicate aliases for `some/every`. In `futures`, `some/every` are aliases for the asynchronous combinators `any/all`. The formatter uses each domain’s canonical spelling when the rewrite preserves bindings.
 - **Std additions and warnings:**
   - **`unique()`** on an `Array<T>`: the items in their first order, each kept once by `==` (§10.2).
@@ -227,7 +227,7 @@ Implemented in §4.3, with branch and pattern reachability following §§11.1–
 
 ### 22. `none` prints as `none`
 
-Under §3.1 and §8.4, `none.toString()` is `"none"`, following its Istalang source spelling as `true` and `false` do, so a `T?` is `Stringable` when `T` is: `${x}` with `x: Int?` gives the number or the text `none`, where the baseline reported 5060. This changes a type as well as its printed value. Once `None` meets `Stringable`, P21’s inclusion rule collapses `any(Stringable) | None` to `any(Stringable)`. Optional operations must still recognize a boxed `none` (§10.4).
+Under §3.1 and §8.4, `none.toString()` is `"none"`, following its Ista source spelling as `true` and `false` do, so a `T?` is `Stringable` when `T` is: `${x}` with `x: Int?` gives the number or the text `none`, where the baseline reported 5060. This changes a type as well as its printed value. Once `None` meets `Stringable`, P21’s inclusion rule collapses `any(Stringable) | None` to `any(Stringable)`. Optional operations must still recognize a boxed `none` (§10.4).
 
 ### 23. Regular expression literals
 

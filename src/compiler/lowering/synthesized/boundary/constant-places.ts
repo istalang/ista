@@ -94,9 +94,7 @@ export function placesOf(
     case 'primitive':
     case 'decimal':
       return [];
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
+    default:
+      return form satisfies never;
   }
 }

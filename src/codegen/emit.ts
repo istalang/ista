@@ -11,7 +11,7 @@
  *   extern's signature, so the run reads none from a table.
  * - Constants that are primitives are written inline; any other is a local, `k<i>`, made once per
  *   run and never changed in place (literal.ts). Dictionaries' instances and items are locals too,
- *   `I` and `D` (dictionaries.ts).
+ *   `I` and `D` (instructions/dictionaries.ts).
  * - Emitting is one pass over the IR, cheap beside checking and lowering, so nothing is cached.
  */
 
@@ -24,8 +24,8 @@ import {
   plainArityOf,
   runsOnFrames,
 } from './calling-convention.ts';
-import { dictionaryTableLines } from './dictionaries.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
+import { dictionaryTableLines, itemsOf } from './instructions/dictionaries.ts';
 import { constantLines, literal } from './literal.ts';
 import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './program-debug.ts';
 import type { RegisterNaming } from './registers/names.ts';
@@ -179,12 +179,12 @@ export function emittedFunction(
 /**
  * The line binding extern `index`'s native: with its signature, or, where the instances of a generic
  * extern share it, per instance with the signature its closure's dictionary completes (the run's
- * `externSignatureOf`), each type baked bare (dictionaries.ts).
+ * `externSignatureOf`), each type baked bare (instructions/dictionaries.ts).
  */
 function externBinding(index: number, entry: ExternFunction): string {
   if (!readsDictionary(entry)) {
     return `const x${index} = rt.native(${index}, ${literal(externSignatureOf(entry))});`;
   }
   const signature = literal({ parameters: entry.parameters, result: entry.result });
-  return `const x${index} = rt.sharedNative(${index}, ${signature}, (cl, slot) => D[cl.dictionary][slot]);`;
+  return `const x${index} = rt.sharedNative(${index}, ${signature}, (cl, slot) => ${itemsOf('cl')}[slot]);`;
 }

@@ -427,7 +427,7 @@ export function isBareOpen(type: Type): type is TypeParameterType | VariableType
 }
 
 /** The key of `type` when it is a type parameter or a variable; undefined for any other type. */
-function openKeyOf(type: Type): OpenKey | undefined {
+export function openKeyOf(type: Type): OpenKey | undefined {
   if (type.kind === 'parameter') {
     return type.declaration;
   }

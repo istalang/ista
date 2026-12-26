@@ -7,9 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { compiledEncoded, encodedLines } from '../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
 import { ManualClock } from '../clock.ts';
 import { recordingStore, startToEnd, testRuntime } from '../runtime.test-kit.ts';
@@ -93,16 +92,14 @@ describe('a spawned instance', () => {
 
 /** `body`, spawned as `o/1` by the context `o`, which a live `main` calls and returns from. */
 function spawnedFrom(...body: readonly string[]): EncodedDefinition {
-  return compiledEncoded(
-    lines(
-      "from '/std/time' import * as time",
-      runtimeImport,
-      ...body,
-      'ista async fn spawner() -> Int:',
-      '  spawn parent()',
-      '  0',
-      'live async fn main() -> Int: await runtime.run("o") spawner()',
-    ),
+  return encodedLines(
+    "from '/std/time' import * as time",
+    runtimeImport,
+    ...body,
+    'ista async fn spawner() -> Int:',
+    '  spawn parent()',
+    '  0',
+    'live async fn main() -> Int: await runtime.run("o") spawner()',
   );
 }
 
@@ -177,18 +174,16 @@ describe('a panic', () => {
           },
         },
       });
-      const text = compiledEncoded(
-        lines(
-          runtimeImport,
-          'extern fn record(text: String)',
-          'ista async fn boom() -> Int: panic("boom")',
-          caller,
-          '  const pending = boom()',
-          '  drop pending',
-          '  record("after the panic")',
-          '  1',
-          'live async fn main() -> Int: await runtime.run("c") caller()',
-        ),
+      const text = encodedLines(
+        runtimeImport,
+        'extern fn record(text: String)',
+        'ista async fn boom() -> Int: panic("boom")',
+        caller,
+        '  const pending = boom()',
+        '  drop pending',
+        '  record("after the panic")',
+        '  1',
+        'live async fn main() -> Int: await runtime.run("c") caller()',
       );
       expect(await startToEnd(test, text)).toMatchObject({ kind: 'panicked', message: 'boom' });
       expect(records).toEqual([]);

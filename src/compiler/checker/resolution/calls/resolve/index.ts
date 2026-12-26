@@ -24,17 +24,21 @@
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
-import { callTypeArguments } from '../../../../syntax/expressions/calls/readings.ts';
+import {
+  callTypeArguments,
+  namedArgumentsOf,
+} from '../../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { readingOf } from '../../../contexts/body/pass-records.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { ImplicitRole, ResolvedSite } from '../../../surface/calls/call-sites.ts';
-import { isCalling } from '../../../surface/calls/call-sites.ts';
-import { callCandidate } from '../../../surface/calls/resolved-call.ts';
+import {
+  type ImplicitRole,
+  isCalling,
+  type ResolvedSite,
+} from '../../../surface/calls/call-sites.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { reachesError } from '../../../types/inference/system-reading.ts';
@@ -47,12 +51,14 @@ import {
   type AppliedCall,
   type CallApplication,
   type CallChoice,
+  type CallToMake,
   chooseCall,
   completeCall,
 } from '../../applying/applied-call.ts';
 import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
-import { judgedCall, noteChosenMark } from '../../applying/call-marks.ts';
-import { captureProviders, fillCalleeContext } from '../../applying/context-provisions.ts';
+import { noteChosenMark } from '../../applying/call-marks.ts';
+import { captureProviders } from '../../applying/context-provisions.ts';
+import { recordCall } from '../../applying/made-calls.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import {
   type ReadContext,
@@ -62,7 +68,6 @@ import {
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
 import { numericLeaves } from '../../choosing/ranking/numeric-preferences.ts';
-import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
 import { changeReceiver } from '../places.ts';
 import { explainNone } from './explanations.ts';
@@ -76,9 +81,8 @@ import { expectWrittenArguments } from './written-expectations.ts';
  * are copied or iterated as they are (§6.1). A call's trailing lambda (`Call.trailing`, §6.5) is
  * its last, which binding takes apart from the others (`bindingInputs`).
  */
-export interface WrittenArgument extends Omit<CallArgument, 'name' | 'exact'> {
+export interface WrittenArgument extends CallArgument {
   readonly node: Expression;
-  readonly name?: Identifier | undefined;
 }
 
 /** A written call once its arguments have been checked, before selecting what it invokes. */
@@ -90,7 +94,7 @@ export interface WrittenCall {
 }
 
 /** A call to resolve, as written. */
-export interface CallRequest {
+export interface CallRequest extends CallToMake<WrittenArgument> {
   readonly site: ResolvedSite;
   /**
    * What the call does at `site` where the language makes it (§10.2), which records it as every
@@ -99,10 +103,6 @@ export interface CallRequest {
   readonly role?: ImplicitRole | undefined;
   /** The function's name, or the operator, as messages name the call. */
   readonly name: string;
-  readonly candidates: readonly Candidate[];
-  readonly arguments: readonly WrittenArgument[];
-  readonly typeArguments: readonly Type[] | undefined;
-  readonly expected: Type | undefined;
   /** How a call no candidate takes reads: as a call, or as an operator on its operands. */
   readonly form: 'call' | 'operator';
   /** A method call's receiver, its first argument (§6.2). */
@@ -114,6 +114,27 @@ export interface CallRequest {
    * call's; none for an operator's or an index's, whose own handler records it.
    */
   readonly recorded?: Expression | undefined;
+}
+
+/**
+ * Resolves `call`, a call written, as one of `asked`'s candidates under its name: `resolveCall`,
+ * given the call's own arguments unless `asked` gives them, a receiver first.
+ */
+export function resolveWritten(
+  context: BodyContext,
+  call: WrittenCall,
+  asked: Pick<CallRequest, 'name' | 'candidates'> &
+    Partial<Pick<CallRequest, 'arguments' | 'receiver' | 'hint'>>,
+): Type {
+  return resolveCall(context, {
+    site: call.node,
+    recorded: call.node,
+    arguments: call.written,
+    typeArguments: call.typeArguments,
+    expected: call.expected,
+    form: 'call',
+    ...asked,
+  });
 }
 
 /**
@@ -137,7 +158,8 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
     context.scopes.holds(request.expected);
   // A candidate meets the scope's variables only through what it is given or expected to give;
   // where neither holds one, its system starts empty, and committing it adds its own.
-  const { applying, choice } = chosenCall(context, request, meetsScope ? scope : undefined);
+  const applying = applicationOf(context, request, meetsScope ? scope : undefined);
+  const choice = chooseCall(context, applying);
   if (choice.kind !== 'chosen') {
     const knownTie =
       choice.kind === 'several' &&
@@ -156,67 +178,43 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
   const { application: chosen } = choice;
   noteChosenMark(context.checker, context.functions.current, chosen.signature.declaration);
   const settling = settlingAt(bodySite(context, site), chosen.signature);
-  const viewed = viewedBy(context, { request, applying }, chosen);
+  // Each `&` of a narrowed variable is passed as `chosen` takes it: decided here, where the call
+  // stands, and read so from now on.
+  const viewed = { ...applying, arguments: passedViews(context, request.arguments, chosen) };
   return context.scopes.join({
     node: request.recorded,
     inference: chosen.inference,
     type: chosen.inference.open(chosen.signature.result()),
     settling,
-    complete: () => completeResolved(context, viewed.request, viewed.applying, chosen),
+    complete: () => completeResolved(context, viewed, chosen),
   });
 }
 
 /**
- * `request` and its application, each `&` of a narrowed variable passed as `chosen` takes it
- * (argument-fit.ts `passedViews`): decided here, where the call stands, and read by both from now on.
+ * A written call as it is applied: its request, with where it stands and how a call nothing takes
+ * is reported, so what resolving reads of the request and what applying does are one value.
  */
-function viewedBy(
-  context: BodyContext,
-  { request, applying }: { readonly request: CallRequest; readonly applying: CallApplication },
-  chosen: Application,
-): { readonly request: CallRequest; readonly applying: CallApplication } {
-  const viewed = passedViews(context, request.arguments, chosen);
-  return {
-    request: { ...request, arguments: viewed },
-    applying: { ...applying, arguments: viewed.map(appliedArgumentOf) },
-  };
-}
-
-/**
- * How `request` is applied, its candidates' systems copies of `scope`'s, and the one it chooses
- * (`chooseCall`, which settles what its arguments hold and chooses again where none takes them).
- */
-function chosenCall(
-  context: BodyContext,
-  request: CallRequest,
-  scope: Inference | undefined,
-): { readonly applying: CallApplication; readonly choice: CallChoice } {
-  const applying = applicationOf(context, request, scope);
-  return { applying, choice: chooseCall(context, applying) };
-}
+type Applying = CallRequest & CallApplication;
 
 /** How `request` is applied, its candidates' systems copies of `scope`'s, if one is open. */
 function applicationOf(
   context: BodyContext,
   request: CallRequest,
   scope: Inference | undefined,
-): CallApplication {
+): Applying {
   const { site } = request;
-  const written = request.arguments;
   return {
+    ...request,
     span: site.span,
-    site,
     node: site,
-    name: request.name,
-    candidates: request.candidates,
-    arguments: written.map(appliedArgumentOf),
-    typeArguments: request.typeArguments,
-    expected: request.expected,
     scope,
     none: (reasons, given) => {
       const hint = request.hint?.();
       if (hint === undefined) {
-        const read = written.map((argument, index) => ({ ...argument, type: given[index]?.type }));
+        const read = request.arguments.map((each, index) => ({
+          ...each,
+          type: given[index]?.type,
+        }));
         explainNone(context, { ...request, arguments: read }, reasons);
       } else {
         context.report(hint);
@@ -298,39 +296,28 @@ function noteCandidates(context: BodyContext, request: CallRequest): void {
     context,
     request.candidates.map((each) => providedNeedOf(context, each)),
   );
-  context.calls.recordCandidates(
+  context.records.candidates.set(
     request.site,
-    request.candidates.map(({ declaration }) =>
-      callCandidate(
-        declaration,
-        context.checker.functionAliasOf(declaration) ?? declaration,
-        request.receiver,
-      ),
-    ),
+    request.candidates.map(({ declaration }) => ({
+      function: declaration,
+      receiver: request.receiver,
+    })),
   );
 }
 
 /** Completes the call `request` makes, once its system is settled, recording it; its type. */
-function completeResolved(
-  context: BodyContext,
-  request: CallRequest,
-  applying: CallApplication,
-  chosen: Application,
-): Type {
-  const applied = completeCall(context, applying, chosen);
+function completeResolved(context: BodyContext, request: Applying, chosen: Application): Type {
+  const applied = completeCall(context, request, chosen);
   if (applied === undefined) {
     return errorType;
   }
   const { site, role, receiver } = request;
   const { signature } = applied.application;
-  recordChosen(context, {
-    site,
-    role,
-    arguments: request.arguments,
-    application: applied.application,
-    instantiation: applied.instantiation,
-    receiver,
-  });
+  recordCall(
+    context,
+    { ...applied, node: site, span: site.span, role, receiver },
+    (argument) => request.arguments[argument],
+  );
   if (receiver !== undefined && signature.parameters[0]?.passing.kind === 'reference') {
     changeReceiver(context, receiver);
   }
@@ -357,60 +344,11 @@ function recordWrittenNames(
       );
     }
   }
-  for (const { name } of request.arguments) {
-    if (name !== undefined) {
-      const field = constructorField(
-        context.checker,
-        chosen.candidate.declaration,
-        name.text,
-        applied.result,
-      );
-      if (field !== undefined) {
-        context.recordField(name, field);
-      }
+  for (const { name } of namedArgumentsOf(site)) {
+    const { declaration } = chosen.candidate;
+    const field = constructorField(context.checker, declaration, name.text, applied.result);
+    if (field !== undefined) {
+      context.recordField(name, field);
     }
   }
-}
-
-/** A written argument as choosing and applying see it, retaining its producer and source site. */
-export function appliedArgumentOf(
-  argument: WrittenArgument,
-): CallArgument & { readonly node: Expression } {
-  return { ...argument, name: argument.name?.text, exact: argument.isSpread === true };
-}
-
-/** A chosen function, instantiated, at the site calling it. */
-interface Chosen {
-  readonly site: ResolvedSite;
-  readonly role: ImplicitRole | undefined;
-  /** What the call passes, numbered as its binding numbers them. */
-  readonly arguments: readonly WrittenArgument[];
-  readonly application: Application;
-  readonly instantiation: ChosenInstantiation;
-  readonly receiver?: Expression | undefined;
-}
-
-/**
- * Records the call `chosen` makes, where its code's mark lets it make it (§9.1), the code being the
- * function checked, which settling a scope runs in again (wiring/body/scopes/body-scopes.ts). That
- * it may make it at all, since only the runtime calls a `dispose` (§16), is checked once the body
- * is (rules/disposal/disposal.ts).
- */
-function recordChosen(context: BodyContext, chosen: Chosen): void {
-  const { site, role, application, instantiation, receiver } = chosen;
-  const frame = context.functions.current;
-  const call = judgedCall(context, { at: site.span, frame, application, instantiation });
-  const recorded = receiver === undefined ? call : { ...call, receiver };
-  if (role === undefined) {
-    context.calls.record(site, recorded);
-  } else {
-    context.implicit.record(site, role, recorded);
-  }
-  fillCalleeContext(context, {
-    site,
-    span: site.span,
-    application,
-    instantiation,
-    argumentOf: (argument) => chosen.arguments[argument],
-  });
 }

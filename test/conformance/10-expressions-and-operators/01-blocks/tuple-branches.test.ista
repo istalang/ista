@@ -1,0 +1,37 @@
+# Branches that are tuple literals agree as their items do (§10.1, §4.3): an integer literal in one
+# is the Float another gives at that place, whether a member, a call or a template reads the value
+# they left, the branches an `if`'s, a `match`'s or an `if` nested as a branch.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn total(self: (Int, Float)) -> Float: self.1
+
+fn toString(self: (Int, Float)) -> String: "pair"
+
+fn literals(c: Bool) -> Float: (if c: (1, 2.5) else: (2, 1)).1
+
+fn besideValue(c: Bool, f: Float) -> Float: (if c: (1, f) else: (2, 1)).1
+
+fn nested(c: Bool, d: Bool) -> Float: (if c: (1, 2.5) else: if d: (3, 4) else: (2, 1)).1
+
+fn inside(c: Bool) -> Float: (if c: ((1, 2.5), 1) else: ((2, 1), 1)).0.1
+
+fn called(c: Bool) -> Float: (if c: (1, 2.5) else: (2, 1)).total()
+
+fn written(c: Bool) -> String: `${if c: (1, 2.5) else: (2, 1)}`
+
+fn matched(a: Int?) -> Float:
+  (match a:
+    case none: (1, 2.5)
+    case v: (v, 1)).1
+
+@Suite{"tuple-branches"}
+fn suite() -> Array<Test>: [
+  test("an integer literal item is the Float its place agrees on", fn(): assertEq(literals(false), 1.0))
+  test("beside a value of the type", fn(): assertEq(besideValue(false, 2.5), 1.0))
+  test("in an `if` nested as a branch", fn(): assertEq(nested(false, true), 4.0))
+  test("inside a tuple that is an item", fn(): assertEq(inside(false), 1.0))
+  test("read by a call", fn(): assertEq(called(false), 1.0))
+  test("read by a template", fn(): assertEq(written(false), "pair"))
+  test("in the cases of a `match`", fn(): assertEq(matched(3), 1.0))
+]

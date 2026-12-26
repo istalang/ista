@@ -8,7 +8,7 @@ import type { Identifier, NodeOf } from '../../tree/node.ts';
 import type { TypeNode } from '../../types/index.ts';
 import { type MemberAccess, qualifiedPath } from '../access/index.ts';
 import { type Expression, unparenthesized } from '../index.ts';
-import type { Call, CallArgument } from './index.ts';
+import type { Call, CallArgument, NamedArgument } from './index.ts';
 
 /**
  * What `node` calls by name, without the type arguments written after it, which are the call's
@@ -57,6 +57,12 @@ export function writtenArgumentsOf(node: Call): readonly CallArgument[] {
   return node.trailing === undefined ? node.arguments : [...node.arguments, node.trailing];
 }
 
+/** The arguments `node` names, `f(x: 1)`; none where it is no call. */
+export function namedArgumentsOf(node: NodeOf<string>): readonly NamedArgument[] {
+  const written = node.kind === 'Call' ? (node as Call).arguments : [];
+  return written.filter((argument) => argument.kind === 'NamedArgument');
+}
+
 /**
  * The call `node` is the callee of, among `holders`, the nodes holding it innermost first: as
  * written, or by name (`calledName`); undefined when it is no callee.
@@ -74,9 +80,4 @@ export function callOfCallee(node: SyntaxNode, holders: readonly SyntaxNode[]): 
  */
 export function endsInShortForm(node: NodeOf<string>): boolean {
   return node.kind === 'Call' && (node as Call).trailing?.form === 'short';
-}
-
-/** Whether `node` is a call ending in a trailing lambda, its last argument (§6.5). */
-export function endsInTrailingLambda(node: NodeOf<string>): boolean {
-  return node.kind === 'Call' && (node as Call).trailing !== undefined;
 }

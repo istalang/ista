@@ -16,8 +16,9 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
+import { visitUntilSettled } from '../../../foundation/structures/graphs/settling.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
+import { blockAt, successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowFunction,
@@ -207,10 +208,8 @@ export function declaringWrites(flow: FlowFunction): ReadonlySet<Operation> {
   const entry = new Set(bound.filter(inCell));
   const states = new Map<BlockId, Set<ValueId>>([[0, entry]]);
   const declaring = new Set<Operation>();
-  const pending: BlockId[] = [0];
-  while (pending.length > 0) {
-    const block = pending.pop() ?? 0;
-    const { operations, exit } = flow.blocks[block] ?? unreachable(`No block ${block}.`);
+  visitUntilSettled([...flow.blocks.keys()], [0], (block, wait) => {
+    const { operations, exit } = blockAt(flow, block);
     const before = states.get(block) ?? unreachable(`Block ${block} is unreached.`);
     const made = madeAfter(operations, new Set(before), { flow, inCell, declaring });
     for (const [next, out] of exitStates(exit, made)) {
@@ -218,10 +217,10 @@ export function declaringWrites(flow: FlowFunction): ReadonlySet<Operation> {
       const merged = known === undefined ? out : new Set([...known].filter((v) => out.has(v)));
       if (known === undefined || merged.size !== known.size) {
         states.set(next, merged);
-        pending.push(next);
+        wait(next);
       }
     }
-  }
+  });
   return declaring;
 }
 

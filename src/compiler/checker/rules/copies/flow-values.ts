@@ -6,11 +6,15 @@
  */
 
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
-import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { FlowCall, FlowFunction, Operation, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
-import { parameterFilledBy } from '../flow/passed-places.ts';
-import { type BackSteps, sourcesOf, stepBack } from '../lifetimes/summaries/value-sources.ts';
-import type { SummaryAt } from './blame.ts';
+import { argumentsFilling } from '../flow/passed-places.ts';
+import {
+  type BackSteps,
+  isReadOutOfArgument,
+  sourcesOf,
+  stepBack,
+} from '../lifetimes/summaries/value-sources.ts';
 import type { CopyFlow } from './flow-facts.ts';
 
 /** The variable or computed value `value` is read out of at its base, through copies and reads. */
@@ -50,25 +54,28 @@ export function originOf(copy: CopyFlow, value: ValueId): Operation | undefined 
  * whose result its summary relates to an argument (an element `xs[i]`, a getter), and a cursor's
  * call, out of what its `iterate` was given.
  */
-export function readOutOf(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  value: ValueId,
-): ReadonlySet<ValueId> {
+export function readOutOf(copy: CopyFlow, value: ValueId): ReadonlySet<ValueId> {
   // A value from `clone` is a holder of its own, read out of nothing that holds it.
   const found = nodesReachedFrom([value], (each) =>
-    copy.fromClone(each) ? [] : readFrom(copy, summaryAt, each),
+    copy.fromClone(each) ? [] : readFrom(copy, each),
   );
   found.delete(value);
   return found;
 }
 
+/** The collection the cursor `callee` iterates, where the flow made the cursor with `iterate`. */
+export function iteratedBy(copy: CopyFlow, callee: ValueId): ValueId | undefined {
+  const cursor = originOf(copy, callee);
+  const [iterated] = cursor?.op === 'call' && cursor.role === 'iterate' ? cursor.arguments : [];
+  return iterated?.kind === 'value' ? iterated.value : undefined;
+}
+
 /** What `value` was read or copied out of, one step back (`readOutOf`). */
-function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonly ValueId[] {
+function readFrom(copy: CopyFlow, value: ValueId): readonly ValueId[] {
   const writes = copy.writersOf(value);
   const reading = {
     flow: copy.flow,
-    summaryOf: summaryAt,
+    summaryOf: copy.summaryAt,
     cursorOf: (callee: ValueId) => originOf(copy, callee),
   };
   // A variable, or a temporary each branch of a choice writes, was read out of each source, but
@@ -88,24 +95,17 @@ const temporarySteps: BackSteps = {
   part: true,
   made: false,
   iterated: true,
-  result: (source) => !source.items && source.relation !== 'movedFrom',
+  result: isReadOutOfArgument,
 };
 
 /** Steps out of what still holds a variable as a part (`readFrom`). */
 const variableSteps: BackSteps = { ...temporarySteps, iterated: false, result: () => false };
 
-/** The value at the base of what `call` passes for its parameter at `index`, by value or `&`. */
-export function argumentRoot(
-  copy: CopyFlow,
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): ValueId | undefined {
-  const position = call.arguments.findIndex((_, each) => parameterFilledBy(call, each) === index);
-  const argument = call.arguments[position];
-  if (argument === undefined) {
-    return undefined;
-  }
-  return argument.kind === 'place' ? argument.place.root : rootOf(copy, argument.value);
+/** The values at the base of what `call` passes for its parameter at `index`, by value or `&`. */
+export function argumentRoots(copy: CopyFlow, call: FlowCall, index: number): readonly ValueId[] {
+  return argumentsFilling(call, index).flatMap((argument) =>
+    argument.kind === 'place' ? argument.place.root : (rootOf(copy, argument.value) ?? []),
+  );
 }
 
 /** Whether variable `value` holds a value at `flow`'s entry (`entryValuesOf`). */

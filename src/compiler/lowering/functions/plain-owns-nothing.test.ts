@@ -7,15 +7,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { effectOf } from '../../../definition/instructions/effects.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import { lifetimeOf } from '../../../definition/tables/type-facts.ts';
-import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { checkProgram } from '../../checker/wiring/program/program-checking.ts';
-import { mainOf } from '../../compile.ts';
-import { idOf } from '../../program/program.test-kit.ts';
+import { checkedEntry } from '../../compile.test-kit.ts';
 import { lowerStarts } from '../lower.ts';
 
 const program = programRunning(
@@ -75,13 +72,8 @@ describe('plain values own nothing', () => {
   it('lowering lets go of no register holding a plain value, and still of counted ones', {
     timeout: longTestTimeout,
   }, () => {
-    const built = stdProgramOf({ main: program });
-    const checker = checkProgram(built);
-    const main = mainOf(built, idOf('main'));
-    if (main === undefined) {
-      throw new Error('main has no entry.');
-    }
-    const { plain, counted } = letGoRegisters(lowerStarts(checker, main).definition);
+    const { checker, entry } = checkedEntry({ main: program });
+    const { plain, counted } = letGoRegisters(lowerStarts(checker, entry).definition);
     expect(plain).toEqual([]);
     expect(counted.length).toBeGreaterThan(0);
   });

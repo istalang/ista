@@ -6,15 +6,15 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { liveMain, runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { liveMain, runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { validationIssues } from '../../../../definition/validation/index.ts';
 import { formatTextWithin } from '../../../../formatter/format.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
-import { mainOf, suitesOf } from '../../../compile.ts';
+import { checkedEntry } from '../../../compile.test-kit.ts';
+import { suitesOf } from '../../../compile.ts';
 import { optimize } from '../../../optimizer/index.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
 import { lowerStarts, lowerTests } from '../../lower.ts';
 
 const programs = [
@@ -33,12 +33,8 @@ function loweredTests(text: string): Definition {
 
 /** The program `main` roots, lowered as lowering writes it. */
 function lowered(main: string): Definition {
-  const program = stdProgramOf({ main });
-  const entry = mainOf(program, idOf('main'));
-  if (entry === undefined) {
-    throw new Error('No main.');
-  }
-  return lowerStarts(checkProgram(program), entry).definition;
+  const { checker, entry } = checkedEntry({ main });
+  return lowerStarts(checker, entry).definition;
 }
 
 /**

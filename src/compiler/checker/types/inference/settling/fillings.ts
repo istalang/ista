@@ -12,11 +12,9 @@
 
 import { openTypeBoundOf } from '../../conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../fitting/fit/index.ts';
-import type { Joining } from '../../fitting/join.ts';
 import { isOneMember } from '../../fitting/member-arguments.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { numericEvidence } from '../../fitting/producer.ts';
-import { sameNormalForm } from '../../identity/identity.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { mentionsAnyOf } from '../../parts/type-parts.ts';
@@ -99,21 +97,19 @@ export type Ranging = 'oneMember' | 'someLiterals' | 'anyType';
 export function loweredTypes(
   variable: OpenKey,
   { lower, upper }: { readonly lower: readonly LowerBound[]; readonly upper: readonly Bound[] },
-  joining: Joining,
+  fitting: Fitting,
   ranging: Ranging,
 ): readonly TypedProducer[] {
   const isParameter = standingParameter(variable) !== undefined;
   return lower.map(({ type, fresh, joined, numeric }) => {
-    const given = numericEvidence({ type, numeric }, joining.fitting);
+    const given = numericEvidence({ type, numeric }, fitting);
     if (isParameter) {
-      return { type: argumentGiven({ type, fresh, joined }, ranging, joining), numeric: given };
+      return { type: argumentGiven({ type, fresh, joined }, ranging, fitting), numeric: given };
     }
     const kept =
       !fresh ||
       type.kind !== 'literal' ||
-      upper.some(
-        (bound) => literalOrBase(type.value, bound.type, joining.fitting).kind === 'literal',
-      );
+      upper.some((bound) => literalOrBase(type.value, bound.type, fitting).kind === 'literal');
     return { type: kept ? type : baseOf(type), numeric: given };
   });
 }
@@ -122,21 +118,13 @@ export function loweredTypes(
 function argumentGiven(
   { type, fresh, joined }: Pick<LowerBound, 'type' | 'fresh' | 'joined'>,
   ranging: Ranging,
-  joining: Joining,
+  fitting: Fitting,
 ): Type {
   const widens = ranging === 'anyType' || (fresh && ranging === 'oneMember');
   if (joined !== undefined || !widens) {
     return joined ?? type;
   }
-  return widened(type, fresh ? 'joined' : 'inferred', joining.typeRules);
-}
-
-/** The one member a member parameter's lower bounds, of `types`, all are; undefined when they differ. */
-export function sameMember(types: readonly Type[]): Type | undefined {
-  const [first] = types;
-  return first !== undefined && types.every((type) => sameNormalForm(type, first))
-    ? first
-    : undefined;
+  return widened(type, fresh ? 'joined' : 'inferred', fitting);
 }
 
 /** The type argument made by a composite holding written literals, where it holds any.

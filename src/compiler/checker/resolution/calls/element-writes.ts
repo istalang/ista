@@ -16,7 +16,7 @@
 
 import type { PlaceStep } from '../../../syntax/expressions/access/places.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { EndElement } from '../../contexts/body/unit-records.ts';
+import type { EndElement } from '../../contexts/body/body-records.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -46,8 +46,8 @@ export function elementsOf(
 /** Whether `step`, checked, reaches an element through its container's functions, not a field. */
 export function isElementStep(context: BodyContext, step: ElementStep): boolean {
   return step.kind === 'Index'
-    ? context.fieldReads.of(step) === undefined
-    : context.calls.endOf(step) !== undefined;
+    ? context.records.fieldReads.get(step) === undefined
+    : context.records.ends.get(step) !== undefined;
 }
 
 /**
@@ -62,13 +62,13 @@ export function endElement(
   if (last === undefined || last.kind === 'TupleElement') {
     return undefined;
   }
-  const known = context.calls.endOf(last);
+  const known = context.records.ends.get(last);
   if (known !== undefined || !isReadElement(context, last)) {
     return known;
   }
   const found = elementTaken(context, elementAt(context, last));
   if (found !== undefined) {
-    context.calls.recordEnd(found);
+    context.records.ends.set(found.node, found);
   }
   return found;
 }
@@ -76,7 +76,7 @@ export function endElement(
 /** Whether `step`, read by its container's `op_index`, is an element something may write back. */
 function isReadElement(context: BodyContext, step: ElementStep): boolean {
   const { checker, module } = context;
-  const read = context.calls.of(step);
+  const read = context.records.calls.get(step);
   return (
     read !== undefined &&
     (step.kind === 'Index' ||
@@ -114,7 +114,7 @@ export function isSlot(context: BodyContext, element: ElementStep): boolean {
  * type of value. One a compound assignment reads is written as it reads.
  */
 export function isUndecided(context: BodyContext, { node, types }: EndElement): boolean {
-  return types.length > 1 && context.calls.of(node) === undefined;
+  return types.length > 1 && context.records.calls.get(node) === undefined;
 }
 
 /**
@@ -139,10 +139,10 @@ export function takesContainerByValue(
 
 /** Makes the `op_setIndex` writing back the element `step` reads, changed; false after a report. */
 export function writesElement(context: BodyContext, step: ElementStep): boolean {
-  const written = context.calls.endOf(step) ?? elementAt(context, step);
+  const written = context.records.ends.get(step) ?? elementAt(context, step);
   return (
     makesWrite(context, written, context.typeOf(step)) &&
-    runsAtOnce(context, context.calls.of(step), step.span)
+    runsAtOnce(context, context.records.calls.get(step), step.span)
   );
 }
 

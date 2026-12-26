@@ -116,7 +116,7 @@ function loadedEntry(
     root: located.root,
     sideRunner,
   });
-  const [root] = named;
+  const root = named[0]?.id;
   if (root === undefined) {
     reportUnloadable(unloadable, environment.writeError);
     return { exit: exitCodes.couldNotRun };
@@ -153,10 +153,8 @@ function stoppedBy(
         environment.writeError(`ista: ${path} has no top-level constant named '${name}'.\n`);
       }
       return { exit: exitCodes.problems };
-    default: {
-      const unhandled: never = compilation;
-      return unhandled;
-    }
+    default:
+      return compilation satisfies never;
   }
 }
 

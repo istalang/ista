@@ -22,10 +22,8 @@ export function identityOf(declaration: NominalDeclaration): Identity {
       return 'instance';
     case 'ExternStructDeclaration':
       return declaration.handle === undefined ? 'value' : externIdentities[declaration.handle];
-    default: {
-      const unhandled: never = declaration;
-      return unhandled;
-    }
+    default:
+      return declaration satisfies never;
   }
 }
 

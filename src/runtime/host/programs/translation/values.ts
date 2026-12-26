@@ -13,7 +13,11 @@
  * - Recursive: a persisted value nests only so deep (definition/values/depth.ts).
  */
 
-import type { ClosureTarget } from '../../../../definition/references.ts';
+import type {
+  ClosureTarget,
+  ReferenceKind,
+  Renumbering,
+} from '../../../../definition/references.ts';
 import {
   type InstanceReference,
   instanceRunning,
@@ -126,6 +130,27 @@ export class ValueTranslation {
       }
     }
     return id;
+  };
+
+  /**
+   * How a schema's walk reads a part of the snapshot (definition/references.ts): each object it
+   * names reached, each value, type and instance in the running program's terms. A part naming an
+   * entry, constant, module or dictionary bare isn't read by this alone (index.ts gives its own
+   * line), so one met here is a field of the format nothing translates yet: refused, never kept at
+   * the older program's number.
+   */
+  readonly renumbering: Translation = {
+    object: this.object,
+    value: (value) => this.value(value),
+    type: (type) => this.type(type),
+    function: untranslated('entry'),
+    constant: untranslated('constant'),
+    module: untranslated('module'),
+    dictionary: untranslated('dictionary'),
+    instance: {
+      reference: (reference) => this.reference(reference),
+      closure: () => unreachable('A closure is in a value, which `value` takes whole.'),
+    },
   };
 
   /** `value` in the running program's terms. */
@@ -289,12 +314,23 @@ export class ValueTranslation {
         return variantValue(field.type, field.variant, []);
       case 'default':
         return null;
-      default: {
-        const unhandled: never = field;
-        return unhandled;
-      }
+      default:
+        return field satisfies never;
     }
   }
+}
+
+/**
+ * A renumbering into another program's tables: it says what becomes of every table's references,
+ * since one it left out would keep the older program's number silently. A kind expected nowhere
+ * bare in what it walks is given a line that refuses.
+ */
+type Translation = Renumbering & Required<Pick<Renumbering, ReferenceKind>>;
+
+/** The line of a kind of reference no part read by `renumbering` holds bare: it refuses one. */
+function untranslated(kind: string): (id: number) => number {
+  return (id) =>
+    unreachable(`A snapshot's part names ${kind} ${String(id)} bare, which nothing translates.`);
 }
 
 function partAt(parts: readonly Value[], at: number): Value {

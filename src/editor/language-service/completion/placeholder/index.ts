@@ -18,15 +18,19 @@
  * `@`, and a `<` touching a callee (type arguments, not a comparison).
  *
  * The text of templates, docstrings and numbers takes nothing, as a comment does (../place.ts); a
- * String literal's text takes the literals a value expected there may be (places/string-text.ts).
+ * String literal's text takes the literals a value expected there may be (places/string-text.ts),
+ * and an import's path the paths going on from it (places/imports/import.ts). Either place carries
+ * the literal the cursor writes in and where its text starts (`WrittenText`), read here once: no
+ * provider finds the literal in the parse again, or its opening quote in the text.
  */
 
-import { parse, scan } from '../../../../compiler/parser/parse.ts';
 import {
   isModuleDirective,
   type ModuleDirective,
 } from '../../../../compiler/syntax/declarations/module-directives.ts';
+import { declaresItsName } from '../../../../compiler/syntax/declared-names.ts';
 import type { Is, IsNot } from '../../../../compiler/syntax/expressions/control/match.ts';
+import type { StringLiteral } from '../../../../compiler/syntax/expressions/literals/literals.ts';
 import {
   buildsShared,
   literalNaming,
@@ -37,47 +41,49 @@ import {
   ownsTargets,
   type TargetOwner,
 } from '../../../../compiler/syntax/statements/declared-targets.ts';
-import type { Token, TokenKind } from '../../../../compiler/syntax/tokens/index.ts';
+import { rawStringDelimiter, type TokenKind } from '../../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
-import { extentIn, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
+import { extentIn } from '../../../../compiler/syntax/tree/traversal.ts';
 import { isWrittenType } from '../../../../compiler/syntax/types/readings.ts';
-import { createSourceText } from '../../../../foundation/text/source-text.ts';
 import { codeTokensOf } from '../../reading/tokens.ts';
-import { type Cursor, writingStart } from '../cursor.ts';
+import type { Cursor } from '../cursor.ts';
+import { type PlaceholderParse, placeholderParse } from './parse.ts';
 
 /**
  * The places this reading decides with code around them: all but a member's and a literal field's.
  */
 type ParsedPlaceKind =
   | 'grammar'
-  | 'stringText'
   | 'type'
   | 'declaredName'
   | 'callArgument'
   | 'pattern'
   | 'patternField'
-  | 'import'
   | 'annotation';
 
-/**
- * The module parsed with the placeholder at the cursor, which providers read for the construct
- * around it. Its nodes are not the checked tree's: one a checker query needs is found there by
- * position, which is the same before the cursor.
- */
-export interface PlaceholderParse {
-  readonly tree: SyntaxTree;
-  /** The nodes holding the placeholder, from the root to the innermost. */
-  readonly chain: readonly SyntaxNode[];
-  /** Where the placeholder starts: the cursor's offset. */
-  readonly offset: number;
+/** A String literal the cursor writes in, and where its text starts: after its opening quote. */
+interface WrittenText {
+  readonly literal: StringLiteral;
+  readonly start: number;
 }
 
-/** One place per kind this reading decides, with the parse it was read from. */
-export type ParsedPlace = {
-  readonly [Kind in ParsedPlaceKind]: { readonly kind: Kind; readonly parsed: PlaceholderParse };
-}[ParsedPlaceKind];
+/** What a place holds of the parse it was read from. */
+interface Parsed {
+  readonly parsed: PlaceholderParse;
+}
+
+/**
+ * One place per kind this reading decides, with the parse it was read from; a String literal's
+ * text and an import's path with what is written there, and an import, past its path, with its
+ * directive.
+ */
+export type ParsedPlace =
+  | { readonly [Kind in ParsedPlaceKind]: Parsed & { readonly kind: Kind } }[ParsedPlaceKind]
+  | (Parsed & { readonly kind: 'stringText'; readonly text: WrittenText })
+  | (Parsed & { readonly kind: 'importPath'; readonly text: WrittenText })
+  | (Parsed & { readonly kind: 'import'; readonly directive: DirectiveAt });
 
 /** Where no code is written: a comment, or the text of a string, a docstring or a number. */
 export interface NothingPlace {
@@ -86,14 +92,8 @@ export interface NothingPlace {
 
 export const nothingPlace: NothingPlace = { kind: 'nothing' };
 
-/** A name no program writes by chance; its value is never read. */
-const placeholder = 'completionPlaceholder';
-
-/** The placeholder cased as a type's name (§4.1). */
-const typePlaceholder = 'CompletionPlaceholder';
-
 /** An import or a re-export the cursor is in, and where it starts. */
-export interface DirectiveAt {
+interface DirectiveAt {
   readonly directive: ModuleDirective;
   readonly start: number;
 }
@@ -104,7 +104,7 @@ export interface DirectiveAt {
  * `from 'p' import a as b ‸`) ends
  * no item, so the placeholder there parses as no directive at all.
  */
-export function directiveAt(
+function directiveAt(
   { tree, offset }: Cursor,
   { tree: parsedTree, chain }: PlaceholderParse,
 ): DirectiveAt | undefined {
@@ -124,18 +124,33 @@ export function directiveAt(
 /** The place at `cursor`, as the parser reads a name written there. */
 export function parsedPlaceAt(cursor: Cursor): ParsedPlace | NothingPlace {
   const parsed = placeholderParse(cursor);
+  const innermost = parsed.chain.at(-1);
+  const text = innermost?.kind === 'StringLiteral' ? writtenIn(parsed.tree, innermost) : undefined;
+  const directive = directiveAt(cursor, parsed);
+  if (directive !== undefined) {
+    return text !== undefined && text.literal === directive.directive.path
+      ? { kind: 'importPath', parsed, text }
+      : { kind: 'import', parsed, directive };
+  }
+  if (text !== undefined) {
+    return { kind: 'stringText', parsed, text };
+  }
   const kind = kindAt(cursor, parsed);
   return kind === 'nothing' ? nothingPlace : { kind, parsed };
 }
 
+/** `literal` of `tree`, its text starting right after its quote, or a raw String's `"""`. */
+function writtenIn(tree: SyntaxTree, literal: StringLiteral): WrittenText {
+  const { start } = spanIn(tree, literal.span);
+  const opener = tree.source.text.startsWith(rawStringDelimiter, start)
+    ? rawStringDelimiter.length
+    : 1;
+  return { literal, start: start + opener };
+}
+
+/** The kind of a place in code: neither an import's nor a String literal's text. */
 function kindAt(cursor: Cursor, parsed: PlaceholderParse): ParsedPlaceKind | 'nothing' {
   const { chain } = parsed;
-  if (directiveAt(cursor, parsed) !== undefined) {
-    return 'import';
-  }
-  if (chain.at(-1)?.kind === 'StringLiteral') {
-    return 'stringText';
-  }
   if (isLiteralText(chain.at(-1)) || touchesNumber(cursor)) {
     return 'nothing';
   }
@@ -147,65 +162,6 @@ function kindAt(cursor: Cursor, parsed: PlaceholderParse): ParsedPlaceKind | 'no
     (lineOpensWith(cursor, '@') ? 'annotation' : undefined) ??
     (followsNew(cursor) ? 'type' : 'grammar')
   );
-}
-
-/**
- * The module's text with the placeholder at the cursor, parsed reusing what the edit left alike:
- * after a type arguments' opener on the cursor's line (`followsTypeArgumentsOpener`), cased as a
- * type's name before the name written there, when that makes it a type argument after a name;
- * else after that name, as a value's.
- */
-function placeholderParse(cursor: Cursor): PlaceholderParse {
-  if (followsTypeArgumentsOpener(cursor)) {
-    const typed = parsedWith(cursor, typePlaceholder, writingStart(cursor));
-    if (isTypeArgument(typed.chain)) {
-      return typed;
-    }
-  }
-  return parsedWith(cursor, placeholder, cursor.offset);
-}
-
-/**
- * Whether a `<` touching the name before it, as type arguments are written (`f<Int>`), stands
- * before the cursor on its line: only after one may the placeholder be a type argument.
- */
-function followsTypeArgumentsOpener(cursor: Cursor): boolean {
-  const tokens = codeTokensOf(cursor.tree);
-  const written = writingStart(cursor);
-  for (let index = tokens.findLastIndex(({ span }) => span.end <= written); index > 0; index -= 1) {
-    const token = tokens[index];
-    const before = tokens[index - 1];
-    if (token?.kind === '<' && before?.kind === 'identifier' && touches(before, token)) {
-      return true;
-    }
-    if (token?.firstOnLine === true) {
-      return false;
-    }
-  }
-  return false;
-}
-
-/** Whether no space parts `before` from `after`, the token right after it. */
-function touches(before: Token, after: Token): boolean {
-  return before.span.end === after.span.start;
-}
-
-/** The module's text with `name` written at `at`, joining the name written at the cursor. */
-function parsedWith({ tree, offset }: Cursor, name: string, at: number): PlaceholderParse {
-  const { path, text } = tree.source;
-  const source = createSourceText(path, text.slice(0, at) + name + text.slice(at));
-  const scanned = scan(source);
-  const parsed = parse(source, scanned, tree);
-  return { tree: parsed, chain: nodesAt(parsed, offset), offset };
-}
-
-/** Whether the placeholder `chain` leads to stands among a name's type arguments. */
-function isTypeArgument(chain: readonly SyntaxNode[]): boolean {
-  return chain.some((node, index) => {
-    const child = chain[index + 1];
-    const isApplied = node.kind === 'TypeApplication' || node.kind === 'NamedType';
-    return isApplied && child !== undefined && node.typeArguments.some((each) => each === child);
-  });
 }
 
 /** Whether the cursor is in a comment, which holds no code whatever surrounds it. */
@@ -338,6 +294,8 @@ const holdsTargets: Role<Extract<SyntaxNode, TargetOwner>> = ({ node, child }) =
 const roles: { readonly [Kind in SyntaxNode['kind']]?: Role<Extract<SyntaxNode, { kind: Kind }>> } =
   {
     Annotation: () => 'annotation',
+    // A trait's member the parser made nothing of is the grammar's, on an annotation's line too.
+    TraitDeclaration: ({ child }) => (child?.kind === 'Invalid' ? 'grammar' : undefined),
     Call: ({ node, child, innermost }) => (innermost ? argumentRole(node, child) : undefined),
     NamedArgument: ({ node, child }) => (child === node.name ? 'callArgument' : 'grammar'),
     MatchCase: caseRole,
@@ -416,28 +374,6 @@ function opensTypeArguments(
   return node.operator === '<' && parsed.tree.source.text.startsWith('<', leftEnd);
 }
 
-/** Nodes declaring the name they hold as `name`. */
-const declaringKinds: ReadonlySet<string> = new Set([
-  'AsPattern',
-  'FunctionDeclaration',
-  'StructDeclaration',
-  'SharedStructDeclaration',
-  'ExternStructDeclaration',
-  'ExternConstantDeclaration',
-  'ContextConstantDeclaration',
-  'EnumDeclaration',
-  'Variant',
-  'TraitDeclaration',
-  'TypeAliasDeclaration',
-  'AssociatedType',
-  'RequiredAssociatedType',
-  'TypeBinder',
-  'Parameter',
-  'DeclaredField',
-  'FieldDeclaration',
-  'Lambda',
-]);
-
 /** Whether `node` declares `child`, or names with it the type a static function is declared on. */
 function declaresName(node: SyntaxNode, child: SyntaxNode): boolean {
   if (node.kind === 'FunctionDeclaration' && node.owner === child) {
@@ -446,5 +382,6 @@ function declaresName(node: SyntaxNode, child: SyntaxNode): boolean {
   if (node.kind === 'FieldEntry') {
     return node.field === child;
   }
-  return declaringKinds.has(node.kind) && 'name' in node && node.name === child;
+  const binds = node.kind === 'AsPattern' || node.kind === 'Lambda' || declaresItsName(node);
+  return binds && node.name === child;
 }

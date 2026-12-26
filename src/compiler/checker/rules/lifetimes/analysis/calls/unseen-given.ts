@@ -12,7 +12,7 @@
  *   word never stops a value's handles being kept.
  */
 
-import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
+import type { FlowCall } from '../../../../surface/flow/flow-ir.ts';
 import {
   type ArgumentTaking,
   argumentTaking,
@@ -70,10 +70,7 @@ export function unseenGiven(
 }
 
 /** What `operation` gives code nobody sees: each argument, as the parameter it fills takes it. */
-export function givenArguments(
-  at: At,
-  operation: OperationOf<'call'> | OperationOf<'callValue'>,
-): readonly GivenArgument[] {
+export function givenArguments(at: At, operation: FlowCall): readonly GivenArgument[] {
   const { flow } = at.analysis.nodes;
   return operation.arguments.map((argument, position) => ({
     nodes: nodesGiven(at, [argument]),

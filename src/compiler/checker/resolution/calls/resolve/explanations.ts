@@ -8,7 +8,11 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { primitiveOnceSpelled } from '../../../../../foundation/language/primitives.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { calledName, endsInShortForm } from '../../../../syntax/expressions/calls/readings.ts';
+import {
+  calledName,
+  endsInShortForm,
+  namedArgumentsOf,
+} from '../../../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { precedes } from '../../../../syntax/tree/span-order.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
@@ -73,10 +77,8 @@ export function explain(
     case 'arguments':
       explainMisfits(context, request, reason.misfits);
       return;
-    default: {
-      const unexplained: never = reason;
-      unreachable(`No explanation for ${JSON.stringify(unexplained)}.`);
-    }
+    default:
+      unreachable(`No explanation for ${JSON.stringify(reason satisfies never)}.`);
   }
 }
 
@@ -178,8 +180,14 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
   const { site, name } = request;
   switch (reason.kind) {
     case 'arity': {
-      const count = request.arguments.length;
-      const expected = count > reason.maximum ? reason.maximum : reason.minimum;
+      // A receiver is no argument the call writes: `c.m(1, 2)` gives `m` two, and so `c(1, 2)`.
+      const receivers = request.arguments.filter(({ passing }) => passing === 'receiver').length;
+      const [count, minimum, maximum] = [
+        request.arguments.length - receivers,
+        reason.minimum - receivers,
+        reason.maximum - receivers,
+      ];
+      const expected = count > maximum ? maximum : minimum;
       const atLeast = reason.maximum === Number.POSITIVE_INFINITY;
       return checkerDiagnostics.argumentCount(site.span, name, expected, count, atLeast);
     }
@@ -201,10 +209,8 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
         ? checkerDiagnostics.missingComma(at)
         : checkerDiagnostics.takesNoTrailing(at, name);
     }
-    default: {
-      const unhandled: never = reason;
-      return unhandled;
-    }
+    default:
+      return reason satisfies never;
   }
 }
 
@@ -223,8 +229,8 @@ function packReport(
 
 /** Where the argument named `name` is written; the call, if none is. */
 function namedAt(request: ExplainedCall, name: string): AnchoredSpan {
-  const named = request.arguments.findLast((argument) => argument.name?.text === name);
-  return named?.name?.span ?? request.site.span;
+  const named = namedArgumentsOf(request.site).findLast((argument) => argument.name.text === name);
+  return named?.name.span ?? request.site.span;
 }
 
 /**

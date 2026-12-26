@@ -5,20 +5,17 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { testRuntime } from '../../runtime.test-kit.ts';
 
 describe("a host's start", () => {
   it("rejects an outcome JSON can't hold", async () => {
-    const nested = compiledEncoded(
-      lines(
-        "from '/std/json' import Json",
-        'live async fn main() -> Json:',
-        '  let nested: Json = 1',
-        '  for _ in 0..300: nested = [nested]',
-        '  nested',
-      ),
+    const nested = encodedLines(
+      "from '/std/json' import Json",
+      'live async fn main() -> Json:',
+      '  let nested: Json = 1',
+      '  for _ in 0..300: nested = [nested]',
+      '  nested',
     );
     const program = testRuntime().runtime.deploy(nested);
     await expect(program.start('deep')).rejects.toThrow(
@@ -31,7 +28,7 @@ describe("a host's start", () => {
 
   it('refuses ista code, which a host calls into a context', async () => {
     const program = testRuntime().runtime.deploy(
-      compiledEncoded(lines('ista fn twice(n: Int) -> Int: n * 2', 'live async fn main(): return')),
+      encodedLines('ista fn twice(n: Int) -> Int: n * 2', 'live async fn main(): return'),
     );
     await expect(
       program.start('twice', { function: '/pkg/main.twice(Int)', arguments: [1n] }),

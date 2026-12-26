@@ -1,0 +1,103 @@
+# Sides of `??` with no join, under an expected type holding both (§10.4): whichever side is taken
+# is wrapped as that member, in a chain, after a `?` exit, under a trait box and across the
+# instantiations of a type parameter, one of which may itself hold `none`.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Cat { name: String }
+struct Dog { age: Int }
+
+fn pet(a: Cat?, b: Dog) -> Cat | Dog: a ?? b
+
+fn petOf(value: Cat | Dog) -> String:
+  match value:
+    case Cat as c: c.name
+    case Dog as d: `${d.age}`
+
+fn first3(a: Int?, b: String?, c: Bool) -> Int | String | Bool:
+  a ?? b ?? c
+
+fn shown3(value: Int | String | Bool) -> String:
+  match value:
+    case Int as n: `int ${n}`
+    case String as s: `text ${s}`
+    case Bool as b: `bool ${b}`
+
+fn propagated(a: Int?, b: String?) -> (Int | String)?: a ?? b?
+
+fn shownOptional(value: (Int | String)?) -> String:
+  match value:
+    case Int as n: `int ${n}`
+    case String as s: `text ${s}`
+    case None: "none"
+
+fn boxed(a: Int?, b: String) -> any(Stringable): a ?? b
+
+fn over<T>(a: T, b: Bool) -> T | Bool: a ?? b
+
+fn overInt(value: Int | Bool) -> String:
+  match value:
+    case Int as n: `int ${n}`
+    case Bool as b: `bool ${b}`
+
+fn overNone(value: Bool?) -> String:
+  match value:
+    case Bool as b: `bool ${b}`
+    case None: "none"
+
+fn sized(a: Array<Int>?, b: Array<String>) -> Int:
+  const either: Array<Int | String> = a ?? b
+  either.length()
+
+@Suite{"optional-joins"}
+fn suite() -> Array<Test>: [
+  test(
+    "wraps either struct side into the expected union"
+    fn(): assertEq(
+      [
+        petOf(
+          pet(
+            Cat{name: "tom"}
+            Dog{age: 3}
+          )
+        )
+        petOf(pet(none, Dog{age: 3}))
+      ]
+      ["tom", "3"]
+    )
+  )
+  test(
+    "takes each link of a chain as its own member"
+    fn(): assertEq(
+      [
+        shown3(first3(1, "b", true))
+        shown3(first3(none, "b", true))
+        shown3(first3(none, none, true))
+      ]
+      ["int 1", "text b", "bool true"]
+    )
+  )
+  test(
+    "returns early at the right side's `?` only when the left is none"
+    fn(): assertEq(
+      [
+        shownOptional(propagated(1, none))
+        shownOptional(propagated(none, "b"))
+        shownOptional(propagated(none, none))
+      ]
+      ["int 1", "text b", "none"]
+    )
+  )
+  test(
+    "boxes either side into an expected `any`"
+    fn(): assertEq([`${boxed(1, "b")}`, `${boxed(none, "b")}`], ["1", "b"])
+  )
+  test(
+    "decides the presence test of a type parameter by instantiation"
+    fn(): assertEq([overInt(over(1, true)), overNone(over(none, true))], ["int 1", "bool true"])
+  )
+  test(
+    "converts either array into the array of the union"
+    fn(): assertEq([sized([1, 2], ["a"]), sized(none, ["a"])], [2, 1])
+  )
+]

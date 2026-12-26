@@ -5,9 +5,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../test/main-programs.test-kit.ts';
+import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { subsetOutcome, subsetSource } from '../../../test/subset.ts';
-import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 /** The start of an ISO 8601 time, as a log record's is written (§17.3). */

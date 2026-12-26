@@ -31,9 +31,7 @@ import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
-import type { Field } from '../../../compiler/syntax/declarations/fields.ts';
-import { formOf } from '../../../compiler/syntax/expressions/indented-values/forms.ts';
-import type { IndentedEntry } from '../../../compiler/syntax/expressions/indented-values/index.ts';
+import type { DeclaredField } from '../../../compiler/syntax/declarations/fields.ts';
 import type { FieldsLiteral } from '../../../compiler/syntax/expressions/structs/index.ts';
 import { spellsName } from '../../../compiler/syntax/tokens/lexical/characters.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
@@ -56,7 +54,6 @@ import { entryFunction, receiverParameter } from '../../../foundation/language/w
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
-import { aliasRenameRefusal } from './alias-renames.ts';
 import { ambiguousRenameRefusal } from './ambiguous-renames.ts';
 import {
   type DeclaredAt,
@@ -107,18 +104,13 @@ export function renamingAt(
     targets: [target, ...others],
   } = named;
   if (target === undefined || others.length > 0) {
-    const [first] = named.declarations;
     return refused(
       target === undefined
-        ? ((first && aliasRenameRefusal(program, first)) ??
-            `\`${spelledName(name)}\` names no declaration that can be renamed.`)
+        ? `\`${spelledName(name)}\` names no declaration that can be renamed.`
         : `\`${spelledName(name)}\` names several declarations here; rename one where it is declared.`,
     );
   }
-  const reason =
-    aliasRenameRefusal(program, target) ??
-    ambiguousRenameRefusal(program, target) ??
-    targetRefusal(program, target);
+  const reason = ambiguousRenameRefusal(program, target) ?? targetRefusal(program, target);
   return reason === undefined ? { kind: 'renamable', name, target } : refused(reason);
 }
 
@@ -337,25 +329,19 @@ function writerOf(tree: SyntaxTree, node: SyntaxNode): Writer | undefined {
       return { key: fieldsKey(node.fields), kind: 'structs' };
     case 'StructLiteral':
       return node.type === undefined ? anonymousStructLiteralWriter(node.items) : undefined;
-    case 'IndentedValue':
-      return node.type === undefined && formOf(node) === 'struct'
-        ? anonymousStructLiteralWriter(node.entries)
-        : undefined;
     default:
       return undefined;
   }
 }
 
-/** The anonymous struct the items of a `struct{…}` literal, or of an indented value, write. */
-function anonymousStructLiteralWriter(
-  items: readonly (FieldsLiteral['items'][number] | IndentedEntry)[],
-): Writer {
+/** The anonymous struct the items of a `struct{…}` literal, in either spelling (§3.2), write. */
+function anonymousStructLiteralWriter(items: FieldsLiteral['items']): Writer {
   const named = items.flatMap((item) => (item.kind === 'FieldInitializer' ? [item.name.text] : []));
   return { key: namesKey(named), kind: 'anonymousStructs' };
 }
 
 /** The names of written fields as one key, as `namesKey` makes it. */
-function fieldsKey(fields: readonly (Field | Invalid)[]): string {
+function fieldsKey(fields: readonly (DeclaredField | Invalid)[]): string {
   return namesKey(fields.flatMap((each) => (each.kind === 'Invalid' ? [] : [each.name.text])));
 }
 

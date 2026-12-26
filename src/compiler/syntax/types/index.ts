@@ -33,7 +33,7 @@ import type {
   UsingClause,
   WordedType,
 } from './signatures.ts';
-import type { FieldDeclaration, MappedField } from './structs.ts';
+import type { MappedField } from './structs.ts';
 import type { TypeCase, TypeMatch } from './type-matches.ts';
 
 export interface NamedType extends NodeOf<'NamedType'> {
@@ -154,7 +154,6 @@ export interface InferType extends NodeOf<'InferType'> {
 export type TypePart =
   | TypeMatch
   | TypeCase
-  | FieldDeclaration
   | MappedField
   | RestType
   | ParameterWords

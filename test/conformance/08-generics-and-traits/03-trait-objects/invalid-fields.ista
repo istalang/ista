@@ -2,7 +2,7 @@
 
 from '/std/runtime' import * as runtime
 
-trait Sized { size: Int }
+trait Sized { fn get size(self: Self) -> Int }
 
 struct Box { size: Int }
 

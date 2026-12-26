@@ -4,9 +4,10 @@
 # (§17.2). Primitive declarations keep their language representation (§4.1). The prelude
 # exports the numeric and string names from their home modules (§13.1).
 #
-# `Holds` and `Keeps` say what the runtime's handles hold and its natives keep, which no code shows
-# (§5.5): a handle holds its type arguments, and a native keeps nothing but through `&`, unless
-# they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
+# `Holds` says what a value of a runtime handle holds, and `HoldsAlive` which parameter of a
+# function comes to hold which, where no code the analysis follows shows it (§5.5): a handle holds
+# its type arguments, and a native's parameters hold nothing but through `&`, unless they say so.
+# `UnboundedSize` marks the containers whose natives change them in place.
 """
 Everything a program can use without importing it: the built-in types and their methods, futures,
 slots, `spawn`, errors, and the traits behind the language's syntax.
@@ -28,18 +29,21 @@ such as `Shared`, is one thing with many handles.
 """
 
 from '/std/_endings' import resultOfEnding
-from '/std/lifetimes' import Holds, Keeps, Sends, Takes, UnboundedSize
+from '/std/lifetimes' import Holds, HoldsAlive, Sends, Takes, UnboundedSize
 from '/std/math' import Float, Int
 from '/std/strings' import String
 
 from '/std/_attempts' export Cancelled, catch, try
 from '/std/_contexts' export Using
 from '/std/lifetimes' export Deferred, Holder, holder, onExit, start
-from '/std/strings' export at, includes, iterate, length, op_add, op_compare, op_index, String, toString
 from '/std/math' export (
   Float, Int, op_add, op_bitAnd, op_bitNot, op_bitOr, op_bitXor
   op_compare, op_divide, op_multiply, op_negate, op_power
   op_remainder, op_shiftLeft, op_shiftRight, op_subtract, toString
+)
+from '/std/strings' export (
+  at, includes, iterate, length, op_add, op_compare, op_index
+  String, toString
 )
 
 extern struct Bool
@@ -127,7 +131,7 @@ trait Awaitable<T>:
   type Mode in Persistence
   Self.Mode fn onAwait(self: Self, done: Resolver<T, Self.Mode>)
 
-@Keeps{["self": ["done"]]}
+@HoldsAlive{["self": ["done"]]}
 K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   """
   Has `done` resolved with the future's value once it is there. `await` and `select` call this.
@@ -138,8 +142,7 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   const resolution = done->resolution
   if _registered(_decidedBy(resolution)) is _Call as waiting:
     _awaiting(waiting, self)
-  if _settled(self):
-    _ = _decides(done, _valueOf(self))
+  if _settled(self): _ = _decides(done, _valueOf(self))
   else:
     const waiters = _registeredOn(self, done)
     _cameToWait(self, _taken)
@@ -147,7 +150,7 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
 
 # Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
 # `future`.
-@Keeps{["future": ["done"]]}
+@HoldsAlive{["future": ["done"]]}
 K fn _registeredOn<T, K in Persistence>(
   future: Future<T, K>
   done: Resolver<T, K>
@@ -180,7 +183,8 @@ K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
     const resolvers = clone(waiters->resolvers)
     _emptied(waiters)
     # Each resolver decides a wait of its own: each holds the value beside the others.
-    for resolver in resolvers: _ = _decides(resolver, clone(value))
+    for resolver in resolvers:
+      _ = _decides(resolver, clone(value))
 
   K fn disposed():
     const resolvers = waiters->resolvers
@@ -221,7 +225,7 @@ K fn _pruned<T, K in Persistence>(waiters: _Waiters<T, K>) -> Bool:
 # Whether `future` was given up on: pending, a case waiting on it lost, and nothing that may still
 # decide waits on it, so a slot passes it over (§15.4). It keeps nothing: what a follower's standing
 # runs (`_converted`) is code the analysis of lifetimes can't follow.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
   const found = _waitersOf(future)
   if _settled(future) or found.length() == 0: return false
@@ -233,19 +237,19 @@ K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
 # (`_followed`), or a resolver registered on it that may decide. A take
 # nothing waits on so yet, or only lost cases do, keeps its place in its slot, taking nothing (§15.1,
 # §15.4). It keeps nothing, as `_givenUp` doesn't.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn _taken<T, K in Persistence>(future: Future<T, K>) -> Bool:
   if _followed(future): return true
   const found = _waitersOf(future)
   found.length() == 1 and _pruned(found[0])
 
 # Has `run` run each time something comes to wait on `future`, while it is pending.
-@Keeps{["future": ["run"]]}
+@HoldsAlive{["future": ["run"]]}
 K fn _whenAwaited<T, K in Persistence>(future: Future<T, K>, esc run: Fn<(), Unit, K>):
   _waitersMade(future)->awaited.push(run)
 
 # Has `future` hold `kept` until it settles, or let go of it at once as it is disposed first.
-@Keeps{["future": ["kept"]]}
+@HoldsAlive{["future": ["kept"]]}
 K fn _keeps<T, K in Persistence>(future: Future<T, K>, esc kept: Fn<(), Unit, K>):
   _waitersMade(future)->kept.push(kept)
 
@@ -258,7 +262,10 @@ K fn _keeps<T, K in Persistence>(future: Future<T, K>, esc kept: Fn<(), Unit, K>
 # a slot serves where it stands (`_awaitedNow`); what runs it keeps `future` until the follower
 # settles, as an unwidened caller holds its call's future, and lets go of it at once as the
 # follower is disposed first, so the call stops as an unwidened one does (§16).
-K fn _converted<T, U, K in Persistence>(future: Future<T, K>, esc convert: fn(T) -> U) -> Future<U, K>:
+K fn _converted<T, U, K in Persistence>(
+  future: Future<T, K>
+  esc convert: fn(T) -> U
+) -> Future<U, K>:
   const follower = _pendingFuture<U, K>()
   if _settled(future):
     # The future keeps holding its value, which `convert` may run code changing meanwhile.
@@ -266,7 +273,7 @@ K fn _converted<T, U, K in Persistence>(future: Future<T, K>, esc convert: fn(T)
     _settle(follower, convert(value))
     return follower
   const following = WeakRef(follower)
-  K fn arrived(esc value: T) -> Bool:
+  K fn arrived(value: T) -> Bool:
     if following.deref() is Future<U, K> as settling:
       _settle(settling, convert(value))
     true
@@ -393,14 +400,14 @@ K fn _decidedBy<K in Persistence>(resolution: _Resolution<K>) -> _Resolution<K>:
     case At(done): _decidedBy(done)
     case _: resolution
 
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn resolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T):
   """Ends the wait with `value`. Panics if it was resolved before; `tryResolve` doesn't."""
   if _wasResolved(self->resolution->state):
     panic("A resolver was resolved twice.")
   _ = _decides(self, value)
 
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn tryResolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T) -> Bool:
   """Ends the wait with `value`, and says whether it did: `false` when it was decided before."""
   _decides(self, value)
@@ -474,10 +481,10 @@ K fn dispose<K in Persistence>(self: _Resolution<K>): ()
 # stands where the resolver was let go, which names who dropped it (§16).
 K fn _released<K in Persistence>(resolution: _Resolution<K>):
   if (
-    resolution->state is Pending
-    and not resolution->registered
-    and resolution->decides is Case(weak, _)
-    and _stillWaiting(_waitOf(weak))
+    resolution->state is Pending and
+      not resolution->registered and
+      resolution->decides is Case(weak, _) and
+      _stillWaiting(_waitOf(weak))
   ):
     panic(
       "An awaitable dropped its resolver unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn."
@@ -494,7 +501,7 @@ K fn _stillWaiting<K in Persistence>(wait: _Wait<K>?) -> Bool:
 # Cancels `resolution`, still pending or resolved to no effect, running its `onCancel` callbacks;
 # `withdrawn` by a `select` that didn't wait. It keeps nothing of the resolution, which a resolver
 # let go of passes it.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 K fn _cancel<K in Persistence>(resolution: _Resolution<K>, withdrawn: Bool = false):
   if _cancellable(resolution->state):
     resolution->state = if withdrawn: Withdrawn else: Cancelled
@@ -539,7 +546,7 @@ K fn _caseResolver<T, K in Persistence>(
   into: Shared<Array<T>>
 ) -> Resolver<T, K>:
   const weak = WeakRef(wait)
-  K fn decide(esc value: T) -> Bool:
+  K fn decide(value: T) -> Bool:
     if _waitOf(weak) is _Wait as waiting:
       if waiting->decided is Undecided:
         into->value = [clone(value)]
@@ -547,10 +554,7 @@ K fn _caseResolver<T, K in Persistence>(
         return true
     false
 
-  new Resolver<T, K>{
-    decide
-    resolution: _caseResolution(wait)
-  }
+  new Resolver<T, K>{decide, resolution: _caseResolution(wait)}
 
 # Where a case's resolver puts its value (`_caseResolver`), empty until then: an array, never an
 # optional, so a case's code is one instance for every type of value of one representation (§8.1).
@@ -635,13 +639,18 @@ extern K fn _followed<T, K in Persistence>(future: Future<T, K>) -> Bool
 # whether that still takes what `future` gives (`_taken`): a future following, across instances,
 # what a function another instance holds answers tells that holder whenever it changes, which a
 # take it gave decides by.
-extern K fn _cameToWait<T, K in Persistence>(future: Future<T, K>, taken: Fn<(Future<T, K>,), Bool, K>)
+extern K fn _cameToWait<T, K in Persistence>(
+  future: Future<T, K>
+  taken: Fn<(Future<T, K>,), Bool, K>
+)
 
 # Has `future` keep `waiters` until it settles, calling `arrived` with its value then, or `disposed`
 # as it is disposed first, as code its disposal runs: what that lets go of is disposed at once (§16).
 # `awaited` is what the run calls as something of its own comes to wait on `future`, as a function
 # another instance holds is followed (`_whenAwaited`).
-@Keeps{["future": ["waiters", "arrived", "disposed", "awaited"]]}
+@HoldsAlive{
+  ["future": ["waiters", "arrived", "disposed", "awaited"]]
+}
 extern K fn _wait<T, K in Persistence>(
   future: Future<T, K>
   waiters: _Waiters<T, K>
@@ -663,7 +672,7 @@ extern fn _unpark(call: _Call, position: Int)
 # cases' chains are registered on (§16), and a trace after it names `call` as awaiting each (§12).
 # The run holds it, as a future may reach what its callbacks do, so no value could hold it without a
 # cycle the analysis of lifetimes refuses.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 extern K fn _awaiting<T, K in Persistence>(call: _Call, future: Future<T, K>)
 
 # Lets go of what `call` holds for its wait (`_awaiting`).
@@ -696,7 +705,7 @@ extern struct Fn<
   # what tethers its values, a type within `Captures`
   gives Send: Captures = Captures
   # what its `using` clause takes
-  Context: {} = struct {}
+  Context: {} = {}
 >
   """
   The type of every function value. Write `fn(Int) -> String`, `ista async fn(Order) -> Unit` or
@@ -721,11 +730,7 @@ ista async fn result<T: Sendable>(self: Instance<T>) -> Result<T>:
 
 # How an instance ended, as the run tells it: its outcome alone, finished, or none with its panic's
 # message and trace.
-extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
-  Array<T>
-  String
-  String
-), Ista>
+extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(Array<T>, String, String), Ista>
 
 # Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
 # (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
@@ -789,7 +794,7 @@ ista fn Slot.create<T>() -> Slot<T>:
   """An empty slot."""
   new Slot<T>{}
 
-@Keeps{["self": ["value"]]}
+@HoldsAlive{["self": ["value"]]}
 ista fn put<T>(self: Slot<T>, esc value: T) -> Future<Unit, Ista>:
   """
   Fills the slot, once it is empty. On an empty slot this happens at once, even without an `await`.
@@ -824,7 +829,7 @@ ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
 # lifetimes can't follow. Taking only once awaited, never as it is called, is what lets a take that
 # loses a `select` consume nothing (§15.4): the case awaited first decides the wait before a later
 # case's take is served, which the slot then passes over as given up on.
-@Keeps{[:]}
+@HoldsAlive{[:]}
 @Takes
 ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
   """
@@ -836,7 +841,7 @@ ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
   _whenAwaited(future, _serving(self))
   future
 
-@Keeps{[:]}
+@HoldsAlive{[:]}
 ista fn read<T>(self: Slot<T>) -> Future<T, Ista>:
   """Waits for a value and leaves it there, so everyone who reads gets it."""
   const future = _pendingFuture<T, Ista>()
@@ -1050,7 +1055,8 @@ extern fn panic(message: String) -> Never
 # value of any other type comes into the optional overload, which the sugar warns of as redundant;
 # a `Result` whose error can't be written as text comes there too, which the sugar refuses. An
 # operand of no value, a `Never`, decides no type argument, each of which is then `Never` too (§4.1).
-fn _unwrap<T = Never>(value: T?) -> T: value ?? panic("Force-unwrapped none.")
+fn _unwrap<T = Never>(value: T?) -> T:
+  value ?? panic("Force-unwrapped none.")
 
 fn _unwrap<T = Never, E: Stringable = Never>(value: Result<T, E>) -> T:
   match value:
@@ -1061,7 +1067,8 @@ fn toString(self: Error) -> String:
   """The error's message, which is also what `!` panics with on an `Err`."""
   self.message
 
-@Warn{"not implemented yet"} @BlocksRelease
+@Warn{"not implemented yet"}
+@BlocksRelease
 fn todo() -> Never:
   """
   Stands for code you haven't written yet, in a function of any type. It panics when reached, each
@@ -1221,12 +1228,17 @@ fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V):
   """Sets the value for `k`. Write `map[k] = v` instead."""
   self[k] = v
 
-@AliasFor{"has"}
-fn includes<K, V>(self: Map<K, V>, key: K) -> Bool
-@AliasFor{"has"}
-fn contains<K, V>(self: Map<K, V>, key: K) -> Bool
-@AliasFor{"has"}
-fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool
+fn includes<K, V>(self: Map<K, V>, key: K) -> Bool:
+  """As `has`."""
+  self.has(key)
+
+fn contains<K, V>(self: Map<K, V>, key: K) -> Bool:
+  """As `has`."""
+  self.has(key)
+
+fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool:
+  """As `has`."""
+  self.has(key)
 
 fn keys<K, V>(self: Map<K, V>) -> Array<K>:
   """The keys, in the order they were first set."""
@@ -1251,15 +1263,11 @@ M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>:
   A new array of what `f` gives for each item, in order. `f` can't wait: to call an async function
   for each, map to futures and give those to `futures.all`.
   """
-  [
-    for item in self: f(item)
-  ]
+  [for item in self: f(item)]
 
 M fn filter<T, M: Persistence>(self: Array<T>, keep: Fn<(T,), Bool, M>) -> Array<T>:
   """A new array of the items that `keep` gives `true` for."""
-  [
-    for item in self if keep(item): item
-  ]
+  [for item in self if keep(item): item]
 
 M fn flatMap<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), Array<U>, M>) -> Array<U>:
   """As `map`, for an `f` that gives an array each time, all joined into one."""
@@ -1285,10 +1293,13 @@ M fn findLastIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -
   while position >= 0 and not test(self[position]): position -= 1
   position
 
-@AliasFor{"some"}
-M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
-@AliasFor{"every"}
-M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool:
+  """As `some`."""
+  self.some(predicate)
+
+M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool:
+  """As `every`."""
+  self.every(predicate)
 
 M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   """Whether `test` gives `true` for any item. It is `false` for an empty array."""
@@ -1329,7 +1340,7 @@ M fn Map.groupBy<K, T, M: Persistence>(items: Array<T>, key: Fn<(T,), K, M>) -> 
   let groups: Map<K, Array<T>> = [:]
   for item in items:
     const group = key(item)
-    groups[group] = [...(groups.get(group) ?? []), item]
+    groups[group] = [...clone(groups.get(group) ?? []), item]
   groups
 
 # A map converted part by part (§8.1): each value made what `f` makes of it, its key kept.
@@ -1348,7 +1359,11 @@ M fn _sorted<T, M: Persistence>(items: Array<T>, order: Fn<(T, T), Int, M>) -> A
   _merged(_sorted(items[..middle], order), _sorted(items[middle..], order), order)
 
 # `left` and `right`, each sorted, merged into one sorted array; `left`'s items go first on a tie.
-M fn _merged<T, M: Persistence>(left: Array<T>, right: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
+M fn _merged<T, M: Persistence>(
+  left: Array<T>
+  right: Array<T>
+  order: Fn<(T, T), Int, M>
+) -> Array<T>:
   let merged: Array<T> = []
   let fromLeft = 0
   let fromRight = 0
@@ -1395,7 +1410,7 @@ fn iterate(self: Range) -> fn() -> Step<Int>:
   const first, count = bounds
   _cursor(count, fn position: first + position * step)
 
-# The cursor takes an optional count. Istalang supplies none in the open case and wraps the
+# The cursor takes an optional count. Ista supplies none in the open case and wraps the
 # bounded count in the other, so each path reads the range once and natives return only ints.
 extern fn _first(self: Range) -> Int
 extern fn _boundedSteps(self: Range) -> (Int, Int)
@@ -1587,10 +1602,6 @@ struct MustUse:
   it matters.
   """
   message: String = ""
-
-struct AliasFor:
-  """On a function without a body, makes it another name for the function named."""
-  name: String
 
 struct Waypoint:
   """

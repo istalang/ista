@@ -42,10 +42,7 @@ export class Encoder {
 
   write(form: DerivedForm): void {
     const code = this.#code;
-    const [value] = code.parameters;
-    if (value === undefined) {
-      unreachable('An encoder takes the value it writes.');
-    }
+    const value = code.parameter(0);
     switch (form.kind) {
       case 'host': {
         const encode = code.checker.json.callOf(codecHelpers.encodeHandle, [form.type]);
@@ -77,10 +74,8 @@ export class Encoder {
       case 'difference':
         code.return(code.call(this.#codec(form.type.of), [value]));
         return;
-      default: {
-        const unhandled: never = form;
-        unreachable(`No encoder for ${JSON.stringify(unhandled)}.`);
-      }
+      default:
+        unreachable(`No encoder for ${JSON.stringify(form satisfies never)}.`);
     }
   }
 

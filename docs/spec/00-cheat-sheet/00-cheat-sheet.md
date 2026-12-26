@@ -2,7 +2,7 @@
 description: the whole language at a glance, one line per construct; read first to recall a form's spelling, then follow its section for the rules
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-19
 last_updated: 2026-12-21
 tags: [language, spec]
@@ -75,7 +75,6 @@ vs.map(Result.Ok)                  # and named as a value, as any function is
 vs.map(Result.Ok<Int, String>)     # given type arguments, as a call is
 Req{...req, value: "new"}          # updated copy
 @JsonName{"user_id"} userId: Int   # annotation before its field (ista fmt: on a line above)
-@AliasFor{"next"} fn advance(n: Int) -> Int   # next must name one original function
 annotation<JsonName, S, K>()?.name   # a field's annotation, or none; annotation<A, S>() a declaration's
 annotation<TypeName, User>()         # TypeName{"User"}: every declared struct's and enum's name
 ```

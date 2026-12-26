@@ -1,7 +1,7 @@
 /**
  * The entries of functions with no body of their own, built from their parameters once their
  * prologue has computed those a call left out from their defaults (§5.2, §6.1; frames.ts
- * `builtFrame`), so a default runs in the function as any function's does, never in its caller.
+ * `instanceFrame`), so a default runs in the function as any function's does, never in its caller.
  *
  * - A struct's fields read as a function's parameters (syntax/declarations/field-defaults.ts). Its
  *   entry builds the struct, a shared struct's in a new cell (§5.4), for a literal leaving a field

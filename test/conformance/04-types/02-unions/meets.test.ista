@@ -40,7 +40,7 @@ fn passedAB<A: Describe, B: Describe>(x: A & B) -> String: describedNamed(x)
 
 fn passedBA<A: Describe, B: Describe>(x: B & A) -> String: describedNamed(x)
 
-trait Takes<T> { take: fn(T) -> Int }
+trait Takes<T> { fn get take(self: Self) -> fn(T) -> Int }
 
 struct Either { take: fn(Int | String) -> Int }
 
@@ -53,15 +53,15 @@ fn takesString<T: Takes<String>>(x: T) -> Int: x.take("s")
 
 fn takesInt<T: Takes<Int>>(x: T) -> Int: x.take(0)
 
-fn instantiations() -> Int:
+fn instantiations() -> (Int, Int):
   const both: any(Takes<Int>) & any(Takes<String>) = Either{take: pick}
-  takesString(both) * 10 + takesInt(both)
+  (takesString(both), takesInt(both))
 
 fn bothTakes(x: any(Takes<Int>) & any(Takes<String>)) -> fn(Int | String) -> Int: x.take
 
-fn metField() -> Int:
+fn metField() -> (Int, Int):
   const f = bothTakes(Either{take: pick})
-  f(0) * 10 + f("s")
+  (f(0), f("s"))
 
 fn first<T>(x: (Int, Int) & T) -> Int: x.0
 
@@ -81,9 +81,9 @@ fn read<T>(x: any(Takes<String>) & T) -> Int: x.take("s")
 
 fn passedTakes<T>(x: any(Takes<String>) & T) -> Int: takesString(x)
 
-fn variance() -> Int:
+fn variance() -> (Int, Int):
   const e = Either{take: pick}
-  read<Either>(e) * 10 + passedTakes<Either>(e)
+  (read<Either>(e), passedTakes<Either>(e))
 
 trait Gives<T> { fn give(self: Self) -> T }
 
@@ -104,7 +104,7 @@ fn eats<U: Eats<String>>(u: U) -> Int: u.eat("s")
 
 fn given<T>(x: any(Gives<Int?>) & T) -> Int: x.give() ?? 0
 
-fn eaten<T>(x: any(Eats<String>) & T) -> Int: x.eat("s") * 10 + eats(x)
+fn eaten<T>(x: any(Eats<String>) & T) -> (Int, Int): (x.eat("s"), eats(x))
 
 @Suite{"meets"}
 fn suite() -> Array<Test>: [
@@ -116,15 +116,15 @@ fn suite() -> Array<Test>: [
     "of type parameters, written either way, calls its instance's function"
     fn(): assertEq((describedAB<Int, Int?>(5) + describedAB<Int?, Int>(5) + describedAB<Int?, Int?>(none) + passedAB<Int?, Int?>(5), describedBA<Int, Int?>(5) + describedBA<Int?, Int>(5) + describedBA<Int?, Int?>(none) + passedBA<Int?, Int?>(5)), ("intintmaybemaybe", "intintmaybemaybe"))
   )
-  test("of two instantiations of one trait reads each one's field through it", fn(): assertEq(instantiations(), 21))
-  test("reads a field both sides require as the meet of their field types", fn(): assertEq(metField(), 12))
-  test("reads an item through the part laid out as a tuple", fn(): assertEq(first<(Int, Int)>((1, 2)) * 10 + (second<(Int, Int)>((3, 4)) ?? 0), 14))
+  test("of two instantiations of one trait reads each one's field through it", fn(): assertEq(instantiations(), (2, 1)))
+  test("reads a field both sides require as the meet of their field types", fn(): assertEq(metField(), (1, 2)))
+  test("reads an item through the part laid out as a tuple", fn(): assertEq((first<(Int, Int)>((1, 2)), second<(Int, Int)>((3, 4)) ?? 0), (1, 4)))
   test("an item read of a meet that is Never at its instance is never reached", async fn(): assertEq(await expectPanic(neverReached), "unreached"))
   test(
     "reads a field through the part laid out as a shape"
-    fn(): assertEq((a<{ a: Int }>(struct{a: 4}) ?? 0) * 100 + (a<{ a: None }>(struct{a: none}) ?? 7) * 10 + (b<{ a: { b: Int } }>(struct{a: struct{b: 5}}) ?? 0), 475)
+    fn(): assertEq((a<{ a: Int }>(struct{a: 4}) ?? 0, a<{ a: None }>(struct{a: none}) ?? 7, b<{ a: { b: Int } }>(struct{a: struct{b: 5}}) ?? 0), (4, 7, 5))
   )
   test("a field read of a meet that is Never at its instance is never reached", async fn(): assertEq(await expectPanic(shapeNeverReached), "unreached"))
-  test("reads its any side through variance at an instance that meets it so", fn(): assertEq(variance(), 22))
-  test("calls its any side's functions through variance", fn(): assertEq(given<Src>(Src) * 100 + eaten<Eater>(Eater), 422))
+  test("reads its any side through variance at an instance that meets it so", fn(): assertEq(variance(), (2, 2)))
+  test("calls its any side's functions through variance", fn(): assertEq((given<Src>(Src), eaten<Eater>(Eater)), (4, (2, 2))))
 ]

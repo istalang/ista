@@ -28,10 +28,8 @@ export function partAt(node: Value, step: Step, values: RuntimeValues): Value {
       return composite.kind === 'map'
         ? (composite.entries[checkedEntry(values, composite, step.key)]?.[1] ?? null)
         : (partsOf(composite)[positionIn(composite, step.key)] ?? null);
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 
@@ -51,10 +49,8 @@ export function replacedAt(node: Value, step: Step, value: Value, values: Runtim
         values.setEntryInPlace(composite, step.key, value) ?? unreachable('A found entry is gone.');
       return replaced;
     }
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 

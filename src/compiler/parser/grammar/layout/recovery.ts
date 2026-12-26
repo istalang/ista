@@ -29,11 +29,17 @@ export type ItemSeparator = ';' | ',' | 'lineBreak';
  * next separator or the end of the region, unless an error since `reported` already explains it.
  * Where `separator` separates items, the other kind stops the skip too: layout reports it as
  * misplaced, so one wrong separator costs one diagnostic.
+ *
+ * After an item heading a segment (`headsSegment`) what is skipped heads one of its own. The item's
+ * body may take a segment (a function's, on its line), and nothing may be anchored to a header past
+ * a segment it holds: its place there would move with that body's text, so no edit of the body
+ * could keep the header (incremental/reuse.ts).
  */
 export function skipToSeparator(
   parser: Parser,
   reported: number,
   separator: ItemSeparator,
+  headsSegment = false,
 ): Invalid[] {
   const stops: readonly CursorKind[] = separator === 'lineBreak' ? [] : [';', ','];
   if (stops.includes(parser.cursor.kind) || atRegionEnd(parser)) {
@@ -44,7 +50,13 @@ export function skipToSeparator(
     separator === 'lineBreak'
       ? `a line break or ${closer}`
       : `'${separator}', a line break or ${closer}`;
-  return skipUnexpected(parser, reported, expected, () => stops.includes(parser.cursor.kind));
+  return parser.segments.restoring(() => {
+    // A speculating parse skips nothing, and a segment holding no node can't be spelled.
+    if (headsSegment && !parser.isSpeculating) {
+      parser.startHeader();
+    }
+    return skipUnexpected(parser, reported, expected, () => stops.includes(parser.cursor.kind));
+  });
 }
 
 /**

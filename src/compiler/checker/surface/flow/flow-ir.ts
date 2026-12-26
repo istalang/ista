@@ -256,6 +256,9 @@ export type Operation = { readonly site: NodeOf<string> } & (
 /** The operation of `Op`. */
 export type OperationOf<Op extends Operation['op']> = Extract<Operation, { readonly op: Op }>;
 
+/** A call of a flow: of a function, or of a function value. */
+export type FlowCall = OperationOf<'call' | 'callValue'>;
+
 /**
  * What a branch tests, which says what each block it goes to is for:
  *

@@ -6,7 +6,7 @@
 # returns, so a default has no `return`, as a parameter's hasn't. A field with a default is never
 # missing, even where its default can't be called, which is reported once, for itself.
 # A default stands only on a declared struct's field or a variant's, never on an anonymous struct
-# type's field or a trait's (2024).
+# type's field (2024).
 
 struct Typed:
   n: Int = "x"
@@ -76,8 +76,6 @@ live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): 0
 
 struct S { data: { n: Int = 1 } }
-#~^ 2024 `1`
-trait T { n: Int = 1 }
 #~^ 2024 `1`
 
 struct Tested:

@@ -182,15 +182,14 @@ function clashByPosition(
     // meet's variable is made the other slot itself (`instantiatedPairs`), the least it may be, so
     // a slot emptied so is empty at every instantiation of that variable; the other function's
     // variables are taken as matching first gives them, as for every pair tried.
-    const calls = mixedCalls(pairs).filter((callArguments) =>
+    const calls = mixedCalls(pairs, last !== undefined).filter((callArguments) =>
       callArguments.every(({ type }) => type === undefined || !surelyEmpty(checker, type)),
     );
-    const asked = { ...given, endsInTrailing: last !== undefined };
-    if (calls.some((callArguments) => tiedIn(choose(checker, overloads, callArguments, asked)))) {
+    if (calls.some((callArguments) => tiedIn(choose(checker, overloads, callArguments, given)))) {
       return 'clash';
     }
     const tiedHolding = (callArguments: readonly CallArgument[]) =>
-      tiedIn(chosenWithBudgetHolding(checker, overloads, callArguments, asked));
+      tiedIn(chosenWithBudgetHolding(checker, overloads, callArguments, given));
     if (calls.some(tiedHolding)) {
       return 'tooLarge';
     }
@@ -247,14 +246,20 @@ function instantiatedPairs(
 
 /**
  * Every call taking each argument from one of its position's two slots; a position whose slots
- * are the same type gives one.
+ * are the same type gives one. The last is the call's trailing lambda where it `endsInTrailing`.
  */
-function mixedCalls(pairs: readonly SlotPair[]): readonly (readonly CallArgument[])[] {
+function mixedCalls(
+  pairs: readonly SlotPair[],
+  endsInTrailing: boolean,
+): readonly (readonly CallArgument[])[] {
   return pairs.reduce<(readonly CallArgument[])[]>(
-    (calls, [slot, other]) => {
-      const choices = isSameSlot(slot, other)
-        ? [argumentFor(slot, other)]
-        : [argumentFor(slot, other), argumentFor(other, slot)];
+    (calls, [slot, other], index) => {
+      const trailing = endsInTrailing && index === pairs.length - 1;
+      const choices = (
+        isSameSlot(slot, other)
+          ? [argumentFor(slot, other)]
+          : [argumentFor(slot, other), argumentFor(other, slot)]
+      ).map((choice) => ({ ...choice, trailing }));
       return calls.flatMap((call) => choices.map((choice) => [...call, choice]));
     },
     [[]],

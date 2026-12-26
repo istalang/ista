@@ -84,18 +84,17 @@ export const placements: Record<
   onUnmet: (place) => (place.kind === 'trait' ? undefined : 'elsewhere'),
   mustUse: (place) =>
     (place.kind === 'struct' && !place.isExtern) || place.kind === 'enum' ? undefined : 'elsewhere',
-  aliasFor: functionOnly,
   holds: (place, { isStd }) => {
     if (place.kind !== 'struct') {
       return 'elsewhere';
     }
     return place.isExtern && isStd ? undefined : (at) => checkerDiagnostics.holdsOutsideStd(at);
   },
-  keeps: (place, { isStd }) => {
+  holdsAlive: (place, { isStd }) => {
     if (place.kind !== 'function') {
       return 'elsewhere';
     }
-    return isStd ? undefined : (at) => checkerDiagnostics.keepsOutsideStd(at);
+    return isStd ? undefined : (at) => checkerDiagnostics.holdsAliveOutsideStd(at);
   },
   unboundedSize: (place, { isStd }) => {
     if (place.kind !== 'struct') {
@@ -156,10 +155,8 @@ export function placeText(place: Placed): string {
       return 'a statement';
     case 'other':
       return place.description;
-    default: {
-      const unhandled: never = place;
-      return unhandled;
-    }
+    default:
+      return place satisfies never;
   }
 }
 

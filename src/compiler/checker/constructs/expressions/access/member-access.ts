@@ -11,8 +11,8 @@
  *   `checkWrittenMember`); or, when it
  *   is a field of the value behind a handle, as to be read with `->` (§10.2); a call of one is a
  *   method call (../calls/calls.ts). How each read reaches its field is recorded for lowering
- *   (`FieldReads`, checked-field.ts), and a stored field reads as the tests known to hold there
- *   narrow it (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the
+ *   (`BodyRecords` `fieldReads`, checked-field.ts), and a stored field reads as the tests known to
+ *   hold there narrow it (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the
  *   fields all of those have with one type, read-only (Rule 3). A name on a type means one member
  *   (§5.2): a use finding a getter beside a field, or beside a method taking the receiver, is
  *   reported where it is used, the getters and methods counted being those taking the receiver, and
@@ -30,8 +30,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { type Identifier, isMissingName, type NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { FieldReadRecord } from '../../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   candidatesOf,
@@ -44,22 +42,29 @@ import {
   membersOfAccess,
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
-import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
+import type { FoundField } from '../../../surface/fields/checked-field.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { accessOwner, namedType, nameNodeOf } from '../../../types/written/names/named-types.ts';
+import {
+  namedType,
+  nameNodeOf,
+  recordedOwner,
+  recordedType,
+} from '../../../types/written/names/named-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantValue } from '../structs/variants.ts';
+import { keepFieldRead } from './field-reads.ts';
 import { checkFunctionValue } from './function-values/function-values.ts';
 import { namedFunctions } from './function-values/naming.ts';
 import { type CalledRead, readGetter, readKeyed } from './getter-reads.ts';
 import { checkWrittenMember } from './indexing.ts';
 import { insideOptional } from './inside-optional.ts';
 import { entityValueType } from './names.ts';
+import { missingMember } from './unimported-members.ts';
 
 export function checkMemberAccess(
   context: BodyContext,
@@ -70,7 +75,7 @@ export function checkMemberAccess(
   if (nothing !== undefined) {
     return nothing;
   }
-  const owner = accessOwner(context, node);
+  const owner = recordedOwner(context, node);
   const qualified = node.isOptional ? undefined : context.entityOf(node.member);
   if (qualified?.kind === 'variant') {
     return checkVariantValue(context, node, qualified, expected);
@@ -86,12 +91,25 @@ export function checkMemberAccess(
     const missed = { node, written: node.target, name: node.member.text, at: node.member.span };
     return missedStatic(context, missed, owner);
   }
+  return checkValueMember(context, node, expected);
+}
+
+/**
+ * The type of `node` read as a member of the value its target gives: a field, a getter or a keyed
+ * index, else reported as what explains the miss. The type looked up on is recorded for tools.
+ */
+function checkValueMember(
+  context: BodyContext,
+  node: MemberAccess,
+  expected: Type | undefined,
+): Type {
   const { type, members } = membersReadNow(
     context,
     node,
     context.chains.target(context, node),
     node,
   );
+  context.recordLookedUpOn(node, type);
   const stopped = stoppedOperation(context, node, [{ node: node.target, type }]);
   if (stopped !== undefined) {
     return stopped;
@@ -124,7 +142,7 @@ export function checkMemberAccess(
   context.report(
     missed ??
       keyMissed(context, node.member, type) ??
-      checkerDiagnostics.unknownField(node.member.span, typeText(type), node.member.text),
+      missingMember(context, node.member, 'getters', { type }),
   );
   return errorType;
 }
@@ -147,8 +165,9 @@ function checkKeyed(
  * What `access`'s member means on its target read open in the scope of what reads it (`read`),
  * a receiver its tests left some variants of its enum having their shared fields (proposal 19),
  * and the type it was looked up as: settled first where the open type finds no member
- * (`Scopes.choosing`), then looked up again, fields, getters and methods alike. The type looked up
- * on is recorded, as tools offer members of it.
+ * (`Scopes.choosing`), then looked up again, fields, getters and methods alike. A query: what
+ * checks the access records the type looked up on (`recordLookedUpOn`), as tools offer members of
+ * it.
  */
 export function membersReadNow(
   context: BodyContext,
@@ -161,7 +180,6 @@ export function membersReadNow(
     membersOfAccess(context.checker, context.module, access, { type, variants });
   const found = lookedUp(read);
   const on = context.scopes.choosing(read, site, () => meansSomething(found));
-  context.recordLookedUpOn(access, on);
   return { type: on, members: on === read ? found : lookedUp(on) };
 }
 
@@ -183,7 +201,7 @@ export function missedStatic(
   owner: Type,
 ): Type {
   if (isPrimitive(owner, 'Never')) {
-    context.decisions.stopAt(missed.node, []);
+    context.records.stops.set(missed.node, []);
     return neverType;
   }
   if (owner.kind !== 'error') {
@@ -208,7 +226,8 @@ function reportNotKeyOf(context: BodyContext, indexed: Index): void {
  * for a reason already reported, so nothing more is: a name cut short (`x.`), which the parser
  * reported, or one a namespace doesn't export, which the binder did. A value before a cut-short
  * dot is checked all the same, for its own errors and for what tools ask of it; a type or a
- * namespace before a plain `.` qualifies only. Undefined for any other member, still to check.
+ * namespace before a plain `.` qualifies only, the type recorded, as tools offer its statics.
+ * Undefined for any other member, still to check.
  */
 export function readsNothing(
   context: BodyContext,
@@ -221,7 +240,7 @@ export function readsNothing(
   if (!isMissingName(access.member)) {
     return undefined;
   }
-  if (access.isOptional || namedType(context, access.target) === undefined) {
+  if (access.isOptional || recordedType(context, access.target) === undefined) {
     // What a name cut short would be looked up on, as tools offer members of it (`lookedUpOn`).
     context.recordLookedUpOn(access, context.chains.target(context, link));
   }
@@ -244,25 +263,8 @@ export function recordFieldRead(
   access: MemberAccess,
   found: FoundField,
 ): void {
-  context.recordFieldRead(access, found.read);
+  keepFieldRead(context, access, found.read);
   context.recordField(access.member, found.member, namedStorage(found.read.on, access.target));
-}
-
-/** The field reads of one body, by name or by key, recorded as each is checked. */
-export class FieldReads implements FieldReadRecord {
-  readonly #reads: PassTable<FieldReading, FieldRead>;
-
-  constructor(passes: Passes) {
-    this.#reads = passes.table((read, by) => by.fieldRead(read));
-  }
-
-  set(reading: FieldReading, read: FieldRead): void {
-    this.#reads.set(reading, read);
-  }
-
-  of(reading: FieldReading, pass?: Pass): FieldRead | undefined {
-    return this.#reads.get(reading, pass);
-  }
 }
 
 /**

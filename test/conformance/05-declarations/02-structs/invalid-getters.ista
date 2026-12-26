@@ -17,7 +17,7 @@ struct Person:
 fn get full(self: Person) -> String: `${self.first} ${self.last}`
 
 trait HasFull:
-  full: String
+  fn get full(self: Self) -> String
 fn named<S: { full: String }>(s: S) -> String: s.full
 fn titled<T: HasFull>(t: T) -> String: t.full
 fn constraints(p: Person):

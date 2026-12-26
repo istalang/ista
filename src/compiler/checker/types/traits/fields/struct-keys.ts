@@ -36,10 +36,17 @@ import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { differenceOf, unionOf } from '../../algebra/index.ts';
 import { keysStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
-import { opaqueKeysOf } from '../../type/computed/computed-types.ts';
-import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
+import { type MappedConstruction, opaqueKeysOf } from '../../type/computed/computed-types.ts';
+import {
+  type FieldMember,
+  keyParameter,
+  membersOf,
+  type StructValueType,
+  type Type,
+} from '../../type/index.ts';
 import { keyName, literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
+import { keyedFieldType, knownKeys, type TypeRules } from '../../type/type-rules.ts';
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or an
@@ -91,6 +98,29 @@ export function partitionKeys(checker: CheckerContext, keys: Type) {
  */
 export function withoutKeys(rules: AlgebraRules, keys: Type, names: readonly string[]): Type {
   return differenceOf(keys, unionOf(names.map(literalType), rules), rules);
+}
+
+/**
+ * The struct of the fields of `of` but those `without` names, written at `at` beside the fields
+ * `named`: the mapped type of its keys left, each to its field's type (§5.2, §11.3); undefined
+ * where `of` has no keys to know.
+ */
+export function fieldsLeftOf(
+  rules: TypeRules,
+  of: Type,
+  at: MappedConstruction['origin'] & MappedConstruction['parameter'],
+  {
+    named,
+    without,
+  }: { readonly named: readonly FieldMember[]; readonly without: readonly string[] },
+): Type | undefined {
+  const all = knownKeys(rules.keysOf(of));
+  if (all === undefined) {
+    return undefined;
+  }
+  const keys = withoutKeys(rules, all, without);
+  const value = keyedFieldType(rules, of, keyParameter(at, keys));
+  return rules.mappedType({ origin: at, named, parameter: at, keys, value, keySources: [of] });
 }
 
 /**

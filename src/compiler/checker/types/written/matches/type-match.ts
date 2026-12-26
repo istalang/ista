@@ -11,7 +11,6 @@
  *   it must meet for its case to match.
  */
 
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import {
   type TypeBinder,
@@ -28,19 +27,15 @@ import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { alternativesOf, conditionOf } from '../../conditions/condition/index.ts';
 import { guaranteedBy, upperBoundOf } from '../../conditions/reading/guarantees.ts';
-import {
-  noSubstitution,
-  type Substitution,
-  substitute,
-  substitutionFor,
-} from '../../parts/substitution.ts';
+import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
+import { substitutionFor } from '../../parts/substitution-building.ts';
 import { mentions, mentionsError } from '../../parts/type-parts.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
-import { typeChildren } from '../../type/type-children.ts';
+import { partsOfKind } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 
 /** A type `match`'s subject and cases, its declaration's parameters open. */
@@ -250,16 +245,10 @@ export function caseBoundsOf(
   });
 }
 
-/** Each type's type `match` uses (`matchUsesIn`). */
-const mentionedMatchUses = new WeakMap<Type, readonly MatchType[]>();
-
 /**
  * The uses of type `match` aliases `type` is or is built from, outermost first, a use's arguments
  * read too: what a case's type reaches (§4.6).
  */
-export function matchUsesIn(type: Type): readonly MatchType[] {
-  return memo(mentionedMatchUses, type, () => {
-    const inner = typeChildren(type).flatMap(matchUsesIn);
-    return type.kind === 'match' ? [type, ...inner] : inner;
-  });
-}
+export const matchUsesIn = partsOfKind((type): type is MatchType => type.kind === 'match', {
+  inside: true,
+});

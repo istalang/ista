@@ -31,16 +31,13 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { resolveCall, type WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
+import { resolveWritten, type WrittenCall } from '../../../resolution/calls/resolve/index.ts';
 import { expectedNominal, writtenNominal } from '../../../types/fitting/expected/index.ts';
 import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
-import {
-  candidatesOf,
-  enumsExpected,
-  nominalEntityOf,
-} from '../../../types/written/names/named-types.ts';
+import { candidatesOf, enumsExpected } from '../../../types/written/names/named-types.ts';
+import { nominalEntityOf } from '../../../types/written/names/nominal-entities.ts';
 import { chooseVariant } from '../../variants/bare-variants.ts';
 import { checkFunctionValue } from '../access/function-values/function-values.ts';
 import { functionsAccepted } from '../access/function-values/named-functions.ts';
@@ -160,14 +157,6 @@ function checkVariantName(
   );
 }
 
-/** A call naming a variant, as written: its arguments, any type arguments, what is expected. */
-interface VariantCall {
-  readonly node: Call;
-  readonly expected: Type | undefined;
-  readonly typeArguments: readonly Type[] | undefined;
-  readonly written: readonly WrittenArgument[];
-}
-
 /**
  * `Ok(v)`, `Verdict.Rejected(by: "legal")`: a call of the variant's constructor, chosen and
  * instantiated as any call's function is (§6.1, §8.1). With no type arguments written, the
@@ -178,7 +167,7 @@ interface VariantCall {
  */
 export function checkVariantCall(
   context: BodyContext,
-  call: VariantCall,
+  call: WrittenCall,
   callee: Identifier | MemberAccess,
   naming: VariantNaming,
 ): Type {
@@ -189,16 +178,8 @@ export function checkVariantCall(
   }
   const constructs = fieldsFunctionOf(chosen.enum, chosen.variant);
   if (constructs !== undefined) {
-    return resolveCall(context, {
-      site: call.node,
-      recorded: call.node,
-      name: declaredFunctionName(constructs),
-      candidates: [directFunction(constructs)],
-      arguments: call.written,
-      typeArguments: call.typeArguments,
-      expected: call.expected,
-      form: 'call',
-    });
+    const candidates = [directFunction(constructs)];
+    return resolveWritten(context, call, { name: declaredFunctionName(constructs), candidates });
   }
   const entity = nominalEntityOf(context.checker, chosen.enum);
   if (call.written.length > 0) {
@@ -234,7 +215,7 @@ export function refuseVariantLiteral(
       ? context.checker.inputs.variantNamed(naming, enumsExpected(expected))
       : undefined;
   if (chosen !== undefined) {
-    context.recordChosen(name, chosen);
+    context.records.chosenEntities.set(name, chosen);
   }
   return errorType;
 }

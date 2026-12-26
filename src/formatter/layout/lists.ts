@@ -79,6 +79,14 @@ interface ListEnds {
   readonly perLine?: boolean;
 }
 
+/** Brackets holding no item: closed at once, or around the comments `inside` them. */
+function emptyBrackets(
+  [open, close]: readonly [builders.Doc, builders.Doc],
+  inside: builders.Doc,
+): builders.Doc {
+  return inside === '' ? [open, close] : bracketLayout([open, close], inside);
+}
+
 /** `items` comma-separated between `ends`: on one line when they fit, else one per line. */
 export function commaList(
   printer: Printer,
@@ -86,7 +94,7 @@ export function commaList(
   { open, close, inside, trailingComma, perLine = false }: ListEnds,
 ): builders.Doc {
   if (items.length === 0) {
-    return inside === '' ? [open, close] : group([open, indent(inside), softline, close]);
+    return emptyBrackets([open, close], inside);
   }
   return group(
     [open, indent([inside, softline, commaItems(printer, items)]), trailingComma, softline, close],
@@ -107,11 +115,18 @@ export function enclosed(
   return enclosedDoc(printer, owner, brackets, printer.print(inner));
 }
 
-/** A name a module or a type qualifies, its parts printed joined by `.`, never broken. */
-export function qualified(printer: Printer, path: readonly SyntaxNode[]): builders.Doc {
-  return builders.join(
-    '.',
-    path.map((name) => printer.print(name)),
+/**
+ * `nodes` printed apart by `separator`, which breaks only where it holds a line itself: a qualified
+ * name's parts by `.` never break.
+ */
+export function joined(
+  printer: Printer,
+  separator: builders.Doc,
+  nodes: readonly SyntaxNode[],
+): builders.Doc {
+  return join(
+    separator,
+    nodes.map((node) => printer.print(node)),
   );
 }
 
@@ -138,7 +153,7 @@ export function parenthesized(inner: builders.Doc): builders.Doc {
 
 /** `inside` between `open` and `close`, indented when the group breaks. */
 function bracketLayout(
-  [open, close]: readonly [string, string],
+  [open, close]: readonly [builders.Doc, builders.Doc],
   inside: builders.Doc,
 ): builders.Doc {
   return group([open, indent(inside), softline, close]);
@@ -152,7 +167,7 @@ export function fieldList(
 ): builders.Doc {
   const inside = printer.dangling(owner);
   if (fields.length === 0) {
-    return inside === '' ? '{}' : group(['{', indent(inside), softline, '}']);
+    return emptyBrackets(['{', '}'], inside);
   }
   return group(['{', indent([inside, line, commaItems(printer, fields)]), line, '}']);
 }
@@ -168,14 +183,7 @@ export function angled(printer: Printer, items: readonly SyntaxNode[]): builders
   if (items.some((item) => hasOwnLineCommentAround(printer, item))) {
     return commaList(printer, items, { open: '<', close: '>', inside: '', trailingComma: '' });
   }
-  return [
-    '<',
-    join(
-      ', ',
-      items.map((item) => printer.print(item)),
-    ),
-    '>',
-  ];
+  return ['<', joined(printer, ', ', items), '>'];
 }
 
 /**

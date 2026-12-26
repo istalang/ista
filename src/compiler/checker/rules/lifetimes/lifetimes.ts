@@ -26,7 +26,7 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { edgesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
+import { componentsIn } from '../../../../foundation/structures/graphs/components.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
@@ -37,12 +37,12 @@ import type {
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote, ModuleItems } from '../../contexts/context.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
+import type { FlowFunction, OperationOf } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
-import { hasBody } from '../flow/function-code.ts';
-import type { CopyOpening } from './analysis/copy-openings/copy-record.ts';
+import { hasBody, isTopConstant } from '../flow/function-code.ts';
+import type { CopyOpening, KnownValueCall } from './analysis/copy-openings/copy-record.ts';
 import { type CallsMade, callsMadeBy, handedOn } from './call-graph/edges.ts';
-import { type Call, groupOf, hasCode } from './call-graph/groups.ts';
+import { declaredBefore, hasCode } from './call-graph/groups.ts';
 import { constantFlow, Declared } from './declared.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { diagnosticOf, reportedViolations } from './findings/reports.ts';
@@ -53,7 +53,7 @@ import { transientReach } from './type-facts/transients.ts';
 export class Lifetimes {
   readonly #checker: CheckerContext;
   readonly #callees: EntryTable<CheckerNote, FunctionDeclaration, readonly FunctionDeclaration[]>;
-  readonly #groups: EntryTable<CheckerNote, FunctionDeclaration, readonly FunctionDeclaration[]>;
+  readonly #groupOf: (declaration: FunctionDeclaration) => readonly FunctionDeclaration[];
   /** The grain cycles are reported at. */
   readonly #handles: GrainRun;
   /** The grain copies are stated at (proposal 25B, rule 5). */
@@ -77,10 +77,13 @@ export class Lifetimes {
         calls.get(caller).callees.filter((callee) => analyzedForCallers(checker, callee)),
       equal: sameItems(),
     });
-    this.#groups = checker.entries.table({
+    this.#groupOf = componentsIn(checker.entries, {
       name: 'lifetime groups',
-      compute: (declaration: FunctionDeclaration) => this.#groupFrom(declaration),
-      equal: sameItems(),
+      targetsOf: (caller: FunctionDeclaration) => this.#callees.get(caller),
+      before: declaredBefore((member) => {
+        const declaring = checker.moduleOf(member);
+        return [String(declaring), this.#ownFunctions(declaring).indexOf(member)];
+      }),
     });
     const handed = checker.entries.table({
       name: 'lifetime functions handed on',
@@ -99,7 +102,7 @@ export class Lifetimes {
     });
     const deps = {
       checker,
-      groupOf: (declaration: FunctionDeclaration) => this.#groups.get(declaration),
+      groupOf: this.#groupOf,
       calleesOf: (caller: FunctionDeclaration) => this.#callees.get(caller),
       transientsHeldByFuture: transients.heldByFuture,
     };
@@ -164,6 +167,19 @@ export class Lifetimes {
   }
 
   /**
+   * What `call`, a call of a function value in `declaration`'s code or a closure's it makes, runs,
+   * where the `nodes` grain knows: a closure made there, a function named as a value.
+   */
+  valueCallOf(
+    declaration: FunctionDeclaration,
+    call: OperationOf<'callValue'>,
+  ): KnownValueCall | undefined {
+    return hasCode(declaration)
+      ? this.#nodes.analysisOf(declaration).valueCalls.get(call)
+      : undefined;
+  }
+
+  /**
    * What the operations of `flow`, `declaration`'s own or a closure's its code makes, open, with
    * their holders there, at the `nodes` grain (analysis/copy-openings/index.ts).
    */
@@ -208,28 +224,11 @@ export class Lifetimes {
     const items = this.#checker.inputs.itemsOf(module);
     return functionsOf({ items }).filter(hasCode);
   }
-
-  /** The members of `declaration`'s recursive group, in the call graph it reaches. */
-  #groupFrom(declaration: FunctionDeclaration): readonly FunctionDeclaration[] {
-    const edges = edgesReachedFrom<FunctionDeclaration, Call>(
-      [declaration],
-      (caller) => this.#callees.get(caller).map((callee) => ({ from: caller, to: callee })),
-      (call) => call.to,
-    );
-    const position = (member: FunctionDeclaration) => {
-      const declaring = this.#checker.moduleOf(member);
-      return [String(declaring), this.#ownFunctions(declaring).indexOf(member)] as const;
-    };
-    return groupOf(edges, declaration, position);
-  }
 }
 
 /** The constants of a module's `items`: its context constants and its top-level ones. */
 function constantsOf(
   items: ModuleItems,
 ): readonly (ContextConstantDeclaration | ConstantDeclaration)[] {
-  return items.filter(
-    (item): item is ContextConstantDeclaration | ConstantDeclaration =>
-      item.kind === 'ContextConstantDeclaration' || item.kind === 'VariableDeclaration',
-  );
+  return items.filter(isTopConstant);
 }

@@ -95,10 +95,8 @@ export class ReadyQueue {
           return [{ call: ready.closure, arguments: ready.arguments }];
         case 'invoke':
           return [];
-        default: {
-          const unhandled: never = ready;
-          return unhandled;
-        }
+        default:
+          return ready satisfies never;
       }
     });
   }

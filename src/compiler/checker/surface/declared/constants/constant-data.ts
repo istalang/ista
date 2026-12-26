@@ -53,10 +53,8 @@ export function dataOf(form: ConstantForm, checker: FieldNames): ConstantData {
     case 'decimal':
     case 'function':
       return { kind: 'opaque' };
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
+    default:
+      return form satisfies never;
   }
 }
 

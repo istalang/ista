@@ -42,6 +42,7 @@ import { resolveAnyType } from '../../constructs/declarations/conditions/any-typ
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
+import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import { FunctionContexts } from '../../constructs/declarations/functions/contexts/contexts.ts';
 import { DeclaredOverloads } from '../../constructs/declarations/functions/declared-overloads.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
@@ -74,7 +75,7 @@ import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { DurableKeys } from '../../rules/durable-keys/index.ts';
 import { programFlows } from '../../rules/flow/function-code.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
-import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
+import { externHeldOf, heldAliveOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { StartInstance, StartName } from '../../surface/calls/start-names.ts';
@@ -146,10 +147,12 @@ export class ProgramChecker implements CheckerContext {
   readonly #resolvedTypes: ResolvedTypes;
   readonly traitRecordOf: CheckerContext['traitRecordOf'];
   readonly reachedCalls: CheckerContext['reachedCalls'];
+  readonly expansionRun: CheckerContext['expansionRun'];
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
-  readonly keepsOf: CheckerContext['keepsOf'] = (declaration) => keepsOf(this, declaration);
+  readonly heldAliveOf: CheckerContext['heldAliveOf'] = (declaration) =>
+    heldAliveOf(this, declaration);
   readonly bodyFlowOf: CheckerContext['bodyFlowOf'];
   readonly defaultFlowsOf: CheckerContext['defaultFlowsOf'];
   readonly markOf: CheckerContext['markOf'];
@@ -196,8 +199,6 @@ export class ProgramChecker implements CheckerContext {
   readonly annotations: Annotations;
   /** Each annotation's value, checked in two passes as any body is. */
   readonly #annotationBodies: BodyPasses<Annotation, ModuleId>;
-  readonly functionAliasOf: CheckerContext['functionAliasOf'] = (declaration) =>
-    this.#functions.functionAliasOf(declaration);
   readonly json: JsonForms;
   readonly traitObjects: TraitObjects;
   readonly rootGoals: RootGoals;
@@ -250,9 +251,11 @@ export class ProgramChecker implements CheckerContext {
     this.#notedChecks = new NotedChecks(this);
     this.startInstance = startInstancesOf(this);
     this.lifetimes = new Lifetimes(this);
+    const expansion = new Expansion(this);
+    this.expansionRun = () => expansion.run();
     this.#moduleChecks = new ModuleChecks(
       this,
-      moduleRulesOf(this, { notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
+      moduleRulesOf(this, { expansion, notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
     );
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
     this.annotations = new Annotations({ checker: this, bodies: this.#annotationBodies });
@@ -292,6 +295,7 @@ export class ProgramChecker implements CheckerContext {
   readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
+  readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
     this.entries.note({ kind: 'diagnostic', module, diagnostic });
@@ -339,9 +343,7 @@ export class ProgramChecker implements CheckerContext {
 
   readonly cellOf = (type: Type): NominalType => cellTypeOf(this, type);
 
-  /**
-   * An arrow, so the relation can be passed around on its own (constructs/agreement/agreement.ts).
-   */
+  /** An arrow, so the relation can be passed around on its own. */
   readonly fitOf = (found: Type, expected: Type): Fit | undefined =>
     fitOf(found, expected, this.fitting);
   readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>

@@ -145,6 +145,6 @@ fn suite() -> Array<Test>: [
   )
   test("a union holding it takes a literal into it", fn(): assertEq(unionLiteral(), 7))
   test("a recursive alias holding one reduces once its parameter is known", fn(): assertEq(total((1, (2, none))) * 10 + count((3, (4, none))), 37))
-  test("module constants of unions holding one are laid out", fn(): assertEq((a ?? 1) * 100 + (b ?? 1) * 10 + orOne(d), 122))
+  test("module constants of unions holding one are laid out", fn(): assertEq((a ?? 1, b ?? 1, orOne(d)), (1, 2, 2)))
   test("a module constant of a recursive alias holding one is laid out", fn(): assertEq((c ?? 0) + sum(l), 9))
 ]

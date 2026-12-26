@@ -11,11 +11,11 @@
  * variant named bare (`Git(…)`), which the map's `Source` type admits, so no import changes.
  */
 
-import type {
-  IndentedValue,
-  QuotedEntry,
-} from '../../compiler/syntax/expressions/indented-values/index.ts';
+import type { MapEntry, MapLiteral } from '../../compiler/syntax/expressions/collections.ts';
+import { isBlockMissing, isIndented } from '../../compiler/syntax/expressions/indented-literals.ts';
 import { type Expression, unparenthesized } from '../../compiler/syntax/expressions/index.ts';
+import type { StringLiteral } from '../../compiler/syntax/expressions/literals/literals.ts';
+import { isFieldsLiteral } from '../../compiler/syntax/expressions/structs/built-types.ts';
 import type { FieldInitializer } from '../../compiler/syntax/expressions/structs/index.ts';
 import { topLevelConstant } from '../../compiler/syntax/statements/top-level-constants.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
@@ -32,7 +32,7 @@ import {
 import type { Span } from '../../foundation/text/span.ts';
 import type { Source } from '../manifest.ts';
 import { manifestConstant } from './codec/manifest.ts';
-import { sourceValue } from './codec/source.ts';
+import { sourceCodec } from './codec/source.ts';
 import { bareVariantText } from './schema-text.ts';
 
 /** The links to drop from a root manifest, and those to add, each by its key. */
@@ -57,17 +57,22 @@ export function linkEdits(tree: SyntaxTree, change: LinkChange): LinkEdits {
     declared?.declaration.initializer === undefined
       ? undefined
       : unparenthesized(declared.declaration.initializer);
-  if (value?.kind !== 'IndentedValue' || value.entries.length === 0) {
+  if (
+    value === undefined ||
+    !isIndented(value) ||
+    !isFieldsLiteral(value) ||
+    value.items.length === 0
+  ) {
     return byHand('its `const package` is written as `Package:` with one field per line');
   }
-  const links = value.entries.find(
+  const links = value.items.find(
     (entry): entry is FieldInitializer =>
       entry.kind === 'FieldInitializer' && entry.name.text === 'links',
   );
   const at = (span: FieldInitializer['span']) => spanIn(tree, span);
   if (links === undefined) {
-    const last = at(value.entries.at(-1)?.span ?? value.span);
-    const fieldIndent = indentationAt(text, at(value.entries[0]?.span ?? value.span).start);
+    const last = at(value.items.at(-1)?.span ?? value.span);
+    const fieldIndent = indentationAt(text, at(value.items[0]?.span ?? value.span).start);
     const block = entriesText([...change.add], fieldIndent + blockIndent);
     return block === ''
       ? { kind: 'edits', edits: [] }
@@ -82,10 +87,11 @@ export function linkEdits(tree: SyntaxTree, change: LinkChange): LinkEdits {
       ? { kind: 'edits', edits: [] }
       : edits([{ span: { start: at(links.name.span).end, end: field.end }, text: `:${block}` }]);
   }
-  if (written?.kind !== 'IndentedValue' || !written.entries.every(isQuotedEntry)) {
+  const block = written === undefined ? undefined : quotedEntriesOf(written);
+  if (block === undefined) {
     return byHand('its `links` are written with one quoted entry per line, or as `[:]`');
   }
-  return entryEdits(tree, text, { links, block: written, fieldIndent }, change);
+  return entryEdits(tree, text, { links, block, fieldIndent }, change);
 }
 
 /** The edits to a links block written entry by entry. */
@@ -96,10 +102,10 @@ function entryEdits(
     links,
     block,
     fieldIndent,
-  }: { links: FieldInitializer; block: IndentedValue; fieldIndent: number },
+  }: { links: FieldInitializer; block: readonly QuotedEntry[]; fieldIndent: number },
   change: LinkChange,
 ): LinkEdits {
-  const entries = block.entries.filter(isQuotedEntry).map((entry) => ({
+  const entries = block.map((entry) => ({
     key: linkKeyOf(entry.key.value),
     span: spanIn(tree, entry.span),
   }));
@@ -125,8 +131,22 @@ function entryEdits(
   return edits([...removals, addition]);
 }
 
-function isQuotedEntry(entry: IndentedValue['entries'][number]): entry is QuotedEntry {
-  return entry.kind === 'QuotedEntry';
+/** A map's entry under a quoted key, as an indented block writes one (§3.2). */
+type QuotedEntry = MapEntry & { readonly key: StringLiteral };
+
+/** The entries of `value`, a block of quoted entries alone, or one standing over no block yet. */
+function quotedEntriesOf(value: Expression): readonly QuotedEntry[] | undefined {
+  if (!isIndented(value) || value.leftOut.length > 0) {
+    return undefined;
+  }
+  if (isBlockMissing(value)) {
+    return [];
+  }
+  return value.kind === 'MapLiteral' && value.entries.every(isQuoted) ? value.entries : undefined;
+}
+
+function isQuoted(entry: MapLiteral['entries'][number]): entry is QuotedEntry {
+  return entry.kind === 'MapEntry' && entry.key.kind === 'StringLiteral';
 }
 
 /** Whether `value` is an empty map or array literal, `[:]` or `[]`. */
@@ -143,7 +163,7 @@ function entriesText(links: readonly (readonly [LinkKey, Source])[], indent: num
 }
 
 function entryText(key: LinkKey, source: Source, indent: number): string {
-  return `${' '.repeat(indent)}${stringLiteralOf(key)}: ${bareVariantText(sourceValue(source))}`;
+  return `${' '.repeat(indent)}${stringLiteralOf(key)}: ${bareVariantText(sourceCodec.write(source))}`;
 }
 
 /** The lines `span` covers, from the start of its first to the line break ending its last. */

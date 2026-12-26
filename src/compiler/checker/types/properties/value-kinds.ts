@@ -31,48 +31,19 @@
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { substitute, substitutionFor } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { mentionsAnyOf } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed/computed-types.ts';
 import { kindType, simpleMark } from '../type/functions/code-marks.ts';
-import { type NominalEntity, type NominalType, ownInstanceOf, type Type } from '../type/index.ts';
+import type { NominalType, OpenKey, Type } from '../type/index.ts';
 import { isTethered, staysInProcess } from './handles.ts';
-import { handledView, heldPartsOf, typesHeld } from './value-walk.ts';
-
-/**
- * What the values of a nominal type's declaration hold of kinds, its own type parameters standing
- * for its arguments, found by one walk over what they hold (value-walk.ts), kept per declaration:
- * the kinds of the parts no argument decides (`kinds`), and each part an argument decides that may
- * add a kind once instantiated (`dependent`), read again for each instantiation
- * (`composedKindsOf`), so a type's kinds compose without walking its layout again.
- */
-interface DeclaredKinds {
-  readonly kinds: Type;
-  readonly dependent: readonly Type[];
-}
-
-/** What the values of `entity`'s declaration hold of kinds (`DeclaredKinds`). */
-export function declaredKindsOf(checker: CheckerContext, entity: NominalEntity): DeclaredKinds {
-  const parameters = typeParametersOf(entity.declaration.typeParameters);
-  const own = ownInstanceOf(entity);
-  const parts = typesHeld(handledView(checker), own);
-  const decided = decidedBy(parameters);
-  return {
-    kinds: kindsUnion(
-      checker,
-      parts.map((part) => (decided(part) ? simpleMark : ownValueKindsOf(checker, part))),
-    ),
-    dependent: dependentAmong(parts, decided),
-  };
-}
+import { handledView, typesHeld } from './value-walk.ts';
 
 /**
  * The parts a value of `type` holds that `parameters` decide and that may add a kind once they
- * are instantiated, as a declaration's are found (`DeclaredKinds.dependent`).
+ * are instantiated.
  */
 export function partsDecidedBy(
   checker: CheckerContext,
@@ -84,8 +55,8 @@ export function partsDecidedBy(
 
 /** Whether a type names one of `parameters`, so their arguments decide it. */
 function decidedBy(parameters: readonly TypeBinder[]): (part: Type) => boolean {
-  return (part) =>
-    openKeysIn(part).some((parameter) => parameters.some((each) => each === parameter));
+  const keys = new Set<OpenKey>(parameters);
+  return (part) => mentionsAnyOf(part, keys);
 }
 
 /**
@@ -104,91 +75,17 @@ function dependentAmong(parts: readonly Type[], decided: (part: Type) => boolean
 
 /**
  * The kinds the parts a value of `type` holds are of, a type within `Persistence`, `Never` where no
- * part has one. They are composed (`composedKindsOf`), each kept under its type's key, but for a
- * recursive type's, walked whole under its own, since its unfolding holds it again, and those of a
- * type whose arguments its declaration only passes through (`passesArgumentsThrough`).
+ * part has one: found by one walk over what it holds (`walkedKindsOf`), which `walkedOf` keeps
+ * under the type's key.
  */
-export function heldKindsOf(checker: CheckerContext, type: Type, kept: KeptKinds): Type {
-  if (holdsNoKind(type)) {
-    return simpleMark;
-  }
-  if (type.kind === 'recursive') {
-    return kept.walkedOf(type);
-  }
-  if (type.kind === 'nominal' && passesArgumentsThrough(kept.declaredOf(type.entity))) {
-    return composedKindsOf(checker, type, kept);
-  }
-  return kept.composedOf(type);
+export function heldKindsOf(type: Type, walkedOf: (type: Type) => Type): Type {
+  return holdsNoKind(type) ? simpleMark : walkedOf(type);
 }
 
 /**
- * Whether a type of a declaration of `declared` composes its kinds with no key of its own: every
- * part its arguments decide is an argument itself, so composing reads only its arguments' kinds,
- * each a type smaller than it, kept on its own, a recursive one walked under its own key. So no
- * type is reached again while its kinds compose, and a key would cost as much as composing.
- */
-function passesArgumentsThrough(declared: DeclaredKinds): boolean {
-  return declared.dependent.every((part) => part.kind === 'parameter');
-}
-
-/**
- * The kinds of `type`, composed of its parts': a nominal type's its declaration's (`declaredOf`),
- * with those of each part its arguments decide, instantiated: an argument's own, a type its
- * arguments compute walked whole, any other part's own kind, its own parts being parts of the
- * declaration's too; any other type's its own and its parts'.
- */
-export function composedKindsOf(checker: CheckerContext, type: Type, kept: KeptKinds): Type {
-  if (type.kind !== 'nominal') {
-    return kindsUnion(checker, [
-      ownValueKindsOf(checker, type),
-      ...heldPartsOf(handledView(checker), type).map((part) => checker.valueKindsOf(part)),
-    ]);
-  }
-  const declared = kept.declaredOf(type.entity);
-  const substitution = substitutionFor(
-    typeParametersOf(type.entity.declaration.typeParameters),
-    type.arguments,
-  );
-  return kindsUnion(checker, [
-    declared.kinds,
-    ...declared.dependent.map((part) =>
-      instantiatedKindsOf(checker, kept, part, substitute(part, substitution, checker.typeRules)),
-    ),
-  ]);
-}
-
-/** The kinds `instantiated`, a part of a declaration its arguments decide (`part`), adds. */
-function instantiatedKindsOf(
-  checker: CheckerContext,
-  kept: KeptKinds,
-  part: Type,
-  instantiated: Type,
-): Type {
-  if (part.kind === 'parameter') {
-    return checker.valueKindsOf(instantiated);
-  }
-  if (isComputed(part)) {
-    return kept.walkedOf(instantiated);
-  }
-  return ownValueKindsOf(checker, instantiated);
-}
-
-/**
- * What finding a type's kinds reads of the checker's entries, each kept per declaration or type:
- * each declaration's kinds, a type's kinds composed (`composedKindsOf`), and those of a type
- * walked whole (`walkedKindsOf`).
- */
-export interface KeptKinds {
-  readonly declaredOf: (entity: NominalEntity) => DeclaredKinds;
-  readonly composedOf: (type: Type) => Type;
-  readonly walkedOf: (type: Type) => Type;
-}
-
-/**
- * The kinds of `type` found by walking what it holds whole: for a recursive type, whose key is that
- * of its unfolding, which its parts hold again, and for a type a declaration's arguments compute,
- * which may be any type; it asks no kinds of the checker's entries, so none is asked again while it
- * computes. Where a type recurs it holds nothing more (value-walk.ts).
+ * The kinds of `type` found by walking what it holds whole, as whether it may leave its instance is
+ * (traits/derived/sendability.ts): it asks no kinds of the checker's entries, so none is asked
+ * again while it computes. Where a type recurs it holds nothing more (value-walk.ts).
  */
 export function walkedKindsOf(checker: CheckerContext, type: Type): Type {
   return kindsUnion(

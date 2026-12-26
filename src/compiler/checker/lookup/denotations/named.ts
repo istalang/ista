@@ -93,10 +93,8 @@ function fromEntity(site: NameSite, entity: Entity, type: Type | undefined): rea
       return namedValueAt(site, name, type) ?? [];
     case 'namespace':
       return [{ declared: { kind: 'namespace', entity }, origins, type: undefined }];
-    default: {
-      const unhandled: never = entity;
-      return unhandled;
-    }
+    default:
+      return entity satisfies never;
   }
 }
 

@@ -9,7 +9,7 @@ trait Copied { fn copied(self: Self) -> Self }
 
 trait Counted { fn count(n: Int) -> Int }
 
-trait Linked { next: Self? }
+trait Linked { fn get next(self: Self) -> Self? }
 
 trait Named { fn name(self: Self) -> String }
 

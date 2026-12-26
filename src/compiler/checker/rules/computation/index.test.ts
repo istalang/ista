@@ -85,10 +85,8 @@ function valueText(shape: Shape): fc.Arbitrary<string> {
       return fc
         .tuple(...shape.elements.map(valueText))
         .map((elements) => `(${elements.join(', ')})`);
-    default: {
-      const unhandled: never = shape;
-      return unhandled;
-    }
+    default:
+      return shape satisfies never;
   }
 }
 

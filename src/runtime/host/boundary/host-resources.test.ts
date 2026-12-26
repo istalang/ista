@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { compiledEncoded, encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { ManualClock } from '../../clock.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
@@ -60,25 +60,23 @@ const bothFailures = /refused[\s\S]*live[\s\S]*_panicking/u;
 
 /** A live `main` panicking while calls of its own hold leases, by itself or in the job of a context's. */
 const panickingLive = (panicking: string) =>
-  compiledEncoded(
-    [
-      ...leases,
-      'extern live async fn never() -> Unit',
-      'live async fn _held(name: String):',
-      '  const lease = open(name)',
-      '  await never()',
-      '  _ = describe(lease)',
-      'live async fn _panicking() -> Int:',
-      '  const first = _held("first")',
-      '  const last = open("last")',
-      '  if not ready(): panic("live")',
-      '  _ = describe(last)',
-      '  await first',
-      '  1',
-      'ista async fn _context() -> Int: await runtime.delegate _panicking()',
-      `live async fn main() -> Int: ${panicking}`,
-      '',
-    ].join('\n'),
+  encodedLines(
+    ...leases,
+    'extern live async fn never() -> Unit',
+    'live async fn _held(name: String):',
+    '  const lease = open(name)',
+    '  await never()',
+    '  _ = describe(lease)',
+    'live async fn _panicking() -> Int:',
+    '  const first = _held("first")',
+    '  const last = open("last")',
+    '  if not ready(): panic("live")',
+    '  _ = describe(last)',
+    '  await first',
+    '  1',
+    'ista async fn _context() -> Int: await runtime.delegate _panicking()',
+    `live async fn main() -> Int: ${panicking}`,
+    '',
   );
 
 /**
@@ -265,22 +263,20 @@ describe('a disposable host type', () => {
   );
 
   /** A live `main` panicking once `signal` is given, while a call of its own awaits a lease. */
-  const awaitingLease = compiledEncoded(
-    [
-      ...leases,
-      'extern live async fn signal() -> Unit',
-      'extern live async fn leased(name: String) -> Lease',
-      'live async fn _held():',
-      '  const lease = await leased("late")',
-      '  _ = describe(lease)',
-      'live async fn main() -> Int:',
-      '  const held = _held()',
-      '  await signal()',
-      '  if not ready(): panic("live")',
-      '  await held',
-      '  1',
-      '',
-    ].join('\n'),
+  const awaitingLease = encodedLines(
+    ...leases,
+    'extern live async fn signal() -> Unit',
+    'extern live async fn leased(name: String) -> Lease',
+    'live async fn _held():',
+    '  const lease = await leased("late")',
+    '  _ = describe(lease)',
+    'live async fn main() -> Int:',
+    '  const held = _held()',
+    '  await signal()',
+    '  if not ready(): panic("live")',
+    '  await held',
+    '  1',
+    '',
   );
 
   it.each([

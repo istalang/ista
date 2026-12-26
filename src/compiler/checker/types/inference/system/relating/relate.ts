@@ -58,7 +58,6 @@ import {
   pendingAnswer,
   yesAnswer,
 } from '../../../type/answers.ts';
-import { argumentVariance } from '../../../type/form-variance.ts';
 import type {
   AnyType,
   DifferenceType,
@@ -67,6 +66,7 @@ import type {
   Type,
   UnionType,
 } from '../../../type/index.ts';
+import { openKeyOf } from '../../../type/index.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
 import { givesNothing } from './equal.ts';
 import { relatedThroughParts, waitsOnFinding } from './through-parts.ts';
@@ -162,7 +162,8 @@ function mentionsVariable(type: Type, relating: Relating): boolean {
 
 /** The variable `type` is, if it is one of the call's. */
 function variableOf(type: Type, relating: Relating): OpenKey | undefined {
-  return type.kind === 'variable' && relating.isUnknown(type.variable) ? type.variable : undefined;
+  const key = openKeyOf(type);
+  return key !== undefined && relating.isUnknown(key) ? key : undefined;
 }
 
 /**
@@ -373,7 +374,7 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
   }
   const { fitting } = relating;
   return everyAnswer(target.traitBounds, (traitBound) => {
-    const variances = fitting.varianceOf(traitBound.trait).map(argumentVariance);
+    const variances = fitting.varianceOf(traitBound.trait);
     const sought = traitBoundOn(traitBound, found, fitting);
     const relates = ({ self, traitBound: met }: ProposedInstantiation) =>
       (sameNormalForm(self, found) || relating.equal(self, found)) &&

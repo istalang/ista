@@ -10,7 +10,7 @@
 
 import { readFileSync, realpathSync, type Stats, statSync } from 'node:fs';
 import { sep } from 'node:path';
-import { isSystemError } from './errno.ts';
+import { orNothing } from './errno.ts';
 
 /** The files of a project, by absolute path. */
 export interface ProjectFiles {
@@ -31,39 +31,14 @@ export const diskFiles: ProjectFiles = {
   resolvedPath: resolvedOnDisk,
 };
 
-/**
- * Where the disk keeps `path`, through links; `undefined` for nothing there, as `statOnDisk` reads
- * it. Any other error is the system refusing, and propagates.
- */
+/** Where the disk keeps `path`, through links; `undefined` for nothing there (`orNothing`). */
 function resolvedOnDisk(path: string): string | undefined {
-  try {
-    return realpathSync.native(path);
-  } catch (error) {
-    if (isNothingThere(error)) {
-      return undefined;
-    }
-    throw error;
-  }
+  return orNothing(() => realpathSync.native(path));
 }
 
-/** Whether `error` says a path names nothing: no entry, or a path through something no directory. */
-function isNothingThere(error: unknown): boolean {
-  return isSystemError(error) && (error.code === 'ENOENT' || error.code === 'ENOTDIR');
-}
-
-/**
- * What is at `path` on disk, through links; `undefined` for nothing, which a path through something
- * that isn't a directory names too. Any other error is the system refusing, and propagates.
- */
+/** What is at `path` on disk, through links; `undefined` for nothing there (`orNothing`). */
 function statOnDisk(path: string): Stats | undefined {
-  try {
-    return statSync(path, { throwIfNoEntry: false });
-  } catch (error) {
-    if (isNothingThere(error)) {
-      return undefined;
-    }
-    throw error;
-  }
+  return orNothing(() => statSync(path, { throwIfNoEntry: false }));
 }
 
 /**

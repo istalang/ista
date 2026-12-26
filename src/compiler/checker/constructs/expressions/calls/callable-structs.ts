@@ -11,11 +11,12 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
-  resolveCall,
+  resolveWritten,
   type WrittenArgument,
   type WrittenCall,
 } from '../../../resolution/calls/resolve/index.ts';
 import { callableThrough, topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
+import { writtenCalleeOf } from '../../../surface/calls/call-sites.ts';
 import { recordRowOfPart } from '../../../types/traits/fields/field-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -41,13 +42,15 @@ export function callStruct(
   }
   const name = operatorFunctions.call;
   const given: WrittenArgument[] = [{ node: callee, type, passing: 'receiver' }, ...call.written];
+  // Another struct's `op_call` is no function this value calls: left in, a wrong call of this one
+  // would be explained against it.
   const candidates = topLevelCandidates(
     context.checker,
     context.module,
     name,
     given.map((argument) => argument.type),
-  );
-  if (!candidates.some(({ declaration }) => declaredFor(context, declaration, type))) {
+  ).filter(({ declaration }) => declaredFor(context, declaration, type));
+  if (candidates.length === 0) {
     return undefined;
   }
   const through = isOptionallyChained(call.node) ? call.node : callee;
@@ -56,16 +59,11 @@ export function callStruct(
     context.report(checkerDiagnostics.receiverNotPlace(callee.span, name));
     return errorType;
   }
-  return resolveCall(context, {
-    site: call.node,
-    recorded: call.node,
-    form: 'call',
-    name,
+  return resolveWritten(context, call, {
+    name: writtenCalleeOf(call.node) ?? name,
     candidates: callable,
     arguments: given,
     receiver: callee,
-    typeArguments: call.typeArguments,
-    expected: call.expected,
   });
 }
 

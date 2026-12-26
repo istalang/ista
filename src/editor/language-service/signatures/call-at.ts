@@ -15,10 +15,9 @@
 
 import type { SignatureParameter } from '../../../compiler/checker/check.ts';
 import { parameterOfWrittenArgument } from '../../../compiler/checker/surface/calls/call-bindings.ts';
-import {
-  type CallCandidate,
-  type ResolvedCall,
-  writtenFunctionOf,
+import type {
+  CallCandidate,
+  ResolvedCall,
 } from '../../../compiler/checker/surface/calls/resolved-call.ts';
 import type { JoinedBody } from '../../../compiler/checker/surface/denotation.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
@@ -66,7 +65,7 @@ export function callAt(
 export function calleesOf(body: JoinedBody, call: Call): readonly Callee[] {
   return distinctItems<Callee>(
     [...body.callsAt(call), ...body.candidatesAt(call)],
-    (first, second) => writtenFunctionOf(first) === writtenFunctionOf(second),
+    (first, second) => first.function === second.function,
   );
 }
 
@@ -89,7 +88,7 @@ export function argumentParameterAt(
     return undefined;
   }
   const slot = writtenParameter(callee, at, at.argument);
-  const declaration = writtenFunctionOf(callee);
+  const declaration = callee.function;
   const node = slot === undefined ? undefined : declaration.parameters[slot];
   return checked.checker.parametersOf(declaration).find((parameter) => parameter.node === node);
 }
@@ -105,7 +104,7 @@ export function writtenParameter(callee: Callee, at: CallAt, argument: number): 
   if (bound !== undefined) {
     return bound;
   }
-  const { parameters } = writtenFunctionOf(callee);
+  const { parameters } = callee.function;
   const written = call.arguments[argument];
   if (written?.kind === 'NamedArgument') {
     const named = parameters.findIndex(

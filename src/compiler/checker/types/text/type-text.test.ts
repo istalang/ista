@@ -10,7 +10,7 @@ import { idOf, programOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { bodyOf } from '../../../syntax/tree/index.ts';
-import { diagnosedMain } from '../../check.test-kit.ts';
+import { messagesOf } from '../../check.test-kit.ts';
 import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { typeText } from './type-text.ts';
 
@@ -23,12 +23,6 @@ function spelled(written: string, declarations: readonly string[] = []): string 
   const items = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
   const [x] = checker.parametersOf(items.at(-1) as FunctionDeclaration);
   return x === undefined ? undefined : typeText(x.type);
-}
-
-/** The messages reported for `lines` as module `main.ista`. */
-function messagesOf(lines: readonly string[]): readonly string[] {
-  const { diagnostics } = diagnosedMain(lines);
-  return diagnostics.map((diagnostic) => diagnostic.message);
 }
 
 describe('typeText', () => {

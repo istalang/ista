@@ -24,7 +24,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';
 import { constantExpression, literal } from '../literal.ts';
 import { callLine } from './calls.ts';
-import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
+import { closureLiteral, operandRead, slotRead } from './dictionaries.ts';
 import type { EntryScope } from './entry-scope.ts';
 import {
   assigned,
@@ -61,6 +61,14 @@ function variantOf(type: string, variant: string, fields: readonly string[], int
   return `variant(${type}, ${variant}, ${listed(fields)}${into})`;
 }
 
+/** The line of an instruction building `dst` as `expression`, what it moved in moved out of. */
+function building<Built extends Instruction & { readonly dst: Register }>(
+  expression: (scope: EntryScope, built: Built) => string,
+) {
+  return (scope: EntryScope, built: Built, at: number): string =>
+    assigned(scope, built.dst, expression(scope, built), movedOut(scope, built, at));
+}
+
 /** Each kind's line, of the instruction at `at`. */
 const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], string> = {
   constant: (scope, i) =>
@@ -70,120 +78,70 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
       operandRead(scope, i.constant, (constant) => constantExpression(scope.constants, constant)),
       '',
     ),
-  move: (scope, i, at) => assigned(scope, i.dst, scope.nameOf(i.src), movedOut(scope, i, at)),
+  move: building((scope, i) => scope.nameOf(i.src)),
   copy: (scope, i) =>
     i.cause === 'clone'
       ? assigned(scope, i.dst, clonedRead(scope, i.dst, i.src), '')
       : assigned(scope, i.dst, scope.nameOf(i.src), held(scope, i.dst)),
-  tuple: (scope, i, at) =>
-    assigned(
-      scope,
-      i.dst,
-      `tuple(${listed(i.elements.map(scope.nameOf))}${builtInto(scope, i.dst)})`,
-      movedOut(scope, i, at),
-    ),
-  struct: (scope, i, at) =>
-    assigned(
-      scope,
-      i.dst,
+  tuple: building(
+    (scope, i) => `tuple(${listed(i.elements.map(scope.nameOf))}${builtInto(scope, i.dst)})`,
+  ),
+  struct: building(
+    (scope, i) =>
       `struct(${builtType(scope, i)}, ${listed(i.fields.map(scope.nameOf))}${builtInto(scope, i.dst)})`,
-      movedOut(scope, i, at),
-    ),
+  ),
   // Its fields are stored one by one (definition/instructions/data.ts).
   blankStruct: (scope, i) =>
     assigned(scope, i.dst, `struct(${builtType(scope, i)}, []${builtInto(scope, i.dst)})`, ''),
-  variant: (scope, i, at) =>
-    assigned(
-      scope,
-      i.dst,
-      variantOf(
-        builtType(scope, i),
-        operandRead(scope, i.variant, String),
-        i.fields.map(scope.nameOf),
-        builtInto(scope, i.dst),
-      ),
-      movedOut(scope, i, at),
+  variant: building((scope, i) =>
+    variantOf(
+      builtType(scope, i),
+      operandRead(scope, i.variant, String),
+      i.fields.map(scope.nameOf),
+      builtInto(scope, i.dst),
     ),
-  intoUnion: (scope, i, at) => {
+  ),
+  intoUnion: building((scope, i) => {
     const { placement } = i;
+    const [value, into] = [scope.nameOf(i.src), builtInto(scope, i.dst)];
     switch (placement.kind) {
       case 'itself':
-        return assigned(scope, i.dst, scope.nameOf(i.src), movedOut(scope, i, at));
+        return value;
       case 'member':
-        return assigned(
-          scope,
-          i.dst,
-          variantOf(
-            builtType(scope, i),
-            String(placement.variant),
-            [scope.nameOf(i.src)],
-            builtInto(scope, i.dst),
-          ),
-          movedOut(scope, i, at),
-        );
-      default: {
+        return variantOf(builtType(scope, i), String(placement.variant), [value], into);
+      default:
         // A union's variants, or a slot's placement, which only the run tells apart.
-        const placed = operandRead(scope, placement, literal);
-        return assigned(
-          scope,
-          i.dst,
-          `intoUnion(${scope.nameOf(i.src)}, ${placed}, ${builtType(scope, i)}${builtInto(scope, i.dst)})`,
-          movedOut(scope, i, at),
-        );
-      }
+        return `intoUnion(${value}, ${operandRead(scope, placement, literal)}, ${builtType(scope, i)}${into})`;
     }
-  },
+  }),
   literalOf: (scope, i) => `${scope.nameOf(i.dst)} = literalOf(${scope.nameOf(i.src)});`,
-  array: (scope, i, at) => {
+  array: building((scope, i) => {
     const counted = holdsCounted(scope, i.dst);
     const items = i.elements.map((element) =>
       element.spread
         ? `...items(${scope.nameOf(element.value)}, ${counted})`
         : scope.nameOf(element.value),
     );
-    return assigned(
-      scope,
-      i.dst,
-      `array(${listed(items)}${builtInto(scope, i.dst)})`,
-      movedOut(scope, i, at),
-    );
-  },
-  map: (scope, i, at) => {
+    return `array(${listed(items)}${builtInto(scope, i.dst)})`;
+  }),
+  map: building((scope, i) => {
     const counted = holdsCounted(scope, i.dst);
     const entries = i.entries.map((entry) =>
       entry.kind === 'spread'
         ? `...entries(${scope.nameOf(entry.value)}, ${counted})`
         : `[${scope.nameOf(entry.key)}, ${scope.nameOf(entry.value)}]`,
     );
-    return assigned(
-      scope,
-      i.dst,
-      `mapOf([${entries.join(', ')}]${builtInto(scope, i.dst)})`,
-      movedOut(scope, i, at),
-    );
-  },
+    return `mapOf([${entries.join(', ')}]${builtInto(scope, i.dst)})`;
+  }),
   // The collection's holder becomes `dst`'s: the same value, or the copy `owned` made of it.
-  append: (scope, i, at) =>
-    assigned(
-      scope,
-      i.dst,
-      `append(${scope.nameOf(i.collection)}, ${scope.nameOf(i.item)})`,
-      movedOut(scope, i, at),
-    ),
-  appendEntry: (scope, i, at) =>
-    assigned(
-      scope,
-      i.dst,
+  append: building((scope, i) => `append(${scope.nameOf(i.collection)}, ${scope.nameOf(i.item)})`),
+  appendEntry: building(
+    (scope, i) =>
       `appendEntry(${scope.nameOf(i.collection)}, ${scope.nameOf(i.key)}, ${scope.nameOf(i.value)}, ${holdsCounted(scope, i.dst)})`,
-      movedOut(scope, i, at),
-    ),
-  closure: (scope, i, at) =>
-    assigned(
-      scope,
-      i.dst,
-      closureLiteral(scope, i.instance, i.captures.map(scope.nameOf).join(', '), i.dst),
-      movedOut(scope, i, at),
-    ),
+  ),
+  closure: building((scope, i) =>
+    closureLiteral(scope, i.instance, i.captures.map(scope.nameOf).join(', '), i.dst),
+  ),
   currentClosure: (scope, i) => `${scope.nameOf(i.dst)} = cl;`,
   tupleItem: (scope, i) => `${scope.nameOf(i.dst)} = ${scope.nameOf(i.src)}.elements[${i.index}];`,
   structField: (scope, i) =>

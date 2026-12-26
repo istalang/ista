@@ -194,8 +194,8 @@ describe('what starts an item vs what continues an item (§6)', () => {
 
   it.each([
     [
-      'binary operators (+, /, //, %, **, ==, !=, <, <=, >, >=, and, or, ??, |, ^, <<, >>)',
-      '[\n  a\n    + b\n    / c\n    % e\n    ** f\n    == g\n    and h\n    or i\n    ?? j\n]',
+      'binary operators (+, %, **, ==, !=, <, <=, >, >=, and, or, ??, |, ^, <<, >>), a `/` ending its line',
+      '[\n  a\n    + b /\n    c\n    % e\n    ** f\n    == g\n    and h\n    or i\n    ?? j\n]',
       '[a + b / c % e ** f == g and h or i ?? j]',
     ],
     [
@@ -311,7 +311,7 @@ describe('lists the rule reaches beyond brackets', () => {
   });
 });
 
-it.each(['-', '*', '**', '&', '..', '..=', '/'])(
+it.each(['-', '*', '**', '&', '..', '..='])(
   'continues an item with a leading %s indented deeper',
   (op) => {
     const nested = `[\n  10\n    ${op} 2\n]`;

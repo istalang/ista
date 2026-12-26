@@ -31,14 +31,11 @@ import {
 } from './scope.ts';
 
 /** Every issue of `entry`'s instructions with a part, each naming where through `at`. */
-export function partIssues(
-  scope: PartScope,
-  at: (pc: number, instruction: Instruction) => string,
-): readonly string[] {
+export function partIssues(scope: PartScope, at: (pc: number) => string): readonly string[] {
   const { entry } = scope;
   return entry.instructions.flatMap((instruction, pc) =>
     issuesOf(handlerOf(partSteps, instruction)(scope, instruction)).map(
-      (issue) => `${at(pc, instruction)}: ${issue}`,
+      (issue) => `${at(pc)}: ${issue}`,
     ),
   );
 }
@@ -260,10 +257,8 @@ function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reache
     }
     case 'element':
       return elementType(scope, type);
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 

@@ -21,7 +21,6 @@
  */
 
 import { builders } from 'prettier/doc';
-import { functionWords } from '../compiler/syntax/declarations/functions.ts';
 import { modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import { parameterWordsText } from '../compiler/syntax/tokens/words/parameter-words.ts';
 import type { AnyType } from '../compiler/syntax/types/any-types.ts';
@@ -42,7 +41,6 @@ import {
   typeLevelOf,
 } from '../compiler/syntax/types/readings.ts';
 import type { SignatureTail } from '../compiler/syntax/types/signatures.ts';
-import { selfType } from '../foundation/language/well-known/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
 import {
   angled,
@@ -50,8 +48,8 @@ import {
   enclosed,
   enclosedDoc,
   fieldList,
+  joined,
   parenthesized,
-  qualified,
   tupleList,
 } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
@@ -63,7 +61,7 @@ type TypeKind = Exclude<TypeNode | TypePart, { kind: 'Missing' | 'Invalid' }>;
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const typePrinters: Printers<TypeKind> = {
   NamedType: (printer, node) => [
-    qualified(printer, node.path),
+    joined(printer, '.', node.path),
     angled(printer, node.typeArguments),
   ],
   OptionalType: (printer, node) => [operandTighterThanDifference(printer, node.inner), '?'],
@@ -94,15 +92,6 @@ export const typePrinters: Printers<TypeKind> = {
       ? printer.print(node.operand)
       : [relation, ' ', printer.print(node.operand)];
   },
-  // A trait's `x: T` is the getter requirement it reads as (proposal 22, Rule 1), written so,
-  // since the shorter form reads as a stored field, which a trait never asks.
-  FieldDeclaration: (printer, node) =>
-    annotated(printer, node, [
-      `${functionWords({ isGetter: true })} `,
-      printer.print(node.name),
-      `(self: ${selfType}) -> `,
-      printer.print(node.type),
-    ]),
   ReferenceType: (printer, node) => ['&', printer.print(node.referent)],
   ParameterWords: (_printer, node) => parameterWordsText(node),
   // Braces follow `using` as they follow a struct's name, `Using{g: x}`; a name stands apart.
@@ -128,7 +117,7 @@ export const typePrinters: Printers<TypeKind> = {
   KeyofType: (printer, node) => ['keyof', enclosed(printer, node, ['(', ')'], node.owner)],
   TypeofType: (printer, node) => [
     'typeof',
-    enclosedDoc(printer, node, ['(', ')'], qualified(printer, node.path)),
+    enclosedDoc(printer, node, ['(', ')'], joined(printer, '.', node.path)),
   ],
   InferType: (printer, node) => [
     node.parameter.isPack ? '...' : '',
@@ -153,14 +142,6 @@ export const typePrinters: Printers<TypeKind> = {
   OtherFields: () => '[_]',
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
-
-/** `types` printed apart by `separator`, as a union's members or a meet's parts. */
-function joined(printer: Printer, separator: string, types: readonly TypeNode[]): builders.Doc {
-  return join(
-    separator,
-    types.map((type) => printer.print(type)),
-  );
-}
 
 /** `any(A & B)`, or a bare `any` printed as its grouping tells (the banner). */
 function anyDoc(printer: Printer, node: AnyType): builders.Doc {

@@ -6,8 +6,7 @@
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { SourceText } from '../../../foundation/text/source-text.ts';
 import type { ScanResult, Token } from '../../syntax/tokens/index.ts';
-import { unclosedBracketEnds } from '../../syntax/tokens/lexical/brackets.ts';
-import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
+import { pairBrackets } from '../../syntax/tokens/lexical/brackets.ts';
 import { Cursor } from '../cursor/index.ts';
 import { type Grammar, Parser } from '../parser.ts';
 import { parseTopLevelDeclaration } from './declarations/declaration.ts';
@@ -15,12 +14,11 @@ import { parseItemFunction } from './declarations/functions.ts';
 import {
   continueExpression,
   lineStartRole,
-  nameTypeArguments,
   parseExpression,
   startsExpression,
 } from './expressions/expression.ts';
 import { parseValue } from './expressions/literals/indented-values.ts';
-import { parseCommittedTypeApplication } from './expressions/postfix.ts';
+import { parseCommittedTypeApplication, parseNameTypeArguments } from './expressions/postfix.ts';
 import { nested } from './nesting.ts';
 import { parseParameterType } from './parts/types/parameter-types.ts';
 import { parseParameterPattern, parsePattern } from './patterns.ts';
@@ -37,7 +35,7 @@ const grammar: Grammar = {
   type: (parser, minLevel) => nested(parser, () => parseType(parser, minLevel)),
   parameterType: (parser) => nested(parser, () => parseParameterType(parser)),
   typeArguments: parseTypeArguments,
-  nameTypeArguments,
+  nameTypeArguments: parseNameTypeArguments,
   // Its type arguments and literal body nest through the entries that parse them.
   typeApplication: parseCommittedTypeApplication,
   pattern: (parser) => nested(parser, () => parsePattern(parser)),
@@ -48,33 +46,8 @@ const grammar: Grammar = {
 };
 
 /** A parser positioned at the first token of a scanned source. */
-export function createParser(
-  source: SourceText,
-  scanned: Pick<ScanResult, 'tokens'> | SlashGoals,
-  reading?: {
-    readonly valueOrigin?: number | undefined;
-    readonly nesting: { depth: number };
-    readonly recoveredEnds?: ReadonlyMap<number, number>;
-  },
-): Parser {
-  const { tokens } = scanned;
-  const valueOrigin = reading?.valueOrigin;
-  const goals = 'asRegex' in scanned ? scanned : undefined;
+export function createParser(source: SourceText, { tokens }: Pick<ScanResult, 'tokens'>): Parser {
   const columnOf = (token: Token) => lineMapOf(source).positionAt(token.span.start).column;
-  const indentation =
-    valueOrigin === undefined
-      ? {
-          columnOf,
-          unclosedEnds:
-            goals === undefined
-              ? unclosedBracketEnds(tokens, columnOf)
-              : (reading?.recoveredEnds ?? new Map<number, number>()),
-        }
-      : undefined;
-  return new Parser(
-    source,
-    new Cursor(tokens, valueOrigin, indentation, goals),
-    grammar,
-    reading?.nesting,
-  );
+  const indentation = { columnOf, unclosedEnds: pairBrackets(tokens, columnOf).unclosedEnds };
+  return new Parser(source, new Cursor(tokens, undefined, indentation), grammar);
 }

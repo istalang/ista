@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hoverCodeAt } from '../../test/written-types.test-kit.ts';
+import { hoverCodeAt } from '../editor/language-service/language-service.test-kit.ts';
 
 describe('function values', () => {
   it('show their words on hover', () => {

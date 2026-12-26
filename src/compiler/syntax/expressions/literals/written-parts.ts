@@ -1,8 +1,8 @@
 /**
  * The expression that writes one part of a literal value (§3.2, §3.3, §5.3), found by the steps of
  * a data path (foundation/language/values/constant-data.ts): what a diagnostic about a part of a
- * constant points at. Only what a literal spells out is followed (a struct literal's or indented
- * value's fields, a map's quoted keys and their values, an array's items, a variant call's arguments by name or
+ * constant points at. Only what a literal spells out is followed (a struct literal's fields, a
+ * map's quoted keys and their values, an array's items, a variant call's arguments by name or
  * position); a part reached any other way, through another constant or a default, is written by
  * the nearest expression found on the way.
  */
@@ -10,7 +10,6 @@
 import type { DataPath, DataStep } from '../../../../foundation/language/values/constant-data.ts';
 import type { CallArgument } from '../calls/index.ts';
 import type { MapLiteral, Spread } from '../collections.ts';
-import type { IndentedEntry } from '../indented-values/index.ts';
 import { type Expression, unparenthesized } from '../index.ts';
 import type { StructLiteral } from '../structs/index.ts';
 
@@ -31,8 +30,6 @@ function writtenStep(expression: Expression, step: DataStep): Expression | undef
   switch (expression.kind) {
     case 'StructLiteral':
       return step.kind === 'field' ? fieldIn(expression.items, step.name) : undefined;
-    case 'IndentedValue':
-      return entryIn(expression.entries, step);
     case 'MapLiteral':
       return step.kind === 'entry' || step.kind === 'key'
         ? mapPartIn(expression.entries, step)
@@ -46,43 +43,13 @@ function writtenStep(expression: Expression, step: DataStep): Expression | undef
   }
 }
 
-function fieldIn(
-  items: readonly (StructLiteral['items'][number] | IndentedEntry)[],
-  name: string,
-): Expression | undefined {
+function fieldIn(items: StructLiteral['items'], name: string): Expression | undefined {
   for (const item of items) {
     if (item.kind === 'FieldInitializer' && item.name.text === name) {
       return item.value ?? item.name;
     }
   }
   return undefined;
-}
-
-function entryIn(entries: readonly IndentedEntry[], step: DataStep): Expression | undefined {
-  switch (step.kind) {
-    case 'field':
-      return fieldIn(entries, step.name);
-    case 'entry':
-    case 'key':
-      for (const entry of entries) {
-        if (entry.kind === 'QuotedEntry' && entry.key.value === step.key) {
-          return step.kind === 'key' ? entry.key : entry.value;
-        }
-      }
-      return undefined;
-    case 'item': {
-      const items = entries.flatMap((entry) =>
-        entry.kind === 'IndentedItem' ? [entry.value] : [],
-      );
-      return itemExpression(items[step.index]);
-    }
-    case 'variantField':
-      return undefined;
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
-  }
 }
 
 function argumentIn(

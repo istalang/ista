@@ -131,11 +131,7 @@ function statusOf(end: InstanceEnd | undefined, startedAt: bigint): PersistedSta
   if (end === undefined) {
     return { kind: 'active' };
   }
-  if (end.kind === 'finished') {
-    const encoded = end.encoded === undefined ? {} : { encoded: end.encoded };
-    return { kind: 'finished', outcome: end.outcome, ...encoded };
-  }
-  return { kind: 'panicked', message: end.message, trace: end.trace, segmentStartedAt: startedAt };
+  return end.kind === 'finished' ? end : { ...end, segmentStartedAt: startedAt };
 }
 
 /** `text`, a snapshot's, unless it takes more UTF-8 bytes than `limit`. */

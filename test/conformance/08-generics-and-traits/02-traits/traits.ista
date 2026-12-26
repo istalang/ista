@@ -16,7 +16,7 @@ trait Monoid:
   fn Self.zero() -> Self
   fn op_add(left: Self, right: Self) -> Self
 
-trait Priced { cents: Int }
+trait Priced { fn get cents(self: Self) -> Int }
 
 trait Pairable:
   fn pairWith<U>(self: Self, other: U) -> Pair<Self, U>

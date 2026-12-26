@@ -1,10 +1,10 @@
 /**
  * Spellings the spec gives one meaning that the other equivalence files leave out: an async
- * function type beside its future-giving twin (§6.4), a one-element tuple beside its element
- * (§4.5) and a function alias beside its target (§5.5).
+ * function type beside its future-giving twin (§6.4) and a one-element tuple beside its element
+ * (§4.5).
  */
 
-import type { CheckedEquivalence, RunEquivalence } from '../equivalences.ts';
+import type { RunEquivalence } from '../equivalences.ts';
 
 export const runSets: readonly RunEquivalence[] = [
   {
@@ -40,45 +40,6 @@ export const runSets: readonly RunEquivalence[] = [
       tupleWhereElement: 'pointedInt((5,))',
       tuple: 'pointedTuple((5,))',
       elementWhereTuple: 'pointedTuple(5)',
-    },
-  },
-  {
-    // §5.5: an alias is called as its target is, with its own labels, and the target's defaults.
-    name: 'functionAlias',
-    type: 'Int',
-    outcome: '42',
-    declarations: [
-      'fn spelledNext(n: Int, step: Int = 1) -> Int: n + step',
-      '@AliasFor{"spelledNext"} fn spelledAdvance(value: Int, by: Int) -> Int',
-      'fn spelledViaValue(f: fn(Int, Int) -> Int) -> Int: f(40, 2)',
-    ],
-    members: {
-      target: 'spelledNext(n: 41)',
-      alias: 'spelledAdvance(value: 41)',
-      positional: 'spelledAdvance(41, 1)',
-      targetValue: 'spelledViaValue(spelledNext)',
-      aliasValue: 'spelledViaValue(spelledAdvance)',
-    },
-  },
-];
-
-export const checkedSets: readonly CheckedEquivalence[] = [
-  {
-    // §5.5: an alias to a missing name, to an alias or to an overloaded target is 5916.
-    name: 'aliasTargetRefused',
-    codes: [5916],
-    members: {
-      missing: ['@AliasFor{"nothing"} fn here(a: Int) -> Int'],
-      toAlias: [
-        'fn real(a: Int) -> Int: a',
-        '@AliasFor{"real"} fn first(a: Int) -> Int',
-        '@AliasFor{"first"} fn second(a: Int) -> Int',
-      ],
-      overloaded: [
-        'fn many(a: Int) -> Int: a',
-        'fn many(a: String) -> String: a',
-        '@AliasFor{"many"} fn other(a: Int) -> Int',
-      ],
     },
   },
 ];

@@ -6,12 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { isStdModuleId } from '../../../compiler/program/module-ids.ts';
-import { hoverAt } from '../hover/index.ts';
-import { programAt } from '../language-service.test-kit.ts';
-
-function hover(...lines: readonly string[]) {
-  return (({ program, module, offset }) => hoverAt(program, module, offset))(programAt(...lines));
-}
+import { hoveredAt } from '../language-service.test-kit.ts';
 
 const point = ['struct Point:', '  x: Int', '  y: Int', ''];
 
@@ -19,27 +14,27 @@ describe('hover code', () => {
   it("breaks a signature past the hover's width, one parameter a line", () => {
     const signature =
       'fn place(firstPoint: Point, secondPoint: Point, label: String, scale: Int = 1) -> Point';
-    expect(hover(...point, `${signature}: firstPoint`, 'fn main() -> Point: pla‸ce')?.code).toEqual(
+    expect(
+      hoveredAt(...point, `${signature}: firstPoint`, 'fn main() -> Point: pla‸ce')?.code,
+    ).toEqual([
       [
-        [
-          'fn place(',
-          '  firstPoint: Point',
-          '  secondPoint: Point',
-          '  label: String',
-          '  scale: Int = …',
-          ') -> Point',
-        ].join('\n'),
-        'sendable fn(Point, Point, String, Int) -> Point',
-      ],
-    );
+        'fn place(',
+        '  firstPoint: Point',
+        '  secondPoint: Point',
+        '  label: String',
+        '  scale: Int = …',
+        ') -> Point',
+      ].join('\n'),
+      'sendable fn(Point, Point, String, Int) -> Point',
+    ]);
   });
 
   it('shows a struct, an enum and a trait by their declarations, with no bodies or docstrings', () => {
-    expect(hover(...point, 'fn f(p: Poi‸nt) -> Int: p.x')?.code).toEqual([
+    expect(hoveredAt(...point, 'fn f(p: Poi‸nt) -> Int: p.x')?.code).toEqual([
       'struct Point { x: Int, y: Int }',
     ]);
     const shape = ['enum Shape:', '  Circle(radius: Int)', '  Square(side: Int)', ''];
-    expect(hover(...shape, 'fn f(s: Sha‸pe) -> Int: 1')?.code).toEqual([
+    expect(hoveredAt(...shape, 'fn f(s: Sha‸pe) -> Int: 1')?.code).toEqual([
       'enum Shape { Circle(radius: Int), Square(side: Int) }',
     ]);
     const trait = [
@@ -51,7 +46,7 @@ describe('hover code', () => {
       '    self.size() * 2',
       '',
     ];
-    expect(hover(...trait, 'fn f<T: Si‸zed>(t: T) -> Int: t.size()')?.code).toEqual([
+    expect(hoveredAt(...trait, 'fn f<T: Si‸zed>(t: T) -> Int: t.size()')?.code).toEqual([
       ['trait Sized:', '  fn size(self: Self) -> Int', '  fn doubled(self: Self) -> Int'].join(
         '\n',
       ),
@@ -60,18 +55,18 @@ describe('hover code', () => {
 
   it("shows a head's clause on its header (§8.2, §8.6)", () => {
     const trait = ['trait Ranked extends Stringable:', '  fn rank(self: Self) -> Int', ''];
-    expect(hover(...trait, 'fn f<T: Ran‸ked>(t: T) -> Int: t.rank()')?.code).toEqual([
+    expect(hoveredAt(...trait, 'fn f<T: Ran‸ked>(t: T) -> Int: t.rank()')?.code).toEqual([
       ['trait Ranked extends Stringable:', '  fn rank(self: Self) -> Int'].join('\n'),
     ]);
     const struct = ['struct Version implements Stringable { major: Int }', ''];
-    expect(hover(...struct, 'fn f(v: Vers‸ion) -> Int: 1')?.code).toEqual([
+    expect(hoveredAt(...struct, 'fn f(v: Vers‸ion) -> Int: 1')?.code).toEqual([
       'struct Version implements Stringable { major: Int }',
     ]);
   });
 
   it('says how many members a long declaration has past those it shows', () => {
     const fields = Array.from({ length: 23 }, (_, index) => `  f${index}: Int`);
-    const [code] = hover('struct Wide:', ...fields, '', 'fn f(w: Wi‸de) -> Int: 1')?.code ?? [];
+    const [code] = hoveredAt('struct Wide:', ...fields, '', 'fn f(w: Wi‸de) -> Int: 1')?.code ?? [];
     const lines = code?.split('\n') ?? [];
     expect(lines).toHaveLength(22);
     expect(lines.at(-2)).toBe('  f19: Int');
@@ -82,7 +77,7 @@ describe('hover code', () => {
 describe('hover documentation', () => {
   it("shows a declaration's docstring alone, or else the comments right above it", () => {
     const above = ['# Doubles `n`,', '# by `by`.'];
-    const documented = hover(
+    const documented = hoveredAt(
       ...above,
       'fn twice(n: Int, by: Int = 2) -> Int:',
       '  """Exact for any `Int`."""',
@@ -91,31 +86,35 @@ describe('hover documentation', () => {
       'fn main() -> Int: tw‸ice(1)',
     );
     expect(documented?.doc).toBe('Exact for any `Int`.');
-    const commented = hover(...above, 'fn twice(n: Int) -> Int: n * 2', 'fn f() -> Int: tw‸ice(1)');
+    const commented = hoveredAt(
+      ...above,
+      'fn twice(n: Int) -> Int: n * 2',
+      'fn f() -> Int: tw‸ice(1)',
+    );
     expect(commented?.doc).toBe('Doubles `n`,\nby `by`.');
   });
 
   it('shows no comment a blank line parts from it, nor one above a line it shares', () => {
-    expect(hover('# A banner.', '', 'const limit = 3', 'fn f() -> Int: lim‸it')?.doc).toBe(
+    expect(hoveredAt('# A banner.', '', 'const limit = 3', 'fn f() -> Int: lim‸it')?.doc).toBe(
       undefined,
     );
     const braced = ['# Two numbers.', 'struct Pair { first: Int, second: Int }', ''];
-    expect(hover(...braced, 'fn f(p: Pair) -> Int: p.fir‸st')?.doc).toBe(undefined);
-    expect(hover(...braced, 'fn f(p: Pa‸ir) -> Int: 1')?.doc).toBe('Two numbers.');
+    expect(hoveredAt(...braced, 'fn f(p: Pair) -> Int: p.fir‸st')?.doc).toBe(undefined);
+    expect(hoveredAt(...braced, 'fn f(p: Pa‸ir) -> Int: 1')?.doc).toBe('Two numbers.');
   });
 
   it("shows a field's and a variant's comments", () => {
     const shape = ['enum Shape:', '  # Round.', '  Circle(radius: Int)', ''];
-    expect(hover(...shape, 'fn f() -> Shape: Cir‸cle(1)')?.doc).toBe('Round.');
+    expect(hoveredAt(...shape, 'fn f() -> Shape: Cir‸cle(1)')?.doc).toBe('Round.');
     const sized = ['struct Box:', '  # In pixels.', '  width: Int', ''];
-    expect(hover(...sized, 'fn f(b: Box) -> Int: b.wid‸th')?.doc).toBe('In pixels.');
+    expect(hoveredAt(...sized, 'fn f(b: Box) -> Int: b.wid‸th')?.doc).toBe('In pixels.');
   });
 });
 
 describe('hover links', () => {
   it('links each declared type the code names, once, a std one included, and no primitive', () => {
     const order = ['struct Order:', '  at: Point', ''];
-    const shown = hover(
+    const shown = hoveredAt(
       ...point,
       ...order,
       'fn move(order: Order, by: Point) -> Array<Point>: [by]',

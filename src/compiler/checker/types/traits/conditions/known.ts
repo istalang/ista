@@ -25,7 +25,7 @@ import type {
   AssociatedType,
   RequiredAssociatedType,
 } from '../../../../syntax/declarations/associated-types.ts';
-import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
   alternativesOf,

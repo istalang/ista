@@ -1,7 +1,8 @@
 /**
  * Where an item of a module, a block or a trait starts, as the placeholder's parse and the text
- * before a word read it: an item may start first on its line or after `;`, `:` or `{`, and the
- * parser reads one there, past the annotations it holds. The rest of a line the parser skipped past
+ * before a word read it: an item may start first on its line or after `;`, `:` or `{`, a trait's
+ * after the `,` parting its members too, and the parser reads one there, past the annotations it
+ * holds. The rest of a line the parser skipped past
  * an item it ended early is an item of the list too, an Invalid one, but starts none.
  */
 
@@ -10,8 +11,8 @@ import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree
 import { extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { type Cursor, writingStart } from '../../cursor.ts';
-import type { PlaceholderParse } from '../../placeholder/index.ts';
-import { holderIn } from './chain.ts';
+import type { PlaceholderParse } from '../../placeholder/parse.ts';
+import { holderIn } from '../../placeholder/parse.ts';
 
 /** Whether what the cursor writes starts an item (`opens`). */
 export function startsItem(cursor: Cursor): boolean {
@@ -34,8 +35,8 @@ const itemOpeners: ReadonlySet<string> = new Set([';', ':', '{']);
 
 /**
  * Whether `word` starts an item of a `holder` node, as the parser read the text holding it: the
- * item's own first token, past the annotations it holds, standing where an item may start (`opens`)
- * or after those annotations. An Invalid item counts too, but not the rest of a line the parser
+ * item's own first token, past the annotations it holds, standing where an item may start (`opens`,
+ * or a trait's after `,`) or after those annotations. An Invalid item counts too, but not the rest of a line the parser
  * skipped past an item it ended early (`type F = sendable ista`), which starts none.
  */
 export function startsItemOf(
@@ -52,6 +53,7 @@ export function startsItemOf(
       item !== undefined &&
       ownStartOf(tree, item) === word.span.start &&
       (opens(tree, previous, word.span.start) ||
+        (holder === 'TraitDeclaration' && previous?.kind === ',') ||
         (previous !== undefined && previous.span.start >= extentIn(tree, item).start))
     );
   });
@@ -75,18 +77,19 @@ function ownStartOf(tree: SyntaxTree, item: SyntaxNode): number | undefined {
  * annotations, if a block holds it.
  */
 export function itemStartedBy(
-  { tree, chain }: PlaceholderParse,
+  parsed: PlaceholderParse,
   name: SyntaxNode,
 ): { readonly block: SyntaxNode; readonly node: SyntaxNode } | undefined {
+  const { tree } = parsed;
   const { start } = extentIn(tree, name);
   let node = name;
   for (
-    let holder = holderIn(chain, node);
+    let holder = holderIn(parsed, node);
     holder !== undefined && holder.kind !== 'Block' && ownStartOf(tree, holder) === start;
-    holder = holderIn(chain, node)
+    holder = holderIn(parsed, node)
   ) {
     node = holder;
   }
-  const block = holderIn(chain, node);
+  const block = holderIn(parsed, node);
   return block?.kind === 'Block' ? { block, node } : undefined;
 }

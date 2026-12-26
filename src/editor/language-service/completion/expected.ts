@@ -6,8 +6,10 @@
  *   (placeholder/index.ts) expects what the checker of that parse (placeholder/check.ts) expects of
  *   the placeholder name. So a field's value, an annotated declaration, a `return`, a comparison,
  *   an element or a spread each expect what the language says, with no rule repeated here. A name
- *   already written parses alike with or without the placeholder, so the program's own checker
- *   answers for it, unchecked again.
+ *   the program's tree holds where the cursor writes one is asked of that tree, the placeholder's
+ *   parse where it is the tree as it stands (placeholder/parse.ts), and the program's own checker
+ *   answers for it, unchecked again: also for a contextual word written as a name, whose place is
+ *   read with the placeholder but whose value is the name the tree holds.
  * - A place is asked once per request, however many providers ask (memoized by the place).
  */
 
@@ -27,26 +29,25 @@ import { enumsExpected } from '../../../compiler/checker/types/written/names/nam
 import { callOfCallee } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
 import { literalNaming } from '../../../compiler/syntax/expressions/structs/built-types.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
-import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
-import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
-import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
+import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
+import { handlerOrElse, type SomeHandlers } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
-import { identifierAt } from '../reading/identifier-at.ts';
 import type { Candidate } from './candidate.ts';
 import type { Cursor } from './cursor.ts';
 import type { Place } from './place.ts';
 import { placeholderChecker } from './placeholder/check.ts';
 import type { ParsedPlace } from './placeholder/index.ts';
-import { holderIn } from './places/grammar/chain.ts';
+import { asWritten, holderIn, type PlaceholderParse } from './placeholder/parse.ts';
 import type { MemberPlace } from './places/member.ts';
 import { matchedTypeOf, patternStartedBy } from './places/patterns/matched-type.ts';
 import { visibleNames } from './visible.ts';
 
 /** The type expected of what `cursor` writes at `place`; undefined where nothing is expected. */
 export function expectedTypeAt(cursor: Cursor, place: Place): Type | undefined {
-  return memo(expectations, place, () => handlerOf(expecters, place)(cursor, place));
+  return memo(expectations, place, () =>
+    handlerOrElse(expecters, place, () => undefined)(cursor, place),
+  );
 }
 
 /**
@@ -122,25 +123,16 @@ function isVariantEntity({ kind }: Entity): boolean {
 
 const expectations = new WeakMap<Place, Type | undefined>();
 
-const nothingExpected = () => undefined;
-
 /**
- * What each kind of place expects: a value is written where the grammar or an argument is, and a
- * pattern starts where its matched value is tested.
+ * What a place expects, for each kind expecting anything: a value is written where the grammar or
+ * an argument is, and a pattern starts where its matched value is tested.
  */
-const expecters: Handlers<Cursor, Place, [], Type | undefined> = {
+const expecters: SomeHandlers<Cursor, Place, [], Type | undefined> = {
   grammar: expectedOfValue,
   stringText: expectedOfString,
   callArgument: expectedOfValue,
   member: expectedOfQualified,
-  literalField: nothingExpected,
-  nothing: nothingExpected,
-  type: nothingExpected,
-  declaredName: nothingExpected,
   pattern: expectedOfPatternStart,
-  patternField: nothingExpected,
-  import: nothingExpected,
-  annotation: nothingExpected,
 };
 
 /**
@@ -166,23 +158,21 @@ function expectedOfValue(cursor: Cursor, { parsed }: ParsedPlace): Type | undefi
   if (placeholder?.kind !== 'Identifier') {
     return undefined;
   }
-  const written = writtenName(cursor);
-  const value = valueNamedBy(parsed.chain, placeholder);
-  const checked =
-    written === undefined
-      ? expectedOfPlaceholder(cursor, parsed.tree, value)
-      : expectedOfWritten(cursor, written);
-  return checked;
+  const standing = cursor.name?.kind === 'identifier' ? asWritten(cursor) : undefined;
+  const written = standing?.chain.at(-1);
+  return standing !== undefined && written?.kind === 'Identifier' && !isMissingName(written)
+    ? expectedOfPlaceholder(cursor, standing.tree, valueNamedBy(standing, written))
+    : expectedOfPlaceholder(cursor, parsed.tree, valueNamedBy(parsed, placeholder));
 }
 
 /**
  * What the checker expects of the String literal the cursor writes in, a key of a struct among it.
  */
-function expectedOfString(cursor: Cursor, { parsed }: ParsedPlace): Type | undefined {
-  const literal = parsed.chain.at(-1);
-  return literal?.kind === 'StringLiteral'
-    ? expectedOfPlaceholder(cursor, parsed.tree, literal)
-    : undefined;
+function expectedOfString(
+  cursor: Cursor,
+  { parsed, text }: Extract<ParsedPlace, { readonly kind: 'stringText' }>,
+): Type | undefined {
+  return expectedOfPlaceholder(cursor, parsed.tree, text.literal);
 }
 
 /**
@@ -190,42 +180,27 @@ function expectedOfString(cursor: Cursor, { parsed }: ParsedPlace): Type | undef
  */
 function expectedOfPatternStart(cursor: Cursor, { parsed }: ParsedPlace): Type | undefined {
   const holder = parsed.chain.at(-2);
-  const pattern = holder === undefined ? undefined : patternStartedBy(parsed.chain, holder);
+  const pattern = holder === undefined ? undefined : patternStartedBy(parsed, holder);
   return pattern === undefined ? undefined : matchedTypeOf(cursor, parsed, pattern);
 }
 
 /**
- * What the checker expects of the value the name `written` writes, the program's tree holding it.
- */
-function expectedOfWritten(
-  { checker, module, tree }: Cursor,
-  written: Identifier,
-): Type | undefined {
-  const value = valueNamedBy(nodesAt(tree, spanIn(tree, written.span).start), written);
-  return checker.lookup.bodyHolding(module, value)?.expectedOf(value);
-}
-
-/**
- * The value the name `name` writes, `chain` holding it: the struct or variant literal it names
+ * The value the name `name` writes, `parsed` holding it: the struct or variant literal it names
  * (`Ok‸{(v)}`, `Ok‸:`), whose type the tree holds as a written type, the call it is the callee of
  * (`Ok‸(v)`, `Ok‸<Int, String>(v)`), the function it names given type arguments (`Ok‸<Int, String>`),
  * or the name itself.
  */
-function valueNamedBy(chain: readonly SyntaxNode[], name: Identifier): Expression {
-  const holder = holderIn(chain, name);
+function valueNamedBy(parsed: PlaceholderParse, name: Identifier): Expression {
+  const { chain } = parsed;
+  const holder = holderIn(parsed, name);
   const holders = chain.slice(0, chain.indexOf(name)).reverse();
   const applied = holder?.kind === 'TypeApplication' && holder.target === name ? holder : undefined;
   return (
-    (holder === undefined ? undefined : literalNaming(holderIn(chain, holder), holder)) ??
+    (holder === undefined ? undefined : literalNaming(holderIn(parsed, holder), holder)) ??
     callOfCallee(name, holders) ??
     applied ??
     name
   );
-}
-
-/** The name the cursor writes as the program's tree holds it, which its own checker answers for. */
-function writtenName({ name, tree, offset }: Cursor): Identifier | undefined {
-  return name?.kind === 'identifier' ? identifierAt(tree, offset) : undefined;
 }
 
 /** What the checker expects of `value`, `tree` checked in place of the cursor's module's. */

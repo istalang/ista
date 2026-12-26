@@ -108,6 +108,10 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "Only a variable or a shared struct's value ('*x'), a field, tuple element or index of one, or a tuple or struct of these can be assigned to.",
   },
+  functionNeedsBody: {
+    code: 2027,
+    message: (name: string) => `Function '${name}' needs a body (§6.1).`,
+  },
   externWithBody: {
     code: 2019,
     message: () => 'An extern function is implemented by the host, so it has no body.',
@@ -354,6 +358,11 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     code: 2401,
     message: () =>
       "'struct' alone names nothing (§8.1): where a condition stands, '{}' is the shape every struct meets.",
+  },
+  traitField: {
+    code: 2402,
+    message: (name: string) =>
+      `A trait has no fields: write the getter requirement 'fn get ${name}(self: Self) -> T', which a getter or a field meets (§8.2).`,
   },
   conditionEndsInLambda: {
     code: 2142,

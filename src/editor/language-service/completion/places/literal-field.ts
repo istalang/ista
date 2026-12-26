@@ -2,9 +2,8 @@
  * A literal field's place: where a struct literal's item names its field, the fields
  * the literal builds that its other items don't give (§5.2), by the checker's one rule of which
  * field an item gives (struct-items.ts), so a value given by position counts; none for a literal
- * checking found no declared fields for. An indented value's entry (§3.2) is the same place, read
- * through the literal checking built it as: a struct's fields, or the keys a map's key type
- * spells, quoted.
+ * checking found no declared fields for. An entry of a literal written indented (§3.2) is the same
+ * place: a struct's fields, or the keys a map's key type spells, quoted.
  *
  * Right after its `{`, a struct literal building one field also takes that field's value without
  * its name (§5.2), so a value may stand there too, and what an expression starts with is offered
@@ -21,10 +20,12 @@ import { itemField } from '../../../../compiler/checker/surface/fields/struct-it
 import type { FieldMember, Type } from '../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../compiler/checker/types/type/index.ts';
 import { spreadOpener } from '../../../../compiler/syntax/expressions/collections.ts';
-import type {
-  IndentedEntry,
-  IndentedValue,
-} from '../../../../compiler/syntax/expressions/indented-values/index.ts';
+import {
+  entryStartsOf,
+  type IndentedLiteral,
+  isIndented,
+} from '../../../../compiler/syntax/expressions/indented-literals.ts';
+import { isFieldsLiteral } from '../../../../compiler/syntax/expressions/structs/built-types.ts';
 import type {
   FieldItem,
   FieldsLiteral,
@@ -37,7 +38,12 @@ import { takesApartInto } from '../../../../compiler/syntax/statements/targets.t
 import type { Token } from '../../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
-import { ancestorsOf, childrenOf, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
+import {
+  ancestorsOf,
+  childrenOf,
+  extentIn,
+  nodesAt,
+} from '../../../../compiler/syntax/tree/traversal.ts';
 import { indentationAt, lineStartAt } from '../../../../foundation/text/line-map.ts';
 import type { Candidate } from '../candidate.ts';
 import { type Cursor, writingStart } from '../cursor.ts';
@@ -54,8 +60,8 @@ import { wordCandidates } from './grammar/words.ts';
 export interface LiteralFieldPlace {
   readonly kind: 'literalField';
   /** The literal in braces, or the indented value, whose item or entry the cursor writes. */
-  readonly literal: FieldsLiteral | IndentedValue;
-  readonly item: FieldsLiteral['items'][number] | IndentedEntry | undefined;
+  readonly literal: FieldsLiteral | IndentedLiteral;
+  readonly item: SyntaxNode | undefined;
   readonly opens: boolean;
 }
 
@@ -69,7 +75,7 @@ export function literalFieldPlaceAt(cursor: Cursor): LiteralFieldPlace | undefin
   const literal = separated
     ? nodesAt(tree, before.span.start).at(-1)
     : literalWithItemBefore(tree, before, start);
-  if (!isFieldsLiteral(literal)) {
+  if (!isBraced(literal)) {
     return indentedEntryPlaceAt(tree, before, start);
   }
   const item = itemAt(tree, literal.items, name?.span.start);
@@ -102,23 +108,41 @@ function indentedEntryPlaceAt(
   }
   const column = start - lineStart;
   const around = [...nodesAt(tree, before.span.start), ...nodesAt(tree, before.span.end)].flatMap(
-    (node) => [node, ...childrenOf(tree, node)],
+    (node) => [node, ...childrenAround(tree, node, before)],
   );
-  const value = around
-    .filter((node): node is IndentedValue => node.kind === 'IndentedValue')
-    .findLast((each) => {
-      const [first] = each.entries;
-      if (first === undefined) {
-        return column > indentationAt(text, spanIn(tree, each.span).start);
-      }
-      const at = spanIn(tree, first.span).start;
-      return at - lineStartAt(text, at) === column;
-    });
+  const value = around.filter(isIndented).findLast((each) => {
+    const [first] = entryStartsOf(each);
+    if (first === undefined) {
+      return column > indentationAt(text, spanIn(tree, each.span).start);
+    }
+    const at = spanIn(tree, first.span).start;
+    return at - lineStartAt(text, at) === column;
+  });
   if (value === undefined) {
     return undefined;
   }
-  const item = itemAt(tree, value.entries, start);
+  const item = itemAt(tree, entryStartsOf(value), start);
   return { kind: 'literalField', literal: value, item, opens: false };
+}
+
+/**
+ * The children of `node` standing around `before`: of an indented array, whose items' values are
+ * its children, only the value of the item `before` stands in, from its `-`; else every child.
+ */
+function childrenAround(tree: SyntaxTree, node: SyntaxNode, before: Token): readonly SyntaxNode[] {
+  if (!(isIndented(node) && node.kind === 'ArrayLiteral')) {
+    return childrenOf(tree, node);
+  }
+  return node.elements.filter((value, index) => {
+    const dash = node.dashes[index];
+    if (dash === undefined) {
+      return false;
+    }
+    const { start, end } = spanIn(tree, dash.span);
+    return (
+      start <= before.span.start && before.span.end <= Math.max(end, extentIn(tree, value).end)
+    );
+  });
 }
 
 /**
@@ -138,22 +162,22 @@ function literalWithItemBefore(
     return undefined;
   }
   return nodesAt(tree, before.span.start)
-    .filter(isFieldsLiteral)
+    .filter(isBraced)
     .findLast((literal) =>
       literal.items.some((item) => spanIn(tree, item.span).end === before.span.end),
     );
 }
 
-function isFieldsLiteral(node: SyntaxNode | undefined): node is FieldsLiteral {
-  return node?.kind === 'StructLiteral' || node?.kind === 'NewStructLiteral';
+/** Whether `node` is a struct literal written in braces, whose items `{` and `,` separate. */
+function isBraced(node: SyntaxNode | undefined): node is FieldsLiteral {
+  return isFieldsLiteral(node) && !isIndented(node);
 }
 
 export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): readonly Candidate[] {
   const { literal, item } = place;
   const { checker, module } = cursor;
   const body = checker.lookup.bodyHolding(module, literal);
-  const built = literal.kind === 'IndentedValue' ? body?.coreOf(literal) : literal;
-  const items = literal.kind === 'IndentedValue' ? literal.entries : literal.items;
+  const items = isIndented(literal) ? entryStartsOf(literal) : literal.items;
   const start = writingStart(cursor);
   const ended = items.some(
     (each) => each.kind === 'StructComprehension' && spanIn(cursor.tree, each.span).end <= start,
@@ -165,19 +189,21 @@ export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): re
   const others = items.flatMap((each) =>
     each !== item && isFieldItem(each) ? [itemName(each)] : [],
   );
-  if (built?.kind === 'MapLiteral') {
+  if (literal.kind === 'MapLiteral') {
     const keys = items.flatMap((each) =>
-      each !== item && each.kind === 'QuotedEntry' ? [each.key.value] : [],
+      each !== item && each.kind === 'MapEntry' && each.key.kind === 'StringLiteral'
+        ? [each.key.value]
+        : [],
     );
-    return mapKeys(body?.typeOf(built), keys);
+    return mapKeys(body?.typeOf(literal), keys);
   }
-  const fields =
-    built === undefined || !isFieldsLiteral(built) ? [] : (body?.literalFieldsOf(built) ?? []);
+  const fields = isFieldsLiteral(literal) ? (body?.literalFieldsOf(literal) ?? []) : [];
   const given = new Set(others.map((named) => fields[itemField(named, fields)]));
   const left = fields.filter((field) => !given.has(field));
   // A literal naming a type takes no more items once it has no field left to give, or none known
   // (`Nope{‸}`); an anonymous struct's fields are its items. A target takes fields alone (§4.5).
-  const anonymous = literal.kind === 'StructLiteral' && literal.type === undefined;
+  const anonymous =
+    literal.kind === 'StructLiteral' && literal.type === undefined && !isIndented(literal);
   const opens = (left.length > 0 || anonymous) && !isAssignmentTarget(cursor.tree, literal);
   const openers = opens ? itemOpeners(cursor, place, items) : [];
   return literalItems(cursor, place, { fields, left, openers });
@@ -192,27 +218,27 @@ export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): re
 function itemOpeners(
   cursor: Cursor,
   { literal, item, opens }: LiteralFieldPlace,
-  items: readonly (FieldsLiteral['items'][number] | IndentedEntry)[],
+  items: readonly SyntaxNode[],
 ): readonly string[] {
   const besides = items.filter((each) => each !== item);
   const start = writingStart(cursor);
-  const startsItems = besides.length === 0 && (opens || literal.kind === 'IndentedValue');
+  const startsItems = besides.length === 0 && (opens || isIndented(literal));
   const endsItems = besides.every(
     (each) => spanIn(cursor.tree, each.span).start < start && each.kind !== 'Spread',
   );
   return [
     ...(startsItems ? [spreadOpener] : []),
-    ...(endsItems && literal.kind === 'IndentedValue' ? [structComprehensionOpener] : []),
+    ...(endsItems && isIndented(literal) ? [structComprehensionOpener] : []),
   ];
 }
 
 /** Whether `literal` is an assignment's target or a part of one, which no value builds (§4.5). */
-function isAssignmentTarget(tree: SyntaxTree, literal: FieldsLiteral | IndentedValue): boolean {
+function isAssignmentTarget(tree: SyntaxTree, literal: LiteralFieldPlace['literal']): boolean {
   const assignment = ancestorsOf(tree, literal).find((node) => node.kind === 'Assignment');
   return assignment?.targets.some((target) => takesApartInto(target, literal)) ?? false;
 }
 
-function isFieldItem(item: FieldsLiteral['items'][number] | IndentedEntry): item is FieldItem {
+function isFieldItem(item: SyntaxNode): item is FieldItem {
   return item.kind === 'FieldInitializer' || item.kind === 'PositionalInitializer';
 }
 

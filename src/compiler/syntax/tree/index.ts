@@ -40,7 +40,7 @@ export type SyntaxNode =
  * are read through `bodyOf`, and text positions through `spanIn`.
  */
 export interface SyntaxTree extends SegmentBases {
-  /** The scanner's selected slash literals, in source order, including those in interpolations. */
+  /** The regex literals, in source order, including those in interpolations. */
   readonly regexes: readonly RegexToken[];
   readonly source: SourceText;
   readonly root: Module;

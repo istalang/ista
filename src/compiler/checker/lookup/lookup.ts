@@ -8,18 +8,14 @@
 import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
-import type { Call } from '../../syntax/expressions/calls/index.ts';
-import { calledName } from '../../syntax/expressions/calls/readings.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyDeclaring, bodyHolding } from '../contexts/passes/holding-body.ts';
+import { itemHolding } from '../contexts/passes/holding-item.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
-import { valuedMember } from '../resolution/choosing/members/member-clashes.ts';
-import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
 import { substituteCondition } from '../types/conditions/condition/index.ts';
 import { openUpperBoundOf } from '../types/conditions/reading/open-bounds.ts';
@@ -32,7 +28,6 @@ import { knownOf } from '../types/traits/conditions/known.ts';
 import { conditionSpelling } from '../types/traits/trait-bounds/spelling.ts';
 import type { Type } from '../types/type/index.ts';
 import { denotationsOf } from './denotations/index.ts';
-import { itemHolding } from './holders.ts';
 import { keyDenotationsOf } from './key-denotations.ts';
 import { accessibleMembers } from './members.ts';
 import { missingMembers } from './missing-members.ts';
@@ -72,36 +67,6 @@ export class Lookup implements LookupQueries {
     );
   }
 
-  memberCallTargets(
-    module: ModuleId,
-    name: string,
-    call: Call,
-    body: JoinedBody,
-  ): readonly FunctionDeclaration[] | undefined {
-    const access = calledName(call);
-    if (access.kind !== 'MemberAccess') {
-      return undefined;
-    }
-    const { target } = access;
-    const { bindings } = this.#checker;
-    const qualifier = target.kind === 'Identifier' ? bindings.entityOf(module, target) : undefined;
-    if (qualifier?.kind === 'namespace') {
-      const entry = bindings.namespaceMember(module, qualifier, name);
-      return entry?.kind === 'functions' ? entry.overloads : [];
-    }
-    const type = body.typeOf(target);
-    if (type === undefined) {
-      return [];
-    }
-    const receiver = this.#checker.producerOf(module, target, type);
-    if (valuedMember(membersNamed(this.#checker, module, name, receiver)) !== undefined) {
-      return [];
-    }
-    const argumentTypes = call.arguments.map((arg) => body.typeOf(argumentValue(arg)));
-    const { met, unmet } = methodsNamed(this.#checker, module, name, { receiver, argumentTypes });
-    return [...met, ...unmet].map((candidate) => candidate.declaration);
-  }
-
   boundTextOf(
     type: Type,
     substitution: Substitution = noSubstitution,
@@ -139,7 +104,7 @@ export class Lookup implements LookupQueries {
 
   /** The checker, with the item of `module` holding `node` checked whole. */
   #itemChecked(module: ModuleId, node: SyntaxNode): CheckerContext {
-    const item = itemHolding(this.#checker.inputs.treeOf(module), node);
+    const item = itemHolding(this.#checker, module, node);
     if (item !== undefined) {
       this.#checker.checkItem(module, item);
     }

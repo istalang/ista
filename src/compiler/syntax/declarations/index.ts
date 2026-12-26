@@ -21,7 +21,6 @@
  * as an Invalid node, so a tree never holds a top-level statement.
  */
 
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../expressions/index.ts';
 import type { Annotatable } from '../items.ts';
 import type { VariableDeclaration } from '../statements/index.ts';
@@ -29,7 +28,7 @@ import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { AssociatedType, RequiredAssociatedType } from './associated-types.ts';
 import type { TypeBinder } from './binders.ts';
-import type { DeclaredField, DeclaringField, FieldSpread } from './fields.ts';
+import type { DeclaredField, FieldSpread } from './fields.ts';
 import type { FunctionDeclaration } from './functions.ts';
 import type { ImportItem, ModuleDirective } from './module-directives.ts';
 import type {
@@ -117,28 +116,3 @@ export type DeclarationPart =
   | AssociatedType
   | RequiredAssociatedType
   | Docstring;
-
-/** What declares a type, a field or a trait's member by name. */
-type NameDeclaring =
-  | Exclude<Declaration, ModuleDirective | ConstantDeclaration | ContextConstantDeclaration>
-  | AssociatedType
-  | RequiredAssociatedType
-  | TypeBinder
-  | DeclaringField;
-
-/**
- * The name `node` declares: an associated type requirement's is its binder's, and a struct type's
- * entry's is its field, whatever its condition.
- */
-export function nameDeclaredBy(node: NameDeclaring): Identifier {
-  switch (node.kind) {
-    case 'RequiredAssociatedType':
-      return node.binder.name;
-    case 'FieldEntry':
-      return node.field.kind === 'Identifier'
-        ? node.field
-        : unreachable("A field's entry names its field.");
-    default:
-      return node.name;
-  }
-}

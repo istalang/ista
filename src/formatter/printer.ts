@@ -9,7 +9,6 @@
 
 import type { builders } from 'prettier/doc';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
-import type { Identifier } from '../compiler/syntax/tree/node.ts';
 import type { AnyGroupings } from '../compiler/syntax/types/any-types.ts';
 import type { CanonicalConditions } from '../compiler/syntax/types/canonical-conditions.ts';
 import type { Handlers } from '../foundation/structures/kind-table.ts';
@@ -24,7 +23,6 @@ export interface FormattingFacts {
   readonly anyGroupings: AnyGroupings;
   /** Where conditions differ from their canonical form; written as they are when absent. */
   readonly conditions?: CanonicalConditions;
-  readonly replacements?: ReadonlyMap<Identifier, string>;
   /** The canonical path of the module printed. */
   readonly module?: string;
 }
@@ -41,6 +39,12 @@ export interface Printer {
    * keeps none, printing each the one way it would without them.
    */
   readonly keepsWrittenLines: boolean;
+  /**
+   * Whether the text printed holds what a head asserts of its type, its `implements` clause
+   * (§8.2): a condition only the clause's own check reads. The canonical text does; normalized
+   * code, which says what code is across builds, leaves it out.
+   */
+  readonly printsAssertions: boolean;
   readonly facts: FormattingFacts;
   /** `node` printed by its kind's printer, with the comments placed before and after it. */
   readonly print: (node: SyntaxNode) => builders.Doc;

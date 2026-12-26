@@ -1,4 +1,4 @@
-# How does the Istalang type checker work? {#istalang-checker}
+# How does the Ista type checker work? {#ista-checker}
 
 The checker is a **lazy, incremental query engine** over one immutable Program. `checkProgram` makes one `ProgramChecker` per Program, every answer is an entry that records what it read, and each body is checked once by a `BodyChecker` that records what lowering needs.
 
@@ -103,7 +103,7 @@ The checker's folders are layers too. Each layer imports only the layers listed 
 | Choice | `resolution/choosing/choice.ts`, `applicability.ts` | Each candidate binds the arguments and infers type parameters; concrete beats generic, no-rest beats rest, no conversion beats conversion; any other tie is ambiguous |
 | Instantiation | `resolution/conformance/conformance.ts` | Open parameters come from the expected type, then defaults; each constraint is met by a coherent witness |
 | Fit | `resolution/applying/argument-fit.ts` | Each argument is fitted to its parameter type, and its implicit conversion is recorded |
-| Record | `resolution/calls/resolve/index.ts` `recordChosen` | The `ResolvedCall` (function or requirement, type arguments, witnesses, binding, receiver) goes into the body's `resolved` table.[](source:resolve) |
+| Record | `resolution/applying/made-calls.ts` `recordCall` | The `ResolvedCall` (function or requirement, type arguments, witnesses, binding, receiver) goes into the body's `resolved` table.[](source:resolve) |
 
 @callout level=note title="Calls are chosen from the arguments alone"
 The result type never picks an overload. The expected type only fills type parameters the arguments left open, so an explanation of a failed call never disagrees with the choice.

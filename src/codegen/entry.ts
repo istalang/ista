@@ -13,7 +13,7 @@
  * - **One instruction per line**, so a frame on the JS stack names its instruction by its line
  *   (`lines`), which traces read.
  * - **A shared entry** reading its dictionary takes it from its closure as it enters
- *   (dictionaries.ts).
+ *   (instructions/dictionaries.ts).
  * - **Fuel** (control/fuel.ts): the entry spends a unit as it starts running, and each instruction a later one
  *   jumps back to spends one as control reaches it.
  * - **A panic unwinding** through an entry holding counted values, or lends open, has it let go of
@@ -28,7 +28,7 @@ import type { BodyLine, LinePrinter } from './control/edges.ts';
 import { jumpedBackTo, spendingFuel } from './control/fuel.ts';
 import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
-import { dictionaryPrologue } from './dictionaries.ts';
+import { dictionaryPrologue } from './instructions/dictionaries.ts';
 import type { EntryScope } from './instructions/entry-scope.ts';
 import { emitInstruction, parking, resumed } from './instructions/index.ts';
 import { type RegisterNaming, registerNamesOf } from './registers/names.ts';

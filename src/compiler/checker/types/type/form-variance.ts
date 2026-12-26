@@ -34,31 +34,25 @@ import { typeChildren } from './type-children.ts';
 import type { TypeRules } from './type-rules.ts';
 import type { Variance } from './variance-lattice.ts';
 
-/** How a form's values relate at one position, as the banner says. */
-export type FormVariance =
-  | { readonly kind: 'covariant' }
-  | { readonly kind: 'contravariant' }
-  | { readonly kind: 'same' }
-  | { readonly kind: 'futureValue' };
-
-const covariant: FormVariance = { kind: 'covariant' };
-const contravariant: FormVariance = { kind: 'contravariant' };
-const same: FormVariance = { kind: 'same' };
-const futureValue: FormVariance = { kind: 'futureValue' };
+/**
+ * How a form's values relate at one position, as the banner says: a declaration's variance there
+ * (§8.1), invariant positions relating only the same set, or a future's value.
+ */
+export type FormVariance = Variance | 'futureValue';
 
 /** The positions of the structural forms holding types, each with how it relates its values. */
 const formVariance = {
   /** A tuple's item, an anonymous struct's field. */
-  item: covariant,
-  parameter: contravariant,
+  item: 'covariant',
+  parameter: 'contravariant',
   /** A parameter taken by `&`, which the callee may write back. */
-  reference: same,
-  pack: contravariant,
-  result: covariant,
-  mark: covariant,
-  send: covariant,
+  reference: 'invariant',
+  pack: 'contravariant',
+  result: 'covariant',
+  mark: 'covariant',
+  send: 'covariant',
   /** A function's context, fitted by its own conversion (proposal 24), never part by part. */
-  context: same,
+  context: 'invariant',
 } as const satisfies Record<FunctionRole | 'item', FormVariance>;
 
 /** A form built from types: a tuple, an anonymous struct or a function type. */
@@ -109,8 +103,8 @@ export function sameArity(first: FunctionType, second: FunctionType): boolean {
 }
 
 /**
- * How instances of `type`'s declaration relate at each argument, its declaration's variances read
- * as `argumentVariance` says, but for the one addition to them: a future's value (`awaitedOf`,
+ * How instances of `type`'s declaration relate at each argument: its declaration's variances, one a
+ * broken declaration doesn't give invariant, but for the one addition to them: a future's value (`awaitedOf`,
  * which knows the program's `Future` by entity) is invariant, yet a future of `Never`, which never
  * gives one, is a future of any value of its kind (proposal 21, Rule 14.6).
  */
@@ -121,22 +115,6 @@ export function argumentVariances(
   const declared = rules.varianceOf(type.entity.declaration);
   const awaited = rules.awaitedOf(type);
   return type.arguments.map((argument, index) =>
-    awaited?.value === argument && index === 0 ? futureValue : argumentVariance(declared[index]),
+    awaited?.value === argument && index === 0 ? 'futureValue' : (declared[index] ?? 'invariant'),
   );
-}
-
-/**
- * A declaration's variance at one of its type parameters (§8.1) as a form's: a covariant argument
- * orders its instances as an item does, a contravariant one as a parameter does, and an invariant
- * one, or one a broken declaration doesn't give, relates them only where they are the same set.
- */
-export function argumentVariance(variance: Variance | undefined): FormVariance {
-  switch (variance) {
-    case 'covariant':
-      return covariant;
-    case 'contravariant':
-      return contravariant;
-    default:
-      return same;
-  }
 }

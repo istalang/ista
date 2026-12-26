@@ -10,12 +10,11 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
+import type { BodyRecords } from '../../contexts/body/body-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
-import type { WrittenType } from '../../surface/body/checked-body.ts';
+import type { Passes } from '../../contexts/passes/passes.ts';
 import type { Type } from '../../types/type/index.ts';
 import { resolveInPass } from '../../types/written/resolve-type.ts';
 
@@ -26,34 +25,19 @@ interface Resolving {
   readonly report: (diagnostic: Diagnostic<AnchoredSpan>) => void;
 }
 
-export class WrittenTypes {
-  readonly #passes: Passes;
-  readonly #types: PassTable<WrittenType, Type>;
-
-  constructor(passes: Passes) {
-    this.#passes = passes;
-    this.#types = passes.table((type, by) => by.type(type));
+/** The type `node` denotes in the pass of `passes` being checked (the banner), recorded in `types`. */
+export function resolvedWritten(
+  { checker, module, report }: Resolving,
+  passes: Passes,
+  types: BodyRecords['writtenTypes'],
+  node: TypeNode,
+): Type {
+  const { binds } = passes.current;
+  const record = (each: TypeNode, denoted: Type) => types.set(each, denoted);
+  if (binds.size > 0) {
+    return resolveInPass(checker, module, node, { binds, report, record });
   }
-
-  /** The type `node` denotes in the pass being checked (the banner), recorded. */
-  resolved({ checker, module, report }: Resolving, node: TypeNode): Type {
-    const { binds } = this.#passes.current;
-    const record = (each: TypeNode, denoted: Type) => this.#types.set(each, denoted);
-    if (binds.size > 0) {
-      return resolveInPass(checker, module, node, { binds, report, record });
-    }
-    const resolved = checker.resolveType(module, node);
-    record(node, resolved);
-    return resolved;
-  }
-
-  /** Records `type` as what `node`, a type named in an expression, denotes in this pass. */
-  record(node: Expression, type: Type): void {
-    this.#types.set(node, type);
-  }
-
-  /** The type `node` denoted where `pass` resolved it. */
-  of(node: WrittenType, pass?: Pass): Type | undefined {
-    return this.#types.get(node, pass);
-  }
+  const resolved = checker.resolveType(module, node);
+  record(node, resolved);
+  return resolved;
 }

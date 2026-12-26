@@ -25,7 +25,6 @@ import { childrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import { asCompact } from '../layout/compact.ts';
 import { hasComments } from '../layout/item-lines.ts';
 import { angled, bracketed, enclosed, hugging, parenthesized, tupleList } from '../layout/lists.ts';
-import { lastCodeText } from '../layout/printed-text.ts';
 import { oneLine } from '../layout/widths.ts';
 import type { Printer, Printers } from '../printer.ts';
 import { signatureTailDoc } from '../types.ts';
@@ -85,9 +84,6 @@ type ExpressionKind = Exclude<
       | 'NoneLiteral'
       | 'TemplateLiteral'
       | 'TemplateText'
-      | 'IndentedValue'
-      | 'QuotedEntry'
-      | 'IndentedItem'
       | 'BlockExpression'
       | 'If'
       | 'ConditionalBranch'
@@ -191,16 +187,10 @@ function operatorRun(
   const operands = [first, ...operations.map(({ operand }) => operand)];
   const joined = operations.flatMap(({ ends }) => (ends === undefined ? [] : [ends]));
   const [firstDoc, ...rest] = operands.map((operand, index) => {
-    const doc = printer.print(operand);
-    // Joining lines can otherwise turn two divisions after a type application into one regex (§8.1).
-    const printed =
-      operations[index]?.operator === '/' && lastCodeText(doc)?.endsWith('>')
-        ? parenthesized(doc)
-        : doc;
     const ending = operations[index - 1]?.ends;
     return [
       index === 0 ? joined.toReversed().map((operation) => printer.opening(operation)) : '',
-      printed,
+      printer.print(operand),
       ending === undefined ? '' : printer.closing(ending),
     ];
   });
@@ -254,7 +244,8 @@ function callArguments(printer: Printer, node: Call): builders.Doc {
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const expressionPrinters: Printers<ExpressionKind> = {
-  MapEntry: (printer, node) => [printer.print(node.key), ': ', printer.print(node.value)],
+  MapEntry: (printer, node) => [printer.print(node.key), opened(printer, ':', node.value)],
+  ItemDash: () => '-',
   Spread: (printer, node) => ['...', printer.print(node.expression)],
   FieldHeader: (printer, node) => [
     printer.print(node.key),

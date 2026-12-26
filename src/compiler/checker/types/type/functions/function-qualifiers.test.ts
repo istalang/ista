@@ -4,19 +4,12 @@
  */
 
 import { assert, describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { idOf } from '../../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
+import { checkedParameters } from '../../../check.test-kit.ts';
 import { isFnDefault } from './function-qualifiers.ts';
 
 /** The type of the one parameter of a function whose parameter is written `written`. */
-function parameterType(written: string) {
-  const program = stdProgramOf({ 'main.ista': `fn f(g: ${written}):\n  ()\n` });
-  const checker = checkProgram(program);
-  const [f] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
-  return checker.parametersOf(f as FunctionDeclaration)[0]?.type;
-}
+const parameterType = (written: string) =>
+  checkedParameters(`fn f(g: ${written}):\n  ()\n`).types[0];
 
 describe('isFnDefault', () => {
   it("holds of the kind and Send slots a written Fn<…> takes from the prelude's declaration", () => {

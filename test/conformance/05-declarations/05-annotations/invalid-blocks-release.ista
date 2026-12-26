@@ -1,6 +1,5 @@
-# `@BlocksRelease` (§5.5) stands beside `@Warn` on a function or a trait requirement (5958), never
-# on an alias header, which takes no warning of its own. Its function's uses warn as any `@Warn`'s
-# do (5915), through an alias too, and `todo()` is one, in a body of any signature.
+# `@BlocksRelease` (§5.5) stands beside `@Warn` on a function or a trait requirement (5958). Its
+# function's uses warn as any `@Warn`'s do (5915), and `todo()` is one, in a body of any signature.
 
 fn unfinished() -> Int: todo()
 #~^ 5915 `todo()`
@@ -20,12 +19,8 @@ trait Draft:
 
 @Warn{"debug only"} @BlocksRelease
 fn trace(n: Int) -> Int: n
-@AliasFor{"trace"} fn show(n: Int) -> Int
-fn throughAnAlias() -> Int: show(1)
-#~^ 5915 `show(1)`
-
-@BlocksRelease @AliasFor{"trace"} fn shown(n: Int) -> Int
-#~^ 5958 `@BlocksRelease`
+fn traced() -> Int: trace(1)
+#~^ 5915 `trace(1)`
 
 fn outer() -> Int:
   @Warn{"local"} @BlocksRelease

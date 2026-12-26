@@ -28,6 +28,7 @@ import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { checkedApart, diagnosticsOf } from './check.test-kit.ts';
 import {
   answered,
+  answeredAfterLibEdit,
   answeredBothWays,
   bodiesChecked,
   checkedRevision,
@@ -173,16 +174,12 @@ describe('a checker made after an earlier one', () => {
    * A revision's and a fresh checker's answers after `lib` is edited from `before` to `after`,
    * `beside` modules left as they are.
    */
-  const afterLibEdit = (main: string, before: string, after: string, beside: Files = {}) => {
-    const files = { 'main.ista': main, lib: before, ...beside };
-    const first = stdProgramOf(files);
-    const second = stdProgramOf({ ...files, lib: after }, first);
-    const previous = checkedRevision(first, everyModule);
-    return {
-      incremental: answered(checkedApart(second, { previous })),
-      fresh: answered(checkedApart(second)),
-    };
-  };
+  const afterLibEdit = (main: string, before: string, after: string, beside: Files = {}) =>
+    answeredAfterLibEdit(
+      { 'main.ista': main, lib: before, ...beside },
+      [before, after],
+      everyModule,
+    );
 
   it.each([
     {

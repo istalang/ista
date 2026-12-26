@@ -34,7 +34,7 @@ import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { type Substitution, traitBoundOn } from '../../types/parts/substitution.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
+import { budgetReadingOf, isYes, mustHold } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Type } from '../../types/type/index.ts';
 import { meets } from '../meets/index.ts';
@@ -101,7 +101,7 @@ export function conditionWitnesses(
     return everyBoundWitnesses(argument, condition, goals);
   }
   const met = meets(argument, condition, goals.asking);
-  if (met.kind === 'yes') {
+  if (isYes(met)) {
     return met.witnesses;
   }
   const shortfall = met.shortfall ?? unreachable('A bound names no variable.');

@@ -42,7 +42,8 @@ import type {
   GetterRequirement,
 } from '../../../types/type/traits/trait-record.ts';
 import { shortfallText, shortfallWording } from '../shortfalls/wording.ts';
-import { endlessAt, endlessIn, type Search, type WitnessOutcome } from './witness-outcomes.ts';
+import type { Search } from './search.ts';
+import { endlessAt, endlessIn, type WitnessOutcome } from './witness-outcomes.ts';
 
 /**
  * A trait bound being met by a type at a use site, `onValues` when only calls on its values
@@ -204,9 +205,7 @@ export function metBy(
       return endlessAt(site, search, type, traitBound);
     case 'failed':
       return 'failed';
-    default: {
-      const unhandled: never = witness;
-      return unhandled;
-    }
+    default:
+      return witness satisfies never;
   }
 }

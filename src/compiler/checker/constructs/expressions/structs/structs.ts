@@ -88,15 +88,6 @@ export function checkNamedLiteral(
   node: NamedLiteral,
   expected: Type | undefined,
 ): Type {
-  const type = namedLiteralType(context, node, expected);
-  return type;
-}
-
-function namedLiteralType(
-  context: BodyContext,
-  node: NamedLiteral,
-  expected: Type | undefined,
-): Type {
   const typeNode = node.type;
   const name = lastName(typeNode.path);
   const entity = context.entityOf(name);
@@ -375,7 +366,10 @@ function freshAnonymous(
   const ordered = built.items;
   const comprehended = freshComprehended(context, node, new Set(ordered.map(({ name }) => name)));
   if (fits && comprehended !== undefined) {
-    context.literals.record(node, [...ordered.map((each) => each.source), ...comprehended.sources]);
+    context.records.literalSources.set(node, [
+      ...ordered.map((each) => each.source),
+      ...comprehended.sources,
+    ]);
   }
   return anonymousStructType(node, [
     ...ordered.map((each) => each.field),

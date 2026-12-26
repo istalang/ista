@@ -1,12 +1,12 @@
 /**
  * The host binding (ir-first design, decision 10): what a host binds every program it runs to, in
  * one shape for a host's runtime (index.ts), a single start of a program (runtime/program.ts, and
- * `istalang/live` through it) and a test's world (testing/test-world.ts).
+ * `ista/live` through it) and a test's world (testing/test-world.ts).
  *
  * - **Per entry.** Each host call that runs code (a start, an activation, a retry, a termination)
  *   gives what it binds of its own in one shape, `HostEntry`: its externs, which the binding never
  *   holds, so a host binds each program's where it runs it (§17.2), and its budget, over the
- *   runtime's field by field (entries/hosting.ts).
+ *   runtime's field by field (entries/entry-worlds.ts).
  * - **A budget is checked where it is given**, the runtime's and each entry's: a field that isn't a
  *   non-negative safe integer is refused before anything runs, rather than read as unlimited.
  */
@@ -43,10 +43,13 @@ export interface HostBinding {
 /** What a host hears of the instances it doesn't advance itself: their log records and panics. */
 export interface HostReports {
   readonly logs: (records: readonly LogRecord[]) => void;
-  readonly panicked: (
-    instance: string,
-    panic: { readonly message: string; readonly trace: string },
-  ) => void;
+  readonly panicked: (instance: string, panic: ReportedPanic) => void;
+}
+
+/** What a host hears of a panic no call heard. */
+export interface ReportedPanic {
+  readonly message: string;
+  readonly trace: string;
 }
 
 /**

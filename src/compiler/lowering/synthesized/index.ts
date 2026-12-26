@@ -160,13 +160,17 @@ export class SynthesizedCode implements CodeContext {
     return equal(this, this.span, [left, right]);
   }
 
+  /** Its parameter `index`, which its signature gives it. */
+  parameter(index: number): Register {
+    return this.parameters[index] ?? unreachable(`Synthesized code has no parameter ${index}.`);
+  }
+
   /**
    * Its parameter `index` as it passes it on: one it takes by `&` as the reference it holds, or a
    * reference into the part at `path`, of `type`; any other by value.
    */
   passedOn(index: number, path: readonly PlaceStep[] = [], type?: Type): Argument {
-    const register =
-      this.parameters[index] ?? unreachable(`Synthesized code has no parameter ${index}.`);
+    const register = this.parameter(index);
     if (path.length === 0 || type === undefined) {
       return { kind: 'value', register };
     }

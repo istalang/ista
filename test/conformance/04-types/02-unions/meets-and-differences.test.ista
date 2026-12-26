@@ -6,7 +6,7 @@ from '/std/json' import * as json
 
 struct Named { title: String }
 trait Titled:
-  title: String
+  fn get title(self: Self) -> String
 fn shout(self: Named) -> String: self.title
 struct Plain { title: String }
 trait Marked:

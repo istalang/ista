@@ -42,8 +42,8 @@ export class Decoding {
   }
 
   /** The fields of a struct or variant, each with the path to it. */
-  fields(data: ConstantData, path: DataPath, expected: string): Fields | undefined {
-    return data.kind === 'struct' || data.kind === 'variant'
+  fields(data: ConstantData | undefined, path: DataPath, expected: string): Fields | undefined {
+    return data?.kind === 'struct' || data?.kind === 'variant'
       ? fieldsOf(data, path, this)
       : this.expected(path, expected);
   }
@@ -97,7 +97,6 @@ export interface Fields {
   /** The path to the field `name`. */
   readonly pathOf: (name: string) => DataPath;
   readonly data: (name: string) => ConstantData | undefined;
-  readonly string: (name: string) => string | undefined;
 }
 
 function fieldsOf(
@@ -112,20 +111,5 @@ function fieldsOf(
       ? { kind: 'field', name }
       : { kind: 'variantField', name, position: names.indexOf(name) },
   ];
-  const data = (name: string) => fields.get(name);
-  return { decoding, pathOf, data, string: (name) => decoding.string(data(name), pathOf(name)) };
-}
-
-/** The field `name` built by `build`, or reported by `invalid` where it builds none. */
-export function checked<Value>(
-  fields: Fields,
-  name: string,
-  build: (text: string) => Value | undefined,
-  invalid: (span: Span, text: string) => Diagnostic,
-): Value | undefined {
-  const text = fields.string(name);
-  const value = text === undefined ? undefined : build(text);
-  return value === undefined && text !== undefined
-    ? fields.decoding.report(fields.pathOf(name), (span) => invalid(span, text))
-    : value;
+  return { decoding, pathOf, data: (name) => fields.get(name) };
 }

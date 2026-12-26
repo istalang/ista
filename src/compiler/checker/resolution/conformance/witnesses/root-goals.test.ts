@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { type Files, idOf } from '../../../../program/program.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
+import { answeredAfterLibEdit } from '../../../revisions.test-kit.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { ProgramChecker } from '../../../wiring/program/program-checker.ts';
 import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 /** How a program's sites ask a goal over `given`: what they ask through, then each site. */
@@ -126,17 +126,20 @@ describe('a trait goal asked at the root', () => {
  */
 function afterLibEdit(main: string, before: string, after: string, beside: Files = {}) {
   const files = { 'main.ista': main, lib: before, ...beside };
-  const first = stdProgramOf(files);
-  const second = stdProgramOf({ ...files, lib: after }, first);
-  const previous = checkedApart(first);
-  previous.diagnosticsOf(idOf('main.ista'));
-  const reported = (checker: ProgramChecker) =>
-    checker.diagnosticsOf(idOf('main.ista')).map(({ code, span }) => [code, span.start]);
-  return {
-    revision: reported(checkedApart(second, { previous })),
-    fresh: reported(checkedApart(second)),
-  };
+  const { incremental, fresh } = answeredAfterLibEdit(files, [before, after], () => [mainModule]);
+  const reported = ({ diagnostics }: typeof fresh) =>
+    (diagnostics.get(mainModule) ?? []).map(({ code, span }) => [code, span.start]);
+  return { revision: reported(incremental), fresh: reported(fresh) };
 }
+
+const mainModule = idOf('main.ista');
+
+/** A trait whose getter gives a type another module names: no record keeps it resolved. */
+const sized2 = [
+  "from '/pkg/lib' import Ret",
+  'trait Sized2:',
+  '  fn get size(self: Self) -> Ret',
+].join('\n');
 
 describe('a revision after an edit changing whether a root goal is met', () => {
   it.each([
@@ -182,7 +185,40 @@ describe('a revision after an edit changing whether a root goal is met', () => {
           'fn act(self: A) -> A | any(MyTrait): self',
         ].join('\n'),
       },
+      // The witness gives its own type for the trait's `any`: the goal reaches itself (5114).
+      reported: 1,
+    },
+    {
+      name: "a getter requirement's result the edit changes, met by a field",
+      main: [
+        "from '/pkg/traits' import Sized2",
+        'struct P { size: Int }',
+        'fn f(p: P) -> any(Sized2): p',
+      ].join('\n'),
+      before: 'type Ret = Int\n',
+      after: 'type Ret = String\n',
+      beside: { traits: sized2 },
+      reported: 1,
+    },
+    {
+      name: "a getter requirement's result the edit changes, unmet before",
+      main: [
+        "from '/pkg/traits' import Sized2",
+        'struct P { size: String }',
+        'fn f(p: P) -> any(Sized2): p',
+      ].join('\n'),
+      before: 'type Ret = Int\n',
+      after: 'type Ret = String\n',
+      beside: { traits: sized2 },
       reported: 0,
+    },
+    {
+      name: "a getter requirement's result the edit changes, read through any",
+      main: ["from '/pkg/traits' import Sized2", 'fn f(x: any(Sized2)) -> Int: x.size'].join('\n'),
+      before: 'type Ret = Int\n',
+      after: 'type Ret = String\n',
+      beside: { traits: sized2 },
+      reported: 1,
     },
   ])('answers $name as a checker made afresh', ({ main, before, after, beside, reported }) => {
     const { revision, fresh } = afterLibEdit(main, before, after, beside);

@@ -8,12 +8,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { tempProject as project } from '../../test/project.test-kit.ts';
 import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
 import { decodeJson } from '../definition/formats/codec.ts';
 import { keyedTablesOf } from '../definition/run/program-identity.ts';
-import { tempProject as project } from '../project/project.test-kit.ts';
 import { realTime } from '../runtime/clock.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { startLive } from '../runtime/program.ts';
@@ -236,10 +236,10 @@ const wired = Wired{count: 9007199254740993, big: 9007199254740993, run: step}
   });
 });
 
-/** A short string of letters and spaces, which an Istalang string literal writes as it is. */
+/** A short string of letters and spaces, which an Ista string literal writes as it is. */
 const shortText = /^[a-z ]{0,6}$/u;
 
-/** A value of `Rich`, below, as Istalang source. */
+/** A value of `Rich`, below, as Ista source. */
 const richSource: fc.Arbitrary<string> = (() => {
   const int = fc.oneof(
     fc.bigInt({ min: -1000n, max: 1000n }),
@@ -332,7 +332,7 @@ describe("an exported constant's walk", () => {
         const { end } = await startLive(
           keyedTablesOf({ definition }),
           { natives: stdNatives, clock: realTime, seed: new Uint8Array(32) },
-          { key: '/pkg/main.echoValue()' },
+          { function: '/pkg/main.echoValue()' },
           { code: compiledInProcess(definition) },
         );
         if (outcome.kind !== 'written') {

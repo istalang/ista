@@ -5,6 +5,8 @@
 #   multiply in floats, and a product of either half is exact as far as its times go.
 # - Postgres is told each parameter's type, since it infers none for one that stands alone, and an ISO text would lose the
 #   years it writes otherwise.
+# - SQLite writes a float into JSON as it is: since 3.53.2, which the minimum Node ships, with every digit it takes to
+#   read it back. An older SQLite rounds it to 15.
 
 from '/std/json' import * as json, Json
 from '/std/time' import Time

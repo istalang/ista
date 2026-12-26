@@ -1,0 +1,52 @@
+# A finite chain of types, each one's witness giving the next where the requirement gives an `any`
+# type of the trait: every type meets it, however long the chain, and whichever end is asked first
+# (§8.2 coherence).
+
+trait Hop:
+  fn next(self: Self) -> any(Hop)?
+
+struct S0 { n: Int }
+fn next(self: S0) -> S1?: none
+struct S1 { n: Int }
+fn next(self: S1) -> S2?: none
+struct S2 { n: Int }
+fn next(self: S2) -> S3?: none
+struct S3 { n: Int }
+fn next(self: S3) -> S4?: none
+struct S4 { n: Int }
+fn next(self: S4) -> S5?: none
+struct S5 { n: Int }
+fn next(self: S5) -> S6?: none
+struct S6 { n: Int }
+fn next(self: S6) -> S7?: none
+struct S7 { n: Int }
+fn next(self: S7) -> S8?: none
+struct S8 { n: Int }
+fn next(self: S8) -> S9?: none
+struct S9 { n: Int }
+fn next(self: S9) -> S10?: none
+struct S10 { n: Int }
+fn next(self: S10) -> S11?: none
+struct S11 { n: Int }
+fn next(self: S11) -> S12?: none
+struct S12 { n: Int }
+fn next(self: S12) -> S13?: none
+struct S13 { n: Int }
+fn next(self: S13) -> S14?: none
+struct S14 { n: Int }
+fn next(self: S14) -> S15?: none
+struct S15 { n: Int }
+fn next(self: S15) -> S16?: none
+struct S16 { n: Int }
+fn next(self: S16) -> S17?: none
+struct S17 { n: Int }
+fn next(self: S17) -> S18?: none
+struct S18 { n: Int }
+fn next(self: S18) -> S19?: none
+struct S19 { n: Int }
+fn next(self: S19) -> S20?: none
+struct S20 { n: Int }
+fn next(self: S20) -> any(Hop)?: none
+
+fn first(s: S0) -> any(Hop): s
+fn middle(s: S10) -> any(Hop): s

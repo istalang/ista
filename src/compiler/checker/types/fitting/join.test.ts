@@ -13,23 +13,14 @@ import { intType, neverType, noneType, stringType } from '../type/primitives.ts'
 import { tupleType } from '../type/tuples.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { fittingApart } from './fit/fit.test-kit.ts';
-import { fitOf, matchConversion } from './fit/index.ts';
-import { type Joining, joinOf } from './join.ts';
-
-/** Joining in a program declaring nothing. */
-const joining: Joining = {
-  fitValue: (producer, expected) => matchConversion(producer, expected, fittingApart),
-  fitOf: (found, expected) => fitOf(found, expected, fittingApart),
-  typeRules: noProgramRules,
-  fitting: fittingApart,
-};
+import { joinOf } from './join.ts';
 
 const optionalInt = optionalOf(intType, noProgramRules);
 
 function joined(...types: readonly Type[]): Type | undefined {
   return joinOf(
     types.map((type) => ({ type })),
-    joining,
+    fittingApart,
   );
 }
 

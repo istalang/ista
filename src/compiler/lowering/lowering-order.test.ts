@@ -12,16 +12,12 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import { withReferencedConstants } from '../../definition/tables/referenced-constants.ts';
-import { isError } from '../../foundation/diagnostics/diagnostic.ts';
-import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { checkProgram } from '../checker/wiring/program/program-checking.ts';
-import { diagnose, mainOf } from '../compile.ts';
+import { checkedEntry } from '../compile.test-kit.ts';
 import { optimize } from '../optimizer/index.ts';
-import { idOf } from '../program/program.test-kit.ts';
 import { lowerStarts } from './lower.ts';
 import { StdLowering } from './tables/std/std-lowering.ts';
 
@@ -58,25 +54,11 @@ const main = programRunning(
   'const held: Array<any(Named)> = [Sms{number: "p"}]',
 );
 
-/** The program's checker, made once; throws where the program has an error. */
-function checkedProgram() {
-  const program = stdProgramOf({ main });
-  const checker = checkProgram(program);
-  const errors = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
-    diagnostics.filter(isError).map(({ message }) => message),
-  );
-  const entry = mainOf(program, idOf('main'));
-  if (errors.length > 0 || entry === undefined) {
-    throw new Error(`The program doesn't compile: ${errors.join('; ')}`);
-  }
-  return { checker, entry };
-}
-
 describe('a program lowered', () => {
   it('gives one Definition whichever pending entry lowering takes next', {
     timeout: longTestTimeout,
   }, () => {
-    const { checker, entry } = checkedProgram();
+    const { checker, entry } = checkedEntry({ main });
     const hashOf = (order?: (count: number) => number) =>
       encodeDefinition(
         lowerStarts(checker, entry, {
@@ -99,7 +81,7 @@ describe('a program lowered', () => {
   });
 
   it('holds only the constants it references, optimized or not', () => {
-    const { checker, entry } = checkedProgram();
+    const { checker, entry } = checkedEntry({ main });
     const lowered = lowerStarts(checker, entry, { std: new StdLowering() }).definition;
     for (const definition of [lowered, optimize(lowered)]) {
       expect(withReferencedConstants(definition)).toBe(definition);

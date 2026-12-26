@@ -3,10 +3,10 @@
  * whole is a sweep's to check (declarations.sweep.test.ts).
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fileTempProject } from '../../test/project.test-kit.ts';
 import { publicStdModules } from '../stdlib/stdlib-loader.ts';
 import { describeModule } from './index.ts';
 
@@ -39,6 +39,25 @@ describe('the std', () => {
     expect(ofType('/std/json', 'Optional')).toEqual(
       expect.arrayContaining(['toJson', 'Optional.fromJson']),
     );
+  });
+
+  it('says which public module owns each declaration, and which an operator calls', () => {
+    const prelude = describeModule('/std/prelude').declarations;
+    const named = (name: string) => prelude.filter((each) => each.name === name);
+    // Declared in the prelude; declared in a public module it re-exports from; and declared in an
+    // internal one, which no page shows, so the module offering it owns it.
+    expect(named('push').map(({ owner }) => owner)).toContain('/std/prelude');
+    const ofString = named('includes').filter(({ belongsTo }) => belongsTo === 'String');
+    expect(ofString.map(({ owner }) => owner)).toEqual(ofString.map(() => '/std/strings'));
+    expect(ofString.length).toBeGreaterThan(0);
+    expect(named('try').map(({ declaredIn, owner }) => [declaredIn.includes('/_'), owner])).toEqual(
+      named('try').map(() => [true, '/std/prelude']),
+    );
+    expect(named('op_index').every(({ isOperator }) => isOperator)).toBe(true);
+    expect(prelude.filter(({ isOperator }) => isOperator).map(({ name }) => name)).not.toContain(
+      'push',
+    );
+    expect(prelude.filter(({ kind, isOperator }) => kind !== 'function' && isOperator)).toEqual([]);
   });
 
   it("lists what the prelude takes from other modules, an internal one's too", () => {
@@ -81,27 +100,19 @@ fn read(self: _Internal) -> Int: self.a
 `;
 
 describe('a module of a package', () => {
-  let directory = '';
-
-  beforeAll(() => {
-    directory = mkdtempSync(join(tmpdir(), 'ista-describe-'));
-    writeFileSync(join(directory, 'orders.ista'), module);
-  });
-
-  afterAll(() => {
-    rmSync(directory, { recursive: true });
-  });
+  const directory = fileTempProject({ 'orders.ista': module });
 
   it('reads as its users need it, without what is private or for the compiler', () => {
     const { doc, declarations } = describeModule('/pkg/orders', directory);
     expect(doc?.trim()).toBe('Prices orders.');
     const plain = {
       declaredIn: '/pkg/orders',
+      owner: '/pkg/orders',
+      isOperator: false,
       doc: undefined,
       summary: undefined,
       details: '',
       belongsTo: undefined,
-      aliasFor: undefined,
     };
     expect(declarations).toEqual([
       {
@@ -116,15 +127,13 @@ describe('a module of a package', () => {
       { ...plain, kind: 'type', name: 'Orders', head: 'type Orders = Array<Order>' },
       { ...plain, kind: 'constant', name: 'limit', head: 'const limit: 5' },
       {
+        ...plain,
         kind: 'function',
         name: 'total',
-        declaredIn: '/pkg/orders',
         head: 'fn total(self: Order, tax: Float = …) -> Float',
         doc: 'Rounded down.',
         summary: 'Rounded down.',
-        details: '',
         belongsTo: 'Order',
-        aliasFor: undefined,
       },
     ]);
   });

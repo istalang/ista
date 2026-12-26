@@ -25,10 +25,12 @@ export const benchRoot = import.meta.dirname;
 /** What a task's package is laid over. */
 export type Base = 'plain' | 'app';
 
+/** The sets a task is of. `held out`: run once, at the end, never read while tuning (docs/work/…/design.md). */
+export const taskSets = ['tuning', 'held out'] as const;
+
 interface TaskListing {
   readonly base: Base;
-  /** `held out`: run once, at the end, never read while tuning (docs/work/…/design.md). */
-  readonly set: 'tuning' | 'held out';
+  readonly set: (typeof taskSets)[number];
 }
 
 const listings = {
@@ -121,7 +123,7 @@ function packageOf(base: Base): Files {
   return filesIn(baseFolder(base));
 }
 
-/** The Istalang files under `folder`, by their path in it; none where there is no such folder. */
+/** The Ista files under `folder`, by their path in it; none where there is no such folder. */
 function filesIn(folder: string): Files {
   return new Map(
     globSync('**/*.ista', { cwd: folder })

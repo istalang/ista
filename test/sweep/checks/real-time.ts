@@ -38,7 +38,7 @@ async function endsAsStated(_: undefined, { subject }: { readonly subject: Progr
   });
   const { definition, start } = compiledOf(subject);
   const program = runtime.deploy(worldProgramOf(definition));
-  const { key } = start;
+  const { function: key } = start;
   const { state, logs: own } = await program.start('run', {
     ...(key === undefined ? {} : { function: key }),
     externs: await hostOf(subject),

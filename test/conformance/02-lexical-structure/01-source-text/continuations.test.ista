@@ -1,5 +1,6 @@
 # A leading spaced operator indented deeper than its item's first line continues that item, so
-# each list below holds one item (spec §2.1).
+# each list below holds one item; a `/` continues it from its line's end, since first on a line
+# it opens a regex (spec §2.1, §3.1).
 
 from '/std/testing' import assertEq, Suite, Test, test
 
@@ -23,8 +24,8 @@ fn power() -> Array<Int>:
 
 fn divided() -> Array<Float>:
   [
-    10
-      / 2
+    10 /
+      2
   ]
 
 fn range() -> Array<Int>:
@@ -46,7 +47,7 @@ fn suite() -> Array<Test>: [
   test("a deeper leading - continues the item above", fn(): assertEq(minus(), [8]))
   test("a deeper leading * continues the item above", fn(): assertEq(times(), [20]))
   test("a deeper leading ** continues the item above", fn(): assertEq(power(), [100]))
-  test("a deeper leading / continues the item above", fn(): assertEq(divided(), [5.0]))
+  test("a / ending its line continues the item on the next", fn(): assertEq(divided(), [5.0]))
   test("a deeper leading .. continues the item above", fn(): assertEq(range(), [10, 11]))
   test("a deeper leading ..= continues the item above", fn(): assertEq(inclusiveRange(), [10, 11, 12]))
 ]

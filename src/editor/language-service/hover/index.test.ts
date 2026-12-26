@@ -4,15 +4,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programAt } from '../language-service.test-kit.ts';
-import { hoverAt } from './index.ts';
+import { hoveredAt } from '../language-service.test-kit.ts';
 
 const namesDuration = /Duration/u;
 
-function hover(...lines: readonly string[]) {
-  const { program, module, offset } = programAt(...lines);
-  return hoverAt(program, module, offset);
-}
+const hover = hoveredAt;
 
 describe('hover', () => {
   it('shows the source decimal retained by an inferred constant alias', () => {

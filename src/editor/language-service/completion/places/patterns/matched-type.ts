@@ -26,22 +26,19 @@ import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Cursor } from '../../cursor.ts';
 import { placeholderChecker } from '../../placeholder/check.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
-import { holderIn } from '../grammar/chain.ts';
+import { holderIn } from '../../placeholder/parse.ts';
 
 type Parsed = ParsedPlace['parsed'];
 
 /**
- * The pattern the placeholder's name starts, its holder in `chain` being `holder`: a bare name,
+ * The pattern the placeholder's name starts, `holder` of `parsed` holding it: a bare name,
  * or the struct or call pattern it names (`case Ok‸{value}`, `case Ok‸(v)`); undefined elsewhere.
  */
-export function patternStartedBy(
-  chain: readonly SyntaxNode[],
-  holder: SyntaxNode,
-): HeadedPattern | undefined {
+export function patternStartedBy(parsed: Parsed, holder: SyntaxNode): HeadedPattern | undefined {
   if (holder.kind === 'NamePattern') {
     return holder;
   }
-  const pattern = holderIn(chain, holder);
+  const pattern = holderIn(parsed, holder);
   return pattern !== undefined && isTakingApart(pattern) && patternHead(pattern) === holder
     ? pattern
     : undefined;
@@ -92,9 +89,8 @@ function bodilessParameterType(
   parsed: Parsed,
   pattern: SyntaxNode,
 ): Type | undefined {
-  const { chain } = parsed;
-  const parameter = chain[chain.indexOf(pattern) - 1];
-  const holder = parameter === undefined ? undefined : chain[chain.indexOf(parameter) - 1];
+  const parameter = holderIn(parsed, pattern);
+  const holder = parameter && holderIn(parsed, parameter);
   if (parameter?.kind !== 'Parameter' || holder?.kind !== 'FunctionDeclaration') {
     return undefined;
   }

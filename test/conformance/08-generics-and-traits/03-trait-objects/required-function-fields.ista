@@ -4,7 +4,7 @@
 
 from '/std/runtime' import * as runtime
 
-trait Runs { run: fn(Int) -> Int }
+trait Runs { fn get run(self: Self) -> fn(Int) -> Int }
 
 struct Adder { run: fn(Int) -> Int }
 

@@ -65,10 +65,8 @@ export function sameSource(first: Source, second: Source): boolean {
       return second.kind === 'path' && first.dir === second.dir;
     case 'symlink':
       return second.kind === 'symlink' && first.path === second.path;
-    default: {
-      const unhandled: never = first;
-      return unhandled;
-    }
+    default:
+      return first satisfies never;
   }
 }
 

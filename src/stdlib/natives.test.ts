@@ -89,7 +89,7 @@ describe('std natives', () => {
     const { checker } = std;
     const unheld = std.externs.flatMap(({ key, declaration }) => {
       const parameters = checker.parametersOf(declaration);
-      return checker.keepsOf(declaration).flatMap(({ holder, kept }) => {
+      return checker.heldAliveOf(declaration).flatMap(({ holder, kept }) => {
         const type = parameters[holder]?.type;
         const held = type?.kind === 'nominal' ? checker.externHeldOf(type) : [];
         return kept.flatMap((position) => {

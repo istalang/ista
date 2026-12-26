@@ -14,7 +14,7 @@
  */
 
 import { builders, utils } from 'prettier/doc';
-import { scan } from '../../compiler/parser/parse.ts';
+import { scan } from '../../compiler/scanner/scan.ts';
 import type { Docstring } from '../../compiler/syntax/declarations/index.ts';
 import type { Literal } from '../../compiler/syntax/expressions/literals/literals.ts';
 import type { TemplateLiteral } from '../../compiler/syntax/expressions/literals/templates.ts';

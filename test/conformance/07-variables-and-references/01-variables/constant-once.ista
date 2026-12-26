@@ -1,4 +1,4 @@
-#@ outcome: [2001,30,10]
+#@ outcome: [[20,1],30,10]
 # A context constant is made once per context, at its first read, and kept across commits (§7.1).
 
 from '/std/runtime' import * as runtime
@@ -14,13 +14,13 @@ ista fn bump() -> Int:
   count->value = count->value + 10
   count->value
 
-live async fn main() -> (Int, Int, Int):
+live async fn main() -> ((Int, Int), Int, Int):
   const first = await runtime.run("a") _twice()
   const again = await runtime.run("a") bump()
   const other = await runtime.run("b") bump()
   (first, again, other)
 
-ista async fn _twice() -> Int:
+ista async fn _twice() -> (Int, Int):
   _ = bump()
   await runtime.commit()
-  bump() * 100 + made->value
+  (bump(), made->value)

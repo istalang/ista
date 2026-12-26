@@ -18,6 +18,7 @@ import {
   named,
   parseAs,
   part,
+  readsAs,
   typeBinder,
 } from '../parse.test-kit.ts';
 import { printType, typeShapeOf, typeTree } from './type-precedence.test-kit.ts';
@@ -43,9 +44,7 @@ describe('type forms', () => {
     ['fn() -> Int?', `(FunctionType [] (OptionalType ${int}))`],
     ['(fn() -> Int)?', `(OptionalType (ParenthesizedType (FunctionType [] ${int})))`],
     ['fn(&Array<Int>)', `(FunctionType [(ReferenceType (NamedType [Array] [${int}]))] _)`],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('type'));
 });
 
 describe('union types', () => {
@@ -60,9 +59,7 @@ describe('union types', () => {
     ['A | (B | C)', `(UnionType [${a} (ParenthesizedType (UnionType [${b} ${c}]))])`],
     ['Array<A | B>', `(NamedType [Array] [(UnionType [${a} ${b}])])`],
     ['(A | B, C)', `(TupleType [(UnionType [${a} ${b}]) ${c}])`],
-  ])('reads %s, `|` binding looser than `?` and type arguments', (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])('reads %s, `|` binding looser than `?` and type arguments', readsAs('type'));
 
   it.each([
     ['fn() -> A | B', `(FunctionType [] (UnionType [${a} ${b}]))`],
@@ -70,9 +67,7 @@ describe('union types', () => {
     ['fn(A | B) -> C', `(FunctionType [(UnionType [${a} ${b}])] ${c})`],
     ['any(A & B) | C', `(UnionType [(AnyType call [${a} ${b}]) ${c}])`],
     ['any(A) | B', `(UnionType [(AnyType call [${a}]) ${b}])`],
-  ])("reads %s, `|` binding tighter than a function type's `->` (§1)", (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])("reads %s, `|` binding tighter than a function type's `->` (§1)", readsAs('type'));
 
   it('parses unions, meets, differences, literal types, optionals, function types, keys and type arguments, written with the fewest parentheses, back to the tree they were written from', () => {
     fc.assert(
@@ -106,9 +101,7 @@ describe('meets and differences (§4.2)', () => {
     ['fn() -> A - B', `(FunctionType [] (DifferenceType ${a} ${b}))`],
     ['(A - B)?', `(OptionalType (ParenthesizedType (DifferenceType ${a} ${b})))`],
     ['Array<A & B>', `(NamedType [Array] [(MeetType [${a} ${b}])])`],
-  ])('reads %s', (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])('reads %s', readsAs('type'));
 
   it.each([
     ['(\n  A\n    - B\n)', `(ParenthesizedType (DifferenceType ${a} ${b}))`],
@@ -116,9 +109,7 @@ describe('meets and differences (§4.2)', () => {
     ['(\n  A\n    & B\n)', `(ParenthesizedType (MeetType [${a} ${b}]))`],
   ])(
     "reads %j: a `-` glued to an integer starting a list's line starts an item (§2.1)",
-    (text, tree) => {
-      expect(dumpClean('type', text)).toBe(tree);
-    },
+    readsAs('type'),
   );
 });
 
@@ -135,9 +126,7 @@ describe('call-like `any(…)` and `keyof(…)` (§4.2)', () => {
     ['keyof((S, Y))', `(KeyofType call (TupleType [${s} ${y}]))`],
     ['keyof(S)[K]', `(IndexedType (KeyofType call ${s}) ${named('K')})`],
     ['keyof(S) - "a"', `(DifferenceType (KeyofType call ${s}) (LiteralType "a"))`],
-  ])('reads %s', (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])('reads %s', readsAs('type'));
 });
 
 describe('a list of traits joined by `&`, after `extends` and inside `any(…)` alike (§8.1, §8.3)', () => {
@@ -152,9 +141,7 @@ describe('a list of traits joined by `&`, after `extends` and inside `any(…)` 
     ['infer T extends A & B', inferring(`(MeetType [${a} ${b}])`)],
     ['any((A & (B | A)))', `(AnyType call [${grouped}])`],
     ['infer T extends (A & (B | A))', inferring(grouped)],
-  ])('reads %s, each constraint as written', (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])('reads %s, each constraint as written', readsAs('type'));
 });
 
 describe('bare `any` and `keyof` (§4.2)', () => {
@@ -180,9 +167,7 @@ describe('bare `any` and `keyof` (§4.2)', () => {
     ['keyof S?', `(KeyofType bare (OptionalType ${s}))`],
     ['keyof S | T', `(UnionType [(KeyofType bare ${s}) ${t}])`],
     ['keyof S - "a"', `(DifferenceType (KeyofType bare ${s}) (LiteralType "a"))`],
-  ])('reads %s', (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])('reads %s', readsAs('type'));
 });
 
 describe('literal types', () => {
@@ -198,9 +183,7 @@ describe('literal types', () => {
     ],
     ['Entry<S, "region">', `(NamedType [Entry] [${named('S')} (LiteralType "region")])`],
     ['"a"?', '(OptionalType (LiteralType "a"))'],
-  ])('reads %s', (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])('reads %s', readsAs('type'));
 });
 
 describe('anonymous struct types', () => {
@@ -254,9 +237,7 @@ describe('rest parameters', () => {
       'Map<K, Array<Array<Int>>>',
       `(NamedType [Map] [${named('K')} (NamedType [Array] [(NamedType [Array] [${int}])])])`,
     ],
-  ])('parses %s', (text, tree) => {
-    expect(dumpClean('type', text)).toBe(tree);
-  });
+  ])('parses %s', readsAs('type'));
 });
 
 describe('a pack variable, `...infer A` (§4.6, §8.1)', () => {

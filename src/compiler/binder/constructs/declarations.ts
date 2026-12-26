@@ -33,7 +33,6 @@ import {
 import { fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
 import { type FunctionDeclaration, implicitMarkOf } from '../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
-import { nameDeclaredBy } from '../../syntax/declarations/index.ts';
 import type { DeclaredStruct, ExternStructDeclaration } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
@@ -42,6 +41,7 @@ import type {
   TypeAliasDeclaration,
   Variant,
 } from '../../syntax/declarations/type-declarations.ts';
+import { nameDeclaredBy } from '../../syntax/declared-names.ts';
 import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';
@@ -61,9 +61,7 @@ import {
   bindBinderBehind,
   bindCondition,
   bindFields,
-  bindFieldType,
   bindTypeBinder,
-  checkRequiredFieldNames,
 } from './types.ts';
 
 export function bindFunction(
@@ -304,7 +302,6 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
   binder.annotations(node, inner);
   binder.enter(node, inner);
   bindCondition(binder, node.extends, inner);
-  checkRequiredFieldNames(binder, node.members);
   binder.checkMemberNames(
     node.members.flatMap((member) =>
       member.kind === 'RequiredAssociatedType' ? [nameDeclaredBy(member)] : [],
@@ -313,9 +310,6 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
   );
   binder.eachItem(node.members, inner, (member) => {
     switch (member.kind) {
-      case 'FieldDeclaration':
-        bindFieldType(binder, member, inner);
-        return;
       case 'RequiredAssociatedType':
         // A requirement is reached through `Self` or a parameter, never by its bare name, so it is
         // recorded as its name's entity, the tree's own, without standing in a scope.

@@ -4,10 +4,12 @@
  * the cursor decides.
  */
 
-import { describe, expect, it } from 'vitest';
-import { programAt } from '../../language-service.test-kit.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { completedAt, programAt } from '../../language-service.test-kit.ts';
+import { checkedModule } from '../../reading/checked-module.ts';
 import { completionsAt } from '../index.ts';
-import { type Completion, ranksBefore } from './item.ts';
+import type { Completion } from './item.ts';
+import { ranksBefore } from './rank.ts';
 
 const declarations = [
   "from '/std/json' import JsonSkip",
@@ -22,10 +24,7 @@ const declarations = [
 
 /** The completions at the cursor in `lines`, in the order the list shows them. */
 function listed(...lines: readonly string[]): readonly Completion[] {
-  const { program, module, offset } = programAt(...declarations, ...lines);
-  return completionsAt(program, module, offset).items.toSorted((a, b) =>
-    ranksBefore(a, b) ? -1 : 1,
-  );
+  return completedAt(...declarations, ...lines).toSorted((a, b) => (ranksBefore(a, b) ? -1 : 1));
 }
 
 function preselected(...lines: readonly string[]): string | undefined {
@@ -42,6 +41,35 @@ function insertOf(name: string, ...lines: readonly string[]) {
   const item = listed(...lines).find((each) => each.name === name);
   return item && { insert: item.insert, next: item.next };
 }
+
+describe("a function's result", () => {
+  /** The list at the cursor of `lines`, and the results its checker was asked for. */
+  function listedAsking(...lines: readonly string[]) {
+    const { program, module, offset } = programAt(...declarations, ...lines);
+    const checked = checkedModule(program, module);
+    if (checked === undefined) {
+      throw new Error('The module at the cursor is checked.');
+    }
+    const asked = vi.spyOn(checked.checker, 'resultOf');
+    return { items: completionsAt(program, module, offset).items, asked };
+  }
+
+  it('is asked of no function where no type is expected, until an item is shown', () => {
+    const { items, asked } = listedAsking('fn t():', '  ‸');
+    expect(items.map(({ name }) => name)).toContain('pl');
+    expect(asked).not.toHaveBeenCalled();
+    expect(items.find(({ name }) => name === 'pl')?.describe?.()).toEqual({
+      detail: 'fn pl(a: Int) -> Int',
+    });
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('is asked where a type is expected, to rank what fits', () => {
+    const { items, asked } = listedAsking('fn t() -> Int:', '  let n: Int = ‸');
+    expect(asked).toHaveBeenCalled();
+    expect(items.find(({ name }) => name === 'pl')?.rank?.fitsExpected).toBe(true);
+  });
+});
 
 describe('the item a list opens on', () => {
   it('is the first fitting local or module item', () => {
@@ -70,6 +98,18 @@ describe("an enum's variants", () => {
     expect(
       namesAmong(['Red', 'Green', 'Blue'], 'fn t(c: Color?) -> Int:', '  if c is ‸', '  0'),
     ).toEqual(['Red', 'Green', 'Blue']);
+  });
+
+  it('rank after the rest once another case takes them, never for the case being written', () => {
+    const cases = ['fn t(c: Color) -> Int:', '  match c:', '    case Color.Red: 1'];
+    const colors = ['Red', 'Green', 'Blue'];
+    expect(namesAmong(colors, ...cases, '    case ‸')).toEqual(['Green', 'Blue', 'Red']);
+    expect(namesAmong(colors, ...cases, '    case Green‸')).toEqual(['Green', 'Blue', 'Red']);
+    expect(namesAmong(colors, ...cases, '    case Gre‸en | Color.Blue: 2')).toEqual([
+      'Green',
+      'Red',
+      'Blue',
+    ]);
   });
 
   it("come before the enum's statics after its name", () => {
@@ -135,16 +175,6 @@ describe('what accepting an item writes', () => {
     expect(fitting('const r: fn(String) -> Choice = ‸')).not.toContain('count');
   });
 
-  it('ranks an alias and its target alike when a function value uses a default', () => {
-    const choices = listed(
-      'fn current(first: Int, second: Int = 1) -> Int: first + second',
-      '@AliasFor{"current"} fn old(value: Int, add: Int) -> Int',
-      'fn example() -> fn(Int) -> Int: ‸',
-    );
-    const fitting = choices.filter(({ rank }) => rank?.fitsExpected).map(({ name }) => name);
-    expect(fitting).toEqual(expect.arrayContaining(['current', 'old']));
-  });
-
   it('ranks a function value as checking fits it: by its mark, its result into a future', () => {
     const decls = [
       'enum Wrap { W(n: Int) }',
@@ -165,6 +195,34 @@ describe('what accepting an item writes', () => {
       expect.arrayContaining(['plainWork', 'istaWork']),
     );
     expect(fitting('ista fn caller() -> Int: wrapped(‸)')).toContain('W');
+  });
+
+  it('ranks no function whose context the expected function type does not give (§6.1)', () => {
+    const decls = [
+      'fn bare(a: Int) -> Int: a',
+      'fn reads(a: Int) using{view: Int} -> Int: view + a',
+    ];
+    const fitting = listed(...decls, 'const h: fn(Int) -> Int = ‸')
+      .filter(({ rank }) => rank?.fitsExpected === true)
+      .map(({ name }) => name);
+    expect(fitting).toContain('bare');
+    expect(fitting).not.toContain('reads');
+  });
+
+  it('ranks a function where a confined function is expected, as checking gives one (§6.4)', () => {
+    const decls = [
+      'fn plain(a: Int) -> Int: a',
+      'fn text(a: String) -> Int: 1',
+      'fn give(f: confined fn(Int) -> Int) -> Int: 1',
+    ];
+    const fitting = (...lines: readonly string[]) =>
+      listed(...decls, ...lines)
+        .filter(({ rank }) => rank?.fitsExpected === true)
+        .map(({ name }) => name);
+    for (const site of ['const n = give(f: ‸)', 'const n = give(‸)']) {
+      expect(fitting(site)).toContain('plain');
+      expect(fitting(site)).not.toContain('text');
+    }
   });
 
   it('writes a function or a variant alone where a function value is expected (§6.4)', () => {

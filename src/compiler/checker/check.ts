@@ -122,8 +122,6 @@ export interface Checker {
   readonly moduleOf: (declaration: Declaration | VariableDeclaration | TypeBinder) => ModuleId;
   /** Whether the toolchain ships `module` (§19.2); false for none. */
   readonly isStd: (module: ModuleId | undefined) => boolean;
-  /** The sole executable declaration named by a validated @AliasFor header (§5.5). */
-  readonly functionAliasOf: (declaration: FunctionDeclaration) => FunctionDeclaration | undefined;
   /** Its written parameters, in order; its context is apart (`contextParameterOf`). */
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
   /**
@@ -211,10 +209,10 @@ export interface Checker {
    */
   readonly externHeldOf: (type: NominalType) => readonly Type[];
   /**
-   * What the parameters of an extern function come to hold, as its `@Keeps` says, else through `&`
+   * What the parameters of an extern function come to hold, as its `@HoldsAlive` says, else through `&`
    * (rules/lifetimes/type-facts/externs.ts).
    */
-  readonly keepsOf: (declaration: FunctionDeclaration) => readonly Kept[];
+  readonly heldAliveOf: (declaration: FunctionDeclaration) => readonly Kept[];
   /** How values of `any` types are called, read and taken apart (§8.3). */
   readonly traitObjects: TraitObjects;
   /** `_Cell<T>` for `type`, what a variable passed by `&` or captured lives in (§7.3, §6.4). */

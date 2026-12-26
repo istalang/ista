@@ -3,10 +3,13 @@
  * the canonical format is belongs to formatter/'s tests; here a module is either formatted or not.
  */
 
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { tempProject as project } from '../../project/project.test-kit.ts';
+import { tempProject as project } from '../../../test/project.test-kit.ts';
+import { sourceExtension } from '../../foundation/language/names/source-files.ts';
+import { toolchainFile } from '../../project/toolchain-files.ts';
+import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { ista } from '../cli.test-kit.ts';
 
 const formatted = 'fn main(): 1\n';
@@ -103,21 +106,22 @@ describe('ista fmt', () => {
     });
   });
 
+  it('names a std source by its file, and finds every source of the std formatted', async () => {
+    // A std module's source is `std:<name>`, which is no file: a std developer formats the file.
+    // Its tests stand beside it, files of the project like any other.
+    const sources = globSync(`src/stdlib/**/*${sourceExtension}`, { cwd: toolchainFile('') });
+    expect(sources.length).toBeGreaterThan(Object.keys(stdModuleSources).length);
+    expect(await ista(toolchainFile(''), 'fmt', '--check', ...sources)).toEqual({
+      code: 0,
+      out: '',
+      err: '',
+    });
+  });
+
   it('writes nothing when a named file is missing', async () => {
     const root = project({ 'a.ista': unformatted });
     const run = await ista(root, 'fmt', 'a.ista', 'missing.ista');
     expect(run).toEqual({ code: 2, out: '', err: 'ista: no such file: missing.ista\n' });
     expect(readFileSync(join(root, 'a.ista'), 'utf8')).toBe(unformatted);
   });
-});
-
-it('formats the standard Array alias and its argument label idempotently', async () => {
-  const text = 'fn f(xs: Array<Int>): xs.any(predicate: fn n: n == 2)\n';
-  const root = project({ 'main.ista': text });
-  expect((await ista(root, 'fmt', '--check')).code).toBe(1);
-  expect((await ista(root, 'fmt')).code).toBe(0);
-  expect(readFileSync(join(root, 'main.ista'), 'utf8')).toBe(
-    text.replace('any(predicate:', 'some(test:'),
-  );
-  expect((await ista(root, 'fmt', '--check')).code).toBe(0);
 });

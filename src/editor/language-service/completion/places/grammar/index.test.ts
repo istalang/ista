@@ -9,18 +9,22 @@
  * are cases of their own.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sweptByNight } from '../../../../../../test/conformance/harness/sample.ts';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { completionNamesAt } from '../../../../../../test/written-types.test-kit.ts';
 import { parserDiagnostics } from '../../../../../compiler/parser/diagnostics.ts';
-import { parse, scan } from '../../../../../compiler/parser/parse.ts';
+import { parse } from '../../../../../compiler/parser/parse.ts';
+import { scan } from '../../../../../compiler/scanner/scan.ts';
 import { keywords } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { createSourceText } from '../../../../../foundation/text/source-text.ts';
-import { type MainProgram, mainProgram } from '../../../language-service.test-kit.ts';
+import {
+  completionNamesAt,
+  type MainProgram,
+  mainProgram,
+} from '../../../language-service.test-kit.ts';
 import { completionsAt } from '../../index.ts';
 import { ifClauseWords, wordNeeds } from './words.ts';
 
@@ -139,6 +143,12 @@ function misofferedWords(site: Site): readonly string[] {
   ];
 }
 
+/** One in how many of the corpus's statements a day's run checks: some forty of them. */
+const statementsSampledOneIn = 80;
+
+/** One in how many of the corpus's declared values a day's run checks: some forty of them. */
+const operandsSampledOneIn = 36;
+
 describe('completion offers the words the grammar takes where it stands', () => {
   const programs = runPrograms.map(({ name, text }) => ({
     name,
@@ -148,23 +158,24 @@ describe('completion offers the words the grammar takes where it stands', () => 
   const statements = programs.flatMap(statementSites);
   const operands = programs.flatMap(operandSites);
 
-  it('at the statements of the corpus', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...statements), (site) => {
-        expect(misofferedWords(site), siteText(site)).toEqual([]);
-      }),
-      { numRuns: 40 },
-    );
-  });
+  const misoffered = (sites: readonly Site[]) =>
+    sites.flatMap((site) => misofferedWords(site).map((each) => `${siteText(site)}: ${each}`));
 
-  it('at the declared values of the corpus', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...operands), (site) => {
-        expect(misofferedWords(site), siteText(site)).toEqual([]);
-      }),
-      { numRuns: 40 },
-    );
-  });
+  it.for(sweptByNight(statements, siteText, statementsSampledOneIn))(
+    'at the statements of the corpus (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(misoffered(sites)).toEqual([]);
+    },
+  );
+
+  it.for(sweptByNight(operands, siteText, operandsSampledOneIn))(
+    'at the declared values of the corpus (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(misoffered(sites)).toEqual([]);
+    },
+  );
 
   it.each([
     ['04-types/06-type-aliases/recursive-match.ista', 'const tree: TreeData<Tree> ='],
@@ -301,6 +312,7 @@ describe('completion where a name is declared', () => {
     ["a static function's name, its type written", [...pair, 'fn Pair. ‸'], []],
     ["a trait's function's name", ['trait T:', '  fn ‸'], ['Self']],
     ["a getter's name", ['fn get ‸'], []],
+    ["a struct's member", ['struct S:', '  ‸'], ['type']],
     ["a getter's first parameter", ['fn get g(‸'], ['self', 'mut', 'esc']],
   ])('%s', (_title, lines, offered) => {
     expect(completionNamesAt(...lines)).toEqual(offered);

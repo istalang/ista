@@ -7,10 +7,11 @@
  *   field loops do.
  * - A record of a node, its type, its call or its pattern, goes to the pass being checked
  *   (`PassTable`); reading one sees that pass, then the passes around it, so a node outside the
- *   loop answers inside it, while a node inside it answers only in its own passes. Every unit's
- *   records of nodes are tables of the body's `Passes`, so no unit needs to know of loops.
+ *   loop answers inside it, while a node inside it answers only in its own passes. Every record of
+ *   a node is a table of the body's `Passes` (../body/body-records.ts), so no construct needs to
+ *   know of loops.
  * - A fact every pass shares stays out of the tables: whether a `let` changes or lives in a cell,
- *   which loop a `break` leaves, what a function returns. Their units keep plain sets.
+ *   which loop a `break` leaves, what a function returns. They are plain sets and maps.
  * - What reads a body whole, the calls it makes or the rules over every call, reads every pass's
  *   records (`entries`).
  * - Each pass checks the same text, so what passes report waits for the loop's passes to be checked

@@ -220,10 +220,8 @@ function sameBody(first: ConstantCode, second: ConstantCode): boolean {
       return second.kind === 'named' && first.instance.declaration === second.instance.declaration;
     case 'converted':
       return unreachable('`==` sees a converted function value as the value it converts.');
-    default: {
-      const unhandled: never = first;
-      return unhandled;
-    }
+    default:
+      return first satisfies never;
   }
 }
 
@@ -314,10 +312,8 @@ function sameCode(left: ConstantCode, right: ConstantCode): boolean {
         sameNormalFormSpelled(left.from, right.from) &&
         sameNormalFormSpelled(left.to, right.to)
       );
-    default: {
-      const unhandled: never = left;
-      return unhandled;
-    }
+    default:
+      return left satisfies never;
   }
 }
 
@@ -339,10 +335,8 @@ function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boo
         sameTypeArguments(left.instance.typeArguments, right.instance.typeArguments) &&
         sameWitnesses(left.instance.witnesses, right.instance.witnesses)
       );
-    default: {
-      const unhandled: never = left;
-      return unhandled;
-    }
+    default:
+      return left satisfies never;
   }
 }
 

@@ -2,7 +2,7 @@
 description: architecture diagrams of the toolchain, the checker and the binder–checker internals, as archify sources with how to render them; read to find a diagram, or before changing one after the code it shows moved
 owner: tech-lead
 status: active
-applies_to: istalang
+applies_to: ista
 last_verified: 2026-11-05
 last_updated: 2026-12-06
 tags: [architecture, diagrams, checker, binder, archify]
@@ -49,6 +49,6 @@ Each source renders from its own folder, where its relative paths resolve. The s
 
 ## Editing
 
-- An explainer is Markdown with archify directives: `@sequence`, `@steps`, `@diagram`, `@source`. Tables and lists are plain Markdown. The skill's `references/explainer-authoring.md` is the full language.
-- A JSON spec follows the skill's schema for its type (`schemas/<type>.schema.json`). The architecture specs place every node by `pos`, so a new node needs a free spot that keeps its edges straight. The class specs place types by `row` and `col`.
+- An explainer is Markdown with archify directives: `@sequence`, `@steps`, `@diagram`, `@source`. Tables and lists are plain Markdown. The skill's explainer-authoring reference is the full language.
+- A JSON spec follows the skill's schema for its type (its `<type>.schema.json`). The architecture specs place every node by `pos`, so a new node needs a free spot that keeps its edges straight. The class specs place types by `row` and `col`.
 - `@source` lines cite repository paths and line ranges. Check them against the code when you change a claim.

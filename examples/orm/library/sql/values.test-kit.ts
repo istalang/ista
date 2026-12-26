@@ -65,7 +65,8 @@ struct Defaulted:
   @DefaultValue{fn(): -9_223_372_036_854_775_808}
   count: Int
 
-  @DefaultValue{fn(): -1e300}
+  # Seventeen digits: SQLite before 3.53 read this literal's last one wrong.
+  @DefaultValue{fn(): -2.718281828459045e-200}
   ratio: Float
 
   @DefaultValue{fn(): -0.10 as Decimal}
@@ -295,6 +296,21 @@ export function testValues({ name, made, earliest }: ValuesOf): void {
       );
     });
 
+    // SQLite's own JSON wrote 15 digits before 3.53.2, and these need 16 or 17.
+    it.each([
+      0.1 + 0.2,
+      1 / 3,
+      2 ** 52 + 0.5,
+      1.797_693_134_862_315_7e308,
+      -5.361_453_011_562_315e-309,
+    ])('reads back every digit of %d as a nested row', async (ratio) => {
+      const row = { ...plain, ratio, maybeRatio: ratio };
+      expect(await start('nested', row)).toMatchObject({
+        _type: 'Ok',
+        value: { one: decodeJson(encodeJson({ ratio, maybeRatio: ratio })) },
+      });
+    });
+
     it.each([
       { of: 'an Int past 64 bits', row: { ...plain, count: 2n ** 63n } },
       { of: 'an Int below them', row: { ...plain, maybeCount: -(2n ** 63n) - 1n } },
@@ -323,7 +339,7 @@ export function testValues({ name, made, earliest }: ValuesOf): void {
             id: 1,
             flag: true,
             count: -(2n ** 63n),
-            ratio: decodeJson('-1e300'),
+            ratio: decodeJson('-2.718281828459045e-200'),
             price: '-0.1',
             name: 'it\'s \\n "quoted" ?1',
             at: '1969-12-31T23:59:59.999Z',

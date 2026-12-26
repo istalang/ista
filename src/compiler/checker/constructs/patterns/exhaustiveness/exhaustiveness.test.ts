@@ -195,10 +195,8 @@ function matches(pattern: Shape | WitnessShape, value: WitnessShape, guards = fa
         sameConstructorKey(value.key, pattern.key) &&
         allMatch(pattern.arguments, value.arguments, guards)
       );
-    default: {
-      const unhandled: never = pattern;
-      return unhandled;
-    }
+    default:
+      return pattern satisfies never;
   }
 }
 

@@ -5,11 +5,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
-import { testRuntime } from '../../runtime.test-kit.ts';
-import { call } from './host-contexts.test-kit.ts';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { encodedLines } from '../../../compiler/compile.test-kit.ts';
+import { call, testRuntime } from '../../runtime.test-kit.ts';
 
 /** An order that ships once it is paid, and panics with no shelf to ship from. */
 const orders = [
@@ -34,8 +32,8 @@ const delegating = [
   'ista async fn printed() -> Int: await runtime.delegate print()',
 ];
 
-const plain = compiledEncoded(lines(...orders));
-const withJobs = compiledEncoded(lines(...orders, ...delegating));
+const plain = encodedLines(...orders);
+const withJobs = encodedLines(...orders, ...delegating);
 
 /** An order of `program` frozen by the payment that completes it, and what its host noted. */
 async function frozen(program: typeof plain, crashEveryAwait = false) {

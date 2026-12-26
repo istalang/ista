@@ -7,31 +7,23 @@
 
 import { describe, expect, it } from 'vitest';
 import { textOf } from '../../foundation/text/span.ts';
-import { completionsAt } from './completion/index.ts';
-import { hoverAt } from './hover/index.ts';
-import { programAt, treeOf } from './language-service.test-kit.ts';
+import {
+  completedAt,
+  completionNamesAt,
+  hoveredAt,
+  programAt,
+  treeOf,
+} from './language-service.test-kit.ts';
 import { nameAt } from './navigation/declarations.ts';
 import { referencesAt } from './navigation/references.ts';
 import { renameEdits } from './navigation/rename.ts';
 import { foldingRangesOf } from './outline/folding.ts';
 import { semanticTokensOf } from './semantic-tokens/semantic-tokens.ts';
 
-function hover(...lines: readonly string[]) {
-  const { program, module, offset } = programAt(...lines);
-  return hoverAt(program, module, offset);
-}
-
-function completedFields(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset)
-    .items.filter(({ kind }) => kind === 'field')
+const completedFields = (...lines: readonly string[]) =>
+  completedAt(...lines)
+    .filter(({ kind }) => kind === 'field')
     .map(({ name }) => name);
-}
-
-function completedNames(...lines: readonly string[]): readonly string[] {
-  const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
 
 function highlighted(...lines: readonly string[]): readonly (readonly [string, string])[] {
   const tree = treeOf(...lines);
@@ -53,7 +45,7 @@ const serviceDecls = [
 describe('hover on indented values, parameter patterns and recursive aliases (notes 5, 9)', () => {
   it('shows the field, shorthand variable, and type in an indented value', () => {
     expect(
-      hover(
+      hoveredAt(
         ...serviceDecls,
         'fn f(name: String) -> Service:',
         '  return Service:',
@@ -65,7 +57,7 @@ describe('hover on indented values, parameter patterns and recursive aliases (no
     ).toEqual(['(field) replicas: Int']);
 
     expect(
-      hover(
+      hoveredAt(
         ...serviceDecls,
         'fn f(name: String) -> Service:',
         '  return Service:',
@@ -76,7 +68,7 @@ describe('hover on indented values, parameter patterns and recursive aliases (no
     ).toEqual(['(field) name: String', '(variable) name: String']);
 
     expect(
-      hover(
+      hoveredAt(
         ...serviceDecls,
         'fn f() -> Service:',
         '  return Ser‸vice:',
@@ -112,8 +104,8 @@ describe('navigation (go-to-definition and references) on indented values and pa
 describe('an indented value reads as the literal it builds, for hover and navigation (notes 3, 5)', () => {
   it("hovers the type a value names as its brace form's, instantiated", () => {
     const box = 'struct Box<T, E = String> { value: T }';
-    const braces = hover(box, 'fn f() -> Box<Int>:', '  return B‸ox{value: 1}');
-    const indented = hover(box, 'fn f() -> Box<Int>:', '  return B‸ox:', '    value: 1');
+    const braces = hoveredAt(box, 'fn f() -> Box<Int>:', '  return B‸ox{value: 1}');
+    const indented = hoveredAt(box, 'fn f() -> Box<Int>:', '  return B‸ox:', '    value: 1');
     expect(indented?.code).toEqual(braces?.code);
     expect(indented?.code.join('\n')).toContain('Box<Int, String>');
   });
@@ -150,6 +142,28 @@ describe('an indented value reads as the literal it builds, for hover and naviga
 });
 
 describe('completion in indented values and after separating line breaks (notes 5, 10)', () => {
+  // The next item's entries stand at the cursor's column too: the value is the one above it.
+  it.each([
+    ['- T:', '    - Retry:'],
+    ['-', '    -'],
+  ])(
+    "offers the item's own fields on the line after its '%s' block, another item below",
+    (_, item) => {
+      expect(
+        completedFields(
+          ...serviceDecls,
+          'fn f() -> Array<Retry>:',
+          '  return',
+          item,
+          '      times: 1',
+          '      ‸',
+          '    -',
+          '      backoffMs: 2',
+        ),
+      ).toEqual(['backoffMs']);
+    },
+  );
+
   it('offers the remaining fields of a struct in a named or anonymous indented value', () => {
     expect(
       completedFields(
@@ -195,14 +209,14 @@ describe('completion in indented values and after separating line breaks (notes 
 
   it("offers a value's names, its variants among them, where an indented value names its type", () => {
     const paint = ['enum Paint:', '  Red(shade: Int)', '  Blue(shade: Int)', ''];
-    expect(completedNames(...paint, 'fn f() -> Paint:', '  return Re‸:', '    shade: 1')).toEqual(
-      expect.arrayContaining(['Red', 'Blue']),
-    );
+    expect(
+      completionNamesAt(...paint, 'fn f() -> Paint:', '  return Re‸:', '    shade: 1'),
+    ).toEqual(expect.arrayContaining(['Red', 'Blue']));
   });
 
   it('offers the keys the key type of an indented map spells that no entry gives yet, quoted', () => {
     expect(
-      completedNames(
+      completionNamesAt(
         'fn f() -> Map<"region" | "x-tier" | "zone", Int>:',
         '  return',
         '    "region": 1',
@@ -212,7 +226,7 @@ describe('completion in indented values and after separating line breaks (notes 
   });
 
   it('offers a leading spread and field shorthands at the first entry of an indented value', () => {
-    const names = completedNames(
+    const names = completionNamesAt(
       ...serviceDecls,
       'fn f(name: String) -> Service:',
       '  return Service:',
@@ -234,7 +248,7 @@ describe('completion in indented values and after separating line breaks (notes 
     ).toEqual(['second']);
 
     expect(
-      completedNames(
+      completionNamesAt(
         'fn connect(host: String, port: Int) -> Int: port',
         'fn f() -> Int:',
         '  connect(',

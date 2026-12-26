@@ -10,6 +10,7 @@
  *   made, so a future awaited beside others may run on.
  */
 
+import { operationsOf } from './flow-graph.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from './flow-ir.ts';
 
 /**
@@ -21,12 +22,10 @@ export function namedReadEndsOf(
   reachesDisposable: (value: ValueId) => boolean,
 ): ReadonlyMap<ValueId, OperationOf<'release'>> {
   const ends = new Map<ValueId, OperationOf<'release'>>();
-  for (const { operations } of flow.blocks) {
-    for (const operation of operations) {
-      if (operation.op === 'release') {
-        for (const read of operation.namedReads.filter(reachesDisposable)) {
-          ends.set(read, operation);
-        }
+  for (const operation of operationsOf(flow)) {
+    if (operation.op === 'release') {
+      for (const read of operation.namedReads.filter(reachesDisposable)) {
+        ends.set(read, operation);
       }
     }
   }

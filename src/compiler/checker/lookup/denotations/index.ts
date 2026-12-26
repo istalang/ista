@@ -18,7 +18,7 @@ import { boundTypeEntity } from '../../../binder/entities/types.ts';
 import { declarationOrigins } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
-import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../../syntax/declared-names.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { callOfCallee } from '../../../syntax/expressions/calls/readings.ts';
@@ -28,7 +28,6 @@ import type { Break, Continue } from '../../../syntax/statements/index.ts';
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { type Identifier, lastName } from '../../../syntax/tree/node.ts';
-import { ancestorsOf } from '../../../syntax/tree/traversal.ts';
 import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/passes/holding-body.ts';
@@ -56,7 +55,7 @@ export function denotationsOf(
   module: ModuleId,
   name: Identifier,
 ): readonly Denotation[] {
-  const [, ...holders] = ancestorsOf(checker.inputs.treeOf(module), name);
+  const [, ...holders] = checker.inputs.holdersOf(module, name);
   const body = bodyHolding(checker, module, name);
   return denotationsAt({ checker, module, name, holders, body });
 }
@@ -81,7 +80,6 @@ type NameHolder = Extract<
       | 'TypeApplication'
       | 'TemplateLiteral'
       | 'DeclaredField'
-      | 'FieldDeclaration'
       | 'FieldEntry'
       | 'NamedType'
       | 'MemberType'
@@ -127,7 +125,6 @@ const chosenIn: Handlers<NameSite, NameHolder, [], readonly Denotation[] | undef
   },
   TemplateLiteral: (site, node) => (site.name === node.tag ? taggedAt(site, node) : undefined),
   DeclaredField: (site, node) => (site.name === node.name ? declaredField(site) : undefined),
-  FieldDeclaration: (site, node) => (site.name === node.name ? declaredField(site) : undefined),
   FieldEntry: (site, node) => (site.name === node.field ? declaredField(site) : undefined),
   NamedType: (site, node) =>
     site.name === lastName(node.path) ? writtenTypeName(site, node, site.holders[1]) : undefined,
@@ -327,11 +324,7 @@ function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonl
 function declaredField(site: NameSite): readonly Denotation[] {
   const { checker, module, holders } = site;
   const [field, owner, enumeration] = holders;
-  if (
-    field?.kind !== 'DeclaredField' &&
-    field?.kind !== 'FieldDeclaration' &&
-    field?.kind !== 'FieldEntry'
-  ) {
+  if (field?.kind !== 'DeclaredField' && field?.kind !== 'FieldEntry') {
     return [];
   }
   const declaring = owner?.kind === 'Variant' ? enumeration : owner;
@@ -340,9 +333,8 @@ function declaredField(site: NameSite): readonly Denotation[] {
     case 'SharedStructDeclaration':
     case 'EnumDeclaration':
     case 'Fields':
-    case 'TraitDeclaration':
       return fieldDenotation(
-        declaredFieldOf(checker, module, declaring, field) ??
+        declaredFieldOf(checker, declaring, field) ??
           (field.kind === 'FieldEntry'
             ? shapeEntryField(checker, module, field, holders)
             : undefined),

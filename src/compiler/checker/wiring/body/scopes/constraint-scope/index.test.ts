@@ -11,7 +11,7 @@ import { programModule } from '../../../../../program/modules.ts';
 import { idOf } from '../../../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../../../syntax/declarations/field-defaults.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
-import { diagnosedMain } from '../../../../check.test-kit.ts';
+import { diagnosedMain, messagesOf as mainMessages } from '../../../../check.test-kit.ts';
 import { mentionsAnyVariable } from '../../../../types/inference/variables.ts';
 import { checkProgram } from '../../../program/program-checking.ts';
 
@@ -30,7 +30,7 @@ const declarations = [
 /** The messages checking `body`, a function's, after the declarations above reports. */
 function messagesOf(body: string): readonly string[] {
   const text = [...declarations, `fn f() -> Int: ${body}`].join('\n');
-  return diagnosedMain(text).diagnostics.map(({ message }) => message);
+  return mainMessages(text);
 }
 
 describe('a local read while a scope is open', () => {

@@ -32,8 +32,8 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
 import { followsNew, type ParsedPlace } from '../placeholder/index.ts';
+import { holderIn } from '../placeholder/parse.ts';
 import { visibleNames } from '../visible.ts';
-import { holderIn } from './grammar/chain.ts';
 import { wordCandidates } from './grammar/words.ts';
 
 export function offerType(
@@ -62,14 +62,15 @@ export function offerType(
  * `relationsAt`), none elsewhere: `T: Shape & ‸` takes a trait, but no word.
  */
 function relationsStarting(
-  { chain, tree }: ParsedPlace['parsed'],
+  parsed: ParsedPlace['parsed'],
   written: SyntaxNode,
   nested: boolean,
 ): readonly ConditionRelation[] {
   if (nested) {
     return conditionRelations;
   }
-  const holder = holderIn(chain, written);
+  const { tree } = parsed;
+  const holder = holderIn(parsed, written);
   return holder?.kind === 'ConditionPart' &&
     holder.relation === undefined &&
     bareReadingOf(tree, holder) !== 'type'

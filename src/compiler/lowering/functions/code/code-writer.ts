@@ -246,13 +246,7 @@ export class CodeWriter {
     // parts it may share with what it came from (a rest's, a map entry's), which a move would
     // leave with no cause (§7.2; the checker's unneeded `clone`, copies/clone-uses.ts, says where
     // it is none). Outside a test build the copy only adds a holder, the source's let-go following.
-    if (
-      at === undefined ||
-      copy === undefined ||
-      'placed' in copy ||
-      copy.kind !== 'copy' ||
-      copy.cause === 'clone'
-    ) {
+    if (at === undefined || copy === undefined || copy.kind !== 'copy' || copy.cause === 'clone') {
       return false;
     }
     this.#code[at] = { ...copy, kind: 'move' };
@@ -319,7 +313,7 @@ export class CodeWriter {
 
   /** Places `label` at the next instruction. */
   place(label: Label): void {
-    this.#code.push({ placed: label });
+    this.#code.push({ kind: 'label', placed: label });
   }
 
   jump(target: Label, span: AnchoredSpan): void {

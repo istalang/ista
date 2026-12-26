@@ -37,7 +37,7 @@ export function checkNot(context: BodyContext, node: Unary, expected: Type | und
     narrowing.recordOutcomes(node, { whenTrue: outcomes.whenFalse, whenFalse: outcomes.whenTrue });
   }
   if (recorded === undefined) {
-    context.decisions.testAs(node, checkedCondition(node.operand, context.sugars), true);
+    context.decisions.testAs(node, checkedCondition(node.operand, context.records.cores.get), true);
     return decidedType(context, [type], expected);
   }
   const operand = { node: node.operand, type: recorded.type };
@@ -124,7 +124,10 @@ export function checkLogic(
   }
   context.decisions.testJoined(
     node,
-    [checkedCondition(node.left, context.sugars), checkedCondition(node.right, context.sugars)],
+    [
+      checkedCondition(node.left, context.records.cores.get),
+      checkedCondition(node.right, context.records.cores.get),
+    ],
     all,
   );
   return decidedType(context, [left.type, right.type], expected);

@@ -22,7 +22,6 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { directFunction } from '../../../binder/function-names.ts';
-import { endsInTrailingLambda } from '../../../syntax/expressions/calls/readings.ts';
 import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -44,6 +43,7 @@ import type { Candidate } from '../choosing/candidates.ts';
 import {
   type Application,
   type Choice,
+  type Choosing,
   choose,
   chosenWithBudgetHolding,
 } from '../choosing/choice.ts';
@@ -62,8 +62,24 @@ import { explainedCaptures } from './misfits/captured-sends.ts';
 import { explainedItems } from './misfits/refused-items.ts';
 import { closedTraitCall, metThroughTraits } from './trait-calls.ts';
 
+/** An argument of a call to make: as choosing sees it, and the expression it is, if written. */
+type AppliedArgument = CallArgument & { readonly node?: Expression | undefined };
+
+/**
+ * What every call to make says, written (resolution/calls/resolve/index.ts) or made by the language
+ * (implicit.ts): what it may call, what it is given, and what it is to give.
+ */
+export interface CallToMake<Argument extends AppliedArgument = AppliedArgument> {
+  readonly candidates: readonly Candidate[];
+  /** As its binding numbers them: a trailing lambda last (§6.5). */
+  readonly arguments: readonly Argument[];
+  readonly typeArguments?: readonly Type[] | undefined;
+  /** The type the call is to give, which advises its type arguments once it is chosen. */
+  readonly expected?: Type | undefined;
+}
+
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */
-export interface CallApplication {
+export interface CallApplication extends CallToMake {
   readonly span: AnchoredSpan;
   /** The call's node, which its variables stand at (types/inference/variables.ts), if written. */
   readonly site?: NodeOf<string> | undefined;
@@ -71,11 +87,6 @@ export interface CallApplication {
   readonly node: NodeOf<string>;
   /** The function's name, or the operator, as an ambiguity names the call. */
   readonly name: string;
-  readonly candidates: readonly Candidate[];
-  readonly arguments: readonly (CallArgument & { readonly node?: Expression | undefined })[];
-  readonly typeArguments?: readonly Type[] | undefined;
-  /** The type the call is to give, which advises its type arguments once it is chosen. */
-  readonly expected?: Type | undefined;
   /**
    * The inference of the constraint scope the call joins
    * (wiring/body/scopes/constraint-scope/index.ts), which each candidate's system starts as a copy
@@ -86,7 +97,7 @@ export interface CallApplication {
    * Reports why no candidate takes `given`, its arguments as the choice read them, settled where it
    * settled them, given each candidate's reason.
    */
-  readonly none: (reasons: readonly Inapplicability[], given: CallApplication['arguments']) => void;
+  readonly none: (reasons: readonly Inapplicability[], given: readonly AppliedArgument[]) => void;
 }
 
 /** A call made: what was chosen and instantiated, what each argument fills, and what it gives. */
@@ -114,10 +125,9 @@ export type CallChoice =
   | { readonly kind: 'none' | 'several'; readonly report: () => void };
 
 /** What choosing for `request` takes beside its arguments: how they end, and where it stands. */
-function choosingOf(context: BodyContext, request: CallApplication): Parameters<typeof choose>[3] {
+function choosingOf(context: BodyContext, request: CallApplication): Choosing {
   return {
     contextReading: readingOf(context.provisional),
-    endsInTrailing: endsInTrailingLambda(request.node),
     written: request.typeArguments,
     site: request.site,
     scope: request.scope,
@@ -158,6 +168,9 @@ export function chooseCall(context: BodyContext, request: CallApplication): Call
     return chooseCall(context, { ...request, arguments: retried });
   }
   if (choice.kind !== 'chosen') {
+    if (explainedByProducers(context, candidates, request, given)) {
+      return { kind: 'none', report: () => undefined };
+    }
     // An argument of the error type was reported already; it fits anything, so a call it leaves no
     // single function for reports nothing more, and one it leaves one still judges the others.
     const report = () => {
@@ -182,6 +195,25 @@ export function chooseCall(context: BodyContext, request: CallApplication): Call
   const { application } = choice;
   application.inference.expect(application.signature.result(), request.expected);
   return choice;
+}
+
+/**
+ * Whether producers that disagree explain why no candidate takes `request`: they report it
+ * themselves, their value settling to the error type (`Scopes.reportedAlready`), and the call can be
+ * made with it so. Where still none takes it, something else refuses it, reported as ever.
+ */
+function explainedByProducers(
+  context: BodyContext,
+  candidates: readonly Candidate[],
+  request: CallApplication,
+  given: Choosing,
+): boolean {
+  const reported = context.scopes.reportedAlready(request.arguments.map(({ type }) => type));
+  if (reported === undefined) {
+    return false;
+  }
+  const read = request.arguments.map((each, index) => ({ ...each, type: reported[index] }));
+  return choiceOf(context, candidates, read, given).kind !== 'none';
 }
 
 /**
@@ -212,8 +244,8 @@ function choseOnBudget(
 function choiceOf(
   context: BodyContext,
   candidates: readonly Candidate[],
-  callArguments: CallApplication['arguments'],
-  given: Parameters<typeof choose>[3],
+  callArguments: readonly AppliedArgument[],
+  given: Choosing,
 ): Choice {
   const { checker } = context;
   const choice = choose(checker, candidates, callArguments, given);
@@ -372,8 +404,9 @@ function ambiguity(
  * arities, which only its declared parameters could tell apart.
  */
 function blockAritiesDiffer(request: CallApplication, tied: readonly Application[]): boolean {
-  const index = endsInTrailingLambda(request.node) ? request.arguments.length - 1 : -1;
-  const block = request.arguments[index]?.node;
+  const index = request.arguments.length - 1;
+  const last = request.arguments[index];
+  const block = last?.trailing === true ? last.node : undefined;
   if (block?.kind !== 'Lambda' || !isBlockLambda(block)) {
     return false;
   }

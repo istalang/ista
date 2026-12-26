@@ -4,9 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import { encodedLines } from '../../../compiler/compile.test-kit.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 import { memoryStore } from '../../store.ts';
 import type { HostExterns } from '../boundary/host-natives.ts';
@@ -15,26 +14,24 @@ import type { HostExterns } from '../boundary/host-natives.ts';
  * A program whose first run leaves `o1/1` waiting on a timer as it ends, and whose second opens a
  * runtime and waits past that timer.
  */
-const resuming = compiledEncoded(
-  lines(
-    "from '/std/time' import * as time",
-    runtimeImport,
-    'extern fn phase() -> Int',
-    'extern fn note(text: String)',
-    'ista async fn later():',
-    '  await time.delay(1s)',
-    '  note("resumed")',
-    'ista async fn begin() -> Int:',
-    '  spawn later()',
-    '  0',
-    'ista async fn idle() -> Int:',
-    '  await time.delay(2s)',
-    '  1',
-    'live async fn main() -> Int:',
-    '  if phase() == 1:',
-    '    return await runtime.run("o1") begin()',
-    '  await runtime.run("o2") idle()',
-  ),
+const resuming = encodedLines(
+  "from '/std/time' import * as time",
+  runtimeImport,
+  'extern fn phase() -> Int',
+  'extern fn note(text: String)',
+  'ista async fn later():',
+  '  await time.delay(1s)',
+  '  note("resumed")',
+  'ista async fn begin() -> Int:',
+  '  spawn later()',
+  '  0',
+  'ista async fn idle() -> Int:',
+  '  await time.delay(2s)',
+  '  1',
+  'live async fn main() -> Int:',
+  '  if phase() == 1:',
+  '    return await runtime.run("o1") begin()',
+  '  await runtime.run("o2") idle()',
 );
 
 describe('a runtime opened over a store', () => {

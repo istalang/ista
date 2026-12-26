@@ -1,9 +1,11 @@
 /**
  * The completion scenario catalogue (docs/work/done/completion/scenarios.md) as tests: one `it` per
- * scenario, named `<ID> <title>` so `vitest -t "TL-01 "` runs one. A scenario is data: a snippet
- * with the cursor marked `‸`, the request that asks for the list, what the list must hold, and the
- * place the service reads at the cursor (editor/language-service/completion/place.ts), tested apart
- * as `<ID> place` so a provider's gap and a misread place never look alike.
+ * scenario, named by its title, which opens with its ID, so `vitest -t "TL-01 "` runs one. A
+ * scenario is data: a snippet with the cursor marked `‸`, the request that asks for the list, what
+ * the list must hold, and the place the service reads at the cursor
+ * (editor/language-service/completion/place.ts), tested apart as `<title>: place` so a provider's
+ * gap and a misread place never look alike. A snippet says where it stands by its margin: indented,
+ * in `fn t`'s body; at the margin, after the fixture.
  *
  * Scenarios the server does not meet yet are pinned with `it.fails`: such a test passes while the
  * scenario fails and fails when it starts to hold, which is the moment to drop its `fails` flag.
@@ -32,6 +34,7 @@ import {
   type Expect,
   problemsOf,
   rankIn,
+  shownBy,
 } from './completion-scenario-checks.test-kit.ts';
 
 const cursor = '‸';
@@ -89,7 +92,7 @@ const header =
 type Variant = string | { readonly src: string; readonly trigger?: string };
 
 export interface Scenario {
-  readonly id: string;
+  /** Its ID in the catalogue, then what it asks: `LI-01 Field names after {`. */
   readonly title: string;
   /** The place the service reads at the cursor: one for every variant, or one per variant. */
   readonly place: PlaceKind | readonly PlaceKind[];
@@ -97,10 +100,8 @@ export interface Scenario {
   readonly src: readonly Variant[];
   /** The character whose typing asks for the list; absent: invoked. */
   readonly trigger?: string;
-  /**
-   * Where the snippet stands: the fixture's end (`top`), `fn t`'s body, `async fn t`'s, or alone.
-   */
-  readonly where?: 'top' | 'async' | 'empty';
+  /** Where the snippets stand when their margin does not say: `async fn t`'s body, or alone. */
+  readonly where?: 'async' | 'empty';
   /** Text after the cursor's line; the default keeps a body's block from being empty. */
   readonly tail?: string;
   readonly crlf?: true;
@@ -126,9 +127,10 @@ async function completeAt(
   client: TestClient,
   snippet: string,
   trigger: string | undefined,
+  shown: readonly string[],
 ): Promise<Answer> {
   const options = client.initialized.capabilities.completionProvider ?? {};
-  const items = asks(options, trigger) ? await requestAt(client, snippet, trigger) : [];
+  const items = asks(options, trigger) ? await requestAt(client, snippet, trigger, shown) : [];
   return { items, labels: items.map(({ label }) => label), rank: rankIn(items), options };
 }
 
@@ -137,10 +139,12 @@ function asks(options: CompletionOptions, trigger: string | undefined): boolean 
   return trigger === undefined || (options.triggerCharacters?.includes(trigger) ?? false);
 }
 
+/** The list at the cursor of `snippet`, the items labelled as `shown` resolved as an editor showing them does. */
 async function requestAt(
   client: TestClient,
   snippet: string,
   trigger: string | undefined,
+  shown: readonly string[],
 ): Promise<readonly CompletionItem[]> {
   const at = snippet.indexOf(cursor);
   const text = snippet.slice(0, at) + snippet.slice(at + 1);
@@ -156,23 +160,20 @@ async function requestAt(
         ? { triggerKind: CompletionTriggerKind.Invoked }
         : { triggerKind: CompletionTriggerKind.TriggerCharacter, triggerCharacter: trigger },
   });
+  const resolved = await Promise.all(
+    items.map((item) => (shown.includes(item.label) ? client.resolved(item) : item)),
+  );
   await client.close(uri);
-  return items;
+  return resolved;
 }
 
-function opening(where: Scenario['where']): string {
-  if (where === 'empty') {
-    return '';
-  }
-  if (where === 'top') {
-    return fixture;
-  }
-  return fixture + (where === 'async' ? header.replace('fn t', 'ista async fn t') : header);
-}
-
+/** The document a snippet stands in: alone, after the fixture, or in the body of `fn t`. */
 function documentOf(scenario: Scenario, src: string): string {
-  const bodyHolds = scenario.where === undefined || scenario.where === 'async';
-  const text = opening(scenario.where) + src + (scenario.tail ?? (bodyHolds ? '\n  0\n' : ''));
+  const { where } = scenario;
+  const inBody = where === 'async' || (where === undefined && src.startsWith(' '));
+  const top = where === 'empty' ? '' : fixture;
+  const opening = where === 'async' ? header.replace('fn t', 'ista async fn t') : header;
+  const text = top + (inBody ? opening : '') + src + (scenario.tail ?? (inBody ? '\n  0\n' : ''));
   return scenario.crlf ? text.replaceAll('\n', '\r\n') : text;
 }
 
@@ -194,7 +195,7 @@ function placesOf(scenario: Scenario): readonly PlaceKind[] {
     const { program, module } = mainProgram(document.slice(0, at) + document.slice(at + 1));
     const checked = checkedModule(program, module);
     if (checked === undefined) {
-      throw new Error(`${scenario.id}: the program holds no main module`);
+      throw new Error(`${scenario.title}: the program holds no main module`);
     }
     return placeAt(cursorAt(checked, at, trigger, [])).kind;
   });
@@ -205,7 +206,12 @@ async function problemsIn(client: TestClient, scenario: Scenario): Promise<strin
   const answers = await Promise.all(
     scenario.src.map(async (variant) => {
       const { src, trigger } = variantOf(scenario, variant);
-      const answer = await completeAt(client, documentOf(scenario, src), trigger);
+      const answer = await completeAt(
+        client,
+        documentOf(scenario, src),
+        trigger,
+        shownBy(scenario.expect),
+      );
       const problems = problemsOf(answer, scenario.expect);
       const refused =
         problems.length > 0 && !asks(answer.options, trigger)
@@ -233,10 +239,10 @@ export function describeScenarios(name: string, scenarios: readonly Scenario[]):
   const client = completionClient();
   describe(name, () => {
     for (const scenario of scenarios) {
-      const title = `${scenario.id} ${scenario.title}`;
+      const { title } = scenario;
       const problems = () => problemsIn(client(), scenario);
       const { place } = scenario;
-      it(`${scenario.id} place`, () => {
+      it(`${title}: place`, () => {
         const expected = typeof place === 'string' ? scenario.src.map(() => place) : place;
         expect(placesOf(scenario)).toEqual(expected);
       });

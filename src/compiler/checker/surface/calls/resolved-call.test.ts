@@ -6,12 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Checker } from '../../check.ts';
+import { callMadeBy } from '../../check.test-kit.ts';
 import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { callsMadeWith, functionCallsWithin } from './call-walks.ts';
 import type { ResolvedCall } from './resolved-call.ts';
@@ -29,17 +26,6 @@ const witnessing = [
   'fn steps<S: Loop>(s: S) -> Int: s.step(Tag{n: 1})',
 ].join('\n');
 
-/** The one call the body of `checker`'s function `name` makes. */
-function madeBy(checker: Checker, name: string): ResolvedCall {
-  const declaration = programModule(checker.program, idOf('main.ista')).tree.root.items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === name,
-  );
-  const [made] =
-    (declaration === undefined ? undefined : checker.bodyOf(declaration))?.madeCalls() ?? [];
-  return made?.call ?? unreachable(`${name} makes a call`);
-}
-
 /** Each call's kind and function's name. */
 function named(calls: readonly ResolvedCall[]): readonly string[] {
   return calls.map((call) => `${call.kind} ${call.function.name.text}`);
@@ -53,7 +39,7 @@ describe('the calls made with a call', () => {
   });
 
   it('take in a requirement the caller passes as a witness from its own constraints', () => {
-    expect(named(callsMadeWith(madeBy(checker, 'forwards')))).toEqual([
+    expect(named(callsMadeWith(callMadeBy(checker, 'forwards')))).toEqual([
       'function run',
       'requirement step',
       'requirement name',
@@ -61,7 +47,7 @@ describe('the calls made with a call', () => {
   });
 
   it("take in the functions witnessing a requirement call's own type arguments", () => {
-    const steps = madeBy(checker, 'steps');
+    const steps = callMadeBy(checker, 'steps');
     expect(named(callsMadeWith(steps))).toEqual(['requirement step', 'function name']);
     expect(named(functionCallsWithin(steps))).toEqual(['function name']);
   });

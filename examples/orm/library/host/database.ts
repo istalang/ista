@@ -16,7 +16,7 @@ import { DriverError, type Failure } from './failures.ts';
 /** `sql/errors.ista`'s `DbError`, as JSON. */
 type DbError = { readonly _type: string } & Readonly<Record<string, string>>;
 
-/** Istalang's `Result`, as JSON. */
+/** Ista's `Result`, as JSON. */
 type Outcome =
   | { readonly _type: 'Ok'; readonly value: unknown }
   | { readonly _type: 'Err'; readonly error: DbError };
@@ -186,9 +186,7 @@ function dbErrorOf(failure: Failure): DbError {
       return { _type: 'Unavailable', message: failure.message };
     case 'uncertain':
       return { _type: 'Uncertain', message: failure.message };
-    default: {
-      const unhandled: never = failure;
-      return unhandled;
-    }
+    default:
+      return failure satisfies never;
   }
 }

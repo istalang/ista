@@ -8,7 +8,7 @@
 import { realpathSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { settledFile, tempProject } from './project.test-kit.ts';
+import { settledFile, tempProject } from '../../test/project.test-kit.ts';
 import { DiskReadings, diskFiles, overlaidFiles } from './project-files.ts';
 
 /** A file of a project of its own, holding `text`, its mtime settled. */

@@ -12,7 +12,7 @@ trait Cell<T>:
   fn get(self: Self) -> T
   fn set(self: Self, x: T) -> Int
 trait Sized<T>:
-  size: T
+  fn get size(self: Self) -> T
 trait Subscribable<T> { fn onItem(self: Self, cb: fn(T) -> Int) -> Int }
 struct Emitter { v: Int }
 struct OptEmitter { v: Int? }

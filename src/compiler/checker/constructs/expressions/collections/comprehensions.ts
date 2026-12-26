@@ -100,8 +100,8 @@ function agreedElement(
   produced: readonly Produced[],
   expected: Type | undefined,
 ): Type | undefined {
-  const { decided } = agreedType(produced, context.checker, expected);
+  const { decided } = agreedType(produced, context.checker.fitting, expected);
   return expected === undefined && decided !== undefined
-    ? producedWidened(decided, produced, context.checker)
+    ? producedWidened(decided, produced, context.checker.fitting)
     : decided;
 }

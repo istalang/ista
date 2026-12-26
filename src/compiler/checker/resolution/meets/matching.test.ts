@@ -7,7 +7,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Asking } from '../../contexts/goals.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
-import { type Answer, noAnswer, pendingAnswer, yesAnswer } from '../../types/type/answers.ts';
+import {
+  type Answer,
+  isYes,
+  noAnswer,
+  pendingAnswer,
+  yesAnswer,
+} from '../../types/type/answers.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { type Matching, probed, tried } from './matching.ts';
@@ -79,7 +85,7 @@ describe("a question's attempts", () => {
   it('keep what a try bound only where it holds', () => {
     fc.assert(
       fc.property(attempts, (each) => {
-        const kept = each.answer.kind === 'yes' ? [...each.before, ...each.binds] : each.before;
+        const kept = isYes(each.answer) ? [...each.before, ...each.binds] : each.before;
         expect(boundAfter(tried, each)).toEqual(boundBy(kept));
       }),
     );

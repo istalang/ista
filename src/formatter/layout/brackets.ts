@@ -13,6 +13,8 @@
 
 import type { Call } from '../../compiler/syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../compiler/syntax/expressions/closures/lambdas.ts';
+import { isIndented } from '../../compiler/syntax/expressions/indented-literals.ts';
+import { isFieldsLiteral } from '../../compiler/syntax/expressions/structs/built-types.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import { handlerOrElse, type SomeHandlers } from '../../foundation/structures/kind-table.ts';
@@ -39,6 +41,10 @@ export function standingIn(parent: SyntaxNode, child: SyntaxNode): Standing {
 
 /** Where `child` of `parent` stands among the delimiters its syntax writes. */
 function syntaxStanding(parent: SyntaxNode, child: SyntaxNode): Standing {
+  if (isIndented(parent)) {
+    // A literal written indented (§3.2) holds its entries on lines, its type before them.
+    return besideHead(isFieldsLiteral(parent) ? parent.type : undefined, child, 'lines');
+  }
   return handlerOrElse(standings, parent, standsOutside)(undefined, parent, child);
 }
 
@@ -48,7 +54,6 @@ const standings: SomeHandlers<undefined, SyntaxNode, [child: SyntaxNode], Standi
   Block: () => 'lines',
   Select: () => 'lines',
   Match: (_, parent, child) => besideHead(parent.subject, child, 'lines'),
-  IndentedValue: (_, parent, child) => besideHead(parent.type, child, 'lines'),
   BlockExpression: () => 'braces',
   Fields: () => 'braces',
   TemplateLiteral: () => 'braces',

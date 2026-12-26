@@ -18,6 +18,7 @@
  * any union does, so what its relations as a type decide is folded here.
  */
 
+import { addToGroup } from '../../../../../foundation/structures/collections/groups.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { unaliased } from '../../parts/spellings.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
@@ -180,8 +181,7 @@ function exactTypesOnce(
   const fixing = new Map<string, Conjunction[]>();
   for (const alternative of alternatives) {
     if (alternative.exactly !== undefined) {
-      const key = byMeaning.type(alternative.exactly);
-      fixing.set(key, [...(fixing.get(key) ?? []), alternative]);
+      addToGroup(fixing, byMeaning.type(alternative.exactly), alternative);
     }
   }
   return alternatives.flatMap((alternative): readonly Alternative[] => {

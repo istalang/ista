@@ -97,10 +97,8 @@ export function partRead(
       return unreachable('An item is only ever appended.');
     case 'element':
       return elementRead(writer, { container: value, key: part.key, into }, span);
-    default: {
-      const unhandled: never = part;
-      return unhandled;
-    }
+    default:
+      return part satisfies never;
   }
 }
 
@@ -194,10 +192,8 @@ function stepRead(
     case 'item':
     case 'rest':
       return unreachable('An array step is a call of its own.');
-    default: {
-      const unhandled: never = step;
-      return unhandled;
-    }
+    default:
+      return step satisfies never;
   }
 }
 
@@ -271,25 +267,23 @@ function readBehind(
   return eachMemberOrSelf(context, laidOut, { result, span }, (one) => {
     const behind =
       context.tables.declared.sharedValueOf(one.type) ?? unreachable('A shared struct.');
-    const value = { register: loadBehind(context, one.register, behind, span), type: behind };
+    const value = {
+      register: loadBehind(context, { kind: 'cell', register: one.register }, behind, span),
+      type: behind,
+    };
     return fittedIn(context, value, result, span);
   });
 }
 
-/** The value in the cell `register` holds, a handle's or a variable's, borrowed as a value of `type`. */
+/** The value behind `root`, a cell's (a handle's or a variable's) or a reference's, borrowed as a value of `type`. */
 export function loadBehind(
   context: CodeContext,
-  register: Register,
+  root: { readonly kind: 'cell' | 'reference'; readonly register: Register },
   type: Type,
   span: AnchoredSpan,
 ): Register {
   const dst = context.code.borrow(context.tables.types.reference(type));
-  context.code.emit({
-    kind: 'load',
-    span,
-    dst,
-    place: { root: { kind: 'cell', register }, path: [] },
-  });
+  context.code.emit({ kind: 'load', span, dst, place: { root, path: [] } });
   return dst;
 }
 

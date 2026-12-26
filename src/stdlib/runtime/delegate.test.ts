@@ -9,9 +9,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { compiledEncoded, encodedDespiteCycles } from '../../compiler/compile.test-kit.ts';
+import { encodedDespiteCycles, encodedLines } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition, KeyedDefinition } from '../../definition/definition.ts';
 import type { HostCall, HostExterns } from '../../runtime/host/boundary/host-natives.ts';
@@ -21,12 +21,10 @@ import { chargeKey, countingHost, header } from './delegate.test-kit.ts';
 
 /** A program whose `main` runs `body`, ista code, in the context "o1". */
 function running(...body: string[]): EncodedDefinition {
-  return compiledEncoded(
-    lines(
-      ...header,
-      ...body,
-      'live async fn main() -> String: await runtime.run("o1") purchase("o1")',
-    ),
+  return encodedLines(
+    ...header,
+    ...body,
+    'live async fn main() -> String: await runtime.run("o1") purchase("o1")',
   );
 }
 
@@ -185,12 +183,10 @@ describe('delegate', () => {
       ];
     };
     expect(served(purchase)).toEqual(['/std/runtime._serve', true]);
-    const plain = compiledEncoded(
-      lines(
-        runtimeImport,
-        'ista async fn purchase(id: String) -> String: id',
-        'live async fn main() -> String: await runtime.run("o1") purchase("o1")',
-      ),
+    const plain = encodedLines(
+      runtimeImport,
+      'ista async fn purchase(id: String) -> String: id',
+      'live async fn main() -> String: await runtime.run("o1") purchase("o1")',
     );
     expect(served(plain)).toEqual([undefined, false]);
   });
@@ -228,20 +224,18 @@ describe('delegate', () => {
         });
       },
     };
-    const raced = compiledEncoded(
-      lines(
-        ...header,
-        "from '/std/time' import * as time",
-        'extern live async fn waitCancel(id: String) -> String',
-        'ista async fn purchase(id: String) -> String:',
-        '  const first = await select:',
-        '    case runtime.delegate waitCancel(id):',
-        '      "cancelled"',
-        '    case time.delay(10ms):',
-        '      "timed-out"',
-        '  first + ":" + (await runtime.delegate charge(id))',
-        'live async fn main() -> String: await runtime.run("o1") purchase("o1")',
-      ),
+    const raced = encodedLines(
+      ...header,
+      "from '/std/time' import * as time",
+      'extern live async fn waitCancel(id: String) -> String',
+      'ista async fn purchase(id: String) -> String:',
+      '  const first = await select:',
+      '    case runtime.delegate waitCancel(id):',
+      '      "cancelled"',
+      '    case time.delay(10ms):',
+      '      "timed-out"',
+      '  first + ":" + (await runtime.delegate charge(id))',
+      'live async fn main() -> String: await runtime.run("o1") purchase("o1")',
     );
     expect(
       await startToEnd(testRuntime({ externs: slowHost, store: recordingStore(store) }), raced),

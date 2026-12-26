@@ -25,60 +25,47 @@
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
 import { optionalOf } from '../algebra/index.ts';
 import { isBelow } from '../algebra/questions.ts';
-import { sameNormalForm } from '../identity/identity.ts';
+import { sameNormalForm, sameTypeOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import { argumentBoundOf, widened } from '../parts/widening.ts';
+import { mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { singleElement } from '../type/tuples.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { type Fitting, fitOf, matchConversion } from './fit/index.ts';
+import { type Fitting, matchConversion } from './fit/index.ts';
 import { pairedFitParts, type TypePair } from './fit/paired-parts.ts';
 import type { TypedProducer } from './producer.ts';
 import { heldBesideNone } from './unwrapped.ts';
 
-/** What joining asks of the program: how a type fits another, and how types are built. */
-export type Joining = Pick<CheckerContext, 'fitOf' | 'fitValue' | 'typeRules' | 'fitting'>;
-
-/** How joining reads `fitting`: what fits by it, and the rules it holds. */
-export function joiningOf(fitting: Fitting): Joining {
-  return {
-    fitOf: (found, expected) => fitOf(found, expected, fitting),
-    fitValue: (producer, expected) => matchConversion(producer, expected, fitting),
-    typeRules: fitting,
-    fitting,
-  };
-}
-
 /** The type all inputs join to, retaining their numeric evidence until a destination is chosen. */
-export function joinOf(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
+export function joinOf(inputs: readonly TypedProducer[], fitting: Fitting): Type | undefined {
   const valued = inputs.filter(({ type }) => !isPrimitive(type, 'Never'));
-  return presentJoin(valued, joining) ?? optionalJoin(valued, joining);
+  return presentJoin(valued, fitting) ?? optionalJoin(valued, fitting);
 }
 
 /** Whether every producer can supply a value of `holder`. */
 export function holdsEach(
   holder: Type,
   inputs: readonly TypedProducer[],
-  joining: Joining,
+  fitting: Fitting,
 ): boolean {
   return inputs.every(
-    ({ type, numeric }) => joining.fitValue({ type, numeric }, holder) !== undefined,
+    ({ type, numeric }) => matchConversion({ type, numeric }, holder, fitting) !== undefined,
   );
 }
 
-function presentJoin(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
+function presentJoin(inputs: readonly TypedProducer[], fitting: Fitting): Type | undefined {
   return (
-    leastWrappedHolder(inputs, joining) ??
+    leastWrappedHolder(inputs, fitting) ??
     leastWrappedHolder(
-      inputs.map((input) => ({ ...input, type: widened(input.type, 'joined', joining.typeRules) })),
-      joining,
+      inputs.map((input) => ({ ...input, type: widened(input.type, 'joined', fitting) })),
+      fitting,
     ) ??
-    partwiseJoin(inputs, joining)
+    partwiseJoin(inputs, fitting)
   );
 }
 
@@ -86,12 +73,12 @@ function presentJoin(inputs: readonly TypedProducer[], joining: Joining): Type |
  * The type of `inputs`' one head whose every part is what their parts there join to, when it holds
  * them all (the banner); undefined where their heads differ or a part has no join.
  */
-function partwiseJoin(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
+function partwiseJoin(inputs: readonly TypedProducer[], fitting: Fitting): Type | undefined {
   const [head, ...others] = inputs.map(({ type }) => type);
   if (head === undefined || others.length === 0 || head.kind === 'function') {
     return undefined;
   }
-  const paired = others.map((other) => pairedFitParts(head, other, joining.typeRules));
+  const paired = others.map((other) => pairedFitParts(head, other, fitting));
   if (!paired.every((pairs) => pairs !== undefined)) {
     return undefined;
   }
@@ -99,14 +86,14 @@ function partwiseJoin(inputs: readonly TypedProducer[], joining: Joining): Type 
   for (const [index, child] of typeChildren(head).entries()) {
     const variance = paired[0]?.[index]?.variance;
     const at = [child, ...paired.map((pairs) => (pairs[index] as TypePair).second)];
-    const part = partJoin(at, variance?.kind === 'covariant', joining);
+    const part = partJoin(at, variance === 'covariant', fitting);
     if (part === undefined) {
       return undefined;
     }
-    parts.push(withinArgumentBound(head, index, { part, at }, joining.typeRules));
+    parts.push(withinArgumentBound(head, index, { part, at }, fitting));
   }
   const joined = withTypeChildren(head, parts);
-  return holdsEach(joined, inputs, joining) ? joined : undefined;
+  return holdsEach(joined, inputs, fitting) ? joined : undefined;
 }
 
 /**
@@ -122,32 +109,31 @@ function withinArgumentBound(
   rules: TypeRules,
 ): Type {
   const bound = head.kind === 'nominal' ? argumentBoundOf(head, index, rules) : undefined;
-  const below = (type: Type) => bound !== undefined && isBelow(type, bound, rules).kind === 'yes';
+  const below = (type: Type) =>
+    bound !== undefined && mustHold(isBelow(type, bound, rules), 'fails');
   return bound !== undefined && !below(part) && at.every(below) ? bound : part;
 }
 
 /** What `parts` at one position join to: their join where it is covariant, else the one they all are. */
-function partJoin(parts: readonly Type[], covariant: boolean, joining: Joining): Type | undefined {
-  const [first] = parts;
-  if (first !== undefined && parts.every((part) => sameNormalForm(part, first))) {
-    return first;
+function partJoin(parts: readonly Type[], covariant: boolean, fitting: Fitting): Type | undefined {
+  const same = sameTypeOf(parts);
+  if (same !== undefined || !covariant) {
+    return same;
   }
-  return covariant
-    ? joinOf(
-        parts.map((type) => ({ type })),
-        joining,
-      )
-    : undefined;
+  return joinOf(
+    parts.map((type) => ({ type })),
+    fitting,
+  );
 }
 
 /** Candidate types may coincide while their producers differ in whether or how they convert. */
-function leastWrappedHolder(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
+function leastWrappedHolder(inputs: readonly TypedProducer[], fitting: Fitting): Type | undefined {
   const candidates = distinctItems(
     inputs.map(({ type }) => type),
     sameNormalForm,
     typeKeys.typeKey,
   );
-  const holders = candidates.filter((candidate) => holdsEach(candidate, inputs, joining));
+  const holders = candidates.filter((candidate) => holdsEach(candidate, inputs, fitting));
   const least = Math.min(...holders.map(wrapping));
   return holders.find((holder) => wrapping(holder) === least);
 }
@@ -162,10 +148,10 @@ function wrapping(type: Type): number {
  * The optional of what `types` hold beside `none` join to, when some of them may be `none`;
  * undefined when none may be, or what they hold has no join.
  */
-function optionalJoin(inputs: readonly TypedProducer[], joining: Joining): Type | undefined {
-  const { present, withNone } = besideNone(inputs, joining.typeRules);
-  const base = withNone ? presentJoin(present, joining) : undefined;
-  return base === undefined ? undefined : optionalOf(base, joining.typeRules);
+function optionalJoin(inputs: readonly TypedProducer[], fitting: Fitting): Type | undefined {
+  const { present, withNone } = besideNone(inputs, fitting);
+  const base = withNone ? presentJoin(present, fitting) : undefined;
+  return base === undefined ? undefined : optionalOf(base, fitting);
 }
 
 /** Each producer's non-None part, and whether any producer may be None. */

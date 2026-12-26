@@ -16,9 +16,9 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../../context.ts';
-import { boolType } from '../../functions/code/code-writer.ts';
 import type { Label, Written } from '../../functions/code/written-code.ts';
 import type { PassItem } from '../../tables/folding/sharing.ts';
+import { ordered } from '../../values/operators.ts';
 import { type AlignedPasses, sharedPasses } from './aligned.ts';
 import type { Comprehension } from './comprehensions.ts';
 
@@ -83,10 +83,11 @@ export function writeRunTimeLoop(
  * holds which, let go of on the way in, and past.
  */
 function passesLeft(
-  { code, tables }: FunctionContext,
+  context: FunctionContext,
   { counter, count }: { readonly counter: Register; readonly count: Register },
   span: AnchoredSpan,
 ): { readonly left: Register; readonly past: Label } {
+  const { code, tables } = context;
   const comparison = code.allocate(tables.types.reference(intType));
   code.emit({
     kind: 'primitive',
@@ -95,8 +96,7 @@ function passesLeft(
     op: 'intCompare',
     operands: [counter, count],
   });
-  const left = code.allocate(boolType);
-  code.emit({ kind: 'order', span, dst: left, comparison, relation: 'less' });
+  const left = ordered(context, span, comparison, 'less');
   code.letGo([comparison], span);
   const again = code.newLabel();
   const past = code.newLabel();
@@ -108,14 +108,12 @@ function passesLeft(
 
 /** The labels the first pass's code begins with, which code before the loop may go to. */
 export function leadingLabels(body: readonly Written[]): readonly Written[] {
-  const first = body.findIndex((each) => !('placed' in each));
+  const first = body.findIndex((each) => each.kind !== 'label');
   return body.slice(0, first < 0 ? body.length : first);
 }
 
 /** Where the loop's own code stands: at its first pass's first instruction. */
 function spanOf(body: readonly Written[]): AnchoredSpan {
-  const instruction = body.find((each) => !('placed' in each));
-  return instruction !== undefined && !('placed' in instruction)
-    ? instruction.span
-    : unreachable('A pass runs some instruction.');
+  const instruction = body.find((each) => each.kind !== 'label');
+  return instruction?.span ?? unreachable('A pass runs some instruction.');
 }

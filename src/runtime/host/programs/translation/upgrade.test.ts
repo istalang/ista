@@ -6,9 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
+import { call, recordingStore, testRuntime } from '../../../runtime.test-kit.ts';
 
-import { answered, built, call, upgraded, waiting } from './translation.test-kit.ts';
+import { answered, built, upgraded, waiting } from './translation.test-kit.ts';
 
 describe('a default reading what another default fills', () => {
   /** `outer` holds `inner` through a shared struct's cell; both gain a field, outer's reading inner's. */

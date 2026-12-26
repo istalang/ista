@@ -318,8 +318,7 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
       from: 'input',
       path: `${key} argument ${index + 1}`,
     });
-    const argument = code.parameters[index] ?? unreachable(`No argument ${index} of a start.`);
-    return emitInbound(code, argument, inbound, code.span);
+    return emitInbound(code, code.parameter(index), inbound, code.span);
   });
   code.return(calledTarget(code, target, { values, given }));
   return code.entry(header);

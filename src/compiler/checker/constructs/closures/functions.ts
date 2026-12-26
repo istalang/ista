@@ -23,10 +23,9 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses } from '../../../syntax/tree/span-order.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { FunctionFrame, Functions } from '../../contexts/body/function-frames.ts';
-import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { handledBy } from '../../resolution/applying/call-marks.ts';
-import type { CheckedFunction, NestedFunction } from '../../surface/body/checked-function.ts';
+import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 
@@ -34,11 +33,9 @@ export class FunctionScopes implements Functions {
   #stack: FunctionFrame[];
   /** Nested functions being checked with no declared result, whose type isn't known yet. */
   readonly #untyped = new Set<NestedFunction>();
-  readonly #checked: PassTable<NestedFunction, CheckedFunction>;
 
-  constructor(root: FunctionFrame, passes: Passes) {
+  constructor(root: FunctionFrame) {
     this.#stack = [root];
-    this.#checked = passes.table((checked, by) => by.function(checked));
   }
 
   get current(): FunctionFrame {
@@ -102,14 +99,6 @@ export class FunctionScopes implements Functions {
       return errorType;
     }
     return context.variables.typeOf(entity);
-  }
-
-  record(node: NestedFunction, checked: CheckedFunction): void {
-    this.#checked.set(node, checked);
-  }
-
-  checkedOf(node: NestedFunction, pass?: Pass): CheckedFunction | undefined {
-    return this.#checked.get(node, pass);
   }
 }
 

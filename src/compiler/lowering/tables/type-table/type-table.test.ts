@@ -5,7 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../test/main-programs.test-kit.ts';
+import { definitionOf } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 
 const main = programRunning(

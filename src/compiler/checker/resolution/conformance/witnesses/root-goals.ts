@@ -19,7 +19,10 @@
  *   one makes none.
  * - A goal reached again while its own entry runs meets nothing more (its stand-in), as a search
  *   for the instantiations a type meets does: the one way a question is answered, never a second
- *   search outside its entry.
+ *   search outside its entry. Every goal of such a cycle answers that stand-in for good
+ *   (structures/entries), whatever its own search reported, so the stand-in says why at each site
+ *   asking: the search doesn't end (5114). A witness giving its own type where the requirement
+ *   gives an `any` type of its own trait is one: its result fits only if the goal is met already.
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
@@ -29,10 +32,12 @@ import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import { judging, searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import { spelledSorted } from '../../../types/conditions/condition/keys.ts';
+import { mustHold } from '../../../types/type/answers.ts';
 import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
-import { askingWith, endlessAt, startSearch, traitGoalKey } from './witness-outcomes.ts';
+import { startSearch } from './search.ts';
+import { askingWith, endlessAt, traitGoalKey } from './witness-outcomes.ts';
 
 /** How a trait goal is searched from its root at a site (../conformance.ts `rootSearch`). */
 export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] | Failure;
@@ -49,7 +54,7 @@ export function programRootGoals(checker: CheckerContext, search: RootSearch): R
     );
   return {
     witnesses: (site, goal) => traits.found(site, goal),
-    meets: (site, subject, condition) => meets(subject, condition, asking(site)).kind === 'yes',
+    meets: (site, subject, condition) => mustHold(meets(subject, condition, asking(site)), 'fails'),
     asking,
   };
 }
@@ -107,7 +112,7 @@ class KeptGoals {
       name: 'root trait goals',
       compute: (_key, asked) => this.#searched(asked),
       // Reached again while its own search runs, a goal meets nothing more (the banner).
-      cyclic: { standIn: () => ({ found: 'failed', made: [] }) },
+      cyclic: { standIn: (_key, { goal }) => ({ found: 'failed', made: [endlessReport(goal)] }) },
     });
   }
 
@@ -142,6 +147,11 @@ class KeptGoals {
     };
     return { found: this.#search(site, goal), made };
   }
+}
+
+/** Reports at an asker's site that the search of `goal` doesn't end. */
+function endlessReport({ type, traitBound }: TraitGoal): (asker: UseSite) => void {
+  return (asker) => endlessAt(asker, startSearch(), type, traitBound);
 }
 
 /** Whether `type` meets `traitBound` at the use site, reporting there when it doesn't. */

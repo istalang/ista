@@ -17,9 +17,9 @@
  * Only a variable and a held read let go before their scope's end.
  */
 
-import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { transientsOf } from './flow-graph.ts';
-import type { FlowFunction, Operation, ValueId } from './flow-ir.ts';
+import type { FlowFunction, ValueId } from './flow-ir.ts';
+import { writesOf } from './uses.ts';
 
 export type HolderKind = 'outside' | 'cell' | 'variable' | 'heldRead' | 'borrowing' | 'temporary';
 
@@ -40,7 +40,7 @@ export function holderKindOf(
     if (holds(value)) {
       return 'heldRead';
     }
-    const producer = producersOf(flow).get(value);
+    const producer = writesOf(flow, value).at(-1);
     return producer?.op === 'copy' || producer?.op === 'read' ? 'borrowing' : 'temporary';
   }
   const parameter = flow.parameters.indexOf(value);
@@ -54,21 +54,4 @@ export function holderKindOf(
     return 'outside';
   }
   return found.inCell ? 'cell' : 'variable';
-}
-
-const producers = new WeakMap<FlowFunction, ReadonlyMap<ValueId, Operation>>();
-
-/** The operation writing each temporary of `flow`, its one producer. */
-function producersOf(flow: FlowFunction): ReadonlyMap<ValueId, Operation> {
-  return memo(producers, flow, () => {
-    const found = new Map<ValueId, Operation>();
-    for (const { operations } of flow.blocks) {
-      for (const operation of operations) {
-        if ('into' in operation) {
-          found.set(operation.into, operation);
-        }
-      }
-    }
-    return found;
-  });
 }

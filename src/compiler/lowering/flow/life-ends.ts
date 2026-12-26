@@ -21,8 +21,7 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
+import { blockAt, successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowFunction, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { handsOverAt, type ParametersOf } from '../../checker/surface/flow/hand-overs.ts';
 import type { ReadFacts } from '../../checker/surface/flow/held-reads.ts';
@@ -201,8 +200,7 @@ function placeOf(
   if (end.kind === 'edge') {
     return { kind: 'entering', blocks: [end.to] };
   }
-  const { operations, exit } =
-    flow.blocks[end.at.block] ?? unreachable(`No block ${end.at.block}.`);
+  const { operations, exit } = blockAt(flow, end.at.block);
   return end.at.index < operations.length
     ? { kind: 'after', at: positionKey(end.at) }
     : { kind: 'entering', blocks: successorsOf(exit) };

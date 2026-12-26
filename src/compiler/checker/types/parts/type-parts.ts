@@ -23,6 +23,7 @@ import type { RecursiveType } from '../type/recursive-types.ts';
 import {
   boundParameters,
   isLeafType,
+  partsOfKind,
   typeChildren,
   withChildrenAsWritten,
 } from '../type/type-children.ts';
@@ -30,15 +31,6 @@ import type { TypeRules } from '../type/type-rules.ts';
 
 /** Each type's parameters (`openKeysIn`). */
 const mentionedParameters = new WeakMap<Type, readonly OpenKey[]>();
-
-/** Each type's `any` types (`anyTypesIn`). */
-const mentionedAnyTypes = new WeakMap<Type, readonly AnyType[]>();
-
-/** Each type's computed types (`computedTypesIn`). */
-const mentionedComputed = new WeakMap<Type, readonly ComputedType[]>();
-
-/** Each type's meets (`meetsIn`). */
-const mentionedMeets = new WeakMap<Type, readonly MeetType[]>();
 
 /** What a type built from no other mentions, but a parameter: none, as asked of most types. */
 const noParameters: readonly OpenKey[] = Object.freeze([]);
@@ -78,29 +70,20 @@ export function mentionsAnyOf(type: Type, keys: Pick<ReadonlySet<OpenKey>, 'has'
 }
 
 /** The `any` types `type` is or is built from, outermost first. */
-export function anyTypesIn(type: Type): readonly AnyType[] {
-  return memo(mentionedAnyTypes, type, () => {
-    const inner = typeChildren(type).flatMap(anyTypesIn);
-    return type.kind === 'any' ? [type, ...inner] : inner;
-  });
-}
+export const anyTypesIn = partsOfKind((type): type is AnyType => type.kind === 'any', {
+  inside: true,
+});
 
 /** The types computed from types not known yet that `type` is or is built from, outermost first. */
-export function computedTypesIn(type: Type): readonly ComputedType[] {
-  return memo(mentionedComputed, type, () =>
-    isComputed(type) ? [type] : typeChildren(type).flatMap(computedTypesIn),
-  );
-}
+export const computedTypesIn = partsOfKind(isComputed, { inside: false });
 
 /**
  * The meets `type` is or is built from, outermost first: each of a type not known yet, since the
  * algebra reduces any other (Rule 6).
  */
-export function meetsIn(type: Type): readonly MeetType[] {
-  return memo(mentionedMeets, type, () =>
-    type.kind === 'meet' ? [type] : typeChildren(type).flatMap(meetsIn),
-  );
-}
+export const meetsIn = partsOfKind((type): type is MeetType => type.kind === 'meet', {
+  inside: false,
+});
 
 /** Whether `type` is, or is built from, the error type. */
 export function mentionsError(type: Type): boolean {

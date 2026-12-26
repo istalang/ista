@@ -15,15 +15,15 @@ import { witnessesFor } from '../../resolution/conformance/witnesses/root-goals.
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Type } from '../type/index.ts';
-import { positionOf } from './trait-record.ts';
+import { getterResultOf, positionOf } from './trait-record.ts';
 
 const program = stdProgramOf({
   'main.ista': [
     'trait Sized:',
     '  type Unit',
-    '  size: Int',
+    '  fn get size(self: Self) -> Int',
     '  fn label(self: Self) -> String',
-    '  weight: Array<Self>',
+    '  fn get weight(self: Self) -> Array<Self>',
     '',
     'struct Stored:',
     '  type Unit = Int',
@@ -71,9 +71,9 @@ describe("a trait's record (§8.2)", () => {
     ]);
   });
 
-  it("holds a getter's result as the trait declares it, in its own Self", () => {
+  it("gives a getter's result as the trait declares it, in its own Self", () => {
     const results = record.requirements.flatMap((each) =>
-      each.kind === 'getter' ? [typeText(each.result)] : [],
+      each.kind === 'getter' ? [typeText(getterResultOf(checker, each))] : [],
     );
     expect(results).toEqual(['Int', 'Array<Self>']);
   });

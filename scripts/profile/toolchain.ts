@@ -1,5 +1,5 @@
 /**
- * Profiles the Istalang toolchain across compilation phases, incremental checking, language
+ * Profiles the Ista toolchain across compilation phases, incremental checking, language
  * service queries, formatting, and the standard library test suite using Node's V8 CPU profiler
  * (`node:inspector`), reporting per-phase and per-function self/total time, type-allocation
  * counts, incremental recomputation counts, and 1x/4x/16x scaling timings.
@@ -12,8 +12,9 @@ import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/in
 import { ProgramChecker } from '../../src/compiler/checker/wiring/program/program-checker.ts';
 import { checkerOf, compileTests, diagnose } from '../../src/compiler/compile.ts';
 import { lowerStarts } from '../../src/compiler/lowering/lower.ts';
-import { parse, scan } from '../../src/compiler/parser/parse.ts';
+import { parse } from '../../src/compiler/parser/parse.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
+import { scan } from '../../src/compiler/scanner/scan.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
 import { encodeDefinition } from '../../src/definition/definition.ts';
 import { completionsAt } from '../../src/editor/language-service/completion/index.ts';

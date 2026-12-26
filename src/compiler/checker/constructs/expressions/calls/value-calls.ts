@@ -24,16 +24,16 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import {
   calledName,
+  calleeNameOf,
   endsInShortForm,
-  endsInTrailingLambda,
   writtenArgumentsOf,
 } from '../../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { BodyRecords } from '../../../contexts/body/body-records.ts';
 import { readingOf } from '../../../contexts/body/pass-records.ts';
 import type { ValueCallRecord } from '../../../contexts/body/unit-records.ts';
-import type { Pass, Passes, PassRecords, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   filledTypes,
@@ -46,7 +46,6 @@ import { captureProviders, fillContext } from '../../../resolution/applying/cont
 import { explain } from '../../../resolution/calls/resolve/explanations.ts';
 import {
   abandonUnmade,
-  appliedArgumentOf,
   type WrittenArgument,
   type WrittenCall,
 } from '../../../resolution/calls/resolve/index.ts';
@@ -61,8 +60,6 @@ import {
   type SignatureContext,
   signatureContext,
 } from '../../../resolution/choosing/binding/signature-contexts.ts';
-import type { Binding } from '../../../surface/calls/call-bindings.ts';
-import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -110,23 +107,11 @@ export function valueParameterTypes(
 
 /** The calls of function values in one body, recorded as each is checked. */
 export class ValueCalls implements ValueCallRecord {
-  readonly #calls: PassTable<Call, ValueCallMade>;
+  readonly #calls: BodyRecords['valueCalls'];
   readonly #localReads = new Map<Identifier, FunctionDeclaration>();
 
-  constructor(passes: Passes) {
-    this.#calls = passes.table();
-  }
-
-  record(node: Call): void {
-    this.#calls.set(node, { binding: undefined });
-  }
-
-  bind(node: Call, binding: Binding): void {
-    this.#calls.set(node, { binding });
-  }
-
-  has(node: Call): boolean {
-    return this.#calls.has(node);
+  constructor(calls: BodyRecords['valueCalls']) {
+    this.#calls = calls;
   }
 
   readLocal(name: Identifier, declaration: FunctionDeclaration): void {
@@ -163,11 +148,6 @@ export class ValueCalls implements ValueCallRecord {
     const callee = calledName(node);
     return callee.kind === 'Identifier' ? this.#localReads.get(callee) : undefined;
   }
-
-  /** The calls as `pass` sees them. */
-  at(pass: Pass): PassRecords<Call, ValueCallMade> {
-    return this.#calls.at(pass);
-  }
 }
 
 /** A call of `callee`, a function value whose type, read before the arguments, is `calleeType`. */
@@ -185,7 +165,7 @@ export function checkValueCall(
   if (invoked !== undefined) {
     return invoked;
   }
-  context.valueCalls.record(call.node);
+  context.records.valueCalls.set(call.node, { binding: undefined });
   const local = context.valueCalls.localCalled(call.node);
   const taken =
     calleeType.kind === 'function' ? takenContext(context, local, calleeType) : undefined;
@@ -194,7 +174,7 @@ export function checkValueCall(
       at: call.node.span,
       frame: context.functions.current,
       calleeMark: calleeType.mark,
-      callee: valueNamed(callee),
+      callee: valueNamed(call.node),
     });
     captureProviders(context, [readContext(taken, readingOf(context.provisional))]);
   } else {
@@ -221,7 +201,7 @@ export function checkValueCall(
   }
   return applyValueCall(context, {
     node,
-    name: callee.kind === 'Identifier' ? callee.text : typeText(calleeType),
+    name: calleeNameOf(node)?.text ?? typeText(calleeType),
     written,
     typeArguments,
     takes: {
@@ -238,7 +218,7 @@ export function checkValueCall(
 /** A function value's call whose arguments can be judged: what judging and completing it read. */
 interface MadeValueCall {
   readonly node: Call;
-  /** The callee's name, or its type, as reports name the call. */
+  /** The callee's name as written (`calleeNameOf`), or its type, as reports name the call. */
   readonly name: string;
   readonly written: readonly WrittenArgument[];
   readonly typeArguments: readonly Type[] | undefined;
@@ -306,8 +286,7 @@ function takenFor(
   scope?: Inference,
 ): Taken | Inapplicability {
   return takenBy(context.checker, call.takes, {
-    callArguments: given.map(appliedArgumentOf),
-    endsInTrailing: endsInTrailingLambda(call.node),
+    callArguments: given,
     written: call.typeArguments,
     binder: bindArguments,
     scope,
@@ -331,13 +310,13 @@ function completeValueCall(
     return undefined;
   }
   const { typeRules } = context.checker;
-  const viewed = passedViews(context, given.map(appliedArgumentOf), taken);
+  const viewed = passedViews(context, given, taken);
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
-  context.valueCalls.bind(node, taken.binding);
+  context.records.valueCalls.set(node, { binding: taken.binding });
   fillContext(context, {
     site: node,
     span: node.span,
-    callee: valueNamed(calledName(node)),
+    callee: valueNamed(node),
     through: local === undefined ? 'value' : 'direct',
     needed: readContext(call.takes.context, readingOf(context.provisional)),
     inferred: local && { callee: local, substitution: noSubstitution },
@@ -347,9 +326,10 @@ function completeValueCall(
   return call.type;
 }
 
-/** How a message names the function value a call calls. */
-function valueNamed(callee: Expression): string {
-  return callee.kind === 'Identifier' ? `'${callee.text}'` : 'a function value';
+/** How a message names the function value `node` calls: by its name as written, where it has one. */
+function valueNamed(node: Call): string {
+  const name = calleeNameOf(node)?.text;
+  return name === undefined ? 'a function value' : `'${name}'`;
 }
 
 /**

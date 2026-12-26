@@ -33,6 +33,7 @@ import type {
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { VariantEntity, VariantsEntity } from '../../../binder/entities/types.ts';
 import { sameNameOrigins, sameOrigin } from '../../../binder/function-names.ts';
+import { importRefusal } from '../../../program/import-rules.ts';
 import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
 import {
   importedModules,
@@ -106,10 +107,7 @@ function treeInputs(
   entries: Entries<CheckerNote>,
   program: Program,
   isThere: (module: ModuleId) => boolean,
-): Pick<
-  ProgramInputs,
-  'treeOf' | 'unloadedImportsIn' | 'hasImplementation' | 'bodyOf' | 'holdersOf'
-> {
+): Pick<ProgramInputs, 'treeOf' | 'unloadedImportsIn' | 'bodyOf' | 'holdersOf'> {
   return {
     treeOf: entries.input({
       name: 'tree of',
@@ -124,12 +122,6 @@ function treeInputs(
           .map(({ span }) => span.start),
       isThere,
       equal: sameItems(),
-    }),
-    hasImplementation: entries.input({
-      name: 'function implementation presence',
-      read: (module: ModuleId, declaration: FunctionDeclaration) =>
-        declaration.isExtern || programModule(program, module).tree.bodies.has(declaration),
-      isThere,
     }),
     bodyOf: entries.input({
       name: 'body of',
@@ -258,8 +250,16 @@ const sameFunctions = sameItems<NamedFunction>(
 function packageInputs(
   entries: Entries<CheckerNote>,
   program: Program,
-): Pick<ProgramInputs, 'mayNamePrivate' | 'isTestModule' | 'isDataModule' | 'packageOf'> {
+): Pick<
+  ProgramInputs,
+  'mayNamePrivate' | 'isTestModule' | 'mayImport' | 'isDataModule' | 'packageOf'
+> {
   return {
+    mayImport: entries.input({
+      name: 'may import',
+      read: (reader: ModuleId, imported: ModuleId) =>
+        importRefusal(program, reader, imported) === undefined,
+    }),
     isTestModule: entries.input({
       name: 'is test module',
       read: (module: ModuleId) => isTestModule(program, module),

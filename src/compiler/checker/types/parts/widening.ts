@@ -31,6 +31,7 @@ import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { isBelow } from '../algebra/questions.ts';
 import { literalSetOf, openTypeBoundOf, unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { optionalInner, sameNormalForm, sharedLiteralBase } from '../identity/identity.ts';
+import { mayHold } from '../type/answers.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { sendType } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
@@ -38,7 +39,8 @@ import { membersOf, type NominalType, parameterType, type Type } from '../type/i
 import { baseOf } from '../type/literals.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { substitute, substitutionFor } from './substitution.ts';
+import { substitute } from './substitution.ts';
+import { substitutionFor } from './substitution-building.ts';
 import { mapChildren } from './type-parts.ts';
 
 /** Where a widened type's value comes from, which decides how far widening reaches (the banner). */
@@ -138,7 +140,7 @@ function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): 
  */
 function withinBound(type: NominalType, index: number, argument: Type, rules: TypeRules): boolean {
   const bound = argumentBoundOf(type, index, rules);
-  return bound === undefined || isBelow(argument, bound, rules).kind !== 'no';
+  return bound === undefined || mayHold(isBelow(argument, bound, rules), 'holds');
 }
 
 /**
@@ -158,10 +160,10 @@ export function argumentBoundOf(
 
 /** Whether a part related by `variance` widens in a value of `origin` (Rule 11). */
 function widensAt(variance: FormVariance | undefined, origin: WideningOrigin): boolean {
-  switch (variance?.kind) {
+  switch (variance) {
     case 'covariant':
       return true;
-    case 'same':
+    case 'invariant':
       return origin === 'built';
     default:
       return false;

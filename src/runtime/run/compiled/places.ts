@@ -65,10 +65,8 @@ export class Places {
         const reference = root as unknown as Reference;
         return this.#valueAt(this.deref(reference), path);
       }
-      default: {
-        const unhandled: never = kind;
-        return unhandled;
-      }
+      default:
+        return kind satisfies never;
     }
   };
 

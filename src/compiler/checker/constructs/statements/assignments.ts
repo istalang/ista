@@ -55,6 +55,7 @@ import { isBelow } from '../../types/algebra/questions.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { widened } from '../../types/parts/widening.ts';
+import { mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { binaryApplied, resolveOperator } from '../expressions/operators/operator-calls.ts';
@@ -128,7 +129,7 @@ export function teachAssigned(
 ): void {
   const { typeRules } = context.checker;
   const wide = widened(value.type, 'kept', typeRules);
-  const held = isBelow(wide, place, typeRules).kind === 'yes' ? wide : value.type;
+  const held = mustHold(isBelow(wide, place, typeRules), 'fails') ? wide : value.type;
   teach(context, target, { ...value, type: membersHolding(place, held, typeRules) }, place);
 }
 
@@ -226,7 +227,7 @@ function recordWritten(
   parts: readonly WrittenPart[],
 ): void {
   const record = (solved: (type: Type) => Type) =>
-    context.variables.recordAssigned(
+    context.records.assigned.set(
       node,
       parts.map((part) => fittedPart(context, part, solved)),
     );
@@ -272,14 +273,14 @@ function writtenFits(
     keyedFields,
   }: Omit<Written, 'type' | 'source'> & { readonly producer: TypedProducer },
 ): AssignedFits {
-  if (keyedFields === undefined) {
-    const step = context.fitWritten(producer, place, target, at);
+  /** The conversion into a place of type `into`, where the value fits it and isn't it already. */
+  const converted = (into: Type) => {
+    const step = context.fitWritten(producer, into, target, at);
     return step === 'misfit' || isExact(step.fit) ? [] : [step];
-  }
-  for (const field of keyedFields) {
-    context.fitWritten(producer, field, target, at);
-  }
-  return { kind: 'intoKeyedField', numeric: producer.numeric };
+  };
+  return keyedFields === undefined
+    ? converted(place)
+    : { kind: 'intoKeyedField', numeric: producer.numeric, fields: keyedFields.flatMap(converted) };
 }
 
 /**
@@ -345,10 +346,8 @@ function assignPart(
       });
       return takenWhole(part);
     }
-    default: {
-      const unhandled: never = target;
-      return unhandled;
-    }
+    default:
+      return target satisfies never;
   }
 }
 

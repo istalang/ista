@@ -5,22 +5,23 @@
  *
  */
 
-import { builders } from 'prettier/doc';
+import type { builders } from 'prettier/doc';
 import type { Block, Statement } from '../compiler/syntax/statements/index.ts';
+import type { FieldLoop, For, While } from '../compiler/syntax/statements/loops.ts';
 import type { SyntaxNode } from '../compiler/syntax/tree/index.ts';
-import type { Identifier } from '../compiler/syntax/tree/node.ts';
 import { opened } from './expressions/indented-values.ts';
 import { annotated, body } from './layout/bodies.ts';
 import { compactGroup } from './layout/compact.ts';
 import { itemLines } from './layout/item-lines.ts';
+import { joined } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
-
-const { join } = builders;
 
 type StatementKind = Exclude<Statement | Block, { kind: 'FunctionDeclaration' }>;
 
-function label(printer: Printer, name: Identifier | undefined): builders.Doc {
-  return name === undefined ? '' : [printer.print(name), ': '];
+/** A loop under its label: `head`, then its body, which a short one keeps on the head's line. */
+function loop(printer: Printer, node: For | FieldLoop | While, head: builders.Doc): builders.Doc {
+  const label = node.label === undefined ? '' : [printer.print(node.label), ': '];
+  return annotated(printer, node, compactGroup([label, head, ':', body(printer, node.body)]));
 }
 
 function jump(printer: Printer, keyword: string, target: SyntaxNode | undefined): builders.Doc {
@@ -35,20 +36,14 @@ export const statementPrinters: Printers<StatementKind> = {
     annotated(printer, node, [
       node.isTransient ? 'transient ' : '',
       node.isMutable ? 'let ' : 'const ',
-      join(
-        ', ',
-        node.targets.map((target) => printer.print(target)),
-      ),
+      joined(printer, ', ', node.targets),
       node.type === undefined ? '' : [': ', printer.print(node.type)],
       ' ',
       opened(printer, '=', node.initializer),
     ]),
   Assignment: (printer, node) =>
     annotated(printer, node, [
-      join(
-        ', ',
-        node.targets.map((target) => printer.print(target)),
-      ),
+      joined(printer, ', ', node.targets),
       ' ',
       opened(printer, node.operator, node.value),
     ]),
@@ -56,46 +51,14 @@ export const statementPrinters: Printers<StatementKind> = {
   Break: (printer, node) => annotated(printer, node, jump(printer, 'break', node.label)),
   Continue: (printer, node) => annotated(printer, node, jump(printer, 'continue', node.label)),
   For: (printer, node) =>
-    annotated(
-      printer,
-      node,
-      compactGroup([
-        label(printer, node.label),
-        'for ',
-        join(
-          ', ',
-          node.targets.map((target) => printer.print(target)),
-        ),
-        ' in ',
-        printer.print(node.iterable),
-        ':',
-        body(printer, node.body),
-      ]),
-    ),
-  FieldLoop: (printer, node) =>
-    annotated(
-      printer,
-      node,
-      compactGroup([
-        label(printer, node.label),
-        'for ',
-        printer.print(node.header),
-        ':',
-        body(printer, node.body),
-      ]),
-    ),
-  While: (printer, node) =>
-    annotated(
-      printer,
-      node,
-      compactGroup([
-        label(printer, node.label),
-        'while ',
-        printer.print(node.condition),
-        ':',
-        body(printer, node.body),
-      ]),
-    ),
+    loop(printer, node, [
+      'for ',
+      joined(printer, ', ', node.targets),
+      ' in ',
+      printer.print(node.iterable),
+    ]),
+  FieldLoop: (printer, node) => loop(printer, node, ['for ', printer.print(node.header)]),
+  While: (printer, node) => loop(printer, node, ['while ', printer.print(node.condition)]),
   Drop: (printer, node) => annotated(printer, node, ['drop ', printer.print(node.value)]),
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.

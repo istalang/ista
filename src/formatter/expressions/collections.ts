@@ -6,13 +6,14 @@
  */
 
 import { builders } from 'prettier/doc';
+import { isIndented } from '../../compiler/syntax/expressions/indented-literals.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { hasComments } from '../layout/item-lines.ts';
-import { commaList } from '../layout/lists.ts';
+import { commaList, joined } from '../layout/lists.ts';
 import type { Printer, Printers } from '../printer.ts';
 
-const { group, indent, join, softline } = builders;
+const { group, indent, softline } = builders;
 
 export type BracketedValue = Extract<
   SyntaxNode,
@@ -44,10 +45,7 @@ const layouts: Handlers<Printer, BracketedValue, [Layout], builders.Doc> = {
       : list(printer, node, node.entries, layout),
   Comprehension: (printer, node, layout) =>
     comprehension(printer, node, layout, [
-      join(
-        ', ',
-        node.targets.map((target) => printer.print(target)),
-      ),
+      joined(printer, ', ', node.targets),
       ' in ',
       printer.print(node.iterable),
       node.condition === undefined ? '' : [' if ', printer.print(node.condition)],
@@ -76,7 +74,7 @@ function comprehension(
 }
 
 export function isBracketedValue(node: SyntaxNode): node is BracketedValue {
-  return Object.hasOwn(layouts, node.kind);
+  return Object.hasOwn(layouts, node.kind) && !isIndented(node);
 }
 
 /**

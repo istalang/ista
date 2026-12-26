@@ -1,0 +1,37 @@
+# What a plain function parameter gives back is the passed function's to say (§6.1): the function
+# calling it writes no `esc` for an argument whose result it keeps, and each call is judged with
+# the function it passes, so only a caller passing one that gives its argument back has kept it.
+
+shared struct Shelf { rows: Array<Array<Int>> }
+
+fn same(row: Array<Int>) -> Array<Int>: row
+
+fn fresh(row: Array<Int>) -> Array<Int>: [row.length()]
+
+fn through(s: Shelf, f: fn(Array<Int>) -> Array<Int>, row: Array<Int>):
+  s->rows.push(f(row))
+
+fn passingOneGivingItsArgument(s: Shelf):
+  let row = [1]
+  through(s, same, row)
+  row.push(2)
+  #~^ 5231 `row.push(2)`
+
+fn passingALambdaGivingItsArgument(s: Shelf):
+  let row = [1]
+  through(s, fn(r): r, row)
+  row.push(2)
+  #~^ 5231 `row.push(2)`
+
+fn passingOneGivingAFreshValue(s: Shelf):
+  let row = [1]
+  through(s, fresh, row)
+  row.push(2)
+
+fn forwarding(s: Shelf, f: fn(Array<Int>) -> Array<Int>, row: Array<Int>): through(s, f, row)
+
+fn passingThroughAForwarder(s: Shelf):
+  let row = [1]
+  forwarding(s, same, row)
+  row.push(2)
+  #~^ 5231 `row.push(2)`

@@ -4,7 +4,7 @@
 # to the annotation's constraints. Holds and Keeps stand only on the std's externs.
 
 from '/std/json' import Encodable
-from '/std/lifetimes' import Holds, Keeps
+from '/std/lifetimes' import Holds, HoldsAlive
 
 struct Tag<T>
 struct CheckedTag<T: Encodable>
@@ -36,6 +36,6 @@ struct Unchecked<T> { item: T }
 #~^ 5750 `@Holds<()>`
 extern struct HostHandle<T>
 
-@Keeps{["x": ["x"]]}
-#~^ 5751 `@Keeps{["x": ["x"]]}`
+@HoldsAlive{["x": ["x"]]}
+#~^ 5751 `@HoldsAlive{["x": ["x"]]}`
 extern fn hostKeep(x: Int)

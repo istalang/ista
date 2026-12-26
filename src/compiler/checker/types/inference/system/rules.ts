@@ -51,9 +51,9 @@ export interface SystemOperations {
 
 /** Match exact types under the same recursion, binding and budget rules as the system's conversions. */
 export function equalityOf(ops: SystemOperations): SystemOperations['equal'] {
-  const { fitting, unfolding, isUnknown, meetError, held } = ops;
+  const { fitting, unfolding, isUnknown, meetError, held, trial } = ops;
   const bind = (key: OpenKey, type: Type) => ops.binding().equal(key, type);
-  const equating = { fitting, unfolding, isUnknown, bind, meetError };
+  const equating = { fitting, unfolding, isUnknown, bind, meetError, trial };
   return (declared, given) => held(equalTypes(declared, given, equating));
 }
 

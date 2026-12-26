@@ -28,7 +28,6 @@ import type {
 } from '../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
-import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
@@ -181,13 +180,6 @@ export interface LookupQueries {
     access?: MemberAccess,
     variants?: Variants,
   ) => TypeMembers;
-  /** The functions visible under a member name at this call, or undefined for an unqualified call. */
-  readonly memberCallTargets: (
-    module: ModuleId,
-    name: string,
-    call: Call,
-    body: JoinedBody,
-  ) => readonly FunctionDeclaration[] | undefined;
   /**
    * `type`, a named open type (a type parameter, an associated type, §8.2), as its binder writes it
    * with the condition it is known by (`boundText`), `substitution` applied to it, as `writing`

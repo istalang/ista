@@ -28,8 +28,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
-import type { Annotation } from '../../../syntax/items.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { Annotation, TopConstant } from '../../../syntax/items.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 
 /** A lambda or local function inside one instance of the top-level function holding it. */
@@ -72,15 +71,13 @@ export function ownerNode(owner: BodyOwner): FunctionDeclaration | ConstantOwner
     case 'constant':
     case 'contextConstant':
       return owner.declaration;
-    default: {
-      const unhandled: never = owner;
-      return unhandled;
-    }
+    default:
+      return owner satisfies never;
   }
 }
 
 /** A constant's or an annotation's node, which a body of its own belongs to. */
-type ConstantOwnerNode = Annotation | VariableDeclaration | ContextConstantDeclaration;
+type ConstantOwnerNode = Annotation | TopConstant;
 
 /** A pass of a field loop a body is lowered in (§11.2): the loop's header, and the field it visits. */
 export interface FieldPassStep {

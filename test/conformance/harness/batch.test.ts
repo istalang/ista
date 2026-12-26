@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { idOf } from '../../../src/compiler/program/program.test-kit.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
-import { programRunning } from '../../main-runs.test-kit.ts';
+import { programRunning } from '../../main-programs.test-kit.ts';
 import { batchOf } from './batch.ts';
 
 /** A whole program whose `main` gives `value`. */
@@ -30,7 +30,10 @@ describe('a batch of whole programs', () => {
     const [one, two] = [batch.compiled('one'), batch.compiled('two')];
     expect(two.definition).toBe(one.definition);
     expect(two.program).toBe(one.program);
-    expect([one.start.key, two.start.key]).toEqual(['/pkg/one.main()', '/pkg/two.main()']);
+    expect([one.start.function, two.start.function]).toEqual([
+      '/pkg/one.main()',
+      '/pkg/two.main()',
+    ]);
   });
 
   it('prepares every case’s module, on a program of its own, before compiling', () => {

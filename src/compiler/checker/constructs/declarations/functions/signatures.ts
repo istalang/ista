@@ -57,7 +57,7 @@ import {
 import { ownInstanceOf, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
-import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
+import { nominalEntityOf } from '../../../types/written/names/nominal-entities.ts';
 import { patternTypeOf } from '../../../types/written/patterns/pattern-types.ts';
 import { misplacedWords } from '../../../types/written/written-words.ts';
 

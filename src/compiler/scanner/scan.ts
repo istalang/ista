@@ -1,7 +1,7 @@
 /**
  * The scanner: source text → tokens, comments and diagnostics (spec §2.1).
  *
- * The grammar selects the lexical goal wherever a slash could denote division or a regex.
+ * The text alone decides every token, a slash between division and a regex included (regex.ts).
  * Malformed input still yields tokens and diagnostics. Tokens, comments and whitespace cover
  * the source exactly, so the formatter and editor can account for every character.
  *
@@ -25,7 +25,6 @@ import {
   type Token,
 } from '../syntax/tokens/index.ts';
 import {
-  endsLine,
   identifierRunEnd,
   isDecimalDigit,
   isIdentifierStart,
@@ -33,13 +32,11 @@ import {
   isQuote,
 } from '../syntax/tokens/lexical/characters.ts';
 import { matchPunctuator } from '../syntax/tokens/lexical/punctuators.ts';
-import type { ResolveSlashGoals } from '../syntax/tokens/slash-goals.ts';
 import { isKeyword } from '../syntax/tokens/words/keywords.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
-import { GoalTokens, type SlashChoice } from './goal-tokens.ts';
 import type { ScannedLexeme } from './lexeme.ts';
 import { scanNumber } from './numbers.ts';
-import { RegexLiterals, slashGoal } from './regex.ts';
+import { divisionSpelling, scanRegex, startsRegex } from './regex.ts';
 import { scanString } from './strings.ts';
 import { type ScannedValue, scanRawString, scanTemplate } from './templates.ts';
 
@@ -50,22 +47,12 @@ import { type ScannedValue, scanRawString, scanTemplate } from './templates.ts';
 const templateNestingLimit = 100;
 
 /** Splits a source into tokens, comments and diagnostics; never throws. */
-export function scanWithGoals(source: SourceText, resolveGoals: ResolveSlashGoals): ScanResult {
-  return new Scanner(source, resolveGoals).run();
-}
-
-interface TemplateReading {
-  readonly depth: number;
-  readonly lexeme: ScannedLexeme;
-  readonly comments: readonly Comment[];
-  readonly diagnostics: readonly Diagnostic[];
+export function scan(source: SourceText): ScanResult {
+  return new Scanner(source).run();
 }
 
 class Scanner {
-  readonly #resolveGoals: ResolveSlashGoals;
-  #templates: Map<number, TemplateReading> | undefined;
   readonly #text: string;
-  readonly #regex: RegexLiterals;
   readonly #comments: Comment[] = [];
   readonly #diagnostics: Diagnostic[] = [];
   #offset = 0;
@@ -74,10 +61,8 @@ class Scanner {
   /** How many template values enclose the token being scanned. */
   #valueDepth = 0;
 
-  constructor(source: SourceText, resolveGoals: ResolveSlashGoals) {
-    this.#resolveGoals = resolveGoals;
+  constructor(source: SourceText) {
     this.#text = source.text;
-    this.#regex = new RegexLiterals(source);
   }
 
   run(): ScanResult {
@@ -90,65 +75,25 @@ class Scanner {
    * adds the `end` token there.
    */
   #scanTokens(isValue: boolean): ScannedValue {
-    const origin = this.#offset;
-    const stream = new GoalTokens((previous, braces) => {
+    const tokens: Token[] = [];
+    let braces = 0;
+    for (;;) {
       this.#skipTrivia();
-      if (
-        this.#offset === this.#text.length ||
-        (isValue && braces === 0 && this.#text[this.#offset] === '}')
-      ) {
-        return { token: this.#endToken() };
+      const closed = isValue && braces === 0 && this.#text[this.#offset] === '}';
+      if (closed || this.#offset === this.#text.length) {
+        tokens.push(this.#endToken());
+        return { tokens, end: this.#offset, closed };
       }
-      const goal = slashGoal(this.#text, this.#offset, previous, !this.#line.hasToken);
-      if (goal === 'context') {
-        const slash = this.#slashChoice();
-        return { token: slash.read(false), slash };
+      const previous = tokens.at(-1);
+      const asRegex = startsRegex(this.#text, this.#offset, previous, !this.#line.hasToken);
+      const token = this.#scanToken(asRegex, previous);
+      if (token.kind === '{') {
+        braces += 1;
+      } else if (token.kind === '}' && braces > 0) {
+        braces -= 1;
       }
-      return { token: this.#scanToken(goal === 'regex') };
-    });
-    let resolved = false;
-    while (stream.read(stream.tokens.length).kind !== 'end') {
-      if (!resolved && stream.needsGrammar) {
-        this.#resolveGoals(stream, isValue ? origin : undefined);
-        resolved = true;
-      }
+      tokens.push(token);
     }
-    return {
-      tokens: stream.tokens,
-      end: this.#offset,
-      closed: isValue && this.#text[this.#offset] === '}',
-    };
-  }
-
-  /** A slash's two lengths share the preceding trivia. Any lookahead past it is provisional. */
-  #slashChoice(): SlashChoice {
-    this.#templates ??= new Map();
-    const start = this.#offset;
-    const line = { ...this.#line };
-    const comments = this.#comments.length;
-    const diagnostics = this.#diagnostics.length;
-    const rewind = () => {
-      this.#offset = start;
-      this.#line = { ...line };
-      this.#comments.length = comments;
-      this.#diagnostics.length = diagnostics;
-    };
-    return {
-      glued: !(endsLine(this.#text, start + 1) || isInlineWhitespace(this.#text[start + 1])),
-      probe: () => {
-        const regex = this.#regex.probe(start, !line.hasToken);
-        if (regex !== undefined) {
-          rewind();
-          this.#offset = regex.span.end;
-          this.#line.hasToken = true;
-        }
-        return regex;
-      },
-      read: (asRegex) => {
-        rewind();
-        return this.#scanToken(asRegex);
-      },
-    };
   }
 
   #endToken(): Token {
@@ -206,7 +151,7 @@ class Scanner {
     this.#comments.push({ span: { start, end: this.#offset } });
   }
 
-  #scanToken(asRegex: boolean): Token {
+  #scanToken(asRegex: boolean, previous: Token | undefined): Token {
     const start = this.#offset;
     const firstOnLine = !this.#line.hasToken;
     if (firstOnLine && this.#line.indentationTab !== undefined) {
@@ -214,12 +159,10 @@ class Scanner {
       this.#diagnostics.push(scannerDiagnostics.tabIndentation({ start: tab, end: tab + 1 }));
     }
     this.#line.hasToken = true;
-    if (asRegex) {
-      const regex = this.#regex.read(start, firstOnLine, this.#diagnostics);
-      this.#offset = regex.span.end;
-      return regex;
-    }
-    const scanLexeme = this.#lexemeScannerAt(start);
+    const scanLexeme = asRegex
+      ? () =>
+          scanRegex(this.#text, start, divisionSpelling(previous, firstOnLine), this.#diagnostics)
+      : this.#lexemeScannerAt(start);
     const lexeme = scanLexeme === undefined ? this.#scanUnknownRun(start) : scanLexeme();
     this.#offset = lexeme.end;
     return { ...lexeme.token, span: { start, end: lexeme.end }, firstOnLine };
@@ -245,42 +188,12 @@ class Scanner {
       return () => scanString(text, start, this.#diagnostics);
     }
     if (char === '`') {
-      return () => this.#templateAt(start);
+      return () => scanTemplate(text, start, this.#diagnostics, (from) => this.#scanValue(from));
     }
     const punctuator = matchPunctuator(text, start);
     return punctuator === undefined
       ? undefined
       : () => ({ end: start + punctuator.length, token: { kind: punctuator } });
-  }
-
-  /** A probe may read a whole template past a candidate regex and then rewind. Replaying its
-   * token and local diagnostics keeps nested probes from scanning each interpolation twice. */
-  #templateAt(start: number): ScannedLexeme {
-    const read = () =>
-      scanTemplate(this.#text, start, this.#diagnostics, (from) => this.#scanValue(from));
-    if (this.#templates === undefined) {
-      return read();
-    }
-    const cached = this.#templates.get(start);
-    if (cached?.depth === this.#valueDepth) {
-      for (const item of cached.comments) {
-        this.#comments.push(item);
-      }
-      for (const item of cached.diagnostics) {
-        this.#diagnostics.push(item);
-      }
-      return cached.lexeme;
-    }
-    const comments = this.#comments.length;
-    const diagnostics = this.#diagnostics.length;
-    const lexeme = read();
-    this.#templates.set(start, {
-      depth: this.#valueDepth,
-      lexeme,
-      comments: this.#comments.slice(comments),
-      diagnostics: this.#diagnostics.slice(diagnostics),
-    });
-    return lexeme;
   }
 
   #scanUnknownRun(start: number): ScannedLexeme {

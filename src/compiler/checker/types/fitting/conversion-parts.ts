@@ -127,7 +127,7 @@ function functionParts(rules: PartRules, from: FunctionType, to: FunctionType): 
       if (role === 'result') {
         return [result];
       }
-      switch (variance.kind) {
+      switch (variance) {
         case 'covariant':
           return [{ from: first, to: second }];
         case 'contravariant':
@@ -204,10 +204,8 @@ export function partPairs(parts: ConversionParts): readonly PartPair[] {
     case 'opaque':
     case 'unresolved':
       return [];
-    default: {
-      const unhandled: never = parts;
-      return unhandled;
-    }
+    default:
+      return parts satisfies never;
   }
 }
 
