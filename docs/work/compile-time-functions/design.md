@@ -198,9 +198,11 @@ struct Order:
     customerId: Int
 ```
 
-- **`annotations<X, S, K>()`,** `X` a trait, gives every annotation of the field `K` of `S` whose type meets `X`, as an
-  `Array<any(X)>` in the order written; `annotations<X, S>()` those of the declaration. A trait requiring nothing gives
-  them all, so generic code works over annotations whose types it never names.
+- **`annotations<X, S, K>()`,** `X` an ordinary type, gives every annotation of the field `K` of `S` whose type converts
+  into `X`, as an `Array<X>` in the order written; `annotations<X, S>()` those of the declaration. So
+  `annotations<any(Refers), Order, "customerId">()` reads by trait, `any({})` gives them all (generic code works over
+  annotations whose types it never names), and an exact struct type gives those of that type. A trait isn't a type
+  argument in the language, and this needs none: one rule, the conversion every other position uses.
 - `annotation<A, S, K>()` stays the read of one annotation by its exact type.
 - So an annotation carries types as type arguments, checked where it is written, and a value of any type as a field
   (`struct DefaultValue<T: Encodable> { value: T }`, `@DefaultValue{0}`), found whatever its arguments.

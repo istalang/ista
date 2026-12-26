@@ -60,8 +60,9 @@ Tracker P81.
 
 `design.md` rule 5.
 
-- `annotations<X, S, K>()` and `annotations<X, S>()` give every annotation whose type meets the trait `X`, in the order
-  written, as `Array<any(X)>`; a trait requiring nothing gives all; none gives `[]`; an anonymous struct's gives `[]`.
+- `annotations<X, S, K>()` and `annotations<X, S>()` give every annotation whose type converts into the type `X`, in
+  the order written, as `Array<X>`: `any(Refers)` reads by trait, `any({})` gives all, an exact struct type those of it;
+  none gives `[]`; an anonymous struct's gives `[]`; a trait's bare name as `X` stays error 5019.
 - `@References<Customer, "id">` on a field checks, a key `Customer` hasn't is an error where it is written, and its
   method is called through `any(Refers)`.
 - `struct DefaultValue<T: Encodable> { value: T }`, `@DefaultValue{0}` and `@DefaultValue{"a"}` on two fields are both
