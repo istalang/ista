@@ -11,6 +11,10 @@
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
  *   for. It ends as a `LiveEnd` (definition/run/live-ends.ts): its value with the JSON its start
  *   encoded, or its typed failure.
+ * - A start is its own host, so what a runtime tells its host a start gives with its end: the
+ *   records logged and the instances that panicked with no call hearing them (§17.1). It is not
+ *   `createRuntime` over a memory store, whose programs compile Definitions and read legends
+ *   (host/programs/known-programs.ts), which a browser's bundle of a built program would carry.
  */
 
 import type { KeyedTables } from '../definition/run/run-tables.ts';
@@ -33,6 +37,18 @@ export interface Start extends StartRequest {
   readonly name?: string;
 }
 
+/** An instance that panicked with no call hearing it, as a runtime tells its host (§17.1). */
+export interface UnheardPanic {
+  readonly instance: string;
+  readonly message: string;
+  readonly trace: string;
+}
+
+/** How a start ended, with what its world told of the instances no call of it heard. */
+export interface LiveRun extends StartRun {
+  readonly panics: readonly UnheardPanic[];
+}
+
 /** The code a start runs. */
 interface LiveCode {
   readonly code: CompiledProgram;
@@ -53,9 +69,9 @@ export async function startLive(
   binding: StartBinding,
   start: Start,
   live: LiveCode,
-): Promise<StartRun> {
-  const { started, logs, name, request } = deployedStart(keyed, binding, start, live);
-  return withLogs(await started.startRun(name, request), logs);
+): Promise<LiveRun> {
+  const { started, told, name, request } = deployedStart(keyed, binding, start, live);
+  return withTold(await started.startRun(name, request), told);
 }
 
 /**
@@ -67,19 +83,19 @@ export function startLiveNow(
   binding: StartBinding,
   start: Start,
   live: LiveCode,
-): StartRun {
-  const { started, logs, name, request } = deployedStart(keyed, binding, start, live);
-  return withLogs(started.startRunNow(name, request), logs);
+): LiveRun {
+  const { started, told, name, request } = deployedStart(keyed, binding, start, live);
+  return withTold(started.startRunNow(name, request), told);
 }
 
-/** `keyed`'s live code deployed as `start` asks, on a store of its own, its logs kept. */
+/** `keyed`'s live code deployed as `start` asks, on a store of its own, what its world tells kept. */
 function deployedStart(
   { tables, hash }: KeyedTables,
   binding: StartBinding,
   start: Start,
   live: LiveCode,
 ) {
-  const logs: LogRecord[] = [];
+  const told = { logs: [] as LogRecord[], panics: [] as UnheardPanic[] };
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
   const { name = 'run', ...request } = start;
@@ -87,15 +103,17 @@ function deployedStart(
     {
       ...binding,
       store: memoryStore(),
-      reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
+      reports: {
+        logs: (records) => told.logs.push(...records),
+        panicked: (instance, { message, trace }) => told.panics.push({ instance, message, trace }),
+      },
     },
     onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
-  return { started: deployed(entryWorlds, program), logs, name, request };
+  return { started: deployed(entryWorlds, program), told, name, request };
 }
 
-/** A start's end, with what the world logged before it and what its run logged. */
-function withLogs({ end, logs: own }: StartRun, logs: LogRecord[]): StartRun {
-  logs.push(...own);
-  return { end, logs };
+/** A start's end, with what the world told before it and what its run logged. */
+function withTold({ end, logs }: StartRun, told: Omit<LiveRun, 'end'>): LiveRun {
+  return { end, logs: [...told.logs, ...logs], panics: told.panics };
 }

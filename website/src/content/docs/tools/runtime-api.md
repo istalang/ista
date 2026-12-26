@@ -252,7 +252,7 @@ It keeps nothing. Durable instances it calls are in memory and end with it, whic
 | `clock`, `seed` | real time and random bytes without them |
 | `budget` | `{ fuel }` |
 
-It gives one of three outcomes, each with the `logs` too:
+It gives one of three outcomes, each with the `logs` too, and with `panics`: the instances that panicked with nothing waiting for them, each as `{ instance, message, trace }`:
 
 | `kind` | Means | Also has |
 | --- | --- | --- |
