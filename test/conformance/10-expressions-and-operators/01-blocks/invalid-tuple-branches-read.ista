@@ -1,0 +1,24 @@
+# Branches that are tuple literals agreeing on no type (§10.1) are the one error where their value
+# is read before a call settles it, as branches of any other value are: the branch that disagrees
+# is reported, an `if` nested as a branch for its own, and a template writing the value or a
+# member read of it says nothing more.
+
+fn ifTemplate(c: Bool) -> String: `${if c: (1, "x") else: ("x", 1)}`
+#~^ 5005 `("x", 1)`
+
+fn elifTemplate(c: Bool, d: Bool) -> String: `${if c: (1, "x") elif d: (2, "y") else: ("x", 1)}`
+#~^ 5005 `("x", 1)`
+
+fn nestedTemplate(c: Bool, d: Bool) -> String:
+  `${if c: (1, "x") else: if d: (2, "y") else: ("x", 1)}`
+  #~^ 5005 `("x", 1)`
+
+fn nestedAgreeing(c: Bool, d: Bool) -> String:
+  `${if c: ("x", 1) else: if d: (2, "y") else: (3, "z")}`
+  #~^ 5005 `if d: (2, "y") else: (3, "z")`
+
+fn matchMember(a: Int?) -> String:
+  (match a:
+    case none: ("x", 1)
+    case v: (v, "x")).toString()
+    #~^ 5005 `(v, "x")`

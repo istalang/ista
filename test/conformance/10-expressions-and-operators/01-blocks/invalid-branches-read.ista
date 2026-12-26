@@ -60,8 +60,8 @@ fn literalTemplate(c: Bool, b: String) -> String:
   `${if c: 1 else: b}`
   #~^ 5005 `b`
 
-# Branches holding branches that disagree end the check all the same; the call no function takes
-# still says so of them.
+# Branches holding branches that disagree are that one error too: the branches inside read as
+# branches of the value, so the call choosing by it says nothing more.
 fn nestedBranches(c: Bool, n: Int, b: String, q: Bool) -> Int:
   sized(if c: (if c: q else: q) else: (if c: n else: b))
-  #~^ 5002 `sized(if c: (if c: q else: q) else: (if c: n else: b))` #~^ 5005 `b`
+  #~^ 5005 `b`

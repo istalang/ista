@@ -23,8 +23,8 @@ import type { Inference } from '../../types/inference/infer.ts';
 import { destinationIn, expectationIn, tentativeOf } from '../../types/inference/system-reading.ts';
 import { mentionsAnyVariable, producesValue } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import { mentionsError } from '../../types/parts/type-parts.ts';
-import type { Type } from '../../types/type/index.ts';
+import { mentionsError, openKeysIn } from '../../types/parts/type-parts.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { agreedType, inferredResult, type Produced, settleAgreement } from './agreement.ts';
 import { placeholderOf } from './placeholders.ts';
@@ -99,17 +99,48 @@ function reportedDefault(
 /**
  * `produced` as its own value reads so far in `inference`'s system: a literal written in place,
  * whose type is a variable of the scope until it knows where the literal goes
- * (placeholders.ts `freshPartOf`), by what was written, as its bounds join; any other as it is.
- * Read as the producer joins the agreement: once the agreement's variable is taken as the
- * literal's, the literal's bounds hold the other producers' too and join to nothing.
+ * (placeholders.ts `freshPartOf`), by what was written, as its bounds join, and so each literal
+ * inside it, as a tuple literal's items; any other as it is. Producers nested as one, the branches
+ * of an `if` that is a branch, read as each of them where they join to nothing: they disagree
+ * among themselves. Read as the producer joins the agreement: once the agreement's variable is
+ * taken as the literal's, the literal's bounds hold the other producers' too and join to nothing.
  */
-function ownValue(inference: Inference, produced: Produced): Produced {
+function ownValues(inference: Inference, produced: Produced): readonly Produced[] {
   const { type } = produced;
-  const own =
-    type.kind === 'variable' && producesValue(type.variable)
-      ? tentativeOf(type.variable, inference.reading)
-      : undefined;
-  return own === undefined ? produced : { ...produced, type: own };
+  const lower = type.kind === 'variable' ? ownBounds(inference, type.variable, new Set()) : [];
+  const own = ownType(inference, type, new Set());
+  if (own.kind === 'variable' && lower.length > 1) {
+    return lower.map((bound) => ({ ...produced, type: bound.type }));
+  }
+  return [own === type ? produced : { ...produced, type: own }];
+}
+
+/** The lower bounds of `key`, a written value's variable, each as written so far (`ownType`). */
+function ownBounds(inference: Inference, key: OpenKey, seen: ReadonlySet<OpenKey>) {
+  if (!producesValue(key) || seen.has(key)) {
+    return [];
+  }
+  const inside = new Set(seen).add(key);
+  return inference.reading
+    .boundsOf(key)
+    .lower.map((bound) => ({ ...bound, type: ownType(inference, bound.type, inside) }));
+}
+
+/**
+ * `type` with each variable of a written value it mentions as written so far (`ownValues`), each
+ * of its lower bounds read so first; one whose bounds tell nothing, or in `seen`, stays.
+ */
+function ownType(inference: Inference, type: Type, seen: ReadonlySet<OpenKey>): Type {
+  const { reading } = inference;
+  const written = new Map<OpenKey, Type>();
+  for (const key of openKeysIn(type).filter((each) => producesValue(each) && !seen.has(each))) {
+    const lower = ownBounds(inference, key, seen);
+    const own = tentativeOf(key, reading, { ...reading.boundsOf(key), lower });
+    if (own !== undefined) {
+      written.set(key, ownType(inference, own, new Set(seen).add(key)));
+    }
+  }
+  return written.size === 0 ? type : substitute(type, written, reading.fitting);
 }
 
 /**
@@ -133,7 +164,7 @@ export function openAgreement(
   const shared = new SharedInstance(context, node);
   const add = (each: Produced) => {
     produced.push(each);
-    known.push(ownValue(inference, each));
+    known.push(...ownValues(inference, each));
     inference.matchArgument(type, each);
     shared.note(each);
   };
