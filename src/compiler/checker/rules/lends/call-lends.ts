@@ -33,7 +33,12 @@ import type { FlowCall, FlowFunction, Place, ValueId } from '../../surface/flow/
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
-import { argumentFilling, isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
+import {
+  argumentFilling,
+  argumentsFilling,
+  isLentPlace,
+  parameterFilledBy,
+} from '../flow/passed-places.ts';
 import { rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -247,8 +252,8 @@ function writeDiagnostics(
 
 /**
  * A closure a call gives for a function input its callee lends one of its `&` parameters' places
- * to (`lendsToCalls`), that may write what the place it is passed for that parameter is rooted at
- * or behind.
+ * to (`lendsToCalls`), itself or in a collection made for it, that may write what the place it is
+ * passed for that parameter is rooted at or behind.
  */
 function lentToCallDiagnostics(
   reader: LendReader,
@@ -262,11 +267,16 @@ function lentToCallDiagnostics(
       return [];
     }
     const lent = argumentFilling(call, place.index);
-    const given = argumentFilling(call, invoked.index);
-    if (lent?.kind !== 'place' || given?.kind !== 'value') {
+    if (lent?.kind !== 'place') {
       return [];
     }
-    return closureMayWrite(reader, flow, { value: given.value, place: lent.place })
+    // Every argument filling it: a rest parameter's functions are each one the callee may call.
+    const writing = argumentsFilling(call, invoked.index).some(
+      (given) =>
+        given.kind === 'value' &&
+        closureMayWrite(reader, flow, { value: given.value, place: lent.place }),
+    );
+    return writing
       ? [
           checkerDiagnostics.lentToFunction(
             lent.place.site.span,

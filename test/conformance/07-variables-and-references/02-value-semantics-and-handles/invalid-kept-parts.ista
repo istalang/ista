@@ -95,6 +95,90 @@ fn aLoopsItemBesideTheSpreadOfAPart(two: (Array<Array<Int>>, Int)) -> Array<Arra
   #~^ 5232 `r`
   grid
 
+# A loop's items are what its collection holds, a fresh spread's the items spread into it.
+fn aLoopOverAFreshSpread(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in [...rows]: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn aLoopOverACollectionOfIt(row: Array<Int>) -> Array<Array<Int>>:
+  let grid = [row]
+  for r in [row]: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+fn aLoopOverWhatWasKept(row: Array<Int>) -> Array<Array<Int>>:
+  let rows: Array<Array<Int>> = []
+  rows.push(row)
+  let grid = [row]
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
+# One loop keeps each item once, whatever its collection was made of.
+fn oneLoopOverAFreshSpread(rows: Array<Array<Int>>, more: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in [...rows, ...more]: grid.push(r)
+  grid
+
+fn oneLoopOverASpreadKept(rows: Array<Array<Int>>, extra: Array<Int>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  const todo = [extra, ...rows]
+  for r in todo: grid.push(r)
+  grid
+
+fn oneLoopOverItemsOfItems(all: Array<Array<Array<Int>>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for rows in all: for r in rows: grid.push(r)
+  grid
+
+fn oneLoopOverACallsResult(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in [second(rows[0], rows[1])]: grid.push(r)
+  grid
+
+fn same(rows: Array<Array<Int>>) -> Array<Array<Int>>: rows
+
+fn oneLoopOverAResultThatIsItsArgument(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in same(rows): grid.push(r)
+  grid
+
+# A loop over a collection made of clones keeps values of its own.
+fn aLoopOverClones(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in rows: grid.push(r)
+  for r in clone(rows): grid.push(r)
+  grid
+
+# A fresh spread's items are each apart from that loop's other items, as the collection's are: one
+# loop over it keeps each once.
+fn oneLoopOverASpreadCopy(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in [...rows]: grid.push(r)
+  grid
+
+fn oneLoopOverTwoSpreads(a: Array<Array<Int>>, b: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  for r in [...a, ...b]: grid.push(r)
+  grid
+
+fn oneLoopOverASpreadCopyInAConstant(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  const all = [...rows]
+  for r in all: grid.push(r)
+  grid
+
+fn oneLoopOverASpreadOfWhatWasKept() -> Array<Array<Int>>:
+  let rows: Array<Array<Int>> = []
+  rows.push([1])
+  rows.push([2])
+  let grid: Array<Array<Int>> = []
+  for r in [...rows]: grid.push(r)
+  grid
+
 # What a function read out of a collection gives is no item of that collection.
 fn resultsOfAFunctionReadOut(fs: Array<fn(Int) -> Array<Int>>) -> Array<Array<Int>>:
   let grid: Array<Array<Int>> = []
