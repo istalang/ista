@@ -358,3 +358,52 @@ Decided by the lead (2026-12-26), as P27. After P20, which edits completion's li
 **P27–P30, each row:** one that needs a ruling on the language, or turns out bigger than a day, is
 dropped back to the tracker with what was learned; a row already fixed is pinned by a test and
 closed. Reports stay readable (the human's rule). QA on every one.
+
+## P31 · Tracker rows: calls and kept values
+
+Decided by the lead (2026-12-26), as P27; the rows are bugs this task's phases found. A failing
+conformance test first for each.
+- B949: a function read out of an array parameter is a function input, so a lend to it is checked.
+- B950: a callable struct's wrong call is reported against its own `op_call`.
+- B951: a loop over a fresh spread of a collection already looped into the holder is kept twice.
+
+## P32 · Tracker rows: traits, type matches, deep expressions
+
+Decided by the lead (2026-12-26), as P27. A failing conformance test first for each.
+- B952: a witness giving its own type where the trait gives an `any` of itself is checked as it
+  runs.
+- B953: a trait in a type `match` pattern's argument, on a subject holding a type parameter.
+- B954: no 5007 on a requirement nesting an optional or union `any` of its own trait.
+- B948: a 600-term `+` chain checks without overflowing the stack.
+
+## P33 · Tracker rows: parser speed
+
+Decided by the lead (2026-12-26), as P27. Each row is profiled again first (they date from
+2026-11-06; the tracker's P25 turned out paid): one already paid closes with its measurement.
+- P36: the cursor keeps the current token's raw view and line-break flag.
+- P21: a clean parse does not walk bodies by reflection.
+- Gate: tree dumps, diagnostics and formatted text unchanged over the corpus; user CPU before and
+  after.
+
+## P34 · Tracker rows: completion speed
+
+Decided by the lead (2026-12-26), as P27. Profiled first.
+- P19: a completion bench beside `edit.bench.ts`, with the breakdown.
+- P15: detail and documentation behind `completionItem/resolve`.
+- P16: `gives` only where a type is expected; insertion decided without the result where it can.
+- P14: the placeholder parse takes the segment holding the cursor (tokens on the tree, a parser
+  contract change, is left to its row).
+- Gate: the items offered, their order and their edits unchanged over the scenarios.
+
+## P35 · Tracker rows: guards
+
+Decided by the lead (2026-12-26), as P27. Tests and checks only.
+- Q114: corpus properties sweep every site with named exclusions, no random draw.
+- Q108: a check fails on an exported name declared in more than one module, with its allow-list.
+- Q116: only `types/type/answers.ts` reads an `Answer`'s kind or cause, held by a rule.
+- Q121: its six files by the lint's count (AGENTS.md since P24); split what still fails, else
+  closed.
+- Q70: prelude service tests beside `prelude.ista`; packed assertions unpacked; `mainOutcome`
+  the one main wrapper.
+
+**P31–P35:** the rule of P27–P30 holds for each row.

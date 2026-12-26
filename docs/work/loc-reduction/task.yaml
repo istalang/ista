@@ -113,3 +113,23 @@ phases:
     title: "Tracker rows: editor"
     needs: [p20, p25]
     worktree: own
+  - id: p31
+    title: "Tracker rows: calls and kept values"
+    needs: [p27]
+    worktree: own
+  - id: p32
+    title: "Tracker rows: traits, type matches, deep expressions"
+    needs: [p28]
+    worktree: own
+  - id: p33
+    title: "Tracker rows: parser speed"
+    needs: [p20]
+    worktree: own
+  - id: p34
+    title: "Tracker rows: completion speed"
+    needs: [p30]
+    worktree: own
+  - id: p35
+    title: "Tracker rows: guards"
+    needs: [p24]
+    worktree: own
