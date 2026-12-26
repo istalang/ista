@@ -1,7 +1,8 @@
 /**
  * The body of each function a parse made, held apart from the function as the tree holds it
- * (syntax/tree/index.ts): a parse undone or a node made Invalid lets a function go, so the record
- * keeps every body parsed and the tree takes those its functions still hold (parse.ts).
+ * (syntax/tree/index.ts): an attempt undone or a node made Invalid lets a function go, so the
+ * record keeps every body parsed and the tree takes those its functions still hold. A parse that
+ * let none go, the common one, recorded exactly those (`Parser.letGoOfBodies`, parse.ts).
  */
 
 import { type FunctionDeclaration, nestedFunctionSpan } from '../syntax/declarations/functions.ts';
