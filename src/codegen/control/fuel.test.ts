@@ -8,6 +8,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { codeEntry } from '../../definition/definition.test-kit.ts';
+import type { Instruction } from '../../definition/instructions/instruction.ts';
 import { successorsOf } from '../../definition/instructions/instruction.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import { emitEntry } from '../entry.ts';
@@ -69,7 +70,7 @@ describe('fuel in compiled code', () => {
     expect(spends.map((at) => instructions[at])).toEqual([-1, 0]);
   });
 
-  it.each([
+  it.each<[string, Instruction, number]>([
     ['a tuple, its elements and itself', { kind: 'tuple', dst: 2, elements: [0, 1] }, 6],
     ['a value of no part, itself', { kind: 'array', dst: 2, elements: [] }, 4],
     [
@@ -98,7 +99,7 @@ describe('fuel in compiled code', () => {
     ],
     ['an item appended, its one part', { kind: 'append', dst: 2, collection: 0, item: 1 }, 1],
     ['a value handed on, nothing', { kind: 'move', dst: 1, src: 0 }, 0],
-  ] as const)('charges %s', (_what, instruction, units) => {
+  ])('charges %s', (_what, instruction, units) => {
     expect(builtUnits(instruction)).toBe(units);
   });
 
