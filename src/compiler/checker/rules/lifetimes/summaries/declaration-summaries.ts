@@ -213,7 +213,7 @@ function nodeValues(checker: DeclarationReader, native: FunctionDeclaration, val
   if (value.kind === 'nominal' && isUnbounded(value)) {
     return { ...givenValueOf(watched), items: givenValueOf(freshItems(checker, parameters)) };
   }
-  const relationsOf = isHandleType(value) ? reachedBy(checker, value) : nodeValueRelations(checker);
+  const relationsOf = isHandleType(value) ? reachesOf(checker, value) : nodeValueRelations(checker);
   return givenValueOf([
     ...argumentRelations(parameters, relationsOf, sends(checker, native)).map(
       ({ input, relation }) => ({
@@ -308,7 +308,7 @@ function handleResult(
 ): readonly ResultRelation[] {
   const parameters = checker.parametersOf(native);
   const result = checker.resultOf(native);
-  const relationsOf = isHandleType(result) ? reachedBy(checker, result) : handleValueRelations;
+  const relationsOf = isHandleType(result) ? reachesOf(checker, result) : handleValueRelations;
   return [
     ...argumentRelations(parameters, relationsOf, sends(checker, native)),
     ...watchedValue(checker, parameters, result),
@@ -409,7 +409,7 @@ function argumentRelations(
 }
 
 /** A new handle a native gives reaches each argument whole; one holding nothing reaches none. */
-function reachedBy(checker: Pick<CheckerContext, 'externHeldOf'>, handle: Type) {
+function reachesOf(checker: Pick<CheckerContext, 'externHeldOf'>, handle: Type) {
   return (): readonly ResultRelation['relation'][] =>
     holdsNothing(checker, handle) ? [] : ['reaches'];
 }
