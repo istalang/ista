@@ -38,7 +38,12 @@ import { takesApartInto } from '../../../../compiler/syntax/statements/targets.t
 import type { Token } from '../../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
-import { ancestorsOf, childrenOf, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
+import {
+  ancestorsOf,
+  childrenOf,
+  extentIn,
+  nodesAt,
+} from '../../../../compiler/syntax/tree/traversal.ts';
 import { indentationAt, lineStartAt } from '../../../../foundation/text/line-map.ts';
 import type { Candidate } from '../candidate.ts';
 import { type Cursor, writingStart } from '../cursor.ts';
@@ -103,7 +108,7 @@ function indentedEntryPlaceAt(
   }
   const column = start - lineStart;
   const around = [...nodesAt(tree, before.span.start), ...nodesAt(tree, before.span.end)].flatMap(
-    (node) => [node, ...childrenOf(tree, node)],
+    (node) => [node, ...childrenAround(tree, node, before)],
   );
   const value = around.filter(isIndented).findLast((each) => {
     const [first] = entryStartsOf(each);
@@ -118,6 +123,26 @@ function indentedEntryPlaceAt(
   }
   const item = itemAt(tree, entryStartsOf(value), start);
   return { kind: 'literalField', literal: value, item, opens: false };
+}
+
+/**
+ * The children of `node` standing around `before`: of an indented array, whose items' values are
+ * its children, only the value of the item `before` stands in, from its `-`; else every child.
+ */
+function childrenAround(tree: SyntaxTree, node: SyntaxNode, before: Token): readonly SyntaxNode[] {
+  if (!(isIndented(node) && node.kind === 'ArrayLiteral')) {
+    return childrenOf(tree, node);
+  }
+  return node.elements.filter((value, index) => {
+    const dash = node.dashes[index];
+    if (dash === undefined) {
+      return false;
+    }
+    const { start, end } = spanIn(tree, dash.span);
+    return (
+      start <= before.span.start && before.span.end <= Math.max(end, extentIn(tree, value).end)
+    );
+  });
 }
 
 /**

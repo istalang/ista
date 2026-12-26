@@ -55,16 +55,28 @@ export function opened(printer: Printer, opening: builders.Doc, value: SyntaxNod
   );
 }
 
-/** `- value`, from its `dash`. */
+/**
+ * `- value`, from its `dash`: a comment above the `-` stands above the item, outside the opening
+ * whose width picks the value's form; one after it stays on its line.
+ */
 function item(printer: Printer, dash: ItemDash, value: SyntaxNode): builders.Doc {
-  const opening = printer.print(dash);
+  const above = printer.leadingOf(dash);
+  const opening = [
+    printer.opening(dash),
+    '-',
+    printer.trailingOf(dash, '-'),
+    printer.closing(dash),
+  ];
   if (keyedOnItemLine(printer, dash, value)) {
     const lined = align(itemOpening, rows(printer, value, hardline));
-    return [opening, ' ', printer.withComments(value, lined)];
+    return [above, opening, ' ', printer.withComments(value, lined)];
   }
-  return opensBlockBelow(value)
-    ? opened(printer, opening, value)
-    : [opening, ' ', align(itemOpening, printer.print(value))];
+  return [
+    above,
+    opensBlockBelow(value)
+      ? opened(printer, opening, value)
+      : [opening, ' ', align(itemOpening, printer.print(value))],
+  ];
 }
 
 /** `node`'s entries on their lines (entry-rows.ts), an array's each after its `-`. */
