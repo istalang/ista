@@ -289,12 +289,8 @@ describe('an indented value is the literal its entries write (§3.2)', () => {
     if (!isIndented(node)) {
       return node;
     }
-    const { leftOut: _, ...literal } = node;
-    if (literal.kind !== 'ArrayLiteral') {
-      return literal;
-    }
-    const { dashes: __, ...array } = literal;
-    return array;
+    const { leftOut: _, dashes: __, ...literal } = node;
+    return literal;
   };
   const initializerOf = (text: string) => {
     const tree = parseText(text);
@@ -340,6 +336,7 @@ describe('an indented value is the literal its entries write (§3.2)', () => {
       kind: 'StructLiteral',
       items: [{ kind: 'FieldInitializer' }],
       leftOut: [{ kind: 'IntegerLiteral' }, { kind: 'MapEntry' }],
+      dashes: [{ kind: 'ItemDash' }],
     });
   });
 

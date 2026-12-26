@@ -31,13 +31,13 @@ import { bindsInPattern } from '../../../../../foundation/language/names/naming.
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
 import {
-  type ItemDash,
   type MapEntry,
   type Spread,
   spreadOpener,
 } from '../../../../syntax/expressions/collections.ts';
 import type {
   IndentedLiteral,
+  ItemDash,
   LeftOutEntry,
 } from '../../../../syntax/expressions/indented-literals.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -54,7 +54,7 @@ import { endsLine } from '../../../cursor/tokens.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import type { Parser } from '../../../parser.ts';
 import { parseBlockBelow } from '../../layout/bodies.ts';
-import { type ItemRules, type Items, parseLines } from '../../layout/index.ts';
+import { type ItemRules, parseLines } from '../../layout/index.ts';
 import { skipUntil } from '../../layout/recovery.ts';
 import { nested } from '../../nesting.ts';
 import { parseLiteral } from '../../parts/literals.ts';
@@ -115,21 +115,36 @@ function parseBlockValue(
   opener: number,
   named: Named | undefined,
 ): IndentedLiteral {
-  const dashed: Dashed = new Map();
-  const { items, span } = parseBlockBelow(parser, entryRules(dashed), columnAbove(parser, opener));
+  const items: Items = new Map();
+  const { items: read, span } = parseBlockBelow(
+    parser,
+    entryRules(items),
+    columnAbove(parser, opener),
+  );
   // The block starts at its first entry's `-`, which that entry's own node leaves out.
-  const [first] = items;
-  const from = (first === undefined ? undefined : dashed.get(first)?.span.from) ?? span.from;
-  return literalOf(parser, { read: items, dashed, named }, { ...span, from });
+  const [first] = read;
+  const from = (first === undefined ? undefined : items.get(first)?.dash.span.from) ?? span.from;
+  return literalOf(parser, { read, items, named }, { ...span, from });
 }
 
-/** A block's entries as read: each written `- value` is its value, kept with its `-`. */
-type Dashed = Map<SyntaxNode, ItemDash>;
+/** An entry written `- value`: its value, its `-`, and the text of both. */
+interface Item {
+  readonly value: Expression | Spread;
+  readonly dash: ItemDash;
+  readonly span: AnchoredSpan;
+}
+
+/**
+ * The items among a block's entries, by the node read for each: layout reads a list of nodes
+ * (`ItemRules`, whose items carry spans, segments and annotations), and an item's node is its
+ * value, so what else was read of it stands here until the block closes.
+ */
+type Items = Map<SyntaxNode, Item>;
 type Entry = Exclude<LeftOutEntry, Expression> | Expression;
 
 interface Block {
-  readonly read: Items<Entry>;
-  readonly dashed: Dashed;
+  readonly read: readonly Entry[];
+  readonly items: Items;
   readonly named: Named | undefined;
 }
 
@@ -137,8 +152,8 @@ interface Block {
 type LiteralForm = 'struct' | 'map' | 'array';
 type EntryForm = 'item' | 'quoted' | 'named' | 'spread' | 'comprehension' | 'invalid';
 
-function formOfEntry(entry: Entry, dashed: Dashed): EntryForm {
-  if (dashed.has(entry)) {
+function formOfEntry(entry: Entry, items: Items): EntryForm {
+  if (items.has(entry)) {
     return 'item';
   }
   switch (entry.kind) {
@@ -155,13 +170,6 @@ function formOfEntry(entry: Entry, dashed: Dashed): EntryForm {
   }
 }
 
-/** The entries each form holds; the others are left out of the literal, reported but for errors. */
-const holds: Record<LiteralForm, ReadonlySet<EntryForm>> = {
-  struct: new Set(['named', 'spread', 'comprehension', 'invalid']),
-  map: new Set(['quoted', 'spread']),
-  array: new Set(['item']),
-};
-
 /** The form the first deciding entry of a block naming no type gives it (banner). */
 function formDecidedBy(deciding: EntryForm | undefined): LiteralForm {
   if (deciding === 'item') {
@@ -176,63 +184,73 @@ function formDecidedBy(deciding: EntryForm | undefined): LiteralForm {
  */
 function literalOf(
   parser: Parser,
-  { read, dashed, named }: Block,
+  { read, items, named }: Block,
   span: AnchoredSpan,
 ): IndentedLiteral {
-  const spanOf = (entry: Entry): AnchoredSpan => {
-    const dash = dashed.get(entry);
-    return dash === undefined ? entry.span : { ...entry.span, from: dash.span.from };
-  };
-  const forms = read.map((entry) => formOfEntry(entry, dashed));
+  const spanOf = (entry: Entry) => items.get(entry)?.span ?? entry.span;
+  const forms = read.map((entry) => formOfEntry(entry, items));
   reportAfterComprehension(
     parser,
     // An item is no spread beside the comprehension, whatever its value.
     read.map((entry, at) => ({
-      kind: forms[at] === 'item' ? 'ItemDash' : entry.kind,
+      kind: forms[at] === 'item' ? 'item' : entry.kind,
       span: spanOf(entry),
     })),
   );
   const deciding = forms.find((each) => each !== 'spread' && each !== 'invalid');
   const form = named === undefined ? formDecidedBy(deciding) : 'struct';
-  const held: Entry[] = [];
+  const elements: Item['value'][] = [];
+  const entries: (MapEntry | Spread)[] = [];
+  const fields: StructLiteral['items'][number][] = [];
   const leftOut: Entry[] = [];
   read.forEach((entry, at) => {
-    const written = forms[at] ?? 'invalid';
-    if (holds[form].has(written)) {
-      held.push(entry);
-      return;
-    }
-    leftOut.push(entry);
-    if (written !== 'invalid') {
-      parser.report(leftOutDiagnostic(written, form, parser.textSpanOf(spanOf(entry))));
+    const item = items.get(entry);
+    if (form === 'array' && item !== undefined) {
+      elements.push(item.value);
+    } else if (form === 'map' && item === undefined && isMapEntry(entry)) {
+      entries.push(entry);
+    } else if (form === 'struct' && item === undefined && isStructItem(entry)) {
+      fields.push(entry);
+    } else {
+      leftOut.push(entry);
+      const written = forms[at] ?? 'invalid';
+      if (written !== 'invalid') {
+        parser.report(leftOutDiagnostic(written, form, parser.textSpanOf(spanOf(entry))));
+      }
     }
   });
-  switch (form) {
-    case 'array':
-      return {
-        kind: 'ArrayLiteral',
-        span,
-        elements: held as Expression[],
-        dashes: held.flatMap((each) => dashed.get(each) ?? []),
-        leftOut,
-      };
-    case 'map':
-      return { kind: 'MapLiteral', span, entries: held as MapEntry[], leftOut };
-    default: {
-      const items = held as StructLiteral['items'][number][];
-      if (named === undefined) {
-        return { kind: 'StructLiteral', span, type: undefined, items, leftOut };
-      }
-      const { type, isNew } = named;
-      return {
-        kind: isNew ? 'NewStructLiteral' : 'StructLiteral',
-        span: parser.spanFrom(named.start),
-        type,
-        items,
-        leftOut,
-      };
-    }
+  const written = { leftOut, dashes: read.flatMap((entry) => items.get(entry)?.dash ?? []) };
+  if (form === 'array') {
+    return { kind: 'ArrayLiteral', span, elements, ...written };
   }
+  if (form === 'map') {
+    return { kind: 'MapLiteral', span, entries, ...written };
+  }
+  if (named === undefined) {
+    return { kind: 'StructLiteral', span, type: undefined, items: fields, ...written };
+  }
+  return {
+    kind: named.isNew ? 'NewStructLiteral' : 'StructLiteral',
+    span: parser.spanFrom(named.start),
+    type: named.type,
+    items: fields,
+    ...written,
+  };
+}
+
+/** Whether a map holds `entry`: a quoted key or a spread. */
+function isMapEntry(entry: Entry): entry is MapEntry | Spread {
+  return entry.kind === 'MapEntry' || entry.kind === 'Spread';
+}
+
+/** Whether a struct holds `entry`: a name, a shorthand, a spread, a comprehension, or an error. */
+function isStructItem(entry: Entry): entry is Extract<Entry, StructLiteral['items'][number]> {
+  return (
+    entry.kind === 'FieldInitializer' ||
+    entry.kind === 'Spread' ||
+    entry.kind === 'StructComprehension' ||
+    entry.kind === 'Invalid'
+  );
 }
 
 function leftOutDiagnostic(entry: EntryForm, form: LiteralForm, span: Span) {
@@ -265,22 +283,22 @@ function columnAbove(parser: Parser, opener: number): number {
 }
 
 /** Entries nest through their values, so each descends a level (nesting.ts). */
-function entryRules(dashed: Dashed): ItemRules<Entry> {
+function entryRules(items: Items): ItemRules<Entry> {
   return {
-    parseItem: (parser) => nested(parser, () => parseEntry(parser, dashed)),
+    parseItem: (parser) => nested(parser, () => parseEntry(parser, items)),
     separator: ',',
     annotate: undefined,
   };
 }
 
-function parseEntry(parser: Parser, dashed: Dashed): Entry {
+function parseEntry(parser: Parser, items: Items): Entry {
   const { cursor } = parser;
   const { start } = cursor.token.span;
   if (atItem(parser)) {
     cursor.advance();
     const dash: ItemDash = { kind: 'ItemDash', span: parser.spanFrom(start) };
     const value = parseItemValue(parser, start);
-    dashed.set(value, dash);
+    items.set(value, { value, dash, span: parser.spanFrom(start) });
     return value;
   }
   if (cursor.at(spreadOpener)) {
@@ -384,7 +402,7 @@ function parseKeyedValue(parser: Parser): IndentedLiteral {
   const { cursor } = parser;
   const { start } = cursor.token.span;
   const column = parser.columnOf(cursor.token);
-  const dashed: Dashed = new Map();
-  const { items } = cursor.inBlock(column, () => parseLines(parser, entryRules(dashed)));
-  return literalOf(parser, { read: items, dashed, named: undefined }, parser.spanFrom(start));
+  const items: Items = new Map();
+  const { items: read } = cursor.inBlock(column, () => parseLines(parser, entryRules(items)));
+  return literalOf(parser, { read, items, named: undefined }, parser.spanFrom(start));
 }

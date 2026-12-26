@@ -17,6 +17,7 @@
 
 import { builders } from 'prettier/doc';
 import { isIndented } from '../../compiler/syntax/expressions/indented-literals.ts';
+import { isFieldsLiteral } from '../../compiler/syntax/expressions/structs/built-types.ts';
 import type { FieldsLiteral } from '../../compiler/syntax/expressions/structs/index.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
@@ -41,10 +42,7 @@ export function structValueForms(
     return;
   }
   const docs = value.items.map((entry) => printer.print(entry));
-  const type =
-    value.type === undefined
-      ? undefined
-      : [value.kind === 'NewStructLiteral' ? 'new ' : '', printer.print(value.type)];
+  const type = value.type === undefined ? undefined : typeHead(printer, value);
   return bracedOrIndented({
     before: opening,
     braced: [' ', type ?? 'struct', '{', join(', ', docs), '}'],
@@ -54,8 +52,11 @@ export function structValueForms(
   });
 }
 
-function isFieldsLiteral(node: SyntaxNode): node is FieldsLiteral {
-  return node.kind === 'StructLiteral' || node.kind === 'NewStructLiteral';
+/** `T` or `new T`, the head of a literal naming its type, in braces or over its block. */
+export function typeHead(printer: Printer, value: FieldsLiteral): builders.Doc {
+  return value.type === undefined
+    ? ''
+    : [value.kind === 'NewStructLiteral' ? 'new ' : '', printer.print(value.type)];
 }
 
 /** Whether `entry` is one both forms hold: a named field, a spread or a struct comprehension. */

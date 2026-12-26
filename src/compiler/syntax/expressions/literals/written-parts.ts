@@ -1,7 +1,8 @@
 /**
  * The expression that writes one part of a literal value (§3.2, §3.3, §5.3), found by the steps of
  * a data path (foundation/language/values/constant-data.ts): what a diagnostic about a part of a
- * constant points at. Only what a literal spells out is followed (a struct literal's fields, a map's quoted keys and their values, an array's items, a variant call's arguments by name or
+ * constant points at. Only what a literal spells out is followed (a struct literal's fields, a
+ * map's quoted keys and their values, an array's items, a variant call's arguments by name or
  * position); a part reached any other way, through another constant or a default, is written by
  * the nearest expression found on the way.
  */

@@ -25,6 +25,7 @@ import {
   type IndentedLiteral,
   isIndented,
 } from '../../../../compiler/syntax/expressions/indented-literals.ts';
+import { isFieldsLiteral } from '../../../../compiler/syntax/expressions/structs/built-types.ts';
 import type {
   FieldItem,
   FieldsLiteral,
@@ -105,7 +106,7 @@ function indentedEntryPlaceAt(
     (node) => [node, ...childrenOf(tree, node)],
   );
   const value = around.filter(isIndented).findLast((each) => {
-    const [first] = writtenEntries(each);
+    const [first] = entryStartsOf(each);
     if (first === undefined) {
       return column > indentationAt(text, spanIn(tree, each.span).start);
     }
@@ -115,15 +116,8 @@ function indentedEntryPlaceAt(
   if (value === undefined) {
     return undefined;
   }
-  const item = itemAt(tree, writtenEntries(value), start);
+  const item = itemAt(tree, entryStartsOf(value), start);
   return { kind: 'literalField', literal: value, item, opens: false };
-}
-
-/** Every entry `literal`'s block wrote where it starts, those it leaves out (§3.2) among them. */
-function writtenEntries(literal: IndentedLiteral): readonly SyntaxNode[] {
-  return [...entryStartsOf(literal), ...literal.leftOut].toSorted(
-    (first, second) => first.span.from - second.span.from,
-  );
 }
 
 /**
@@ -154,15 +148,11 @@ function isBraced(node: SyntaxNode | undefined): node is FieldsLiteral {
   return isFieldsLiteral(node) && !isIndented(node);
 }
 
-function isFieldsLiteral(node: SyntaxNode | undefined): node is FieldsLiteral {
-  return node?.kind === 'StructLiteral' || node?.kind === 'NewStructLiteral';
-}
-
 export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): readonly Candidate[] {
   const { literal, item } = place;
   const { checker, module } = cursor;
   const body = checker.lookup.bodyHolding(module, literal);
-  const items = isIndented(literal) ? writtenEntries(literal) : literal.items;
+  const items = isIndented(literal) ? entryStartsOf(literal) : literal.items;
   const start = writingStart(cursor);
   const ended = items.some(
     (each) => each.kind === 'StructComprehension' && spanIn(cursor.tree, each.span).end <= start,

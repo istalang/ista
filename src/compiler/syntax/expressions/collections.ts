@@ -14,17 +14,10 @@ export interface Spread extends NodeOf<'Spread'> {
   readonly expression: Expression;
 }
 
-/** `[a, b]`; written indented (§3.2), an item per line, each after the `-` of `dashes`. */
+/** `[a, b]`; written indented (§3.2), an item per line, each after a `-`. */
 export interface ArrayLiteral extends NodeOf<'ArrayLiteral'>, WrittenIndented {
   readonly elements: readonly (Expression | Spread)[];
-  readonly dashes?: readonly ItemDash[];
 }
-
-/**
- * The `-` opening an indented array's item (§3.2): where the item starts, which its value's node
- * leaves out, for what reads the text as written (comments, blank lines, a cursor's column).
- */
-export interface ItemDash extends NodeOf<'ItemDash'> {}
 
 /** `[k: v]`, and `[:]` when empty. */
 export interface MapLiteral extends NodeOf<'MapLiteral'>, WrittenIndented {

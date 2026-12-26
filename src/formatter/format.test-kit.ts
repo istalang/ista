@@ -16,6 +16,7 @@ import {
 } from '../compiler/syntax/declarations/module-directives.ts';
 import { isBlockLambda } from '../compiler/syntax/expressions/closures/lambdas.ts';
 import { isIndented } from '../compiler/syntax/expressions/indented-literals.ts';
+import { isFieldsLiteral } from '../compiler/syntax/expressions/structs/built-types.ts';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
@@ -130,10 +131,10 @@ function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   if (node.kind === 'TypeBinder' && node.condition !== undefined && asksNothing(node.condition)) {
     return { ...node, condition: undefined };
   }
-  if (!isIndented(node) || node.kind === 'ArrayLiteral' || node.kind === 'MapLiteral') {
+  if (!(isIndented(node) && isFieldsLiteral(node))) {
     return node;
   }
-  const { leftOut: _, ...braced } = node;
+  const { leftOut: _, dashes: __, ...braced } = node;
   return braced;
 }
 

@@ -14,6 +14,7 @@
 import type { Call } from '../../compiler/syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../compiler/syntax/expressions/closures/lambdas.ts';
 import { isIndented } from '../../compiler/syntax/expressions/indented-literals.ts';
+import { isFieldsLiteral } from '../../compiler/syntax/expressions/structs/built-types.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import { handlerOrElse, type SomeHandlers } from '../../foundation/structures/kind-table.ts';
@@ -42,7 +43,7 @@ export function standingIn(parent: SyntaxNode, child: SyntaxNode): Standing {
 function syntaxStanding(parent: SyntaxNode, child: SyntaxNode): Standing {
   if (isIndented(parent)) {
     // A literal written indented (§3.2) holds its entries on lines, its type before them.
-    return besideHead('type' in parent ? parent.type : undefined, child, 'lines');
+    return besideHead(isFieldsLiteral(parent) ? parent.type : undefined, child, 'lines');
   }
   return handlerOrElse(standings, parent, standsOutside)(undefined, parent, child);
 }

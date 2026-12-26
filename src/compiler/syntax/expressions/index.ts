@@ -33,7 +33,6 @@ import type {
   Comprehension,
   FieldComprehension,
   FieldHeader,
-  ItemDash,
   MapEntry,
   MapLiteral,
   Spread,
@@ -41,6 +40,7 @@ import type {
 import type { Await, ConditionalBranch, ElseClause, If, Propagate } from './control/index.ts';
 import type { Is, IsNot, Match, MatchCase } from './control/match.ts';
 import type { Select, SelectCase } from './control/select.ts';
+import type { ItemDash } from './indented-literals.ts';
 import type { Literal, RegexLiteral } from './literals/literals.ts';
 import type { TemplateLiteral, TemplateText } from './literals/templates.ts';
 import type { Tuple, TupleElement } from './literals/tuples.ts';

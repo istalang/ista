@@ -15,6 +15,7 @@ import type { MapEntry, MapLiteral } from '../../compiler/syntax/expressions/col
 import { isBlockMissing, isIndented } from '../../compiler/syntax/expressions/indented-literals.ts';
 import { type Expression, unparenthesized } from '../../compiler/syntax/expressions/index.ts';
 import type { StringLiteral } from '../../compiler/syntax/expressions/literals/literals.ts';
+import { isFieldsLiteral } from '../../compiler/syntax/expressions/structs/built-types.ts';
 import type { FieldInitializer } from '../../compiler/syntax/expressions/structs/index.ts';
 import { topLevelConstant } from '../../compiler/syntax/statements/top-level-constants.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
@@ -59,7 +60,7 @@ export function linkEdits(tree: SyntaxTree, change: LinkChange): LinkEdits {
   if (
     value === undefined ||
     !isIndented(value) ||
-    !('items' in value) ||
+    !isFieldsLiteral(value) ||
     value.items.length === 0
   ) {
     return byHand('its `const package` is written as `Package:` with one field per line');

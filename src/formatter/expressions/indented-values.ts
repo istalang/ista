@@ -13,18 +13,18 @@
  */
 
 import { builders } from 'prettier/doc';
-import type { ItemDash } from '../../compiler/syntax/expressions/collections.ts';
 import {
   entriesOf,
-  entryStartsOf,
   type IndentedLiteral,
+  type ItemDash,
   opensBlockBelow,
 } from '../../compiler/syntax/expressions/indented-literals.ts';
+import { isFieldsLiteral } from '../../compiler/syntax/expressions/structs/built-types.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
-import { blankBetween } from '../layout/item-lines.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Printer } from '../printer.ts';
 import { entryRows, startsOnLineOf } from './entry-rows.ts';
-import { structValueForms } from './struct-values.ts';
+import { structValueForms, typeHead } from './struct-values.ts';
 
 const { align, hardline, indent } = builders;
 
@@ -72,23 +72,17 @@ function rows(printer: Printer, node: IndentedLiteral, newline: builders.Doc): b
   if (node.kind !== 'ArrayLiteral') {
     return entryRows(printer, entriesOf(node), newline);
   }
-  const dashes = entryStartsOf(node);
-  return node.elements.map((each, index) => {
-    const dash = dashes[index] as ItemDash;
-    const above = node.elements[index - 1];
-    return [
-      above === undefined ? '' : [newline, blankBetween(printer, above, dash) ? newline : ''],
-      item(printer, dash, each),
-    ];
+  const dashOf = (index: number) => node.dashes[index] ?? unreachable('An item without its dash.');
+  return entryRows(printer, node.elements, newline, {
+    startOf: (_, index) => dashOf(index),
+    print: (value, index) => item(printer, dashOf(index), value),
   });
 }
 
-/** `node` as its block: its type's `T:` or `new T:` if it names one, its entries on the lines below. */
+/** `node` as its block: `T:` or `new T:` if it names its type, its entries on the lines below. */
 export function indentedLiteral(printer: Printer, node: IndentedLiteral): builders.Doc {
   return [
-    node.kind === 'ArrayLiteral' || node.kind === 'MapLiteral' || node.type === undefined
-      ? ''
-      : [node.kind === 'NewStructLiteral' ? 'new ' : '', printer.print(node.type), ':'],
+    opensBlockBelow(node) || !isFieldsLiteral(node) ? '' : [typeHead(printer, node), ':'],
     printer.dangling(node),
     indent([hardline, rows(printer, node, hardline)]),
   ];

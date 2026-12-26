@@ -47,3 +47,9 @@ it('offers an indented entry’s own field again, the cursor at its start', () =
     names('    x = P:', '        ‸first: 1', '        second: "s"', '        third: 2'),
   ).toEqual(['first']);
 });
+
+it('offers an indented value’s fields on the line after an item its form leaves out', () => {
+  const left = ['second', 'third', 'for'];
+  expect(names('    x = P:', '        - 1', '        ‸')).toEqual(['first', ...left]);
+  expect(names('    x = P:', '        first: 1', '        - 2', '        ‸')).toEqual(left);
+});

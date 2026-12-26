@@ -2,6 +2,7 @@
 
 import { entriesOf, isIndented } from '../../../syntax/expressions/indented-literals.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import { isFieldsLiteral } from '../../../syntax/expressions/structs/built-types.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';
 
@@ -46,7 +47,9 @@ export function checkedChildrenOf(
   }
   // Of a literal written indented, only what it builds: what it leaves out is checked alone.
   const built = new Set(entriesOf(node));
-  return children.filter((child) => built.has(child) || ('type' in node && child === node.type));
+  return children.filter(
+    (child) => built.has(child) || (isFieldsLiteral(node) && child === node.type),
+  );
 }
 
 /**

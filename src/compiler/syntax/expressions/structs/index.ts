@@ -20,8 +20,9 @@ export interface StructLiteral extends NodeOf<'StructLiteral'>, WrittenIndented 
 }
 
 /**
- * `new Inbox<T>{…}` or `new Inbox<T>:` over its fields: a shared struct's literal, whose value is built in a new cell (§5.4). Only a
- * named struct follows `new`, and nothing takes the literal apart, so it is a kind of its own.
+ * `new Inbox<T>{…}` or `new Inbox<T>:` over its fields: a shared struct's literal, whose value is
+ * built in a new cell (§5.4). Only a named struct follows `new`, and nothing takes the literal
+ * apart, so it is a kind of its own.
  */
 export interface NewStructLiteral extends NodeOf<'NewStructLiteral'>, WrittenIndented {
   readonly type: NamedType;
