@@ -68,7 +68,7 @@ export class AnnotationReads implements InstantiationCheck {
       .flatMap((read) => perField(concreteQuery(read, concrete)))
       .filter(isDecided)
       .flatMap((query) => {
-        const annotation = unreadType(readers, query, checker.fitting);
+        const annotation = unreadType(readers, query, checker);
         return annotation === undefined ? [] : [{ annotation, asked: query.asked }];
       });
     return (

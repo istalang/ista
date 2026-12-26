@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-16
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -310,7 +310,7 @@ src/
                                                                  every reader of a condition sees them; checks/ what is refused or warned of a condition as written,
                                                                  shapes/ a struct type read as a shape and a shape's traits), type-parameters/ (stated type
                                                                  parameters, defaults, traits for `any`, variance markers), noted-checks/ (what a use notes for its module, run per site once it is checked: the arguments
-                                                                 given for conditions, a reduction's requirements and the witnesses a module passes over), functions/ (signatures, parameters, statics, overload clashes,
+                                                                 given for conditions, and what a generic declaration asks of each instantiation: its reductions, its entries into `any`, the traits of narrowed types and its reads of annotations, closed over its calls; the witnesses a module passes over), functions/ (signatures, parameters, statics, overload clashes,
                                                                  what `fn get` asks of a function: getters.ts), bodies/ (aliases, associated types and type parameters' defaults, their
                                                                  recursion), layout/ (declared types' fields and variants, the rules structs keep), expansion/
                                                                  (generics needing endlessly many instantiations)

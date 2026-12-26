@@ -6,14 +6,18 @@
  * subject and the key are concrete, as they are here, laid out: `annotation`'s one constant
  * (`annotationForm`, `none` included); `annotations`' an array of each annotation read
  * (`annotationsRead`), a constant of its own type fitted into the type asked for as code fits any
- * value (`fittedIn`), so an `any` type takes its members as it does from any conversion.
+ * value (`fittedIn`), so an `any` type takes its members as it does from any conversion. One it
+ * can't read, converting into several members of a union, was refused where the read is
+ * instantiated (5962), so meeting one here is a broken invariant, never an annotation left out.
  */
 
 import type { Register } from '../../../definition/operands.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import {
   type AnswerReaders,
   annotationForm,
   annotationsRead,
+  unreadType,
 } from '../../checker/surface/declared/annotations/annotation-answers.ts';
 import {
   type AnnotationQuery,
@@ -44,6 +48,11 @@ export function annotationValue(
   if (concrete.read === 'one') {
     const form = annotationForm(readers, concrete, type);
     return context.constant(constantValue(context, form), type, span);
+  }
+  if (unreadType(readers, concrete, context.checker) !== undefined) {
+    return unreachable(
+      'An annotation converting into several members of the type asked for is refused where the read is instantiated (5962).',
+    );
   }
   const items = annotationsRead(readers, concrete).map(({ form, type: own }) => {
     const register = context.constant(constantValue(context, form), own, span);

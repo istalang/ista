@@ -11,8 +11,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { isKeyedFit, type WrittenFit } from '../../surface/body/checked-fit.ts';
-import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
-import type { FunctionCall, Witness } from '../../surface/calls/resolved-call.ts';
+import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { isKnown } from '../parts/knowing.ts';
 import { mentionsError } from '../parts/type-parts.ts';
@@ -70,21 +69,6 @@ export function witnessesPutIn(
     put.every(({ witness }) => witness.kind !== 'call' || witness.call.kind === 'function') &&
     (put.length > 0 || isKnown(member));
   return named ? put : undefined;
-}
-
-/**
- * The calls the witnesses `conversion` puts into its `any` make, each with the calls it makes of
- * its own witnesses; undefined where some can't be named here (`witnessesPutIn`).
- */
-export function callsPutIn(
-  rules: Pick<Checker, 'traitObjects'>,
-  conversion: Conversion,
-): readonly FunctionCall[] | undefined {
-  return witnessesPutIn(rules, conversion)?.flatMap(({ witness }) =>
-    witness.kind === 'call' && witness.call.kind === 'function'
-      ? functionCallsWithin(witness.call)
-      : [],
-  );
 }
 
 /** A value `body` puts into an `any`, and the site putting it there. */

@@ -38,6 +38,10 @@ fn oneWay() -> Int:
 const held = annotations<any(Refers) | any(Labelled), Order, "customerId">().length()
 #~^ 5962 `annotations<any(Refers) | any(Labelled), Order, "customerId">()`
 
+# A constant's call runs its function's code, which never reads one either.
+const called = ofStruct<Order>()
+#~^ 5962 `ofStruct<Order>()`
+
 fn asValue() -> Int:
     const read: fn() -> Array<any(Refers) | any(Labelled)> = annotations<any(Refers) | any(Labelled), Order>
     #~^ 5962 `annotations<any(Refers) | any(Labelled), Order>`
@@ -72,4 +76,35 @@ fn instantiated() -> Array<Int>: [
     ...eachField<Plain>()
     ...eachField<Order>()
     #~^ 5962 `eachField<Order>()`
+]
+
+# A function no call names is instantiated too: a witness a value carries into an `any`, where
+# the value is put in, and a generic struct's field default, where a literal leaves it the field.
+trait Counts { fn counts(self: Self) -> Int }
+
+struct Box<S> { n: Int }
+fn counts<S>(self: Box<S>) -> Int: annotations<any(Refers) | any(Labelled), S>().length()
+
+fn viaAny(counted: any(Counts)) -> Int: counted.counts()
+
+fn boxed<S>() -> any(Counts): Box<S>{1}
+
+struct Held<S>:
+    n: Int = annotations<any(Refers) | any(Labelled), S>().length()
+
+struct HeldThrough<S>:
+    n: Int = ofStruct<S>()
+
+fn unwritten() -> Array<Int>: [
+    viaAny(Box<Plain>{1})
+    viaAny(Box<Order>{1})
+    #~^ 5962 `Box<Order>{1}`
+    boxed<Plain>().counts()
+    boxed<Order>().counts()
+    #~^ 5962 `boxed<Order>()`
+    Held<Plain>{}.n
+    Held<Order>{}.n
+    #~^ 5962 `Held<Order>{}`
+    HeldThrough<Order>{}.n
+    #~^ 5962 `HeldThrough<Order>{}`
 ]

@@ -39,6 +39,7 @@ import {
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { waitCallsMade } from '../../surface/calls/wait-calls.ts';
 import { codeParameters } from '../../surface/declared/parameters.ts';
+import { conversionsPutBy } from '../../types/fitting/any-conversions.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
@@ -46,6 +47,7 @@ import { heldTypes } from '../../types/properties/value-walk.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 import { codeBodiesOf } from '../flow/function-code.ts';
+import { callsPutIn } from './carried-witnesses.ts';
 
 type ReachSeams = Pick<
   Checker,
@@ -65,6 +67,8 @@ type ReachSeams = Pick<
   | 'externHeldOf'
   | 'typeKeys'
   | 'typeRules'
+  | 'fitOf'
+  | 'traitObjects'
 >;
 
 /** A type a function's code makes, and the node making it. */
@@ -191,8 +195,8 @@ function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is Functi
 }
 
 /**
- * The calls `declaration`'s code makes, through witnesses and waits, whose type arguments name its
- * own type parameters: those an instantiation makes anew, through which a callee leaves it what an
+ * The calls `declaration`'s code makes, through witnesses and waits, and those the witnesses its
+ * values carry into an `any` make (§8.3), whose type arguments name its own type parameters: those an instantiation makes anew, through which a callee leaves it what an
  * instantiation alone decides (foundation/structures/graphs/closed-sets.ts).
  */
 export function passingCallsOf(
@@ -200,8 +204,11 @@ export function passingCallsOf(
   declaration: FunctionDeclaration,
 ): readonly FunctionCall[] {
   const own = ownParametersOf(declaration);
-  return writtenCallsOf(checker, declaration).flatMap(({ call }) =>
-    passesOn(call, own) ? [call] : [],
+  const carried = codeBodiesOf(checker, declaration)
+    .flatMap((body) => conversionsPutBy(checker, body))
+    .flatMap(({ conversion }) => callsPutIn(checker, conversion) ?? []);
+  return [...writtenCallsOf(checker, declaration).map(({ call }) => call), ...carried].filter(
+    (call) => passesOn(call, own),
   );
 }
 

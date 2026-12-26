@@ -21,11 +21,12 @@ import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
 import type { FunctionCall, RequirementCall } from '../../../surface/calls/resolved-call.ts';
 import { memberWitness } from '../../../surface/calls/witness-closing/index.ts';
 import type { FlowFunction, Operation, OperationOf } from '../../../surface/flow/flow-ir.ts';
-import { callsPutIn, conversionsOf } from '../../../types/fitting/any-conversions.ts';
+import { conversionsOf } from '../../../types/fitting/any-conversions.ts';
 import type { PartRules } from '../../../types/fitting/conversion-parts.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
+import { callsPutIn } from '../../reach/carried-witnesses.ts';
 
 export type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
 

@@ -45,7 +45,7 @@ import type { LookupQueries } from './surface/denotation.ts';
 import type { DurableKeyQueries } from './surface/durable-keys.ts';
 import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
 import type { UsedCode } from './surface/used-code.ts';
-import type { Fit } from './types/fitting/fit/index.ts';
+import type { Fit, Fitting } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
 import type { TypeKeys } from './types/identity/type-keys/index.ts';
 import type { Substitution } from './types/parts/substitution.ts';
@@ -262,6 +262,8 @@ export interface Checker {
    * when it can't.
    */
   readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
+  /** The rules `fitOf` fits by, for a question of fitting it doesn't answer (types/fitting/fit/). */
+  readonly fitting: Fitting;
   readonly fitValue: (producer: TypedProducer, expected: Type) => Fit | undefined;
   /**
    * The program's rules for building types (types/type/type-rules.ts), which every substitution and

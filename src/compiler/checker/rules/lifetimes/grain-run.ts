@@ -29,11 +29,12 @@ import {
 } from '../../surface/calls/witness-closing/index.ts';
 import { isCloneFunction } from '../../surface/declared/language-functions.ts';
 import { givesFuture, keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
-import { callsPutIn, conversionsOf } from '../../types/fitting/any-conversions.ts';
+import { conversionsOf } from '../../types/fitting/any-conversions.ts';
 import { boundKeyOf } from '../../types/identity/type-keys/structure.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { hasBody } from '../flow/function-code.ts';
+import { callsPutIn } from '../reach/carried-witnesses.ts';
 import type { AnalysisContext } from './analysis/context.ts';
 import { grainPolicies } from './analysis/grains/policy.ts';
 import { type Analysis, analyze } from './analysis/index.ts';

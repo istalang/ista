@@ -21,13 +21,14 @@
  *   one path.
  * - **An annotation `annotations` can't read** converts into several members of the union asked
  *   for (`unreadType`): an error where the read's type arguments are decided
- *   (constructs/declarations/noted-checks/annotation-reads.ts), so no reader meets one.
+ *   (constructs/declarations/noted-checks/annotation-reads.ts), so code never reads one: lowering
+ *   throws on one, while compile time, which may compute in code already in error, leaves it out.
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
-import { convertsIntoSeveral, type Fitting } from '../../../types/fitting/fit/index.ts';
+import { convertsIntoSeveral } from '../../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import {
   noSubstitution,
@@ -111,7 +112,7 @@ export function annotationsRead(
 export function unreadType(
   readers: AnswerReaders,
   query: AnnotationQuery,
-  fitting: Fitting,
+  { fitting }: Pick<Checker, 'fitting'>,
 ): Type | undefined {
   const { asked } = query;
   return writtenOn(readers, query).find(
