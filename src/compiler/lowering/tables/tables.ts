@@ -32,7 +32,6 @@ import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Checker } from '../../checker/check.ts';
 import { passesAll } from '../../checker/surface/calls/call-bindings.ts';
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
-import type { CheckedClean } from '../../checker/surface/declared/constants/constant-evaluator.ts';
 import { qualifiedNameOf } from '../../checker/surface/qualified-names.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
@@ -44,6 +43,7 @@ import type {
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
+import type { RecordedClean } from '../checked-reading.ts';
 import type { Lowering } from '../context.ts';
 import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
 import type { EntryIdentities, HostExternDeclaration, LoweredEntry } from './entries.ts';
@@ -134,7 +134,7 @@ export class DefinitionTables {
       /** What each entry asks, of these tables and of `clean`, which whoever asks records there. */
       readonly requests: TableRequests;
       /** The clean check this lowering asks as it reads (checked-reading.ts); none for code checked beforehand. */
-      readonly clean?: CheckedClean | undefined;
+      readonly clean?: RecordedClean | undefined;
       /** Called with each function entry's key as it is lowered here: a seam for tests to count. */
       readonly observe?: ((key: string) => void) | undefined;
       readonly fold: boolean;

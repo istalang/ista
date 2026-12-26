@@ -5,15 +5,15 @@
  * mistaken body, so its own rules hold for what it does read; `LoweredMistake` stops it at one.
  */
 
+import { memo } from '../../foundation/structures/memo/index.ts';
 import type { CheckedConstant, Checker } from '../checker/check.ts';
 import type { CheckedClean } from '../checker/surface/declared/constants/constant-evaluator.ts';
 import type { UsedCode } from '../checker/surface/used-code.ts';
-import type { ModuleId } from '../program/module-ids.ts';
 import type { SyntaxNode } from '../syntax/tree/index.ts';
 import { type DeclaredTypes, declaredTypesOf, LoweredMistake } from './declared-types.ts';
 import { type EntryKeys, entryKeysOf } from './tables/instances/entry-keys.ts';
 import { ownerModule, ownerNode } from './tables/instances/index.ts';
-import type { TableRequests } from './tables/requests.ts';
+import type { CleanQuestion, TableRequests } from './tables/requests.ts';
 
 /** The readers and keys a lowering checking as it goes uses in place of the tables' own. */
 interface CheckedReading {
@@ -59,16 +59,53 @@ export function cleanCodeOnly(checker: Checker, checkedClean: CheckedClean): Che
   };
 }
 
+/** The clean check as one lowering asks it, each question recorded as the asking entry's. */
+export interface RecordedClean extends CheckedClean {
+  /**
+   * `question`, put again by a program taking over the entry whose lowering asked it
+   * (tables/kept/kept-reuse.ts): answered clean already where it was since this lowering last
+   * read a body.
+   */
+  readonly again: (question: CleanQuestion) => boolean;
+}
+
 /**
- * `checkedClean`, each question put to it recorded in `requests` as the asking entry's, which a
- * program taking the entry over puts again (tables/kept/kept-reuse.ts).
+ * `checkedClean`, each question put to it recorded in `requests` as the asking entry's.
+ *
+ * A program taking entries over puts their questions again, most of them many times: every entry
+ * naming a function asks of it. The check answers by all the constant has reached, so asking is
+ * not free (a fifth of checking many tables), while nothing new is reached between two askings
+ * but by a body this lowering reads and writes itself: until the next one, a question answered
+ * clean is clean.
  */
-export function recordedIn(requests: TableRequests, checkedClean: CheckedClean): CheckedClean {
-  const asking = (asked: 'named' | 'read') => (module: ModuleId, node: SyntaxNode) => {
-    requests.ask({ asked, module, node });
-    return checkedClean[asked](module, node);
+export function recordedIn(requests: TableRequests, checkedClean: CheckedClean): RecordedClean {
+  /** The questions answered clean since a body was last read, by their node. */
+  const clean = new Map<SyntaxNode, Set<CleanQuestion['asked']>>();
+  const answered = (question: CleanQuestion): boolean => {
+    const { asked, module, node } = question;
+    requests.ask(question);
+    const answer = checkedClean[asked](module, node);
+    if (answer) {
+      memo(clean, node, () => new Set<CleanQuestion['asked']>()).add(asked);
+    }
+    return answer;
   };
-  return { named: asking('named'), read: asking('read') };
+  return {
+    named: (module, node) => answered({ asked: 'named', module, node }),
+    read: (module, node) => {
+      // The body read is written next, which reaches what nothing asked of yet.
+      clean.clear();
+      requests.ask({ asked: 'read', module, node });
+      return checkedClean.read(module, node);
+    },
+    again: (question) => {
+      if (clean.get(question.node)?.has(question.asked) === true) {
+        requests.ask(question);
+        return true;
+      }
+      return answered(question);
+    },
+  };
 }
 
 /** `constant`, with its value; one with none failed, which stops the lowering reading it. */

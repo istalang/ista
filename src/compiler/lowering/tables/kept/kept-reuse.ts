@@ -30,9 +30,9 @@ import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
 import type { TypeDefinition, TypeReference } from '../../../../definition/tables/types.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { CheckedClean } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import type { RecordedClean } from '../../checked-reading.ts';
 import { LoweredMistake, type LoweringChecker } from '../../declared-types.ts';
 import { type EntryIdentities, identityOf, type LoweredEntry } from '../entries.ts';
 import type { UnfoldedFunction } from '../folding/unfolded.ts';
@@ -62,7 +62,7 @@ interface KeptReuseSeams {
   readonly requests: TableRequests;
   readonly reads: LoweringReads;
   /** The clean check the program's lowering asks; none for one of code checked beforehand. */
-  readonly clean: CheckedClean | undefined;
+  readonly clean: RecordedClean | undefined;
   readonly constant: (contents: Value) => number;
   readonly moduleIndex: (module: ModuleId) => number;
 }
@@ -160,8 +160,8 @@ export class KeptReuse {
       unreachable(`${owner.key} is kept with no reads logged.`);
     }
     if (clean !== undefined) {
-      for (const { asked, module, node } of kept.questions) {
-        if (!clean[asked](module, node)) {
+      for (const question of kept.questions) {
+        if (!clean.again(question)) {
           throw new LoweredMistake('An entry taken over reaches a mistake checking reported.');
         }
       }
