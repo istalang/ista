@@ -139,9 +139,13 @@ describe('a name cut short', () => {
 });
 
 describe('a cut the sweep leaves aside', () => {
+  it('is a cut of the corpus', () => {
+    const sites = new Set(cuts.map(({ site }) => site));
+    expect([...known.keys()].filter((site) => !sites.has(site))).toEqual([]);
+  });
+
   it.fails.for([...known])('is still reported beyond the parser: %s (%s)', ([site]) => {
     const cut = cuts.filter((each) => each.site === site);
-    expect(cut).toHaveLength(1);
     expect(
       diagnosedCuts(cut).flatMap(({ cut: each, diagnostics }) => reportedAtCut(each, diagnostics)),
     ).toEqual([]);
