@@ -934,7 +934,7 @@ ista fn includes<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
 # Sets the value for `key`.
 ista fn set<K: Disposable, V>(
   self: WeakMap<K, V>
-  esc key: K
+  key: K
   esc value: V
 ) -> Unit
 # Removes `key`, and says whether it was there.
