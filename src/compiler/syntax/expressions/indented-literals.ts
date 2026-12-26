@@ -22,12 +22,7 @@ import type {
 } from './structs/index.ts';
 
 /** An entry of an indented block that the literal it writes leaves out. */
-export type LeftOutEntry =
-  | FieldInitializer
-  | MapEntry
-  | Spread
-  | StructComprehension
-  | Expression;
+export type LeftOutEntry = FieldInitializer | MapEntry | Spread | StructComprehension | Expression;
 
 /** What a literal an indented block may write holds of the block (banner). */
 export interface WrittenIndented {
