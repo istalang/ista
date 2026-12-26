@@ -83,10 +83,11 @@ export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
   for (const { place, call: function_ } of callee.summary?.lendsToCalls ?? []) {
     const reference = place.kind === 'parameter' ? passed(place.index) : undefined;
     const given = function_.kind === 'parameter' ? argumentsFilling(call, function_.index) : [];
-    for (const each of reference === undefined ? [] : given) {
-      for (const invoked of each.kind === 'value' ? calledInputsOf(at, each.value) : []) {
-        analysis.noted.lendsToCalls.push({ place: reference, call: invoked });
-      }
+    if (reference !== undefined) {
+      const invoked = given.flatMap((each) =>
+        each.kind === 'value' ? calledInputsOf(at, each.value) : [],
+      );
+      analysis.noted.lendsToCalls.push(...invoked.map((input) => ({ place: reference, call: input })));
     }
   }
 }
