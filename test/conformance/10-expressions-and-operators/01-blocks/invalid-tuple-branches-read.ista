@@ -26,3 +26,19 @@ fn matchMember(a: Int?) -> String:
 
 fn agreeingTemplate(c: Bool) -> String: `${if c: (1, 2.5) else: (2, 1)}`
 #~^ 5060 `if c: (1, 2.5) else: (2, 1)`
+
+fn itemRead(c: Bool, n: Int) -> Int: (if c: (1, n) else: ("x", n)).0
+#~^ 5005 `("x", n)`
+
+fn besideNoTuple(c: Bool, n: Int) -> String: `${if c: 2.5 else: (n, 2.5)}`
+#~^ 5005 `(n, 2.5)`
+
+fn besideArray(c: Bool) -> String: `${if c: 1 else: [1]}`
+#~^ 5005 `[1]`
+
+fn branchesInsideItem(c: Bool, n: Int) -> Int: (if c: 1 else: (1, (if c: (n, 1) else: (1, n)))).1
+#~^ 5005 `(1, (if c: (n, 1) else: (1, n)))`
+
+fn disagreeingInsideItem(c: Bool, n: Int) -> Int:
+  (if c: (1, (if c: (n, "a") else: ("b", n))) else: (1, (2, "x"))).0
+  #~^ 5005 `("b", n)`

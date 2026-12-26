@@ -28,8 +28,8 @@ import {
 } from '../../types/inference/system-reading.ts';
 import { mentionsAnyVariable, producesValue } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import { mentionsError } from '../../types/parts/type-parts.ts';
-import type { Type } from '../../types/type/index.ts';
+import { mentionsError, openKeysIn } from '../../types/parts/type-parts.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { agreedType, inferredResult, type Produced, settleAgreement } from './agreement.ts';
 import { placeholderOf } from './placeholders.ts';
@@ -140,7 +140,7 @@ export function openAgreement(
   const add = (each: Produced) => {
     produced.push(each);
     known.push(ownValue(inference, each));
-    written.push({ ...each, type: tentativeIn(each.type, inference.reading) ?? each.type });
+    written.push({ ...each, type: writtenSoFar(inference, each.type) });
     inference.matchArgument(type, each);
     shared.note(each);
   };
@@ -154,7 +154,13 @@ export function openAgreement(
     inference.match(expected, type);
   }
   const agreeing = reportedDefault(context.checker.fitting, produced, known);
-  writtenAgreements.set(type, () => agreedType(closedOf(written), context.checker.fitting).decided);
+  if (type.kind === 'variable') {
+    const { fitting } = context.checker;
+    writtenAgreements.set(type.variable, () => {
+      const { decided, disagreeing } = agreedType(closedOf(written, fitting), fitting);
+      return disagreeing.length === 0 ? decided : undefined;
+    });
+  }
   const complete = () => {
     const settled = produced.map((each) => ({ ...each, type: inference.solved(each.type) }));
     const agreed = inference.solved(type);
@@ -164,7 +170,7 @@ export function openAgreement(
       produced: settled,
     });
     const result = settleAgreement(context, settled, decided, mismatch) ?? agreed;
-    reportUnsettled(context, decided, written, mismatch);
+    reportUnsettled(context, { decided, settled, written, mismatch });
     return result;
   };
   const settling = {
@@ -177,42 +183,75 @@ export function openAgreement(
 }
 
 /**
- * What the producers of an open agreement agree on as they were written, by the type standing for
- * their value: how an agreement holding another as a producer reads that one (`closedOf`). Kept
- * by the type, which no other agreement shares, and asked only once both are complete.
+ * `type` as written so far in `inference`'s system: each variable it mentions by what its bounds
+ * tell (`tentativeIn`), a literal's by what was written; one they tell nothing of yet, an
+ * agreement's own among them, stays.
  */
-const writtenAgreements = new WeakMap<Type, () => Type | undefined>();
-
-/**
- * `written`, producers as they were written, those still open left out: one that is an agreement
- * of its own reads as what its producers agree on, written.
- */
-function closedOf(written: readonly Produced[]): readonly Produced[] {
-  return written
-    .map((each) => ({ ...each, type: writtenAgreements.get(each.type)?.() ?? each.type }))
-    .filter(({ type }) => !mentionsAnyVariable(type));
+function writtenSoFar(inference: Inference, type: Type): Type {
+  const { reading } = inference;
+  const told = new Map<OpenKey, Type>();
+  for (const key of openKeysIn(type).filter(reading.isVariable)) {
+    const own = tentativeOf(key, reading);
+    const whole = own === undefined ? undefined : tentativeIn(own, reading, new Set([key]));
+    if (whole !== undefined) {
+      told.set(key, whole);
+    }
+  }
+  return told.size === 0 ? type : substitute(type, told, reading.fitting);
 }
 
 /**
- * Reports producers settled against a type holding the error type though each was written sound:
- * literals inside them, a tuple literal's items, each bound the agreement's part and joined to
- * nothing, and the error type fits everything, so fitting them to it reports nothing. The scope's
- * verdict decides that they disagree; which one, and as what, is read from what was written, each
- * literal as its bounds joined when the producer was added (`tentativeIn`). Producers nested as
- * one that disagree among themselves report their own.
+ * What the producers of an open agreement agree on as they were written, by the variable standing
+ * for their value in its scope: how an agreement mentioning another, as a producer or inside one,
+ * reads that one (`closedOf`); nothing where they disagree, which that agreement reports. Asked
+ * only once both are complete.
  */
-function reportUnsettled(
-  context: BodyContext,
-  decided: Type | undefined,
-  written: readonly Produced[],
-  mismatch: Producers['mismatch'],
-): void {
+const writtenAgreements = new WeakMap<OpenKey, () => Type | undefined>();
+
+/**
+ * `written`, producers as they were written, each agreement one mentions read as what its own
+ * producers agree on, written; those still open after that are left out.
+ */
+function closedOf(written: readonly Produced[], fitting: Fitting): readonly Produced[] {
+  const closed = (type: Type): Type => {
+    const agreed = new Map<OpenKey, Type>();
+    for (const key of openKeysIn(type)) {
+      const inner = writtenAgreements.get(key)?.();
+      if (inner !== undefined) {
+        agreed.set(key, inner);
+      }
+    }
+    return agreed.size === 0 ? type : substitute(type, agreed, fitting);
+  };
+  return written
+    .map((each) => ({ ...each, type: closed(each.type) }))
+    .filter(({ type }) => !mentionsAnyVariable(type));
+}
+
+/** What producers settled to and against, each as it was written, and how one is reported. */
+interface Unsettled {
+  readonly decided: Type | undefined;
+  readonly settled: readonly Produced[];
+  readonly written: readonly Produced[];
+  readonly mismatch: Producers['mismatch'];
+}
+
+/**
+ * Reports producers that settled to, or against, a type holding the error type though each was
+ * written sound: literals inside them, a tuple literal's items, each bound the agreement's part
+ * and joined to nothing, and the error type fits everything, so fitting reports nothing. The
+ * scope's verdict decides that they disagree; which one, and as what, is read from what was
+ * written, each literal as its bounds joined when the producer was added (`tentativeIn`).
+ * Producers nested as one that disagree among themselves report their own.
+ */
+function reportUnsettled(context: BodyContext, unsettled: Unsettled): void {
+  const { decided, settled, written, mismatch } = unsettled;
   const isSilent =
-    decided !== undefined &&
-    mentionsError(decided) &&
-    !written.some(({ type }) => mentionsError(type));
+    [...settled.map(({ type }) => type), ...(decided === undefined ? [] : [decided])].some(
+      mentionsError,
+    ) && !written.some(({ type }) => mentionsError(type));
   if (isSilent) {
-    settleAgreement(context, closedOf(written), undefined, mismatch);
+    settleAgreement(context, closedOf(written, context.checker.fitting), undefined, mismatch);
   }
 }
 
