@@ -19,13 +19,9 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { holdsEach } from '../../types/fitting/join.ts';
+import { destinationIn, expectationIn } from '../../types/inference/expectation-reading.ts';
 import type { Inference } from '../../types/inference/infer.ts';
-import {
-  destinationIn,
-  expectationIn,
-  tentativeIn,
-  tentativeOf,
-} from '../../types/inference/system-reading.ts';
+import { tentativeIn, tentativeOf } from '../../types/inference/system-reading.ts';
 import { mentionsAnyVariable, producesValue } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { mentionsError, openKeysIn } from '../../types/parts/type-parts.ts';
