@@ -16,6 +16,7 @@ import namesMain from '../../../test/conformance/13-modules-and-packages/01-modu
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
+import { checkerOf } from '../compile.ts';
 import {
   bodyEditChoices,
   editInsideBody,
@@ -25,7 +26,8 @@ import {
 import { type Files, idOf, moduleAt, ownModules } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
-import { checkedApart, diagnosticsOf } from './check.test-kit.ts';
+import { diagnosticsOf } from './check.test-kit.ts';
+import { checkedApart } from './checked-apart.test-kit.ts';
 import {
   answered,
   answeredAfterLibEdit,
@@ -36,7 +38,6 @@ import {
   revisionsOf,
 } from './revisions.test-kit.ts';
 import type { CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
-import { checkProgram } from './wiring/program/program-checking.ts';
 
 /** The checker of the program `edited` builds after a revision's, made from `previous`. */
 type Route = (
@@ -156,7 +157,7 @@ describe('a checker made after an earlier one', () => {
     },
   );
 
-  it('takes over, through checkProgram, the checker of the snapshot before, answering afresh', () => {
+  it('takes over, through checkerOf, the checker of the snapshot before, answering afresh', () => {
     const [first, second] = revisionsOf(stdProgramOf(names), {
       files: names,
       edited: 'names-main',
@@ -165,8 +166,8 @@ describe('a checker made after an earlier one', () => {
     if (first === undefined || second === undefined) {
       return;
     }
-    diagnosticsOf(checkProgram(first), everyModule(first));
-    const after = checkProgram(second, { previous: first });
+    diagnosticsOf(checkerOf(first), everyModule(first));
+    const after = checkerOf(second, { previous: first });
     expect(answered(after)).toEqual(answered(checkedApart(second)));
   });
 

@@ -19,7 +19,7 @@ import { stdModuleId } from '../../../../program/module-ids.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { programOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkedApart } from '../../../check.test-kit.ts';
+import { checkedApart } from '../../../checked-apart.test-kit.ts';
 import { heldTypes } from '../../../types/properties/value-walk.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { kindType } from '../../../types/type/functions/code-marks.ts';

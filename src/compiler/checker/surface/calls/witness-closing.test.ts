@@ -9,9 +9,9 @@
 import { describe, expect, it } from 'vitest';
 import { Unreachable, unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { callMadeBy } from '../../check.test-kit.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 import type { TraitBoundRequirement } from './call-requirements.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 import { closedInside } from './witness-closing/index.ts';
@@ -37,7 +37,7 @@ function requirementMadeBy(
 }
 
 describe('closing a requirement on a type parameter', () => {
-  const checker = checkProgram(stdProgramOf({ 'main.ista': declarations }));
+  const checker = checkerOf(stdProgramOf({ 'main.ista': declarations }));
   const shown = requirementMadeBy(checker, 'shown');
   const counted = requirementMadeBy(checker, 'counted');
   const { on } = shown.origin;

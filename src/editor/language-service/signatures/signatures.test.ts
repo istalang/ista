@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { formatTree } from '../../../formatter/format.ts';
@@ -29,7 +29,7 @@ const confinedPrefix = /^(?<confined>confined )?/u;
 
 it("prints every std function's head, its type parameters too, as the formatter does", () => {
   const { program } = mainProgram('');
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const heads = [...program.modules.values()]
     .filter(({ isStd }) => isStd === true)
     .flatMap(({ tree }) => {
@@ -59,7 +59,7 @@ it('prints each type parameter as its binder writes it, with its condition (prop
       'fn f<T: Cmp, S, U exactly S, V in "a" | "b" = "a", W: { x: Int }>(t: T, u: U, v: V, w: W) -> T: t',
     ].join('\n'),
   );
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const declaration = [...program.modules.values()]
     .filter(({ isStd }) => isStd !== true)
     .flatMap(({ tree }) => nodesUnder(tree, tree.root))
@@ -74,7 +74,7 @@ it('prints each type parameter as its binder writes it, with its condition (prop
 
 it('prints an unmarked async head as written, its implicit mark left out (§9.2)', () => {
   const { program } = mainProgram('async fn pause(x: Int) -> Int: x');
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const declaration = [...program.modules.values()]
     .filter(({ isStd }) => isStd !== true)
     .flatMap(({ tree }) => nodesUnder(tree, tree.root))

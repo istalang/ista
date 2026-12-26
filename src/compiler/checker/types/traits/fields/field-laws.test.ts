@@ -7,7 +7,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
+import { parameterTypesOf } from '../../../check.test-kit.ts';
+import { checkedApart } from '../../../checked-apart.test-kit.ts';
 import { differenceOf, isTestable, meetOf, meetOfAll, unionOf } from '../../algebra/index.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';

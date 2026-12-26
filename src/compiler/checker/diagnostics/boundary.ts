@@ -142,7 +142,7 @@ export const boundaryTemplates = {
       `A mock replaces '${name}' once its defaults are filled, so its replacement takes every parameter: name '${name}' at a type taking them all, not one leaving its defaults out.`,
   },
 
-  // A constant's call, 5970–5979 (§5.1, §13.2): the build runs it to compute the constant, so each
+  // A constant's call, 5970–5979 (§5.1): the build runs it to compute the constant, so each
   // is about that run, reported at the call.
   constantCallPanicked: {
     code: 5970,
@@ -165,16 +165,6 @@ export const boundaryTemplates = {
   constantCallUnconvertible: {
     code: 5973,
     message: (what: string) => `A constant can't hold ${what}, which this call gave.`,
-  },
-  constantCallUnevaluated: {
-    code: 5974,
-    message: () =>
-      "A constant's call runs while the program is built, and this compilation runs none.",
-  },
-  dataModuleCall: {
-    code: 5975,
-    message: () =>
-      "This module's constants are read as data, without running code, so they can't call a function.",
   },
   constantCallOpen: {
     code: 5977,

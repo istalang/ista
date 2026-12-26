@@ -9,9 +9,7 @@
  * an exit code.
  *
  * A program's constants' calls run as it is checked (§5.1), on the runner of what a build runs as it
- * compiles (definition/run/side-programs.ts), loaded when a command first compiles
- * (`loadedSideRunner`), so one that doesn't (`fmt`, the package manager) never loads the runtime
- * and the std's natives.
+ * compiles (definition/run/side-programs.ts), which each command loads (commands/side-runner.ts).
  */
 
 import { dirname, relative, resolve } from 'node:path';
@@ -28,7 +26,6 @@ import type { Program } from '../compiler/program/program.ts';
 import { defaultSideFuel, type SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
-import { memo } from '../foundation/structures/memo/index.ts';
 import { isProgramName, type PackageProgram } from '../packages/manifest.ts';
 import { fileOfModule, type ProjectPlace } from '../project/file-loader.ts';
 import { packageRootOf } from '../project/package-root.ts';
@@ -108,7 +105,7 @@ function loadedEntry(
   entry: string | undefined,
   sideRunner: SideProgramRunner,
 ): (LoadedEntry & { readonly root: ModuleId }) | Stopped {
-  const located = entryFileOf(environment, entry);
+  const located = entryFileOf(environment, entry, sideRunner);
   if ('exit' in located) {
     return located;
   }
@@ -165,6 +162,7 @@ function stoppedBy(
 function entryFileOf(
   environment: CliEnvironment,
   entry: string | undefined,
+  sideRunner: SideProgramRunner,
 ): (Pick<LoadedEntry, 'path' | 'listed'> & { readonly root: string }) | Stopped {
   const { cwd } = environment;
   if (entry !== undefined && !isProgramName(entry)) {
@@ -172,7 +170,7 @@ function entryFileOf(
     return { path, root: packageRootOf(dirname(resolve(cwd, path))), listed: undefined };
   }
   const root = packageRootOf(cwd);
-  const read = readManifest(root);
+  const read = readManifest(root, { sideRunner });
   if (read.kind === 'invalid') {
     reportDiagnostics(diagnose(read.program), environment.writeError);
     return { exit: exitCodes.problems };
@@ -190,20 +188,6 @@ function entryFileOf(
     return { exit: exitCodes.couldNotRun };
   }
   return { path: relative(cwd, file), root, listed: { name, hosts: program.hosts } };
-}
-
-/** Each fuel's runner, one a process, so programs checked on it can start from each other's checks. */
-const sideRunners = new Map<number | undefined, SideProgramRunner>();
-
-/** The runner of a command's side programs, each start spending `fuel` at most, if given. */
-export async function loadedSideRunner(fuel?: number): Promise<SideProgramRunner> {
-  const [{ sideProgramRunner }, { stdNatives }] = await Promise.all([
-    import('../runtime/host/side-program.ts'),
-    import('../stdlib/natives.ts'),
-  ]);
-  return memo(sideRunners, fuel, () =>
-    sideProgramRunner(stdNatives, fuel === undefined ? {} : { fuel }),
-  );
 }
 
 /** What every command compiling a program takes of its constants' calls (§17.3). */

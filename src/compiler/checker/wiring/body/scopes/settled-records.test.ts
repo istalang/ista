@@ -8,13 +8,13 @@
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { codesOf } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../program/program-checking.ts';
 import { inF } from './open-locals.test-kit.ts';
 
 /** Programs whose open locals reach the body's other tables: a lambda, a loop, targets, a literal. */
@@ -90,7 +90,7 @@ describe('a settled body', () => {
     'holds no open variable in any fact table: $name',
     ({ text }) => {
       const program = stdProgramOf({ main: text });
-      const checker = checkProgram(program);
+      const checker = checkerOf(program);
       const { tree } = programModule(program, idOf('main'));
       const open = functionsOf(tree.root).flatMap((declaration) => {
         const body = checker.bodyOf(declaration);

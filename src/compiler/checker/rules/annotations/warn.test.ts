@@ -7,7 +7,7 @@
 import { expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { checkedApart } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 
 const overloads = `const advice = "use modern"
 @Warn{message: advice}

@@ -10,7 +10,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { checkedApart, parameterTypesOf } from '../../src/compiler/checker/check.test-kit.ts';
+import { parameterTypesOf } from '../../src/compiler/checker/check.test-kit.ts';
+import { checkedApart } from '../../src/compiler/checker/checked-apart.test-kit.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import {
   sameNormalFormSpelled,

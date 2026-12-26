@@ -210,13 +210,14 @@ runs, a call.
 
 `debts.md`, the run that retains memory without end.
 
-- A constant's call that retains memory without end is a diagnostic at the constant (the size limit's, 5970), never a
-  crash of the toolchain: a list grown in a loop, a map grown in a loop, a string doubled, an array doubled, a
-  conformance or slow test each, each ending under 2 s on an idle machine.
+- A constant's call that retains memory without end is a diagnostic at the constant (5972, its fuel; 5970 where a host
+  limit is met first), never a crash of the toolchain: a list grown in a loop, a map grown in a loop, a string doubled,
+  an array doubled, a conformance or slow test each, each ending under 2 s on an idle machine.
 - The same from a dependency's `package.ista`, through `ista add` and `ista vendor`: the error names the manifest.
-- A run is charged for what it copies and keeps, not its steps alone; no legitimate constant of `examples/` or the std
-  meets the limit, and each has the value it had.
-- §13.2 and the runtime's doc say what a run is charged for.
+- Fuel is the one budget, and what a step builds grows by no more than it spent: a spread spends a unit per item it
+  copies, a built value a unit per part, in every run, a hosted one included. No second budget of what a run keeps. No
+  legitimate constant of `examples/` or the std runs out, and each has the value it had.
+- §14 (budgets), §13.2 and the runtime's doc say what spends fuel.
 
 ## P8 · A table's check linear in its fields
 
@@ -233,6 +234,13 @@ runs, a call.
 P1d's report, RISK.
 
 - `annotations<any(A) | any(B), S, K>()` with an annotation whose type meets both is an error, as a value given so is
-  (5222), reported once where the read is written and naming the annotation; no annotation is left out silently.
-- In a generic function the error is reported once, not once per instantiation.
+  (5222), naming the annotation and the union; no annotation is left out silently.
+- A read whose arguments are closed as written is reported at the read. One naming a type parameter is reported where
+  the instantiation is written (`rows<Order>()`), naming the function too, as 5156 is: once per site and type
+  arguments, never inside the library's body.
+- What an instantiation reaches has one definition, and it includes the two instantiations code doesn't write as a
+  call: a witness run through an `any` (`viaAny(Box<Order>{1})`) and a generic struct's field default filled by a
+  literal (`Held<Order>{}`). The union error is reported in both, and `Box<String?>{none}` entering `any(Goes)` is
+  5156 where it is written, where it crashed lowering. A conformance test each.
+- Lowering's read throws on an annotation it can't read, where it left one out.
 - §5.5 says it; the test stating the silent drop states the error.

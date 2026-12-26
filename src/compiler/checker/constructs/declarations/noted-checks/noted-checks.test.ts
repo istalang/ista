@@ -7,11 +7,11 @@
 import { describe, expect, it } from 'vitest';
 import formSchema from '../../../../../../test/conformance/08-generics-and-traits/06-shapes/form-schema.ista';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import { checkedApart } from '../../../check.test-kit.ts';
+import { checkedApart } from '../../../checked-apart.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { answered } from '../../../revisions.test-kit.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 const main = idOf('main.ista');
 
@@ -75,8 +75,8 @@ describe('after an edit replacing a binder', () => {
   );
 
   it('answers what a checker made afresh does, its entries of the old binder replayed', () => {
-    answered(checkProgram(first));
-    expect(answered(checkProgram(second, { previous: first }))).toEqual(
+    answered(checkerOf(first));
+    expect(answered(checkerOf(second, { previous: first }))).toEqual(
       answered(checkedApart(second)),
     );
   });

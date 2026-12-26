@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { checkProgram } from '../../../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../../../compiler/compile.ts';
 import { stdModuleSources } from '../../../../../stdlib/std-sources.ts';
 import { completionNamesAt, mainProgram } from '../../../language-service.test-kit.ts';
 
@@ -19,7 +19,7 @@ describe('completion in an import', () => {
       const offered = names(`from '/std/${module}' import ‸`).filter((name) => name !== '* as');
       expect(offered, module).not.toHaveLength(0);
       const written = mainProgram(`from '/std/${module}' import ${offered.join(', ')}\n`);
-      expect(checkProgram(written.program).diagnosticsOf(written.module), module).toEqual([]);
+      expect(checkerOf(written.program).diagnosticsOf(written.module), module).toEqual([]);
     }
   });
 

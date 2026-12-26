@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedApart, parameterTypesOf } from '../../check.test-kit.ts';
+import { parameterTypesOf } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { typeText } from '../text/type-text.ts';
 import { conversionParts, partPairs } from './conversion-parts.ts';
 

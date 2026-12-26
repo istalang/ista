@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { sweptByNight } from '../../../../../../test/conformance/harness/sample.ts';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { checkProgram } from '../../../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../../../compiler/compile.ts';
 import { extentIn, nodesUnder } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { type Diagnostic, isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
@@ -78,7 +78,7 @@ function errorsIn(
   end: number,
 ): readonly Diagnostic<Span, string>[] {
   const { program, module } = editedMainProgram(text, corpus);
-  return checkProgram(program)
+  return checkerOf(program)
     .diagnosticsOf(module)
     .filter((each) => isError(each) && start <= each.span.start && each.span.end <= end);
 }

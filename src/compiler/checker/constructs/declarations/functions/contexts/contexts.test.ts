@@ -9,6 +9,7 @@
 import { expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
 import { contextEntity } from '../../../../../binder/entities/implicit-parameters.ts';
+import { checkerOf } from '../../../../../compile.ts';
 import { programModule } from '../../../../../program/modules.ts';
 import { idOf } from '../../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../../program/program.ts';
@@ -17,11 +18,10 @@ import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import { functionNamed } from '../../../../check.test-kit.ts';
 import type { Checker } from '../../../../check.ts';
 import { contextFieldsOf } from '../../../../types/fitting/fit/conversions/contexts.ts';
-import { checkProgram } from '../../../../wiring/program/program-checking.ts';
 
 /** The names of the context `f`, `main`'s first item, takes in `program`, checked after `previous`. */
 function contextNames(program: Program, previous: Program | undefined): readonly string[] {
-  const checker = checkProgram(program, { previous });
+  const checker = checkerOf(program, { previous });
   const [f] = programModule(program, idOf('main')).tree.root.items;
   if (f?.kind !== 'FunctionDeclaration') {
     throw new Error('A function is declared first.');
@@ -53,7 +53,7 @@ it('declares a context of the head alone: written, inferred, or none for an exte
     'extern fn host() -> Int',
   ].join('\n');
   const program = stdProgramOf({ main });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const declared = programModule(program, idOf('main')).tree.root.items.flatMap((item) =>
     item.kind === 'FunctionDeclaration' ? [checker.declaredContextOf(item)] : [],
   );
@@ -68,7 +68,7 @@ it('declares a context of the head alone: written, inferred, or none for an exte
 function revised(main: string, previous?: Program) {
   const program = stdProgramOf({ main }, previous);
   const checked: { readonly table: string; readonly name: string }[] = [];
-  const checker = checkProgram(program, {
+  const checker = checkerOf(program, {
     previous,
     observe: (table, key) => {
       if (table === 'bodies' || table === 'provisional bodies') {

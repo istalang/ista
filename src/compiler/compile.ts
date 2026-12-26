@@ -60,8 +60,12 @@ import { topLevelConstant } from './syntax/statements/top-level-constants.ts';
 import { bodyOf } from './syntax/tree/index.ts';
 import { spanIn } from './syntax/tree/positions.ts';
 
-/** The evaluator of each runner's programs, made once, so every checker of them is asked alike. */
 const evaluators = new WeakMap<SideProgramRunner, ConstantEvaluatorOf>();
+
+/** The evaluator of each program on `runner`, made once, so every checker of them is asked alike. */
+export function evaluatorOn(runner: SideProgramRunner): ConstantEvaluatorOf {
+  return memo(evaluators, runner, () => constantEvaluatorOf(runner));
+}
 
 /**
  * The checker of `program`, made as `options` say the first time it is asked for: a constant's
@@ -72,13 +76,7 @@ export function checkerOf(
   program: Program,
   options: Omit<CheckProgramOptions, 'evaluatorOf'> = {},
 ): Checker {
-  const runner = program.sideRunner;
-  return checkProgram(program, {
-    ...options,
-    ...(runner === undefined
-      ? {}
-      : { evaluatorOf: memo(evaluators, runner, () => constantEvaluatorOf(runner)) }),
-  });
+  return checkProgram(program, { ...options, evaluatorOf: evaluatorOn(program.sideRunner) });
 }
 
 const diagnosed = new WeakMap<Program, ReadonlyMap<ModuleId, ModuleDiagnostics>>();

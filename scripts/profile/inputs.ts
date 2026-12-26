@@ -202,6 +202,7 @@ export function programOf(
     {
       roots: [{ id, label: `${name}.ista`, isTest, read: () => text }],
       ...stdEnvironment(),
+      sideRunner: testSideRunner,
     },
     previous,
   );

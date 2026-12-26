@@ -6,14 +6,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
+import { checkerOf } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { targetNames } from '../syntax/patterns/readings.ts';
-import { checkProgram } from './wiring/program/program-checking.ts';
 
 /** The checker of `text` as module `main` beside the std modules, and its items by name. */
 function checkedItems(text: string) {
   const program = stdProgramOf({ main: text });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const items = program.modules.get(idOf('main'))?.tree.root.items ?? [];
   const named = (name: string) =>
     items.find((item) =>

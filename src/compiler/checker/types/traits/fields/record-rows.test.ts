@@ -7,7 +7,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkedApart, diagnosedMain, parameterTypesOf } from '../../../check.test-kit.ts';
+import { diagnosedMain, parameterTypesOf } from '../../../check.test-kit.ts';
+import { checkedApart } from '../../../checked-apart.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';

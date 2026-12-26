@@ -10,9 +10,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import { typeText } from '../../text/type-text.ts';
 
@@ -74,7 +74,7 @@ function fnSpelling(each: Parts): string {
 function aliased(spellings: readonly string[]) {
   const source = spellings.map((type, index) => `type T${index} = ${type}`).join('\n');
   const program = stdProgramOf({ 'main.ista': `${source}\n` });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const items = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
   return {
     types: items.map((item) => checker.aliasedType(item as TypeAliasDeclaration)),
@@ -100,7 +100,7 @@ describe('every spelling of a function type', () => {
     const program = stdProgramOf({
       'main.ista': 'fn keep<T, M: Persistence, S: Captures>(f: Fn<(T,), T, M, S>): ()\n',
     });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const [keep] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
     const [f] = keep?.kind === 'FunctionDeclaration' ? checker.parametersOf(keep) : [];
     expect(f && typeText(f.type)).toBe('Fn<(T,), T, M, S>');

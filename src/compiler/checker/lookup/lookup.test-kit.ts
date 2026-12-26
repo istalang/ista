@@ -11,6 +11,7 @@
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { SpelledParts } from '../../../foundation/structures/spelled-parts.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../compile.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import type { Program } from '../../program/program.ts';
@@ -24,7 +25,6 @@ import { nodesUnder } from '../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
 import type { FunctionNaming, ResolvedSite } from '../surface/calls/call-sites.ts';
-import { checkProgram } from '../wiring/program/program-checking.ts';
 
 export function checkedMain(text: string, imported: Readonly<Record<string, string>> = {}) {
   const program = stdProgramOf({ 'main.ista': text, ...imported });
@@ -47,7 +47,7 @@ export function checkedMain(text: string, imported: Readonly<Record<string, stri
   /** The first node of `kind`. */
   const first = <Kind extends SyntaxNode['kind']>(kind: Kind) =>
     nodes.find((node): node is Extract<SyntaxNode, { kind: Kind }> => node.kind === kind);
-  return { checker: checkProgram(program), module, named, first };
+  return { checker: checkerOf(program), module, named, first };
 }
 
 const typeKinds = new Set<SyntaxNode['kind']>([

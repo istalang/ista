@@ -8,10 +8,10 @@
 import { describe, expect, it } from 'vitest';
 import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { constructorsOf } from '../../constructs/patterns/exhaustiveness/constructors-of.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { typeText } from '../text/type-text.ts';
 import { budgetAnswer, noAnswer, yesAnswer } from '../type/answers.ts';
@@ -92,7 +92,7 @@ describe("each form's values (Rule 1)", () => {
 
   it("puts a struct parameter's keys below String", () => {
     const program = stdProgramOf({ 'main.ista': 'fn keyed<S: {}>(key: keyof S): ()\n' });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const [keyed] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
     const [key] = keyed?.kind === 'FunctionDeclaration' ? checker.parametersOf(keyed) : [];
     expect(key && isBelow(key.type, stringType, checker.typeRules)).toBe(yesAnswer);
@@ -101,7 +101,7 @@ describe("each form's values (Rule 1)", () => {
   it("puts a struct parameter's field below the type its entry gives (B139)", () => {
     const text = 'fn read<S: { meta: String, tag: Int }, K in "meta" | "tag">(meta: S[K]): ()\n';
     const program = stdProgramOf({ 'main.ista': text });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const [read] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
     const [meta] = read?.kind === 'FunctionDeclaration' ? checker.parametersOf(read) : [];
     expect(meta?.type.kind).toBe('field');
@@ -273,7 +273,7 @@ describe('a type laid out', () => {
 describe('a recursive type', () => {
   it('merges its members by inclusion once closed', () => {
     const program = stdProgramOf({ 'main.ista': 'type A = (Int, A) | (Int?, A) | None\n' });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const [alias] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
     const closed = checker.aliasedType(alias as TypeAliasDeclaration);
     expect(closed.kind).toBe('recursive');
