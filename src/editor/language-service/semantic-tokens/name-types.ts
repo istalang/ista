@@ -10,7 +10,8 @@
  * A bare name in a pattern is told by its case (§11.3, `bindsInPattern`): cased as a value's it
  * binds, a variable; cased as a type's it refers, to a variant where the module declares one of
  * that name, else to a type, which is all the tree says of a name declared elsewhere. A
- * declaration's or a loop's target binds whatever its case, so its owner names it first.
+ * declaration's or a loop's target binds whatever its case, so its owner names its bare names
+ * first, and those alone: a field, a rest or an `as` there keeps the role its own node gives it.
  *
  * Only the nodes that give their names a role are listed; any other name is a variable. A node
  * decides for its own names before its descendants do, so a call's callee is a function even
@@ -22,7 +23,7 @@ import { isMethod } from '../../../compiler/syntax/declarations/function-roles.t
 import { declaresItsName, type NamedKind } from '../../../compiler/syntax/declared-names.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
-import { targetNames } from '../../../compiler/syntax/patterns/readings.ts';
+import type { Pattern } from '../../../compiler/syntax/patterns/index.ts';
 import {
   declaredTargets,
   type TargetOwner,
@@ -54,6 +55,8 @@ interface Sight {
   readonly isType: (node: SyntaxNode, qualifier: Identifier) => boolean;
   /** Whether an enum of the module declares a variant named as `name` is. */
   readonly isVariant: (name: Identifier) => boolean;
+  /** The bare names written as patterns in `target`, which a declaration's target binds. */
+  readonly bareNamesIn: (target: Pattern) => readonly Identifier[];
 }
 
 /** A role for every kind declaring its name, so a new one can't be left a variable unsaid. */
@@ -68,10 +71,10 @@ const labelled = (_: Sight, node: { readonly label: Identifier | undefined }): r
   [node.label, 'label'],
 ];
 
-/** The names `owner`'s targets bind: variables, whatever their case. */
-const bound = (_: Sight, owner: TargetOwner): readonly Role[] =>
+/** The bare names `owner`'s targets bind: variables, whatever their case (§4.5). */
+const bound = (sight: Sight, owner: TargetOwner): readonly Role[] =>
   declaredTargets(owner).flatMap((target) =>
-    targetNames(target).map((name): Role => [name, 'variable']),
+    sight.bareNamesIn(target).map((name): Role => [name, 'variable']),
   );
 
 /**
@@ -131,6 +134,10 @@ function sightOf(tree: SyntaxTree): Sight {
     isType: (node, { text }) =>
       declared.has(text) || ancestorsOf(tree, node).some((holder) => binds(holder, text)),
     isVariant: ({ text }) => variants.has(text),
+    bareNamesIn: (target) =>
+      nodesUnder(tree, target).flatMap((node) =>
+        node.kind === 'NamePattern' && node.path.length === 1 ? node.path : [],
+      ),
   };
 }
 

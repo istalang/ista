@@ -12,9 +12,9 @@ import type { StringLiteral } from '../../syntax/expressions/literals/literals.t
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import { itemHolding } from '../constructs/declarations/used-code/mistaken-text.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyDeclaring, bodyHolding } from '../contexts/passes/holding-body.ts';
+import { itemHolding } from '../contexts/passes/holding-item.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
 import { substituteCondition } from '../types/conditions/condition/index.ts';

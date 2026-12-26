@@ -26,8 +26,9 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
+import { itemHolding } from '../../../contexts/passes/holding-item.ts';
 import type { CheckedClean } from '../../../surface/declared/constants/constant-evaluator.ts';
-import { isMistakenText, itemHolding, textMistakesIn } from '../used-code/mistaken-text.ts';
+import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
 /** What `checker` answers lowering of the entry computing the value of `constant`, of `module`. */
 export function checkedCleanOf(

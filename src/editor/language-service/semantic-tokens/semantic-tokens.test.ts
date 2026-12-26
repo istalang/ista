@@ -141,6 +141,26 @@ describe('highlighting', () => {
     ).toEqual(['First variable', 'b variable', 'Each variable', 'Each variable']);
   });
 
+  it.each([
+    'fn f(xs: Array<(Int, Int)>): for (Upper, _) in xs: Upper',
+    'fn f(xs: Array<Int>): [Upper for Upper in xs]',
+    'fn f((Upper, b): (Int, Int)): Upper',
+    'fn f(t: (Int, Int)): ((Upper, b): (Int, Int)) => Upper',
+    'fn f(p: Pair):\n  const Pair{first as Upper} = p\n  Upper',
+  ])("shows a target cased as a type's as the variable it binds: %s", (text) => {
+    const bindings = highlighted(text).filter(([name]) => name === 'Upper');
+    expect(bindings[0]).toEqual(['Upper', 'variable']);
+  });
+
+  it.each([
+    'fn f(p: Pair):\n  let Pair{first} = p\n  first',
+    'fn f(ps: Array<Pair>): for Pair{first} in ps: first',
+    'fn f(Pair{first}: Pair): first',
+    'fn f(p: Pair): match p:\n  case Pair{first}: first',
+  ])("shows a pattern's field shorthand as a property wherever the pattern stands: %s", (text) => {
+    expect(highlighted(text).find(([name]) => name === 'first')).toEqual(['first', 'property']);
+  });
+
   it('shows what qualifies a name as a type where the module says it is one, as named alone', () => {
     const named = (...lines: readonly string[]) =>
       highlighted(...lines)

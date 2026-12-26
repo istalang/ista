@@ -48,9 +48,9 @@ const ownIndexes = new WeakMap<Program, ReferenceIndex>();
 /** Every name of `program` denoting what `declaring` declares, `declaring` among them. */
 export function namesDenoting(program: Program, declaring: NamePlace): readonly NamePlace[] {
   const key = placeKeyOf(program, declaring);
-  const own = memo(ownIndexes, program, () => indexOf(program, false)).get(key) ?? [];
+  const own = memo(ownIndexes, program, () => indexOf(program, 'own')).get(key) ?? [];
   return isStdModule(program, declaring.module)
-    ? [...(memo(stdIndexes, program, () => indexOf(program, true)).get(key) ?? []), ...own]
+    ? [...(memo(stdIndexes, program, () => indexOf(program, 'std')).get(key) ?? []), ...own]
     : own;
 }
 
@@ -77,9 +77,11 @@ export function referencesAt(
 }
 
 /** The names of `program`'s std modules, or of its others, by the declaration each denotes. */
-function indexOf(program: Program, ofStd: boolean): ReferenceIndex {
+function indexOf(program: Program, half: 'std' | 'own'): ReferenceIndex {
   const checker = checkerOf(program);
-  const modules = [...program.modules].filter(([module]) => isStdModule(program, module) === ofStd);
+  const modules = [...program.modules].filter(
+    ([module]) => isStdModule(program, module) === (half === 'std'),
+  );
   const denoting = modules.flatMap(([module, { tree }]) =>
     nodesUnder(tree, tree.root).flatMap((name) =>
       isName(program, module, tree, name)

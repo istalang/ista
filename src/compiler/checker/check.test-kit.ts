@@ -27,7 +27,7 @@ import type { SyntaxNode, SyntaxTree } from '../syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
 import { isWrittenType } from '../syntax/types/readings.ts';
 import type { Checker } from './check.ts';
-import { itemAt } from './constructs/declarations/used-code/mistaken-text.ts';
+import { itemAt } from './contexts/passes/holding-item.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';
 import type { ResolvedCall } from './surface/calls/resolved-call.ts';
