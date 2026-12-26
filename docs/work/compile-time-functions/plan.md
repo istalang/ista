@@ -278,7 +278,8 @@ Found by P9: the third instantiation no call writes. After P9, on its definition
   `any(Describe)`, is 5156 at the read, where it stops at lowering.
 - A read by trait whose annotation's witness reads annotations again is judged too, its end found as the expansion
   rule finds one, by a cycle over declarations (an annotation on `D<P>` whose carried witness reads `D` of something
-  built from `P`), never by unrolling: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`, the same with `(S, S)`, and two growing
+  built from `P`), its edges learned from the instantiations the chain visits, conformance the ordinary one on closed
+  types, and the chain followed only until its declarations close a growing cycle: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`, the same with `(S, S)`, and two growing
   annotations are each the cycle error under 2 s, where unrolling ran out of memory.
 - One definition of reach still, in the expansion graph and the noted checks both: no second list of instantiations
   beside P9's.
