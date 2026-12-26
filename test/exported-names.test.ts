@@ -115,9 +115,7 @@ function declared(): ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>
 describe('an exported name', () => {
   const folders = declared();
   const twice = [...folders].flatMap(([folder, names]) =>
-    [...names].flatMap(([name, modules]) =>
-      modules.size > 1 ? [{ folder, name, modules }] : [],
-    ),
+    [...names].flatMap(([name, modules]) => (modules.size > 1 ? [{ folder, name, modules }] : [])),
   );
 
   it('is read from the sources', () => {
