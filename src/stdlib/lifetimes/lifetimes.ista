@@ -40,7 +40,10 @@ struct Holds<T>
 # Without it, a parameter taken by `&` keeps every other one, and nothing else is kept. On one with a
 # body, it stands for the body, which calls code the analysis can't follow (the prelude's resolvers,
 # deciding through the closures they hold): callers read the function as a native.
-struct Keeps:
+# It is the lifetimes' claim (§16: cycles, disposal), which names any parameter, a handle among them,
+# and says where a value is held; `esc` (§6.1) is the copies' word, on value types, and says only
+# whether. Neither implies the other (§5.5): `resolve` writes `esc value` beside an empty claim.
+struct HoldsAlive:
   """For the standard library: which arguments the annotated function keeps alive, and in which."""
   into: Map<String, Array<String>>
 

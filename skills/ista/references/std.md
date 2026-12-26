@@ -513,7 +513,8 @@ annotations here describe the standard library to the compiler; a program has no
 # For the standard library: what a value of the annotated type keeps alive.
 struct Holds<T>
 # For the standard library: which arguments the annotated function keeps alive, and in which.
-struct Keeps { into: Map<String, Array<String>> }
+struct HoldsAlive:
+  into: Map<String, Array<String>>
 # For the standard library: marks a container that is changed in place.
 struct UnboundedSize
 # For the standard library: marks a function that hands out a value it removed from its argument.

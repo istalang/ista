@@ -19,7 +19,7 @@
  *   `handles` grain's, `opens`, `writes` and the lends of its `&` parameters (`lendsToAsync`,
  *   `lendsToCalls`) the `nodes` grain's, each empty at the other. One fields table keeps one form, one equality and one composition for
  *   every summary, which two shapes would each need their own of.
- * - A native's `@Keeps` supplies writes and requirements. Its handle result holds its arguments.
+ * - A native's `@HoldsAlive` supplies writes and requirements. Its handle result holds its arguments.
  *   A value result can take their parts and what argument handles hold, including what any
  *   watching handle can give (§6.3–4). Its future settles with what an argument directly holds
  *   of the awaited type, or with anything its arguments are or hold when none does.

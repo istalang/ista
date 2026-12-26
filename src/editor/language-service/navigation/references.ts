@@ -105,7 +105,7 @@ function indexOf(program: Program, half: 'std' | 'own'): ReferenceIndex {
 /**
  * Whether `node`, of `module` parsed as `tree`, may name a declaration: an identifier; a String
  * literal outside std, which may be a key naming a field (§5.2 Key types); or one in std's
- * annotations, which may name a parameter in a `@Keeps` (§5.5). A std module can name no field of
+ * annotations, which may name a parameter in a `@HoldsAlive` (§5.5). A std module can name no field of
  * the program's own, and reading the literals of its bodies would check each of them.
  */
 function isName(

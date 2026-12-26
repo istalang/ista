@@ -155,7 +155,7 @@ export const known = {
   onUnmet: wellKnown.onUnmet,
   mustUse: wellKnown.mustUse,
   holds: wellKnown.holds,
-  keeps: wellKnown.keeps,
+  holdsAlive: wellKnown.holdsAlive,
   unboundedSize: wellKnown.unboundedSize,
   takes: wellKnown.takes,
   sends: wellKnown.sends,

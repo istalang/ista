@@ -14,7 +14,7 @@
  *   a field with a declared initializer or a default witness for its type,
  *   rules/boundary/json-forms.ts; `@JsonBigInt` only on an `Int`), `@Waypoint` on a statement that
  *   waits, `@BlocksRelease` only beside `@Warn`, `@Suite` on a function (rules/testing/index.ts
- *   says which), `lifetimes`' `@Holds` on an extern struct and `@Keeps` on an extern function, both
+ *   says which), `lifetimes`' `@Holds` on an extern struct and `@HoldsAlive` on an extern function, both
  *   of the std's only, since a host keeps no language values and other code shows what it holds
  *   (rules/lifetimes/type-facts/externs.ts reads them), and any other struct on fields, functions, struct declarations and constants, extern
  *   ones included, kept for tools. The same annotation twice on one item says nothing new, so it

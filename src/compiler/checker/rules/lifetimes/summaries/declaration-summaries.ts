@@ -56,7 +56,7 @@ export function clonedSummary(
 type DeclarationReader = CheckerContext;
 
 /**
- * What a function without a body of its own to analyse does, at `grain`: a native's or `@Keeps`'s
+ * What a function without a body of its own to analyse does, at `grain`: a native's or `@HoldsAlive`'s
  * declaration, a host extern's fixed summary, or a fields function's construction.
  */
 export function bodilessSummary(
@@ -148,7 +148,7 @@ function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly E
 
 /**
  * At the `nodes` grain, what a native keeps of each parameter it claims `esc` on that `kept` (its
- * `@Keeps`) doesn't place (proposal 25B, rule 4: the word says whether, `@Keeps` where): kept in
+ * `@HoldsAlive`) doesn't place (proposal 25B, rule 4: the word says whether, `@HoldsAlive` where): kept in
  * each handle and each place by `&` it is given, where it may put it: behind the handle, or behind
  * the collection a place holds, as its items.
  */
