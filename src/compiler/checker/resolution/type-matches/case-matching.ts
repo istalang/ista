@@ -14,6 +14,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { Asking } from '../../contexts/goals.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { conditionTypesMapped, variablesOf } from '../../types/conditions/condition/index.ts';
+import { isWithin } from '../../types/conditions/implication.ts';
 import { conditionsWithin } from '../../types/conditions/reading/entry-rows.ts';
 import { admitsUnion } from '../../types/conditions/reading/guarantees.ts';
 import { typesNamedBy } from '../../types/conditions/reading/named-types.ts';
@@ -104,8 +105,9 @@ interface Apart {
 }
 
 /**
- * Whether `written` and `given` differ whatever the types not known yet in them become: their
- * heads differ, or those of two parts paired by head do. A union subject may gain, lose or merge
+ * Whether `given` is never within `written`, nor `written` within it, whatever the types not known
+ * yet in them become: two known types are asked; of two holding one, their heads differ, or two
+ * parts paired by head are apart. A union subject may gain, lose or merge
  * members (§4.2), so it is apart from nothing. A union pattern holding a variable keeps its fixed
  * members among the subject's (§4.6), so one of them apart from a subject that is no union is
  * enough; one holding none is apart where every member is.
@@ -123,8 +125,14 @@ function typesApart(apart: Apart, written: Type, given: Type): boolean {
       meets(subject, own, apart.asking).kind === 'no'
     );
   }
+  // Two known types are asked, never told apart by head: one may be within another of another
+  // head (`"a"` in `String`, a struct in an `any` type), either way, the walk carrying no variance.
+  if ([pattern, subject].every((type) => openKeysIn(type).length === 0)) {
+    return !(isWithin(subject, pattern, apart.rules) || isWithin(pattern, subject, apart.rules));
+  }
   const waits = (type: Type) => awaitsInstantiation(type) || type.kind === 'recursive';
-  if (waits(pattern) || waits(subject) || subject.kind === 'union') {
+  // What a subject holding a type parameter meets an `any` type with depends on the instantiation.
+  if (waits(pattern) || waits(subject) || subject.kind === 'union' || pattern.kind === 'any') {
     return false;
   }
   if (pattern.kind === 'union') {

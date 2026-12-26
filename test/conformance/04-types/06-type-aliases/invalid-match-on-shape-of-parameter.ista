@@ -37,3 +37,41 @@ fn nested<T>(h: HasNested<Box<Box<T>>>) -> String: h.u
 #~^ 5001 `h.u`
 fn repeated<T>(h: HasRepeated<Two<T, Int>>) -> String: h.u
 #~^ 5001 `h.u`
+
+# a known part already within its pattern, though of another head, rules nothing out
+trait Show:
+  fn show(self: Self) -> String
+struct S { n: Int }
+fn show(self: S) -> String: "s"
+struct W<V> { v: V }
+fn show(self: W<Int>) -> String: "w"
+type Literal<X> = match X:
+  case Two<String, Int>: Int
+  case _: String
+type Shown<X> = match X:
+  case Two<any(Show), Int>: Int
+  case _: String
+type Called<X> = match X:
+  case Two<fn() -> Int, Int>: Int
+  case _: String
+type Either<X> = match X:
+  case Two<Int | String, Int>: Int
+  case _: String
+type ShownBox<X> = match X:
+  case Box<any(Show)>: Int
+  case _: String
+struct HasLiteral<X> { u: Literal<X> }
+struct HasShown<X> { u: Shown<X> }
+struct HasCalled<X> { u: Called<X> }
+struct HasEither<X> { u: Either<X> }
+struct HasShownBox<X> { u: ShownBox<X> }
+fn literal<T>(h: HasLiteral<Two<"a", T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn shown<T>(h: HasShown<Two<S, T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn called<T>(h: HasCalled<Two<sendable fn() -> Int, T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn either<T>(h: HasEither<Two<Int, T>>) -> String: h.u
+#~^ 5001 `h.u`
+fn shownBox<T>(h: HasShownBox<Box<W<T>>>) -> String: h.u
+#~^ 5001 `h.u`
