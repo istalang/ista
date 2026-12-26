@@ -270,6 +270,9 @@ Found by P9: the third instantiation no call writes. After P9, on its definition
   `ask(Box<String?>{none})` with `if x is any(Goes)` in `ask` is 5156, where it crashed lowering, and the union error
   of P9 is reported for an annotation read in such a witness. A conformance test each, and one of a program where the
   test and the value's entering an `any` are in different modules.
+- The conversion a read by trait itself makes of each annotation is judged, whatever its witness does:
+  `@Carrier<Int?>{none}` on `Marked`, `annotations<any(Goes), Marked>()[0].goes()` with `goes` putting `self.v` into
+  `any(Describe)`, is 5156 at the read, where it stops at lowering.
 - A read by trait whose annotation's witness reads annotations again is judged too, its end found as the expansion
   rule finds one, by a cycle over declarations (an annotation on `D<P>` whose carried witness reads `D` of something
   built from `P`), never by unrolling: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`, the same with `(S, S)`, and two growing
