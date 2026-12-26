@@ -18,6 +18,7 @@ import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.
 import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { mappedPropagation } from '../../../surface/body/propagation.ts';
+import { everyNameBound } from '../../../surface/patterns/checked-pattern.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { instantiatedDecision } from './instantiated-decisions.ts';
 import type { Instantiation } from './instantiation.ts';
@@ -144,6 +145,23 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
           .flatMap(([, parts]) => parts)
           .flatMap(({ target, fits }) =>
             (isKeyedFit(fits) ? fits.fields : fits).map((step) => ({ site: target, step })),
+          ),
+      ],
+    instantiated: asChecked,
+  },
+  heldReads: {
+    at:
+      ({ records, narrowedReads }) =>
+      () => [
+        ...narrowedReads.narrowed().flatMap(({ read, declared, pass }) => {
+          const member = records.types.get(read, pass);
+          return member === undefined ? [] : [{ site: read, from: declared, member }];
+        }),
+        ...records.patterns
+          .entries()
+          .flatMap(([, pattern]) => everyNameBound(pattern))
+          .flatMap(({ name, own, type }) =>
+            own === undefined ? [] : [{ site: name, from: own, member: type }],
           ),
       ],
     instantiated: asChecked,

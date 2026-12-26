@@ -1,20 +1,16 @@
-# A type test for an `any` type on a value another `any` type holds puts in each member that can
-# be held there (§8.3), so the witnesses it carries are instantiated with no call writing them,
-# and judged as a written instantiation's are (§8.1): where the value and the test are brought
-# together.
+# A read of a value a type test or a pattern narrowed to an `any` type, out of another `any` type,
+# puts in each type that one holds and this one may (§8.3, §11.3), so the witnesses it carries are
+# instantiated with no call writing them, and judged as a written instantiation's are (§8.1):
+# where the value and the read are brought together.
 
-from './type-test-asking' import (ask, Named, Goes)
-
-trait Describe { fn describe(self: Self) -> String }
-fn describe<T>(self: T?) -> String: "maybe"
-fn describe(self: Int) -> String: "int"
-fn wrap<T: Describe>(x: T) -> any(Describe): x
+from './type-test-asking' import (ask, askSitting, Goes)
+from './type-test-making' import (sitting, Describe, wrap)
 
 struct Carrier<T: Describe> { v: T }
 fn name<T: Describe>(self: Carrier<T>) -> String: "carrier"
 fn goes<T: Describe>(self: Carrier<T>) -> String: wrap(self.v).describe()
 
-# refuses the value where it is put in, the test in a function it is passed to
+# refuses the value where it is put in, the read in a function it is passed to
 fn passed(v: Int?) -> String:
     ask(Carrier<Int?>{v})
     #~^ 5156 `Carrier<Int?>{v}`
@@ -22,29 +18,33 @@ fn passed(v: Int?) -> String:
 # takes one each of whose members meets the traits itself
 fn fine(v: Int) -> String: ask(Carrier<Int>{v})
 
-# refuses it where the test is, the value built by a function it calls
-fn built(v: Int?) -> any(Named): Carrier<Int?>{v}
-fn tested(v: Int?) -> String:
-    const x = built(v)
-    if x is any(Goes):
-    #~^ 5156 `x is any(Goes)`
-        return x.goes()
-    "stays"
+# takes the value put into an `any` type no read takes it out of
+trait Kept { fn kept(self: Self) -> String }
+fn kept<T: Describe>(self: Carrier<T>) -> String: "kept"
+fn keeps(v: Int?) -> any(Kept): Carrier<Int?>{v}
 
-# refuses it at the call reaching the test, neither the value nor the test its own
+# refuses it at the call reaching the read, neither the value nor the read its own
 fn joined(v: Int?) -> String:
-    ask(built(v))
-    #~^ 5156 `ask(built(v))`
+    askSitting(sitting(v))
+    #~^ 5156 `askSitting(sitting(v))`
+
+# a test nothing reads the tested value of puts nothing in
+trait Rests { fn rests(self: Self) -> String }
+struct Rester<T: Describe> { v: T }
+fn rests<T: Describe>(self: Rester<T>) -> String: "rester"
+fn goes<T: Describe>(self: Rester<T>) -> String: wrap(self.v).describe()
+fn unread(v: Int?) -> Bool:
+    const x: any(Rests) = Rester<Int?>{v}
+    x is any(Goes)
 
 # refuses it through a pattern of a match
+trait Waits { fn waits(self: Self) -> String }
+struct Waiter<T: Describe> { v: T }
+fn waits<T: Describe>(self: Waiter<T>) -> String: "waiter"
+fn goes<T: Describe>(self: Waiter<T>) -> String: wrap(self.v).describe()
 fn matched(v: Int?) -> String:
-    const x: any(Named) = Carrier<Int?>{v}
-    #~^ 5156 `Carrier<Int?>{v}`
+    const x: any(Waits) = Waiter<Int?>{v}
+    #~^ 5156 `Waiter<Int?>{v}`
     match x:
-        case any(Goes) as g: g.goes()
+        case any(Goes): x.goes()
         case _: "stays"
-
-# a test nothing reads the tested value of instantiates no witness
-fn unread(v: Int?) -> Bool:
-    const x: any(Named) = Carrier<Int?>{v}
-    x is any(Goes)

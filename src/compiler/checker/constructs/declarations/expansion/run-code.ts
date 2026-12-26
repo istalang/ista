@@ -67,7 +67,7 @@ export class RunCodeReads {
     });
     this.#puts = checker.entries.table({
       name: 'expansion puts',
-      compute: (code) => this.#putsBy(code),
+      compute: (code) => putRequirements(checker, this.conversions(code)),
     });
   }
 
@@ -112,7 +112,11 @@ export class RunCodeReads {
     );
   }
 
-  #putsBy(code: RunCode): readonly PutRequirement[] {
+  /**
+   * The values `code` puts into an `any` as written: its own conversions', and those a generic
+   * callee left it, at the call making their types known.
+   */
+  conversions(code: RunCode): readonly SitedConversion[] {
     const left = this.#reached(code).flatMap(({ site, call }) => {
       if (call.kind !== 'function' || !isGeneric(call.function)) {
         return [];
@@ -125,20 +129,20 @@ export class RunCodeReads {
         }),
       );
     });
-    return putRequirements(this.#checker, [...this.#conversions(code), ...left]);
+    return [...this.#conversions(code), ...left];
   }
 
   #reached(code: RunCode): readonly ReachedCall[] {
     return code.kind === 'FunctionDeclaration'
       ? this.#checker.reachedCalls(code)
-      : writtenCallsIn(this.#checker, this.#bodies(code));
+      : writtenCallsIn(this.#checker, this.bodies(code));
   }
 
   #conversions(code: RunCode): readonly SitedConversion[] {
-    return this.#bodies(code).flatMap((body) => conversionsPutBy(this.#checker, body));
+    return this.bodies(code).flatMap((body) => conversionsPutBy(this.#checker, body));
   }
 
-  #bodies(code: RunCode): readonly CheckedBody[] {
+  bodies(code: RunCode): readonly CheckedBody[] {
     if (code.kind === 'FunctionDeclaration') {
       return codeBodiesOf(this.#checker, code);
     }

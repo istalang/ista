@@ -27,6 +27,7 @@ import type { VariableDeclaration } from '../../../../syntax/statements/index.ts
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
 import { itemHolding } from '../../../contexts/passes/holding-item.ts';
+import { instantiatesCall, useSite } from '../../../contexts/use-site.ts';
 import type { CheckedClean } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
@@ -53,9 +54,14 @@ export function checkedCleanOf(
     }
     if (isBody && node.kind === 'FunctionDeclaration') {
       checker.checkItem(declaring, item);
+      instantiated.add([node]);
+      // A witness a read out of an `any` finds among the code run is instantiated by no call
+      // written: noted here, where the constant's call runs it.
+      for (const call of instantiated.carried()) {
+        instantiatesCall(useSite(checker, module, constant.initializer.span), call);
+      }
       // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
       reached.checkNoted([declaring, module]);
-      instantiated.add([node]);
     }
     return !(
       instantiated.isEndless() ||

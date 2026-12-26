@@ -167,6 +167,13 @@ export interface BodyFacts {
    */
   readonly madeFits: () => readonly MadeFit[];
   /**
+   * Every read of only some of what a value holds, nested functions' included, in every pass: a
+   * read narrowing narrowed (proposal 19, Rule 2), and a name a pattern binds to some of its part's
+   * values (§11.3), each in the body's own types. Lowering takes the value out of the union or
+   * `any` type holding it there, converting what an `any` holds into an `any` read (§8.3).
+   */
+  readonly heldReads: () => readonly HeldRead[];
+  /**
    * A call the language makes for the construct `node`, in `role`, with no call written for it
    * (resolution/applying/implicit.ts); undefined for a role the construct doesn't need.
    */
@@ -312,6 +319,13 @@ export type FlowChecker = Pick<
   | 'languageFunctions'
   | 'blockOf'
 >;
+
+/** A read of only some of what a value holds: the type holding it, and the type read out of it. */
+export interface HeldRead {
+  readonly site: NodeOf<string>;
+  readonly from: Type;
+  readonly member: Type;
+}
 
 /** A checked body: its facts, and the views of it every fact is read through alike. */
 export interface CheckedBody extends BodyFacts {

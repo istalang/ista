@@ -1,10 +1,16 @@
-# A function testing the `any` value it takes for another trait, for a case of
-# entries-through-type-tests.ista in another module than the value's.
+# What entries-through-type-tests.ista imports: functions reading the `any` value they take as
+# another `any` type, and the traits they name.
 
 trait Named { fn name(self: Self) -> String }
 trait Goes { fn goes(self: Self) -> String }
+trait Sits { fn sits(self: Self) -> String }
 
 fn ask(x: any(Named)) -> String:
+    if x is any(Goes):
+        return x.goes()
+    "stays"
+
+fn askSitting(x: any(Sits)) -> String:
     if x is any(Goes):
         return x.goes()
     "stays"

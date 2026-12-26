@@ -58,7 +58,9 @@ import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { Invalid, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../../contexts/diagnostic-about.ts';
+import { instantiatesCall, useSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { ReachedCall } from '../../../surface/calls/call-walks.ts';
 import type { ExpansionRun, RunCode } from '../../../surface/calls/expansion-run.ts';
 import type { RequirementCall, ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import {
@@ -68,7 +70,12 @@ import {
   dispatchedWitnesses,
   instanceOf,
 } from '../../../surface/calls/witness-closing/index.ts';
-import { metRequirements } from '../../../types/traits/met-requirements.ts';
+import type { SitedConversion } from '../../../types/fitting/any-conversions.ts';
+import {
+  metRequirements,
+  type PutRequirement,
+  putRequirements,
+} from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { growingAmong, isGeneric } from './edges.ts';
@@ -82,6 +89,7 @@ import {
   sameReported,
   usedBy,
 } from './function-edges.ts';
+import { carriedBy, type Found, HeldMembers, isMove, type Made } from './held-members.ts';
 import { type OpenCall, openRequirementCalls } from './open-requirement-calls.ts';
 import { RunCodeReads, runCodeOf } from './run-code.ts';
 
@@ -99,6 +107,9 @@ function genericAmong(items: readonly (Declaration | Invalid)[]): ReadonlySet<Fu
 export class Expansion {
   readonly #checker: CheckerContext;
   readonly #code: RunCodeReads;
+  readonly #held: HeldMembers;
+  /** The conversions a module's check finds in each code (held-members.ts). */
+  readonly #found: FoundIn = (code) => this.#held.foundIn(code);
   /** The edges each function's or constant's code makes, apart from their call sites, so an edit moving a call cuts off. */
   readonly #edges: EntryTable<CheckerNote, RunCode, readonly Edge[]>;
   /** The requirement calls each function's code reaches, through its callees too, left open. */
@@ -113,15 +124,23 @@ export class Expansion {
   constructor(checker: CheckerContext) {
     this.#checker = checker;
     this.#code = new RunCodeReads(checker);
+    this.#held = new HeldMembers(checker, {
+      own: (module) => [...this.#own(module)],
+      bodies: (code) => this.#code.bodies(code),
+      conversions: (code) => this.#code.conversions(code),
+      calls: (code) => this.#code.callsReached(code),
+      run: (code) => this.#runs.get(code),
+      runBy: (calls) => this.#functionsRunBy(calls),
+    });
     this.#requirements = openRequirementCalls(checker);
     this.#edges = checker.entries.table({
       name: 'expansion edges',
-      compute: (caller) => this.#sitedEdges(caller).map(({ site: _site, ...edge }) => edge),
+      compute: (caller) => unsited(this.#sitedEdges(caller, noneFound)),
       equal: sameEdges,
     });
     this.#endless = checker.entries.table({
       name: 'endless expansions',
-      compute: (module) => this.#endlessAmong(this.#own(module)),
+      compute: (module) => this.#endlessAmong(this.#own(module), this.#found),
       equal: sameReported,
     });
     this.#runs = checker.entries.table({
@@ -141,6 +160,14 @@ export class Expansion {
   check(module: ModuleId): void {
     for (const maker of this.#own(module)) {
       this.#reports.get(maker, module);
+      // A conversion a read out of an `any` finds instantiates its witnesses with no call written.
+      for (const found of this.#held.foundIn(maker)) {
+        for (const { site, call } of carriedBy(this.#checker, found)) {
+          if (call.kind === 'function') {
+            instantiatesCall(useSite(this.#checker, module, site.span), call);
+          }
+        }
+      }
     }
   }
 
@@ -150,9 +177,14 @@ export class Expansion {
     const run = new Set<RunCode>();
     const byModule = new Map<ModuleId, Set<RunCode>>();
     let endless = false;
+    const made: Made[] = [];
+    let found: readonly Found[] = [];
+    const foundIn: FoundIn = (code) => found.filter((each) => each.code === code);
+    const carried = () => found.flatMap((each) => carriedBy(this.#checker, each));
     return {
       functions,
       isEndless: () => endless,
+      carried: () => carried().flatMap(({ call }) => (call.kind === 'function' ? [call] : [])),
       add: (added) => {
         const grown = new Set<ModuleId>();
         const pending: RunCode[] = [...added];
@@ -166,14 +198,22 @@ export class Expansion {
             memo(byModule, module, () => new Set<RunCode>()).add(next);
             grown.add(module);
             pending.push(...this.#runs.get(next));
+            made.push(...this.#held.made(next));
+          }
+          // What a read out of an `any` finds among the code run instantiates witnesses too.
+          if (pending.length === 0 && made.some(isMove)) {
+            found = this.#held.foundAmong(made);
+            pending.push(...this.#functionsRunBy(carried()).filter((each) => !run.has(each)));
           }
         }
         const reported = [...grown].flatMap((module) =>
-          this.#endlessAmong(byModule.get(module) ?? new Set()),
+          this.#endlessAmong(byModule.get(module) ?? new Set(), foundIn),
         );
         endless ||= reported.length > 0;
         const byMaker = Map.groupBy(reported, ({ edge }) => edge.maker);
-        return new Map([...byMaker].map(([maker, each]) => [maker, this.#expanding(maker, each)]));
+        return new Map(
+          [...byMaker].map(([maker, each]) => [maker, this.#expanding(maker, each, foundIn)]),
+        );
       },
     };
   }
@@ -184,10 +224,10 @@ export class Expansion {
    * (`closedBy`). Where several of their calls choose one witness, those the cycle comes back to
    * make it, rather than those only entering it.
    */
-  #endlessAmong(judged: ReadonlySet<RunCode>): readonly Reported[] {
+  #endlessAmong(judged: ReadonlySet<RunCode>, found: FoundIn): readonly Reported[] {
     const reached = edgesReachedFrom<RunCode, Edge>(
       judged,
-      (caller) => this.#edges.get(caller),
+      (caller) => [...this.#edges.get(caller), ...unsited(this.#foundEdges(caller, found(caller)))],
       ({ callee }) => (this.#isNode(callee) ? callee : undefined),
     );
     const { growing, componentOf } = growingAmong(reached);
@@ -244,23 +284,23 @@ export class Expansion {
   /** Reports `maker`'s calls that make one of its module's reported edges, each call once. */
   #report(maker: RunCode, module: ModuleId): void {
     const endless = this.#endless.get(module).filter(({ edge }) => edge.maker === maker);
-    for (const diagnostic of this.#expanding(maker, endless)) {
+    for (const diagnostic of this.#expanding(maker, endless, this.#found)) {
       this.#checker.report(module, diagnostic);
     }
   }
 
   /** The diagnostic of each call in `maker` making one of its edges `reported`. */
-  #expanding(maker: RunCode, reported: readonly Reported[]): CheckerDiagnostic[] {
+  #expanding(maker: RunCode, reported: readonly Reported[], found: FoundIn): CheckerDiagnostic[] {
     if (reported.length === 0) {
       return [];
     }
     const bySite = new Map<NodeOf<string>, CheckerDiagnostic>();
-    for (const { site, ...edge } of this.#sitedEdges(maker)) {
-      const found = reported.find((each) => sameProperties(each.edge, edge));
-      if (found !== undefined && !bySite.has(site)) {
+    for (const { site, ...edge } of this.#sitedEdges(maker, found)) {
+      const made = reported.find((each) => sameProperties(each.edge, edge));
+      if (made !== undefined && !bySite.has(site)) {
         bySite.set(site, {
-          ...checkerDiagnostics.expandingInstantiation(site.span, instantiatedBy(found.edge)),
-          related: found.grownBy === undefined ? [] : this.#growthOf(found.grownBy),
+          ...checkerDiagnostics.expandingInstantiation(site.span, instantiatedBy(made.edge)),
+          related: made.grownBy === undefined ? [] : this.#growthOf(made.grownBy, found),
         });
       }
     }
@@ -268,8 +308,8 @@ export class Expansion {
   }
 
   /** Where `edge`, an expanding one, is made: what a report at a call only closing its cycle adds. */
-  #growthOf({ maker, ...edge }: Edge) {
-    const made = this.#sitedEdges(maker).find(({ site: _site, maker: _maker, ...each }) =>
+  #growthOf({ maker, ...edge }: Edge, found: FoundIn) {
+    const made = this.#sitedEdges(maker, found).find(({ site: _site, maker: _maker, ...each }) =>
       sameProperties(each, edge),
     );
     const message = `'${instantiatedBy({ maker, ...edge })}' builds the type argument that grows here`;
@@ -279,13 +319,16 @@ export class Expansion {
   }
 
   #functionsRun(maker: RunCode): readonly FunctionDeclaration[] {
-    return this.#code
-      .callsReached(maker)
-      .flatMap(({ call }) => [
-        call.function,
-        ...metRequirements(this.#checker, call.witnesses).map(({ witness }) => witness.function),
-        ...this.#witnessesRun(call).map((witness) => witness.function),
-      ]);
+    return this.#functionsRunBy(this.#code.callsReached(maker));
+  }
+
+  /** The functions `calls` run: each one's, and the witnesses it chooses or runs. */
+  #functionsRunBy(calls: readonly ReachedCall[]): readonly FunctionDeclaration[] {
+    return calls.flatMap(({ call }) => [
+      call.function,
+      ...metRequirements(this.#checker, call.witnesses).map(({ witness }) => witness.function),
+      ...this.#witnessesRun(call).map((witness) => witness.function),
+    ]);
   }
 
   /**
@@ -295,7 +338,7 @@ export class Expansion {
    * to the witness a value it puts into an `any` carries in (run-code.ts). A constant has no type
    * parameter to give, so it makes only the edges leading from a requirement.
    */
-  #sitedEdges(maker: RunCode): readonly SitedEdge[] {
+  #sitedEdges(maker: RunCode, found: FoundIn): readonly SitedEdge[] {
     const used = (callee: FunctionDeclaration, typeArguments: readonly Type[]) =>
       maker.kind === 'FunctionDeclaration' ? usedBy(maker, callee, typeArguments) : [];
     return [
@@ -310,13 +353,18 @@ export class Expansion {
             ),
           ].map((edge) => ({ ...edge, site })),
         ),
-      ...this.#code.puts(maker).flatMap(({ site, required, witness }) =>
-        usedBy(required, witness.function, witness.typeArguments).map((edge) => ({
-          ...edge,
-          site,
-        })),
-      ),
-    ].map((edge) => ({ ...edge, maker }));
+      ...putEdges(this.#code.puts(maker)),
+    ]
+      .map((edge) => ({ ...edge, maker }))
+      .concat(this.#foundEdges(maker, found(maker)));
+  }
+
+  /** The edges the conversions `found` in `maker` make: from each requirement to the witness carried. */
+  #foundEdges(maker: RunCode, found: readonly SitedConversion[]): SitedEdge[] {
+    return putEdges(putRequirements(this.#checker, found)).map((edge) => ({
+      ...edge,
+      maker,
+    }));
   }
 
   /**
@@ -341,6 +389,24 @@ export class Expansion {
     const closed = closedInside(requirement, within, this.#checker);
     return closed.kind === 'function' ? [closed] : dispatchedWitnesses(closed, this.#checker);
   }
+}
+
+/** From each requirement `puts` meet to the witness a value carries in, at the value. */
+function putEdges(puts: readonly PutRequirement[]) {
+  return puts.flatMap(({ site, required, witness }) =>
+    usedBy(required, witness.function, witness.typeArguments).map((edge) => ({ ...edge, site })),
+  );
+}
+
+/** The conversions a read out of an `any` finds in a code, as whoever judges it found them. */
+type FoundIn = (code: RunCode) => readonly SitedConversion[];
+
+/** No conversion found: the edges a code's own text makes. */
+const noneFound: FoundIn = () => [];
+
+/** `edges` apart from where their calls stand. */
+function unsited(edges: readonly SitedEdge[]): readonly Edge[] {
+  return edges.map(({ site: _site, ...edge }) => edge);
 }
 
 /**

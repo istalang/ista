@@ -8,6 +8,7 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TopConstant } from '../../../syntax/items.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
+import type { FunctionCall } from './resolved-call.ts';
 
 /**
  * A declaration whose code makes instances: a function, or a top-level constant, whose initializer
@@ -26,6 +27,11 @@ export interface ExpansionRun {
    * stands in.
    */
   readonly add: (code: Iterable<RunCode>) => ReadonlyMap<RunCode, readonly CheckerDiagnostic[]>;
+  /**
+   * The calls the code added makes with none written: of the witnesses carried by what a read out
+   * of an `any` finds among it (constructs/declarations/expansion/held-members.ts).
+   */
+  readonly carried: () => readonly FunctionCall[];
   /** Whether what was added so far holds a call that never stops instantiating. */
   readonly isEndless: () => boolean;
 }
