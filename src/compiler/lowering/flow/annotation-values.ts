@@ -22,6 +22,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
+import { arrayOf } from '../values/array-values.ts';
 import { concreteType } from './variables.ts';
 
 /** The value of `query` in a register of `type`, the call's type as this instance has it. */
@@ -37,18 +38,17 @@ export function annotationValue(
     fieldsOf: declared.fieldsOf,
     concreteIn: declared.concreteIn,
   };
-  const asked = concreteQuery(query, (each) => concreteType(context, each));
-  if (asked.read === 'one') {
-    const form = annotationForm(readers, asked, type);
+  const concrete = concreteQuery(query, (each) => concreteType(context, each));
+  if (concrete.read === 'one') {
+    const form = annotationForm(readers, concrete, type);
     return context.constant(constantValue(context, form), type, span);
   }
-  const { code, tables } = context;
-  const elements = annotationsRead(readers, asked).map(({ form, type: own }) => {
+  const items = annotationsRead(readers, concrete).map(({ form, type: own }) => {
     const register = context.constant(constantValue(context, form), own, span);
-    const value = fittedIn(context, { register, type: own }, asked.asked, span);
-    return { value: code.take(value, span), spread: false };
+    return {
+      value: fittedIn(context, { register, type: own }, concrete.asked, span),
+      spread: false,
+    };
   });
-  const dst = code.allocate(tables.types.reference(type));
-  code.emit({ kind: 'array', span, dst, elements });
-  return dst;
+  return arrayOf(context, items, type, span);
 }

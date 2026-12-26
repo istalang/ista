@@ -36,6 +36,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { handedArgument } from '../functions/owned-parameters.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
+import { arrayOf } from '../values/array-values.ts';
 import { buildConstructed } from '../values/variant-values.ts';
 import { emitCall, emitPrimitive } from './call-instructions.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
@@ -271,22 +272,18 @@ function collectedArray(
   rest: Rest,
   { items, type }: { readonly items: readonly RestItem[]; readonly type: Type },
 ): Register {
-  const { code, checker, tables } = context;
+  const { checker } = context;
   const { span, passed } = rest;
   const element = arrayElement(checker, type) ?? unreachable('An array collects a rest item.');
-  const elements = items.map((item) => {
-    if (item.kind === 'collected') {
-      const value = collectedArray(context, rest, { items: item.items, type: element });
-      return { value, spread: false };
-    }
-    const value = registerOf(passed(item.index));
-    return item.isSpread
-      ? { value, spread: true }
-      : { value: code.take(value, span), spread: false };
-  });
-  const dst = code.allocate(tables.types.reference(type));
-  code.emit({ kind: 'array', span, dst, elements });
-  return dst;
+  const collected = items.map((item) =>
+    item.kind === 'collected'
+      ? {
+          value: collectedArray(context, rest, { items: item.items, type: element }),
+          spread: false,
+        }
+      : { value: registerOf(passed(item.index)), spread: item.isSpread },
+  );
+  return arrayOf(context, collected, type, span);
 }
 
 /**

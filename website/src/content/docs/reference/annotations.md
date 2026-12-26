@@ -102,7 +102,7 @@ trait Rule { fn problem(self: Self, text: String) -> String? }
 
 struct MaxLength { limit: Int }
 fn problem(self: MaxLength, text: String) -> String?:
-  if text.length() > self.limit: "longer than {self.limit}"
+  if text.length() > self.limit: `longer than ${self.limit}`
   else: none
 
 struct Signup:

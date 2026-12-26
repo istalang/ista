@@ -10,6 +10,7 @@ from '/std/testing' import assertEq, Suite, Test, test
 
 trait Refers { fn target(self: Self) -> String }
 trait Anything {}
+trait Labelled { fn label(self: Self) -> String }
 
 struct Customer { id: Int, name: String }
 
@@ -18,6 +19,7 @@ fn target<R: {}, K in keyof(R)>(self: References<R, K>) -> String: K
 
 struct Near { to: String }
 fn target(self: Near) -> String: self.to
+fn label(self: Near) -> String: self.to
 
 struct DefaultValue<T: Encodable> { value: T }
 struct Column { name: String }
@@ -87,6 +89,16 @@ fn suite() -> Array<Test>: [
   test(
     "a union reads those of its members"
     fn(): assertEq(namesOf(annotations<Column | Near, Order, "customerId">()), ["cid", "next"])
+  )
+  test(
+    "one converting into several members of a union, none closer, is left out"
+    fn(): assertEq(
+      [
+        annotations<any(Refers) | any(Labelled), Order, "customerId">().length()
+        annotations<any(Refers) | any(Labelled), Invoice, "total">().length()
+      ]
+      [1, 0]
+    )
   )
   test(
     "a value's type argument is found whatever it is"

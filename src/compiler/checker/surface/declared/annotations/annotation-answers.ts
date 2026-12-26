@@ -93,7 +93,8 @@ export function annotationForm(
 
 /**
  * The annotations `query`, concrete already, reads, in the order written: the one of the type
- * `annotation` asks for, or every one `annotations`' type takes.
+ * `annotation` asks for, or every one `annotations`' type takes. Each is chosen by its type alone,
+ * so only a chosen one's form is made concrete.
  */
 export function annotationsRead(
   readers: AnswerReaders,
@@ -102,22 +103,40 @@ export function annotationsRead(
   const { asked, subject } = query;
   const written = writtenOn(readers, query);
   if (query.read === 'every') {
-    return written.filter(({ type }) => readers.checker.fitOf(type, asked) !== undefined);
+    // A type converting into several members of a union fits none, so it is left out (§5.5).
+    return written
+      .filter(({ type }) => readers.checker.fitOf(type, asked) !== undefined)
+      .map((each) => readOf(readers, each));
   }
-  const named =
-    query.target.kind === 'declaration' ? typeNameOf(readers, asked, subject) : undefined;
-  const found = named ?? written.find(({ type }) => sameNormalForm(type, asked));
-  return found === undefined ? [] : [found];
+  if (query.target.kind === 'declaration' && isTypeName(readers.checker, asked)) {
+    return subject.kind === 'nominal' ? [typeNameOf(asked, subject)] : [];
+  }
+  const found = written.find(({ type }) => sameNormalForm(type, asked));
+  return found === undefined ? [] : [readOf(readers, found)];
 }
 
-/** Every annotation written on what `query` asks of, its types made concrete by `readers`. */
+/** An annotation as written, its type concrete, and what makes the types its form names so. */
+interface Written {
+  readonly annotation: CheckedAnnotation;
+  readonly type: Type;
+  readonly substitution: Substitution;
+}
+
+/** Every annotation written on what `query` asks of, each with its type made concrete. */
 function writtenOn(
   readers: AnswerReaders,
   { subject, target }: AnnotationQuery,
-): readonly AnnotationRead[] {
-  return target.kind === 'field'
-    ? concreteReads(readers, onField(readers, subject, target.key), noSubstitution)
-    : onDeclaration(readers, subject);
+): readonly Written[] {
+  if (target.kind === 'field') {
+    return typed(readers, onField(readers, subject, target.key), noSubstitution);
+  }
+  if (subject.kind !== 'nominal') {
+    return [];
+  }
+  // A declaration's annotations name its type parameters, given the subject's arguments.
+  const { typeParameters } = subject.entity.declaration;
+  const substitution = substitutionFor(typeParameters, subject.arguments);
+  return typed(readers, readers.checker.annotations.ofDeclarationOf(subject), substitution);
 }
 
 /** The annotations on the field of `struct` that `key`, a literal, names. */
@@ -129,40 +148,28 @@ function onField(readers: AnswerReaders, struct: Type, key: Type): readonly Chec
   return field === undefined ? [] : readers.checker.annotations.ofField(field);
 }
 
-/** The annotations on `subject`'s declaration, its type parameters given `subject`'s arguments. */
-function onDeclaration(readers: AnswerReaders, subject: Type): readonly AnnotationRead[] {
-  if (subject.kind !== 'nominal') {
-    return [];
-  }
-  const { typeParameters } = subject.entity.declaration;
-  return concreteReads(
-    readers,
-    readers.checker.annotations.ofDeclarationOf(subject),
-    substitutionFor(typeParameters, subject.arguments),
-  );
-}
-
-function concreteReads(
+function typed(
   readers: AnswerReaders,
   annotations: readonly CheckedAnnotation[],
   substitution: Substitution,
-): readonly AnnotationRead[] {
-  const concrete = (type: Type) => readers.concreteIn(substitution, type);
-  return annotations.map(({ form, type }) => ({
-    form: withTypesMapped(form, concrete),
-    type: concrete(type),
+): readonly Written[] {
+  return annotations.map((annotation) => ({
+    annotation,
+    type: readers.concreteIn(substitution, annotation.type),
+    substitution,
   }));
 }
 
-/** `subject`'s `TypeName`, its own name, where `asked` is that type and a declaration makes it. */
-function typeNameOf(
-  { checker }: AnswerReaders,
-  asked: Type,
-  subject: Type,
-): AnnotationRead | undefined {
-  if (subject.kind !== 'nominal' || !isTypeName(checker, asked)) {
-    return undefined;
-  }
+function readOf(
+  readers: AnswerReaders,
+  { annotation, type, substitution }: Written,
+): AnnotationRead {
+  const concrete = (each: Type) => readers.concreteIn(substitution, each);
+  return { form: withTypesMapped(annotation.form, concrete), type };
+}
+
+/** `subject`'s `TypeName`, the type `asked`: its declaration's own name. */
+function typeNameOf(asked: NominalType, subject: NominalType): AnnotationRead {
   const name: ConstantForm = { kind: 'primitive', value: subject.entity.declaration.name.text };
   return { form: { kind: 'struct', type: asked, fields: [name] }, type: asked };
 }
