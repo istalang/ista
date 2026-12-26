@@ -95,6 +95,13 @@ fn aLoopsItemBesideTheSpreadOfAPart(two: (Array<Array<Int>>, Int)) -> Array<Arra
   #~^ 5232 `r`
   grid
 
+# What a function read out of a collection gives is no item of that collection.
+fn resultsOfAFunctionReadOut(fs: Array<fn(Int) -> Array<Int>>) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+  grid.push(fs[0](1))
+  grid.push(fs[0](2))
+  grid
+
 fn second(...rows: Array<Array<Int>>) -> Array<Int>: rows[1]
 
 # What a call gives may be any item its rest parameter collected, the last as the first.

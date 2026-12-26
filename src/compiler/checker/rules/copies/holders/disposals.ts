@@ -32,7 +32,7 @@ import type { FlowPosition } from '../../../surface/flow/uses.ts';
 import type { CopyOpening } from '../../lifetimes/analysis/copy-openings/copy-record.ts';
 import type { CopyHolder } from '../../lifetimes/analysis/copy-openings/holders.ts';
 import type { CopyFlow } from '../flow-facts.ts';
-import { originOf } from '../flow-values.ts';
+import { iteratedBy, originOf } from '../flow-values.ts';
 import { keepsByPosition } from '../keeps.ts';
 
 /**
@@ -155,11 +155,4 @@ function takenOf(copy: CopyFlow): ReadonlySet<ValueId> {
     const kept = keepsByPosition(copy).map(({ value }) => value);
     return new Set([...copied, ...kept]);
   });
-}
-
-/** The collection the cursor `callee` iterates, where the flow made the cursor with `iterate`. */
-function iteratedBy(copy: CopyFlow, callee: ValueId): ValueId | undefined {
-  const cursor = originOf(copy, callee);
-  const [iterated] = cursor?.op === 'call' && cursor.role === 'iterate' ? cursor.arguments : [];
-  return iterated?.kind === 'value' ? iterated.value : undefined;
 }
