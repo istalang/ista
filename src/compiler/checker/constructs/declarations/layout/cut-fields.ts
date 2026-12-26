@@ -6,9 +6,10 @@
  * - **The written fields' cut is one set** for the declaration, known without checking any code,
  *   and empty unless a field is reported as expanding: with it empty, and no field typed by its
  *   default cut, the typed list is the layout itself.
- * - **A field typed by its default is asked each time**: whether it reads as cut depends on which
- *   defaults are being checked when it is asked (expansion/types.ts), so nothing of it is kept but
- *   which fields those are.
+ * - **The fields typed by their defaults are asked each time**: whether one reads as cut depends
+ *   on which defaults are being checked when it is asked (expansion/types.ts), so nothing of them
+ *   is kept here but which fields those are. Once decided, their cut is one set too, the
+ *   expansion's own entry, read in one read.
  * - Rejected: an entry of the cut layout. A cut's walk may check a default that reads this very
  *   layout, which would then be a cycle of entries where it finds the layout closed.
  * - Rejected: the cut list kept by the typed list and the set. Only a declaration with a field
@@ -55,7 +56,7 @@ export class CutFields {
   of(declaration: FieldedDeclaration, fields: readonly FieldMember[]): readonly FieldMember[] {
     const anyCut =
       this.#expansion.endlessWritten(declaration).size > 0 ||
-      defaultedIn(fields).some((field) => this.#expansion.isEndless(declaration, field));
+      this.#expansion.anyEndlessDefaulted(declaration, defaultedIn(fields));
     return anyCut ? mappedItems(fields, (member) => this.one(declaration, member)) : fields;
   }
 }

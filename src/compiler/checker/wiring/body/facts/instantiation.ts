@@ -77,9 +77,9 @@ export function instantiationBy(
       concrete: (type) => concrete(read(type)),
       roots: roots.map(({ root, parameters }) => ({
         root,
-        parameters: parameters.map((parameter) => ({
-          ...parameter,
-          type: concrete(parameter.type),
+        parameters: parameters.map(({ index, parameter }) => ({
+          index,
+          parameter: { ...parameter, type: concrete(parameter.type) },
         })),
       })),
     }),

@@ -38,7 +38,7 @@ import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
-import { operationsOf, referenceParameters } from '../../surface/flow/flow-graph.ts';
+import { operationsOf, parameterAt, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { bodyValueOf } from '../../types/type/functions/function-qualifiers.ts';
 import type { ByValue } from '../../types/type/functions/passing.ts';
@@ -232,7 +232,7 @@ export class Words {
 
   /** A field of the parameter at `index` to offer reading first, where that ends its keep. */
   #fieldToReadFirst(flow: FlowFunction | undefined, index: number): string | undefined {
-    const parameter = flow?.parameters[index];
+    const parameter = flow === undefined ? undefined : parameterAt(flow, index);
     return flow === undefined || parameter === undefined
       ? undefined
       : fieldToReadFirst(flow, parameter, (type) => this.#knowsKeeps(type, mayBeFunction(type)));
@@ -275,7 +275,7 @@ export class Words {
 
 /** Whether `flow` releases its parameter at `index` with `drop`. */
 function isDropped(flow: FlowFunction, index: number): boolean {
-  const parameter = flow.parameters[index];
+  const parameter = parameterAt(flow, index);
   return operationsOf(flow).some(
     (operation) =>
       operation.op === 'release' &&

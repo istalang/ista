@@ -21,7 +21,7 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
-import { blockAt, successorsOf } from '../../checker/surface/flow/flow-graph.ts';
+import { blockAt, parameterAt, successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowFunction, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { handsOverAt, type ParametersOf } from '../../checker/surface/flow/hand-overs.ts';
 import type { ReadFacts } from '../../checker/surface/flow/held-reads.ts';
@@ -144,7 +144,7 @@ export class LastUses {
    */
   readonly #ownership: FlowOwnership = {
     ownsParameter: (index) => {
-      const parameter = this.#flow.parameters[index];
+      const parameter = parameterAt(this.#flow, index);
       const register = parameter === undefined ? undefined : this.#scope.registerOf(parameter);
       return (
         !this.#scope.inline &&

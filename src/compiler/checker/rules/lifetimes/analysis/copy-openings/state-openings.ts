@@ -12,6 +12,7 @@
  *   hold as it does (../../../copies/holders/disposals.ts).
  */
 
+import { parameterPositionOf } from '../../../../surface/flow/flow-graph.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -79,7 +80,7 @@ function cellVariablesReached({ analysis, state }: Located, from: readonly NodeI
   const owned = from.filter(
     (each) =>
       !(
-        (nodes.flow.parameters.includes(each) && !analysis.kept.has(each)) ||
+        (parameterPositionOf(nodes.flow, each) !== undefined && !analysis.kept.has(each)) ||
         namesState(nodes, each)
       ),
   );

@@ -92,6 +92,11 @@ export class TypeExpansion {
    * edges.
    */
   readonly #cut: EntryTable<CheckerNote, DeclaredField, boolean, FieldedDeclaration>;
+  /**
+   * The fields typed by their defaults each declaration cuts: the second stratum whole, in one
+   * read, as a layout read once for each field asks it.
+   */
+  readonly #cutDefaulted: EntryTable<CheckerNote, FieldedDeclaration, ReadonlySet<DeclaredField>>;
 
   constructor(checker: ExpansionSeams, fieldTypes: FieldTypes) {
     this.#checker = checker;
@@ -123,6 +128,14 @@ export class TypeExpansion {
       name: 'cut defaulted field',
       compute: (field, declaration) => this.#cutField(declaration, field),
     });
+    this.#cutDefaulted = checker.entries.table({
+      name: 'cut defaulted fields',
+      compute: (declaration) =>
+        new Set(
+          defaultedFieldsOf(declaration).filter((field) => this.#cut.get(field, declaration)),
+        ),
+      equal: sameMembers,
+    });
   }
 
   /**
@@ -137,11 +150,35 @@ export class TypeExpansion {
     if (!isTypedByDefault(field)) {
       return this.endlessWritten(declaration).has(field);
     }
-    if (this.#checker.typingDefaults() || this.#cut.anyRunning()) {
-      const checked: DefaultedEdges = (each, owner) => this.#checkedEdges(each, owner);
-      return this.#grows(field, checked(field, declaration), checked);
+    return this.#deciding()
+      ? this.#cutSoFar(declaration, field)
+      : this.#cut.get(field, declaration);
+  }
+
+  /**
+   * Whether any of `fields` of `declaration`, each typed by its default, is cut, as `isEndless`
+   * answers each: once decided, off the second stratum whole.
+   */
+  anyEndlessDefaulted(declaration: FieldedDeclaration, fields: readonly DeclaredField[]): boolean {
+    if (fields.length === 0) {
+      return false;
     }
-    return this.#cut.get(field, declaration);
+    if (this.#deciding()) {
+      return fields.some((field) => this.#cutSoFar(declaration, field));
+    }
+    const cut = this.#cutDefaulted.get(declaration);
+    return cut.size > 0 && fields.some((field) => cut.has(field));
+  }
+
+  /** Whether the second stratum is being decided: a default typing its field, or a cut walking. */
+  #deciding(): boolean {
+    return this.#checker.typingDefaults() || this.#cut.anyRunning();
+  }
+
+  /** Whether the defaults checked so far cut `field`, typed by its own, checking none. */
+  #cutSoFar(declaration: FieldedDeclaration, field: DeclaredField): boolean {
+    const checked: DefaultedEdges = (each, owner) => this.#checkedEdges(each, owner);
+    return this.#grows(field, checked(field, declaration), checked);
   }
 
   /**

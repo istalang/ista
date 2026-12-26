@@ -21,6 +21,7 @@
  * its value but the value, after its scope's end (build/builder/scopes.ts).
  */
 
+import { indexedBy } from '../../../../../foundation/structures/collections/indexed.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -30,7 +31,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import type { NestedParameter } from '../../../check.ts';
 import type { CheckedBody, FlowChecker } from '../../../surface/body/checked-body.ts';
 import type { NestedFunction } from '../../../surface/body/checked-function.ts';
 import { isSugar } from '../../../surface/body/sugars.ts';
@@ -40,7 +40,7 @@ import { FlowBuilder } from './builder/flow-builder.ts';
 import type { Constructs, FlowInputs } from './builder/flow-inputs.ts';
 import { closeChain, openChain, stepTarget } from './expressions/chains.ts';
 import { coreFlow, expressionFlows, unitAt } from './expressions/index.ts';
-import { bindParameters } from './parts.ts';
+import { bindParameters, eachTaken, type TakenParameter } from './parameters.ts';
 import { statementFlows } from './statements.ts';
 
 /**
@@ -54,11 +54,16 @@ export interface FlowSource {
   readonly roots: readonly FlowRoot[];
 }
 
-/** A root a body was checked from: a function's block or a value, and the parameters it sees. */
+/**
+ * A root a body was checked from: a function's block or a value, and the parameters its flow takes
+ * (parameters.ts).
+ */
 export interface FlowRoot {
   readonly root: Block | Expression;
-  readonly parameters: readonly NestedParameter[];
+  readonly parameters: readonly TakenParameter[];
 }
+
+const rootsByNode = indexedBy(({ root }: FlowRoot) => root);
 
 /**
  * The flows of the body `bodyOf` gives, built from `source`: each root's (a function's body block,
@@ -85,13 +90,13 @@ export function flowsOf(
         root,
         () => {
           const { parameters } =
-            source.roots.find((each) => each.root === root) ??
+            rootsByNode(source.roots).get(root)?.item ??
             unreachable(`No body was checked from the ${root.kind} at ${root.span.from}.`);
           const builder = new FlowBuilder(inputs(checker), root, constructs);
           bindParameters(builder, parameters);
-          const value =
-            root.kind === 'Block' ? builder.functionBlock(root) : builder.expression(root);
-          return builder.finished(value);
+          return builder.finished(
+            root.kind === 'Block' ? builder.functionBlock(root) : builder.expression(root),
+          );
         },
       ),
     nestedFlowOf: (node, checker) =>
@@ -116,7 +121,7 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
   if (node.name !== undefined) {
     builder.ownName(node.name, checked?.type);
   }
-  bindParameters(builder, codeParameters(checked?.parameters ?? [], checked?.context));
+  bindParameters(builder, eachTaken(codeParameters(checked?.parameters ?? [], checked?.context)));
   if (node.kind === 'Lambda') {
     const { body } = node;
     return builder.finished(
@@ -170,7 +175,7 @@ const constructs: Constructs = {
     if (node.kind === 'Invalid') {
       return;
     }
-    const { made } = builder.madeIn(() =>
+    const { made } = builder.scopes.madeIn(() =>
       handlerOf(statementFlows, node as Statement)(builder, node as Statement),
     );
     if (!leaves(node)) {
@@ -181,7 +186,7 @@ const constructs: Constructs = {
   // block's value is released in the block's scope.
   block: (builder, node) =>
     builder.scopes.inScope(node, () => {
-      const { result: value, made } = builder.madeIn(() =>
+      const { result: value, made } = builder.scopes.madeIn(() =>
         builder.owned(blockValue(builder, node), node),
       );
       const others = made.temporaries.filter((temporary) => temporary !== value);

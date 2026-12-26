@@ -10,7 +10,10 @@ import { heldReads, readFactsOf } from './held-reads.ts';
 /** How many reads of `subject`, whose parameters are all `&`, hold their value. */
 function heldCountOf(source: string): number {
   const { flow, checker } = checkedSubject(source);
-  return heldReads(flow, readFactsOf(flow, checker, new Set(flow.parameters))).size;
+  return heldReads(
+    flow,
+    readFactsOf(flow, checker, new Set(flow.parameters.map(({ value }) => value))),
+  ).size;
 }
 
 describe('a read of a & parameter', () => {
