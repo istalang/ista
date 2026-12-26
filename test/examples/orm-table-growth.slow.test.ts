@@ -24,16 +24,10 @@
  *   its liveness) are held apart from the declaration's own work.
  */
 
-import { realpathSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { istaProcess } from '../built-modules.test-kit.ts';
-import { tempProject } from '../project.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
 import { type BlocksRun, blocksIn, blocksRunBy } from '../work-counts.test-kit.ts';
-
-const library = fileURLToPath(new URL('../../examples/orm/library', import.meta.url));
+import { ormProject } from './orm-projects.test-kit.ts';
 
 /** The parts of the build whose work is held, each by its folders under `dist/`. */
 const parts = {
@@ -94,28 +88,6 @@ fn parameters(${defaulted(fields, literal, inList)}) -> Int:
 `;
 }
 
-/** A project linking the ORM's library, holding each of `modules` by its file's name. */
-function projectOf(modules: Readonly<Record<string, string>>): string {
-  const project = realpathSync(tempProject(modules));
-  writeFileSync(
-    join(project, 'package.ista'),
-    `from '/std/package' import Package, Source
-const package = Package:
-  name: "example.com/orm/growth"
-  version: "0.1.0"
-  ista: "^0.1"
-  license: "UNLICENSED"
-  links:
-    "/lib/orm": Source.Path(dir: "${relative(project, library)}")
-`,
-  );
-  const vendored = istaProcess(project, 'vendor');
-  if (vendored.code !== 0) {
-    throw new Error(`The library wasn't vendored:\n${vendored.err}`);
-  }
-  return project;
-}
-
 const sizes = [2, 60, 240] as const;
 
 /**
@@ -126,7 +98,7 @@ function growthsOf(moduleOf: (fields: number) => string): (part: keyof typeof pa
   let ran: readonly BlocksRun[] = [];
   // A hook's limit is its own, whatever its suite's: three checks run without a JIT.
   beforeAll(() => {
-    const project = projectOf(
+    const project = ormProject(
       Object.fromEntries(sizes.map((fields) => [`wide${fields}.ista`, moduleOf(fields)])),
     );
     ran = sizes.map((fields) => blocksRunBy(project, 'check', `wide${fields}.ista`));

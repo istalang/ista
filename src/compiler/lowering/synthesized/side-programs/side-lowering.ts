@@ -32,5 +32,8 @@ export function lowerSideProgram(
   const lowering = { checker, tables };
   const keys = listSideCalls(lowering, requestOf(lowering));
   lowerReached(checker, tables);
-  return { program: { definition: tables.finish({ kind: 'program' }), keys }, lowering };
+  const definition = tables.finish({ kind: 'program' });
+  // Folding shares entries among instances, which the kept ones aren't: only unfolded code is theirs.
+  const written = options.fold === false ? tables.writtenSlots() : undefined;
+  return { program: { definition, keys, written }, lowering };
 }
