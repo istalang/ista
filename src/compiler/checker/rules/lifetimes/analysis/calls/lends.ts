@@ -28,11 +28,12 @@ import type { NodeId } from '../state/node-numbering.ts';
 
 /**
  * What a call runs, as far as its lends go: its callee's summary, or the function inputs the value
- * it calls may be (`calledInputsOf`).
+ * it calls may be (`calledInputsOf`), asked only of a call lent a place: most calls of a function
+ * value, a cursor's each pass among them, are lent none.
  */
 export interface LendingCallee {
   readonly summary?: Summary | undefined;
-  readonly invoked?: readonly Input[];
+  readonly invoked?: () => readonly Input[];
 }
 
 /**
@@ -74,7 +75,7 @@ export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
       analysis.noted.lendsToAsync.push(reference);
     }
     if (isLentPlace(argument.place)) {
-      for (const invoked of callee.invoked ?? []) {
+      for (const invoked of callee.invoked?.() ?? []) {
         analysis.noted.lendsToCalls.push({ place: reference, call: invoked });
       }
     }

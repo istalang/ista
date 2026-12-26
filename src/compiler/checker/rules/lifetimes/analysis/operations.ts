@@ -260,7 +260,7 @@ function lendingCalleeOf(
   if (known?.kind === 'function') {
     return { summary: at.analysis.context.calleeSummary(known.call) };
   }
-  return { invoked: calledInputsOf(at, callee) };
+  return { invoked: () => calledInputsOf(at, callee) };
 }
 
 /**
