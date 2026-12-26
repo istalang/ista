@@ -25,7 +25,13 @@ describe('a keyed member in the editor', () => {
     const offered = completedAt(...scope, 'fn read(d: Reads<Model>) -> Unit:', '  _ = d.‸').filter(
       (item) => ['city', 'size'].includes(item.name),
     );
-    expect(offered.map(({ name, kind, detail }) => ({ name, kind, detail }))).toEqual([
+    expect(
+      offered.map((item) => ({
+        name: item.name,
+        kind: item.kind,
+        detail: item.describe?.().detail,
+      })),
+    ).toEqual([
       { name: 'city', kind: 'field', detail: 'String' },
       { name: 'size', kind: 'field', detail: 'Int' },
     ]);

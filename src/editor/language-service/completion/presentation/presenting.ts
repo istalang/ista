@@ -9,7 +9,8 @@ import { codeTokensOf } from '../../reading/tokens.ts';
 import type { Cursor } from '../cursor.ts';
 import { expectedTypeAt } from '../expected.ts';
 import type { Place, PlaceKind } from '../place.ts';
-import type { Completion, RankGroup } from './item.ts';
+import type { Completion, Description } from './item.ts';
+import type { RankGroup } from './rank.ts';
 
 /** A request as presenters read it. */
 export interface Presenting {
@@ -88,6 +89,6 @@ export function fitsExpected(
 }
 
 /** An item's documentation, where the docstring is there. */
-export function documented(doc: string | undefined): Pick<Shown, 'documentation'> {
+export function documented(doc: string | undefined): Pick<Description, 'documentation'> {
   return doc === undefined ? {} : { documentation: doc };
 }

@@ -34,6 +34,7 @@ import {
   type Expect,
   problemsOf,
   rankIn,
+  shownBy,
 } from './completion-scenario-checks.test-kit.ts';
 
 const cursor = '‸';
@@ -126,9 +127,10 @@ async function completeAt(
   client: TestClient,
   snippet: string,
   trigger: string | undefined,
+  shown: readonly string[],
 ): Promise<Answer> {
   const options = client.initialized.capabilities.completionProvider ?? {};
-  const items = asks(options, trigger) ? await requestAt(client, snippet, trigger) : [];
+  const items = asks(options, trigger) ? await requestAt(client, snippet, trigger, shown) : [];
   return { items, labels: items.map(({ label }) => label), rank: rankIn(items), options };
 }
 
@@ -137,10 +139,12 @@ function asks(options: CompletionOptions, trigger: string | undefined): boolean 
   return trigger === undefined || (options.triggerCharacters?.includes(trigger) ?? false);
 }
 
+/** The list at the cursor of `snippet`, the items labelled as `shown` resolved as an editor showing them does. */
 async function requestAt(
   client: TestClient,
   snippet: string,
   trigger: string | undefined,
+  shown: readonly string[],
 ): Promise<readonly CompletionItem[]> {
   const at = snippet.indexOf(cursor);
   const text = snippet.slice(0, at) + snippet.slice(at + 1);
@@ -156,8 +160,11 @@ async function requestAt(
         ? { triggerKind: CompletionTriggerKind.Invoked }
         : { triggerKind: CompletionTriggerKind.TriggerCharacter, triggerCharacter: trigger },
   });
+  const resolved = await Promise.all(
+    items.map((item) => (shown.includes(item.label) ? client.resolved(item) : item)),
+  );
   await client.close(uri);
-  return items;
+  return resolved;
 }
 
 /** The document a snippet stands in: alone, after the fixture, or in the body of `fn t`. */
@@ -199,7 +206,12 @@ async function problemsIn(client: TestClient, scenario: Scenario): Promise<strin
   const answers = await Promise.all(
     scenario.src.map(async (variant) => {
       const { src, trigger } = variantOf(scenario, variant);
-      const answer = await completeAt(client, documentOf(scenario, src), trigger);
+      const answer = await completeAt(
+        client,
+        documentOf(scenario, src),
+        trigger,
+        shownBy(scenario.expect),
+      );
       const problems = problemsOf(answer, scenario.expect);
       const refused =
         problems.length > 0 && !asks(answer.options, trigger)
