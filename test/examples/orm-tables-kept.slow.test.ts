@@ -33,17 +33,17 @@ it('lowers and writes each function the tables share once', {
   const distinct = { functions: new Set<bigint>(), code: new Set<bigint>() };
   let wrote = 0;
   const counting: SideProgramRunner = {
-    run: (program) => {
-      const { functions, functionKeys } = program.definition;
+    run: (side) => {
+      const { functions, functionKeys } = side.definition;
       functions.forEach((entry, index) => {
         const key = functionKeys[index] ?? 0n;
         distinct.functions.add(key);
         if (entry.kind === 'code') {
           distinct.code.add(key);
-          wrote += program.written?.get(key)?.written === undefined ? 1 : 0;
+          wrote += side.written?.get(key)?.written === undefined ? 1 : 0;
         }
       });
-      return runner.run(program);
+      return runner.run(side);
     },
   };
   const { program } = loadProject(folder, findProjectSources(folder), { sideRunner: counting });
