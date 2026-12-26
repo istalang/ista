@@ -17,6 +17,10 @@
  * - A day's run builds each chapter's sample of the programs holding a mistake
  *   (src/compiler/compiled-by-use.sweep.test.ts), and a smaller one of them as dependencies
  *   (src/project/packages/dependency-checks.sweep.test.ts).
+ * - A check that holds of each site of the corpus alone (a member access, a call, a literal) goes
+ *   over the sites its name's hash picks by day and over every site by night (`sweptByNight`):
+ *   nothing is drawn at random and no site's pick depends on another, so a site that fails fails
+ *   every run taking it, and is fixed or named there.
  * - The combination engine's quick tier samples its context runs and equivalence sets, at the share
  *   its table states (../combinations/generators.ts).
  */
@@ -29,6 +33,7 @@ import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { testSideRunner } from '../../../src/runtime/host/side-program.test-kit.ts';
+import { isNightly } from '../../nightly.ts';
 import { type ConformanceFile, chapterOf, conformanceDirectory, conformanceFiles } from './tree.ts';
 
 /** One in how many of a group's files a sample takes (the banner), unless its caller says. */
@@ -46,6 +51,38 @@ export function sampleOf(names: readonly string[], oneIn = sampledOneIn): Readon
     oneIn,
     () => firstByHash(names, oneIn),
   );
+}
+
+/**
+ * `items`, which a check holds of each alone, in the pieces a run goes over (the banner): by day
+ * one piece, the items whose own name's hash picks them, one in `oneIn` or so; by night every
+ * item, in pieces of a day's size, so a night's test costs what a day's does and keeps its limit.
+ * An item is picked by its name alone, so adding a file to the corpus adds its own sites to the
+ * day's piece and moves no other in or out.
+ */
+export function sweptByNight<Item>(
+  items: readonly Item[],
+  nameOf: (item: Item) => string,
+  oneIn: number,
+  nightly = isNightly,
+): readonly (readonly Item[])[] {
+  const picked = (item: Item) =>
+    Number.parseInt(hashOf(nameOf(item)).slice(0, 8), 16) % oneIn === 0;
+  const byDay = items.filter(picked);
+  if (byDay.length === 0 && items.length > 0) {
+    throw new Error(
+      `No item of ${items.length} is picked one in ${oneIn}: a day would check nothing.`,
+    );
+  }
+  if (!nightly) {
+    return [byDay];
+  }
+  const rest = items.filter((item) => !picked(item));
+  const pieces = Math.max(1, Math.ceil(rest.length / Math.max(1, byDay.length)));
+  return [
+    byDay,
+    ...Array.from({ length: pieces }, (_, at) => rest.filter((__, index) => index % pieces === at)),
+  ];
 }
 
 /** Of `names`, the first by hash, one in `oneIn` of them. */

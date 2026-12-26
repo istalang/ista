@@ -23,7 +23,7 @@ import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { mapChildren, mentionsAnyOf, openKeysIn } from '../../types/parts/type-parts.ts';
-import { pendingAnswer } from '../../types/type/answers.ts';
+import { isNo, mayHold, pendingAnswer } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import {
   type OpenKey,
@@ -63,7 +63,7 @@ export function caseMet(
   const open = [subject, ...substitution.values()].some((type) => openKeysIn(type).length > 0);
   // The one gate of "a generic body takes no case its instantiation does not" for a case skipped:
   // every relation answers "no" from the subject's form now, which a type parameter may change.
-  return met.kind === 'no' && open && !staysUnmet(checker, instance, subject, asking)
+  return isNo(met) && open && !staysUnmet(checker, instance, subject, asking)
     ? { ...pendingAnswer, shortfall: met.shortfall }
     : met;
 }
@@ -122,7 +122,7 @@ function typesApart(apart: Apart, written: Type, given: Type): boolean {
     return (
       openKeysIn(subject).length === 0 &&
       !typesNamedBy(own).some((type) => mentionsAnyOf(type, apart.variables)) &&
-      meets(subject, own, apart.asking).kind === 'no'
+      !mayHold(meets(subject, own, apart.asking), 'holds')
     );
   }
   // Two known types are asked, never told apart by head: one may be within another of another

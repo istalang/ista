@@ -106,7 +106,7 @@ fn suite() -> Array<Test>: [
   test("an alias naming itself in a union inside its union body flattens", fn(): assertEq(count([1, none, [2]]) + count(4), 7))
   test("two aliases with equal bodies are one type, inside containers too", fn(): assertEq(mix([1, [2]]).length(), 2))
   test("recursive form data passes into a function written with its own alias", fn(): assertEq(saveTree(submitted()), 1))
-  test("a literal against an alias flattening another builds the one member it fits", fn(): assertEq(size(same([1, 2, 3])) * 100 + one() * 10 + two(), 312))
+  test("a literal against an alias flattening another builds the one member it fits", fn(): assertEq((size(same([1, 2, 3])), one(), two()), (3, 1, 2)))
   test("a static function on a recursive alias builds one", fn(): assertEq(Generic.leaf(42) is Int, true))
   test("values convert into a recursive union at any depth and match exhaustively", fn(): assertEq(deepTree(), 15))
   test("a recursive anonymous struct is built and traversed", fn(): assertEq(listed(), 60))

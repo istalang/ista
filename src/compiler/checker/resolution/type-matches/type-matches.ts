@@ -59,7 +59,13 @@ import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
-import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
+import {
+  isNotYet,
+  isPastBudget,
+  isYes,
+  type NotYet,
+  pendingAnswer,
+} from '../../types/type/answers.ts';
 import type { MatchType } from '../../types/type/computed/computed-types.ts';
 import { nominalType, type RecursiveUse, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
@@ -83,7 +89,7 @@ import {
 type MemberReduction =
   | { readonly kind: 'reduced'; readonly type: Type }
   | { readonly kind: 'unmatched' }
-  | NotYet;
+  | { readonly kind: 'notYet'; readonly open: NotYet };
 
 /** How deep reductions may nest before one is taken as endless, which declarations report. */
 const deepestReduction = 256;
@@ -283,11 +289,10 @@ export class TypeMatchReductions {
     for (const member of members) {
       const each = this.#memberReduced(use.declaration, instance, member, picking);
       // Kept open: a not yet leaves the use unreduced, saying why, rather than deciding it now.
-      if (each === budgetAnswer) {
-        return { kind: 'error', unreduced: { use, cause: 'budget' } };
-      }
       if (each.kind === 'notYet') {
-        return this.#useOf(use.declaration, use.arguments);
+        return isPastBudget(each.open)
+          ? { kind: 'error', unreduced: { use, cause: 'budget' } }
+          : this.#useOf(use.declaration, use.arguments);
       }
       reduced.push(each.kind === 'unmatched' ? neverType : each.type);
     }
@@ -306,7 +311,7 @@ export class TypeMatchReductions {
   ): MemberReduction {
     const checker = this.#checker;
     if (awaitsInstantiation(member) && mayBecomeUnion(checker, member)) {
-      return pendingAnswer;
+      return { kind: 'notYet', open: pendingAnswer };
     }
     if (checker.typeMatches.isEndless(declaration)) {
       return { kind: 'reduced', type: errorType };
@@ -318,10 +323,10 @@ export class TypeMatchReductions {
     for (const each of form.cases) {
       const met = caseMet(checker, member, each, substitution);
       // Kept open: a not yet is returned, for the use to stay unreduced until it is decided.
-      if (met.kind === 'notYet') {
-        return met;
+      if (isNotYet(met)) {
+        return { kind: 'notYet', open: met };
       }
-      if (met.kind === 'yes') {
+      if (isYes(met)) {
         if (picking !== undefined) {
           picking.picked = each;
         }

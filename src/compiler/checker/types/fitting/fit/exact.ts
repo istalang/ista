@@ -32,6 +32,8 @@ import {
   type Answer,
   answerFor,
   everyAnswer,
+  isYes,
+  mayHold,
   noAnswer,
   pendingAnswer,
   yesAnswer,
@@ -203,7 +205,7 @@ function exactlyUnion(members: readonly Type[], type: Type, matching: ExactMatch
   const rest = left.filter((each) => !pairing.some(([, other]) => other === each));
   const [taking, ...unsplit] = whole;
   if (rest.length === 0) {
-    return taking === undefined || matching.nothingLeft.kind === 'yes'
+    return taking === undefined || isYes(matching.nothingLeft)
       ? all(pairing)
       : matching.nothingLeft;
   }
@@ -274,7 +276,9 @@ function onlyPairing<Item>(
     // One candidate of its look is matched once, where it is taken: probing it too would match
     // every level of a nested union twice.
     return new Set(
-      looking.length < 2 ? looking : looking.filter((other) => probe(member, other).kind !== 'no'),
+      looking.length < 2
+        ? looking
+        : looking.filter((other) => mayHold(probe(member, other), 'holds')),
     );
   });
   if (!pairsEach(choices)) {

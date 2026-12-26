@@ -9,8 +9,8 @@
  * are cases of their own.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { sweptByNight } from '../../../../../../test/conformance/harness/sample.ts';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { parserDiagnostics } from '../../../../../compiler/parser/diagnostics.ts';
@@ -143,6 +143,12 @@ function misofferedWords(site: Site): readonly string[] {
   ];
 }
 
+/** One in how many of the corpus's statements a day's run checks: some forty of them. */
+const statementsSampledOneIn = 80;
+
+/** One in how many of the corpus's declared values a day's run checks: some forty of them. */
+const operandsSampledOneIn = 36;
+
 describe('completion offers the words the grammar takes where it stands', () => {
   const programs = runPrograms.map(({ name, text }) => ({
     name,
@@ -152,23 +158,24 @@ describe('completion offers the words the grammar takes where it stands', () => 
   const statements = programs.flatMap(statementSites);
   const operands = programs.flatMap(operandSites);
 
-  it('at the statements of the corpus', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...statements), (site) => {
-        expect(misofferedWords(site), siteText(site)).toEqual([]);
-      }),
-      { numRuns: 40 },
-    );
-  });
+  const misoffered = (sites: readonly Site[]) =>
+    sites.flatMap((site) => misofferedWords(site).map((each) => `${siteText(site)}: ${each}`));
 
-  it('at the declared values of the corpus', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...operands), (site) => {
-        expect(misofferedWords(site), siteText(site)).toEqual([]);
-      }),
-      { numRuns: 40 },
-    );
-  });
+  it.for(sweptByNight(statements, siteText, statementsSampledOneIn))(
+    'at the statements of the corpus (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(misoffered(sites)).toEqual([]);
+    },
+  );
+
+  it.for(sweptByNight(operands, siteText, operandsSampledOneIn))(
+    'at the declared values of the corpus (piece %$)',
+    { timeout: longTestTimeout },
+    (sites) => {
+      expect(misoffered(sites)).toEqual([]);
+    },
+  );
 
   it.each([
     ['04-types/06-type-aliases/recursive-match.ista', 'const tree: TreeData<Tree> ='],

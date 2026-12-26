@@ -4,36 +4,60 @@
  * word its message ("write the type", "the question is too large").
  *
  * - The seam answers with it (type-rules.ts), so it sits beside the representation.
- * - The four answers are interned: every question returns one of these constants, never a fresh
- *   literal, so two answers compare by identity, which the algebra's entries tables replay by.
+ * - The four answers are interned: the algebra's questions return one of these constants, never a
+ *   fresh literal, which its entries tables replay by identity. A caller may hand one on with more
+ *   beside it (a shortfall, what it bound), a copy that is no constant: an answer is asked through
+ *   the readers here, never compared with a constant.
  * - Answers combine as Kleene's three-valued logic: a "no" decides a conjunction and a "yes" a
  *   disjunction whatever else is not yet known. Where two "not yet"s meet, `budget` wins, so a
  *   question that ran out says so rather than asking for a type already written.
  */
 
+/**
+ * What an answer says. The key is this module's alone, so no other reads an answer but through the
+ * readers here: one deciding now collapses it by `mustHold` or `mayHold`, stating how it reads a
+ * question past its budget; one keeping the question open asks `isYes`, `isNo` or `isNotYet` and
+ * hands the answer on.
+ */
+const says: unique symbol = Symbol('says');
+
 /** A question decided to hold. */
 export interface YesAnswer {
-  readonly kind: 'yes';
+  readonly [says]: 'yes';
 }
 
 /** A question decided not to hold. */
 export interface NoAnswer {
-  readonly kind: 'no';
+  readonly [says]: 'no';
 }
 
 /** A question not decided yet, and why. */
 export interface NotYet {
-  readonly kind: 'notYet';
-  readonly cause: 'pending' | 'budget';
+  readonly [says]: 'pending' | 'budget';
 }
 
 /** Whether a question about types holds: "not yet" while it depends on a type not known yet. */
 export type Answer = YesAnswer | NoAnswer | NotYet;
 
-export const yesAnswer: YesAnswer = Object.freeze({ kind: 'yes' });
-export const noAnswer: NoAnswer = Object.freeze({ kind: 'no' });
-export const pendingAnswer: NotYet = Object.freeze({ kind: 'notYet', cause: 'pending' });
-export const budgetAnswer: NotYet = Object.freeze({ kind: 'notYet', cause: 'budget' });
+export const yesAnswer: YesAnswer = Object.freeze({ [says]: 'yes' as const });
+export const noAnswer: NoAnswer = Object.freeze({ [says]: 'no' as const });
+export const pendingAnswer: NotYet = Object.freeze({ [says]: 'pending' as const });
+export const budgetAnswer: NotYet = Object.freeze({ [says]: 'budget' as const });
+
+/** Whether `answer` is a yes, for a site that hands on what is not (`mustHold` decides now). */
+export function isYes<Found extends Answer>(answer: Found): answer is Extract<Found, YesAnswer> {
+  return answer[says] === 'yes';
+}
+
+/** Whether `answer` is a no, for a site that hands on what is not (`mayHold` decides now). */
+export function isNo<Found extends Answer>(answer: Found): answer is Extract<Found, NoAnswer> {
+  return answer[says] === 'no';
+}
+
+/** Whether `answer` is not decided yet, whatever keeps it open. */
+export function isNotYet<Found extends Answer>(answer: Found): answer is Extract<Found, NotYet> {
+  return answer[says] !== 'yes' && answer[says] !== 'no';
+}
 
 /**
  * What a question past its budget reads as at a site deciding now: failing, while deciding, so a
@@ -44,13 +68,14 @@ export type BudgetReading = 'holds' | 'fails';
 
 /** Whether `answer` surely holds now: a yes; past its budget, as `budget` reads; never pending. */
 export function mustHold(answer: Answer, budget: BudgetReading): boolean {
-  switch (answer.kind) {
+  switch (answer[says]) {
     case 'yes':
       return true;
     case 'no':
+    case 'pending':
       return false;
     default:
-      return answer.cause === 'budget' && budget === 'holds';
+      return budget === 'holds';
   }
 }
 
@@ -59,19 +84,25 @@ export function mustHold(answer: Answer, budget: BudgetReading): boolean {
  * its budget, as `budget` reads.
  */
 export function mayHold(answer: Answer, budget: BudgetReading): boolean {
-  switch (answer.kind) {
+  switch (answer[says]) {
     case 'yes':
+    case 'pending':
       return true;
     case 'no':
       return false;
     default:
-      return answer.cause === 'pending' || budget === 'holds';
+      return budget === 'holds';
   }
 }
 
 /** Whether `answer` waits on a type not known yet, which settling decides again (`pending`). */
 export function isPending(answer: Answer): boolean {
-  return answer.kind === 'notYet' && answer.cause === 'pending';
+  return answer[says] === 'pending';
+}
+
+/** Whether `answer` read more than a question may (`budget`), which a caller reports as too large. */
+export function isPastBudget(answer: Answer): boolean {
+  return answer[says] === 'budget';
 }
 
 /** How a caller decides a question past its budget where a choice is made now (`TypeRules`). */
@@ -91,7 +122,7 @@ export function answerFor(holds: boolean): Answer {
 
 /** The answer of the opposite question: a "not yet" stays one. */
 export function negatedAnswer(answer: Answer): Answer {
-  switch (answer.kind) {
+  switch (answer[says]) {
     case 'yes':
       return noAnswer;
     case 'no':
@@ -112,11 +143,11 @@ export function everyAnswer<Item, Found extends Answer = Answer>(
   let open: (Found & NotYet) | undefined;
   for (const item of items) {
     const answer = answerOf(item);
-    if (answer.kind === 'no') {
+    if (isNo(answer)) {
       return answer;
     }
-    if (answer.kind === 'notYet') {
-      open = moreTelling(open, answer as Found & NotYet);
+    if (isNotYet(answer)) {
+      open = moreTelling(open, answer);
     }
   }
   return open ?? yesAnswer;
@@ -138,10 +169,10 @@ export function firstHolding<Item>(
   let open: NotYet | undefined;
   for (const item of items) {
     const answer = answerOf(item);
-    if (answer.kind === 'yes') {
+    if (isYes(answer)) {
       return { answer: yesAnswer, holding: item };
     }
-    if (answer.kind === 'notYet') {
+    if (isNotYet(answer)) {
       open = moreTelling(open, answer);
     }
   }
@@ -165,7 +196,7 @@ export function someAsked(asks: readonly (() => Answer)[]): Answer {
  * budget.
  */
 function moreTelling<Open extends NotYet>(first: Open | undefined, second: Open): Open {
-  return first === undefined || (second.cause === 'budget' && first.cause !== 'budget')
+  return first === undefined || (second[says] === 'budget' && first[says] !== 'budget')
     ? second
     : first;
 }
