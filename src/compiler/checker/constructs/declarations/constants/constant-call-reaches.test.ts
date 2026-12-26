@@ -89,29 +89,17 @@ const mistypedTypes: Record<string, Record<string, string>> = {
 
 const ap = 'fn ap(f: fn(Int) -> Int) -> Int: f(1)';
 
-/**
- * Two constants of one name (4005), whose calls or the lambdas they hold each reach lowering, and
- * how many values run: the first alone, and in the last the constant its lambda comes from.
- */
-const declaredTwice: Record<string, { files: Record<string, string>; runs: number }> = {
+/** Two constants of one name (4005), whose calls or the lambdas they hold each reach lowering. */
+const declaredTwice: Record<string, Record<string, string>> = {
   'each a call given a lambda': {
-    files: {
-      main: `${ap}\nconst held = ap(fn(n: Int) -> Int: n)\nconst held = ap(fn(n: Int) -> Int: n)\n`,
-    },
-    runs: 1,
+    main: `${ap}\nconst held = ap(fn(n: Int) -> Int: n)\nconst held = ap(fn(n: Int) -> Int: n)\n`,
   },
   'by a tuple pattern': {
-    files: {
-      main: `${ap}\nconst (a, b) = (ap(fn(n: Int) -> Int: n), 2)\nconst (a, c) = (ap(fn(n: Int) -> Int: n), 2)\n`,
-    },
-    runs: 1,
+    main: `${ap}\nconst (a, b) = (ap(fn(n: Int) -> Int: n), 2)\nconst (a, c) = (ap(fn(n: Int) -> Int: n), 2)\n`,
   },
   'in a module the calls get their lambdas from': {
-    files: {
-      main: `from './lib' import f, g\n${ap}\nconst x = ap(f)\nconst y = ap(g)\n`,
-      lib: 'const (a, f) = (1, fn(n: Int) -> Int: n)\nconst (a, g) = (2, fn(n: Int) -> Int: n)\n',
-    },
-    runs: 2,
+    main: `from './lib' import f, g\n${ap}\nconst x = ap(f)\nconst y = ap(g)\n`,
+    lib: 'const (a, f) = (1, fn(n: Int) -> Int: n)\nconst (a, g) = (2, fn(n: Int) -> Int: n)\n',
   },
 };
 
@@ -193,8 +181,8 @@ describe("a constant's call", () => {
 
   it.each(Object.entries(declaredTwice))(
     'reports only the duplicate (4005) of a constant declared twice, %s, and runs the first alone',
-    (_, { files, runs }) => {
-      expect(checkedAcross(files)).toEqual({ codes: [4005], runs });
+    (_, files) => {
+      expect(checkedAcross(files)).toEqual({ codes: [4005], runs: 1 });
     },
   );
 
