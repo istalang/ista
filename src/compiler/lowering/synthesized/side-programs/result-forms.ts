@@ -158,8 +158,11 @@ function nominalForm(reading: Reading, value: Value, type: NominalType): Constan
   if (tables.declared.fieldsOf(type) !== undefined && isComposite(value, 'struct')) {
     return { kind: 'struct', type, fields: fieldForms(reading, value.fields, type) };
   }
+  // A shared struct's value is a handle, whatever declares it.
   throw new Unconvertible(
-    `a value of ${type.entity.declaration.name.text}, which a host or the std implements`,
+    isComposite(value, 'handle')
+      ? sharedValue
+      : `a value of ${type.entity.declaration.name.text}, which a host or the std implements`,
   );
 }
 
@@ -232,6 +235,9 @@ function isConstantOwner(owner: BodyOwner): owner is ConstantClosureOwner {
 
 type Composite = Exclude<Value, null | boolean | string | bigint | number>;
 
+/** What a handle is refused as: a value with an identity, which lives in its instance alone. */
+const sharedValue = 'a shared value';
+
 /** Whether `value` is a composite of `kind`. */
 function isComposite<Kind extends Composite['kind']>(
   value: Value,
@@ -250,6 +256,6 @@ function composite<Kind extends Composite['kind']>(
   }
   const what = value !== null && typeof value === 'object' ? value.kind : typeof value;
   throw new Unconvertible(
-    what === 'handle' ? 'a shared value' : `a ${what} where a ${kind} was expected`,
+    what === 'handle' ? sharedValue : `a ${what} where a ${kind} was expected`,
   );
 }

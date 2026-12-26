@@ -1,0 +1,41 @@
+# An annotation's value is run while the program is built (§5.5, §5.1), so what its run can't give
+# is an error at the value: a panic, with the trace naming the function (5970), a value kept as no
+# data, a shared struct (5973), and its own value, read directly or through a function it calls
+# (5961). A value on a declaration nothing instantiates names no type parameter: a local function's
+# in a generic function (5914). A misplaced annotation is reported once, where it stands, and stops
+# no run of the function it stands on.
+
+struct Tag { n: Int }
+
+fn boom() -> Int: panic("no value")
+
+@Tag{n: boom()}
+#~^ 5970 `Tag{n: boom()}`
+struct Panics { a: Int }
+
+shared struct Box { n: Int }
+struct Keeps { box: Box }
+
+@Keeps{box: new Box{n: 1}}
+#~^ 5973 `Keeps{box: new Box{n: 1}}`
+struct Shares { a: Int }
+
+fn readsBack() -> Int: annotation<Tag, ThroughAFunction>()?.n ?? 0
+
+@Tag{n: readsBack()}
+#~^ 5961 `@Tag{n: readsBack()}`
+struct ThroughAFunction { a: Int }
+
+fn sized<V>() -> Int: { const v: V? = none; 1 }
+
+fn generic<T>() -> Int:
+  @Tag{n: sized<T>()}
+  #~^ 5914 `@Tag{n: sized<T>()}`
+  fn local() -> Int: 2
+  local()
+
+@BlocksRelease
+#~^ 5958 `@BlocksRelease`
+fn misplaced() -> Int: 4
+
+const stillComputed = misplaced() + 1
