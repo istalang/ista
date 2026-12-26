@@ -44,7 +44,7 @@ export function checkedValues(main: string) {
     codes,
     runs,
     /** The value of the constant `name`, as tools read it; undefined where it has none. */
-    valueOf: (name: string): ConstantData | undefined => {
+    constant: (name: string): ConstantData | undefined => {
       const declared = topLevelConstant(programModule(program, module).tree, name);
       const form = declared && checker.constantNamed(module, declared.name)?.form;
       return form === undefined ? undefined : dataOf(form, checker);

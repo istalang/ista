@@ -60,7 +60,7 @@ describe('a value read from literal syntax', () => {
   it('is the value a run of the same expression gives', () => {
     fc.assert(
       fc.property(written, ({ type, text: value }) => {
-        const { codes, runs, valueOf } = checkedValues(
+        const { codes, runs, constant } = checkedValues(
           [
             declarations,
             `const direct: ${type} = ${value}`,
@@ -68,7 +68,7 @@ describe('a value read from literal syntax', () => {
           ].join('\n'),
         );
         expect({ codes, runs }).toEqual({ codes: [], runs: 1 });
-        expect(valueOf('direct')).toEqual(valueOf('byRun'));
+        expect(constant('direct')).toEqual(constant('byRun'));
       }),
       { numRuns: 100 },
     );
@@ -80,6 +80,7 @@ describe('a value read from literal syntax', () => {
     ['a struct literal, a field left to its default', 'const origin = Spot{a: 0}'],
     ['a tuple', 'const pair = (1, "x")'],
     ['a value put into a union', 'const either: Int | String = "s"'],
+    ['a lambda capturing nothing', 'const next = fn(n: Int) -> Int: n + 1'],
     ['a map of arrays of optionals', 'const names: Map<String, Array<Int?>> = ["a": [1, none]]'],
     [
       'an annotation of a struct with no fields',
@@ -100,6 +101,10 @@ describe('a value read from literal syntax', () => {
     ['an operator', 'const sum = 1 + 2'],
     ['a spread', 'const more = [...[1, 2], 3]'],
     ['a variant', 'enum Side { Left, Right }\nconst side = Side.Left'],
+    [
+      'a lambda in a default',
+      'struct Stride { by: fn(Int) -> Int = fn(n): n + 1 }\nconst stride = Stride{}',
+    ],
   ])('leaves %s to a run', (_, main) => {
     expect(checkedValues(main)).toMatchObject({ codes: [], runs: 1 });
   });

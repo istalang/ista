@@ -48,7 +48,7 @@ export function computedValue(
   { owner, module, root, body }: ComputedValue,
   checkedClean: CheckedClean,
 ): ConstantForm | undefined {
-  const literal = literalValue(checker, root, body);
+  const literal = literalValue(checker, root, { body, owner });
   if (literal !== undefined) {
     return literal;
   }

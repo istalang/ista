@@ -1,7 +1,7 @@
 /**
- * A value read from literal syntax with no run (§5.1): a literal, a number negated, and a tuple, an
- * array, a map or a struct literal of them, a field left out its declared default read the same
- * way, each put into a union or made the number its place takes. It is a shortcut and never a
+ * A value read from literal syntax with no run (§5.1): a literal, a number negated, a lambda
+ * capturing nothing, and a tuple, an array, a map or a struct literal of them, a field left out its
+ * declared default read the same way, each put into a union or made the number its place takes. It is a shortcut and never a
  * second meaning: what it reads is the value a run of the same expression gives
  * (literal-value.test.ts holds the two equal), and anything else is undefined, the run's to give.
  *
@@ -9,11 +9,13 @@
  *   spells its type, a conversion part by part is lowering's (functions/fits/), a name is another
  *   value's.
  * - **A default is read in its declaration's own types**, so one naming a type parameter of its
- *   struct is left to the run, which closes it.
+ *   struct, or holding a lambda, whose code an instance of the struct owns, is left to the run,
+ *   which closes it.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
@@ -22,6 +24,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody, FieldSource } from '../../surface/body/checked-body.ts';
 import type { FitStep } from '../../surface/body/checked-fit.ts';
 import {
+  type ConstantClosureOwner,
   type ConstantForm,
   formSemantics,
 } from '../../surface/declared/constants/constant-form.ts';
@@ -38,16 +41,26 @@ import { laidOut } from '../../types/type/fields/field-order.ts';
 /** What reading a literal takes of the checker: layouts, and a struct's declared defaults. */
 export type LiteralReader = Pick<CheckerContext, 'fieldsOf' | 'parametersOf' | 'defaultsOf'>;
 
-/** The value `node` writes, as `body` checked it; undefined for what isn't literal data. */
+/**
+ * A value's own expression: the checked body it stands in, and what owns that body, which a
+ * lambda written in it runs as code of; none for a field's default, read in its declaration's
+ * types, whose lambda only a closed instance owns.
+ */
+export interface LiteralSource {
+  readonly body: CheckedBody;
+  readonly owner: ConstantClosureOwner | undefined;
+}
+
+/** The value `node` of `source` writes; undefined for what isn't literal data. */
 export function literalValue(
   checker: LiteralReader,
   node: Expression,
-  body: CheckedBody,
+  source: LiteralSource,
 ): ConstantForm | undefined {
-  const fits = body.fitsAt(node);
+  const fits = source.body.fitsAt(node);
   return fits === 'misfit'
     ? undefined
-    : fits.reduce<ConstantForm | undefined>(fitted, written({ checker, body }, node));
+    : fits.reduce<ConstantForm | undefined>(fitted, written({ checker, ...source }, node));
 }
 
 /** `form` made to fit as `step` says; undefined for a conversion only a run makes (the banner). */
@@ -78,15 +91,14 @@ function convertedBy(form: ConstantForm, conversion: Fit['conversion']): Constan
   }
 }
 
-/** What reading a part takes: the checker's layouts, and the checked body the part stands in. */
-interface Reading {
+/** What reading a part takes: the checker's layouts, and the value the part stands in. */
+interface Reading extends LiteralSource {
   readonly checker: LiteralReader;
-  readonly body: CheckedBody;
 }
 
 /** The value `node` writes before its place converts it. */
 function written(reading: Reading, node: Expression): ConstantForm | undefined {
-  const { checker, body } = reading;
+  const { body } = reading;
   switch (node.kind) {
     case 'IntegerLiteral':
     case 'FloatLiteral':
@@ -98,7 +110,9 @@ function written(reading: Reading, node: Expression): ConstantForm | undefined {
     case 'Unary':
       return negatedNumber(node);
     case 'Parenthesized':
-      return literalValue(checker, node.expression, body);
+      return part(reading, node.expression);
+    case 'Lambda':
+      return lambdaValue(reading, node);
     case 'Tuple': {
       const elements = allOf(reading, node.elements);
       return elements && (elements.length === 0 ? unitForm : { kind: 'tuple', elements });
@@ -114,13 +128,29 @@ function written(reading: Reading, node: Expression): ConstantForm | undefined {
   }
 }
 
+/** A part of the value `reading` reads, read as the value itself is. */
+function part({ checker, ...source }: Reading, node: Expression): ConstantForm | undefined {
+  return literalValue(checker, node, source);
+}
+
 /** Each of `nodes` read; undefined where any isn't literal data. */
 function allOf(
-  { checker, body }: Reading,
+  reading: Reading,
   nodes: readonly Expression[],
 ): readonly ConstantForm[] | undefined {
-  const forms = nodes.flatMap((each) => literalValue(checker, each, body) ?? []);
+  const forms = nodes.flatMap((each) => part(reading, each) ?? []);
   return forms.length === nodes.length ? forms : undefined;
+}
+
+/**
+ * A lambda capturing nothing: a function value of its own code (§6.4), which a run reads back as
+ * the same (lowering/synthesized/side-programs/result-forms.ts).
+ */
+function lambdaValue({ body, owner }: Reading, lambda: Lambda): ConstantForm | undefined {
+  const captures = body.functionOf(lambda)?.captures.length;
+  return owner !== undefined && captures === 0
+    ? { kind: 'function', code: { kind: 'lambda', lambda, owner } }
+    : undefined;
 }
 
 /** A number literal negated, as written. */
@@ -182,7 +212,7 @@ function structValue(reading: Reading, node: StructLiteral): ConstantForm | unde
 
 /** What `source` gives its field, the one `at` in declaration order: written, or its default. */
 function fieldValue(
-  { checker, body }: Reading,
+  reading: Reading,
   source: FieldSource,
   at: number,
 ): { readonly field: string; readonly value: ConstantForm } | undefined {
@@ -191,8 +221,8 @@ function fieldValue(
   }
   const value =
     source.kind === 'value'
-      ? literalValue(checker, source.value, body)
-      : defaultValue(checker, source.call.function, at);
+      ? part(reading, source.value)
+      : defaultValue(reading.checker, source.call.function, at);
   return value && { field: source.field, value };
 }
 
@@ -212,7 +242,7 @@ function defaultValue(
   const form =
     value === undefined || checked === undefined
       ? undefined
-      : literalValue(checker, value, checked);
+      : literalValue(checker, value, { body: checked, owner: undefined });
   const isClosed =
     form !== undefined && typesIn(form).every((type) => openKeysIn(type).length === 0);
   return isClosed ? form : undefined;
