@@ -4,33 +4,32 @@
  * hundred tables out of heap (docs/work/compile-time-functions/plan.md, P1a).
  */
 
-import { setFlagsFromString } from 'node:v8';
-import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { collectWhile } from '../../../../../../test/garbage.ts';
 import type { SideProgramRunner } from '../../../../../definition/run/side-programs.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { diagnose } from '../../../../compile.ts';
 import type { Program } from '../../../../program/program.ts';
 
-setFlagsFromString('--expose-gc');
-const collectGarbage = runInNewContext('gc') as () => void;
-
-/** The tests' runner, holding every program it runs only weakly. */
+/** The tests' runner, told of every program it ran that nothing holds any more. */
 function watchingRunner() {
-  const ran: WeakRef<object>[] = [];
+  let ran = 0;
+  let collected = 0;
+  const registry = new FinalizationRegistry(() => {
+    collected += 1;
+  });
   const runner: SideProgramRunner = {
     run: (program) => {
-      ran.push(new WeakRef(program.definition));
+      ran += 1;
+      registry.register(program.definition, undefined);
       return testSideRunner.run(program);
     },
   };
-  /** How many programs ran, and how many of them something still holds. */
+  /** How many programs ran, and how many of them something still holds once garbage is collected. */
   const programs = async () => {
-    // What a `WeakRef` was made of is kept until the job that made it ends.
-    await new Promise((resolve) => setImmediate(resolve));
-    collectGarbage();
-    return { ran: ran.length, held: ran.filter((each) => each.deref() !== undefined).length };
+    await collectWhile(() => collected < ran, 20);
+    return { ran, held: ran - collected };
   };
   return { runner, programs };
 }

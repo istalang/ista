@@ -105,7 +105,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - read fenced code examples from the chapters of `docs/spec/`, and list those → `specExamples`, `specCode`, `isPlaceholder`, `documentPaths`, `specDocumentsIn` (`test/spec-examples.ts`); of any other text in hand → `examplesOf` (`docs/reuse/documentation.md`)
 - list the documents whose every example is checked (the README, the skill, the site's pages), and the setups beside them → `documentsIn`, `setupsIn` (`test/documents.ts`)
 - load the conformance tree's whole programs, or its modules marking a diagnostic → `runPrograms`, `invalidPrograms` (`test/conformance/harness/tree.ts`)
-- see what a `FinalizationRegistry` is told: collect garbage until it is, a bounded number of times, since one collection is a sample, not a proof → `collectWhile` (`test/garbage.ts`)
+- see what a `FinalizationRegistry` is told, so that nothing holds a value any more: collect garbage until it is, a bounded number of times, since one collection is a sample, not a proof → `collectWhile` (`test/garbage.ts`); never by a `WeakRef` read in its loop, which keeps what it reads until the job ends
 - use the M2.4 subset program and its outcome → `subsetSource`, `subsetOutcome` (`test/subset.ts`)
 
 ## One-way rules
