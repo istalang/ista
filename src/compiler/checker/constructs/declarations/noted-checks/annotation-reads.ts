@@ -12,6 +12,9 @@
  *   makes (closed-over-calls.ts): `annotations` itself asks one, of its own type parameters.
  * - A read in a field loop over a struct the instantiation makes known asks once per field the
  *   loop's key ranges over (`rangedNames`), as lowering writes one pass per field.
+ * - A read converts each annotation it takes into the type asked for, as code converts a value,
+ *   so the witnesses one carries into an `any` asked for are instantiated where the read is
+ *   (`carried`), with no body recording the conversion (rules/reach/unwritten-instantiations.ts).
  * - `annotation` reads by identity, so it has no such case.
  *
  * Rejected: reporting at the read inside the generic function. It would blame a library for the
@@ -24,7 +27,10 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { callsPutIn } from '../../../rules/reach/carried-witnesses.ts';
+import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import {
+  annotationsRead,
   unreadType,
   writtenReaders,
 } from '../../../surface/declared/annotations/annotation-answers.ts';
@@ -35,6 +41,7 @@ import {
   concreteQuery,
   readBy,
 } from '../../../surface/declared/annotations/annotation-queries.ts';
+import { conversionsOf } from '../../../types/fitting/any-conversions.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
@@ -63,14 +70,10 @@ export class AnnotationReads implements InstantiationCheck {
   problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    const concrete = (type: Type) => substitute(type, typeArguments, checker.typeRules);
-    const [unread] = this.#reads(declaration)
-      .flatMap((read) => perField(concreteQuery(read, concrete)))
-      .filter(isDecided)
-      .flatMap((query) => {
-        const annotation = unreadType(readers, query, checker);
-        return annotation === undefined ? [] : [{ annotation, asked: query.asked }];
-      });
+    const [unread] = this.#decided(declaration, typeArguments).flatMap((query) => {
+      const annotation = unreadType(readers, query, checker);
+      return annotation === undefined ? [] : [{ annotation, asked: query.asked }];
+    });
     return (
       unread &&
       ((at: AnchoredSpan) =>
@@ -81,6 +84,34 @@ export class AnnotationReads implements InstantiationCheck {
           typeText(unread.asked),
         ))
     );
+  }
+
+  /**
+   * The calls the witnesses of the annotations `declaration`'s reads take carry into the `any`
+   * types asked for: a read converts each annotation as code converts a value, in no body.
+   */
+  carried(declaration: FunctionDeclaration, typeArguments: Substitution): readonly FunctionCall[] {
+    const checker = this.#checker;
+    const readers = writtenReaders(checker);
+    return this.#decided(declaration, typeArguments).flatMap((query) =>
+      annotationsRead(readers, query).flatMap(({ type }) => {
+        const fit = checker.fitOf(type, query.asked);
+        return fit === undefined
+          ? []
+          : conversionsOf(checker, { from: type, into: query.asked, fit }).flatMap(
+              (conversion) => callsPutIn(checker, conversion) ?? [],
+            );
+      }),
+    );
+  }
+
+  /** Each read `declaration` reaches whose types `typeArguments` decide, once per field. */
+  #decided(declaration: FunctionDeclaration, typeArguments: Substitution) {
+    const { typeRules } = this.#checker;
+    const concrete = (type: Type) => substitute(type, typeArguments, typeRules);
+    return this.#reads(declaration)
+      .flatMap((read) => perField(concreteQuery(read, concrete)))
+      .filter(isDecided);
   }
 }
 

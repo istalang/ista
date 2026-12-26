@@ -108,3 +108,11 @@ fn unwritten() -> Array<Int>: [
     HeldThrough<Order>{}.n
     #~^ 5962 `HeldThrough<Order>{}`
 ]
+
+# A read by trait puts each annotation it takes into the `any` asked for, witnesses and all.
+@Box<Order>{1}
+struct Marked { a: Int }
+
+fn byTrait() -> Array<any(Counts)>:
+    annotations<any(Counts), Marked>()
+    #~^ 5962 `annotations<any(Counts), Marked>()`

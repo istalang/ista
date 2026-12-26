@@ -43,6 +43,7 @@ import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goal
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
@@ -186,6 +187,13 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
         site.report(problem);
         return;
       }
+    }
+    for (const call of annotationReads.carried(declaration, typeArguments)) {
+      site.instantiates(
+        call.function,
+        substitutionFor(call.function.typeParameters, call.typeArguments),
+        call.witnesses,
+      );
     }
   },
   objectSafe: ({ checker, site }, { traitBound }) => {
