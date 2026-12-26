@@ -37,9 +37,7 @@
  *   of its own, so a write copying an `Array` or `Map` another holder shares fails.
  */
 
-import { forgetDepth } from '../../../../definition/values/depth.ts';
 import type { RuntimeValues } from '../../../../definition/values/equality.ts';
-import { forgetPlainOf } from '../../../../definition/values/json-values.ts';
 import { copied } from '../../../../definition/values/replacing.ts';
 import {
   type CompositeValue,
@@ -48,6 +46,7 @@ import {
   withChildValues,
 } from '../../../../definition/values/values.ts';
 import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
+import { forgetDerived } from '../../../../foundation/structures/memo/derived.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { panicOf } from '../../../natives/panic.ts';
 import type { Fuel } from '../../executions/fuel.ts';
@@ -281,10 +280,7 @@ export class Lifetimes {
    */
   owned(node: CompositeValue, lent = 0): CompositeValue {
     if (this.changesInPlace(node, lent)) {
-      this.#values.forget(node);
-      forgetDepth(node);
-      forgetPlainOf(node);
-      this.written.forget(node);
+      forgetDerived(node);
       return node;
     }
     if (this.testMode.checksCopyCauses === true) {

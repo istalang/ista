@@ -1,12 +1,18 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import type { Hashed } from './hashes.ts';
 import { type MapOf, ValueSemantics } from './index.ts';
 
 type Plain = string | MapOf<Plain>;
 
 /** Semantics over strings and maps that counts how often a value's shape is read, which each hash of a key does. */
-function counting(): { values: ValueSemantics<Plain>; reads: () => number } {
+function counting(): {
+  values: ValueSemantics<Plain>;
+  reads: () => number;
+  hashes: WeakMap<object, Hashed>;
+} {
   let reads = 0;
+  const hashes = new WeakMap<object, Hashed>();
   const values = new ValueSemantics<Plain>({
     shapeOf: (value) => {
       reads += 1;
@@ -14,19 +20,20 @@ function counting(): { values: ValueSemantics<Plain>; reads: () => number } {
     },
     sameHead: () => true,
     headKey: () => '',
+    hashes,
   });
-  return { values, reads: () => reads };
+  return { values, reads: () => reads, hashes };
 }
 
 describe("a map's key table", () => {
   const keys = Array.from({ length: 50 }, (_, index) => `key ${index}`);
 
   it('survives the map changing in place, so a write and a lookup hash no other key', () => {
-    const { values, reads } = counting();
+    const { values, reads, hashes } = counting();
     const map = values.mapOf(keys.map((key) => [key, 'before']));
     values.entryPosition(map, 'key 0');
     const before = reads();
-    values.forget(map);
+    hashes.delete(map);
     values.setEntryInPlace(map, 'key 7', 'after');
     expect(values.entryValue(map, 'key 7')).toBe('after');
     expect(reads() - before).toBeLessThan(keys.length);
