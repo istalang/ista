@@ -180,8 +180,14 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
   const { site, name } = request;
   switch (reason.kind) {
     case 'arity': {
-      const count = request.arguments.length;
-      const expected = count > reason.maximum ? reason.maximum : reason.minimum;
+      // A receiver is no argument the call writes: `c.m(1, 2)` gives `m` two, and so `c(1, 2)`.
+      const receivers = request.arguments.filter(({ passing }) => passing === 'receiver').length;
+      const [count, minimum, maximum] = [
+        request.arguments.length - receivers,
+        reason.minimum - receivers,
+        reason.maximum - receivers,
+      ];
+      const expected = count > maximum ? maximum : minimum;
       const atLeast = reason.maximum === Number.POSITIVE_INFINITY;
       return checkerDiagnostics.argumentCount(site.span, name, expected, count, atLeast);
     }

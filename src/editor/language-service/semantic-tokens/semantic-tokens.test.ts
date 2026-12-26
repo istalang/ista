@@ -102,6 +102,65 @@ describe('highlighting', () => {
     ]);
   });
 
+  it('shows a bare name in a pattern as what its case makes it: a binding, a type or a variant (§11.3)', () => {
+    const inBody = (names: readonly string[], ...lines: readonly string[]) =>
+      highlighted(...lines)
+        .slice(highlighted(lines[0] ?? '').length)
+        .filter(([text]) => names.includes(text))
+        .map(([text, kind]) => `${text} ${kind}`);
+    // A tested name cased as a type's refers: to a variant the module declares, else to a type.
+    expect(
+      inBody(
+        ['Expired', 'Rejected', 'by', 'Int', 'n', 'Mail', 'other'],
+        'enum Decision { Expired, Rejected(by: String) }',
+        'fn f(d: Subject): match d:',
+        '  case Expired: 1',
+        '  case Rejected(by): 2',
+        '  case Int as n: n',
+        '  case Mail: 3',
+        '  case other: 4',
+      ),
+    ).toEqual([
+      'Expired enumMember',
+      'Rejected enumMember',
+      'by variable',
+      'Int type',
+      'n variable',
+      'n variable',
+      'Mail type',
+      'other variable',
+    ]);
+    // A declaration's or a loop's target binds whatever its case.
+    expect(
+      inBody(
+        ['First', 'b', 'Each'],
+        'fn f(xs: Array<Int>):',
+        '  let (First, b) = (1, 2)',
+        '  for Each in xs: Each',
+      ),
+    ).toEqual(['First variable', 'b variable', 'Each variable', 'Each variable']);
+  });
+
+  it.each([
+    'fn f(xs: Array<(Int, Int)>): for (Upper, _) in xs: Upper',
+    'fn f(xs: Array<Int>): [for Upper in xs: Upper]',
+    'fn f((Upper, b): (Int, Int)): Upper',
+    'fn f(t: (Int, Int)): fn((Upper, b): (Int, Int)): Upper',
+    'fn f(p: Pair):\n  const Pair{first as Upper} = p\n  Upper',
+  ])("shows a target cased as a type's as the variable it binds: %s", (text) => {
+    const bindings = highlighted(text).filter(([name]) => name === 'Upper');
+    expect(bindings[0]).toEqual(['Upper', 'variable']);
+  });
+
+  it.each([
+    'fn f(p: Pair):\n  let Pair{first} = p\n  first',
+    'fn f(ps: Array<Pair>): for Pair{first} in ps: first',
+    'fn f(Pair{first}: Pair): first',
+    'fn f(p: Pair): match p:\n  case Pair{first}: first',
+  ])("shows a pattern's field shorthand as a property wherever the pattern stands: %s", (text) => {
+    expect(highlighted(text).find(([name]) => name === 'first')).toEqual(['first', 'property']);
+  });
+
   it('shows what qualifies a name as a type where the module says it is one, as named alone', () => {
     const named = (...lines: readonly string[]) =>
       highlighted(...lines)

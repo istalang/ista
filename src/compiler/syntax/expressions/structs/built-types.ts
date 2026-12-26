@@ -6,28 +6,22 @@
  */
 
 import type { SyntaxNode } from '../../tree/index.ts';
-import type { IndentedValue } from '../indented-values/index.ts';
-import type { NewStructLiteral, StructLiteral } from './index.ts';
+import type { FieldsLiteral } from './index.ts';
 
-/** A value literal naming its type: braces after it, or an indented value's `T:`. */
-type NamingLiteral = StructLiteral | NewStructLiteral | IndentedValue;
+/** Whether `node` is a literal giving a struct's fields, in braces or over its block (§3.2). */
+export function isFieldsLiteral(node: SyntaxNode | undefined): node is FieldsLiteral {
+  return node?.kind === 'StructLiteral' || node?.kind === 'NewStructLiteral';
+}
 
 /** `holder` where `type` is the type it names as the one it builds; undefined anywhere else. */
 export function literalNaming(
   holder: SyntaxNode | undefined,
   type: SyntaxNode,
-): NamingLiteral | undefined {
-  switch (holder?.kind) {
-    case 'StructLiteral':
-    case 'NewStructLiteral':
-    case 'IndentedValue':
-      return holder.type === type ? holder : undefined;
-    default:
-      return undefined;
-  }
+): FieldsLiteral | undefined {
+  return isFieldsLiteral(holder) && holder.type === type ? holder : undefined;
 }
 
 /** Whether `literal` builds a shared struct, whose name only a type is (`new`, §5.4). */
-export function buildsShared(literal: NamingLiteral): boolean {
-  return literal.kind === 'NewStructLiteral' || (literal.kind === 'IndentedValue' && literal.isNew);
+export function buildsShared(literal: FieldsLiteral): boolean {
+  return literal.kind === 'NewStructLiteral';
 }

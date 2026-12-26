@@ -5,7 +5,7 @@
  * authored producer until the selected field is known. A stored aggregate supplies only its type.
  */
 
-import { freshStructItems } from '../../../syntax/expressions/indented-values/forms.ts';
+import { freshStructItems } from '../../../syntax/expressions/indented-literals.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { itemValue } from '../../../syntax/expressions/structs/index.ts';

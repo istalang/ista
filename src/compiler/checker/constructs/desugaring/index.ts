@@ -24,7 +24,6 @@ import type { CoreExpression, Sugar, SugarKind } from '../../surface/body/sugars
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { chainedComparisons } from './chained-comparisons.ts';
-import { indentedValues } from './indented-values.ts';
 import { isNots } from './is-not.ts';
 import { ranges } from './ranges.ts';
 import { regexLiteral } from './regex.ts';
@@ -62,7 +61,6 @@ export type Reword<Node extends Sugar> = (
 const desugars: { readonly [Kind in SugarKind]: Desugar<Extract<Sugar, { readonly kind: Kind }>> } =
   {
     ChainedComparison: chainedComparisons,
-    IndentedValue: indentedValues,
     IsNot: isNots,
     Range: ranges,
     RegexLiteral: regexLiteral,

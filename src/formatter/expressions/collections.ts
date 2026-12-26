@@ -6,6 +6,7 @@
  */
 
 import { builders } from 'prettier/doc';
+import { isIndented } from '../../compiler/syntax/expressions/indented-literals.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { hasComments } from '../layout/item-lines.ts';
@@ -73,7 +74,7 @@ function comprehension(
 }
 
 export function isBracketedValue(node: SyntaxNode): node is BracketedValue {
-  return Object.hasOwn(layouts, node.kind);
+  return Object.hasOwn(layouts, node.kind) && !isIndented(node);
 }
 
 /**

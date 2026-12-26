@@ -168,6 +168,23 @@ describe('a value given to a host again', () => {
     expect(at(third, 'b')).toBe(at(first, 'b'));
   });
 
+  // Guards `Lifetimes.owned` forgetting what was derived (`forgetDerived`): without it the host
+  // gets the object made before the change.
+  it('is new for JSON changed in place, showing the change', async () => {
+    const documents: Showing = {
+      declarations: ['extern fn show(value: Json)'],
+      key: '/pkg/main.show(/std/json.Json)',
+    };
+    const [first, second] = await shown(documents, [
+      'let list: Array<Json> = [1]',
+      'show(list)',
+      'list.push(2)',
+      'show(list)',
+    ]);
+    expect(first).toEqual([1n]);
+    expect(second).toEqual([1n, 2n]);
+  });
+
   it('is unchanged when code changes the JSON it was written as', async () => {
     const items: Showing = {
       declarations: ['struct Item { name: String }', 'extern fn show(item: Item)'],

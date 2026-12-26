@@ -22,8 +22,7 @@ import { type EmbeddedTables, embeddedTables } from '../definition/run/run-table
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { Budget, HostEntry } from '../runtime/host/binding.ts';
 import type { WorldProgram } from '../runtime/host/programs/program.ts';
-import type { LogRecord } from '../runtime/instance-state.ts';
-import { type Start, startLive } from '../runtime/program.ts';
+import { type LiveRun, type Start, startLive } from '../runtime/program.ts';
 import { freshSeed } from '../runtime/random-draws.ts';
 import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../stdlib/natives.ts';
@@ -45,8 +44,11 @@ export interface LiveStart extends Pick<HostEntry, 'externs'> {
   readonly budget?: Pick<Budget, 'fuel'>;
 }
 
-/** How a run ended, with the records it logged. */
-export type LiveEnded = LiveEnd & { readonly logs: readonly LogRecord[] };
+/**
+ * How a run ended, with the records it logged and the instances that panicked with no call hearing
+ * them, which a runtime tells its host (§17.1).
+ */
+export type LiveEnded = LiveEnd & Omit<LiveRun, 'end'>;
 
 export interface LiveProgram {
   /** The keys of the functions a host may start. */
@@ -87,13 +89,13 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
     compiled: { ...keyed, code },
     start: async (start = {}) => {
       const { clock = realTime, seed = freshSeed() } = start;
-      const { end, logs } = await startLive(
+      const { end, logs, panics } = await startLive(
         keyed,
         { natives: stdNatives, clock, seed },
         requestOf(start),
         { code },
       );
-      return { ...end, logs };
+      return { ...end, logs, panics };
     },
   };
 }

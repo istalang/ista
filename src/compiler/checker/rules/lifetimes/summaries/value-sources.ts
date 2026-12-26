@@ -35,6 +35,7 @@
 
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import type {
+  Argument,
   FlowCall,
   FlowFunction,
   Operation,
@@ -44,7 +45,7 @@ import type {
 } from '../../../surface/flow/flow-ir.ts';
 import { isBehindPart } from '../../flow/behind-parts.ts';
 import { futuresOf } from '../../flow/given-values.ts';
-import { argumentFilling } from '../../flow/passed-places.ts';
+import { argumentFilling, argumentsFilling } from '../../flow/passed-places.ts';
 import { type Input, isBehind, type WitnessInput } from '../input.ts';
 import type { Summary } from './summary.ts';
 import type { GivenValue, ResultRelation } from './summary-items.ts';
@@ -62,7 +63,10 @@ export type ValueSource =
 export interface ResultSource extends ResultRelation {
   /** The parameter the input is read out of at its base; none for a cell's, a witness's. */
   readonly parameter: number | undefined;
-  /** What the call passes for `parameter`; none where it leaves the parameter out. */
+  /**
+   * What the call passes for `parameter`, a source for each item a rest parameter collects; none
+   * where it leaves the parameter out.
+   */
   readonly argument: ValueId | undefined;
   /** Whether the input lies behind a handle (`isBehind`). */
   readonly behind: boolean;
@@ -161,22 +165,27 @@ function resultSources(
 
 /** How what `call` gives relates to its inputs as `result` says, its items' relations among them. */
 function relatedSources(call: FlowCall, result: GivenValue): readonly ValueSource[] {
-  const sourced = (items: boolean) => (relation: ResultRelation) => {
-    const { input } = relation;
-    const parameter = rootParameterOf(input);
-    return {
-      kind: 'result' as const,
-      ...relation,
-      parameter,
-      argument: parameter === undefined ? undefined : valueFilling(call, parameter),
-      behind: isBehind(input),
-      items,
-      ...calledBy(call, input),
+  const sourced =
+    (items: boolean) =>
+    (relation: ResultRelation): readonly ValueSource[] => {
+      const { input } = relation;
+      const parameter = rootParameterOf(input);
+      const passed = parameter === undefined ? [] : valuesFilling(call, parameter);
+      const source = {
+        kind: 'result' as const,
+        ...relation,
+        parameter,
+        behind: isBehind(input),
+        items,
+        ...calledBy(call, input),
+      };
+      return passed.length === 0
+        ? [{ ...source, argument: undefined }]
+        : passed.map((argument) => ({ ...source, argument }));
     };
-  };
   return [
-    ...result.relations.map(sourced(false)),
-    ...(result.items?.relations ?? []).map(sourced(true)),
+    ...result.relations.flatMap(sourced(false)),
+    ...(result.items?.relations ?? []).flatMap(sourced(true)),
   ];
 }
 
@@ -187,7 +196,8 @@ function calledBy(
 ): Pick<ResultSource, 'invoked' | 'invokedCapture' | 'witness'> {
   const called = input.kind === 'invocation' ? input.of : undefined;
   return {
-    invoked: called?.kind === 'parameter' ? valueFilling(call, called.index) : undefined,
+    invoked:
+      called?.kind === 'parameter' ? passedValue(argumentFilling(call, called.index)) : undefined,
     invokedCapture: called?.kind === 'capture' ? called.index : undefined,
     witness: called?.kind === 'witness' ? called : undefined,
   };
@@ -282,8 +292,12 @@ export function rootParameterOf(input: Input): number | undefined {
   return input.kind === 'path' ? rootParameterOf(input.of) : undefined;
 }
 
-/** What `call` passes for its parameter at `index`: the value, where it passes one. */
-function valueFilling(call: FlowCall, index: number): ValueId | undefined {
-  const argument = argumentFilling(call, index);
+/** The values `call` passes for its parameter at `index`, a place passed by `&` being none. */
+function valuesFilling(call: FlowCall, index: number): readonly ValueId[] {
+  return argumentsFilling(call, index).flatMap((argument) => passedValue(argument) ?? []);
+}
+
+/** The value `argument` passes, where it passes one. */
+function passedValue(argument: Argument | undefined): ValueId | undefined {
   return argument?.kind === 'value' ? argument.value : undefined;
 }

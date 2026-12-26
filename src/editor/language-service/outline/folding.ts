@@ -17,6 +17,7 @@
  * one fold per line.
  */
 
+import { isIndented } from '../../../compiler/syntax/expressions/indented-literals.ts';
 import type { Token } from '../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
@@ -68,7 +69,10 @@ function bracketSpans(tree: SyntaxTree): readonly Span[] {
 /** Indented blocks and item lists, which fold by layout rather than by brackets. */
 function layoutSpans(tree: SyntaxTree, tokens: readonly Token[]): readonly Span[] {
   return nodesUnder(tree, tree.root).flatMap((node) => {
-    const start = handlerOrElse(layoutStarts, node, () => undefined)(tree, node, tokens);
+    // A literal written indented (§3.2) folds from the line that introduces it.
+    const start = isIndented(node)
+      ? introduced(tree, node, tokens)
+      : handlerOrElse(layoutStarts, node, () => undefined)(tree, node, tokens);
     return start === undefined ? [] : [{ start, end: extentIn(tree, node).end }];
   });
 }
@@ -93,7 +97,6 @@ const layoutStarts: SomeHandlers<SyntaxTree, SyntaxNode, [readonly Token[]], num
       ? before.span.start
       : undefined;
   },
-  IndentedValue: introduced,
   StructDeclaration: named,
   SharedStructDeclaration: named,
   ExternStructDeclaration: named,

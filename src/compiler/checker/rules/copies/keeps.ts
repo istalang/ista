@@ -44,7 +44,7 @@ import {
 } from '../lifetimes/summaries/value-sources.ts';
 import { keepsParameter } from '../words/kept.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { argumentRoot, rootOf } from './flow-values.ts';
+import { argumentRoots, rootOf } from './flow-values.ts';
 
 /** What a keep keeps a value in: a value of the flow, state, or the value an operation made. */
 export type KeptIn =
@@ -115,7 +115,7 @@ function callKeeps(copy: CopyFlow, call: OperationOf<'call'>): readonly KeptValu
   const summary = call.call.kind === 'function' ? copy.summaryAt(call.call) : undefined;
   return summary === undefined
     ? []
-    : keptAs(call, { summary, rootOf: (input) => argumentRootOf(copy, call, input) });
+    : keptAs(call, { summary, rootsOf: (input) => argumentRootsOf(copy, call, input) });
 }
 
 /** What a call of a function value keeps of its arguments (the banner). */
@@ -125,8 +125,10 @@ function valueCallKeeps(copy: CopyFlow, call: OperationOf<'callValue'>): readonl
     const { summary, captured } = closure;
     const reading = {
       summary,
-      rootOf: (input: Input) =>
-        argumentRootOf(copy, call, input) ?? capturedRootOf(copy, captured, input),
+      rootsOf: (input: Input) => {
+        const passed = argumentRootsOf(copy, call, input);
+        return passed.length > 0 ? passed : capturedRootsOf(copy, captured, input);
+      },
     };
     // What it keeps of a value it captured it keeps as what it is passed: in the same holders.
     const ofCaptures = captured.flatMap((value, index) =>
@@ -148,10 +150,10 @@ function valueCallKeeps(copy: CopyFlow, call: OperationOf<'callValue'>): readonl
   });
 }
 
-/** What `call` keeps of its arguments as `summary` says, each in the holders `rootOf` finds. */
+/** What `call` keeps of its arguments as `summary` says, each in the holders `rootsOf` finds. */
 function keptAs(
   call: FlowCall,
-  reading: { readonly summary: Summary; readonly rootOf: RootOf },
+  reading: { readonly summary: Summary; readonly rootsOf: RootsOf },
 ): readonly KeptValue[] {
   return call.arguments.flatMap((argument, position) => {
     const parameter = parameterFilledBy(call, position);
@@ -170,24 +172,28 @@ function keptAs(
   });
 }
 
-/** The value of the caller's flow at the base of an input of its callee, where it names one. */
-type RootOf = (input: Input) => ValueId | undefined;
+/**
+ * The values of the caller's flow at the base of an input of its callee: one, each item of a rest
+ * parameter, or none where it names none.
+ */
+type RootsOf = (input: Input) => readonly ValueId[];
 
 /** What `call` passes for the parameter `input` is read out of, at its base. */
-function argumentRootOf(copy: CopyFlow, call: FlowCall, input: Input): ValueId | undefined {
+function argumentRootsOf(copy: CopyFlow, call: FlowCall, input: Input): readonly ValueId[] {
   const parameter = rootParameterOf(input);
-  return parameter === undefined ? undefined : argumentRoot(copy, call, parameter);
+  return parameter === undefined ? [] : argumentRoots(copy, call, parameter);
 }
 
 /** The variable a closure captured that `input`, its capture or the cell of one, is read out of. */
-function capturedRootOf(
+function capturedRootsOf(
   copy: CopyFlow,
   captured: readonly ValueId[],
   input: Input,
-): ValueId | undefined {
+): readonly ValueId[] {
   const root = rootInput(input);
   const value = root.kind === 'capture' || root.kind === 'cell' ? captured[root.index] : undefined;
-  return value === undefined ? undefined : rootOf(copy, value);
+  const held = value === undefined ? undefined : rootOf(copy, value);
+  return held === undefined ? [] : [held];
 }
 
 /**
@@ -226,12 +232,12 @@ function holdersKeptIn(
     summary,
     kept,
     parameter,
-    rootOf: rootIn,
+    rootsOf,
   }: {
     readonly summary: Summary;
     readonly kept: (to: Input) => boolean;
     readonly parameter?: number;
-    readonly rootOf: RootOf;
+    readonly rootsOf: RootsOf;
   },
 ): readonly KeptIn[] {
   const into = new Map<string, KeptIn>();
@@ -244,18 +250,21 @@ function holdersKeptIn(
   );
   for (const { from } of effects) {
     const parameterRoot = rootParameterOf(from);
-    const root = rootIn(from);
-    const key = String(root);
-    // Behind a handle of the root is state the flow doesn't own, whatever else the root keeps; so
-    // is a place passed by `&` lying behind one.
-    if (
-      isBehind(from) ||
-      root === undefined ||
-      (parameterRoot !== undefined && isPlacePassedBehind(call, parameterRoot))
-    ) {
-      into.set(key, { kind: 'kept', root });
-    } else if (!into.has(key)) {
-      into.set(key, { kind: 'value', value: root });
+    const roots = rootsOf(from);
+    // A holder the flow names no value for is state all the same.
+    for (const root of roots.length > 0 ? roots : [undefined]) {
+      const key = String(root);
+      // Behind a handle of the root is state the flow doesn't own, whatever else the root keeps;
+      // so is a place passed by `&` lying behind one.
+      if (
+        isBehind(from) ||
+        root === undefined ||
+        (parameterRoot !== undefined && isPlacePassedBehind(call, parameterRoot))
+      ) {
+        into.set(key, { kind: 'kept', root });
+      } else if (!into.has(key)) {
+        into.set(key, { kind: 'value', value: root });
+      }
     }
   }
   return [...into.values()];

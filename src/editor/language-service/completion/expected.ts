@@ -170,11 +170,11 @@ function expectedOfValue(cursor: Cursor, { parsed }: ParsedPlace): Type | undefi
 /**
  * What the checker expects of the String literal the cursor writes in, a key of a struct among it.
  */
-function expectedOfString(cursor: Cursor, { parsed }: ParsedPlace): Type | undefined {
-  const literal = parsed.chain.at(-1);
-  return literal?.kind === 'StringLiteral'
-    ? expectedOfPlaceholder(cursor, parsed.tree, literal)
-    : undefined;
+function expectedOfString(
+  cursor: Cursor,
+  { parsed, text }: Extract<ParsedPlace, { readonly kind: 'stringText' }>,
+): Type | undefined {
+  return expectedOfPlaceholder(cursor, parsed.tree, text.literal);
 }
 
 /**

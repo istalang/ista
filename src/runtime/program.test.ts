@@ -56,6 +56,31 @@ describe('a start', () => {
     expect(new Set(drawn).size).toBe(2);
   });
 
+  it("gives a context's panic nothing was waiting on, as a runtime tells its host (§17.1)", async () => {
+    const program = encodedLines(
+      runtimeImport,
+      "from '/std/time' import * as time",
+      'ista async fn bad() -> Int:',
+      '  await time.delay(5ms)',
+      '  panic("bad")',
+      'live async fn main() -> Int:',
+      '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+      '  const pending = rt.call("o1") bad()',
+      '  drop pending',
+      '  await time.delay(20ms)',
+      '  0',
+    );
+    const binding = { natives: stdNatives, clock: new ManualClock(), seed: testSeed };
+    const { end, panics } = await startLive(
+      keyedTablesOf(program),
+      binding,
+      {},
+      { code: compiledInProcess(program.definition) },
+    );
+    expect(end.kind).toBe('finished');
+    expect(panics.map(({ instance, message }) => `${instance}: ${message}`)).toEqual(['o1: bad']);
+  });
+
   it('draws apart from an earlier start under the same name, on one host', async () => {
     const program = encodedLines(
       "from '/std/random' import * as random",

@@ -11,7 +11,7 @@ import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree
 import { extentIn, nodesAt, parentOf } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { type Cursor, writingStart } from '../../cursor.ts';
-import type { PlaceholderParse } from '../../placeholder/index.ts';
+import type { PlaceholderParse } from '../../placeholder/parse.ts';
 
 /** Whether what the cursor writes starts an item (`opens`). */
 export function startsItem(cursor: Cursor): boolean {

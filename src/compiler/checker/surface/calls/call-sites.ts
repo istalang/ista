@@ -2,6 +2,7 @@
 
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Call, TypeApplication } from '../../../syntax/expressions/calls/index.ts';
+import { calleeNameOf } from '../../../syntax/expressions/calls/readings.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 
 /**
@@ -19,6 +20,14 @@ export type ResolvedSite = NodeOf<
 /** Whether `site` is a call written as one, `f(…)`, rather than an operator's or a name's. */
 export function isCalling(site: NodeOf<string>): site is Call {
   return site.kind === 'Call';
+}
+
+/**
+ * The name a report gives the function `site` calls where the call is written as one and its
+ * callee has a name: `s()` calls `op_call` and `s.f()` a value, but each reads as written, `s`, `f`.
+ */
+export function writtenCalleeOf(site: NodeOf<string>): string | undefined {
+  return isCalling(site) ? calleeNameOf(site)?.text : undefined;
 }
 
 /**

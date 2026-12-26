@@ -72,7 +72,8 @@ function stepKey(step: NameStep): string {
     case 'element':
       return `[${step.constant ?? '?'}]`;
     default:
-      return '*';
+      // One loop's items are parts apart from `some` part named any other way (`namesClash`).
+      return `*${step.item ?? ''}`;
   }
 }
 
@@ -258,19 +259,20 @@ export function namesGivenBy(naming: Naming, operation: Operation): readonly Nam
 }
 
 /**
- * What an item a cursor gives names: some part of what its `iterate` was given, apart from the
- * other items of that loop (`item`), so one loop keeps an item of its own each time, while its
- * items clash with the collection's parts kept any other way, another loop's among them.
+ * What an item a cursor gives names: some part of what the cursor names (`namesOfResult`), apart
+ * from the other items of that loop (`item`), so one loop keeps an item of its own each time,
+ * while its items clash with the collection's parts kept any other way, another loop's among them.
  */
 function namesOfItem(naming: Naming, call: OperationOf<'callValue'>): readonly Named[] {
   const { copy } = naming;
-  const iterated = iteratedBy(copy, call.callee);
+  // Only a cursor's call gives an item: any other function value's result names nothing here.
+  if (iteratedBy(copy, call.callee) === undefined) {
+    return [];
+  }
   const type = copy.flow.values[call.into]?.type;
-  return iterated === undefined
-    ? []
-    : naming
-        .namesOf(iterated)
-        .map((named) => stepped(named, { kind: 'some', item: call.into }, type));
+  return naming
+    .namesOf(call.callee)
+    .map((named) => stepped(named, { kind: 'some', item: call.into }, type));
 }
 
 /**
@@ -279,6 +281,12 @@ function namesOfItem(naming: Naming, call: OperationOf<'callValue'>): readonly N
  */
 function namesOfResult(naming: Naming, call: OperationOf<'call'>): readonly Named[] {
   const { copy } = naming;
+  // A cursor names what it iterates, read where it is made: the collection may be a temporary
+  // (`pair.0`, `rows[0]`) let go of before the loop's first item.
+  const [iterated] = call.role === 'iterate' ? call.arguments : [];
+  if (iterated?.kind === 'value') {
+    return naming.namesOf(iterated.value);
+  }
   const type = copy.flow.values[call.into]?.type;
   const element = copy.elementReadBy(call);
   if (element !== undefined) {

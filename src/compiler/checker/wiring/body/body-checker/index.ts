@@ -47,6 +47,7 @@ import { checkSugar, Desugarings } from '../../../constructs/desugaring/index.ts
 import { OptionalChains } from '../../../constructs/expressions/access/optionals.ts';
 import { ValueCalls } from '../../../constructs/expressions/calls/value-calls.ts';
 import { expressionHandlers } from '../../../constructs/expressions/expressions.ts';
+import { checkedIndented } from '../../../constructs/expressions/literals/indented-literals.ts';
 import {
   memberBuilt,
   postponed,
@@ -211,11 +212,13 @@ export class BodyChecker implements BodyContext {
         return checkSugar(this, node, given);
       }
       const admits = postponedAdmits(this, node);
-      const type = this.scopes.checking(
-        node,
-        given,
-        (expected) => this.#checked(node, { given: expected, admits, standing }),
-        admits !== undefined,
+      const type = checkedIndented(this, node, () =>
+        this.scopes.checking(
+          node,
+          given,
+          (expected) => this.#checked(node, { given: expected, admits, standing }),
+          admits !== undefined,
+        ),
       );
       return this.records.types.get(node) ?? type;
     });

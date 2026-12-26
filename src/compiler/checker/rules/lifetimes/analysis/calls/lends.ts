@@ -13,8 +13,8 @@
  * Both are read off the call's arguments: a `&` parameter is storage, no value whose nodes move.
  */
 
-import type { Argument, FlowCall, Place } from '../../../../surface/flow/flow-ir.ts';
-import { isLentPlace, parameterFilledBy } from '../../../flow/passed-places.ts';
+import type { FlowCall, Place } from '../../../../surface/flow/flow-ir.ts';
+import { argumentFilling, isLentPlace, parameterFilledBy } from '../../../flow/passed-places.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { At } from '../state/bindings.ts';
@@ -31,9 +31,8 @@ export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
   if (!(analysis.context.policy.sumsLends && analysis.recording)) {
     return;
   }
-  const argumentFor = argumentsByParameter(call);
   const passed = (parameter: number) => {
-    const argument = argumentFor(parameter);
+    const argument = argumentFilling(call, parameter);
     return argument?.kind === 'place' ? referenceOf(at, argument.place) : undefined;
   };
   const toAsync = new Set<number>(callee.summary?.lendsToAsync.flatMap(parameterIndex) ?? []);
@@ -53,7 +52,8 @@ export function noteLends(at: At, call: FlowCall, callee: LendingCallee): void {
   });
   for (const { place, call: function_ } of callee.summary?.lendsToCalls ?? []) {
     const reference = place.kind === 'parameter' ? passed(place.index) : undefined;
-    const given = function_.kind === 'parameter' ? argumentFor(function_.index) : undefined;
+    const given =
+      function_.kind === 'parameter' ? argumentFilling(call, function_.index) : undefined;
     const invoked =
       given?.kind === 'value' ? analysis.functionInputOf(at.state, given.value) : undefined;
     if (reference !== undefined && invoked !== undefined) {
@@ -74,16 +74,4 @@ function referenceOf({ analysis }: At, place: Place): Input | undefined {
 
 function parameterIndex(input: Input): readonly number[] {
   return input.kind === 'parameter' ? [input.index] : [];
-}
-
-/** The argument filling each parameter of `call`. */
-function argumentsByParameter(call: FlowCall): (parameter: number) => Argument | undefined {
-  const byParameter = new Map<number, Argument>();
-  call.arguments.forEach((argument, index) => {
-    const parameter = parameterFilledBy(call, index);
-    if (parameter !== undefined) {
-      byParameter.set(parameter, argument);
-    }
-  });
-  return (parameter) => byParameter.get(parameter);
 }

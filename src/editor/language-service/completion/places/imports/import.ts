@@ -2,7 +2,8 @@
  * An import's or a re-export's place (§13.1): `from 'path' import items`, or `export`, the items in
  * parentheses or not, an item a name, `* as alias` or `*`.
  *
- * - Inside the path, the module paths that may continue what is written (module-paths.ts).
+ * - Inside the path, a place of its own (`importPath`), the module paths that may continue what
+ *   is written (module-paths.ts).
  * - After the path, the word naming the direction: `import` or `export`.
  * - A name to import offers what the module the path names exports, less what the file already
  *   imports from it by name, whatever alias it is bound as, and the stars that direction takes:
@@ -17,7 +18,6 @@
 import { programModule } from '../../../../../compiler/program/modules.ts';
 import {
   importedNames,
-  isModuleDirective,
   type ModuleDirective,
 } from '../../../../../compiler/syntax/declarations/module-directives.ts';
 import type { Token } from '../../../../../compiler/syntax/tokens/index.ts';
@@ -26,23 +26,25 @@ import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
 import { lineStartAt } from '../../../../../foundation/text/line-map.ts';
 import { textOf } from '../../../../../foundation/text/span.ts';
 import type { Candidate } from '../../candidate.ts';
-import { type Cursor, writingStart } from '../../cursor.ts';
-import { directiveAt, type ParsedPlace } from '../../placeholder/index.ts';
-import { literalTextStart } from '../string-text.ts';
+import type { Cursor } from '../../cursor.ts';
+import type { ParsedPlace } from '../../placeholder/index.ts';
 import { modulePathsAt, segmentStart } from './module-paths.ts';
 
 type ImportPlace = Extract<ParsedPlace, { readonly kind: 'import' }>;
 
+type ImportPathPlace = Extract<ParsedPlace, { readonly kind: 'importPath' }>;
+
+export function offerImportPath(cursor: Cursor, place: ImportPathPlace): readonly Candidate[] {
+  return modulePathsAt(cursor, pathWritten(cursor, place));
+}
+
+/** What `cursor` has written of the path so far. */
+function pathWritten({ tree, offset }: Cursor, { text }: ImportPathPlace): string {
+  return tree.source.text.slice(text.start, offset);
+}
+
 export function offerImport(cursor: Cursor, place: ImportPlace): readonly Candidate[] {
-  const path = pathWritten(cursor, place);
-  if (path !== undefined) {
-    return modulePathsAt(cursor, path.text);
-  }
-  const at = directiveAt(cursor, place.parsed);
-  if (at === undefined) {
-    return [];
-  }
-  const { directive: statement, start } = at;
+  const { directive: statement, start } = place.directive;
   const { before } = cursor;
   if (startsName(cursor, statement, before)) {
     return importable(cursor, start, statement.kind);
@@ -58,25 +60,11 @@ export function offerImport(cursor: Cursor, place: ImportPlace): readonly Candid
 }
 
 /**
- * Where the text an accepted item replaces starts: in the path, the segment being written, since
- * paths are offered one segment at a time; elsewhere, the name being written.
+ * Where the text an accepted path replaces starts: the segment being written, since paths are
+ * offered one segment at a time.
  */
-export function importTextStart(cursor: Cursor, place: ImportPlace): number {
-  const path = pathWritten(cursor, place);
-  return path === undefined ? writingStart(cursor) : path.start + segmentStart(path.text);
-}
-
-/** The import's path before the cursor, and where it starts, when the cursor is in the path. */
-function pathWritten(
-  cursor: Cursor,
-  { parsed }: ImportPlace,
-): { readonly start: number; readonly text: string } | undefined {
-  const statement = parsed.chain.find(isModuleDirective);
-  if (statement === undefined || parsed.chain.at(-1) !== statement.path) {
-    return undefined;
-  }
-  const start = literalTextStart(parsed.tree, statement.path);
-  return { start, text: cursor.tree.source.text.slice(start, cursor.offset) };
+export function importPathStart(cursor: Cursor, place: ImportPathPlace): number {
+  return place.text.start + segmentStart(pathWritten(cursor, place));
 }
 
 /**

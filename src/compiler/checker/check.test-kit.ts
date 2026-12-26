@@ -27,9 +27,9 @@ import type { SyntaxNode, SyntaxTree } from '../syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
 import { isWrittenType } from '../syntax/types/readings.ts';
 import type { Checker } from './check.ts';
+import { itemAt } from './contexts/passes/holding-item.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';
-import { itemHolding } from './lookup/holders.ts';
 import type { ResolvedCall } from './surface/calls/resolved-call.ts';
 import type { Type } from './types/type/index.ts';
 import { namedPathOf } from './types/written/names/named-paths.ts';
@@ -135,7 +135,7 @@ export function unexplainedErrorTypes(text: string): readonly string[] {
     .filter((node) => isWrittenType(node) && node.kind !== 'RestType')
     .filter((node) => checker.lookup.typeOfNode(module, node)?.kind === 'error')
     .filter((node) => {
-      const item = itemHolding(tree, node);
+      const item = itemAt(tree, extentIn(tree, node).start);
       return item === undefined ? errors.length === 0 : !explained.has(item);
     })
     .map((node) => textOf(source, extentIn(tree, node)));
@@ -204,7 +204,10 @@ function itemsNamedIn(
         ? namedPathOf(checker.bindings, module, node.path).entity
         : undefined;
     // A declaration of another module has no holder here.
-    const holder = entity?.kind === 'type' ? itemHolding(tree, entity.declaration) : undefined;
+    const holder =
+      entity?.kind === 'type' && checker.bindings.moduleOf(entity) === module
+        ? itemAt(tree, extentIn(tree, entity.declaration).start)
+        : undefined;
     if (holder !== undefined) {
       named.add(holder);
     }

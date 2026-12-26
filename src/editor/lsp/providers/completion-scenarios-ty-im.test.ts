@@ -176,14 +176,14 @@ const scenarios: readonly Scenario[] = [
     expect: { none: true },
   },
   {
-    place: 'import',
+    place: 'importPath',
     title: 'IM-06 Module specifier',
     src: ["from '/std/‸' import x", { src: 'from "/std/‸" import * as m', trigger: '/' }],
     trigger: '/',
     expect: { has: ['time', 'json', 'inbox', 'futures'], lacks: ['plus', 'let', 'testing'] },
   },
   {
-    place: 'import',
+    place: 'importPath',
     title: 'IM-07 Relative specifier',
     src: ["from './‸' import x"],
     trigger: '/',
