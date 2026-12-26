@@ -1,0 +1,108 @@
+/**
+ * A check and a build refuse the same instantiations no call writes (§8.1, §8.3): a build checks
+ * what it uses and never runs a module's check, so each rule over what a read out of an `any`
+ * finds, or a read by trait takes, is held to answer both. Lowering stops at an instantiation the
+ * checker didn't judge; a build that fails with the check's code never reached it.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { compileProgram, diagnose } from '../../../../compile.ts';
+import type { ProgramDiagnostics } from '../../../../module-diagnostics.ts';
+import { idOf } from '../../../../program/program.test-kit.ts';
+
+/** What every case declares: a union meets `D` only through its own function, so `b` at one fails. */
+const shared = `
+trait A { fn a(self: Self) -> Int }
+trait B { fn b(self: Self) -> Int }
+trait D { fn d(self: Self) -> String }
+fn d<T>(self: T?) -> String: "maybe"
+fn d(self: Int) -> String: "int"
+fn wrap<T: D>(x: T) -> any(D): x
+struct Q<T: D> { v: T }
+fn a<T: D>(self: Q<T>) -> Int: 1
+fn b<T: D>(self: Q<T>) -> Int: wrap(self.v).d().length()
+fn ask(x: any(A)) -> Int:
+  if x is any(B):
+    return x.b()
+  0
+`;
+
+const cases: readonly { readonly name: string; readonly code: number; readonly text: string }[] = [
+  {
+    name: 'a value read out of an `any` as another',
+    code: 5156,
+    text: `${shared}
+live async fn main():
+  const v: Int? = none
+  const r = ask(Q<Int?>{v})
+`,
+  },
+  {
+    name: 'the value put in by generic code, at the call deciding its type',
+    code: 5156,
+    text: `${shared}
+fn outer<T: D>(v: T) -> Int: ask(Q<T>{v})
+live async fn main():
+  const v: Int? = none
+  const r = outer<Int?>(v)
+`,
+  },
+  {
+    name: 'an annotation a read by trait takes, read out as another `any`',
+    code: 5156,
+    text: `${shared}
+@Q<Int?>{none}
+struct Marked { n: Int }
+live async fn main():
+  const r = ask(annotations<any(A), Marked>()[0])
+`,
+  },
+  {
+    name: 'a witness a read out of an `any` finds growing its own argument',
+    code: 5111,
+    text: `
+trait A { fn a(self: Self) -> Int }
+trait B { fn b(self: Self) -> Int }
+struct Q<T> { v: Int }
+fn a<T>(self: Q<T>) -> Int: 1
+fn b<T>(self: Q<T>) -> Int: ask(Q<Array<T>>{1})
+fn ask(x: any(A)) -> Int:
+  if x is any(B):
+    return x.b()
+  0
+live async fn main():
+  const r = ask(Q<Int>{1})
+`,
+  },
+  {
+    name: 'a read by trait whose witness asks for a type built from its own',
+    code: 5111,
+    text: `
+trait Shows<X> { fn shows(self: Self, x: X?) -> Int }
+struct Tag { n: Int }
+@Tag{1}
+struct Marked { n: Int }
+fn shows<X>(self: Tag, x: X?) -> Int:
+  annotations<any(Shows<Array<X>>), Marked>().length()
+live async fn main():
+  const r = annotations<any(Shows<Int>), Marked>().length()
+`,
+  },
+];
+
+/** The codes of the errors among `diagnostics`. */
+function errorCodes(diagnostics: ProgramDiagnostics): readonly number[] {
+  return [...diagnostics.values()].flatMap(({ diagnostics: each }) => each.map(({ code }) => code));
+}
+
+describe('an instantiation no call writes', () => {
+  it.each(cases)('is refused by a check and by a build alike: $name', ({ code, text }) => {
+    const program = stdProgramOf({ main: text });
+    const built = compileProgram(program, idOf('main'));
+    expect({
+      checked: errorCodes(diagnose(program)),
+      built: built.kind === 'failed' ? errorCodes(built.diagnostics) : 'built',
+    }).toEqual({ checked: [code], built: [code] });
+  });
+});

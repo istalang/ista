@@ -44,3 +44,17 @@ fn both() -> Int:
 fn loops() -> Int: Box<Loop>{1}.counts()
 
 fn same() -> Int: Box<Same<Int>>{1}.counts()
+
+# The type asked for grows a chain as the declaration read does: each read asks for a trait at a
+# type built from the last.
+trait Shows<X> { fn shows(self: Self, x: X?) -> Int }
+struct Tag { n: Int }
+fn shows<X>(self: Tag, x: X?) -> Int:
+    annotations<any(Shows<Array<X>>), Tagged>().length()
+
+@Tag{1}
+struct Tagged { a: Int }
+
+fn asks() -> Int:
+    annotations<any(Shows<Int>), Tagged>().length()
+    #~^ 5111 `annotations<any(Shows<Int>), Tagged>()`

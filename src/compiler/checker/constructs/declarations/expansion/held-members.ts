@@ -23,24 +23,28 @@
  *   the module's code runs, which a check otherwise leaves alone; a read out of an `any` into
  *   another needs a pattern, so a program none of whose functions with a pattern makes one is
  *   answered without reading any other body.
- * - **A run asks it of the code it has run** (`among`), a constant's call lowered while the
- *   program is checked: it has read those bodies already, and reads no other, whose mistakes
- *   would be taken for its own.
+ * - **Whatever instantiates code asks it of the code it has run** (`closure`), a build and a
+ *   constant's call lowered while the program is checked: neither runs a module's check, and
+ *   each has read those bodies already and reads no other, whose mistakes would be taken for its
+ *   own. A module's check is the same closure over the code its own code runs.
+ * - **A conversion found joins its code's conversions** (run-code.ts `FoundIn`), at the value
+ *   put in: the edges, the calls and the notes of a written one are its own. In generic code it
+ *   names the function's type parameters, as the value put in does; the call instantiating the
+ *   function is left that value (run-code.ts `conversions`), so it finds the conversion again at
+ *   the types it gives.
  *
  * Rejected: judging at the read, where the types held aren't known. Rejected: every value put
  * into an `any` carrying the witnesses of every trait some read asks for, which keeps no chain but
  * refuses programs that never bring the two together.
  */
 
+import { eachReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { callsPutIn } from '../../../rules/reach/carried-witnesses.ts';
-import type { CheckedBody } from '../../../surface/body/checked-body.ts';
-import type { ReachedCall } from '../../../surface/calls/call-walks.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import {
   type Conversion,
@@ -49,34 +53,7 @@ import {
   witnessesPutIn,
 } from '../../../types/fitting/any-conversions.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
-
-/** What the code of a program gives this rule, apart from what it finds (run-code.ts). */
-export interface CodeRun {
-  /** The code a module runs: its functions and its constants. */
-  readonly own: (module: ModuleId) => readonly RunCode[];
-  readonly bodies: (code: RunCode) => readonly CheckedBody[];
-  /** The values `code` puts into an `any` as written, a generic callee's left to it among them. */
-  readonly conversions: (code: RunCode) => readonly SitedConversion[];
-  /** The calls `code` reaches, those of the witnesses its conversions carry among them. */
-  readonly calls: (code: RunCode) => readonly ReachedCall[];
-  /** The code `code` runs, the constants it reads among it. */
-  readonly run: (code: RunCode) => readonly RunCode[];
-  /** The functions `calls` run. */
-  readonly runBy: (calls: readonly ReachedCall[]) => readonly RunCode[];
-}
-
-/** A conversion a module's code makes, in the code and at the site making it. */
-export interface MadeConversion extends SitedConversion {
-  readonly code: RunCode;
-}
-
-/** A conversion found: a type an `any` holds, put into the `any` a read takes it out into. */
-export interface Found extends MadeConversion {
-  /** Its type and the `any` type, keyed: what tells one found from another. */
-  readonly key: string;
-  /** The `any` types, keyed, the type was put into as written, which the moves led it on from. */
-  readonly putInto: ReadonlySet<string>;
-}
+import { type CodeRun, type Found, HeldClosure, type MadeConversion } from './held-closure.ts';
 
 /** A type an `any` holds, and the `any` types, keyed, it was put into as written to reach it. */
 interface Held {
@@ -122,6 +99,11 @@ export class HeldMembers {
     return this.#brought.get(module).reported.filter((found) => found.code === code);
   }
 
+  /** A closure nothing was added to yet: the code run, and what its reads out of an `any` find. */
+  closure(): HeldClosure {
+    return new HeldClosure(this.#checker, this.#code, (made) => this.foundAmong(made));
+  }
+
   #readsIn(module: ModuleId): boolean {
     const tree = this.#checker.inputs.treeOf(module);
     return this.#code
@@ -132,49 +114,35 @@ export class HeldMembers {
       );
   }
 
-  /** The conversions `code` makes as written, in it. */
-  made(code: RunCode): readonly MadeConversion[] {
-    return this.#code.conversions(code).map((each) => ({ ...each, code }));
-  }
-
   #broughtBy(module: ModuleId): Brought {
     const checker = this.#checker;
     if (!checker.inputs.modules().some((each) => this.#reads.get(each))) {
       return none;
     }
     const own = new Set(this.#code.own(module));
-    const { run, made, found } = this.#closedOver(own);
-    const elsewhere = [...new Set([...run].map((code) => checker.moduleOf(code)))]
+    const closure = this.closure();
+    closure.add(own);
+    const elsewhere = [...new Set([...closure.run].map((code) => checker.moduleOf(code)))]
       .filter((other) => other !== module)
       .map((other) => this.#brought.get(other).keys);
-    const reported = found.flatMap((each) =>
-      this.#reportedAt(each, made, own, elsewhere).map((at) => ({ ...each, ...at })),
-    );
-    return { reported, keys: new Set(found.map(({ key }) => key)) };
+    return {
+      reported: this.reportedAmong(closure, own, elsewhere),
+      keys: new Set(closure.found.map(({ key }) => key)),
+    };
   }
 
   /**
-   * The code `roots` run, the conversions it makes and those they find: the witnesses a
-   * conversion found carries run too, so what they reach is read in turn, until none is found.
+   * The conversions `closure` found, each where the code of `own` reports it (the banner): none
+   * for one the code of one other module brings together alone (`elsewhere`).
    */
-  #closedOver(roots: Iterable<RunCode>) {
-    const run = new Set<RunCode>();
-    const made: MadeConversion[] = [];
-    let found: readonly Found[] = [];
-    for (let pending = [...roots]; pending.length > 0; ) {
-      for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-        if (!run.has(next)) {
-          run.add(next);
-          made.push(...this.made(next));
-          pending.push(...this.#code.run(next));
-        }
-      }
-      found = this.foundAmong(made);
-      pending = found
-        .flatMap((each) => this.#code.runBy(carriedBy(this.#checker, each)))
-        .filter((code) => !run.has(code));
-    }
-    return { run, made, found };
+  reportedAmong(
+    { made, found }: HeldClosure,
+    own: ReadonlySet<RunCode>,
+    elsewhere: readonly ReadonlySet<string>[],
+  ): readonly Found[] {
+    return found.flatMap((each) =>
+      this.#reportedAt(each, made, own, elsewhere).map((at) => ({ ...each, ...at })),
+    );
   }
 
   /**
@@ -290,27 +258,13 @@ export class HeldMembers {
 
   /** Whether `from`'s code runs `code`, through any code it runs as written. */
   #runs(from: FunctionDeclaration, code: RunCode): boolean {
-    const seen = new Set<RunCode>();
-    const pending: RunCode[] = [from];
-    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      if (next === code) {
+    for (const reached of eachReachedFrom<RunCode>([from], (next) => this.#code.run(next))) {
+      if (reached === code) {
         return true;
-      }
-      if (!seen.has(next)) {
-        seen.add(next);
-        pending.push(...this.#code.run(next));
       }
     }
     return false;
   }
-}
-
-/** The calls the witnesses `found` carries make, at its site. */
-export function carriedBy(
-  checker: Pick<CheckerContext, 'traitObjects'>,
-  { site, conversion }: SitedConversion,
-): readonly ReachedCall[] {
-  return (callsPutIn(checker, conversion) ?? []).map((call) => ({ site, call }));
 }
 
 /** The nodes holding a pattern, which alone narrow an `any` to another (§11.3). */

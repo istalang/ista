@@ -22,6 +22,10 @@
  *   parameter itself, or being the parameter. Anything else that may carry a parameter on, a
  *   witness's own witnesses, a receiver taking an argument apart, a computed type, is an expanding
  *   edge: what it keeps of the argument isn't written, and taking it as growing only refuses.
+ * - **The type asked for grows a chain too:** `shows<X>` reading `annotations<any(Shows<Array<X>>),
+ *   Marked>()` instantiates `shows<Array<X>>`, whatever `Marked` carries. So a function's type
+ *   parameters are nodes beside the declarations', and one the type asked for names leads to those
+ *   of each witness carried, expanding: which of them it reaches isn't written either.
  * - **It ends:** a chain of distinct instances without end grows an argument, through edges that
  *   close a cycle among the finitely many declarations, one of them expanding.
  *
@@ -34,7 +38,7 @@
 import { type TypeBinder, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
+import { witnessCallsPutIn } from '../../../rules/reach/carried-witnesses.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import {
   annotationsTaken,
@@ -45,7 +49,7 @@ import {
   askedTypes,
   concreteQuery,
 } from '../../../surface/declared/annotations/annotation-queries.ts';
-import { conversionsOf, witnessesPutIn } from '../../../types/fitting/any-conversions.ts';
+import { type Conversion, conversionsOf } from '../../../types/fitting/any-conversions.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
@@ -55,13 +59,29 @@ import type { NominalType, OpenKey, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { type ArgumentEdge, argumentEdges, growingAmong } from '../expansion/edges.ts';
 
-/** A call a read's annotation carries into the `any` asked for, and the annotation carrying it. */
-interface Carried {
-  readonly call: FunctionCall;
+/** A function at its type arguments, as a call instantiating it gives them. */
+export type Instance = Pick<FunctionCall, 'function' | 'typeArguments'>;
+
+/** A read a function reaches, as its code asks it and as an instantiation decides it. */
+export interface DecidedRead {
+  readonly open: AnnotationQuery;
+  readonly decided: AnnotationQuery;
+}
+
+/** An annotation a read takes, put into the `any` asked for. */
+interface Taken {
+  readonly conversion: Conversion;
   /** The annotation as written, on the declaration read. */
   readonly annotation: NominalType;
   /** The declaration read, whose type parameters the annotation may name; none for a field's. */
   readonly read: NominalType | undefined;
+  /** The type parameters of the function reading that the type asked for names. */
+  readonly asking: readonly TypeBinder[];
+}
+
+/** A call a read's annotation carries into the `any` asked for, and the annotation carrying it. */
+interface Carried extends Omit<Taken, 'conversion'> {
+  readonly call: FunctionCall;
   /** Whether the call is the witness itself, taking the annotation as its receiver. */
   readonly isWitness: boolean;
 }
@@ -79,83 +99,104 @@ export class AnnotationChains {
     this.#reads = reads;
   }
 
-  /** Each read `declaration` reaches whose types `typeArguments` decide, once per field. */
-  decided(declaration: FunctionDeclaration, typeArguments: Substitution): AnnotationQuery[] {
+  /** Each read `call`'s function reaches whose types its type arguments decide, once per field. */
+  decided({ function: declaration, typeArguments }: Instance): readonly DecidedRead[] {
     const { typeRules } = this.#checker;
-    const concrete = (type: Type) => substitute(type, typeArguments, typeRules);
-    return this.#reads(declaration)
-      .flatMap((read) => perField(concreteQuery(read, concrete)))
-      .filter(isDecided);
+    const given = substitutionFor(declaration.typeParameters, typeArguments);
+    const concrete = (type: Type) => substitute(type, given, typeRules);
+    return this.#reads(declaration).flatMap((open) =>
+      perField(concreteQuery(open, concrete))
+        .filter(isDecided)
+        .map((decided) => ({ open, decided })),
+    );
   }
 
   /**
-   * The calls the annotations `decided` take carry into the `any` types asked for, and whether
-   * the chain of reads they start has no end (the banner), which is asked before following one.
+   * What the reads `call` decides put into an `any` (§8.3): each annotation one takes, into the
+   * type asked for, as a value written there would be.
    */
-  followed(decided: readonly AnnotationQuery[]): {
-    readonly carried: readonly FunctionCall[];
-    readonly grows: boolean;
-  } {
-    const first = this.#carriedBy(decided);
-    const carried = first.map(({ call }) => call);
+  conversionsRead(call: Instance): readonly Conversion[] {
+    return this.#taken(call, this.decided(call)).map(({ conversion }) => conversion);
+  }
+
+  /**
+   * The calls the annotations `reads`, decided by `call`, take carry into the `any` types asked
+   * for, and whether the chain of reads they start has no end (the banner), which is asked before
+   * following one.
+   */
+  followed(
+    call: Instance,
+    reads: readonly DecidedRead[],
+  ): { readonly carried: readonly FunctionCall[]; readonly grows: boolean } {
+    const first = this.#carriedBy(call, reads);
+    const carried = first.map((each) => each.call);
     const visited = new Set<string>();
     const edges: ArgumentEdge[] = [];
     const pending = [...first];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      const { call } = next;
-      const typeArguments = substitutionFor(call.function.typeParameters, call.typeArguments);
-      const made = this.#edgesOf(next, typeArguments);
+      const made = this.#edgesOf(next);
       edges.push(...made);
       if (made.length > 0 && growingAmong(edges).growing.length > 0) {
         return { carried, grows: true };
       }
-      const key = this.#keyOf(call);
+      const key = instanceKey(this.#checker.typeKeys, next.call);
       if (!visited.has(key)) {
         visited.add(key);
-        pending.push(...this.#carriedBy(this.decided(call.function, typeArguments)));
+        pending.push(...this.#carriedBy(next.call, this.decided(next.call)));
       }
     }
     return { carried, grows: false };
   }
 
-  #carriedBy(decided: readonly AnnotationQuery[]): readonly Carried[] {
+  #carriedBy(reader: Instance, reads: readonly DecidedRead[]): readonly Carried[] {
+    return this.#taken(reader, reads).flatMap(({ conversion, ...taken }) =>
+      (witnessCallsPutIn(this.#checker, conversion) ?? []).flatMap(({ witness, calls }) =>
+        calls.map((call) => ({ ...taken, call, isWitness: call === witness })),
+      ),
+    );
+  }
+
+  /** Each annotation `reads`, decided by `reader`, take, put into the `any` asked for. */
+  #taken(reader: Instance, reads: readonly DecidedRead[]): readonly Taken[] {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    return decided
-      .filter(({ read }) => read === 'every')
-      .flatMap((query) => {
-        const { subject, target, asked } = query;
+    const own = new Set<OpenKey>(typeParametersOf(reader.function.typeParameters));
+    return reads
+      .filter(({ decided }) => decided.read === 'every')
+      .flatMap(({ open, decided }) => {
+        const { subject, target, asked } = decided;
         const read =
           target.kind === 'declaration' && subject.kind === 'nominal' ? subject : undefined;
-        return annotationsTaken(readers, query).flatMap(({ annotation, type }) => {
+        const asking = openKeysIn(open.asked).filter((key): key is TypeBinder => own.has(key));
+        return annotationsTaken(readers, decided).flatMap(({ annotation, type }) => {
           const fit = checker.fitOf(type, asked);
           const conversions =
             fit === undefined ? [] : conversionsOf(checker, { from: type, into: asked, fit });
-          return conversions
-            .flatMap((conversion) => witnessesPutIn(checker, conversion) ?? [])
-            .flatMap(({ witness }) =>
-              witness.kind === 'call' && witness.call.kind === 'function'
-                ? functionCallsWithin(witness.call).map((call) => ({
-                    call,
-                    annotation: annotation.type,
-                    read,
-                    isWitness: call === witness.call,
-                  }))
-                : [],
-            );
+          return conversions.map((conversion) => ({
+            conversion,
+            annotation: annotation.type,
+            read,
+            asking,
+          }));
         });
       });
   }
 
   /**
-   * The edges `carried` makes, `reached` what its call's type parameters are: from each type
-   * parameter of the declaration read that the annotation names, to those of each declaration the
-   * call's reads read in turn.
+   * The edges `carried` makes: from each type parameter the type asked for names to those of the
+   * call's function; and from each type parameter of the declaration read that the annotation
+   * names, to those of each declaration the call's reads read in turn.
    */
-  #edgesOf(
-    { call, annotation, read, isWitness }: Carried,
-    reached: Substitution,
-  ): readonly ArgumentEdge[] {
+  #edgesOf(carried: Carried): readonly ArgumentEdge[] {
+    const { call, asking } = carried;
+    const reaching = typeParametersOf(call.function.typeParameters);
+    return [
+      ...asking.flatMap((from) => reaching.map((to) => ({ from, to, expanding: true }))),
+      ...this.#subjectEdges(carried),
+    ];
+  }
+
+  #subjectEdges({ call, annotation, read, isWitness }: Carried): readonly ArgumentEdge[] {
     const own = new Set<OpenKey>(
       read === undefined ? [] : typeParametersOf(read.entity.declaration.typeParameters),
     );
@@ -163,6 +204,7 @@ export class AnnotationChains {
     if (named.length === 0) {
       return [];
     }
+    const reached = substitutionFor(call.function.typeParameters, call.typeArguments);
     const { typeRules } = this.#checker;
     const callee = new Set<OpenKey>(typeParametersOf(call.function.typeParameters));
     const written = isWitness ? this.#receiverArguments(call.function, annotation) : undefined;
@@ -201,11 +243,14 @@ export class AnnotationChains {
       found.size === own.size;
     return isRead ? found : undefined;
   }
+}
 
-  #keyOf({ function: declaration, typeArguments }: FunctionCall): string {
-    const { typeKeys } = this.#checker;
-    return [typeKeys.identityOf(declaration), ...typeArguments.map(typeKeys.typeKey)].join(' ');
-  }
+/** What tells one instance of a function from another: the function and its type arguments. */
+export function instanceKey(
+  typeKeys: CheckerContext['typeKeys'],
+  { function: declaration, typeArguments }: Instance,
+): string {
+  return [typeKeys.identityOf(declaration), ...typeArguments.map(typeKeys.typeKey)].join(' ');
 }
 
 /**

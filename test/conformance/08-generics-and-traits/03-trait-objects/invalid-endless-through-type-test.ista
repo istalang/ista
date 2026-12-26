@@ -1,0 +1,18 @@
+# A witness a read out of an `any` type finds is instantiated as a call of it would be (§8.3), so
+# one putting in a value of a type built from its own type parameter never stops (§8.1): refused
+# where the value is put in.
+
+trait Named { fn name(self: Self) -> Int }
+trait Grows { fn grows(self: Self) -> Int }
+
+struct Seed<T> { v: Int }
+fn name<T>(self: Seed<T>) -> Int: 1
+fn grows<T>(self: Seed<T>) -> Int: asking(Seed<Array<T>>{1})
+#~^ 5111 `Seed<Array<T>>{1}`
+
+fn asking(x: any(Named)) -> Int:
+    if x is any(Grows):
+        return x.grows()
+    0
+
+fn started() -> Int: asking(Seed<Int>{1})

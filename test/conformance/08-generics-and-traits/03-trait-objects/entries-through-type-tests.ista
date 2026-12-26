@@ -74,3 +74,32 @@ fn lying<T: Lies>(x: T) -> String:
 fn lain(v: Int?) -> String:
     lying(Lier<Int?>{v})
     #~^ 5156 `lying(Lier<Int?>{v})`
+
+# refuses it where generic code puts the value in, at the call deciding its type
+trait Runs { fn runs(self: Self) -> String }
+struct Runner<T: Describe> { v: T }
+fn runs<T: Describe>(self: Runner<T>) -> String: "runner"
+fn goes<T: Describe>(self: Runner<T>) -> String: wrap(self.v).describe()
+fn running(x: any(Runs)) -> String:
+    if x is any(Goes):
+        return x.goes()
+    "stays"
+fn ran<T: Describe>(v: T) -> String: running(Runner<T>{v})
+fn runsThrough(v: Int?) -> String:
+    ran(v)
+    #~^ 5156 `ran(v)`
+
+# refuses it where a read by trait puts the value in, an annotation
+trait Notes { fn notes(self: Self) -> String }
+struct Note<T: Describe> { v: T }
+fn notes<T: Describe>(self: Note<T>) -> String: "note"
+fn goes<T: Describe>(self: Note<T>) -> String: wrap(self.v).describe()
+fn noting(x: any(Notes)) -> String:
+    if x is any(Goes):
+        return x.goes()
+    "stays"
+@Note<Int?>{none}
+struct Noted { a: Int }
+fn annotated() -> String:
+    noting(annotations<any(Notes), Noted>()[0])
+    #~^ 5156 `annotations<any(Notes), Noted>()`

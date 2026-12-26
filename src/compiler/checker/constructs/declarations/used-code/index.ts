@@ -125,8 +125,7 @@ export class UsedCode implements UsedCodeQueries {
   constructor(program: Program, checks: UsedChecks) {
     this.#program = program;
     this.#checks = checks;
-    // Each module's check judged the instantiations its code makes with no call written.
-    this.#run = checks.expansion.run(() => false);
+    this.#run = checks.expansion.run();
     const modules = [...program.modules.keys()];
     this.#byUse = modules.filter((module) => !this.#isStd(module));
     this.#choices = new UnreadChoices(checks.checker, modules, this.#byUse);

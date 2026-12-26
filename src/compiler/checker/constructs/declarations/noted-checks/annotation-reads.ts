@@ -41,10 +41,11 @@ import {
   concreteQuery,
   readBy,
 } from '../../../surface/declared/annotations/annotation-queries.ts';
+import type { Conversion } from '../../../types/fitting/any-conversions.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { parameterType } from '../../../types/type/index.ts';
-import { AnnotationChains } from './annotation-chains.ts';
+import { AnnotationChains, type Instance } from './annotation-chains.ts';
 import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
 
 /** What a function's reads make of an instantiation: its first failure, or what they carry. */
@@ -73,25 +74,30 @@ export class AnnotationReads implements InstantiationCheck {
 
   /** That a read `declaration` reaches can't read an annotation it finds (the banner). */
   problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    return this.reading(declaration, typeArguments).problem;
+    return this.reading(instanceOf(declaration, typeArguments)).problem;
+  }
+
+  /** What the reads `call` decides put into an `any`, each annotation into the type asked for. */
+  conversionsRead(call: Instance): readonly Conversion[] {
+    return this.#chains.conversionsRead(call);
   }
 
   /**
-   * What `declaration`'s reads make of `typeArguments` (the banner): the first thing one fails,
-   * or the calls the annotations they take carry into the `any` types asked for.
+   * What `call`'s function's reads make of its type arguments (the banner): the first thing one
+   * fails, or the calls the annotations they take carry into the `any` types asked for.
    */
-  reading(declaration: FunctionDeclaration, typeArguments: Substitution): Reading {
+  reading(call: Instance): Reading {
     const checker = this.#checker;
-    const decided = this.#chains.decided(declaration, typeArguments);
-    if (decided.length === 0) {
+    const reads = this.#chains.decided(call);
+    if (reads.length === 0) {
       return noReading;
     }
     const readers = writtenReaders(checker);
-    const [unread] = decided.flatMap((query) => {
-      const annotation = unreadType(readers, query, checker);
-      return annotation === undefined ? [] : [{ annotation, asked: query.asked }];
+    const [unread] = reads.flatMap(({ decided }) => {
+      const annotation = unreadType(readers, decided, checker);
+      return annotation === undefined ? [] : [{ annotation, asked: decided.asked }];
     });
-    const name = declaredFunctionName(declaration);
+    const name = declaredFunctionName(call.function);
     if (unread !== undefined) {
       const [annotation, asked] = [typeText(unread.annotation), typeText(unread.asked)];
       return {
@@ -99,7 +105,7 @@ export class AnnotationReads implements InstantiationCheck {
         carried: [],
       };
     }
-    const { carried, grows } = this.#chains.followed(decided);
+    const { carried, grows } = this.#chains.followed(call, reads);
     return grows
       ? { problem: (at) => checkerDiagnostics.expandingInstantiation(at, name), carried: [] }
       : { problem: undefined, carried };
@@ -113,4 +119,17 @@ function ownReads(
 ): readonly AnnotationQuery[] {
   const parameters = typeParametersOf(declaration.typeParameters).map(parameterType);
   return readBy(checker, declaration) === 'every' ? [annotationQuery('every', parameters)] : [];
+}
+
+/** `declaration` at `typeArguments`, as a call instantiating it gives them. */
+export function instanceOf(
+  declaration: FunctionDeclaration,
+  typeArguments: Substitution,
+): Instance {
+  return {
+    function: declaration,
+    typeArguments: typeParametersOf(declaration.typeParameters).map(
+      (parameter) => typeArguments.get(parameter) ?? parameterType(parameter),
+    ),
+  };
 }
