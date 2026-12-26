@@ -79,8 +79,10 @@ export interface BodyContext extends CheckedModule {
    */
   readonly settled: (node: Expression, expected?: Type, at?: NodeOf<string>) => Type;
   /**
-   * The parts settled ahead of the construct reading them, each with its settled type: a chain's
-   * links, which nest as deep as the chain is long (constructs/expressions/operators/operators.ts).
+   * The parts settled ahead of the one construct reading them, each with its settled type until
+   * that construct takes it: a chain's links, which nest as deep as the chain is long
+   * (constructs/expressions/operators/operators.ts). A hand-off, never a record: it holds nothing
+   * once its readers have read.
    */
   readonly ahead: Map<Expression, Type>;
   /**
