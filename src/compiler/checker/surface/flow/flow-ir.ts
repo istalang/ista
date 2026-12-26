@@ -44,7 +44,7 @@ import type { Type } from '../../types/type/index.ts';
 import type { WrittenFit } from '../body/checked-fit.ts';
 import type { ImplicitRole } from '../calls/call-sites.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
-import type { AnnotationQuery } from '../declared/annotations/annotation-answers.ts';
+import type { AnnotationQuery } from '../declared/annotations/annotation-queries.ts';
 import type { ConstantForm } from '../declared/constants/constant-form.ts';
 import type { RequiredField } from '../fields/checked-field.ts';
 import type { PartStep } from '../patterns/checked-steps.ts';

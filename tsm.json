@@ -99,9 +99,9 @@
       "src/compiler/checker/surface/patterns/checked-tests.ts",
       "src/compiler/checker/surface/declared/constants/literal-forms.ts",
       // What types a constant form names, and the form with them made concrete, read by lowering and
-      // the checker's rules alike; which annotation answers an `annotation` call, likewise.
+      // the checker's rules alike; what a call reading annotations asks, likewise.
       "src/compiler/checker/surface/declared/constants/form-types.ts",
-      "src/compiler/checker/surface/declared/annotations/annotation-answers.ts",
+      "src/compiler/checker/surface/declared/annotations/annotation-queries.ts",
       // A declared function's parameters as later phases read them, beside its hidden context's
       // type, which declarations and nested functions alike derive (§6.1).
       "src/compiler/checker/surface/declared/parameters.ts",

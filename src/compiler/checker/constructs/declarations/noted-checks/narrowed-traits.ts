@@ -59,7 +59,7 @@ export class NarrowedTraits {
     this.#needs = closedOverCalls<NarrowedNeed>(checker, {
       name: 'narrowed needs',
       own: (declaration, own) => ownNeeds(checker, declaration, own),
-      typeOf: ({ on }) => on,
+      typesOf: ({ on }) => [on],
       mapped: ({ on, through }, { type, any }) => ({ on: type(on), through: any(through) }),
       keyedBy: ({ on, through }) => [on, through],
     });

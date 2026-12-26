@@ -30,8 +30,8 @@ export interface CallItems<Item> {
   readonly name: string;
   /** The items `declaration`'s own code holds, `own` its type parameters. */
   readonly own: (declaration: FunctionDeclaration, own: ReadonlySet<OpenKey>) => readonly Item[];
-  /** The type an item is kept by, where it names the function's own type parameters. */
-  readonly typeOf: (item: Item) => Type;
+  /** The types an item is kept by, where one names the function's own type parameters. */
+  readonly typesOf: (item: Item) => readonly Type[];
   /** `item` with each of its types as `mapping` makes it. */
   readonly mapped: (item: Item, mapping: TypeMapping) => Item;
   /** The types that tell one item from another. */
@@ -41,7 +41,7 @@ export interface CallItems<Item> {
 /** Each function's items, its callees' among them; none for one with no type parameters. */
 export function closedOverCalls<Item>(
   checker: CheckerContext,
-  { name, own: ownItems, typeOf, mapped, keyedBy }: CallItems<Item>,
+  { name, own: ownItems, typesOf, mapped, keyedBy }: CallItems<Item>,
 ): (declaration: FunctionDeclaration) => readonly Item[] {
   const items = closedSets<CheckerNote, FunctionDeclaration, FunctionCall, Item>(checker.entries, {
     name,
@@ -54,7 +54,7 @@ export function closedOverCalls<Item>(
       const mapping = typeMappingOf(checker, call);
       return callees
         .map((item) => mapped(item, mapping))
-        .filter((item) => mentionsAnyOf(typeOf(item), own));
+        .filter((item) => typesOf(item).some((type) => mentionsAnyOf(type, own)));
     },
     keyOf: (item) =>
       keyedBy(item)

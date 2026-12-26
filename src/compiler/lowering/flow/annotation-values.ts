@@ -11,12 +11,14 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import {
-  type AnnotationQuery,
   type AnswerReaders,
   annotationForm,
   annotationsRead,
-  concreteQuery,
 } from '../../checker/surface/declared/annotations/annotation-answers.ts';
+import {
+  type AnnotationQuery,
+  concreteQuery,
+} from '../../checker/surface/declared/annotations/annotation-queries.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';

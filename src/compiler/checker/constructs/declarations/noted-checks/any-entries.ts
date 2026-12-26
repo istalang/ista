@@ -48,7 +48,7 @@ export class AnyEntries {
     this.#entries = closedOverCalls<InstantiatedConversion>(checker, {
       name: 'any entries',
       own: (declaration, own) => ownEntries(checker, declaration, own),
-      typeOf: ({ from }) => from,
+      typesOf: ({ from }) => [from],
       mapped: ({ from, to, member }, { type: mapped }) => ({
         from: mapped(from),
         to: mapped(to),
