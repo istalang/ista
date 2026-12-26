@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-23
-last_updated: 2026-12-22
+last_updated: 2026-12-26
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -19,7 +19,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - list every std module's source by name, or name a std module → `stdModuleSources`, `StdModuleName` (`src/stdlib/std-sources.ts`)
 - get the combined std natives table or the list of std module records → `stdNatives` (`src/stdlib/natives.ts`), `stdModules` (`src/stdlib/std-modules.ts`)
 - type a native function/table by the capabilities it uses, or throw a language panic → `Native`, `Natives`, `NativeContext` (`src/runtime/natives/index.ts`), `Panic` (`src/runtime/natives/panic.ts`)
-- declare what a std native's own work costs in fuel, beside it in its table (the arguments it walks, whether it makes its result, or what spends as it works: the native through `NativeContext.spend`, or its context's changes and `==`) → `costs`, `fixed`, `byContext`, `NativeCost` (`src/runtime/natives/costs.ts`); never `walks`/`makes` of anything but a string, an array or a map (`elementsIn` refuses it); every std native declares one, which the natives test holds (§14, *Budgets*)
+- declare what a std native's own work costs in fuel, beside it in its table (the arguments it walks, whether it makes a string, or what spends as it works: the native through `NativeContext.spend`, or its context's changes and `==`) → `costs`, `fixed`, `byContext`, `NativeCost` (`src/runtime/natives/costs.ts`); never `walks` of anything but a string, an array or a map (`elementsIn` refuses it), and never a price for an array, a map or any value it builds: that spends as it enters the run (`Lifetimes.adoptBuilt`); every std native declares one, which the natives test holds (§14, *Budgets*)
 - request futures, weak refs, resources, instances, the random source, the log, contexts, testing, the JSON written or the program's starts in a native's context → `WithFutures`, `WithWeakSide`, `WithResources`, `WithRandom`, `WithLogs`, `WithEncodings`, `WithStarts` (`src/runtime/natives/run-capabilities.ts`), `WithInstances`, `WithContexts`, `WithTesting` (`src/runtime/natives/instance-capabilities.ts`)
 - name a function value to a host, as the key a host calls it by → `runtime.keyOf(f)` (`src/stdlib/runtime/runtime.ista`), read off the value through any wider function type by `startKeyOf` (`src/runtime/run/start-keys.ts`); never a key spelled by hand
 - register a resolver on a future, resolve one, make a `Resolver.of` or `Resolver.at` one, give one an `onCancel` callback, or use a slot → write it in Ista over the prelude's futures, resolvers and `Slot<T>` (`src/stdlib/prelude/prelude.ista`), whose natives are the run's own primitives (`src/stdlib/prelude/run-natives.ts` over `src/runtime/run/run-primitives.ts`); no native capability waits

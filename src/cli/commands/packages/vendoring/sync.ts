@@ -55,7 +55,6 @@ import { loadProject } from '../../../../project/project.ts';
 import { diskFiles, overlaidFiles } from '../../../../project/project-files.ts';
 import { findSources } from '../../../../project/sources.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../../../command.ts';
-import { loadedSideRunner } from '../../side-runner.ts';
 import { PackageError, reportingPackageErrors } from './package-error.ts';
 import { linksRefusal, type PendingPackage, resolvePackages } from './resolve.ts';
 import { pruneVendor, vendorPackage } from './vendor-folders.ts';
@@ -98,7 +97,7 @@ export async function syncPackages(
   environment: CliEnvironment,
   change: PackageChange,
 ): Promise<ExitCode> {
-  const sideRunner = await loadedSideRunner();
+  const sideRunner = await environment.sideRunner();
   return reportingPackageErrors(environment, () => {
     const read = rootPackage(environment.cwd, { sideRunner });
     const edited =

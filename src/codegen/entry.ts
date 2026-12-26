@@ -24,8 +24,9 @@
 import { controlFlowOf } from '../definition/analysis/cfg.ts';
 import { owningIn, registerClassesIn } from '../definition/analysis/forward.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
+import { builtUnits } from './control/built-units.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
-import { jumpedBackTo, spendingFuel } from './control/fuel.ts';
+import { jumpedBackTo, spending, spendingFuel } from './control/fuel.ts';
 import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './instructions/dictionaries.ts';
@@ -59,7 +60,8 @@ export function emitEntry({ naming, spell = byNumber, ...scope }: EntrySource): 
   const printer: LinePrinter = {
     line: (instruction, at, edges) => {
       const text = emitInstruction(full, instruction, at, edges);
-      return revisited.has(at) ? `${spendingFuel} ${text}` : text;
+      const units = (revisited.has(at) ? 1 : 0) + builtUnits(instruction);
+      return units > 0 ? `${spending(units)} ${text}` : text;
     },
     resumed: (park, edges) => resumed(full, park, edges),
     parking: () => parking(full),

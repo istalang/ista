@@ -1,7 +1,8 @@
 /**
  * Where compiled code spends fuel (fuel.ts): every cycle of an entry's control flow passes an
  * instruction that spends, so no loop runs without paying per turn, whichever form prints it; and
- * every entry spends as it starts.
+ * every entry spends as it starts; and an instruction building a value spends for it in the one
+ * check its line carries.
  */
 
 import fc from 'fast-check';
@@ -9,9 +10,10 @@ import { describe, expect, it } from 'vitest';
 import { codeEntry } from '../../definition/definition.test-kit.ts';
 import { successorsOf } from '../../definition/instructions/instruction.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
+import { recordUnits } from '../../foundation/language/fuel-units.ts';
 import { emitEntry } from '../entry.ts';
 import { entries } from './control.test-kit.ts';
-import { jumpedBackTo, spendingFuel } from './fuel.ts';
+import { jumpedBackTo, spending, spendingFuel } from './fuel.ts';
 
 /** Whether `entry`'s control flow, without the instructions in `cut`, has a cycle. */
 function cycles(entry: CodeFunction, cut: ReadonlySet<number>): boolean {
@@ -64,7 +66,30 @@ describe('fuel in compiled code', () => {
       onFrames: false,
     });
     expect(lines[1]?.trim()).toBe(spendingFuel);
-    const spending = lines.flatMap((line, at) => (line.includes(spendingFuel) ? [at] : []));
-    expect(spending.map((at) => instructions[at])).toEqual([-1, 0]);
+    const spends = lines.flatMap((line, at) => (line.includes(spendingFuel) ? [at] : []));
+    expect(spends.map((at) => instructions[at])).toEqual([-1, 0]);
+  });
+
+  it('spends for a value built where a loop turns in one check', () => {
+    const entry = codeEntry(
+      [],
+      [
+        { kind: 'tuple', dst: 1, elements: [] },
+        { kind: 'branch', condition: 0, whenTrue: 0, whenFalse: 2 },
+        { kind: 'return', value: 0, releasing: [] },
+      ],
+    );
+    const { lines } = emitEntry({
+      naming: 'indexed',
+      index: 0,
+      entry,
+      functions: [entry],
+      types: [],
+      constants: [],
+      dictionaries: [],
+      onFrames: false,
+    });
+    expect(lines.filter((line) => line.includes(spending(recordUnits + 1)))).toHaveLength(1);
+    expect(lines.filter((line) => line.includes('fuel.'))).toHaveLength(2);
   });
 });

@@ -32,7 +32,6 @@ import {
   exitCodes,
 } from '../command.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
-import { loadedSideRunner } from './side-runner.ts';
 
 interface FmtOptions {
   readonly check?: boolean;
@@ -45,7 +44,7 @@ export const defineFmtCommand: CommandDefinition = (cli, { environment, exitWith
     .argument('[files...]', 'modules to format (default: every .ista file in the project)')
     .option('--check', 'list the files that would change, without writing them')
     .action(async (files: string[], options: FmtOptions) => {
-      exitWith(fmt(files, options.check === true, environment, await loadedSideRunner()));
+      exitWith(fmt(files, options.check === true, environment, await environment.sideRunner()));
     });
 };
 

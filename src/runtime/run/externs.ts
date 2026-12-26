@@ -142,7 +142,8 @@ export function bindNatives(
         if (makes) {
           fuel.spend(elementsIn(result));
         }
-        return run.lifetimes.adopt(result, current.removed);
+        // What it built spends as it enters the run, whatever the native (`adoptBuilt`).
+        return run.lifetimes.adoptBuilt(result, current.removed);
       } finally {
         current = outer;
       }

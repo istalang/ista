@@ -48,7 +48,6 @@ import { directoryStore } from '../directory-store.ts';
 import { hostExternsOf } from '../hosts/program-hosts.ts';
 import { logLine } from '../log-lines.ts';
 import { unlessRefused } from '../report.ts';
-import { loadedSideRunner } from './side-runner.ts';
 
 interface RunOptions extends ConstantFuelOption {
   readonly store?: string;
@@ -96,7 +95,7 @@ async function run(
   const compiled = compiledEntry(
     environment,
     asked.entry,
-    await loadedSideRunner(options.constantFuel),
+    await environment.sideRunner(options.constantFuel),
   );
   if ('exit' in compiled) {
     return compiled.exit;
