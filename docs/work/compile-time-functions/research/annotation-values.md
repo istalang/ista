@@ -43,7 +43,8 @@ tests included, Markdown not): bare 121, braced 643, braced and empty 6.
 refused (5919); `numeric`, `into`, `parts`, `tupled`, `untupled`, `anonymousStruct`, `async`, `context`, `split` not
 found. Conversions inside lambda bodies and inside omitted fields' defaults weren't logged.
 
-**What it means for the walk** (the lead's reading): an annotation value may legally need any conversion literal data
-can take (`numeric`, `none`, `into`, `base`, `parts`, `anonymousStruct`, `tupled`, `untupled`), used today or not. What
-only a constant's initializer reached is `calls.ts`, `annotation-calls.ts`, the `Call` and `TypeApplication` arms, and the
-`async`, `context` and `any` conversions.
+**What it means for the walk** (the lead's reading, corrected by the plan's review): what stays is decided by what the
+spec lets an annotation's value hold, not by these counts. That is literal data, a variant's constructor (the `Call`
+arm's `variantCall`), a generic function or struct named as a value (`TypeApplication`), an `annotation` read (§5.5,
+`annotation-calls.ts`, with 5961 for its cycle), and any conversion those can take. What only a constant's initializer
+reached is the function-call route, `calls.ts`, and the `async` and `context` conversions.

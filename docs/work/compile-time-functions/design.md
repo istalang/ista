@@ -113,8 +113,8 @@ fn insert<R: { [_]: Encodable }>(into: TableOf<R>, row: Omit<R, GeneratedOf<R>>)
 - **The body of an alias, whole, may be a call** of a named function with type arguments and no value arguments, whose
   result is `Type`. The alias states a **bound**, a condition of §8.5 (`: keyof(R)`, `: String`, `: Encodable`, `: {}`);
   without one it is within nothing but `Any`.
-- **`Type`** is a std enum whose variants only the std names, so it is made and never read into; rule 6 lists what
-  makes one. Every type the type syntax
+- **`Type`** is a std struct whose one field starts with `_`, which only its declaring module can name (§5.2,
+  field-name visibility), so it is made and never read into; rule 6 lists what makes one. Every type the type syntax
   spells is reached by `Type.of`, its type arguments the function's own: `Type.of<Array<R[K]>?>()`.
 - **The function is ordinary code.** It reads types as generic code does today: field loops, `keyof`, `S[K]`,
   `annotation<A, S, K>()`, type `match` through its type arguments. No reflection data is added.
@@ -232,10 +232,12 @@ reference pages. Each phase changes the spec with its code.
     program for every run changes what a run's failure and fuel are, and what an edit lets go of. What E keeps, a
     function's text free of its program's numbering, is what F would load, so E isn't thrown away by it.
 - **Rule 1** reuses `lowerSideProgram`; an initializer is a body owner already (`contextConstant`). The checker's walk
-  (`rules/computation/`) keeps literal data and the conversions annotation values need, and nothing else: its call path
-  and the conversions only a constant used go.
-- **Rules 2 and 3** add one computed type kind, reduced through `TypeRules` as type `match` is, its rule making the one
-  request. "Checking a body never computes a value" (`constants.ts`) ends for these aliases alone.
+  (`rules/computation/`) keeps what the spec lets an annotation's value hold (literal data, variant constructors,
+  generic names as values, `annotation` reads) and the conversions those take; the route by which a function call ran
+  goes.
+- **Rules 2 and 3** add no computed type kind. A type `match` alias's use and a computed alias's are one thing, an
+  alias use reduced when its arguments are known; the kind there is generalized and renamed, and the alias's body says
+  whether cases or a call reduce it. Its rule makes the one request. "Checking a body never computes a value" (`constants.ts`) ends for these aliases alone.
 - **The spike** (`research/spike-type-from-a-run.md`) built it in 259 lines with the evaluator, forms, lowering and
   runtime untouched, and settled:
   - the reduction is an entry, keyed by canonical keys, so the editor's recheck and the cycle graph need nothing new;

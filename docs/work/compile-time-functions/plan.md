@@ -96,9 +96,9 @@ Tracker P81.
 - `const a = 1 + 2`, `not true`, `"a" == "b"`, an `if`, a `match`, `p.a`, `xs[0]`, a template: each computes, in a
   constant, a field default and a context's constant, a conformance test for each.
 - The evaluator has one request, a body's owner at closed type arguments; a constant's call is no case of its own.
-- `rules/computation/` holds literal data and the conversions literal data takes, and nothing else: its call path
-  (`calls.ts`, `annotation-calls.ts`, the `Call` arm) and the `async`, `context` and `any` conversions are deleted
-  (`research/annotation-values.md`).
+- `rules/computation/` holds what the spec lets an annotation's value hold, and nothing else: literal data, a variant's
+  constructor, a generic function or struct named as a value, an `annotation` read (§5.5), and the conversions those
+  take. The route by which a function call ran (`calls.ts`) and the `async` and `context` conversions are deleted.
 - Literal data is read with no run: a build with no runner still reads `package.ista` and data modules.
 - A panic, spent fuel, a refused capability and a value that can't be read back are errors at the constant; 5026 is left
   for an open type parameter.
@@ -123,7 +123,13 @@ Tracker P81.
 - The same call is the same type: two uses fit each other, in one module and across two.
 - An edit to the function's body, or to an annotation it reads, changes the type in an open workspace.
 - With no runner the alias is an error where reduced.
+- A computing function with a trait condition on its type parameter (`R: { [_]: Encodable }`) reduces, its witnesses
+  closed as a constant's call's are.
+- User code can't match on a `Type`, read a field of one, or build one but through `Type.of`, `literal` and `union`: a
+  conformance test each.
 - It is the request P3 left, with a type for its result; no second entry into the evaluator.
+- No sixth computed kind: the kind a type `match` alias's use has is generalized to "an alias use reduced when its
+  arguments are known", renamed so, and the per-kind tables gain no row.
 - §4.6, §5.2, §8.5, §19 and `docs/arch` say it.
 
 ## P5 · The ORM on them
