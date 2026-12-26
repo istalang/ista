@@ -252,7 +252,7 @@ export class ProgramChecker implements CheckerContext {
     this.startInstance = startInstancesOf(this);
     this.lifetimes = new Lifetimes(this);
     const expansion = new Expansion(this);
-    this.expansionRun = () => expansion.run();
+    this.expansionRun = () => expansion.run((call) => this.#notedChecks.failsInstantiated(call));
     this.#moduleChecks = new ModuleChecks(
       this,
       moduleRulesOf(this, { expansion, notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),

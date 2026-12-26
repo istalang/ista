@@ -48,3 +48,29 @@ fn matched(v: Int?) -> String:
     match x:
         case any(Goes): x.goes()
         case _: "stays"
+
+# refuses it in a constant's call, which runs nothing
+trait Stands { fn stands(self: Self) -> String }
+struct Stander<T: Describe> { v: T }
+fn stands<T: Describe>(self: Stander<T>) -> String: "stander"
+fn goes<T: Describe>(self: Stander<T>) -> String: wrap(self.v).describe()
+fn standing(x: any(Stands)) -> String:
+    if x is any(Goes):
+        return x.goes()
+    "stays"
+const stood = standing(Stander<Int?>{none})
+#~^ 5156 `Stander<Int?>{none}`
+
+# refuses it where the value's type is the function's type parameter, at the call deciding it
+trait Lies { fn lies(self: Self) -> String }
+struct Lier<T: Describe> { v: T }
+fn lies<T: Describe>(self: Lier<T>) -> String: "lier"
+fn goes<T: Describe>(self: Lier<T>) -> String: wrap(self.v).describe()
+fn lying<T: Lies>(x: T) -> String:
+    const held: any(Lies) = x
+    if held is any(Goes):
+        return held.goes()
+    "stays"
+fn lain(v: Int?) -> String:
+    lying(Lier<Int?>{v})
+    #~^ 5156 `lying(Lier<Int?>{v})`

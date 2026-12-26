@@ -108,3 +108,20 @@ fn unwritten() -> Array<Int>: [
     HeldThrough<Order>{}.n
     #~^ 5962 `HeldThrough<Order>{}`
 ]
+
+# A witness a read out of an `any` type finds reads as any instantiation does (§8.3).
+trait Shown { fn shown(self: Self) -> String }
+trait Tallied { fn tallied(self: Self) -> Int }
+struct Tally<S> { n: Int }
+fn shown<S>(self: Tally<S>) -> String: "tally"
+fn tallied<S>(self: Tally<S>) -> Int:
+    annotations<any(Refers) | any(Labelled), S>().length()
+
+fn tallying(x: any(Shown)) -> Int:
+    if x is any(Tallied):
+        return x.tallied()
+    0
+
+fn throughTest() -> Int:
+    tallying(Tally<Order>{1})
+    #~^ 5962 `Tally<Order>{1}`

@@ -18,6 +18,7 @@
  * running it again, whether the entry noting it was taken over or computed again alike.
  */
 
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/notes.ts';
@@ -25,6 +26,7 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type {
   CheckerContext,
   CheckerNote,
@@ -40,9 +42,11 @@ import {
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
+import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
+import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
@@ -65,6 +69,7 @@ export class NotedChecks {
   readonly #annotationReads: AnnotationReads;
   readonly #narrowedTraits: NarrowedTraits;
   readonly #unownedWitnesses: UnownedWitnesses;
+  readonly #instantiating: Instantiating;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
@@ -73,6 +78,13 @@ export class NotedChecks {
     this.#annotationReads = new AnnotationReads(checker);
     this.#narrowedTraits = new NarrowedTraits(checker);
     this.#unownedWitnesses = new UnownedWitnesses(checker);
+    this.#instantiating = {
+      checker,
+      requirements: this.#requirements,
+      anyEntries: this.#anyEntries,
+      annotationReads: this.#annotationReads,
+      narrowedTraits: this.#narrowedTraits,
+    };
     this.#checks = checker.entries.table({
       name: 'noted checks',
       compute: (_key, { module, check }) => this.#check(module, check),
@@ -104,6 +116,29 @@ export class NotedChecks {
     }
   }
 
+  /**
+   * Whether the instantiation `call` makes fails what its function asks of it, or one a read of
+   * its makes in turn does, reporting nothing: for a run asking before it makes the instance, of
+   * a call no site of its own writes (../constants/checked-clean.ts).
+   */
+  failsInstantiated(call: FunctionCall): boolean {
+    const judged = new Set<string>();
+    const pending = [call];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      const { function: declaration, typeArguments: given } = next;
+      const key = [typeKeys.identityOf(declaration), ...given.map(typeKeys.spelledKey)].join(' ');
+      if (!judged.has(key)) {
+        judged.add(key);
+        const typeArguments = substitutionFor(declaration.typeParameters, given);
+        if (instantiationProblem(this.#instantiating, declaration, typeArguments) !== undefined) {
+          return true;
+        }
+        pending.push(...this.#annotationReads.carried(declaration, typeArguments));
+      }
+    }
+    return false;
+  }
+
   /** Runs the check `note` asked for, read by the entry computing now. */
   runNoted(note: CheckNote): void {
     this.#checks.get(checkKey(note), note);
@@ -131,13 +166,9 @@ export class NotedChecks {
   #check(module: ModuleId, check: NotedCheck): void {
     const checker = this.#checker;
     const checking = {
-      checker,
+      ...this.#instantiating,
       module,
       site: useSite(checker, module, check.at),
-      requirements: this.#requirements,
-      anyEntries: this.#anyEntries,
-      annotationReads: this.#annotationReads,
-      narrowedTraits: this.#narrowedTraits,
       unownedWitnesses: this.#unownedWitnesses,
     };
     handlerOf(checkRuns, check)(checking, check);
@@ -168,27 +199,15 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
       );
     }
   },
-  instantiates: (
-    { checker, site, requirements, anyEntries, annotationReads, narrowedTraits },
-    { declaration, typeArguments },
-  ) => {
-    const failure = requirements.failure(declaration, typeArguments);
-    if (failure !== undefined) {
-      site.report((at) => failureDiagnostic(checker.typeMatches, at, failure));
-      return;
-    }
-    if (declaration.kind !== 'FunctionDeclaration') {
-      return;
-    }
-    for (const check of [anyEntries, narrowedTraits, annotationReads]) {
-      const problem = check.problem(declaration, typeArguments);
-      if (problem !== undefined) {
-        site.report(problem);
-        return;
+  instantiates: (checking, { declaration, typeArguments }) => {
+    const { site, annotationReads } = checking;
+    const problem = instantiationProblem(checking, declaration, typeArguments);
+    if (problem !== undefined) {
+      site.report(problem);
+    } else if (declaration.kind === 'FunctionDeclaration') {
+      for (const call of annotationReads.carried(declaration, typeArguments)) {
+        instantiatesCall(site, call);
       }
-    }
-    for (const call of annotationReads.carried(declaration, typeArguments)) {
-      instantiatesCall(site, call);
     }
   },
   objectSafe: ({ checker, site }, { traitBound }) => {
@@ -210,6 +229,37 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
     }
   },
 };
+
+/** What judges an instantiation, each by what the code instantiated asks of it. */
+type Instantiating = Pick<
+  Checking,
+  'checker' | 'requirements' | 'anyEntries' | 'annotationReads' | 'narrowedTraits'
+>;
+
+/**
+ * The diagnostic of the first thing `declaration`, instantiated by `typeArguments`, fails, made at
+ * the site instantiating it; undefined where it fails nothing.
+ */
+function instantiationProblem(
+  { checker, requirements, anyEntries, annotationReads, narrowedTraits }: Instantiating,
+  declaration: Instantiable,
+  typeArguments: Substitution,
+): ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined {
+  const failure = requirements.failure(declaration, typeArguments);
+  if (failure !== undefined) {
+    return (at) => failureDiagnostic(checker.typeMatches, at, failure);
+  }
+  if (declaration.kind !== 'FunctionDeclaration') {
+    return undefined;
+  }
+  for (const check of [anyEntries, narrowedTraits, annotationReads]) {
+    const problem = check.problem(declaration, typeArguments);
+    if (problem !== undefined) {
+      return problem;
+    }
+  }
+  return undefined;
+}
 
 /**
  * What a check checks at its site: a parameter's constraints, a declaration's reductions, a trait's

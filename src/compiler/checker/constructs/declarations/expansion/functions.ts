@@ -62,7 +62,11 @@ import { instantiatesCall, useSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ReachedCall } from '../../../surface/calls/call-walks.ts';
 import type { ExpansionRun, RunCode } from '../../../surface/calls/expansion-run.ts';
-import type { RequirementCall, ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import type {
+  FunctionCall,
+  RequirementCall,
+  ResolvedCall,
+} from '../../../surface/calls/resolved-call.ts';
 import {
   type Closing,
   closedInside,
@@ -171,8 +175,11 @@ export class Expansion {
     }
   }
 
-  /** A run of functions nothing was added to yet, judged as it grows (the banner). */
-  run(): ExpansionRun {
+  /**
+   * A run of functions nothing was added to yet, judged as it grows (the banner); `fails` says
+   * whether an instantiation fails what its function asks of it (../noted-checks/).
+   */
+  run(fails: (call: FunctionCall) => boolean): ExpansionRun {
     const functions = new Set<FunctionDeclaration>();
     const run = new Set<RunCode>();
     const byModule = new Map<ModuleId, Set<RunCode>>();
@@ -184,7 +191,7 @@ export class Expansion {
     return {
       functions,
       isEndless: () => endless,
-      carried: () => carried().flatMap(({ call }) => (call.kind === 'function' ? [call] : [])),
+      failsCarried: () => carried().some(({ call }) => call.kind === 'function' && fails(call)),
       add: (added) => {
         const grown = new Set<ModuleId>();
         const pending: RunCode[] = [...added];
