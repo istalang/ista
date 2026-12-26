@@ -10,7 +10,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { loadedSideRunner } from '../../src/cli/commands/side-runner.ts';
+import { inProcessSideRunner } from '../../src/cli/commands/side-runs/in-process.ts';
 import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
 import { constantEvaluatorOf } from '../../src/compiler/lowering/synthesized/side-programs/constant-evaluator.ts';
 import { nodesUnder } from '../../src/compiler/syntax/tree/traversal.ts';
@@ -49,7 +49,7 @@ const mostRun = 0.05;
 it('runs under a twentieth of the annotation values of the std and the examples', {
   timeout: 4 * longTestTimeout,
 }, async () => {
-  const sideRunner = await loadedSideRunner();
+  const sideRunner = await inProcessSideRunner();
   const ran = new Set<string>();
   const written = new Map<string, number>();
   for (const folder of packages) {
