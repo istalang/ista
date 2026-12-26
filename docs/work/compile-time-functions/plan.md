@@ -233,6 +233,8 @@ runs, a call.
 P1d's report, RISK.
 
 - `annotations<any(A) | any(B), S, K>()` with an annotation whose type meets both is an error, as a value given so is
-  (5222), reported once where the read is written and naming the annotation; no annotation is left out silently.
-- In a generic function the error is reported once, not once per instantiation.
+  (5222), naming the annotation and the union; no annotation is left out silently.
+- A read whose arguments are closed as written is reported at the read. One naming a type parameter is reported where
+  the instantiation is written (`rows<Order>()`), naming the function too, as 5156 is: once per site and type
+  arguments, never inside the library's body.
 - §5.5 says it; the test stating the silent drop states the error.
