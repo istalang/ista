@@ -238,4 +238,9 @@ P1d's report, RISK.
 - A read whose arguments are closed as written is reported at the read. One naming a type parameter is reported where
   the instantiation is written (`rows<Order>()`), naming the function too, as 5156 is: once per site and type
   arguments, never inside the library's body.
+- What an instantiation reaches has one definition, and it includes the two instantiations code doesn't write as a
+  call: a witness run through an `any` (`viaAny(Box<Order>{1})`) and a generic struct's field default filled by a
+  literal (`Held<Order>{}`). The union error is reported in both, and `Box<String?>{none}` entering `any(Goes)` is
+  5156 where it is written, where it crashed lowering. A conformance test each.
+- Lowering's read throws on an annotation it can't read, where it left one out.
 - §5.5 says it; the test stating the silent drop states the error.
