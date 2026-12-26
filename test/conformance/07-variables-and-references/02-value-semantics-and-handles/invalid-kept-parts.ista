@@ -82,6 +82,12 @@ fn inTwoLoops(rows: Array<Array<Int>>) -> Array<Array<Int>>:
   #~^ 5232 `r`
   grid
 
+fn aLoopsItemBesideTheSpread(rows: Array<Array<Int>>) -> Array<Array<Int>>:
+  let grid = [...rows]
+  for r in rows: grid.push(r)
+  #~^ 5232 `r`
+  grid
+
 fn byAClosureKeepingWhatItCaptured(row: Array<Int>) -> Array<Array<Int>>:
   let grid = [row]
   const keep = fn(): grid.push(row)

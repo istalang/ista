@@ -253,6 +253,11 @@ const byLoopsAndCaptures: readonly (readonly [string, KeepingPart])[] = [
       `const rows = [[0]]\nlet grid = [rows[0]]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
   ],
   [
+    "a loop's element beside the collection spread",
+    (second) =>
+      `const rows = [[0]]\nlet grid = [...rows]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
+  ],
+  [
     "a loop's element, in two loops over one collection",
     (second) =>
       `const rows = [[0]]\nlet grid: Array<Array<Int>> = []\nfor r in rows: grid.push(r)\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
@@ -297,16 +302,10 @@ describe("a loop's item or a captured value kept twice in one holder, written th
 });
 
 /**
- * Second keeps the rule still misses: each checks clean and fails its write in a test build. The
- * first is tracker B929; the rest tracker B930. `second` writes
- * the value the loop or the closure keeps.
+ * Second keeps the rule still misses (tracker B930): each checks clean and fails its write in a test
+ * build. `second` writes the value the loop or the closure keeps.
  */
 const missed: readonly (readonly [string, KeepingPart])[] = [
-  [
-    "a loop's element beside the collection spread",
-    (second) =>
-      `const rows = [[0]]\nlet grid = [...rows]\nfor r in rows: grid.push(${second('r')})\ngrid[0].push(1)`,
-  ],
   [
     "a loop's element, the loop run again by a loop around it",
     (second) =>

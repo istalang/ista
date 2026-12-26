@@ -72,7 +72,8 @@ function stepKey(step: NameStep): string {
     case 'element':
       return `[${step.constant ?? '?'}]`;
     default:
-      return '*';
+      // One loop's items are parts apart from `some` part named any other way (`namesClash`).
+      return `*${step.item ?? ''}`;
   }
 }
 
