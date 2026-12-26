@@ -122,9 +122,9 @@ fn suite() -> Array<Test>: [
   test("an item read of a meet that is Never at its instance is never reached", async fn(): assertEq(await expectPanic(neverReached), "unreached"))
   test(
     "reads a field through the part laid out as a shape"
-    fn(): assertEq((a<{ a: Int }>(struct{a: 4}) ?? 0) * 100 + (a<{ a: None }>(struct{a: none}) ?? 7) * 10 + (b<{ a: { b: Int } }>(struct{a: struct{b: 5}}) ?? 0), 475)
+    fn(): assertEq((a<{ a: Int }>(struct{a: 4}) ?? 0, a<{ a: None }>(struct{a: none}) ?? 7, b<{ a: { b: Int } }>(struct{a: struct{b: 5}}) ?? 0), (4, 7, 5))
   )
   test("a field read of a meet that is Never at its instance is never reached", async fn(): assertEq(await expectPanic(shapeNeverReached), "unreached"))
   test("reads its any side through variance at an instance that meets it so", fn(): assertEq(variance(), 22))
-  test("calls its any side's functions through variance", fn(): assertEq(given<Src>(Src) * 100 + eaten<Eater>(Eater), 422))
+  test("calls its any side's functions through variance", fn(): assertEq((given<Src>(Src), eaten<Eater>(Eater)), (4, 22)))
 ]

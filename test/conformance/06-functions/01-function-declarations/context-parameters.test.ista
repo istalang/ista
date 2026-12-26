@@ -206,9 +206,9 @@ fn shaped(self: Dot) using Ctx as c -> Int: self.x + c.g
 fn bump(self: &Dot) using{g: Int}: self.x = self.x + g
 fn value(self: Dot) -> Int: self.x
 
-fn drawnThroughAny() -> Int:
+fn drawnThroughAny() -> (Int, Int):
   const items: Array<any(Drawn)> = [Dot{x: 1}, Frame{w: 2}]
-  Using{g: 5} { items[0].drawn(10) * 100 + items[1].drawn(10) }
+  Using{g: 5} { (items[0].drawn(10), items[1].drawn(10)) }
 
 fn shapedThroughAny() -> Int:
   const n: any(Shaped) = Dot{x: 1}
@@ -292,7 +292,7 @@ fn tests() -> Array<Test>: [
   test("a lambda in a block captures its open context", fn(): assertEq(capturedOnceSolved(), 100))
   test("an operator's function takes its caller's clause", fn(): assertEq(Using{g: 10} { operatorInClause() }, 13))
   test("a block's context survives a commit inside it", async fn(): assertEq(await blockAcrossCommit(), 50))
-  test("a call through 'any' passes its context to the member's function", fn(): assertEq(drawnThroughAny(), 1625))
+  test("a call through 'any' passes its context to the member's function", fn(): assertEq(drawnThroughAny(), (16, 25)))
   test("a call through 'any' passes a named context", fn(): assertEq(shapedThroughAny(), 8))
   test("a call through 'any' on a '&' receiver passes its context", fn(): assertEq(bumpedThroughAny(), 5))
   test("a witness's context field fits its requirement's by conversion", fn(): assertEq(valuedThrough(Frame{w: 2}), 5))

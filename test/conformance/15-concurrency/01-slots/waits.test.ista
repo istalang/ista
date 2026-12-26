@@ -89,7 +89,7 @@ ista async fn fillLosingColdTake(s: Slot<Int>):
   await runtime.commit()
   const offer = s.put(42)
 
-ista async fn losingColdTake() -> Int:
+ista async fn losingColdTake() -> (Int, Int):
   const s = Slot.create<Int>()
   const cold = ColdTake{slot: s}
   const filling = fillLosingColdTake(s)
@@ -98,7 +98,7 @@ ista async fn losingColdTake() -> Int:
     case cold as y: y
   const left = await s.take()
   await filling
-  got * 100 + left
+  (got, left)
 
 ista async fn workerLoserRevertibleAtResume(a: Slot<Int>, log: Inbox<String>) -> Int:
   const never = Slot.create<Unit>()
@@ -227,7 +227,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "a losing cold take held only by its resolver leaves the slot's value"
-    async fn(): assertEq(await losingColdTake(), 4242)
+    async fn(): assertEq(await losingColdTake(), (42, 42))
   )
   test(
     "a losing case's revertible message is retracted when the winner resumes, not at the decision (select-losers amendment)"

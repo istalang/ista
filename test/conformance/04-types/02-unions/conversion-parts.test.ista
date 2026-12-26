@@ -20,9 +20,9 @@ const narrowTuple: (Int, Array<Int>, Map<String, Int>) = (1, [2], ["k": 3])
 
 const wideTuple: (Int?, Array<Int?>, Map<String, Int?>) = narrowTuple
 
-fn tupleElements(wide: (Int?, Array<Int?>, Map<String, Int?>)) -> Int: (wide.0 ?? 0) * 100 + (wide.1[0] ?? 0) * 10 + (wide.2["k"] ?? 0)
+fn tupleElements(wide: (Int?, Array<Int?>, Map<String, Int?>)) -> (Int, Int, Int): (wide.0 ?? 0, wide.1[0] ?? 0, wide.2["k"] ?? 0)
 
-fn tupleElementsLocal() -> Int:
+fn tupleElementsLocal() -> (Int, Int, Int):
   const narrow: (Int, Array<Int>, Map<String, Int>) = (1, [2], ["k": 3])
   const wide: (Int?, Array<Int?>, Map<String, Int?>) = narrow
   tupleElements(wide)
@@ -46,9 +46,9 @@ const narrowGeneric: G<Int> = G{z: [1], a: ["k": 2], m: (3, 4)}
 
 const wideGeneric: G<Int?> = narrowGeneric
 
-fn genericFields(wide: G<Int?>) -> Int: (wide.z[0] ?? 0) * 1000 + (wide.a["k"] ?? 0) * 100 + (wide.m.0 ?? 0) * 10 + (wide.m.1 ?? 0)
+fn genericFields(wide: G<Int?>) -> (Int, Int, Int, Int): (wide.z[0] ?? 0, wide.a["k"] ?? 0, wide.m.0 ?? 0, wide.m.1 ?? 0)
 
-fn genericFieldsLocal() -> Int:
+fn genericFieldsLocal() -> (Int, Int, Int, Int):
   const narrow: G<Int> = G{z: [1], a: ["k": 2], m: (3, 4)}
   const wide: G<Int?> = narrow
   genericFields(wide)
@@ -99,9 +99,9 @@ const fo: Array<fn(Int) -> Int?> = fs
 @Suite{"conversion parts"}
 fn suite() -> Array<Test>: [
   test("map values, at run time and as a constant", fn(): assertEq((mapValuesLocal(), mapValues(wideMap)), (23, 23)))
-  test("tuple elements, at run time and as a constant", fn(): assertEq((tupleElementsLocal(), tupleElements(wideTuple)), (123, 123)))
+  test("tuple elements, at run time and as a constant", fn(): assertEq((tupleElementsLocal(), tupleElements(wideTuple)), ((1, 2, 3), (1, 2, 3))))
   test("a struct as a shape, fields in name order, at run time and as a constant", fn(): assertEq((structAsShapeLocal(), structAsShape(wideStruct)), (12, 12)))
-  test("a generic struct's fields, at run time and as a constant", fn(): assertEq((genericFieldsLocal(), genericFields(wideGeneric)), (1234, 1234)))
+  test("a generic struct's fields, at run time and as a constant", fn(): assertEq((genericFieldsLocal(), genericFields(wideGeneric)), ((1, 2, 3, 4), (1, 2, 3, 4))))
   test("a shape of shapes, at run time and as a constant", fn(): assertEq((shapesLocal(), shapes(wideShapes)), (12, 12)))
   test("literals into their base inside a collection, at run time and as a constant", fn(): assertEq((literalsLocal(), literals(wideLiterals)), (2, 2)))
   test("an enum's payloads are converted variant by variant", fn(): assertEq(variants(), 33))

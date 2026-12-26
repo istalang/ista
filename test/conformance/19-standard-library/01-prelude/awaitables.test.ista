@@ -16,12 +16,12 @@ ista fn onAwait(self: Cold, done: Resolver<Int, Ista>):
   self.starts->count = self.starts->count + 1
   done.resolve(self.value)
 
-ista async fn coldStart() -> Int:
+ista async fn coldStart() -> (Int, Int, Int):
   const starts = new Starts{count: 0}
   const awaited = Cold{starts: starts, value: 7}
   const before = starts->count
   const got = await awaited
-  before * 100 + starts->count * 10 + got
+  (before, starts->count, got)
 
 struct Delegated:
   inner: Future<Int, Ista>
@@ -147,12 +147,10 @@ ista fn onAwait(self: Twice, done: Resolver<Int, Ista>):
   self.took->first = done.tryResolve(4)
   self.took->second = done.tryResolve(5)
 
-ista async fn tryResolveTook() -> Int:
+ista async fn tryResolveTook() -> (Int, Bool, Bool):
   const took = new Took{first: false, second: false}
   const got = await Twice{took: took}
-  got * 100 + (if took->first: 10 else: 0) + (
-    if took->second: 1 else: 0
-  )
+  (got, took->first, took->second)
 
 shared struct HeldWeak { weak: WeakRef<Resolver<Int, Ista>>? }
 
@@ -294,7 +292,7 @@ const droppedResolver = "An awaitable dropped its resolver unresolved, so the wa
 fn suite() -> Array<Test>: [
   test(
     "an awaitable starts its work only once it is awaited"
-    async fn(): assertEq(await coldStart(), 17)
+    async fn(): assertEq(await coldStart(), (0, 1, 7))
   )
   test(
     "an awaitable waits on a future through that future's onAwait"
@@ -348,7 +346,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "tryResolve says whether it took the value"
-    async fn(): assertEq(await tryResolveTook(), 410)
+    async fn(): assertEq(await tryResolveTook(), (4, true, false))
   )
   test(
     "a WeakRef to a resolved or cancelled resolver clears once it is let go of, without breaking a commit"
