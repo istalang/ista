@@ -37,7 +37,7 @@ import { distinctItems } from '../../../../../foundation/structures/equality.ts'
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
-import { traitBoundFits } from '../../../types/fitting/fit/index.ts';
+import { closestTraitBound, traitBoundFits } from '../../../types/fitting/fit/index.ts';
 import {
   type EveryArgument,
   type MetInstantiation,
@@ -91,10 +91,8 @@ export function searchMetInstantiation(
   traitBound: TraitBound,
 ): MetInstantiation {
   const fitting = fittingInstantiations(checker, found, traitBound);
-  const [closest, ...others] = fitting.filter((candidate) =>
-    fitting.every((other) => traitBoundFits(other, candidate, checker.fitting)),
-  );
-  if (closest !== undefined && others.length === 0) {
+  const closest = closestTraitBound(fitting, checker.fitting);
+  if (closest !== undefined) {
     return { kind: 'met', traitBound: closest };
   }
   return fitting.length === 0 ? { kind: 'none' } : { kind: 'several', fitting };

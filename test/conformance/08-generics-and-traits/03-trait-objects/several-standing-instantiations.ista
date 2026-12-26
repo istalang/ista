@@ -1,0 +1,16 @@
+# A type parameter known at several instantiations of one trait that each stand for the one asked
+# meets it through the closest, the one every other stands for (§8.3), as a meet of `any` types
+# does. Where none is closest, the requirement stays tied.
+
+trait Tag<T> { fn name(self: Self) -> T }
+trait Pair<A, B> { fn first(self: Self) -> A, fn second(self: Self) -> B }
+
+fn wants<X: Tag<Int?>>(x: X) -> Int?: x.name()
+fn wantsPair<X: Pair<Int?, Int?>>(x: X) -> Int?: x.first()
+
+fn asked<T: Tag<Int> & Tag<Int?>>(t: T) -> Int?: wants(t)
+fn askedOfAny(t: any(Tag<Int>) & any(Tag<Int?>)) -> Int?: wants(t)
+fn closest<T: Tag<1> & Tag<Int>>(t: T) -> Int?: wants(t)
+
+fn noneCloser<T: Pair<Int, Int?> & Pair<Int?, Int>>(t: T) -> Int?: wantsPair(t)
+#~^ 5101 `wantsPair(t)`

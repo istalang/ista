@@ -13,7 +13,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
-import { traitBoundFits } from '../../types/fitting/fit/index.ts';
+import { closestTraitBound, traitBoundFits } from '../../types/fitting/fit/index.ts';
 import { sameTraitBound } from '../../types/identity/identity.ts';
 import { traitAsAny } from '../../types/parts/substitution.ts';
 import { knownTraitsOf } from '../../types/traits/conditions/known.ts';
@@ -100,8 +100,8 @@ function knownFor(checker: CheckerContext, type: Type, bound: TraitBound) {
 /**
  * Which candidates may witness a requirement of `bound` for `type`, known at several
  * instantiations of its trait (a meet of `any` types): of the functions its own bounds of that
- * trait require, only those of a bound standing for `bound`, which is enough by itself, so the
- * others' don't tie with it. Where none stands for it every candidate stays, for
+ * trait require, only those of a bound standing for `bound`, the closest where several stand
+ * (`closestTraitBound`), which is enough by itself, so the others' don't tie with it. Where none stands for it every candidate stays, for
  * `heldToBounds` to say what the type lacks.
  */
 export function throughStandingBound(
@@ -109,7 +109,9 @@ export function throughStandingBound(
   type: Type,
   bound: TraitBound,
 ): (candidate: Candidate) => boolean {
-  const { standing } = knownFor(checker, type, bound);
+  const { standing: every } = knownFor(checker, type, bound);
+  const closest = closestTraitBound(every, checker.fitting);
+  const standing = closest === undefined ? every : [closest];
   return ({ requirement }) => {
     const origin = requirement?.origin;
     return (
