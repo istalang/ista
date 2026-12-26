@@ -12,13 +12,15 @@
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import {
   annotationForm,
-  annotationQueryOf,
   annotationsRead,
+  writtenReaders,
+} from '../../surface/declared/annotations/annotation-answers.ts';
+import {
+  annotationQueryOf,
   askedTypes,
   concreteQuery,
-} from '../../surface/declared/annotations/annotation-answers.ts';
+} from '../../surface/declared/annotations/annotation-queries.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
-import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { computed, fittedBy, type Outcome, refused, unknown } from './forms.ts';
 import type { ComputationScope } from './scope.ts';
@@ -40,10 +42,7 @@ export function annotationCall(scope: ComputationScope, node: Call): Outcome | u
   if (optional === undefined) {
     return unknown;
   }
-  const readers = {
-    checker,
-    concreteIn: (substitution, type) => substitute(type, substitution, checker.typeRules),
-  } satisfies Parameters<typeof annotationForm>[0];
+  const readers = writtenReaders(checker);
   if (query.read === 'one') {
     return computed(annotationForm(readers, query, body.concrete(optional)));
   }

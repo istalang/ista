@@ -114,6 +114,8 @@ fn rulesOfName() -> Int: annotations<any(Rule), Signup, "name">().length()     #
 
 A trait that requires nothing, `trait Anything {}`, is met by every type, so `annotations<any(Anything), S, K>()` gives them all.
 
+You can ask for a union, `annotations<Column | Index, S, K>()`, and get the annotations of each member. An annotation must fit one member only. Asking for `any(Rule) | any(Label)` where an annotation meets both traits is a compile error; read one trait at a time.
+
 ## The name of a type
 
 Every struct and enum has a `TypeName` that you never write. `annotation<TypeName, StoredOrder>()?.name` is `"StoredOrder"`, without its file and without type arguments. It serves as a default, such as for a table that has no `Table`.

@@ -18,19 +18,15 @@
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
-import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
 import type { FunctionCall, RequirementCall } from '../../../surface/calls/resolved-call.ts';
 import { memberWitness } from '../../../surface/calls/witness-closing/index.ts';
 import type { FlowFunction, Operation, OperationOf } from '../../../surface/flow/flow-ir.ts';
-import {
-  type Conversion,
-  conversionsOf,
-  witnessesPutIn,
-} from '../../../types/fitting/any-conversions.ts';
+import { conversionsOf } from '../../../types/fitting/any-conversions.ts';
 import type { PartRules } from '../../../types/fitting/conversion-parts.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
+import { callsPutIn } from '../../reach/carried-witnesses.ts';
 
 export type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
 
@@ -54,21 +50,6 @@ export function witnessesOf(
         return witness?.kind === 'function' ? [witness] : [];
       })
     : undefined;
-}
-
-/**
- * The calls the witnesses `conversion` puts into its `any` make, each with the calls it makes of
- * its own witnesses; undefined where some can't be named here (`witnessesPutIn`).
- */
-export function callsPutIn(
-  rules: DispatchRules,
-  conversion: Conversion,
-): readonly FunctionCall[] | undefined {
-  return witnessesPutIn(rules, conversion)?.flatMap(({ witness }) =>
-    witness.kind === 'call' && witness.call.kind === 'function'
-      ? functionCallsWithin(witness.call)
-      : [],
-  );
 }
 
 /** The witnesses `operation` of `flow` puts into an `any`, a copy converting a value into one. */

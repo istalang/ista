@@ -49,3 +49,20 @@ fn use6(v: Int?) -> Unit:
 fn said<T: Describe>(x: T) -> String: wrap(x).describe()
 const c = said<Int?>(none)
 #~^ 5156 `said<Int?>(none)`
+
+# refuses it in a witness a value carries into an `any`, where the value is put in
+trait Goes { fn goes(self: Self) -> String }
+struct Carrier<T: Describe> { v: T }
+fn goes<T: Describe>(self: Carrier<T>) -> String: wrap(self.v).describe()
+fn going(x: any(Goes)) -> String: x.goes()
+fn use7(v: Int?) -> String:
+  going(Carrier<Int?>{v})
+  #~^ 5156 `Carrier<Int?>{v}`
+
+# refuses it in a generic struct's default, where a literal leaves it the field
+struct Defaulted<T: Describe>:
+  v: T
+  said: String = wrap(v).describe()
+fn use8(v: Int?) -> String:
+  Defaulted<Int?>{v}.said
+  #~^ 5156 `Defaulted<Int?>{v}`
