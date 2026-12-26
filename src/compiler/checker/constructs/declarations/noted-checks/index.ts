@@ -130,10 +130,11 @@ export class NotedChecks {
       if (!judged.has(key)) {
         judged.add(key);
         const typeArguments = substitutionFor(declaration.typeParameters, given);
-        if (instantiationProblem(this.#instantiating, declaration, typeArguments) !== undefined) {
+        const { problem, carried } = instantiated(this.#instantiating, declaration, typeArguments);
+        if (problem !== undefined) {
           return true;
         }
-        pending.push(...this.#annotationReads.carried(declaration, typeArguments));
+        pending.push(...carried);
       }
     }
     return false;
@@ -200,14 +201,13 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
     }
   },
   instantiates: (checking, { declaration, typeArguments }) => {
-    const { site, annotationReads } = checking;
-    const problem = instantiationProblem(checking, declaration, typeArguments);
+    const { site } = checking;
+    const { problem, carried } = instantiated(checking, declaration, typeArguments);
     if (problem !== undefined) {
       site.report(problem);
-    } else if (declaration.kind === 'FunctionDeclaration') {
-      for (const call of annotationReads.carried(declaration, typeArguments)) {
-        instantiatesCall(site, call);
-      }
+    }
+    for (const call of carried) {
+      instantiatesCall(site, call);
     }
   },
   objectSafe: ({ checker, site }, { traitBound }) => {
@@ -237,28 +237,31 @@ type Instantiating = Pick<
 >;
 
 /**
- * The diagnostic of the first thing `declaration`, instantiated by `typeArguments`, fails, made at
- * the site instantiating it; undefined where it fails nothing.
+ * What `declaration` makes of being instantiated by `typeArguments`: the diagnostic of the first
+ * thing it fails, made at the site instantiating it; or, failing nothing, the calls its reads of
+ * annotations make with no call written (annotation-reads.ts), instantiated there too.
  */
-function instantiationProblem(
+function instantiated(
   { checker, requirements, anyEntries, annotationReads, narrowedTraits }: Instantiating,
   declaration: Instantiable,
   typeArguments: Substitution,
-): ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined {
+): {
+  readonly problem: ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined;
+  readonly carried: readonly FunctionCall[];
+} {
   const failure = requirements.failure(declaration, typeArguments);
   if (failure !== undefined) {
-    return (at) => failureDiagnostic(checker.typeMatches, at, failure);
+    return { problem: (at) => failureDiagnostic(checker.typeMatches, at, failure), carried: [] };
   }
   if (declaration.kind !== 'FunctionDeclaration') {
-    return undefined;
+    return { problem: undefined, carried: [] };
   }
-  for (const check of [anyEntries, narrowedTraits, annotationReads]) {
-    const problem = check.problem(declaration, typeArguments);
-    if (problem !== undefined) {
-      return problem;
-    }
-  }
-  return undefined;
+  const problem =
+    anyEntries.problem(declaration, typeArguments) ??
+    narrowedTraits.problem(declaration, typeArguments);
+  return problem === undefined
+    ? annotationReads.reading(declaration, typeArguments)
+    : { problem, carried: [] };
 }
 
 /**

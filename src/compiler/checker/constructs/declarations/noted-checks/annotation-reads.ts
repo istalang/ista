@@ -22,6 +22,7 @@
  * types its caller chose, and need a channel from instantiations back to a body checked once.
  */
 
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -46,6 +47,14 @@ import { parameterType } from '../../../types/type/index.ts';
 import { AnnotationChains } from './annotation-chains.ts';
 import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
 
+/** What a function's reads make of an instantiation: its first failure, or what they carry. */
+interface Reading {
+  readonly problem: ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined;
+  readonly carried: readonly FunctionCall[];
+}
+
+const noReading: Reading = { problem: undefined, carried: [] };
+
 export class AnnotationReads implements InstantiationCheck {
   readonly #checker: CheckerContext;
   readonly #chains: AnnotationChains;
@@ -64,30 +73,36 @@ export class AnnotationReads implements InstantiationCheck {
 
   /** That a read `declaration` reaches can't read an annotation it finds (the banner). */
   problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
+    return this.reading(declaration, typeArguments).problem;
+  }
+
+  /**
+   * What `declaration`'s reads make of `typeArguments` (the banner): the first thing one fails,
+   * or the calls the annotations they take carry into the `any` types asked for.
+   */
+  reading(declaration: FunctionDeclaration, typeArguments: Substitution): Reading {
     const checker = this.#checker;
+    const decided = this.#chains.decided(declaration, typeArguments);
+    if (decided.length === 0) {
+      return noReading;
+    }
     const readers = writtenReaders(checker);
-    const [unread] = this.#chains.decided(declaration, typeArguments).flatMap((query) => {
+    const [unread] = decided.flatMap((query) => {
       const annotation = unreadType(readers, query, checker);
       return annotation === undefined ? [] : [{ annotation, asked: query.asked }];
     });
+    const name = declaredFunctionName(declaration);
     if (unread !== undefined) {
-      return (at: AnchoredSpan) =>
-        checkerDiagnostics.annotationIntoSeveral(
-          at,
-          declaredFunctionName(declaration),
-          typeText(unread.annotation),
-          typeText(unread.asked),
-        );
+      const [annotation, asked] = [typeText(unread.annotation), typeText(unread.asked)];
+      return {
+        problem: (at) => checkerDiagnostics.annotationIntoSeveral(at, name, annotation, asked),
+        carried: [],
+      };
     }
-    return this.#chains.growsFrom(declaration, typeArguments)
-      ? (at: AnchoredSpan) =>
-          checkerDiagnostics.expandingInstantiation(at, declaredFunctionName(declaration))
-      : undefined;
-  }
-
-  /** The calls the annotations `declaration`'s reads take carry into the `any` types asked for. */
-  carried(declaration: FunctionDeclaration, typeArguments: Substitution): readonly FunctionCall[] {
-    return this.#chains.carried(declaration, typeArguments);
+    const { carried, grows } = this.#chains.followed(decided);
+    return grows
+      ? { problem: (at) => checkerDiagnostics.expandingInstantiation(at, name), carried: [] }
+      : { problem: undefined, carried };
   }
 }
 

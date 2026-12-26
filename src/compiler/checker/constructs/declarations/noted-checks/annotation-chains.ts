@@ -51,20 +51,9 @@ import { type Substitution, substitute } from '../../../types/parts/substitution
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { rangedNames } from '../../../types/type/fields/ranged-keys.ts';
-import {
-  type NominalType,
-  type OpenKey,
-  parameterType,
-  type Type,
-} from '../../../types/type/index.ts';
+import type { NominalType, OpenKey, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { type ArgumentEdge, argumentEdges, growingAmong } from '../expansion/edges.ts';
-
-/** A function at its type arguments, which a read decided instantiates. */
-interface Instance {
-  readonly declaration: FunctionDeclaration;
-  readonly typeArguments: Substitution;
-}
 
 /** A call a read's annotation carries into the `any` asked for, and the annotation carrying it. */
 interface Carried {
@@ -99,38 +88,40 @@ export class AnnotationChains {
       .filter(isDecided);
   }
 
-  /** The calls the annotations `declaration`'s reads take carry into the `any` types asked for. */
-  carried(declaration: FunctionDeclaration, typeArguments: Substitution): readonly FunctionCall[] {
-    return this.#carriedBy({ declaration, typeArguments }).map(({ call }) => call);
-  }
-
-  /** Whether the chain of reads `declaration` starts at `typeArguments` has no end (the banner). */
-  growsFrom(declaration: FunctionDeclaration, typeArguments: Substitution): boolean {
+  /**
+   * The calls the annotations `decided` take carry into the `any` types asked for, and whether
+   * the chain of reads they start has no end (the banner), which is asked before following one.
+   */
+  followed(decided: readonly AnnotationQuery[]): {
+    readonly carried: readonly FunctionCall[];
+    readonly grows: boolean;
+  } {
+    const first = this.#carriedBy(decided);
+    const carried = first.map(({ call }) => call);
     const visited = new Set<string>();
     const edges: ArgumentEdge[] = [];
-    const pending: Instance[] = [{ declaration, typeArguments }];
+    const pending = [...first];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      const key = this.#keyOf(next);
+      const { call } = next;
+      const typeArguments = substitutionFor(call.function.typeParameters, call.typeArguments);
+      const made = this.#edgesOf(next, typeArguments);
+      edges.push(...made);
+      if (made.length > 0 && growingAmong(edges).growing.length > 0) {
+        return { carried, grows: true };
+      }
+      const key = this.#keyOf(call);
       if (!visited.has(key)) {
         visited.add(key);
-        for (const carried of this.#carriedBy(next)) {
-          const { call } = carried;
-          const reached = substitutionFor(call.function.typeParameters, call.typeArguments);
-          edges.push(...this.#edgesOf(carried, reached));
-          pending.push({ declaration: call.function, typeArguments: reached });
-        }
-        if (growingAmong(edges).growing.length > 0) {
-          return true;
-        }
+        pending.push(...this.#carriedBy(this.decided(call.function, typeArguments)));
       }
     }
-    return false;
+    return { carried, grows: false };
   }
 
-  #carriedBy({ declaration, typeArguments }: Instance): readonly Carried[] {
+  #carriedBy(decided: readonly AnnotationQuery[]): readonly Carried[] {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    return this.decided(declaration, typeArguments)
+    return decided
       .filter(({ read }) => read === 'every')
       .flatMap((query) => {
         const { subject, target, asked } = query;
@@ -211,12 +202,9 @@ export class AnnotationChains {
     return isRead ? found : undefined;
   }
 
-  #keyOf({ declaration, typeArguments }: Instance): string {
+  #keyOf({ function: declaration, typeArguments }: FunctionCall): string {
     const { typeKeys } = this.#checker;
-    const given = typeParametersOf(declaration.typeParameters).map((parameter) =>
-      typeKeys.typeKey(typeArguments.get(parameter) ?? parameterType(parameter)),
-    );
-    return [typeKeys.identityOf(declaration), ...given].join(' ');
+    return [typeKeys.identityOf(declaration), ...typeArguments.map(typeKeys.typeKey)].join(' ');
   }
 }
 
