@@ -1,6 +1,0 @@
-phases:
-  - id: p1
-    title: Embedded languages
-  - id: p2
-    title: Embedded languages in the editor
-    needs: [p1]
