@@ -104,7 +104,8 @@ export function annotationsRead(
   if (query.read === 'every') {
     return written.filter(({ type }) => readers.checker.fitOf(type, asked) !== undefined);
   }
-  const named = query.target.kind === 'declaration' ? typeNameOf(readers, asked, subject) : undefined;
+  const named =
+    query.target.kind === 'declaration' ? typeNameOf(readers, asked, subject) : undefined;
   const found = named ?? written.find(({ type }) => sameNormalForm(type, asked));
   return found === undefined ? [] : [found];
 }
