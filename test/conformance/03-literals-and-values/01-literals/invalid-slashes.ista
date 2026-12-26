@@ -7,7 +7,6 @@ const typed = pick<Int> / 2
 #~^ 1015 `/ 2`
 #~^^ 5503 `pick`
 #~^^^ 5011 `Int`
-#~^^^^ 5026 `pick<Int> / 2`
 
 fn indexed(xs: Array<Int>) -> Int: xs[4
 #~^ 2002 `[`

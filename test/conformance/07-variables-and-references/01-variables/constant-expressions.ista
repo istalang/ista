@@ -1,0 +1,32 @@
+#@ outcome: [3,false,false,"big","three",4,7,"sum 3",6]
+# A context constant's initializer is a constant expression like any other (§7.1, §5.1): an
+# operator, `not`, a comparison, an `if`, a `match`, a field and an index read, a template and a
+# call, run when the context first reads it.
+
+from '/std/runtime' import * as runtime
+
+struct Point { a: Int, b: Int }
+
+const p = Point{a: 4, b: 5}
+const xs = [7, 8, 9]
+const word: String = "a"
+
+fn twice(n: Int) -> Int: n * 2
+
+ista const sum = 1 + 2
+ista const negated = not true
+ista const same = word == "b"
+ista const branch = if sum > 2: "big" else: "small"
+ista const matched = match sum:
+  case 3: "three"
+  case _: "other"
+ista const field = p.a
+ista const element = xs[0]
+ista const text = `sum ${sum}`
+ista const called = twice(sum)
+
+live async fn main() -> (Int, Bool, Bool, String, String, Int, Int, String, Int):
+  await runtime.run("a") _read()
+
+ista fn _read() -> (Int, Bool, Bool, String, String, Int, Int, String, Int):
+  (sum, negated, same, branch, matched, field, element, text, called)

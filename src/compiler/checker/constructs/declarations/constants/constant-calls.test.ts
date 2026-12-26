@@ -1,10 +1,10 @@
 /**
- * A top-level constant's call of a function computes through the program's evaluator, asked once
- * with the closed instance and its arguments' forms, its answer the constant's value everywhere a
- * value is read; its failures are reported at the call, and nothing more where the failed constant
- * is read. A call is not run where its result holds a shared struct. What a call reaches,
- * read as lowering reaches it, is constant-call-reaches.test.ts's, and calls run by a real evaluator
- * are conformance tests (test/conformance/05-declarations/01-top-level-declarations/).
+ * A top-level constant's value computes through the program's evaluator (§5.1), asked once for
+ * the constant's whole initializer, its answer the constant's value everywhere a value is read;
+ * literal syntax is read with no evaluator; a failure is reported at the value, and nothing more
+ * where the failed constant is read. What a run reaches, read as lowering reaches it, is
+ * constant-call-reaches.test.ts's, and values a real evaluator runs are conformance tests
+ * (test/conformance/05-declarations/01-top-level-declarations/).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -17,45 +17,25 @@ import { checkedWithEvaluator, intData, intForm } from './constant-calls.test-ki
 /** What asking a checker for another evaluator than its own throws. */
 const anotherEvaluator = /another constant evaluator/u;
 
-/** An evaluator answering every call with `evaluation`. */
+/** An evaluator answering every value with `evaluation`. */
 const answering = (evaluation: ConstantEvaluation) => () => evaluation;
 
-describe('a constant computed by a call', () => {
-  it('asks the evaluator once for the closed instance and its arguments', () => {
+describe('a constant computed by a run', () => {
+  it('asks the evaluator once for each value that is no literal syntax', () => {
     const { codes, asked, constantValue } = checkedWithEvaluator(
       [
         'fn wrap<T>(item: T, times: Int = 2) -> Array<T>: [item]',
         'const xs = wrap(3)',
-        'const again = xs',
+        'const literal = [3, 3]',
+        'fn reads() -> Array<Int>: xs',
       ].join('\n'),
       answering({ form: { kind: 'array', elements: [intForm(3), intForm(3)] } }),
     );
     expect(codes).toEqual([]);
-    expect(asked).toEqual([
-      { name: 'wrap', typeArguments: ['Int'], args: [intForm(3), intForm(2)] },
-    ]);
+    expect(asked).toEqual(['xs']);
     const both = { kind: 'array', elements: [intData(3), intData(3)] };
     expect(constantValue('xs')).toEqual(both);
-    expect(constantValue('again')).toEqual(both);
-  });
-
-  it('is read by a body, another constant, and as a map key', () => {
-    const { codes, constantValue } = checkedWithEvaluator(
-      [
-        'fn three() -> Int: 3',
-        'const k = three()',
-        'const m = [k: "a", 3: "b"]',
-        'const spread = [...[k], 4]',
-        'fn useIt() -> Int: k + 1',
-      ].join('\n'),
-      answering({ form: intForm(3) }),
-    );
-    expect(codes).toEqual([]);
-    expect(constantValue('m')).toEqual({
-      kind: 'map',
-      entries: [[intData(3), { kind: 'primitive', value: 'b' }]],
-    });
-    expect(constantValue('spread')).toEqual({ kind: 'array', elements: [intData(3), intData(4)] });
+    expect(constantValue('literal')).toEqual(both);
   });
 
   it('calls a function declared beside it, generic, with no cycle', () => {
@@ -68,29 +48,21 @@ describe('a constant computed by a call', () => {
   });
 });
 
-describe('a call not run', () => {
-  it('giving a shared struct is refused at the call (5976)', () => {
+describe('a value not run', () => {
+  it('calling a marked function is reported by the call rule alone', () => {
     const { codes, asked } = checkedWithEvaluator(
-      ['shared struct Box { n: Int }', 'fn make() -> Box: new Box{n: 1}', 'const x = make()'].join(
-        '\n',
-      ),
-      answering({ form: intForm(1) }),
-    );
-    expect(codes).toEqual([5976]);
-    expect(asked).toEqual([]);
-  });
-
-  it('of a marked function, or giving live data, is reported by the kind rules alone', () => {
-    const marked = checkedWithEvaluator(
       ['live fn now() -> Int: 1', 'const x = now()'].join('\n'),
       answering({ form: intForm(1) }),
     );
-    const kinded = checkedWithEvaluator(
+    expect({ codes, asked }).toEqual({ codes: [5606], asked: [] });
+  });
+
+  it('giving live data is reported by the kind rules, whatever its run gives', () => {
+    const { codes } = checkedWithEvaluator(
       ['fn noFutures() -> Array<Future<Int, Live>>: []', 'const x = noFutures()'].join('\n'),
       answering({ form: { kind: 'array', elements: [] } }),
     );
-    expect([marked.codes, kinded.codes]).toEqual([[5606], [5609, 5616]]);
-    expect([...marked.asked, ...kinded.asked]).toEqual([]);
+    expect(codes).toEqual([5609, 5616]);
   });
 
   it("asks a program's checker for another evaluator than it was made with, as a broken invariant", () => {
@@ -104,18 +76,19 @@ describe('a call not run', () => {
   });
 });
 
-describe("a call's failure", () => {
+describe("a run's failure", () => {
   it.each([
     [5970, { kind: 'panicked', message: 'not yet', trace: 'at f' }],
     [5971, { kind: 'refused', capability: 'clock', trace: '' }],
     [5972, { kind: 'outOfFuel', trace: '' }],
-    [5973, { kind: 'unconvertible', what: 'a lambda the call made' }],
+    [5973, { kind: 'unconvertible', what: 'a lambda its run made' }],
   ] as const)(
-    'is reported at the call (%i), the constants reading it reporting nothing',
+    'is reported at the value (%i), the constants reading it reporting nothing',
     (code, failure) => {
+      // A run reading the failed constant reaches its mistake, as lowering finds.
       const { codes, constantValue } = checkedWithEvaluator(
         ['fn f() -> Int: 1', 'const x = f()', 'const y = [x]', 'fn g() -> Int: x'].join('\n'),
-        answering({ failure }),
+        (name) => (name === 'x' ? { failure } : { reachesMistake: true }),
       );
       expect(codes).toEqual([code]);
       expect([constantValue('x'), constantValue('y')]).toEqual([undefined, undefined]);
@@ -125,11 +98,11 @@ describe("a call's failure", () => {
   it.each([
     [
       { kind: 'refused', capability: 'random', trace: '' },
-      "A constant's call can't use random values: the build runs it, and every build must compute the same value.",
+      "A value the build computes can't use random values: every build must compute the same value.",
     ],
     [
       { kind: 'outOfFuel', trace: 'at f (main.ista:1)' },
-      `This call stopped while the build computed the constant: ${outOfFuelMessage}\nat f (main.ista:1)`,
+      `The build stopped computing this value: ${outOfFuelMessage}\nat f (main.ista:1)`,
     ],
   ] as const)('is said in the words a run says it in', (failure, message) => {
     const { messages } = checkedWithEvaluator(
@@ -145,7 +118,7 @@ describe("a call's failure", () => {
       answering({ failure: { kind: 'panicked', message: 'not yet', trace: 'at f (main.ista:1)' } }),
     );
     expect(messages).toEqual([
-      'This call panicked while the build computed the constant: not yet\nat f (main.ista:1)',
+      'The build panicked computing this value: not yet\nat f (main.ista:1)',
     ]);
   });
 });

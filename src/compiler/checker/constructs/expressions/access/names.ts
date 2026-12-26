@@ -134,24 +134,22 @@ export function entityValueType(
 }
 
 /**
- * The type of the context constant `declaration` where `node` reads it: in a function, an ista call
- * of its accessor (§7.1), which the call rule judges as any call. A value of its own, a constant's
- * or an annotation's, is computed while compiling, which refuses it then.
+ * The type of the context constant `declaration` where `node` reads it: an ista call of its
+ * accessor (§7.1), which the call rule judges as any call, in a function and in a value of its own
+ * alike: a context constant's initializer is ista code, a top-level constant's and an annotation's
+ * are simple, run by the build, where no context is.
  */
 function contextConstantRead(
   context: BodyContext,
   node: Identifier,
   declaration: ContextConstantDeclaration,
 ): Type {
-  const frame = context.functions.current;
-  if (frame.function !== undefined) {
-    checkCallMark(context, {
-      at: node.span,
-      frame,
-      calleeMark: kindType(context.checker.typeRules, 'ista'),
-      callee: `'${node.text}'`,
-    });
-  }
+  checkCallMark(context, {
+    at: node.span,
+    frame: context.functions.current,
+    calleeMark: kindType(context.checker.typeRules, 'ista'),
+    callee: `'${node.text}'`,
+  });
   return context.checker.contextConstants.typeOf(declaration);
 }
 

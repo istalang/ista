@@ -1,0 +1,82 @@
+# A top-level constant's initializer, a field's default and an annotation's value are constant
+# expressions (§5.1, §5.2, §5.5): any expression a function body may hold, an operator, `not`, a
+# comparison, an `if`, a `match`, a field and an index read, a template and a call, each run while
+# the program is built, the same in all three places.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Point { a: Int, b: Int }
+
+const p = Point{a: 4, b: 5}
+const xs = [7, 8, 9]
+const word: String = "a"
+
+fn twice(n: Int) -> Int: n * 2
+
+const sum = 1 + 2
+const negated = not true
+const same = word == "b"
+const branch = if sum > 2: "big" else: "small"
+const matched = match sum:
+  case 3: "three"
+  case _: "other"
+const field = p.a
+const element = xs[0]
+const text = `sum ${sum}`
+const called = twice(sum)
+
+struct Facts:
+  sum: Int = 1 + 2
+  negated: Bool = not true
+  same: Bool = word == "b"
+  branch: String = if sum > 2: "big" else: "small"
+  matched: String = match sum:
+    case 3: "three"
+    case _: "other"
+  field: Int = p.a
+  element: Int = xs[0]
+  text: String = `sum ${sum}`
+  called: Int = twice(sum)
+
+const defaulted = Facts{}
+
+@Facts{
+  sum: 1 + 2
+  negated: not true
+  same: word == "b"
+  branch: if sum > 2: "big" else: "small"
+  matched: match sum:
+    case 3: "three"
+    case _: "other"
+  field: p.a
+  element: xs[0]
+  text: `sum ${sum}`
+  called: twice(sum)
+}
+struct Annotated { n: Int }
+
+const expected = Facts{
+  sum: 3
+  negated: false
+  same: false
+  branch: "big"
+  matched: "three"
+  field: 4
+  element: 7
+  text: "sum 3"
+  called: 6
+}
+
+@Suite{"constant expressions"}
+fn suite() -> Array<Test>: [
+  test(
+    "in a top-level constant"
+    fn(): assertEq(
+      Facts{sum, negated, same, branch, matched, field, element, text, called}
+      expected
+    )
+  )
+  test("in a field's default, a constant leaving it out", fn(): assertEq(defaulted, expected))
+  test("in a field's default, code leaving it out", fn(): assertEq(Facts{}, expected))
+  test("in an annotation's value", fn(): assertEq(annotation<Facts, Annotated>(), expected))
+]
