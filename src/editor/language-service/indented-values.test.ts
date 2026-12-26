@@ -146,20 +146,23 @@ describe('completion in indented values and after separating line breaks (notes 
   it.each([
     ['- T:', '    - Retry:'],
     ['-', '    -'],
-  ])("offers the item's own fields on the line after its '%s' block, another item below", (_, item) => {
-    expect(
-      completedFields(
-        ...serviceDecls,
-        'fn f() -> Array<Retry>:',
-        '  return',
-        item,
-        '      times: 1',
-        '      ‸',
-        '    -',
-        '      backoffMs: 2',
-      ),
-    ).toEqual(['backoffMs']);
-  });
+  ])(
+    "offers the item's own fields on the line after its '%s' block, another item below",
+    (_, item) => {
+      expect(
+        completedFields(
+          ...serviceDecls,
+          'fn f() -> Array<Retry>:',
+          '  return',
+          item,
+          '      times: 1',
+          '      ‸',
+          '    -',
+          '      backoffMs: 2',
+        ),
+      ).toEqual(['backoffMs']);
+    },
+  );
 
   it('offers the remaining fields of a struct in a named or anonymous indented value', () => {
     expect(
