@@ -42,7 +42,7 @@ REVIEW:       Round 1: "VERDICT: changes required (small; the design is right an
               crash the toolchain, against §13.2. Give it a phase (P3 looks closest) before the task merges, or have the
               human accept it. 2. Nit: the banner of src/cli/commands/manifest-calls.test.ts says every command is
               covered, "`fmt` included", but no test there runs `fmt` (nor add, remove, update). Add `fmt`, or narrow
-              the sentence." The nit is left: fixing it reopens both approvals for one comment.
+              the sentence." QA then fixed the nit in its test (eea5f60339: `fmt` and `remove` covered, the banner exact).
 RISK:         The 100 ms criterion: measured on a machine at load 40 to 100, so by CPU time, 21 runs each, median, against
               the base commit's build: `fmt --check` +60 ms, `verify` +40 ms, `check` 0 ms; QA measured +31 to +58 ms.
               P3 measures it again by its own criterion. Checks: the quick tier whole once (662 files, 14,178 passed)
