@@ -191,24 +191,29 @@ function alike(
   const shapes = code.map((each, at) => {
     const member = members[at] ?? unreachable('A member per pass.');
     const held = own.map(
-      (register) => member.entry.registers[register] ?? unreachable('A register per own.'),
+      (register) => member.registerOf(register) ?? unreachable('A register per own.'),
     );
     return shapeOf(member, each, held);
   });
   return shapes.every((shape) => shape === shapes[0]);
 }
 
-/** What a pass's code, read as the first's, reads of registers: each of the first's own as its. */
+/**
+ * What a pass's code, read as the first's, reads of registers: each of the first's own as its, any
+ * other as the function's. Only the pass's own are mapped, so a loop's members cost its passes and
+ * never the function's registers once for each.
+ */
 function memberOf(
   { registers, types }: PassTables,
   own: readonly Register[],
   first: readonly Register[],
 ): MemberScope {
-  const read = [...registers];
-  first.forEach((register, at) => {
-    read[register] = registers[own[at] ?? register] ?? unreachable('A register per own.');
-  });
-  return { entry: { registers: read, captures: [] }, types };
+  const asOwn = new Map(first.map((register, at) => [register, own[at] ?? register]));
+  return {
+    registerOf: (register) => registers[asOwn.get(register) ?? register],
+    captures: [],
+    types,
+  };
 }
 
 /** The instruction `written` is, without its span. */
