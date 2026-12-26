@@ -121,7 +121,7 @@ function «/pkg/main.main»(frame) {
     r25 = 1n;
     r26 = 2n;
     r27 = struct(0, [r26, r25]);
-    r28 = variant(39, 0, [r27]); r27 = undefined;
+    r28 = variant(36, 0, [r27]); r27 = undefined;
     r29 = «/pkg/main.boxed»(r28);
     r30 = 7n;
     r31 = start(«/pkg/main.later<#/std/prelude.Live<>>», [r30], undefined);

@@ -32,7 +32,6 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { instruction } from '../instructions/instruction.ts';
 import { offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId } from '../table-ids.ts';
-import { value } from '../values/on-disk.ts';
 import { orSlot } from './dictionaries.ts';
 import { fingerprint } from './instance-reference.ts';
 import { type TypeReference, typeReference } from './types.ts';
@@ -45,8 +44,6 @@ const common = {
   name: z.string(),
   module: moduleId,
   span,
-  /** Annotation values in source order, such as `@Suite`. */
-  annotations: z.array(value),
   /**
    * The entry of least key lowered from the same declaration, lambda or local function, whose
    * closures `==` reads as this one's (§6.4, `bodyOf`); absent on that one.

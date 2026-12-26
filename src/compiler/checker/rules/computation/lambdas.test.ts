@@ -1,14 +1,13 @@
 /**
- * A capture-free constant closure belongs to the body that checked it. Annotation code has
- * one entry per declaration, and a generic field default runs in its constructor's instance. What
- * annotation code may hold is a conformance test (test/conformance/05-declarations/05-annotations/).
+ * A capture-free constant closure belongs to the body that checked it: a generic field default
+ * runs in its constructor's instance, and an annotation holding one, on a function or a local one,
+ * checks and leaves the program running. What annotation code may hold, and a lambda called through
+ * an `annotation` read, are conformance tests (test/conformance/05-declarations/05-annotations/).
  */
 import { expect, it } from 'vitest';
 import { programGives } from '../../../../../test/main-runs.test-kit.ts';
-import { readDefinition } from '../../../../definition/definition.ts';
-import { compiledEncoded } from '../../../compile.test-kit.ts';
 
-it('invokes closures from distinct generic defaults and persists annotation closures', async () => {
+it('invokes closures from distinct generic defaults, beside annotations holding closures', async () => {
   const main = `enum Action<T: Addable> { Run(cb: fn(T) -> T = fn(x): x + x) }
 struct Box<T: Addable> { action: Action<T> = Run() }
 struct Tag { action: Action<Int> }
@@ -24,21 +23,5 @@ live async fn main() -> Bool:
   @Tag{action: alias}
   fn outside() -> Int: 2
   apply(number, 3) == 6 and apply(fraction.action, 1.25) == 2.5 and inside() + outside() == 3`;
-  const encoded = readDefinition(compiledEncoded(main).bytes);
-  const tags = encoded.definition.functions
-    .filter(
-      (entry) =>
-        entry.name?.endsWith('.inside') === true || entry.name?.endsWith('.outside') === true,
-    )
-    .flatMap((entry) => entry.annotations);
-  const closure = expect.objectContaining({ kind: 'closure', captures: [] });
-  expect(tags).toEqual(
-    Array.from({ length: 2 }, () =>
-      expect.objectContaining({
-        kind: 'struct',
-        fields: [expect.objectContaining({ kind: 'variant', fields: [closure] })],
-      }),
-    ),
-  );
   expect(await programGives(main)).toBe(true);
 });

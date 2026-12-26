@@ -5,7 +5,7 @@
  *
  * - **What the optimizer reads and edits is the key:** the entry's code (mode, parameters,
  *   captures, registers, instructions, spans), never what names it (name, module, span,
- *   annotations, body), which it only carries. Edits (definition/tables/code-edits.ts) change only
+ *   body), which it only carries. Edits (definition/tables/code-edits.ts) change only
  *   registers, instructions and spans, so those are what the cache keeps; an entry asking takes
  *   them over and keeps its own name.
  * - **A numbering of its own:** the code, and every type it reaches through the types it names,

@@ -13,7 +13,7 @@ import { partIssues } from './index.ts';
 
 const int = { kind: 'primitive', name: 'Int' } as const;
 const common = { arguments: [], disposable: false, heap: true };
-const field = (name: string) => ({ name, type: int, annotations: [] });
+const field = (name: string) => ({ name, type: int });
 
 const types: TypeDefinition[] = [
   { kind: 'struct', name: 'S', ...common, fields: [field('a'), field('b')] },

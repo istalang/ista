@@ -30,10 +30,6 @@ import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Checker } from '../../checker/check.ts';
 import { passesAll } from '../../checker/surface/calls/call-bindings.ts';
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
-import {
-  constantPlace,
-  functionPlace,
-} from '../../checker/surface/declared/annotations/checked-annotation.ts';
 import { qualifiedNameOf } from '../../checker/surface/qualified-names.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
@@ -47,7 +43,6 @@ import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
 import type { Lowering } from '../context.ts';
 import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
-import { annotationValues } from './constants.ts';
 import {
   type EntryIdentities,
   type HostExternDeclaration,
@@ -79,8 +74,7 @@ import { TypeTable } from './type-table/index.ts';
  * What every function-table entry starts with: its name, and where it is declared, which lowering
  * always writes (a release build drops them later, codegen/build/release.ts).
  */
-export interface EntryHeader
-  extends Pick<FunctionDefinition, 'module' | 'annotations' | 'untraced'> {
+export interface EntryHeader extends Pick<FunctionDefinition, 'module' | 'untraced'> {
   readonly name: string;
   readonly span: NonNullable<FunctionDefinition['span']>;
 }
@@ -148,7 +142,6 @@ export class DefinitionTables {
       {
         functionIndex: (instance) => this.index({ kind: 'instance', instance }),
         callIndex: (call) => this.callIndex(call),
-        annotationValues: (annotations) => annotationValues(this.#lowering, annotations),
         declared: this.declared,
       },
       { requests, variantsRead: (any, count) => this.#functions.variantsRead(any, count) },
@@ -204,8 +197,7 @@ export class DefinitionTables {
   }
 
   /**
-   * What every function-table entry for `instance` starts with: its name, where it is, and the
-   * annotations its declaration carries (§5.5).
+   * What every function-table entry for `instance` starts with: its name and where it is.
    */
   entryHeader(instance: FunctionInstance): EntryHeader {
     const { declaration } = instance;
@@ -214,7 +206,6 @@ export class DefinitionTables {
       name: instanceNameParts(this.#checker, instance).join(''),
       module: this.moduleIndex(module),
       span: spanIn(programModule(this.#checker.program, module).tree, declaration.name.span),
-      annotations: this.#functionAnnotations(module, declaration),
       ...this.#tracing(module, declaration),
     };
   }
@@ -240,24 +231,10 @@ export class DefinitionTables {
       name: nestedNameParts(this.#checker, nested).join(''),
       module: this.moduleIndex(module),
       span,
-      annotations:
-        nested.node.kind === 'FunctionDeclaration'
-          ? this.#functionAnnotations(module, nested.node)
-          : [],
     };
   }
 
-  #functionAnnotations(module: ModuleId, declaration: FunctionDeclaration): Value[] {
-    return annotationValues(
-      this.#lowering,
-      this.#checker.annotations.of(module, declaration, functionPlace(declaration)),
-    );
-  }
-
-  /**
-   * The header of an entry standing for `declaration` as a whole: its qualified name, its place,
-   * and a constant's annotations, which tools read off its entries (§5.5).
-   */
+  /** The header of an entry standing for `declaration` as a whole: its qualified name, its place. */
   declarationHeader(
     declaration:
       | HostExternDeclaration
@@ -269,25 +246,13 @@ export class DefinitionTables {
     const name = qualifiedNameOf(this.#checker, declaration);
     const at =
       declaration.kind === 'VariableDeclaration' ? declaration.span : declaration.name.span;
-    const header = this.headerAt(name, module, at);
-    if (declaration.kind === 'FunctionDeclaration') {
-      return header;
-    }
-    const annotations = this.#checker.annotations.of(
-      module,
-      declaration,
-      constantPlace(declaration),
-    );
-    return {
-      ...header,
-      annotations: annotationValues(this.#lowering, annotations),
-    };
+    return this.headerAt(name, module, at);
   }
 
-  /** The header of an entry named `name` that stands at `at` in `module`, with no annotations. */
+  /** The header of an entry named `name` that stands at `at` in `module`. */
   headerAt(name: string, module: ModuleId, at: AnchoredSpan): EntryHeader {
     const span = spanIn(programModule(this.#checker.program, module).tree, at);
-    return { name, module: this.moduleIndex(module), span, annotations: [] };
+    return { name, module: this.moduleIndex(module), span };
   }
 
   /**

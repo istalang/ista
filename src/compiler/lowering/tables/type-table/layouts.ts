@@ -12,8 +12,8 @@
  *   a member's value is the variant's one field, and a member with one value only, a literal type
  *   or `None`, is a variant without fields, its tag.
  *
- * What an entry refers to outside types, its disposal's function and its annotations' values,
- * comes through `TypeTableSeams`, which the function and constant tables implement.
+ * What an entry refers to outside types, such as its disposal's function, comes through
+ * `TypeTableSeams`, which the function table implements.
  */
 
 import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
@@ -24,11 +24,9 @@ import type {
   TypeDefinition,
   TypeReference,
 } from '../../../../definition/tables/types.ts';
-import type { Value } from '../../../../definition/values/values.ts';
 import { unionLayout } from '../../../../foundation/language/well-known/variants.ts';
 import type { Disposal } from '../../../checker/check.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
-import type { CheckedAnnotation } from '../../../checker/surface/declared/annotations/checked-annotation.ts';
 import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
 import type {
   AnonymousStructType,
@@ -49,8 +47,6 @@ export interface TypeTableSeams {
   readonly functionIndex: (instance: FunctionInstance) => FunctionId;
   /** The entry a closed call runs, such as the codec writing an instance's outcome (§17.4). */
   readonly callIndex: (call: ClosedCall) => FunctionId;
-  /** The persisted values of annotations the checker computed (§5.5). */
-  readonly annotationValues: (annotations: readonly CheckedAnnotation[]) => Value[];
   /** Lowering's one reader of declared types (../../declared-types.ts). */
   readonly declared: DeclaredTypes;
 }
@@ -195,7 +191,7 @@ function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition 
     name: checker.keys.type(member),
     fields: isLiteralOrNone(member)
       ? []
-      : [{ name: memberValueField, type: context.reference(member), annotations: [] }],
+      : [{ name: memberValueField, type: context.reference(member) }],
     ...(member.kind === 'literal' ? { literal: member.value } : {}),
   }));
   // The `json` role is the type `json.Json` is, by key, whatever alias wrote it.
@@ -229,9 +225,5 @@ function disposeOf(context: LayoutContext, type: NominalType): InstanceReference
 }
 
 function fieldsOf(context: LayoutContext, fields: readonly FieldMember[]) {
-  return fields.map((field) => ({
-    name: field.name,
-    type: context.reference(field.type),
-    annotations: context.seams.annotationValues(context.checker.annotations.ofField(field)),
-  }));
+  return fields.map((field) => ({ name: field.name, type: context.reference(field.type) }));
 }

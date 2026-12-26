@@ -2,6 +2,8 @@
 # and `annotation<A, S>()` the one on `S`'s declaration, or `none` (§5.5): decided per field loop
 # pass and per instantiation, through a shape-conditioned type parameter too, and through a trait
 # witness, which an `any` value dispatches to at run time. `TypeName` is every declared struct's name.
+# A read gives the annotation's value as a constant computes it: a lambda it holds is called, and
+# an enum constructor's defaults are filled (§5.1, §5.3).
 
 from '/std/testing' import assertEq, Suite, Test, test
 
@@ -68,6 +70,22 @@ struct Wide:
 
   @Column{"c6"}
   a6: Int
+
+enum End<T>:
+  Open
+  Inclusive(at: T, again: T = at)
+
+struct Bound { end: End<Int> }
+struct Hook { run: fn(Int) -> Int }
+
+@Bound{end: Inclusive(-1)}
+@Hook{run: fn(x): x + 1}
+struct Bounded { value: Int }
+
+fn againOf() -> Int:
+  match annotation<Bound, Bounded>()?.end:
+    case Inclusive(_, again): again
+    case _: 0
 
 fn columnOfEmail() -> String:
   const read: fn() -> Column? = annotation<Column, User, "email">
@@ -141,6 +159,11 @@ fn suite() -> Array<Test>: [
       ["users", "Order"]
     )
   )
+  test(
+    "a lambda an annotation holds is called through a read"
+    fn(): assertEq(annotation<Hook, Bounded>()?.run(2) ?? 0, 3)
+  )
+  test("a variant an annotation constructs has its defaults filled", fn(): assertEq(againOf(), -1))
   test(
     "a function value of it reads the same annotation"
     fn(): assertEq(columnOfEmail(), "email_address")
