@@ -189,9 +189,15 @@ export function openIn(type: Type, reading: SystemReading): readonly OpenKey[] {
  * through bounds and relations (`reachedFrom`), a variable still open, so what those values turn
  * out to be still bounds what `inputs` are. A bound is read one way, from the variable it bounds,
  * so `T` of `T >= Box<U>` reaches `U` but not the other way: hence reach from both. A fixed
- * variable passes on only what it is fixed as, a variable standing for itself if any.
+ * variable passes on only what it is fixed as, a variable standing for itself if any. `given` is
+ * read only where `inputs` reach a variable still open: a scope asks this of each placeholder at
+ * each one it judges, and what the others give is a read of every one of them.
  */
-export function waitsOn(inputs: Type, given: readonly Type[], reading: SystemReading): boolean {
+export function waitsOn(
+  inputs: Type,
+  given: () => readonly Type[],
+  reading: SystemReading,
+): boolean {
   const isOpen = (variable: OpenKey) => reading.fixedOf(variable) === undefined;
   // Read as fixed, so one fixed as a variable standing for itself reaches it.
   const read = (type: Type) => fixedIn(type, reading);
@@ -199,7 +205,7 @@ export function waitsOn(inputs: Type, given: readonly Type[], reading: SystemRea
   if (waiting.size === 0) {
     return false;
   }
-  for (const variable of reachedFrom(given.map(read), reading, isOpen)) {
+  for (const variable of reachedFrom(given().map(read), reading, isOpen)) {
     if (waiting.has(variable)) {
       return true;
     }
