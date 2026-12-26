@@ -1,5 +1,6 @@
 /** A body's sugars as checked: each sugar and the core expression it stands for, and the children a checked node runs. */
 
+import { entriesOf, isIndented } from '../../../syntax/expressions/indented-literals.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';
@@ -11,7 +12,6 @@ import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.t
  */
 const sugarKinds = [
   'ChainedComparison',
-  'IndentedValue',
   'IsNot',
   'Range',
   'RegexLiteral',
@@ -37,7 +37,16 @@ export function checkedChildrenOf(
   coreOf: (node: Expression) => CoreExpression | undefined,
 ): readonly SyntaxNode[] {
   const core = isSugar(node as Expression) ? coreOf(node as Expression) : undefined;
-  return core === undefined ? fieldChildrenOf(node) : [core];
+  if (core !== undefined) {
+    return [core];
+  }
+  const children = fieldChildrenOf(node);
+  if (!isIndented(node)) {
+    return children;
+  }
+  // Of a literal written indented, only what it builds: what it leaves out is checked alone.
+  const built = new Set(entriesOf(node));
+  return children.filter((child) => built.has(child) || ('type' in node && child === node.type));
 }
 
 /**

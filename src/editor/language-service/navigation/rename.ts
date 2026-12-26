@@ -32,8 +32,6 @@ import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { DeclaredField } from '../../../compiler/syntax/declarations/fields.ts';
-import { formOf } from '../../../compiler/syntax/expressions/indented-values/forms.ts';
-import type { IndentedEntry } from '../../../compiler/syntax/expressions/indented-values/index.ts';
 import type { FieldsLiteral } from '../../../compiler/syntax/expressions/structs/index.ts';
 import { spellsName } from '../../../compiler/syntax/tokens/lexical/characters.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
@@ -331,19 +329,13 @@ function writerOf(tree: SyntaxTree, node: SyntaxNode): Writer | undefined {
       return { key: fieldsKey(node.fields), kind: 'structs' };
     case 'StructLiteral':
       return node.type === undefined ? anonymousStructLiteralWriter(node.items) : undefined;
-    case 'IndentedValue':
-      return node.type === undefined && formOf(node) === 'struct'
-        ? anonymousStructLiteralWriter(node.entries)
-        : undefined;
     default:
       return undefined;
   }
 }
 
-/** The anonymous struct the items of a `struct{…}` literal, or of an indented value, write. */
-function anonymousStructLiteralWriter(
-  items: readonly (FieldsLiteral['items'][number] | IndentedEntry)[],
-): Writer {
+/** The anonymous struct the items of a `struct{…}` literal, in either spelling (§3.2), write. */
+function anonymousStructLiteralWriter(items: FieldsLiteral['items']): Writer {
   const named = items.flatMap((item) => (item.kind === 'FieldInitializer' ? [item.name.text] : []));
   return { key: namesKey(named), kind: 'anonymousStructs' };
 }

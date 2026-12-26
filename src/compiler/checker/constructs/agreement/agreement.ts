@@ -19,7 +19,6 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { isItemsLiteral } from '../../../syntax/expressions/index.ts';
 import type { Block } from '../../../syntax/statements/index.ts';
 import { tailExpressionOf, tailNodeOf } from '../../../syntax/statements/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -261,4 +260,24 @@ export function fitProduced(context: BodyContext, produced: Produced, expected: 
 /** Whether a fit was found, and converts nothing. */
 function fitsExactly(fit: Fit | undefined): boolean {
   return fit !== undefined && isExact(fit);
+}
+
+/**
+ * Whether `node` is a literal of items naming no type: a tuple, an array or map literal, a
+ * `struct{…}` in either spelling (§3.2), maybe parenthesized. Its type is its items',
+ * so it converts as they do (§3.3); a literal naming its type is that type.
+ */
+function isItemsLiteral(node: Expression): boolean {
+  switch (node.kind) {
+    case 'Tuple':
+    case 'ArrayLiteral':
+    case 'MapLiteral':
+      return true;
+    case 'StructLiteral':
+      return node.type === undefined;
+    case 'Parenthesized':
+      return isItemsLiteral(node.expression);
+    default:
+      return false;
+  }
 }

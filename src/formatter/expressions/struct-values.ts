@@ -16,12 +16,7 @@
  */
 
 import { builders } from 'prettier/doc';
-import type {
-  IndentedEntry,
-  IndentedItem,
-  IndentedValue,
-  QuotedEntry,
-} from '../../compiler/syntax/expressions/indented-values/index.ts';
+import { isIndented } from '../../compiler/syntax/expressions/indented-literals.ts';
 import type { FieldsLiteral } from '../../compiler/syntax/expressions/structs/index.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
@@ -34,66 +29,37 @@ import { entryRows } from './entry-rows.ts';
 
 const { join } = builders;
 
-/** A struct value either form can print. */
-type StructValue = FieldsLiteral | IndentedValue;
-
 /**
  * `opening` and `value` in the form that fits (banner); undefined when `value` keeps its own form.
  */
 export function structValueForms(
   printer: Printer,
-  opening: string,
+  opening: builders.Doc,
   value: SyntaxNode,
 ): builders.Doc | undefined {
-  if (!(isStructValue(value) && movesForm(printer, value))) {
+  if (!(isFieldsLiteral(value) && movesForm(printer, value))) {
     return;
   }
-  const docs = entriesOf(value).map((entry) => printer.print(entry));
-  const type = typeDoc(printer, value);
+  const docs = value.items.map((entry) => printer.print(entry));
+  const type =
+    value.type === undefined
+      ? undefined
+      : [value.kind === 'NewStructLiteral' ? 'new ' : '', printer.print(value.type)];
   return bracedOrIndented({
     before: opening,
     braced: [' ', type ?? 'struct', '{', join(', ', docs), '}'],
     header: type === undefined ? '' : [' ', type, ':'],
     rows: (newline) =>
-      value.kind === 'IndentedValue'
-        ? entryRows(printer, value.entries, newline)
-        : join(newline, docs),
+      isIndented(value) ? entryRows(printer, value.items, newline) : join(newline, docs),
   });
 }
 
-function isStructValue(node: SyntaxNode): node is StructValue {
-  if (node.kind === 'StructLiteral' || node.kind === 'NewStructLiteral') {
-    return true;
-  }
-  return node.kind === 'IndentedValue' && isStructShaped(node);
+function isFieldsLiteral(node: SyntaxNode): node is FieldsLiteral {
+  return node.kind === 'StructLiteral' || node.kind === 'NewStructLiteral';
 }
 
-/** Entries both forms hold: a named field, a spread or a struct comprehension. */
-type NamedEntry = Exclude<IndentedEntry, QuotedEntry | IndentedItem>;
-
-/** Whether `value` builds a struct, as a literal in braces would: named entries only. */
-export function isStructShaped(
-  value: IndentedValue,
-): value is IndentedValue & { readonly entries: readonly NamedEntry[] } {
-  return value.entries.every(isNamedEntry);
-}
-
-function entriesOf(value: StructValue): readonly SyntaxNode[] {
-  return value.kind === 'IndentedValue' ? value.entries : value.items;
-}
-
-/** `T`, `new T`, or undefined for a value naming no type. */
-function typeDoc(printer: Printer, value: StructValue): builders.Doc | undefined {
-  if (value.type === undefined) {
-    return;
-  }
-  const isNew =
-    value.kind === 'NewStructLiteral' || (value.kind === 'IndentedValue' && value.isNew);
-  return [isNew ? 'new ' : '', printer.print(value.type)];
-}
-
-/** Whether `entry` is one both forms hold (`NamedEntry`). */
-function isNamedEntry(entry: SyntaxNode): entry is NamedEntry {
+/** Whether `entry` is one both forms hold: a named field, a spread or a struct comprehension. */
+function isNamedEntry(entry: SyntaxNode): boolean {
   return (
     entry.kind === 'FieldInitializer' ||
     entry.kind === 'Spread' ||
@@ -102,8 +68,8 @@ function isNamedEntry(entry: SyntaxNode): entry is NamedEntry {
 }
 
 /** Whether `value` stands where either form may, and holds only what both can say (banner). */
-function movesForm(printer: Printer, value: StructValue): boolean {
-  const entries = entriesOf(value);
+function movesForm(printer: Printer, value: FieldsLiteral): boolean {
+  const entries = value.items;
   const [first] = entries;
   const spreadsLater = entries.some((entry, index) => index > 0 && entry.kind === 'Spread');
   const comprehendsEarlier = entries.some(
@@ -128,19 +94,17 @@ function movesForm(printer: Printer, value: StructValue): boolean {
  */
 function keepsWrittenLines(
   printer: Printer,
-  value: StructValue,
+  value: FieldsLiteral,
   entries: readonly SyntaxNode[],
 ): boolean {
-  return value.kind === 'IndentedValue'
-    ? keepsItsLines(printer, value, entries)
-    : holdsComments(printer, value);
+  return isIndented(value) ? keepsItsLines(printer, value, entries) : holdsComments(printer, value);
 }
 
 /**
  * Whether a comment stands right before `value`, nothing but whitespace between: after its opening,
  * as `= # note` or a key's `:` above its block, where the braces would part them.
  */
-function commentedBefore(printer: Printer, value: StructValue): boolean {
+function commentedBefore(printer: Printer, value: FieldsLiteral): boolean {
   const { text } = printer.tree.source;
   const before = whitespaceStart(text, extentIn(printer.tree, value).start);
   // A comment runs to its line's end, so one ending there starts on that line.
@@ -162,14 +126,12 @@ function opensIndentedValue(printer: Printer, value: SyntaxNode): boolean {
       return parentOf(printer.tree, parent)?.kind !== 'Variant';
     case 'FieldInitializer': {
       const literal = parentOf(printer.tree, parent);
-      return (
-        literal?.kind === 'IndentedValue' ||
-        (literal !== undefined && isMovingLiteral(printer, literal))
-      );
+      return literal !== undefined && (isIndented(literal) || isMovingLiteral(printer, literal));
     }
-    case 'QuotedEntry':
-    case 'IndentedItem':
-      return true;
+    case 'MapEntry':
+      return isIndented(parentOf(printer.tree, parent) ?? parent);
+    case 'ArrayLiteral':
+      return isIndented(parent);
     default:
       return false;
   }
@@ -177,7 +139,5 @@ function opensIndentedValue(printer: Printer, value: SyntaxNode): boolean {
 
 /** Whether `node` is a literal in braces that moves form, so its fields may move theirs. */
 function isMovingLiteral(printer: Printer, node: SyntaxNode): boolean {
-  return (
-    (node.kind === 'StructLiteral' || node.kind === 'NewStructLiteral') && movesForm(printer, node)
-  );
+  return isFieldsLiteral(node) && movesForm(printer, node);
 }

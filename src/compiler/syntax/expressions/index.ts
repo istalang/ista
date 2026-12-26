@@ -33,6 +33,7 @@ import type {
   Comprehension,
   FieldComprehension,
   FieldHeader,
+  ItemDash,
   MapEntry,
   MapLiteral,
   Spread,
@@ -40,7 +41,6 @@ import type {
 import type { Await, ConditionalBranch, ElseClause, If, Propagate } from './control/index.ts';
 import type { Is, IsNot, Match, MatchCase } from './control/match.ts';
 import type { Select, SelectCase } from './control/select.ts';
-import type { IndentedItem, IndentedValue, QuotedEntry } from './indented-values/index.ts';
 import type { Literal, RegexLiteral } from './literals/literals.ts';
 import type { TemplateLiteral, TemplateText } from './literals/templates.ts';
 import type { Tuple, TupleElement } from './literals/tuples.ts';
@@ -83,7 +83,6 @@ export type Expression =
   | Parenthesized
   | StructLiteral
   | NewStructLiteral
-  | IndentedValue
   | Lambda
   | Call
   | TypeApplication
@@ -125,30 +124,9 @@ export type ExpressionPart =
   | ElseClause
   | FieldHeader
   | StructComprehension
-  | QuotedEntry
-  | IndentedItem;
+  | ItemDash;
 
 /** `node` without the parentheses written around it, which change nothing about it. */
 export function unparenthesized(node: Expression): Expression {
   return node.kind === 'Parenthesized' ? unparenthesized(node.expression) : node;
-}
-/**
- * Whether `node` is a literal of items naming no type: a tuple, an array or map literal, a
- * `struct{…}` or an indented value naming no type, maybe parenthesized. Its type is its items',
- * so it converts as they do (§3.3); a literal naming its type is that type.
- */
-export function isItemsLiteral(node: Expression): boolean {
-  switch (node.kind) {
-    case 'Tuple':
-    case 'ArrayLiteral':
-    case 'MapLiteral':
-      return true;
-    case 'StructLiteral':
-    case 'IndentedValue':
-      return node.type === undefined;
-    case 'Parenthesized':
-      return isItemsLiteral(node.expression);
-    default:
-      return false;
-  }
 }

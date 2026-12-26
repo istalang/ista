@@ -15,6 +15,7 @@ import {
   type ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
 import { isBlockLambda } from '../compiler/syntax/expressions/closures/lambdas.ts';
+import { isIndented } from '../compiler/syntax/expressions/indented-literals.ts';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
@@ -24,7 +25,6 @@ import { memo } from '../foundation/structures/memo/index.ts';
 import { lineMapOf, splitLines } from '../foundation/text/line-map.ts';
 import { textOf } from '../foundation/text/span.ts';
 import { asksNothing } from './declarations.ts';
-import { isStructShaped } from './expressions/struct-values.ts';
 import { formatTree } from './format.ts';
 import { nodesInBrackets } from './layout/brackets.ts';
 import { takesEveryOperand } from './types.ts';
@@ -130,13 +130,11 @@ function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   if (node.kind === 'TypeBinder' && node.condition !== undefined && asksNothing(node.condition)) {
     return { ...node, condition: undefined };
   }
-  if (node.kind !== 'IndentedValue' || !isStructShaped(node)) {
+  if (!isIndented(node) || node.kind === 'ArrayLiteral' || node.kind === 'MapLiteral') {
     return node;
   }
-  const { span, type, entries: items } = node;
-  return node.isNew && type !== undefined
-    ? { kind: 'NewStructLiteral', span, type, items }
-    : { kind: 'StructLiteral', span, type, items };
+  const { leftOut: _, ...braced } = node;
+  return braced;
 }
 
 const bracedBlocks = new WeakMap<SyntaxTree, ReadonlySet<SyntaxNode>>();

@@ -6,11 +6,10 @@
  */
 
 import type { SyntaxNode } from '../../tree/index.ts';
-import type { IndentedValue } from '../indented-values/index.ts';
 import type { NewStructLiteral, StructLiteral } from './index.ts';
 
 /** A value literal naming its type: braces after it, or an indented value's `T:`. */
-type NamingLiteral = StructLiteral | NewStructLiteral | IndentedValue;
+type NamingLiteral = StructLiteral | NewStructLiteral;
 
 /** `holder` where `type` is the type it names as the one it builds; undefined anywhere else. */
 export function literalNaming(
@@ -20,7 +19,6 @@ export function literalNaming(
   switch (holder?.kind) {
     case 'StructLiteral':
     case 'NewStructLiteral':
-    case 'IndentedValue':
       return holder.type === type ? holder : undefined;
     default:
       return undefined;
@@ -29,5 +27,5 @@ export function literalNaming(
 
 /** Whether `literal` builds a shared struct, whose name only a type is (`new`, §5.4). */
 export function buildsShared(literal: NamingLiteral): boolean {
-  return literal.kind === 'NewStructLiteral' || (literal.kind === 'IndentedValue' && literal.isNew);
+  return literal.kind === 'NewStructLiteral';
 }
