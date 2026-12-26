@@ -50,6 +50,9 @@ type HeapReferenceKind = 'object';
  * - `value` takes each value whole, in place of the walk entering it (the banner).
  * - `path` is the walk's to keep: where it is in the value walked, each field's name and each
  *   item's index, so whatever it calls reads where the reference it is given sits.
+ * - `rest` takes each reference into a table whose kind has no line and that `instance` doesn't
+ *   rename: a reader moving a value into another program's tables refuses there, where a field
+ *   added to its schema later would else keep the older program's number silently.
  */
 export type Renumbering = {
   readonly [Kind in ReferenceKind | CodeReferenceKind | HeapReferenceKind]?: (id: number) => number;
@@ -60,6 +63,7 @@ export type Renumbering = {
   };
   readonly value?: (value: Value) => Value;
   readonly path?: (string | number)[];
+  readonly rest?: (kind: ReferenceKind, id: number) => number;
 };
 
 /** `value`, of `schema`, with each reference it holds renumbered by `renumbering`. */
@@ -137,7 +141,20 @@ function walkOf(schema: ZodSchema): Walk | undefined {
 function compile(schema: ZodSchema): Walk | undefined {
   const kind = referenceKinds.get(schema);
   if (kind !== undefined) {
-    return { visit: (value, renumbering) => renumbering[kind]?.(value as number) ?? value };
+    const table = (tableKinds as readonly string[]).includes(kind)
+      ? (kind as ReferenceKind)
+      : undefined;
+    return {
+      visit: (value, renumbering) => {
+        const line = renumbering[kind];
+        if (line !== undefined) {
+          return line(value as number);
+        }
+        return table === undefined || renumbering.rest === undefined
+          ? value
+          : renumbering.rest(table, value as number);
+      },
+    };
   }
   const { def } = (schema as z.core.$ZodTypes)._zod;
   if (schema === instanceReference) {
@@ -218,10 +235,21 @@ function renamedWalk(
 ): Walk {
   return {
     visit: (value, renumbering) => {
-      const walked = walk?.visit(value, renumbering) ?? value;
-      return renumbering.instance === undefined ? walked : named(walked, renumbering.instance);
+      const { instance, rest } = renumbering;
+      if (instance === undefined) {
+        return walk?.visit(value, renumbering) ?? value;
+      }
+      // What the instance names is `instance`'s to rename, so none of it is left to `rest`.
+      return named(
+        walk?.visit(value, rest === undefined ? renumbering : withoutRest(renumbering)) ?? value,
+        instance,
+      );
     },
   };
+}
+
+function withoutRest({ rest: _, ...named }: Renumbering): Renumbering {
+  return named;
 }
 
 /** `value`, a closure, running what `closure` renames what it runs to. */

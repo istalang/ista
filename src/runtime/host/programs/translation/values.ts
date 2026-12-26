@@ -130,13 +130,17 @@ export class ValueTranslation {
 
   /**
    * How a schema's walk reads a part of the snapshot (definition/references.ts): each object it
-   * names reached, each value, type and instance in the running program's terms. Any other kind
-   * keeps the older program's number, so a part holding one isn't read by this alone (index.ts).
+   * names reached, each value, type and instance in the running program's terms. A part naming an
+   * entry, constant, module or dictionary bare isn't read by this alone (index.ts gives its own
+   * line), so one met here is a field of the format nothing translates yet: refused, never kept at
+   * the older program's number.
    */
   readonly renumbering: Renumbering = {
     object: this.object,
     value: (value) => this.value(value),
     type: (type) => this.type(type),
+    rest: (kind, id) =>
+      unreachable(`A snapshot's part names ${kind} ${String(id)} bare, which nothing translates.`),
     instance: {
       reference: (reference) => this.reference(reference),
       closure: () => unreachable('A closure is in a value, which `value` takes whole.'),

@@ -127,3 +127,29 @@ describe('a value', () => {
     expect(met).toEqual([]);
   });
 });
+
+describe('a reference no line of its kind takes', () => {
+  const closure: Value = { kind: 'closure', function: 1, captures: [] };
+  const refusing = (kind: string, id: number): number => {
+    throw new Error(`${kind} ${id}`);
+  };
+
+  it('keeps its number where nothing is said of the rest', () => {
+    expect(renumbered(valueSchema, closure, { object: (id) => id + 1 })).toBe(closure);
+  });
+
+  it('is given to `rest`, which may refuse it', () => {
+    expect(() => renumbered(valueSchema, closure, { rest: refusing })).toThrow('function 1');
+  });
+
+  it('is not the rest where an instance renaming takes what names it', () => {
+    const renamed = renumbered(valueSchema, closure, {
+      rest: refusing,
+      instance: {
+        reference: (reference) => reference,
+        closure: (target) => ({ ...target, function: 5 }),
+      },
+    });
+    expect(renamed).toEqual({ ...closure, function: 5 });
+  });
+});
