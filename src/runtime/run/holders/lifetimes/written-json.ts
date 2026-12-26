@@ -14,21 +14,24 @@
  * - **A holder:** a `Json` kept is held for good (`hold`), so no part of it is ever changed in
  *   place, which would change what it gives for another value. A value written as itself, a
  *   `Json`, is not kept, so what it holds stays its own to change.
- * - **A value changed in place is forgotten** with its other derived data (`forgetDerived`): it
- *   is another value now, so its JSON is built again.
+ * - **A value changed in place is forgotten** (`forget`), as its other derived data is: it is
+ *   another value now, so its JSON is built again.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
-import { isComposite, type Value } from '../../../../definition/values/values.ts';
-import { Derived } from '../../../../foundation/structures/memo/derived.ts';
+import {
+  type CompositeValue,
+  isComposite,
+  type Value,
+} from '../../../../definition/values/values.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 
 /** Each type reference's canonical text, which keys a value's JSON whichever entry refers. */
 const typeTexts = new WeakMap<TypeReference, string>();
 
 export class WrittenJson {
-  readonly #byValue = new Derived<Map<string, Value>>();
+  readonly #byValue = new WeakMap<CompositeValue, Map<string, Value>>();
   readonly #hold: (json: Value) => void;
 
   /** Kept JSON, held for good by `hold`. */
@@ -52,6 +55,11 @@ export class WrittenJson {
     }
     this.#hold(json);
     memo(this.#byValue, value, () => new Map<string, Value>()).set(textOf(type), json);
+  }
+
+  /** Forgets what `node`, which changed in place, was written as. */
+  forget(node: CompositeValue): void {
+    this.#byValue.delete(node);
   }
 }
 

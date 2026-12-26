@@ -16,8 +16,7 @@
  *   holds it (runtime/run/holders/lifetimes/index.ts). A map's entries change through
  *   `setEntryInPlace` and `deleteEntryInPlace` alone, which keep its table true, so building a map
  *   key by key, or writing its entries in place, hashes each key once; `copiedMap` copies a map
- *   with its table. A representation changing values in place keeps the hashes itself (`hashes`),
- *   to forget a changed value's with the rest of what it derived from it.
+ *   with its table; `forget` drops the hash of a value that changed in place.
  * - Setting a key a map holds keeps its place and the key first set, as Python's dict does; a new
  *   key goes last. So a map literal's later entry for an equal key replaces the earlier one's
  *   value, where the earlier one stood, under the earlier key (`0.0` stays where `-0.0` is set).
@@ -32,7 +31,7 @@
  *   `charging`, which shares the program's hashes and tables; compile time spends nothing.
  */
 
-import { type HashCache, type Hashed, hashText, mapHash, mix, rememberHash } from './hashes.ts';
+import { type Hashed, hashText, mapHash, mix, rememberHash } from './hashes.ts';
 
 export type Primitive = null | boolean | string | bigint | number;
 
@@ -62,13 +61,6 @@ interface ValueView<Value> {
   readonly headKey: (value: Value) => string;
   /** A new map holding `entries`, as the representation constructs one; a plain object if unsaid. */
   readonly newMap?: (entries: (readonly [Value, Value])[]) => MapOf<Value>;
-  /**
-   * Where each composite's hash is kept; a `WeakMap` if unsaid. A representation whose values
-   * change in place gives one it forgets a changed value in. A map's table stays through such a
-   * change: its entries change only through `setEntryInPlace` and `deleteEntryInPlace`, which keep
-   * it true.
-   */
-  readonly hashes?: HashCache;
 }
 
 /**
@@ -78,7 +70,7 @@ interface ValueView<Value> {
 export class ValueSemantics<Value> {
   readonly #view: ValueView<Value>;
   readonly #tables: WeakMap<MapOf<Value>, Map<number, number[]>>;
-  readonly #hashes: HashCache;
+  readonly #hashes: WeakMap<object, Hashed>;
   /** Told the steps each walk took; nothing, unless `charging` made this. */
   readonly #spend: (steps: number) => void;
 
@@ -94,7 +86,7 @@ export class ValueSemantics<Value> {
     if (charged === undefined) {
       this.#spend = () => undefined;
       this.#tables = new WeakMap();
-      this.#hashes = view.hashes ?? new WeakMap<object, Hashed>();
+      this.#hashes = new WeakMap();
     } else {
       this.#spend = charged.spend;
       this.#tables = charged.sharing.#tables;
@@ -219,6 +211,14 @@ export class ValueSemantics<Value> {
       this.#tables.set(copy, new Map([...table].map(([hash, bucket]) => [hash, [...bucket]])));
     }
     return copy;
+  };
+
+  /**
+   * Forgets `composite`'s hash once it changed in place. A map's table stays: its entries change
+   * only through `setEntryInPlace` and `deleteEntryInPlace`, which keep it true.
+   */
+  readonly forget = (composite: object): void => {
+    this.#hashes.delete(composite);
   };
 
   /** A map of `entries` in order, a later entry of an equal key replacing the earlier's value. */

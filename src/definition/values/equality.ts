@@ -15,9 +15,7 @@
  * variant tells its members apart.
  */
 
-import type { Hashed } from '../../foundation/language/values/hashes.ts';
 import { type MapOf, ValueSemantics } from '../../foundation/language/values/index.ts';
-import { Derived } from '../../foundation/structures/memo/derived.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { encodeJson } from '../formats/codec.ts';
@@ -56,7 +54,6 @@ export function valueSemanticsOf(functions: readonly EqualityEntry[]): RuntimeVa
         isComposite(first) && isComposite(second) && sameHead(first, second, body),
       headKey: (value) => (isComposite(value) ? headKey(value, body) : ''),
       newMap: mapValue,
-      hashes: new Derived<Hashed>(),
     });
   });
 }

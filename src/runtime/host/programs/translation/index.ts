@@ -9,10 +9,10 @@
  *   the instance still reaches is translated: an object a dropped field alone held goes with it.
  * - **The format's schema says where each object, type, instance and value is** (`renumbered`,
  *   definition/references.ts), so a field holding one is read as its schema says, with no line here.
- * - **A bare entry, constant, module or dictionary is not carried:** an entry can't be told beside
- *   an instance, which the walk would rename twice, so a field holding one needs a line of its
- *   own, as `bindings` has, and the walk refuses it until then (`rest`), where it would else keep
- *   the older program's number.
+ * - **A bare entry, constant, module or dictionary is not carried:** a field holding one needs a
+ *   line of its own, as `bindings` has, and is refused until then (`ValueTranslation.renumbering`
+ *   says what becomes of every kind, `Translation`), where it would else keep the older
+ *   program's number.
  * - **By hand is what means more than its schema:** a parked call (frames.ts), a shared struct's
  *   value, a weak reference, whose target it doesn't hold, and the context constants, kept only
  *   where the running program makes them.

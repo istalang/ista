@@ -10,17 +10,11 @@ export interface Hashed {
   readonly size: number;
 }
 
-/**
- * Where a representation keeps each composite's hash: a `WeakMap`, or what forgets a value's hash
- * with the rest of what is derived from it, where its values change in place.
- */
-export interface HashCache {
-  readonly get: (of: object) => Hashed | undefined;
-  readonly set: (of: object, hashed: Hashed) => unknown;
-  readonly delete: (of: object) => unknown;
-}
-
-export function rememberHash<Value>(hashes: HashCache, value: Value, hashed: Hashed): void {
+export function rememberHash<Value>(
+  hashes: WeakMap<object, Hashed>,
+  value: Value,
+  hashed: Hashed,
+): void {
   if (typeof value === 'object' && value !== null) {
     hashes.set(value, hashed);
   }

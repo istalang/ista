@@ -128,28 +128,33 @@ describe('a value', () => {
   });
 });
 
-describe('a reference no line of its kind takes', () => {
-  const closure: Value = { kind: 'closure', function: 1, captures: [] };
-  const refusing = (kind: string, id: number): number => {
-    throw new Error(`${kind} ${id}`);
-  };
+describe('what names an instance', () => {
+  const captured: Value = { kind: 'closure', function: 2, captures: [] };
+  const closure: Value = { kind: 'closure', function: 1, captures: [captured] };
+  const met: number[] = [];
+  const note = (id: number) => met.push(id) && id;
 
-  it('keeps its number where nothing is said of the rest', () => {
-    expect(renumbered(valueSchema, closure, { object: (id) => id + 1 })).toBe(closure);
+  it('is renumbered as any reference where no instance is renamed', () => {
+    met.length = 0;
+    renumbered(valueSchema, closure, { function: note });
+    expect(met).toEqual([1, 2]);
   });
 
-  it('is given to `rest`, which may refuse it', () => {
-    expect(() => renumbered(valueSchema, closure, { rest: refusing })).toThrow('function 1');
-  });
-
-  it('is not the rest where an instance renaming takes what names it', () => {
+  it("is the renaming's whole, and no reference of the entries' line, its captures still walked", () => {
+    met.length = 0;
     const renamed = renumbered(valueSchema, closure, {
-      rest: refusing,
+      function: note,
+      type: note,
       instance: {
         reference: (reference) => reference,
-        closure: (target) => ({ ...target, function: 5 }),
+        closure: (target) => ({ ...target, function: target.function + 10 }),
       },
     });
-    expect(renamed).toEqual({ ...closure, function: 5 });
+    expect(renamed).toEqual({
+      kind: 'closure',
+      function: 11,
+      captures: [{ ...captured, function: 12 }],
+    });
+    expect(met).toEqual([]);
   });
 });

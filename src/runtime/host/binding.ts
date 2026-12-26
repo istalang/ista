@@ -43,10 +43,13 @@ export interface HostBinding {
 /** What a host hears of the instances it doesn't advance itself: their log records and panics. */
 export interface HostReports {
   readonly logs: (records: readonly LogRecord[]) => void;
-  readonly panicked: (
-    instance: string,
-    panic: { readonly message: string; readonly trace: string },
-  ) => void;
+  readonly panicked: (instance: string, panic: ReportedPanic) => void;
+}
+
+/** What a host hears of a panic no call heard. */
+export interface ReportedPanic {
+  readonly message: string;
+  readonly trace: string;
 }
 
 /**

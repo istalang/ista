@@ -44,15 +44,12 @@ type HeapReferenceKind = 'object';
 /**
  * The new number of each kind of reference, by its old one; a kind left out keeps its numbers.
  *
- * - An instance is renamed by `instance`, once its own references are renumbered, so one naming
- *   both `function` and `instance` renames an entry twice: a table's reference, and what a closure
- *   value runs, which carries the entry beside the dictionary.
+ * - An instance is renamed by `instance`, which takes what names one whole: an instance
+ *   reference, and the entry and dictionary a closure value runs, are then no references of the
+ *   `function` and `dictionary` lines; what the closure captured is walked as any value.
  * - `value` takes each value whole, in place of the walk entering it (the banner).
  * - `path` is the walk's to keep: where it is in the value walked, each field's name and each
  *   item's index, so whatever it calls reads where the reference it is given sits.
- * - `rest` takes each reference into a table whose kind has no line and that `instance` doesn't
- *   rename: a reader moving a value into another program's tables refuses there, where a field
- *   added to its schema later would else keep the older program's number silently.
  */
 export type Renumbering = {
   readonly [Kind in ReferenceKind | CodeReferenceKind | HeapReferenceKind]?: (id: number) => number;
@@ -63,8 +60,14 @@ export type Renumbering = {
   };
   readonly value?: (value: Value) => Value;
   readonly path?: (string | number)[];
-  readonly rest?: (kind: ReferenceKind, id: number) => number;
 };
+
+/**
+ * A renumbering into another program's tables: it says what becomes of every table's references,
+ * since one it left out would keep the older program's number silently. A kind its reader expects
+ * nowhere bare in what it walks is given a line that refuses.
+ */
+export type Translation = Renumbering & Required<Pick<Renumbering, ReferenceKind>>;
 
 /** `value`, of `schema`, with each reference it holds renumbered by `renumbering`. */
 export function renumbered<T>(schema: ZodSchema, value: T, renumbering: Renumbering): T {
@@ -141,29 +144,20 @@ function walkOf(schema: ZodSchema): Walk | undefined {
 function compile(schema: ZodSchema): Walk | undefined {
   const kind = referenceKinds.get(schema);
   if (kind !== undefined) {
-    const table = (tableKinds as readonly string[]).includes(kind)
-      ? (kind as ReferenceKind)
-      : undefined;
-    return {
-      visit: (value, renumbering) => {
-        const line = renumbering[kind];
-        if (line !== undefined) {
-          return line(value as number);
-        }
-        return table === undefined || renumbering.rest === undefined
-          ? value
-          : renumbering.rest(table, value as number);
-      },
-    };
+    return { visit: (value, renumbering) => renumbering[kind]?.(value as number) ?? value };
   }
   const { def } = (schema as z.core.$ZodTypes)._zod;
   if (schema === instanceReference) {
-    return renamedWalk(unionWalk(schema), (value, { reference }) =>
+    return wholeTo(unionWalk(schema), (value, { reference }) =>
       reference(value as InstanceReference),
     );
   }
   if (schema === closure) {
-    return renamedWalk(objectWalk(closure.shape), closureNamed);
+    const { function: _, dictionary: __, ...held } = closure.shape;
+    const holding = objectWalk(held);
+    return wholeTo(objectWalk(closure.shape), (value, instance, renumbering) =>
+      closureNamed(holding?.visit(value, renumbering) ?? value, instance),
+    );
   }
   if (schema === valueSchema) {
     const entered = unionWalk(schema);
@@ -228,28 +222,24 @@ function stepped(step: string | number, walk: Walk, value: unknown, renumbering:
   return after;
 }
 
-/** `walk`, then, where an instance is renamed, `named`'s renaming of what it gave. */
-function renamedWalk(
+/**
+ * `walk`, but where an instance is renamed: what names one is then `named`'s whole, as a value is
+ * `value`'s, so its entry and dictionary are no bare references of their kinds.
+ */
+function wholeTo(
   walk: Walk | undefined,
-  named: (value: unknown, instance: NonNullable<Renumbering['instance']>) => unknown,
+  named: (
+    value: unknown,
+    instance: NonNullable<Renumbering['instance']>,
+    renumbering: Renumbering,
+  ) => unknown,
 ): Walk {
   return {
-    visit: (value, renumbering) => {
-      const { instance, rest } = renumbering;
-      if (instance === undefined) {
-        return walk?.visit(value, renumbering) ?? value;
-      }
-      // What the instance names is `instance`'s to rename, so none of it is left to `rest`.
-      return named(
-        walk?.visit(value, rest === undefined ? renumbering : withoutRest(renumbering)) ?? value,
-        instance,
-      );
-    },
+    visit: (value, renumbering) =>
+      renumbering.instance === undefined
+        ? (walk?.visit(value, renumbering) ?? value)
+        : named(value, renumbering.instance, renumbering),
   };
-}
-
-function withoutRest({ rest: _, ...named }: Renumbering): Renumbering {
-  return named;
 }
 
 /** `value`, a closure, running what `closure` renames what it runs to. */

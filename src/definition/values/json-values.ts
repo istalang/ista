@@ -26,7 +26,7 @@
  *   again (spec §17.4, docs/arch/boundary.md): a host may skip work by reference equality.
  */
 
-import { Derived } from '../../foundation/structures/memo/derived.ts';
+import { derived } from '../../foundation/structures/memo/derived.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { decodeJson, encodeJson, NestingError } from '../formats/codec.ts';
@@ -150,7 +150,7 @@ interface Plain {
  * `Json` wraps it anew, so the wrapping variant is no key. Forgotten as the array or map changes
  * in place (`forgetDerived`).
  */
-const plains = new Derived<Plain>();
+const plains = derived<Plain>();
 
 /**
  * `json`, standing `depth` levels deep, as plain JavaScript. A part met before isn't walked again,

@@ -13,7 +13,7 @@
  * - Recursive: a persisted value nests only so deep (definition/values/depth.ts).
  */
 
-import type { ClosureTarget, Renumbering } from '../../../../definition/references.ts';
+import type { ClosureTarget, Translation } from '../../../../definition/references.ts';
 import {
   type InstanceReference,
   instanceRunning,
@@ -135,12 +135,14 @@ export class ValueTranslation {
    * line), so one met here is a field of the format nothing translates yet: refused, never kept at
    * the older program's number.
    */
-  readonly renumbering: Renumbering = {
+  readonly renumbering: Translation = {
     object: this.object,
     value: (value) => this.value(value),
     type: (type) => this.type(type),
-    rest: (kind, id) =>
-      unreachable(`A snapshot's part names ${kind} ${String(id)} bare, which nothing translates.`),
+    function: untranslated('entry'),
+    constant: untranslated('constant'),
+    module: untranslated('module'),
+    dictionary: untranslated('dictionary'),
     instance: {
       reference: (reference) => this.reference(reference),
       closure: () => unreachable('A closure is in a value, which `value` takes whole.'),
@@ -312,6 +314,12 @@ export class ValueTranslation {
         return field satisfies never;
     }
   }
+}
+
+/** The line of a kind of reference no part read by `renumbering` holds bare: it refuses one. */
+function untranslated(kind: string): (id: number) => number {
+  return (id) =>
+    unreachable(`A snapshot's part names ${kind} ${String(id)} bare, which nothing translates.`);
 }
 
 function partAt(parts: readonly Value[], at: number): Value {

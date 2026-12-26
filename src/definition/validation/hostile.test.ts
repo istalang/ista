@@ -81,12 +81,12 @@ describe('validation of a hostile Definition', () => {
     [
       "a start's target dictionary",
       startingAt(unlisted),
-      "start main's target dictionary: dictionary 9 is outside",
+      "start main's target: dictionary 9 is outside",
     ],
     [
       "a dictionary item's instance",
       holding([{ kind: 'instance', instance: unlisted }]),
-      'dictionary 0 slot 0 dictionary: dictionary 9 is outside',
+      'dictionary 0 slot 0: dictionary 9 is outside',
     ],
     [
       "a type's dispose",
@@ -104,7 +104,7 @@ describe('validation of a hostile Definition', () => {
           },
         ],
       },
-      'type 0 (H) dispose dictionary: dictionary 9 is outside',
+      'type 0 (H) dispose: dictionary 9 is outside',
     ],
   ])('refuses %s outside its table', (_, definition, issue) => {
     expect(validationIssues(definition).join('\n')).toContain(issue);

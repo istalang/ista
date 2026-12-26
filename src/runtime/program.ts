@@ -18,7 +18,7 @@
  */
 
 import type { KeyedTables } from '../definition/run/run-tables.ts';
-import type { HostBinding } from './host/binding.ts';
+import type { HostBinding, ReportedPanic } from './host/binding.ts';
 import { EntryWorlds } from './host/entries/entry-worlds.ts';
 import { deployed, type StartRequest, type StartRun } from './host/entries/programs.ts';
 import { onlyProgram } from './host/programs/known-programs.ts';
@@ -38,10 +38,8 @@ export interface Start extends StartRequest {
 }
 
 /** An instance that panicked with no call hearing it, as a runtime tells its host (§17.1). */
-interface UnheardPanic {
+interface UnheardPanic extends ReportedPanic {
   readonly instance: string;
-  readonly message: string;
-  readonly trace: string;
 }
 
 /** How a start ended, with what its world told of the instances no call of it heard. */

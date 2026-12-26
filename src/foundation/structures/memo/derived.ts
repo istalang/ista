@@ -1,44 +1,27 @@
 /**
  * What is derived from an object that may change in place (a run's composite value): each kind of
- * derived data is a `Derived`, and all of one object's sit in one record, so the one who changes
- * the object forgets them all at once (`forgetDerived`) and a new kind joins by being made, with
- * no list of caches to keep. `memo` over an immutable key needs none of this.
+ * derived data is a cache made here, so the one who changes the object forgets it of every kind at
+ * once (`forgetDerived`), and a new kind joins by being made, with no list of caches to keep.
+ * `memo` over an immutable key needs none of this.
  *
- * A record holds its values weakly by their `Derived`: a kind that lives as long as one run (what
- * the run wrote a value as) leaves nothing on a value that outlives it, such as a constant.
+ * - **A kind lasts as long as the process:** a module makes it once. A cache that lives with a run
+ *   or a program is its owner's to forget, since one kept here would outlive it.
+ * - **One `WeakMap` a kind,** not one record an object: every composite of a value an instance
+ *   persists is given a depth, and a record each cost them six times the memory of an entry.
  */
 
-const records = new WeakMap<object, WeakMap<object, unknown>>();
+const kinds: WeakMap<object, unknown>[] = [];
 
-/** One kind of data derived from objects, kept until its object is forgotten. */
-export class Derived<Value> {
-  /** What was kept for `of`; undefined when nothing was, or it was forgotten since. */
-  get(of: object): Value | undefined {
-    return records.get(of)?.get(this) as Value | undefined;
-  }
-
-  /** Whether something is kept for `of`. */
-  has(of: object): boolean {
-    return records.get(of)?.has(this) === true;
-  }
-
-  /** Keeps `value` for `of`, until `of` is forgotten. */
-  set(of: object, value: Value): void {
-    let record = records.get(of);
-    if (record === undefined) {
-      record = new WeakMap();
-      records.set(of, record);
-    }
-    record.set(this, value);
-  }
-
-  /** Forgets this kind alone for `of`, whose change leaves its other derived data true. */
-  delete(of: object): void {
-    records.get(of)?.delete(this);
-  }
+/** A cache of one kind of data derived from objects, each kept until its object is forgotten. */
+export function derived<Value>(): WeakMap<object, Value> {
+  const kind = new WeakMap<object, Value>();
+  kinds.push(kind);
+  return kind;
 }
 
-/** Forgets everything derived from `of`, which changed in place. */
+/** Forgets what every kind derived from `of`, which changed in place. */
 export function forgetDerived(of: object): void {
-  records.delete(of);
+  for (const kind of kinds) {
+    kind.delete(of);
+  }
 }
