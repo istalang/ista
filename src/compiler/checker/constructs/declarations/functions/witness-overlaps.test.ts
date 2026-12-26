@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../program/program.ts';
-import { checkedApart } from '../../../check.test-kit.ts';
+import { checkedApart } from '../../../checked-apart.test-kit.ts';
 import { checkedRevision } from '../../../revisions.test-kit.ts';
 import type { ProgramChecker } from '../../../wiring/program/program-checker.ts';
 

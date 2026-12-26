@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { sweptByNight } from '../../../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import { checkProgram } from '../../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../../compiler/compile.ts';
 import { isIndented } from '../../../../compiler/syntax/expressions/indented-literals.ts';
 import type { FieldsLiteral } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
@@ -52,7 +52,7 @@ function fieldMistakesOf({ main, literal }: LiteralSite): readonly number[] {
     .join(', ');
   const probed = mainProgram(`${text.slice(0, open)}${items}${text.slice(close)}`);
   const probedEnd = open + items.length + 1;
-  return checkProgram(probed.program)
+  return checkerOf(probed.program)
     .diagnosticsOf(probed.module)
     .filter(
       ({ code, span }) => fieldMistakes.has(code) && start <= span.start && span.end <= probedEnd,

@@ -86,7 +86,7 @@ describe('a manifest', () => {
       packageDiagnostics.staleLock.code,
       packageDiagnostics.staleLock.code,
     ]);
-    const read = readManifest(root);
+    const read = readManifest(root, { sideRunner: testSideRunner });
     const manifest = read.kind === 'read' ? read.value : undefined;
     expect(manifest?.homepage).toBe('https://acme.example');
     expect(manifest?.programs).toEqual(
@@ -105,7 +105,9 @@ describe('a manifest', () => {
   });
 
   it('reads `none` for a homepage left out, and no programs or links', () => {
-    const read = readManifest(manifestProject(manifestText(...required)));
+    const read = readManifest(manifestProject(manifestText(...required)), {
+      sideRunner: testSideRunner,
+    });
     const manifest = read.kind === 'read' ? read.value : undefined;
     expect(manifest).toMatchObject({ homepage: undefined, programs: new Map(), links: new Map() });
   });

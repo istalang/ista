@@ -11,7 +11,8 @@ import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { moduleAt, ownModules } from '../program/program.test-kit.ts';
 import { declaredFunctions } from '../syntax/declarations/functions.ts';
 import { handMadeSpan } from '../syntax/tree/tree.test-kit.ts';
-import { checkedApart, diagnosticsOf } from './check.test-kit.ts';
+import { diagnosticsOf } from './check.test-kit.ts';
+import { checkedApart } from './checked-apart.test-kit.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 
 describe('a checker', () => {

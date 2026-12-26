@@ -7,14 +7,15 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { traitBoundText, typeText } from '../../types/text/type-text.ts';
-import { ProgramChecker } from '../../wiring/program/program-checker.ts';
+import type { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { type Input, type InvokedInput, isFunctionValueInput } from './input.ts';
 import type { GivenValue } from './summaries/summary-items.ts';
 
 /** A checker of `main`, checked, which must check. */
 function checkedMain(main: string): ProgramChecker {
-  const checker = new ProgramChecker(stdProgramOf({ main }));
+  const checker = checkedApart(stdProgramOf({ main }));
   const errors = checker.diagnosticsOf(idOf('main')).filter(({ severity }) => severity === 'error');
   if (errors.length > 0) {
     throw new Error(

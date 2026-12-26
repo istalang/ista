@@ -250,10 +250,7 @@ const sameFunctions = sameItems<NamedFunction>(
 function packageInputs(
   entries: Entries<CheckerNote>,
   program: Program,
-): Pick<
-  ProgramInputs,
-  'mayNamePrivate' | 'isTestModule' | 'mayImport' | 'isDataModule' | 'packageOf'
-> {
+): Pick<ProgramInputs, 'mayNamePrivate' | 'isTestModule' | 'mayImport' | 'packageOf'> {
   return {
     mayImport: entries.input({
       name: 'may import',
@@ -263,10 +260,6 @@ function packageInputs(
     isTestModule: entries.input({
       name: 'is test module',
       read: (module: ModuleId) => isTestModule(program, module),
-    }),
-    isDataModule: entries.input({
-      name: 'data module',
-      read: (module: ModuleId) => program.dataModules.has(module),
     }),
     mayNamePrivate: entries.input({
       name: 'private name access',

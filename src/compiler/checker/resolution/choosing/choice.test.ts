@@ -12,7 +12,8 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parseText } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { extentIn } from '../../../syntax/tree/traversal.ts';
-import { checkedApart, reported } from '../../check.test-kit.ts';
+import { reported } from '../../check.test-kit.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { typeText } from '../../types/text/type-text.ts';
 
 const choices =

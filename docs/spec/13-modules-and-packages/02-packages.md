@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-28
-last_updated: 2026-12-21
+last_updated: 2026-12-26
 tags: [language, spec, packages]
 ---
 
@@ -14,7 +14,7 @@ A package is a folder holding a manifest, `package.ista`, and usually a Git repo
 
 ## The manifest
 
-`package.ista` is an ordinary module of its package, `/pkg/package`, that exports `const package` and imports only from `/std`. The toolchain reads it by compiling it and taking the constant's compile-time value (§5.1), which it reads as data, so its constants call no function.
+`package.ista` is an ordinary module of its package, `/pkg/package`, that exports `const package` and imports only from `/std`. The toolchain reads it by compiling it and taking the constant's compile-time value (§5.1), as it computes any constant: a call it makes runs while the manifest is read, on what every build gives alike and on a fuel budget, so one that reaches the clock or a host, or never ends, is an error at the manifest. The root's lockfile is read the same way.
 
 ```ista
 from '/std/package' import Package, Program, Source

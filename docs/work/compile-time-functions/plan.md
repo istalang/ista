@@ -1,5 +1,5 @@
 ---
-description: the plan of the task compile-time-functions — its process and its twelve phases with their falsifiable criteria; read before starting, examining or merging a phase
+description: the plan of the task compile-time-functions — its process and its fifteen phases with their falsifiable criteria; read before starting, examining or merging a phase
 owner: tech-lead
 status: active
 applies_to: ista
@@ -13,12 +13,14 @@ tags: [plan, language, compile-time]
 Builds `design.md`: types computed by running ordinary functions, every constant expression compiled and run, annotations
 read by trait, on constants made cheap first; and the ORM example moved onto them, as the proof they hold together.
 
-**Process.** Twelve phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
+**Process.** Fifteen phases, each a fork in its own worktree with a cold reviewer and a cold QA, because each is a language
 change or sits under one (P1b and P1c a reviewer alone: one defect each, held by the test their criteria name; P1g a reviewer alone, a deletion the existing suites exercise whole). The
 plan and design were reviewed before approval, and the riskiest step, a type resolved by a run, spiked
 (`research/spike-type-from-a-run.md`). A merge review at the end, mandatory as phases run in parallel. Five waves: P1a
 to P1g together; P2; P3; P4; then P5 and P6 together. Each phase changes the spec, `docs/arch`, the reuse index and the
-skill with its code.
+skill with its code. P7 to P9 pay what wave one found (`debts.md`, and P1d's report), by the human's decision: they start
+at once beside P2; P9 merges before P3 starts, as both touch `rules/annotations/`. Heavy runs are kept rare: a phase
+runs the whole quick tier once, the lead the full suite once, at the end.
 
 **Shared surface.**
 - The evaluator's one request (`design.md`, "One request"; `surface/declared/constants/constant-evaluator.ts`,
@@ -203,3 +205,34 @@ runs, a call.
 - The std's functions of strings, arrays, maps and math that meet the rule carry it, and a function a compile-time
   function of `examples/orm` calls is among them.
 - §5.5 says it.
+
+## P7 · A constant's run bounded in memory
+
+`debts.md`, the run that retains memory without end.
+
+- A constant's call that retains memory without end is a diagnostic at the constant (the size limit's, 5970), never a
+  crash of the toolchain: a list grown in a loop, a map grown in a loop, a string doubled, an array doubled, a
+  conformance or slow test each, each ending under 2 s on an idle machine.
+- The same from a dependency's `package.ista`, through `ista add` and `ista vendor`: the error names the manifest.
+- A run is charged for what it copies and keeps, not its steps alone; no legitimate constant of `examples/` or the std
+  meets the limit, and each has the value it had.
+- §13.2 and the runtime's doc say what a run is charged for.
+
+## P8 · A table's check linear in its fields
+
+`debts.md`, the three found by P1a's count.
+
+- `ista check` of a generated table of 240 fields does under 4.5 times the work of one of 60 over the whole build
+  (6.2 today), by `test/work-counts.test-kit.ts`, in the growth test P1a added.
+- Each of the three is under 4.5 times alone: the checker's declaration layout (12 to 15 today), the run's releases
+  (7) and the equality of values (11); `memberOf` copies no register table per pass.
+- Every example's constant programs are byte-identical before and after.
+
+## P9 · An annotation converting into several members of a union
+
+P1d's report, RISK.
+
+- `annotations<any(A) | any(B), S, K>()` with an annotation whose type meets both is an error, as a value given so is
+  (5222), reported once where the read is written and naming the annotation; no annotation is left out silently.
+- In a generic function the error is reported once, not once per instantiation.
+- §5.5 says it; the test stating the silent drop states the error.

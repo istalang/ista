@@ -15,7 +15,12 @@
 import { join, resolve } from 'node:path';
 import { checkerOf } from '../compiler/compile.ts';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
-import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
+import {
+  buildProgram,
+  type LocatedModule,
+  type ParsedModules,
+  type Program,
+} from '../compiler/program/program.ts';
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
 import { stdBase } from '../stdlib/std-base.ts';
@@ -71,7 +76,7 @@ export interface ProjectOptions {
   /** Std module sources in place of the shipped ones, for the loader and the roles alike. */
   readonly std?: StdSources;
   /** The program last loaded, whose unchanged trees the new one reuses, an editor's snapshot; by default the std's (`stdBase`). */
-  readonly previous?: Program | undefined;
+  readonly previous?: ParsedModules | undefined;
   /** Roots no file holds, such as an editor's unsaved buffers, loaded beside the paths. */
   readonly buffers?: readonly LocatedModule[];
   /**
@@ -80,11 +85,10 @@ export interface ProjectOptions {
    */
   readonly packages?: PackageLayout;
   /**
-   * What runs the code its build runs as it compiles (compiler/program `Program.sideRunner`): each
-   * caller's to say, so none reports a constant's call as unrun by forgetting it; undefined where
-   * nothing it reads of the program needs a constant's value.
+   * What runs the code its build runs as it compiles (compiler/program `Program.sideRunner`), the
+   * package's manifest and lockfile among it: the app's to make, `project` reaching no runtime.
    */
-  readonly sideRunner: SideProgramRunner | undefined;
+  readonly sideRunner: SideProgramRunner;
 }
 
 /**
@@ -108,7 +112,7 @@ export function loadProject(
   }: ProjectOptions,
 ): Project {
   const packageRoot = root ?? packageRootOf(cwd, files);
-  const packages = given ?? packageLayoutOf(packageRoot, files);
+  const packages = given ?? packageLayoutOf(packageRoot, { sideRunner, files });
   const place = { root: packageRoot, cwd: resolve(cwd), packages };
   const loader = fileLoader(place, files);
   const named = paths.map((path) => {
@@ -145,7 +149,6 @@ export function loadProject(
         }),
         lockCheck(rootLock),
       ],
-      dataModules: [rootManifest, rootLock],
       mounts: packages.mounts,
       packages: packages.identities,
       sideRunner,

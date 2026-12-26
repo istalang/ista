@@ -20,10 +20,10 @@ export const defineAddCommand: CommandDefinition = (cli, { environment, exitWith
     .description('link a dependency at a mount, then vendor it')
     .argument('<mount>', 'where the package is mounted, such as /lib/forms')
     .argument('<url>', 'its Git repository, with #ref for a tag, branch or commit')
-    .action((mount: string, url: string) => {
+    .action(async (mount: string, url: string) => {
       const key = mountKeyOf(mount);
       exitWith(
-        syncPackages(environment, {
+        await syncPackages(environment, {
           links: (manifest) => {
             if (key === undefined) {
               throw new PackageError(

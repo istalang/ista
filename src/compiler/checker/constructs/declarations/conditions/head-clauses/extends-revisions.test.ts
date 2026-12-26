@@ -6,9 +6,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../../compile.ts';
 import { idOf } from '../../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../../program/program.ts';
-import { checkProgram } from '../../../../wiring/program/program-checking.ts';
 
 const base = [
   'trait Shown { fn shown(self: Self) -> String }',
@@ -56,7 +56,7 @@ type Modules = Record<'base' | 'main', string>;
 /** What `modules` report in each module, by code and where. */
 function reportedIn(modules: Modules, previous: Program | undefined) {
   const program = stdProgramOf({ 'main.ista': modules.main, 'base.ista': modules.base }, previous);
-  const checked = checkProgram(program, { previous });
+  const checked = checkerOf(program, { previous });
   const reported = (name: 'main' | 'base') =>
     checked.diagnosticsOf(idOf(`${name}.ista`)).map(({ code, span }) => `${code}@${span.start}`);
   return { program, reports: { base: reported('base'), main: reported('main') } };

@@ -15,6 +15,7 @@ import {
 import type { Prepare } from '../../test/golden/pipeline/index.ts';
 import { codesIn, reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
 import { isError } from '../foundation/diagnostics/diagnostic.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { stdModuleSources } from '../stdlib/std-sources.ts';
 import { stdEnvironment, stdlibLoader, stdModuleOf, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
@@ -113,6 +114,7 @@ describe('a mistake in a std body', () => {
     const program = buildProgram({
       ...stdEnvironment([], sources),
       roots: [stdModuleOf('math', sources)],
+      sideRunner: testSideRunner,
     });
     expect(codesIn(diagnose(program).get(stdModuleId('strings'))?.diagnostics ?? [])).toEqual([
       checkerDiagnostics.noFunctionNamed.code,

@@ -11,9 +11,8 @@ import type { Definition } from '../../../../definition/tables/index.ts';
 import { validationIssues } from '../../../../definition/validation/index.ts';
 import { formatTextWithin } from '../../../../formatter/format.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
 import { checkedEntry } from '../../../compile.test-kit.ts';
-import { suitesOf } from '../../../compile.ts';
+import { checkerOf, suitesOf } from '../../../compile.ts';
 import { optimize } from '../../../optimizer/index.ts';
 import { lowerStarts, lowerTests } from '../../lower.ts';
 
@@ -27,7 +26,7 @@ const programs = [
 /** The tests of the suites `text` declares, lowered as lowering writes them. */
 function loweredTests(text: string): Definition {
   const program = stdProgramOf({ main: text });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   return lowerTests(checker, suitesOf(program, checker));
 }
 

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { sweptByNight } from '../../../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import { checkProgram } from '../../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../../compiler/compile.ts';
 import type { Call } from '../../../../compiler/syntax/expressions/calls/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';
@@ -55,7 +55,7 @@ function argumentMistakesOf({ main, call }: CallSite, kept: number): readonly nu
   const items = named.map(({ name }) => `${name} panic("")`).join(', ');
   const probed = mainProgram(`${head}${items}${tail}`);
   const probedEnd = head.length + items.length + 1;
-  return checkProgram(probed.program)
+  return checkerOf(probed.program)
     .diagnosticsOf(probed.module)
     .filter(
       ({ code, span }) =>
@@ -74,7 +74,7 @@ function calleeEnd({ tree }: MainProgram, call: Call): number {
  */
 function callSites(name: string, main: MainProgram): readonly CallSite[] {
   const { program, module, tree } = main;
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   return nodesUnder(tree, tree.root).flatMap((node) => {
     if (node.kind !== 'Call' || !tree.source.text.endsWith(')', spanIn(tree, node.span).end)) {
       return [];

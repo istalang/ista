@@ -8,6 +8,7 @@ import { tempProject } from '../../../../test/project.test-kit.ts';
 import { formatText } from '../../../formatter/format.ts';
 import { manifestFileName } from '../../../project/package-root.ts';
 import { readManifest } from '../../../project/packages/manifests.ts';
+import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
 import { key, manifest } from '../../graph/packages.test-kit.ts';
 import type { Manifest } from '../../manifest.ts';
 import { manifestText } from './manifest.ts';
@@ -15,7 +16,7 @@ import { manifestText } from './manifest.ts';
 /** `written` read back from a project on disk. */
 function readBack(written: string) {
   const root = tempProject({ [manifestFileName]: written, 'main.ista': 'fn main() -> Int: 1\n' });
-  return readManifest(root);
+  return readManifest(root, { sideRunner: testSideRunner });
 }
 
 /** The fields a manifest leaves at their defaults. */

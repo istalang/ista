@@ -6,16 +6,16 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { intType } from '../../../types/type/primitives.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { diagnosticOf } from './reports.ts';
 
 /** The message of a separation `run`'s first two parameters, declared as `parameters`, rely on. */
 function separationMessage(head: string): string {
   const program = stdProgramOf({ 'main.ista': `fn run${head}: ()` });
-  const checker = checkProgram(program);
+  const checker = checkerOf(program);
   const [run] = (program.modules.get(idOf('main.ista'))?.tree.root.items ??
     []) as FunctionDeclaration[];
   if (run === undefined) {

@@ -3,7 +3,8 @@ import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import { nodesUnder } from '../../syntax/tree/traversal.ts';
-import { checkedApart, codesOf } from '../check.test-kit.ts';
+import { codesOf } from '../check.test-kit.ts';
+import { checkedApart } from '../checked-apart.test-kit.ts';
 import { intType, stringType } from '../types/type/primitives.ts';
 import { tupleType } from '../types/type/tuples.ts';
 

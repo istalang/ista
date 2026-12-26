@@ -8,13 +8,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { checkerOf } from '../../../compile.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { Program } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import { checkProgram } from '../../wiring/program/program-checking.ts';
 
 /**
  * A function `f` whose body nests `depth` lambdas, each returning the next; `x` is declared as a
@@ -44,7 +44,7 @@ describe('captures', () => {
           .chain((depth) => fc.tuple(fc.constant(depth), fc.integer({ min: 0, max: depth - 1 }))),
         ([depth, declared]) => {
           const program = stdProgramOf({ 'main.ista': nested(depth, declared) });
-          const checker = checkProgram(program);
+          const checker = checkerOf(program);
           const module = program.modules.get(idOf('main.ista'));
           const f = module?.tree.root.items[0] as FunctionDeclaration;
           const body = checker.bodyOf(f);
@@ -72,7 +72,7 @@ describe('captures across modules', () => {
     const other = `${padding}\nconst limit = 10`;
     const main = `from '/pkg/other' import limit\nfn f() -> Int:\n  const read = fn(): limit\n  const pad = "${'x'.repeat(other.length)}"\n  read()`;
     const program = stdProgramOf({ 'main.ista': main, 'other.ista': other });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const f = program.modules.get(idOf('main.ista'))?.tree.root.items[1] as FunctionDeclaration;
     const [read] = lambdasIn(program, f);
     expect(checker.diagnosticsOf(idOf('main.ista'))).toEqual([]);

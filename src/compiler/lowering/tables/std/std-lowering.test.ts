@@ -16,9 +16,8 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { bindProgram } from '../../../binder/bind.ts';
 import type { Checker } from '../../../checker/check.ts';
-import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
 import { checkedFiles } from '../../../compile.test-kit.ts';
-import { mainOf, suitesOf } from '../../../compile.ts';
+import { checkerOf, mainOf, suitesOf } from '../../../compile.ts';
 import { blockUnder } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -134,13 +133,13 @@ type Subject = (typeof programs)[number];
 /** Each subject's checker, made once; throws where its program has an error. */
 const checkers = new Map<Subject, Checker>();
 
-function checkerOf(subject: Subject): Checker {
+function subjectChecker(subject: Subject): Checker {
   return memo(checkers, subject, () => checkedFiles(subject.files).checker);
 }
 
 /** `subject` lowered, taking over what `std` kept, its Definition's hash. */
 function loweredHash(subject: Subject, std: StdLowering): string {
-  const checker = checkerOf(subject);
+  const checker = subjectChecker(subject);
   const { program } = checker;
   const main = 'main' in subject.files ? mainOf(program, idOf('main')) : undefined;
   const definition =
@@ -198,7 +197,7 @@ describe('a program lowered after others over its std', () => {
   it("lowers a side program's call as with nothing kept, after one of a std function", {
     timeout: longTestTimeout,
   }, () => {
-    const checker = checkProgram(stdProgramOf({ main: 'fn answer() -> Int: 42' }));
+    const checker = checkerOf(stdProgramOf({ main: 'fn answer() -> Int: 42' }));
     const answer = bindProgram(checker.program).exportsOf(idOf('main')).get('answer');
     const [ofStd] = checker.languageFunctions(languageModules.prelude, '_trace');
     const [ofProgram] = answer?.kind === 'functions' ? answer.overloads : [];

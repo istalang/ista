@@ -43,16 +43,12 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import {
-  type ConstantFuelOption,
-  compiledEntry,
-  loadedSideRunner,
-  withConstantFuel,
-} from '../compile-entry.ts';
+import { type ConstantFuelOption, compiledEntry, withConstantFuel } from '../compile-entry.ts';
 import { directoryStore } from '../directory-store.ts';
 import { hostExternsOf } from '../hosts/program-hosts.ts';
 import { logLine } from '../log-lines.ts';
 import { unlessRefused } from '../report.ts';
+import { loadedSideRunner } from './side-runner.ts';
 
 interface RunOptions extends ConstantFuelOption {
   readonly store?: string;

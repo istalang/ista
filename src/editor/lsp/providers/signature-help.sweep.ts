@@ -11,7 +11,7 @@ import { parameterOfArgument } from '../../../compiler/checker/surface/calls/cal
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import { passingText } from '../../../compiler/checker/types/type/functions/passing.ts';
 import { wellKnownArguments } from '../../../compiler/checker/types/type/well-known.ts';
-import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
@@ -33,7 +33,7 @@ import { rangeOf } from '../locations.ts';
 import type { TestClient } from '../server.test-kit.ts';
 import { activeOf } from './signature-help.test-kit.ts';
 
-const checker = checkProgram(program);
+const checker = checkerOf(program);
 
 /**
  * What the active signature must be, at each written argument: its label's start, and the

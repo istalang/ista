@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { exampleFolders } from '../../examples/examples.ts';
 import { istaWith } from '../../src/cli/cli.test-kit.ts';
-import { loadedSideRunner } from '../../src/cli/compile-entry.ts';
+import { loadedSideRunner } from '../../src/cli/commands/side-runner.ts';
 import { checkerOf, diagnose, suitesOf } from '../../src/compiler/compile.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';

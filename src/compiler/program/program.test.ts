@@ -14,6 +14,7 @@ import {
   reportedOnce,
 } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { textOf } from '../../foundation/text/span.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { diagnoseModule } from '../compile.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
@@ -87,7 +88,12 @@ describe('a path names exactly one module', () => {
   }
 
   function load(text: string, ...loaders: ModuleLoader[]): Program {
-    return buildProgram({ stdLiterals, roots: [moduleOf(main, text)], loaders });
+    return buildProgram({
+      stdLiterals,
+      roots: [moduleOf(main, text)],
+      loaders,
+      sideRunner: testSideRunner,
+    });
   }
 
   function reportedFor(program: Program): Reported | undefined {
@@ -154,7 +160,7 @@ describe('reading', () => {
         : undefined;
     };
     const roots = [counting('mem:main', idOf('main'))].filter((root) => root !== undefined);
-    buildProgram({ stdLiterals, roots, loaders: [counting] });
+    buildProgram({ stdLiterals, roots, loaders: [counting], sideRunner: testSideRunner });
     expect(Object.fromEntries(reads)).toEqual({ main: 1, a: 1, b: 1 });
   });
 
@@ -173,6 +179,7 @@ describe('reading', () => {
       stdLiterals,
       roots: [main],
       loaders: [() => located(idOf('one')), () => located(idOf('two'))],
+      sideRunner: testSideRunner,
     });
     expect(read).toBe(false);
   });
@@ -252,7 +259,12 @@ describe('a random module graph', () => {
             : { id: idOf(key), label: key, read: () => files[key] ?? '' };
         const load = memoryLoader(files);
         const roots = [load('./m0', idOf('m0'))].filter((root) => root !== undefined);
-        const program = buildProgram({ stdLiterals, roots, loaders: [load, extra] });
+        const program = buildProgram({
+          stdLiterals,
+          roots,
+          loaders: [load, extra],
+          sideRunner: testSideRunner,
+        });
         expect(program.modules.has(idOf('m0'))).toBe(true);
       }),
     );

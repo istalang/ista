@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { InlayHintRequest } from 'vscode-languageserver/node';
 import { mentionsError } from '../../../compiler/checker/types/parts/type-parts.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
-import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { untypedNamesDeclaredBy } from '../../language-service/inlay-hints.ts';
@@ -21,7 +21,7 @@ import {
 } from '../corpus-client.test-kit.ts';
 import { rangeOf } from '../locations.ts';
 
-const checker = checkProgram(program);
+const checker = checkerOf(program);
 
 /** Registers the documents `slice` runs. */
 export const inlayHintsSweep: CorpusSweep = (slice, client) => {

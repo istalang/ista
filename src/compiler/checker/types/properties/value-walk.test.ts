@@ -8,8 +8,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedApart, codesOf, parameterTypesOf, reported } from '../../check.test-kit.ts';
+import { codesOf, parameterTypesOf, reported } from '../../check.test-kit.ts';
 import type { Checker } from '../../check.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.ts';

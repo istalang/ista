@@ -12,8 +12,9 @@
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { checkedApart, parameterTypesOf } from '../../check.test-kit.ts';
+import { parameterTypesOf } from '../../check.test-kit.ts';
 import type { Checker } from '../../check.ts';
+import { checkedApart } from '../../checked-apart.test-kit.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { Type } from '../type/index.ts';
 import { intType, noneType, stringType } from '../type/primitives.ts';

@@ -47,18 +47,15 @@ export interface CheckProgramOptions {
    * depend on, so asking again with another one is a broken invariant, never a checker answering
    * as the one first made does.
    */
-  readonly evaluatorOf?: CheckerOptions['evaluatorOf'];
+  readonly evaluatorOf: CheckerOptions['evaluatorOf'];
 }
 
 /** The checker of `program`, made once: every checker of one program answers alike. */
 export function checkProgram(
   program: Program,
-  { previous, tentative, observe, evaluatorOf }: CheckProgramOptions = {},
+  { previous, tentative, observe, evaluatorOf }: CheckProgramOptions,
 ): Checker {
   const made = memo(checkers, program, () => {
-    if (program.sideRunner !== undefined && evaluatorOf === undefined) {
-      unreachable("A program with a side runner is checked through compile.ts's `checkerOf`.");
-    }
     const options = {
       ...takenOver(program, { previous, tentative, evaluatorOf }),
       observe,
@@ -66,7 +63,7 @@ export function checkProgram(
     };
     return { checker: new ProgramChecker(program, options), evaluatorOf };
   });
-  if (evaluatorOf !== undefined && made.evaluatorOf !== evaluatorOf) {
+  if (made.evaluatorOf !== evaluatorOf) {
     unreachable("A program's checker was made with another constant evaluator than this one.");
   }
   return made.checker;

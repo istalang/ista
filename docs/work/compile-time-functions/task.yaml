@@ -26,7 +26,7 @@ phases:
     worktree: own
   - id: p3
     title: Every constant expression compiled and run, the value walk deleted
-    needs: [p2, p1d, p1f, p1g]
+    needs: [p2, p1d, p1f, p1g, p9]
     worktree: own
   - id: p4
     title: A type from a call
@@ -39,4 +39,14 @@ phases:
   - id: p6
     title: "`@CompileTime`"
     needs: [p4]
+    worktree: own
+  - id: p7
+    title: A constant's run bounded in memory
+    worktree: own
+  - id: p8
+    title: A table's check linear in its fields
+    worktree: own
+  - id: p9
+    title: An annotation converting into several members of a union
+    needs: [p1d]
     worktree: own

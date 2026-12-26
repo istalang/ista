@@ -14,12 +14,11 @@ import { reachedOver } from '../../../../../foundation/structures/graphs/graphs.
 import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { compileProgram, diagnose } from '../../../../compile.ts';
+import { checkerOf, compileProgram, diagnose } from '../../../../compile.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { diagnosedMain } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { endlessBuilding, endlessIn } from './functions.test-kit.ts';
 
 /** A call from `f<from>` to `f<to>`, passing `x` itself or `[x]`, an array built from it. */
@@ -252,7 +251,7 @@ describe('endless instantiation', () => {
       main: "from '/pkg/lib' import Loop, run\nstruct Counter { n: Int }\nfn step<X>(self: Counter, x: X) -> Int: run(self, x)",
       lib: 'trait Loop { fn step<X>(self: Self, x: X) -> Int }\nfn run<S: Loop, X>(s: S, x: X) -> Int: s.step([x])',
     });
-    const [closing] = checkProgram(program).diagnosticsOf(idOf('main'));
+    const [closing] = checkerOf(program).diagnosticsOf(idOf('main'));
     const lib = programModule(program, idOf('lib')).tree.source.text;
     expect(
       closing?.related.map(({ module, span }) => [module, lib.slice(span.start, span.end)]),
@@ -264,7 +263,7 @@ describe('endless instantiation', () => {
       main: "from '/pkg/lib' import helper\nfn useIt() -> Int: helper()",
       lib: 'fn helper() -> Int: 1\nfn grow<T>(x: T) -> Int:\n  grow([x])',
     });
-    const checker = checkProgram(program);
+    const checker = checkerOf(program);
     const bodyOf = vi.spyOn(checker, 'bodyOf');
     checker.diagnosticsOf(idOf('main'));
     expect(bodyOf.mock.calls.map(([declaration]) => declaration.name.text)).not.toContain('grow');

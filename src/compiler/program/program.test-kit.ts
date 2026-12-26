@@ -13,6 +13,7 @@ import {
 } from '../../foundation/language/names/source-files.ts';
 import { isTestModulePath } from '../../foundation/language/well-known/testing.ts';
 import type { Span } from '../../foundation/text/span.ts';
+import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { projectImports } from '../../stdlib/stdlib-loader.ts';
 import { type AnchoredSpan, spanIn } from '../syntax/tree/positions.ts';
@@ -22,6 +23,7 @@ import {
   buildProgram,
   type LocatedModule,
   type ModuleLoader,
+  type ParsedModules,
   type Program,
   type ProgramModule,
   type ProgramOptions,
@@ -60,7 +62,7 @@ export interface ProgramOfOptions {
   /** The keys to start from; the first file by default. */
   readonly roots?: readonly string[] | undefined;
   /** The snapshot whose unchanged trees the new one reuses. */
-  readonly previous?: Program | undefined;
+  readonly previous?: ParsedModules | undefined;
   readonly roles?: ProgramOptions['roles'];
   readonly stdLiterals?: ProgramOptions['stdLiterals'];
   /** Loaders asked after the in-memory one, such as the std modules'. */
@@ -77,7 +79,7 @@ export function programOf(
     roles,
     stdLiterals: literals = stdLiterals,
     loaders = [],
-    sideRunner,
+    sideRunner = testSideRunner,
   }: ProgramOfOptions = {},
 ): Program {
   const load = memoryLoader(files);

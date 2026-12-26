@@ -38,13 +38,10 @@ import { unfolded } from '../../types/type/recursive-types.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 
 /**
- * Why a call of a function a constant may make is refused before it runs (calls.ts): no evaluator
- * was given, its module is read as data, its result is a value only an instance holds, or its type
- * arguments are known only per instantiation.
+ * Why a call of a function a constant may make is refused before it runs (calls.ts): its result
+ * is a value only an instance holds, or its type arguments are known only per instantiation.
  */
 export type CallRefusal =
-  | { readonly kind: 'unevaluated' }
-  | { readonly kind: 'dataModule' }
   | { readonly kind: 'instanceResult'; readonly type: Type }
   | { readonly kind: 'openInstance' };
 
