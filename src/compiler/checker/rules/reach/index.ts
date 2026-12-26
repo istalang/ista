@@ -241,7 +241,7 @@ function unencodedBy(
       return (
         outcome !== undefined &&
         mentionsAnyOf(outcome, parameters) &&
-        checker.json.codecOf(outcome, 'write') === undefined
+        checker.json.outcomeCodecOf(outcome) === undefined
       );
     });
 }
@@ -260,7 +260,7 @@ function entryCallsOf(checker: ReachSeams, type: Type): readonly ResolvedCall[] 
     return [];
   }
   const outcome = outcomeOf(checker, type);
-  const codec = outcome === undefined ? undefined : checker.json.codecOf(outcome, 'write');
+  const codec = outcome === undefined ? undefined : checker.json.outcomeCodecOf(outcome);
   const { kind } = type.entity.declaration;
   const disposed = kind === 'SharedStructDeclaration' || kind === 'ExternStructDeclaration';
   const disposal = disposed ? checker.disposalOf(type) : undefined;

@@ -196,6 +196,10 @@ export class JsonForms implements JsonCodecs {
     return witnessCallAt(witnessesFor(site, type, traitBound), 0);
   }
 
+  outcomeCodecOf(outcome: Type): ResolvedCall | undefined {
+    return this.codecOf(outcome, 'write');
+  }
+
   readonly tellsMembersApart = tellsMembersApart;
 
   crossesAsText(type: Type): boolean {

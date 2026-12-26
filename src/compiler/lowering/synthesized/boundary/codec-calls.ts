@@ -41,7 +41,8 @@ export function codecCall(
  * Undefined when none writes it.
  */
 export function outcomeCodecCall(checker: LoweringChecker, outcome: Type): ClosedCall | undefined {
-  return foundCodecCall(checker, undefined, outcome, 'write');
+  const codec = checker.json.outcomeCodecOf(outcome);
+  return codec === undefined ? undefined : closeCall(codec, undefined, checker);
 }
 
 /** The codec writing or reading `type` as `codecCall` gives it; undefined when none does. */
