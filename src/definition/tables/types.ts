@@ -180,7 +180,8 @@ export const typeDefinition = typeEntries({
 export type TypeDefinition = z.output<typeof typeDefinition>;
 
 /**
- * A type entry as a run reads it (../run/run-tables.ts): nothing that only another build reads, which the program's keys say (../run/program-keys.ts).
+ * A type entry as a run reads it (../run/run-tables.ts): nothing that only another build reads,
+ * which the program's keys say (../run/program-keys.ts).
  */
 export const runType = typeEntries({ entry: {}, union: {}, row: {} });
 

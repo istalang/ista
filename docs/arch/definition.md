@@ -86,7 +86,7 @@ refused at load, never midway through an instance. It refuses:
   one per variant of its source union, a `literalOf`
   reading a union of no literals (`parts/`);
 - two starts of one key, or a `main` naming no start;
-- a handle in a constant or an annotation, which only a running instance holds;
+- a handle in a constant, which only a running instance holds;
 - an entry a purpose names that its caller may not call (a test's runner and suites ista code
   calls, the job server live code calls). A function type carries no mark, so the run holds every
   async call it starts to the rule: an instance starts code of its own kind alone;

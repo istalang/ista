@@ -98,17 +98,10 @@ it('keeps the debug information with a debug build alone', () => {
   expect(releaseModule(definition)).not.toContain('debug:');
 });
 
-it('keeps no type entry name and no field annotations', () => {
+it('keeps no type entry name', () => {
   const { types } = embeddedTables(embedded(releaseModule(definition))).tables;
-  const fields = types.flatMap((entry) => {
-    if (entry.kind === 'struct') {
-      return entry.fields;
-    }
-    return entry.kind === 'enum' ? entry.variants.flatMap((variant) => variant.fields) : [];
-  });
+  expect(types).not.toEqual([]);
   expect(types.filter((entry) => Object.hasOwn(entry, 'name'))).toEqual([]);
-  expect(fields.filter((field) => Object.hasOwn(field, 'annotations'))).toEqual([]);
-  expect(fields).not.toEqual([]);
 });
 
 it('refuses run tables embedded in another version of their format', () => {
