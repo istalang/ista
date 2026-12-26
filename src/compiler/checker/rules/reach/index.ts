@@ -196,8 +196,9 @@ function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is Functi
 
 /**
  * The calls `declaration`'s code makes, through witnesses and waits, and those the witnesses its
- * values carry into an `any` make (§8.3), whose type arguments name its own type parameters: those an instantiation makes anew, through which a callee leaves it what an
- * instantiation alone decides (foundation/structures/graphs/closed-sets.ts).
+ * values carry into an `any` make (§8.3), whose type arguments name its own type parameters:
+ * those an instantiation makes anew, through which a callee leaves it what an instantiation alone
+ * decides (foundation/structures/graphs/closed-sets.ts).
  */
 export function passingCallsOf(
   checker: ReachSeams,
