@@ -39,10 +39,6 @@ import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import { programModule } from '../../../../program/modules.ts';
 import type { Program } from '../../../../program/program.ts';
-import {
-  fieldsDeclarationOf,
-  isFieldsFunction,
-} from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
@@ -317,15 +313,10 @@ export class UsedCode implements UsedCodeQueries {
     return [...declared, ...called];
   }
 
-  /** The top-level item `declaration` is or stands in; a fields function's struct or enum. */
+  /** The top-level item `declaration` is or stands in. */
   #itemOf(declaration: KeyedDeclaration | Declaration): UsedItem {
     return memo(this.#items, declaration, () =>
-      this.#holding(
-        this.#checks.checker.moduleOf(declaration),
-        declaration.kind === 'FunctionDeclaration' && isFieldsFunction(declaration)
-          ? fieldsDeclarationOf(declaration)
-          : declaration,
-      ),
+      this.#holding(this.#checks.checker.moduleOf(declaration), declaration),
     );
   }
 

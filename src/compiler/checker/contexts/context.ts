@@ -242,13 +242,10 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly checkItem: (module: ModuleId, item: Declaration) => void;
   /**
-   * Checks the top-level item `item` of `module` but the annotations it carries itself, once: all
-   * that running its code needs right (constructs/declarations/declarations.ts).
-   */
-  readonly checkCode: (module: ModuleId, item: Declaration) => void;
-  /**
-   * Whether the code of `item`, of `module`, holds no mistake, by the item alone: `checkCode` of
-   * it, the checks that noted for its module, and no error among all those reached, once.
+   * Whether the code of `item`, of `module`, holds no mistake, by the item alone, once: the item
+   * checked but the annotations it carries itself, all that running its code needs right
+   * (constructs/declarations/declarations.ts), the checks that noted for its module, and no error
+   * among all those reached.
    */
   readonly holdsCleanCode: (module: ModuleId, item: Declaration) => boolean;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
@@ -382,8 +379,6 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly noteCheck: (module: ModuleId, check: NotedCheck) => void;
   /** Runs the checks noted for `module` by the entry computing now and by everything it read. */
   readonly checkNoted: (module: ModuleId) => void;
-  /** Runs the check `note` asked for, read by the entry computing now. */
-  readonly runNotedCheck: (note: CheckNote) => void;
 }
 
 /** Whether values of a type may reach a disposable: never, always, or as instantiation decides. */

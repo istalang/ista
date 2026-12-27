@@ -140,8 +140,8 @@ export class KeptReuse {
       unreachable(`${owner.key} is kept with no reads logged.`);
     }
     if (clean !== undefined) {
-      for (const question of kept.questions) {
-        if (!clean.again(question)) {
+      for (const { asked, module, node } of kept.questions) {
+        if (!clean[asked](module, node)) {
           throw new LoweredMistake('An entry taken over reaches a mistake checking reported.');
         }
       }

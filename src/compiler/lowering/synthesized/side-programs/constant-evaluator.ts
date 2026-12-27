@@ -47,10 +47,11 @@
  *   is one job.
  * - **A reach holding a mistake runs nothing**: only lowering knows every function the call reaches,
  *   those its arguments' values hold among them; so before it names a declaration by its key, and
- *   as it reads each body, before writing any of it, it asks the checker whether everything checked
- *   for the constant holds no error (`CheckedClean`, `LoweringOptions.checkedClean`), and stops at
- *   one that doesn't (`LoweredMistake`), so the call runs nothing. The mistake is reported where it is, and
- *   the call reports nothing more.
+ *   as it reads each body, before writing any of it, it asks the checker whether the item's code
+ *   holds no error (`CheckedClean`, `LoweringOptions.checkedClean`), and stops at one that doesn't
+ *   (`LoweredMistake`); and once all is lowered, whether anything the value reached does
+ *   (`holdsWhole`). Either way the call runs nothing: the mistake is reported where it is, and the
+ *   call reports nothing more.
  */
 
 import { definitionBytes } from '../../../../definition/definition.ts';
@@ -99,7 +100,7 @@ export function constantEvaluatorOf(
         lowerSideProgram(checker, () => [call], { fold: false, checkedClean, snapshot, observe }),
       );
       const result = lowered && resultOfSideCall(lowered.lowering, call);
-      if (lowered === undefined || result === undefined) {
+      if (lowered === undefined || result === undefined || !checkedClean.holdsWhole()) {
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;
