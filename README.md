@@ -1,7 +1,8 @@
 <h1>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-on-dark.png">
-  <img src="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-on-light.png" alt="Ista" height="80">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-on-light.png">
+  <img src="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-tile.png" alt="Ista" height="80">
 </picture>
 </h1>
 
