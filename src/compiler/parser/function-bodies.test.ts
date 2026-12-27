@@ -5,17 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createSourceText } from '../../foundation/text/source-text.ts';
-import { scan } from '../scanner/scan.ts';
 import { strayBodies } from '../syntax/tree/tree.test-kit.ts';
-import { createParser } from './grammar/index.ts';
-import { parseText } from './parse.test-kit.ts';
-import type { Parser } from './parser.ts';
-
-function parserOf(text: string): Parser {
-  const source = createSourceText('test.ista', text);
-  return createParser(source, scan(source));
-}
+import { parserOf, parseText } from './parse.test-kit.ts';
 
 describe('a body recorded in an attempt', () => {
   it('is noted as let go when the attempt is undone, though nothing is reported', () => {

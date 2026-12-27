@@ -108,6 +108,13 @@ function skipTo(parser: Parser, isStop: () => boolean): Invalid[] {
   const { cursor } = parser;
   const { start } = cursor.token.span;
   const before = cursor.index;
+  advanceTo(parser, isStop);
+  return cursor.index === before ? [] : [{ kind: 'Invalid', span: parser.spanFrom(start) }];
+}
+
+/** Moves the cursor on, a bracket group at a time, to where `isStop` holds or the region ends. */
+export function advanceTo(parser: Parser, isStop: () => boolean): void {
+  const { cursor } = parser;
   while (!(isStop() || atRegionEnd(parser))) {
     if (isBracketOpener(cursor.kind)) {
       cursor.skipGroup();
@@ -115,5 +122,4 @@ function skipTo(parser: Parser, isStop: () => boolean): Invalid[] {
       cursor.advance();
     }
   }
-  return cursor.index === before ? [] : [{ kind: 'Invalid', span: parser.spanFrom(start) }];
 }
