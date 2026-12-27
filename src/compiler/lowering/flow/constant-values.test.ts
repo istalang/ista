@@ -46,6 +46,8 @@ describe('a literal with nothing to compute', { timeout: longTestTimeout }, () =
       'Array<Shape | Int>',
       '[Shape.Circle(1.5), Shape.Dot, 4]',
     ],
+    ['negated numbers, which are literals (§4.3)', 'Array<Int>', '[-1, 2, -3]'],
+    ['a negated number inside a row', 'Array<(Float, Point)>', '[(-1.5, Point{x: -1, y: -2})]'],
   ])('is one constant: %s', (_, type, literal) => {
     expect(builtIn(type, literal)).toEqual({ built: 0, constants: 1 });
   });
