@@ -102,11 +102,7 @@ export class Annotations implements AnnotationChecks {
         const type = annotationType(seams.checker, { module, node, checked });
         return type && { node, module, type };
       },
-      cyclic: cyclicAt(
-        seams.checker,
-        (node, module) => ({ node, module }),
-        () => this.#values.stoodIn(),
-      ),
+      cyclic: cyclicAt(seams.checker, (node, module) => ({ node, module })),
     });
     this.#values = new AnnotationValues(seams);
   }

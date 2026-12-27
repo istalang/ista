@@ -47,8 +47,7 @@
  *   entry read; a note made outside every entry is a broken invariant.
  */
 
-import type { Equality } from '../../equality.ts';
-import { sameItems } from '../../equality.ts';
+import { type Equality, sameItems } from '../../equality.ts';
 import { unreachable } from '../../unreachable.ts';
 import { SequenceMemo, strongly } from '../index.ts';
 import { AskingFirst } from './asked-first.ts';
@@ -251,6 +250,9 @@ export class Entries<Note> {
     running.log.push({ kind: 'newNotes', notes });
     return notes;
   }
+
+  /** Whether the entry computing now was found on a cycle so far: it reports, where its table does. */
+  readonly onCycle = (): boolean => isMember(this.#current());
 
   #current(): Entry<Note> {
     return this.#running.at(-1) ?? unreachable('A note was made or read outside every entry.');

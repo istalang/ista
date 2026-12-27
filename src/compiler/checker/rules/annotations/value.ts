@@ -29,7 +29,6 @@ import {
 } from '../../surface/declared/annotations/checked-annotation.ts';
 import type {
   CheckedClean,
-  CleanQuestions,
   ValueOwner,
 } from '../../surface/declared/constants/constant-evaluator.ts';
 import {
@@ -51,8 +50,6 @@ type CleanOf = (checker: CheckerContext, module: ModuleId, owner: ValueOwner) =>
 interface Computing {
   readonly checker: CheckerContext;
   readonly cleanOf: CleanOf;
-  /** How many times an entry of an annotation stood in for itself so far (`cyclicAt`). */
-  readonly stoodIn?: () => number;
 }
 
 /** What ProgramChecker gives: `Computing`, and each annotation's value checked as a value of its own. */
@@ -136,12 +133,12 @@ function annotationValueAt(
 
 /** `valued`'s value, closed at `of` where it is computed per instantiation, holding no `any`. */
 function formOf(
-  { checker, cleanOf, stoodIn = () => 0 }: Computing,
+  { checker, cleanOf }: Computing,
   { module, node, checked }: Valued,
   of: NominalType | undefined,
 ): ConstantForm | undefined {
   const owner = { kind: 'annotation', module, annotation: node, ...(of && { of }) } as const;
-  const clean = untilStoodIn(cleanOf(checker, module, owner), stoodIn);
+  const clean = cleanOf(checker, module, owner);
   const form = computedValue(checker, { owner, module, body: checked }, clean);
   if (form !== undefined && [...formsIn(form)].some((part) => part.kind === 'any')) {
     checker.report(module, checkerDiagnostics.annotationHoldsAny(node.value.span));
@@ -163,26 +160,6 @@ function sameAnnotationValue(
     : second.kind === 'perInstance';
 }
 
-/**
- * `clean`, answering no once an annotation's entry stood in for itself after it was made: the run
- * has come back to a value being computed, so what it checked since rests on a stand-in, and
- * lowering it would meet code half checked. The value's owner reports the cycle (`reachedChecking`).
- */
-function untilStoodIn(clean: CheckedClean, stoodIn: () => number): CheckedClean {
-  const before = stoodIn();
-  const isCyclic = () => stoodIn() !== before;
-  const guarded = (questions: CleanQuestions): CleanQuestions => ({
-    named: (module, node) => !isCyclic() && questions.named(module, node),
-    read: (module, node) => !isCyclic() && questions.read(module, node),
-  });
-  return {
-    ...guarded(clean),
-    ownSoFar: () => !isCyclic() && clean.ownSoFar(),
-    reachedChecking: () => isCyclic() || clean.reachedChecking(),
-    shared: () => guarded(clean.shared()),
-  };
-}
-
 /** An annotation computed per instantiation, at a closed instance of its declaration. */
 interface AtInstance {
   readonly node: Annotation;
@@ -202,16 +179,7 @@ export class AnnotationValues {
    */
   readonly #instances: EntryTable<CheckerNote, string, ConstantForm | undefined, AtInstance>;
 
-  /** How many times an entry of an annotation stood in for itself (`untilStoodIn`). */
-  #stoodIn = 0;
-
-  /** Notes that an entry of an annotation stood in for itself. */
-  readonly stoodIn = (): void => {
-    this.#stoodIn += 1;
-  };
-
-  constructor(given: ValueSeams) {
-    const seams = { ...given, stoodIn: () => this.#stoodIn };
+  constructor(seams: ValueSeams) {
     const { checker, bodies } = seams;
     this.#checker = checker;
     const valued = (node: Annotation, module: ModuleId) => ({
@@ -224,17 +192,13 @@ export class AnnotationValues {
       compute: (node: Annotation, { module, type }: NominalTyped) =>
         annotationValue(seams, valued(node, module), type),
       equal: sameAnnotationValue,
-      cyclic: cyclicAt(checker, (node, { module }) => ({ node, module }), this.stoodIn),
+      cyclic: cyclicAt(checker, (node, { module }) => ({ node, module })),
     });
     this.#instances = checker.entries.table({
       name: 'annotation values at instances',
       compute: (_key: string, { node, of }: AtInstance) =>
         annotationValueAt(seams, valued(node, of.entity.module), of),
-      cyclic: cyclicAt(
-        checker,
-        (_key, { node, of }) => ({ node, module: of.entity.module }),
-        this.stoodIn,
-      ),
+      cyclic: cyclicAt(checker, (_key, { node, of }) => ({ node, module: of.entity.module })),
     });
   }
 
@@ -269,13 +233,9 @@ export class AnnotationValues {
 export function cyclicAt<Key, Context>(
   checker: Pick<CheckerContext, 'report'>,
   written: (key: Key, context: Context) => Pick<CheckedAnnotation, 'node' | 'module'>,
-  stoodIn: () => void,
 ) {
   return {
-    // The cycle's answer is no value.
-    standIn: (): undefined => {
-      stoodIn();
-    },
+    standIn: () => undefined,
     reportMember: (key: Key, context: Context) => {
       const { node, module } = written(key, context);
       checker.report(module, checkerDiagnostics.annotationCycle(node.span));

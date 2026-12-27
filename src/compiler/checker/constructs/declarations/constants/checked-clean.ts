@@ -80,10 +80,10 @@ export function checkedCleanOf(
   });
   return {
     ...own,
-    reachedChecking: () => reachedChecking,
+    reachedChecking: () => reachedChecking || checker.entries.onCycle(),
     ownSoFar: () => {
       reached.checkNoted([module]);
-      return !(instantiated.isEndless() || reached.any());
+      return !(checker.entries.onCycle() || instantiated.isEndless() || reached.any());
     },
     shared: () =>
       questions(checker, {
@@ -115,6 +115,12 @@ function questions(
   { instantiated, reached, noted, ran, cyclic }: Asking,
 ): CleanQuestions {
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
+    // The entries' own answer, for whichever entry asks: lowering's own among them, so the value's
+    // owner is told, its entry not yet known to be on the cycle.
+    if (checker.entries.onCycle()) {
+      cyclic();
+      return false;
+    }
     const item = itemHolding(checker, declaring, node);
     if (item === undefined) {
       return true;
@@ -128,6 +134,10 @@ function questions(
       }
       checker.checkCode(declaring, item);
       reached.checkNoted(noted(declaring));
+      if (checker.entries.onCycle()) {
+        cyclic();
+        return false;
+      }
     }
     return !(
       instantiated.isEndless() ||

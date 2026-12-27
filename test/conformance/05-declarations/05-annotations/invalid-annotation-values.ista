@@ -45,8 +45,23 @@ struct Worded:
   age: Int
 
 fn worded() using{} -> String: json.stringify(json.encode(Worded{age: 3}))
-#~^ 5559 `worded`
-#~^^ 5114 `json.encode(Worded{age: 3})`
+#~^ 5114 `json.encode(Worded{age: 3})`
+
+# An annotation reading one that reads itself is on no cycle, declared before it or after.
+struct Label { text: String }
+
+fn ownLabel() -> String: annotation<Label, SelfRead>()?.text ?? "-"
+fn itsLabel() -> String: annotation<Label, SelfRead>()?.text ?? "-"
+
+@Label{text: `r${itsLabel()}`}
+struct ReadBefore { a: Int }
+
+@Label{text: ownLabel()}
+#~^ 5961 `@Label{text: ownLabel()}`
+struct SelfRead { a: Int }
+
+@Label{text: `r${itsLabel()}`}
+struct ReadAfter { a: Int }
 
 # One computed at each instantiation, reading its own value there.
 struct Named<T> { name: String }
