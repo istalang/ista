@@ -4,6 +4,7 @@
  * an open use is known by, and the call's checked body, which lowering writes as the run's code.
  */
 
+import type { Entity } from '../../../binder/entities/index.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { substitutionFor } from '../../types/parts/substitution-building.ts';
@@ -13,6 +14,9 @@ import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { CheckedBody } from '../body/checked-body.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
+
+/** What a name of a type names: a declaration, with the module declaring it. */
+export type NamedTypeEntity = Extract<Entity, { readonly kind: 'type' }>;
 
 export interface ComputedAliasQueries {
   /**
@@ -30,6 +34,11 @@ export interface ComputedAliasQueries {
    * undefined for a use no call computes.
    */
   readonly callOf: (use: ReducibleUse) => ResolvedCall | undefined;
+  /**
+   * The computed aliases the layout of the type `named` names, itself if it is one, at any depth
+   * through the declared types its declaration writes; none for a type naming none.
+   */
+  readonly namedBy: (named: NamedTypeEntity) => readonly ComputedAlias[];
   /** Checks `alias`'s own declaration: its call, and its bound. */
   readonly check: (alias: ComputedAlias) => void;
 }

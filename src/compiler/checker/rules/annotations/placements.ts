@@ -77,6 +77,7 @@ export const placements: Record<
   onUnmet: (place) => (place.kind === 'trait' ? undefined : 'elsewhere'),
   mustUse: (place) =>
     (place.kind === 'struct' && !place.isExtern) || place.kind === 'enum' ? undefined : 'elsewhere',
+  compileTime: functionOnly,
   holds: (place, { isStd }) => {
     if (place.kind !== 'struct') {
       return 'elsewhere';

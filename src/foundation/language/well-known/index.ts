@@ -133,6 +133,8 @@ export const wellKnown = {
   onEmpty: { role: 'prelude', name: 'OnEmpty' },
   onUnmet: { role: 'prelude', name: 'OnUnmet' },
   mustUse: { role: 'prelude', name: 'MustUse' },
+  /** On a function: what the build may run is judged at its declaration (§5.5). */
+  compileTime: { role: 'prelude', name: 'CompileTime' },
   /** JSON as a value: what the codecs turn typed values into and back from (§17.4). */
   json: { role: 'json', name: 'Json' },
   /**
