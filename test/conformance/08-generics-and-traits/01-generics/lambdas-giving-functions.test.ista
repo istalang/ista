@@ -14,8 +14,15 @@ fn two<A, C>(value: A, first: fn(A) -> C, last: fn(A) -> C) -> C:
 
 fn optional<...A, B>(body: fn(...A) -> B?, ...args: A) -> B?: body(...args)
 fn forwarded<...A, B>(body: fn(...A) -> B, ...args: A) -> B?: optional(body, ...args)
+fn held<...A>(body: fn(...A) -> any(Stringable), ...args: A) -> Int:
+  match body(...args):
+    case Int as n: n
+    case _: 0
+fn forwardedHeld<...A, B: Stringable>(body: fn(...A) -> B, ...args: A) -> Int: held(body, ...args)
 ista async fn awaited<...A, B>(body: ista async fn(...A) -> B, ...args: A) -> B:
   await body(...args)
+ista async fn forwardedAwaited<...A, B>(body: fn(...A) -> B, ...args: A) -> B:
+  await awaited(body, ...args)
 fn inc(n: Int) -> Int: n + 1
 
 fn direct() -> Int:
@@ -55,5 +62,12 @@ fn suite() -> Array<Test>: [
     "a result made an optional, with the pack decided and still open"
     fn(): assertEq((optional(inc, 1), forwarded(inc, 1)), (2, 2))
   )
-  test("a result made a future", ista async fn(): assertEq(await awaited(inc, 1), 2))
+  test(
+    "a result put into an `any`, with the pack decided and still open"
+    fn(): assertEq((held(inc, 1), forwardedHeld(inc, 1)), (2, 2))
+  )
+  test(
+    "a result made a future, with the pack decided and still open"
+    ista async fn(): assertEq((await awaited(inc, 1), await forwardedAwaited(inc, 1)), (2, 2))
+  )
 ]
