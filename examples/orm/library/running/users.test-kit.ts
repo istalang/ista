@@ -6,8 +6,8 @@ import { created, gives, programOf, type runtimeOver } from '../library.test-kit
 export const usersProgram = (text: string) =>
   programOf(`
 from '/std/runtime' import * as runtime
-from './schema/annotations' import PrimaryKey, Unique
-from './schema/table' import generated, Schema, tableOf
+from './schema/annotations' import Generated, PrimaryKey, Unique
+from './schema/table' import Schema, tableOf
 from './sql/creation' import createTables
 from './expressions/expr' import expr
 from './statements/insert' import insert
@@ -19,8 +19,8 @@ from './running/database' import db
 from './running/once' import attempt, Attempt
 from './running/transactions' import Tx
 
-struct User { @PrimaryKey id: Int, @Unique email: String }
-const users = tableOf<User>().generated("id")
+struct User { @PrimaryKey @Generated id: Int, @Unique email: String }
+const users = tableOf<User>()
 const schema = Schema.of([users])
 ${created}
 live async fn create() -> Result<Unit, DbError>:

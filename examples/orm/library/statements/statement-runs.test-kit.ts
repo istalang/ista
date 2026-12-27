@@ -14,8 +14,8 @@ from '/std/time' import Time
 from './expressions/aggregates' import average, count, greatest, least, sum
 from './expressions/expr' import expr
 from './expressions/raw' import sql
-from './schema/annotations' import Column, PrimaryKey
-from './schema/table' import generated, Schema, tableOf
+from './schema/annotations' import Generated, Column, PrimaryKey
+from './schema/table' import Schema, tableOf
 from './sql/creation' import createTables
 from './sql/errors' import DbError
 from './running/database' import db
@@ -31,6 +31,7 @@ from './statements/update' import delete, update
 
 struct User:
   @PrimaryKey
+  @Generated
   id: Int
   @Column{"mail"}
   email: String
@@ -40,7 +41,7 @@ struct User:
 struct Order { @PrimaryKey id: Int, userId: Int, total: Int, weight: Float, at: Time }
 struct Count { @PrimaryKey id: Int, seen: Int, note: String?, sure: Bool }
 
-const users = tableOf<User>().generated("id")
+const users = tableOf<User>()
 const orders = tableOf<Order>()
 const counts = tableOf<Count>()
 ${created}

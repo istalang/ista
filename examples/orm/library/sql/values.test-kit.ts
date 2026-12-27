@@ -13,8 +13,8 @@ export const program = programOf(`
 from '/std/decimal' import Decimal
 from '/std/json' import Json
 from '/std/time' import Time
-from './schema/annotations' import DefaultValue, PrimaryKey, References, target
-from './schema/table' import generated, Schema, tableOf
+from './schema/annotations' import Generated, DefaultValue, PrimaryKey, References
+from './schema/table' import Schema, tableOf
 from './sql/creation' import createTables
 from './running/externs' import execute
 from './sql/dialects' import Dialect
@@ -33,6 +33,7 @@ enum Mood { Fine, Off(why: String, since: Time) }
 struct Home { city: String, floors: Array<Int>, spans: Array<Float>, note: String? }
 struct Row:
   @PrimaryKey
+  @Generated
   id: Int
   flag: Bool
   count: Int
@@ -52,33 +53,33 @@ struct Row:
   maybeAt: Time?
   maybeHome: Home?
 
-const rows = tableOf<Row>().generated("id")
+const rows = tableOf<Row>()
 type New = Omit<Row, "id">
 
 struct Defaulted:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): true}
+  @DefaultValue{true}
   flag: Bool
 
-  @DefaultValue{fn(): -9_223_372_036_854_775_808}
+  @DefaultValue{-9_223_372_036_854_775_808}
   count: Int
 
   # Seventeen digits: SQLite before 3.53 read this literal's last one wrong.
-  @DefaultValue{fn(): -2.718281828459045e-200}
+  @DefaultValue{-2.718281828459045e-200}
   ratio: Float
 
-  @DefaultValue{fn(): -0.10 as Decimal}
+  @DefaultValue{-0.10 as Decimal}
   price: Decimal
 
-  @DefaultValue{fn(): "it's \\\\n \\"quoted\\" ?1"}
+  @DefaultValue{"it's \\\\n \\"quoted\\" ?1"}
   name: String
 
-  @DefaultValue{fn(): Time{value: -1}}
+  @DefaultValue{Time{value: -1}}
   at: Time
 
-  @DefaultValue{fn(): Home{city: "'", floors: [1], spans: [0.5, 1e300], note: none}}
+  @DefaultValue{Home{city: "'", floors: [1], spans: [0.5, 1e300], note: none}}
   home: Home
 
 const defaulted = tableOf<Defaulted>()
@@ -87,17 +88,17 @@ struct User:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Team, "id">()}
+  @References<Team, "id">
   teamId: Int
 
-  @References{fn(): target<User, "id">()}
+  @References<User, "id">
   bossId: Int?
 
 struct Team:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<User, "id">()}
+  @References<User, "id">
   ownerId: Int?
 
 const users = tableOf<User>()

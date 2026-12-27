@@ -2,11 +2,12 @@
 
 from '/std/json' import Json
 from '/std/time' import Time
-from '../schema/annotations' import Column, PrimaryKey
+from '../schema/annotations' import Column, Generated, PrimaryKey
 from '../schema/table' import tableOf
 
 struct User:
   @PrimaryKey
+  @Generated
   id: Int
 
   @Column{"mail"}
@@ -24,5 +25,5 @@ struct Order:
   total: Int
   at: Time
 
-const users = tableOf<User>().generated("id")
+const users = tableOf<User>()
 const orders = tableOf<Order>()

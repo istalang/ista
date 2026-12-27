@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { errorsOf } from '../library.test-kit.ts';
 
 const header = `
-from './schema/annotations' import DefaultValue, PrimaryKey, References, target
-from './schema/table' import generated, Schema, tableOf
+from './schema/annotations' import Generated, DefaultValue, PrimaryKey, References
+from './schema/table' import Schema, tableOf
 from './statements/insert' import Conflict, insert
 from './statements/writes' import Write
-struct User { @PrimaryKey id: Int, email: String, age: Int? }
-const users = tableOf<User>().generated("id")
+struct User { @PrimaryKey @Generated id: Int, email: String, age: Int? }
+const users = tableOf<User>()
 `;
 
 /** The errors of the module `body` makes, each as its line's text and its message. */
@@ -24,17 +24,17 @@ describe('a table', () => {
     },
     {
       of: 'with a default of another type',
-      body: 'struct Bad { @PrimaryKey id: Int, @DefaultValue{fn(): "x"} n: Int }\nconst bad = tableOf<Bad>()',
+      body: 'struct Bad { @PrimaryKey id: Int, @DefaultValue{"x"} n: Int }\nconst bad = tableOf<Bad>()',
       says: "@DefaultValue of 'n'",
     },
     {
       of: 'counting a column that is not its key',
-      body: 'struct Bad { @PrimaryKey id: Int, n: Int }\nconst bad = tableOf<Bad>().generated("n")',
+      body: 'struct Bad { @PrimaryKey id: Int, @Generated n: Int }\nconst bad = tableOf<Bad>()',
       says: 'only as the whole primary key',
     },
     {
       of: 'referring to one its schema lacks',
-      body: 'struct Bad { @PrimaryKey id: Int, @References{fn(): target<User, "id">()} userId: Int }\nconst bad = Schema.of([tableOf<Bad>()])',
+      body: 'struct Bad { @PrimaryKey id: Int, @References<User, "id"> userId: Int }\nconst bad = Schema.of([tableOf<Bad>()])',
       says: "a table that isn't there",
     },
   ])('$of is an error at its constant', ({ body, says }) => {

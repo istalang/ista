@@ -5,8 +5,8 @@ import type { Driver } from '../host/driver.ts';
 import { created, gives, programOf, runtimeOver } from '../library.test-kit.ts';
 
 const program = programOf(`
-from './schema/annotations' import PrimaryKey
-from './schema/table' import generated, Schema, tableOf
+from './schema/annotations' import Generated, PrimaryKey
+from './schema/table' import Schema, tableOf
 from './sql/creation' import createTables
 from './running/database' import db
 from './running/externs' import execute
@@ -14,12 +14,13 @@ from './statements/insert' import Conflict, insert
 from './sql/errors' import DbError
 from './running/transactions' import Tx
 
-struct User { @PrimaryKey id: Int, email: String, nick: String, age: Int }
-const users = tableOf<User>().generated("id")
+struct User { @PrimaryKey @Generated id: Int, email: String, nick: String, age: Int }
+const users = tableOf<User>()
 struct Ticket:
   @PrimaryKey
+  @Generated
   id: Int
-const tickets = tableOf<Ticket>().generated("id")
+const tickets = tableOf<Ticket>()
 
 const schema = Schema.of([users, tickets])
 ${created}

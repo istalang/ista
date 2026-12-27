@@ -9,23 +9,19 @@ from './query' import Condition
 from './sources' import numbered, origin, placed, Row, rowOf
 from './writes' import Write, writeOf
 
-fn update<R: {}, G: keyof(R)>(
-  esc table: TableOf<R, G>
-  set: inert fn(Patch<R, G>)
-  where: Condition<R>
-) -> Write<R>:
+fn update<R: {}>(esc table: TableOf<R>, set: inert fn(Patch<R>), where: Condition<R>) -> Write<R>:
   """
   Changes the rows for which `where` holds: `update(users, set: expr { it.age = 31 }, where: expr { it.id == 3 })`.
   `where: expr { true }` says every row.
   """
   _onRows(table, "update ", " set ", where, fn row: _assigned(table.info, patched(row, set)))
 
-fn delete<R: {}, G: keyof(R)>(esc from: TableOf<R, G>, where: Condition<R>) -> Write<R>:
+fn delete<R: {}>(esc from: TableOf<R>, where: Condition<R>) -> Write<R>:
   """Deletes the rows for which `where` holds: `delete(from: users, where: expr { it.id == 3 })`."""
   _onRows(from, "delete from ", "", where, fn _: sqlText(""))
 
-fn _onRows<R: {}, G: keyof(R)>(
-  esc table: TableOf<R, G>
+fn _onRows<R: {}>(
+  esc table: TableOf<R>
   verb: String
   then: String
   where: Condition<R>

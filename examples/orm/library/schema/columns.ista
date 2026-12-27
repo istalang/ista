@@ -20,10 +20,12 @@ struct Field:
   isUnique: Bool
   # whether its JSON has another name for it, or none
   isRenamed: Bool
-  default: (inert fn() -> any(Encodable))?
+  isGenerated: Bool
+  # what its `@DefaultValue`s give, and what its `@References` name
+  defaults: Array<any(Encodable)>
   # whether a value is one of the field's
   takes: inert fn(any(Encodable)) -> Bool
-  to: (inert fn() -> Target)?
+  to: Array<Target>
 
 type _KindName = "none" | "any" | "boolean" | "integer" | "real" | "decimal" | "text" | "time" | "unit" | "json"
 
@@ -87,19 +89,17 @@ fn columnOf(field: Field) -> ColumnInfo:
 
 fn defaultOf(field: Field) -> Result<Json, String>:
   """What `@DefaultValue` gives `field`, as JSON; `none` where it has none, and why not where it isn't one of its values."""
+  if field.defaults.length() == 0: return Ok(none)
+  const value = field.defaults[0]
+  const written = json.encode(value)
+  # Its type, not its JSON, says whether a field takes it: a text would pass for a time.
+  if field.takes(value) or field.stored.isAnyJson:
+    return Ok(written)
   const type = field.stored.type
-  match field.default:
-    case None: Ok(none)
-    case given:
-      const value = given()
-      const written = json.encode(value)
-      # Its type, not its JSON, says whether a field takes it: a text would pass for a time.
-      if field.takes(value) or field.stored.isAnyJson:
-        return Ok(written)
-      const takes = _spelled(type)
-      Err(
-        `it takes ${takes}, and is given ${json.stringify(written)}, which isn't one of its values; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(type)}`
-      )
+  const takes = _spelled(type)
+  Err(
+    `it takes ${takes}, and is given ${json.stringify(written)}, which isn't one of its values; write \`@DefaultValue{…}\` with ${takes}${_hint(type)}`
+  )
 
 fn _spelled(type: ColumnType) -> String:
   match type:

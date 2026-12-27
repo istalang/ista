@@ -1,12 +1,12 @@
 from '/std/decimal' import Decimal
-from '/std/json' import Json, JsonName, JsonSkip
+from '/std/json' import Encodable, Json, JsonName, JsonSkip
 from '/std/testing' import assert, assertEq, expectPanic, Suite, Test, test
 from '/std/time' import Time
 from './shapes' import ColumnType, IndexInfo, Reference
-from './table' import column, generated, Schema, tableOf
+from './table' import column, Schema, tableOf
 from './annotations' import (
-  Column, DefaultValue, Index, Indexes, PrimaryKey, References
-  snakeCase, Table, target, Unique
+  Column, DefaultValue, Generated, Index, Indexes, PrimaryKey
+  References, snakeCase, Table, Target, Unique
 )
 
 @Suite{"a table read off its struct"}
@@ -118,17 +118,18 @@ fn columnTypes():
 }
 struct Seat:
   @PrimaryKey
+  @Generated
   id: Int
 
-  @References{fn(): target<OrderLine, "id">()}
+  @References<OrderLine, "id">
   teamId: Int?
 
   @Unique
-  @DefaultValue{fn(): 7}
+  @DefaultValue{7}
   seat: Int
 
 fn annotated():
-  const info = tableOf<Seat>().generated("id").info
+  const info = tableOf<Seat>().info
   assertEq(info.shape.primaryKey, ["id"])
   assertEq(info.shape.indexes, [
     IndexInfo{columns: ["seat"], unique: true}
@@ -146,31 +147,31 @@ struct Defaulted:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): true}
+  @DefaultValue{true}
   flag: Bool
 
-  @DefaultValue{fn(): 3.0}
+  @DefaultValue{3.0}
   ratio: Float?
 
-  @DefaultValue{fn(): 1.50 as Decimal}
+  @DefaultValue{1.50 as Decimal}
   price: Decimal
 
-  @DefaultValue{fn(): "draft"}
+  @DefaultValue{"draft"}
   state: "draft" | "live"
 
-  @DefaultValue{fn(): Time{value: 0}}
+  @DefaultValue{Time{value: 0}}
   at: Time
 
-  @DefaultValue{fn(): Mood.Off("tired")}
+  @DefaultValue{Mood.Off("tired")}
   mood: Mood
 
-  @DefaultValue{fn(): [0.5]}
+  @DefaultValue{[0.5]}
   ratios: Array<Float>
 
-  @DefaultValue{fn(): ["a"]}
+  @DefaultValue{["a"]}
   any: Json
 
-  @DefaultValue{fn(): Home{city: "Bonn"}}
+  @DefaultValue{Home{city: "Bonn"}}
   home: Home?
 
 fn defaults():
@@ -190,6 +191,7 @@ fn defaults():
 struct Keyless { id: Int }
 struct TwoKeys:
   @PrimaryKey
+  @Generated
   id: Int
 
   @PrimaryKey
@@ -231,65 +233,74 @@ struct WrongDefault:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): "x"}
+  @DefaultValue{"x"}
   count: Int
 
 struct WrongState:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): "gone"}
+  @DefaultValue{"gone"}
   state: "draft" | "live"
 
 struct WrongTime:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): "1970-01-01T00:00:00.000Z"}
+  @DefaultValue{"1970-01-01T00:00:00.000Z"}
   at: Time
 
 struct WrongText:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): Time{value: 0}}
+  @DefaultValue{Time{value: 0}}
   name: String
 
 struct WrongKept:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): [1]}
+  @DefaultValue{[1]}
   count: Int
 
 struct WrongShape:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): "x"}
+  @DefaultValue{"x"}
   home: Home
 
 struct HugeDefault:
   @PrimaryKey
   id: Int
 
-  @DefaultValue{fn(): 9_223_372_036_854_775_808}
+  @DefaultValue{9_223_372_036_854_775_808}
   count: Int
 
-struct Texts:
+struct FilledText:
+  @PrimaryKey
+  @Generated
+  id: String
+
+struct FilledOptional:
   @PrimaryKey
   id: String
+
+  @Generated
   at: Time?
 
-  @DefaultValue{fn(): Time{value: 0}}
+struct FilledDefault:
+  @PrimaryKey
+  id: String
+
+  @Generated
+  @DefaultValue{Time{value: 0}}
   since: Time
 
 ista async fn refusals():
   assertRefused(await expectPanic(fn(): tableOf<Keyless>()), "it has no primary key")
-  assertRefused(
-    await expectPanic(fn(): tableOf<TwoKeys>().generated("id"))
-    "only as the whole primary key"
-  )
+  assertRefused(await expectPanic(fn(): tableOf<TwoKeys>()), "only as the whole primary key")
   assertRefused(await expectPanic(fn(): tableOf<Clash>()), "it has two columns named 'team_id'")
   assertRefused(
     await expectPanic(fn(): tableOf<WrongIndex>())
@@ -318,13 +329,12 @@ ista async fn refusals():
     "the @DefaultValue of 'home' isn't one of its values: it takes a value of its own type"
   )
   assertRefused(await expectPanic(fn(): tableOf<HugeDefault>()), "doesn't fit in 64 bits")
+  assertRefused(await expectPanic(fn(): tableOf<TwoTargets>()), "'bossId' has two @References")
+  assertRefused(await expectPanic(fn(): tableOf<TwoDefaults>()), "'count' has two @DefaultValue")
+  assertRefused(await expectPanic(fn(): tableOf<FilledText>()), "only an Int or a Time can")
+  assertRefused(await expectPanic(fn(): tableOf<FilledOptional>()), "so it is never none")
   assertRefused(
-    await expectPanic(fn(): tableOf<Texts>().generated("id"))
-    "only an Int or a Time can"
-  )
-  assertRefused(await expectPanic(fn(): tableOf<Texts>().generated("at")), "so it is never none")
-  assertRefused(
-    await expectPanic(fn(): tableOf<Texts>().generated("since"))
+    await expectPanic(fn(): tableOf<FilledDefault>())
     "so it can't have a @DefaultValue"
   )
 
@@ -340,28 +350,28 @@ struct ToTeam:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Team, "id">()}
+  @References<Team, "id">
   teamId: Int
 
 struct ToText:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Team, "code">()}
+  @References<Team, "code">
   teamId: Int
 
 struct ToName:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Team, "name">()}
+  @References<Team, "name">
   team: String
 
 struct ToCode:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Team, "code">()}
+  @References<Team, "code">
   team: String
 
 @Indexes{[Index{fields: ["name"], unique: true}]}
@@ -376,21 +386,53 @@ struct Boss:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Boss, "id">()}
+  @References<Boss, "id">
+  bossId: Int
+
+# An annotation of a test's own, which says both what the library reads by trait.
+struct Elsewhere
+
+fn target(self: Elsewhere) -> Target:
+  Target{table: "boss", column: "id"}
+
+fn given(self: Elsewhere) -> any(Encodable): 2
+
+struct TwoTargets:
+  @PrimaryKey
+  id: Int
+
+  @References<Boss, "id">
+  @Elsewhere
+  bossId: Int
+
+struct TwoDefaults:
+  @PrimaryKey
+  id: Int
+
+  @DefaultValue{1}
+  @Elsewhere
+  count: Int
+
+struct CountedBoss:
+  @PrimaryKey
+  @Generated
+  id: Int
+
+  @References<CountedBoss, "id">
   bossId: Int
 
 struct Left:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Right, "id">()}
+  @References<Right, "id">
   right: Int
 
 struct Right:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Left, "id">()}
+  @References<Left, "id">
   left: Int
 
 ista async fn schemaRefusals():
@@ -419,7 +461,7 @@ ista async fn schemaRefusals():
   )
   assertEq(Schema.of([tableOf<Boss>()]).tables.length(), 1)
   assertRefused(
-    await expectPanic(fn(): Schema.of([tableOf<Boss>().generated("id")]))
+    await expectPanic(fn(): Schema.of([tableOf<CountedBoss>()]))
     "so no first row could go in"
   )
 

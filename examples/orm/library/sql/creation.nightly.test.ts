@@ -25,7 +25,7 @@ struct Node:
   @Unique
   code: String
 
-  @References{fn(): target<Node, "code">()}
+  @References<Node, "code">
   parent: String?
 
 struct Team:
@@ -33,14 +33,14 @@ struct Team:
   id: Int
 
   @Unique
-  @References{fn(): target<Person, "id">()}
+  @References<Person, "id">
   ownerId: Int?
 
 struct Person:
   @PrimaryKey
   id: Int
 
-  @References{fn(): target<Team, "ownerId">()}
+  @References<Team, "ownerId">
   boss: Int?
 
 const nodes = tableOf<Node>()

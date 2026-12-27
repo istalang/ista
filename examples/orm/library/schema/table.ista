@@ -9,8 +9,8 @@ from './references' import unheld
 from './shapes' import columnNamed, IndexInfo, Reference, TableColumn, TableShape
 from './soundness' import clashing, repeated, unsound
 from './annotations' import (
-  Column, columnNameOf, DefaultValue, Index, Indexes, PrimaryKey
-  References, tableName, Target, Unique
+  Column, columnNameOf, Defaulting, Generated, Index, Indexes
+  PrimaryKey, Referring, tableName, Unique
 )
 
 struct TableInfo:
@@ -25,13 +25,13 @@ fn column(self: TableInfo, field: String) -> TableColumn:
       panic(`${self.shape.name} has no field '${field}'.`)
     case found: found
 
-struct TableOf<R: {}, G: keyof(R) = Never>:
-  """A table whose rows are `R`, the database filling the columns of `G`."""
+struct TableOf<R: {}>:
+  """A table whose rows are `R`."""
   info: TableInfo
 
 fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
   """
-  The table whose rows are `R`, a struct with a `@PrimaryKey`: `const users = tableOf<User>().generated("id")`. Kept in a
+  The table whose rows are `R`, a struct with a `@PrimaryKey`: `const users = tableOf<User>()`. Kept in a
   constant, a struct that makes no table is a compile error there.
   """
   const fields = [
@@ -42,9 +42,10 @@ fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
       isKey: annotation<PrimaryKey, R, K>() != none
       isUnique: annotation<Unique, R, K>() != none
       isRenamed: annotation<JsonName, R, K>() != none or annotation<JsonSkip, R, K>() != none
-      default: annotation<DefaultValue, R, K>()?.value
+      isGenerated: annotation<Generated, R, K>() != none
+      defaults: annotations<any(Defaulting), R, K>().map { it.given() }
       takes: isOne<R[K]>
-      to: annotation<References, R, K>()?.to
+      to: annotations<any(Referring), R, K>().map { it.target() }
     }
   ]
   TableOf{
@@ -64,21 +65,6 @@ fn _tableNamed(name: String, fields: Array<Field>, over: Array<Index>) -> TableI
       indexes.push(IndexInfo{columns: [column], unique: true})
   for index in over: indexes.push(_indexed(name, index, columnOf))
   _made(TableShape{name, columns, primaryKey, indexes}, columnOf)
-
-fn generated<R: {}, G: keyof(R)>(self: TableOf<R>, ...fields: Array<G>) -> TableOf<R, G>:
-  """
-  Has the database fill `fields`, which an insert then leaves out: an `Int` that is the whole primary key is counted, and a
-  `Time` is the moment of the insertion.
-  """
-  const TableInfo{shape, columnOf} = self.info
-  const names = fields.map(fn field: columnOf[field])
-  const columns = shape.columns.map(
-    fn each: TableColumn{
-      ...each
-      generated: each.column.name in names
-    }
-  )
-  TableOf{info: _made(TableShape{...shape, columns}, columnOf)}
 
 fn _made(shape: TableShape, columnOf: Map<String, String>) -> TableInfo:
   if unsound(shape) is String as why: _refuse(shape.name, why)
@@ -146,6 +132,8 @@ fn _columnOf(table: String, field: Field) -> TableColumn:
       table
       `the field '${field.name}' has @JsonName or @JsonSkip, which a row's can't; @Column names its column`
     )
+  if field.defaults.length() > 1:
+    _refuse(table, `the field '${field.name}' has two @DefaultValue`)
   const default = match defaultOf(field):
     case Ok(value): value
     case Err(why):
@@ -153,12 +141,20 @@ fn _columnOf(table: String, field: Field) -> TableColumn:
   const column = columnOf(field)
   if unsendable(default, column.type) is String as why:
     _refuse(table, `the @DefaultValue of '${field.name}' can't be stored: ${why}`)
-  const references = match field.to:
-    case None: none
-    case known:
-      const Target{table, column} = known()
-      Reference{table, column}
-  TableColumn{column, default, references}
+  if field.to.length() > 1:
+    _refuse(table, `the field '${field.name}' has two @References, and a column refers to one`)
+  const references = if field.to.length() == 0: none
+  else:
+    Reference{
+      table: field.to[0].table
+      column: field.to[0].column
+    }
+  TableColumn{
+    column
+    generated: field.isGenerated
+    default
+    references
+  }
 
 fn _indexed(table: String, index: Index, columnOf: Map<String, String>) -> IndexInfo:
   if index.fields.length() == 0:

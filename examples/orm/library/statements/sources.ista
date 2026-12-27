@@ -30,7 +30,7 @@ trait Source<R: {}>:
   """Where rows of `R` come from."""
   fn origin(self: Self) -> Origin<R>
 
-fn origin<R: {}, G: keyof(R)>(self: TableOf<R, G>) -> Origin<R>:
+fn origin<R: {}>(self: TableOf<R>) -> Origin<R>:
   named(sqlName(self.info.shape.name), 1, columnsOf(self.info, fn name: columnIn(1, 0, name)))
 
 fn origin<R: {}>(self: Origin<R>) -> Origin<R>: self

@@ -1,7 +1,7 @@
 from '/std/testing' import assertEq, Suite, Test, test
 from '/std/time' import Time
-from '../schema/annotations' import Column, PrimaryKey, Unique
-from '../schema/table' import generated, tableOf
+from '../schema/annotations' import Column, Generated, PrimaryKey, Unique
+from '../schema/table' import tableOf
 from '../sql/dialects' import Dialect
 from '../sql/said.test' import Said, said
 from './insert' import Conflict, insert
@@ -17,6 +17,7 @@ fn insertSuite() -> Array<Test>: [
 
 struct User:
   @PrimaryKey
+  @Generated
   id: Int
 
   @Unique
@@ -26,7 +27,7 @@ struct User:
   nick: String?
   since: Time
 
-const users = tableOf<User>().generated("id")
+const users = tableOf<User>()
 const noon = Time{value: 5}
 
 fn one():
@@ -106,9 +107,10 @@ fn returning():
 
 struct Ticket:
   @PrimaryKey
+  @Generated
   id: Int
 
-const tickets = tableOf<Ticket>().generated("id")
+const tickets = tableOf<Ticket>()
 
 fn filled():
   const ids = "insert into \"ticket\" (\"id\") "

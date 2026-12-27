@@ -1,6 +1,7 @@
 # What a table's struct says of its table, beyond its fields' names and types. Each is an ordinary struct, read by
-# `tableOf` alone. What a reference names is a function of types, `target<Team, "id">()`, so a misspelled column doesn't
-# compile, and it is called only when the table is read, so two tables may refer to each other.
+# `tableOf`, and `@Generated` by the types of an insert and an update too. What a reference names it names by types,
+# `@References<Team, "id">`, so a misspelled column doesn't compile; its names are read only when the table is, so two
+# tables may refer to each other.
 #
 # What the database calls a table and its columns is read here too, so what reads a struct and what only names one agree.
 """The annotations of a table's struct: `@Table`, `@Column`, `@PrimaryKey`, `@Unique`, `@References` and the like."""
@@ -30,25 +31,49 @@ struct Indexes:
   """On a table's struct, the indexes over several columns: `@Indexes{[Index{fields: ["teamId", "email"]}]}`."""
   indexes: Array<Index>
 
-struct DefaultValue:
+struct Generated
   """
-  On a field, what the rows already there get when a migration adds its column: `@DefaultValue{fn(): 0}`. An insert still
+  On a field, the database fills its column, so an insert leaves it out and an update never writes it: an `Int` that is
+  the whole primary key is counted, and a `Time` is the moment of the insertion.
+  """
+
+fn _generatedKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Generated, R, K>() != none:
+      keys.push(Type.literal(K))
+  Type.union(keys)
+
+# The fields of `R` the database fills, those with `@Generated`.
+type GeneratedOf<R: {}>: keyof(R) = _generatedKeys<R>()
+
+struct DefaultValue<T: Encodable>:
+  """
+  On a field, what the rows already there get when a migration adds its column: `@DefaultValue{0}`. An insert still
   gives every field.
   """
-  # A function, since an annotation holds no `any` value; one typed by its value instead is found only by code that
-  # guesses its type, so one of a wrong type would be read as none.
-  value: inert fn() -> any(Encodable)
+  value: T
+
+trait Defaulting:
+  """An annotation saying what a field's rows get by default, whatever the type of its value."""
+  fn given(self: Self) -> any(Encodable)
+
+fn given<T: Encodable>(self: DefaultValue<T>) -> any(Encodable):
+  self.value
 
 struct Target:
-  """What a reference points at, by the database's names; `target` makes one."""
+  """What a reference points at, by the database's names."""
   table: String
   column: String
 
-struct References:
-  """On a field, its value is one of another table's column: `@References{fn(): target<Team, "id">()}`."""
-  to: inert fn() -> Target
+struct References<R: {}, K in keyof(R)>
+  """On a field, its value is one of another table's column: `@References<Team, "id">`."""
 
-fn target<R: {}, K in keyof(R)>() -> Target:
+trait Referring:
+  """An annotation saying which column a field refers to, whatever table it is of."""
+  fn target(self: Self) -> Target
+
+fn target<R: {}, K in keyof(R)>(self: References<R, K>) -> Target:
   """The column of the field `K` of the table whose rows are `R`."""
   Target{table: tableName<R>(), column: columnName<R, K>()}
 
