@@ -84,7 +84,7 @@ phases:
     needs: [p16, p17]
     worktree: own
   - id: p20
-    title: A lowered function is an entry by key (spike, then the human)
+    title: "A library's kept functions, said once"
     worktree: own
   - id: p21
     title: The literal reader, measured
