@@ -91,12 +91,6 @@ export function cleanCodeOnly(checker: Checker, checkedClean: CleanQuestions): C
 /** The clean check as one lowering asks it, each question recorded as the asking entry's. */
 export interface RecordedClean extends CleanQuestions {
   /**
-   * `question`, put again by a program taking over the entry whose lowering asked it
-   * (tables/kept/kept-reuse.ts): answered clean already where it was since this lowering last
-   * read a body.
-   */
-  readonly again: (question: CleanQuestion) => boolean;
-  /**
    * Whether the constant's own check holds so far (`CheckedClean.ownSoFar`), asked outside every
    * shared result, before one is lowered: true inside one, whose asker asked.
    */
@@ -138,7 +132,6 @@ export function recordedIn(requests: TableRequests, checkedClean: CheckedClean):
   return {
     named: (module, node) => put({ asked: 'named', module, node }),
     read: (module, node) => put({ asked: 'read', module, node }),
-    again: put,
     before: () => shared.length > 0 || checkedClean.ownSoFar(),
     sharing: (lower) => withPushed(shared, checkedClean.shared(), lower),
     settled: () => shared.length > 0 || unsettled.splice(0).every(own),
