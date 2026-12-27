@@ -97,17 +97,14 @@ export function checkCompileTime(
   if (marked.length === 0) {
     return;
   }
-  const calls = callsRunBy(
-    checker,
-    bodies.filter((body) => body !== undefined),
-  );
+  const checked = bodies.filter((body) => body !== undefined);
   const seen = new Set<string>();
   for (const each of marked) {
     // A function's own span leaves its body out: its extent is all it writes.
     const extent = extentIn(tree, each);
     const judged = { checker, module, name: declaredFunctionName(each), extent, seen };
-    const own = calls.filter(({ site }) => encloses(extent, spanIn(tree, site.span)));
-    judgeCode(judged, { module, roots: [each], calls: own });
+    const calls = callsRunBy(checker, checked, (site) => encloses(extent, spanIn(tree, site.span)));
+    judgeCode(judged, { module, roots: [each], calls });
   }
 }
 
@@ -163,7 +160,7 @@ function judgeCall(judged: Judged, call: FunctionCall, at: NodeOf<string>): void
     );
     const extents = left.map((node) => extentIn(tree, node));
     const defaults = checker.defaultsOf(callee);
-    const calls = callsRunBy(checker, defaults === undefined ? [] : [defaults]).filter(({ site }) =>
+    const calls = callsRunBy(checker, defaults === undefined ? [] : [defaults], (site) =>
       extents.some((extent) => encloses(extent, spanIn(tree, site.span))),
     );
     judgeCode(judged, { module, roots: left, calls, at });

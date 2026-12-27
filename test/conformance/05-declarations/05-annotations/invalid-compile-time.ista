@@ -155,7 +155,10 @@ fn readsListedFunction() -> Int: hookList.length()
 #~^ 5980 `hookList`
 
 # What it puts into an `any` runs wherever a call through the `any` is made, and a shared struct
-# it makes runs its `dispose`: both are calls it resolves. An extern has no code, and its signature
+# it handles, made there or handed in, runs its `dispose` where the last holder lets go: both are
+# calls it resolves, in a local function too, whatever the function around it made first, and in
+# a default a literal leaves its field to, whatever the defaults before it made. An extern has no
+# code, and its signature is judged where it is called. An extern has no code, and its signature
 # is judged where it is called.
 
 struct Carried { n: Int }
@@ -175,6 +178,32 @@ fn makesShared() -> Int:
   const res = new Res{n: 1}
   #~^ 5977 `new Res{n: 1}`
   res->n
+
+@CompileTime
+fn givenShared(res: Res) -> Int: res->n
+#~^ 5977 `res`
+
+fn aroundShared() -> Int:
+  const first = new Res{n: 1}
+  @CompileTime
+  fn local() -> Int:
+    const res = new Res{n: 2}
+    #~^ 5977 `new Res{n: 2}`
+    res->n
+  first->n + local()
+
+struct Two:
+  a: Res = new Res{n: 1}
+  b: Res = new Res{n: 2}
+
+@CompileTime
+fn leavesOne(a: Carried) -> Two: Two{a: intoRes(a)}
+#~^ 5977 `Two{a: intoRes(a)}`
+#~^^ 5977 `intoRes(a)`
+
+@CompileTime
+fn intoRes(a: Carried) -> Res: new Res{n: a.n}
+#~^ 5977 `new Res{n: a.n}`
 
 extern fn odd(key: Gen<User>) -> Int
 
