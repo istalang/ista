@@ -7,14 +7,15 @@
  * say (§8.1 rule 3), so in `pick(row, ["id", "name"])` the items are the `K` they are given to.
  * Settled first, they would agree on `String`, no longer telling which keys were written. A
  * variable given no typed value of its own, only literals written in place and `none`, settles
- * after everything above it alike (`settlesAsTaken`): whether its literals stay is for what takes
- * them to say (§4.2), so the `"high"` of `if c: "high" else: if d: "low" else: level()`, and the
- * inner `if` of `if c: level() else: if d: "high" else: none`, read what the outer `if` settles to.
- * Settled first, each would hand it a `String`, and the join would be one. What takes it only
- * advises (settle.ts): refused, the variable settles as written, so `[1, if c: "a" else: "b"]`
- * still reports a `String` among `Int`s. One whose written values agree on nothing is left where
- * it was, first, to report its own mistake before what takes it reads an error:
- * `pick(1, pick("a", 1))` reports the inner call alone.
+ * after everything above it alike where a typed value above holds one of its literals
+ * (`settlesAsTaken`): whether that literal stays is for what takes it to say (§4.2), so the
+ * `"high"` of `if c: "high" else: if d: "low" else: level()`, and the inner `if` of
+ * `if c: level() else: if d: "high" else: none`, read what the outer `if` settles to. Settled
+ * first, each would hand it a `String`, and the join would be one. What takes it only advises
+ * (settle.ts): refused, the variable settles as written. Every other variable keeps its place, and
+ * so does one whose written values agree on nothing, first, to report its own mistake before what
+ * takes it reads an error: `pick(1, pick("a", 1))` reports the inner call alone, and
+ * `[1, if c: "a" else: "b"]` a `String` among `Int`s.
  * Rejected: settling them first still, joined as the parameter above joins. What an agreement then
  * widens (`Settling.widenJoin`), and what a declared literal gives a member parameter, would each
  * need to know that parameter too: `[if c: "id" else: "id"]` gives a `String`, and `pair(x, 2)` for
@@ -23,10 +24,12 @@
 
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey } from '../../type/index.ts';
 import {
+  freshLiteralsIn,
   hasBounds,
   isOnlyWritten,
   joining,
@@ -38,7 +41,10 @@ import {
 import type { SettlingView } from './settle.ts';
 
 /** What the order reads of an inference. */
-type OrderView = Pick<SettlingView, 'boundsOf' | 'relatedOf' | 'rangesOverLiterals' | 'join'>;
+type OrderView = Pick<
+  SettlingView,
+  'boundsOf' | 'relatedOf' | 'rangesOverLiterals' | 'join' | 'heldBy'
+>;
 
 /**
  * Which of `pending` settles next: the first whose bounds mention nothing pending and which either
@@ -119,11 +125,50 @@ function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
   return leading.filter((each) => each !== key && above.has(each));
 }
 
+/** What `settlesAsTaken` reads of an inference. */
+type TakingView = Pick<OrderView, 'boundsOf' | 'relatedOf' | 'join' | 'heldBy'>;
+
 /**
- * Whether `key` settles after all it is given to, which then advise it (the banner): it is only
- * written (../variable-bounds.ts `isOnlyWritten`), and what was written agrees on a type.
+ * Whether `key` settles after all it is given to, which then advise it (the banner): what it was
+ * given was only written and agrees (`agreesAsWritten`), and a typed value above holds one of its
+ * literals.
  */
-export function settlesAsTaken(key: OpenKey, view: Pick<OrderView, 'boundsOf' | 'join'>): boolean {
+export function settlesAsTaken(key: OpenKey, view: TakingView): boolean {
+  return (
+    agreesAsWritten(key, view) &&
+    freshLiteralsIn(view.boundsOf(key)).some((literal) =>
+      isHeldAbove(key, typeKeys.typeKey(literal), view, new Set([key])),
+    )
+  );
+}
+
+/**
+ * Whether a variable above `key` holds the literal of key `literal` in a typed bound of its own,
+ * reached through variables that would wait for it too (`agreesAsWritten`), none of `seen`.
+ */
+function isHeldAbove(
+  key: OpenKey,
+  literal: string,
+  view: TakingView,
+  seen: Set<OpenKey>,
+): boolean {
+  return [...view.relatedOf(key).above.keys()].some((above) => {
+    if (seen.has(above)) {
+      return false;
+    }
+    seen.add(above);
+    return (
+      view.heldBy(above, view.boundsOf(above).lower)?.has(literal) === true ||
+      (agreesAsWritten(above, view) && isHeldAbove(above, literal, view, seen))
+    );
+  });
+}
+
+/**
+ * Whether `key` was given no typed value of its own (../variable-bounds.ts `isOnlyWritten`), and
+ * what was written agrees on a type.
+ */
+function agreesAsWritten(key: OpenKey, view: TakingView): boolean {
   const bounds = view.boundsOf(key);
   return memo(
     writtenAgreeing,

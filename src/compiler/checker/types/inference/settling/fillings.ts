@@ -111,7 +111,7 @@ export function loweredTypes(
 ): readonly TypedProducer[] {
   const isParameter = standingParameter(variable) !== undefined;
   const distinct = distinctItems(lower, givesAlike, ({ type }) => typeKeys.typeKey(type));
-  const held = ranging === 'anyType' ? heldLiterals(distinct, fitting) : undefined;
+  const held = heldLiterals(distinct, fitting, ranging);
   return distinct.map(({ type, fresh, joined, numeric }) => {
     const given = numericEvidence({ type, numeric }, fitting);
     if (type.kind === 'literal' && held?.has(typeKeys.typeKey(type)) === true) {
@@ -151,13 +151,14 @@ function givesAlike(first: LowerBound, second: LowerBound): boolean {
  * gives, by type key: one of them given beside stays, so the join is that bound's and no value
  * beside it converts (§4.2): `pick(level(), "high")` and `if c: level() else: "high"` are a
  * `"low" | "high"`. Read once for all the bounds, each asked nothing twice; undefined where no
- * literal is given to ask it.
+ * literal is given to ask it, or the variable ranges over literals, keeping them all.
  */
-function heldLiterals(
+export function heldLiterals(
   bounds: readonly LowerBound[],
   fitting: Fitting,
+  ranging: Ranging,
 ): ReadonlySet<string> | undefined {
-  if (!bounds.some(({ type }) => type.kind === 'literal')) {
+  if (ranging !== 'anyType' || !bounds.some(({ type }) => type.kind === 'literal')) {
     return undefined;
   }
   const typed = bounds.filter(({ fresh }) => !fresh);

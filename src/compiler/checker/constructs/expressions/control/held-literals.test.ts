@@ -163,3 +163,21 @@ it.each([
   const module = `${prelude}fn probe(c: Bool) -> Unit:\n  ${line}\n`;
   expect(messagesOf(module)).toEqual([message]);
 });
+
+it.each([
+  [
+    'const r = Box{v: if c: "a" else: 2.5}',
+    ['Every branch must agree on one type: this one is Float, the others String.'],
+  ],
+  [
+    'const r = takeArr([if c: "a" else: (if c: 1 else: "a")])',
+    [
+      'Expected Array<Int?>, found Array<String>.',
+      'Every branch must agree on one type: this one is String, the others Int.',
+    ],
+  ],
+])('a branch that can not join adds no report on what takes it: %s', (line, messages) => {
+  const declarations = 'struct Box<T> { v: T }\nfn takeArr(x: Array<Int?>) -> Int: 0\n';
+  const module = `${declarations}fn probe(c: Bool) -> Unit:\n  ${line}\n`;
+  expect(messagesOf(module)).toEqual(messages);
+});

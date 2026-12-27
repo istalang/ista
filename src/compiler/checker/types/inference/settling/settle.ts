@@ -107,6 +107,11 @@ export interface SettlingView {
     lower: readonly LowerBound[],
     upper: readonly Bound[],
   ) => Type | undefined;
+  /** The literals `lower` bounds of `parameter` of a type of their own hold (fillings.ts). */
+  readonly heldBy: (
+    parameter: OpenKey,
+    lower: readonly LowerBound[],
+  ) => ReadonlySet<string> | undefined;
   /** What a parameter no bound settles falls back to: the error type or `Never` it met. */
   readonly fallbackOf: (parameter: OpenKey) => Type | undefined;
   /**
