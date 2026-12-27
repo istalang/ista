@@ -1,10 +1,11 @@
 /**
  * Annotations (§5.5): struct values computed at compile time, attached to fields, functions, struct
  * declarations, constants and statements. ProgramChecker composes this unit; each item's
- * annotations are checked once, on first demand: by its declaration's check, a body's statement,
- * the boundary's forms or lowering. What they are checked against depends on the item alone: a field's on its type
- * as declared, whatever instance of its struct asks, and an annotation's value is checked on its
- * own.
+ * annotations are checked once, on first demand: by its declaration's check, which asks for
+ * those on its bodies' statements too (constructs/declarations/declaration-annotations.ts), the
+ * boundary's forms or lowering. What they are checked against depends on the item alone: a
+ * field's on its type as declared, whatever instance of its struct asks, and an annotation's
+ * value is checked on its own.
  *
  * - An annotation is checked as a value of its own in its module, and computed as a top-level
  *   constant is (rules/computed-values/), so the two can't disagree on what compile time
@@ -22,7 +23,7 @@
  * - A field's and a function's annotations have their values computed once for the declaration,
  *   whatever instance asks, so they name none of its type parameters; a struct's or an enum's
  *   declaration's, answered at each instance, may (`@Holds<T>`), computed there where it needs
- *   them closed (`formAt`).
+ *   them closed (`valueAt`).
  * - Fields of one struct or variant that end up with the same JSON name are reported where they
  *   are declared, since the clash is in the declaration whether or not the type ever crosses.
  */

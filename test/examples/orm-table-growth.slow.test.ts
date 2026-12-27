@@ -160,7 +160,7 @@ describe('a literal leaving four times the fields to their defaults', {
   });
 
   // Its build past lowering isn't held: the code generator's shared register names are quadratic
-  // in the registers an entry holds at once (docs/work/compile-time-functions/debts.md).
+  // in the registers an entry holds at once (docs/work/done/compile-time-functions/debts.md).
   it('is lowered for a run in under four and a half times the work', () => {
     expect(run('lowering')).toBeLessThan(4.5);
   });

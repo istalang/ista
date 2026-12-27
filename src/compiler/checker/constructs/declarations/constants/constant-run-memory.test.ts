@@ -1,7 +1,7 @@
 /**
  * A constant's run lets go of the program it was compiled into. A checker keeps what each run gave
  * as long as it lives; keeping the program beside it, megabytes of a table's, ran a module of a few
- * hundred tables out of heap (docs/work/compile-time-functions/plan.md, P1a).
+ * hundred tables out of heap (docs/work/done/compile-time-functions/plan.md, P1a).
  */
 
 import { describe, expect, it } from 'vitest';
