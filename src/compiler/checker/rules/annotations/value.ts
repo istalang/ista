@@ -32,7 +32,7 @@ import {
 import { withTypesMapped } from '../../surface/declared/constants/form-types.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { NominalType } from '../../types/type/index.ts';
-import { computedValue } from '../computed-values/index.ts';
+import { computedValue, valueCycle } from '../computed-values/index.ts';
 import { localsNamedIn, namesTypeParameterIn } from './closed-value.ts';
 
 /** An annotation's value, of `module`, and the checking of it. */
@@ -187,7 +187,7 @@ export function cyclicAt<Key, Context>(
     standIn: () => undefined,
     reportMember: (key: Key, context: Context) => {
       const { node, module } = written(key, context);
-      checker.report(module, checkerDiagnostics.annotationCycle(node.span));
+      checker.report(module, valueCycle({ kind: 'annotation', module, annotation: node }));
     },
   };
 }

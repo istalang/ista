@@ -26,14 +26,12 @@ import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../../check.ts';
 import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { computedValue } from '../../../rules/computed-values/index.ts';
+import { computedValue, valueCycle } from '../../../rules/computed-values/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import {
   type ConstantForm,
@@ -114,10 +112,9 @@ export class ConstantChecks {
     const cyclic = <Answer>(standIn: Answer) => ({
       standIn: () => standIn,
       reportMember: (member: VariableDeclaration) => {
-        const [name] = member.targets.flatMap(targetNames);
         const module = seams.moduleOfItem(member);
-        if (name !== undefined && module !== undefined) {
-          checker.report(module, checkerDiagnostics.constantCycle(name.span, name.text));
+        if (module !== undefined) {
+          checker.report(module, valueCycle({ kind: 'constant', declaration: member }));
         }
       },
     });

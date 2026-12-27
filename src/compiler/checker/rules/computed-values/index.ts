@@ -49,7 +49,7 @@ export function computedValue(
     checker.report(module, runFailureDiagnostic(span, 'this value', found.failure));
   } else if (!checker.entries.onOwnedCycle()) {
     // A cycle another table owns is said there, as a computed alias's use's is (§4.6).
-    checker.report(module, cycleOf(owner));
+    checker.report(module, valueCycle(owner));
   }
   return undefined;
 }
@@ -75,7 +75,7 @@ export function runFailureDiagnostic(
 }
 
 /** The diagnostic of a value whose run needs code whose check waits on the value: a cycle. */
-function cycleOf(owner: WrittenValueOwner) {
+export function valueCycle(owner: WrittenValueOwner) {
   if (owner.kind === 'annotation') {
     return checkerDiagnostics.annotationCycle(owner.annotation.span);
   }
