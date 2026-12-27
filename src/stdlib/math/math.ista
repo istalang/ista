@@ -160,8 +160,10 @@ extern fn op_add(left: Int, right: Int) -> Int
 extern fn op_add(left: Float, right: Float) -> Float
 @CompileTime
 fn op_add(left: Int, right: Float) -> Float: Float(left) + right
+
 @CompileTime
 fn op_add(left: Float, right: Int) -> Float: left + Float(right)
+
 extern fn op_subtract(left: Int, right: Int) -> Int
 extern fn op_subtract(left: Float, right: Float) -> Float
 @CompileTime

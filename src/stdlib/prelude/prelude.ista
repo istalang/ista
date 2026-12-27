@@ -1653,7 +1653,7 @@ struct MustUse:
   """
   message: String = ""
 
-struct CompileTime:
+struct CompileTime
   """
   On a function, a compile error at its declaration for what could keep the build from running it
   while it computes a type: naming an alias computed by a call, calling a function without
