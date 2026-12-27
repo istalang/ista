@@ -94,3 +94,32 @@ export function notesOfReads<Note>(entry: Entry<Note>): readonly Note[] {
   }
   return notes;
 }
+
+/** The notes of every entry `running`, computing now, has read so far, logged as its read. */
+export function loggedNotes<Note>(running: Entry<Note>): readonly Note[] {
+  const notes = notesOfReads(running);
+  running.log.push({ kind: 'notes', notes });
+  return notes;
+}
+
+/** `newNotesOfReads` of `running`, computing now, from where its last ask left, logged as its read. */
+export function loggedNewNotes<Note>(running: Entry<Note>): readonly Note[] {
+  running.notesGiven ??= { read: 0, walked: new Set(), open: [] };
+  const notes = newNotesOfReads(running, running.notesGiven);
+  running.log.push({ kind: 'newNotes', notes });
+  return notes;
+}
+
+/** What `work` gives, the `notes` made meanwhile kept only where `keeps` says so once it is done. */
+export function keptIf<Note, Result>(
+  notes: Note[],
+  work: () => Result,
+  keeps: () => boolean,
+): Result {
+  const before = notes.length;
+  const result = work();
+  if (!keeps()) {
+    notes.length = before;
+  }
+  return result;
+}

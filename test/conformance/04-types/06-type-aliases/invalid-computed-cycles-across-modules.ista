@@ -1,0 +1,9 @@
+# A cycle of an alias computed by a call (§4.6) is reported at the use closing it, in the module
+# writing the use, the alias and its function being another's.
+
+from './computed-cycles-lib' import LoopKeys
+
+struct Row { id: Int }
+
+fn use(key: LoopKeys<Row>): ()
+#~^ 5975 `LoopKeys<Row>`

@@ -1,0 +1,24 @@
+# A variant of an enum a module can't name isn't named bare there either (§13.1): a private
+# enum's value reaches this module, through a field and through a result, and the type expected
+# gives no variant of it, in a pattern, a test, a value or a call.
+
+from './private-variants-lib' import first, step, Walk
+
+fn matched(walk: Walk) -> Int:
+  match walk.step:
+    case Go(n): n
+    #~^ 5028 `Go`
+    case _: 0
+    #~^ 5401 `_`
+
+fn tested(walk: Walk) -> Bool: step(walk) is Stop
+#~^ 5028 `Stop`
+
+fn valued() -> Walk: Walk{step: Stop}
+#~^ 5028 `Stop`
+
+fn called() -> Walk: Walk{step: Go(2)}
+#~^ 5028 `Go`
+
+# The value itself is held, passed and compared as any is.
+fn same(walk: Walk) -> Bool: walk.step == first().step

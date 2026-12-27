@@ -1,0 +1,31 @@
+# A `Type` is made and never read into (§19.1, §4.6): its one field is private to the prelude, so
+# no other module reads it, matches on it or builds one from it; what a field loop hands out is a
+# private enum's value, whose variants no other module names (§13.1); and it crosses as no JSON.
+
+from '/std/json' import stringify
+
+fn read(made: Type) -> Bool: made._made == made._made
+#~^ 5031 `_made`
+#~^^ 5031 `_made`
+
+fn matched(made: Type) -> Int:
+  match made:
+    case Type{_made}: 1
+    #~^ 5031 `_made`
+
+fn built(made: Type) -> Type: Type{_made: made}
+#~^ 5031 `_made`
+#~^^ 5001 `made`
+
+fn looped(made: Type) -> Int:
+  for _, part in ...made:
+    if part is Literal(_): return 1
+    #~^ 5421 `part is Literal(_)`
+    #~^^ 5028 `Literal`
+  0
+
+fn written(made: Type) -> String: stringify(made)
+#~^ 5101 `stringify(made)`
+
+# It is made by its three functions, and held, passed and compared as any value is.
+fn same() -> Bool: Type.of<Int?>() == Type.union([Type.of<Int>(), Type.of<None>()])

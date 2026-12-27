@@ -51,12 +51,11 @@ import { type Equality, sameItems } from '../../equality.ts';
 import { unreachable } from '../../unreachable.ts';
 import { SequenceMemo, strongly } from '../index.ts';
 import { AskingFirst } from './asked-first.ts';
+import { type CycleLink, Cycles } from './cycles.ts';
 import {
   type Entry,
   isMember,
-  cycleHolds,
   isTakeable,
-  ReachedRunning,
   type Read,
   standInOf,
   type Table,
@@ -72,9 +71,10 @@ import {
 } from './input.ts';
 import {
   askedFor,
-  newNotesOfReads,
+  keptIf,
+  loggedNewNotes,
+  loggedNotes,
   notesFrom,
-  notesOfReads,
   unwalkedNotes,
   type WalkedEntries,
 } from './notes.ts';
@@ -105,6 +105,8 @@ export interface EntryTable<Note, Key, Value, Context = void> {
    * how a member tells whose cycle it is, and so who reports it.
    */
   readonly onCycleNow: () => boolean;
+  /** What `key`'s entry reaches itself through, on the first cycle found through it (cycles.ts). */
+  readonly cycleOf: (key: Key) => readonly CycleLink[];
   /** The notes of `key`'s entry and of every entry it read, transitively. */
   readonly notesFrom: (key: Key) => readonly Note[];
   /**
@@ -137,8 +139,8 @@ export class Entries<Note> {
   readonly #inputReads: InputReads = new SequenceMemo(strongly);
   /** The entries computing now, innermost last. */
   readonly #running: Entry<Note>[] = [];
-  /** Tarjan's stack: the running entries and the computed ones whose component is still open. */
-  readonly #open: Entry<Note>[] = [];
+  /** Tarjan's stack, the cuts open on it and each cycle's path (cycles.ts). */
+  readonly #cycles = new Cycles<Note>();
   #started = 0;
   /** How many earlier entries are being asked of again, one inside another. */
   #replaying = 0;
@@ -148,8 +150,6 @@ export class Entries<Note> {
    */
   readonly #makingStandIns: (Entry<Note> | undefined)[] = [];
   readonly #askingFirst = new AskingFirst<Note>();
-  /** The entries whose cuts are open now (`cutting`), innermost last. */
-  readonly #cuts: Entry<Note>[] = [];
 
   constructor({ previous, observe }: RevisionOptions<Note> = {}) {
     this.#previous = previous && {
@@ -182,7 +182,8 @@ export class Entries<Note> {
       },
       running: (key) => table.entries.get(key)?.running === true,
       onCycle: (key) => table.entries.get(key)?.member === true,
-      onCycleNow: () => cycleHolds(this.#open, this.#current(), options.name),
+      onCycleNow: () => this.#cycles.holds(this.#current(), options.name),
+      cycleOf: (key) => this.#cycles.pathOf(table.entries.get(key)),
       anyRunning: () => this.#running.some((entry) => entry.table === options.name),
       notesFrom: (key) => notesFrom(askedFor(table, key)),
       unwalkedNotes: (key, walked) => unwalkedNotes(askedFor(table, key), walked),
@@ -218,13 +219,7 @@ export class Entries<Note> {
    * stays read, as what any try read decides which one is kept.
    */
   tentatively<Result>(work: () => Result, keeps: () => boolean): Result {
-    const { notes } = this.#current();
-    const before = notes.length;
-    const result = work();
-    if (!keeps()) {
-      notes.length = before;
-    }
-    return result;
+    return keptIf(this.#current().notes, work, keeps);
   }
 
   /** The notes the entry computing now has made itself, so far. */
@@ -242,10 +237,7 @@ export class Entries<Note> {
 
   /** The notes of every entry the entry computing now has read so far, logged as its read. */
   #readNotes(): readonly Note[] {
-    const running = this.#current();
-    const notes = notesOfReads(running);
-    running.log.push({ kind: 'notes', notes });
-    return notes;
+    return loggedNotes(this.#current());
   }
 
   /**
@@ -254,37 +246,15 @@ export class Entries<Note> {
    * closed yet may be given again.
    */
   newNotesRead(): readonly Note[] {
-    const running = this.#current();
-    running.notesGiven ??= { read: 0, walked: new Set(), open: [] };
-    const notes = newNotesOfReads(running, running.notesGiven);
-    running.log.push({ kind: 'newNotes', notes });
-    return notes;
+    return loggedNewNotes(this.#current());
   }
 
   /** Whether the entry computing now was found on a cycle so far: it reports, where its table does. */
   readonly onCycle = (): boolean => isMember(this.#current());
 
-  /**
-   * What `work` gives; or what `cut` gives, where `work` reached an entry computing beneath the
-   * entry computing now whose table has no stand-in: a cycle no table on it answers, which the
-   * entry computing now then stands for, a member of it as if it had read that entry, so it
-   * answers its own stand-in for good, and every entry between them is one as any cycle's are.
-   * What `work` had started is dropped, as when anything is thrown through an entry.
-   */
+  /** `work`, cut where it reaches an entry computing beneath this one with no stand-in (cycles.ts). */
   cutting<Result>(work: () => Result, cut: () => Result): Result {
-    const current = this.#current();
-    this.#cuts.push(current);
-    try {
-      return work();
-    } catch (error) {
-      if (!(error instanceof ReachedRunning) || error.entry.order >= current.order) {
-        throw error;
-      }
-      current.lowest = Math.min(current.lowest, error.entry.order);
-      return cut();
-    } finally {
-      this.#cuts.pop();
-    }
+    return this.#cycles.cutting(this.#current(), work, cut);
   }
 
   #current(): Entry<Note> {
@@ -355,8 +325,8 @@ export class Entries<Note> {
     }
     this.#makingStandIns.push(this.#running.at(-1));
     try {
-      const options = named(this.#tables, entry.table).options;
-      return standInOf(entry, options, this.#cuts.some((cut) => entry.order < cut.order));
+      const { options } = named(this.#tables, entry.table);
+      return standInOf(entry, options, this.#cycles.cuts(entry));
     } finally {
       this.#makingStandIns.pop();
     }
@@ -374,6 +344,7 @@ export class Entries<Note> {
     }
     if (target.running) {
       target.reachedRunning = true;
+      this.#cycles.reached(this.#running, target);
     }
     const answer = this.#answerOf(target);
     if (first) {
@@ -396,9 +367,9 @@ export class Entries<Note> {
    */
   #produce(entry: Entry<Note>, options: Table<Note>['options']): unknown {
     const reader = this.#reader();
-    const depth = this.#open.length;
+    const depth = this.#cycles.open.length;
     this.#running.push(entry);
-    this.#open.push(entry);
+    this.#cycles.open.push(entry);
     try {
       if (!this.#takeOver(entry)) {
         entry.inputsRead = new Set();
@@ -410,7 +381,12 @@ export class Entries<Note> {
         }
       }
     } catch (error) {
-      this.#close(depth);
+      // What it reached before it was thrown through, its reader reached through it: a cycle
+      // found on the way is still its reader's, whoever catches.
+      if (reader !== undefined) {
+        reader.lowest = Math.min(reader.lowest, entry.lowest);
+      }
+      this.#cycles.close(depth);
       throw error;
     } finally {
       this.#running.pop();
@@ -422,7 +398,7 @@ export class Entries<Note> {
       reader.lowest = Math.min(reader.lowest, entry.lowest);
     }
     if (entry.lowest === entry.order) {
-      this.#close(depth);
+      this.#cycles.close(depth);
     }
     const answer = this.#answerOf(entry);
     reader?.log.push({ kind: 'entry', entry, answer });
@@ -508,12 +484,5 @@ export class Entries<Note> {
       return this.#before(name, key);
     }
     return isTakeable(entry) ? entry : undefined;
-  }
-
-  /** Closes the component made of the open entries from `depth` up. */
-  #close(depth: number): void {
-    for (const each of this.#open.splice(depth)) {
-      each.open = false;
-    }
   }
 }

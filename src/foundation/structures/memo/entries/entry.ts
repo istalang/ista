@@ -120,30 +120,6 @@ export function isMember<Note>(entry: Entry<Note>): boolean {
   return entry.lowest < entry.order || entry.reachedRunning;
 }
 
-/**
- * Whether the cycle `entry` lies on so far holds an entry of the table named `table`, among `open`,
- * Tarjan's stack, in the order started: the open entries from the lowest one `entry` reached up,
- * and from the lowest each of those reached, are one component once it closes.
- */
-export function cycleHolds<Note>(
-  open: readonly Entry<Note>[],
-  entry: Entry<Note>,
-  table: string,
-): boolean {
-  let { lowest } = entry;
-  for (let at = open.length - 1; at >= 0; at -= 1) {
-    const each = open[at];
-    if (each === undefined || each.order < lowest) {
-      return false;
-    }
-    if (each.table === table) {
-      return true;
-    }
-    lowest = Math.min(lowest, each.lowest);
-  }
-  return false;
-}
-
 /** Whether a later revision may take `entry` over: it is done, and on no cycle. */
 export function isTakeable<Note>(entry: Entry<Note>): boolean {
   return !(entry.running || entry.member);

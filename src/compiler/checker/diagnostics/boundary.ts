@@ -181,8 +181,8 @@ export const boundaryTemplates = {
   },
   computedCycle: {
     code: 5975,
-    message: (use: string, call: string, links: readonly string[]) =>
-      `'${use}' is computed through itself: ${[call, ...links, `'${use}'`].join(', which needs ')} (§4.6).`,
+    message: (use: string, links: readonly string[]) =>
+      `'${use}' is computed through itself: by ${[...links, `'${use}'`].join(', which needs ')} (§4.6).`,
   },
   computingCall: {
     code: 5978,

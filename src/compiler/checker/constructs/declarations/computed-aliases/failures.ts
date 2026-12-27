@@ -38,7 +38,12 @@ export function computingFailure(
         why.bound,
       );
     case 'cycle':
-      return checkerDiagnostics.computedCycle(at, use, called, why.links);
+      // The function's own entry is the path's first link wherever the run got to it.
+      return checkerDiagnostics.computedCycle(
+        at,
+        use,
+        why.links[0] === called ? why.links : [called, ...why.links],
+      );
     default:
       return failureDiagnostic(at, `'${use}' by ${called}`, why);
   }

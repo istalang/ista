@@ -33,7 +33,8 @@ export function typeMadeBy(form: ConstantForm, rules: TypeRules): Type | undefin
     case typeMakers.literal:
       return literalOf(held);
     case typeMakers.union: {
-      const members = held?.kind === 'array' ? held.elements.map((each) => typeMadeBy(each, rules)) : [];
+      const members =
+        held?.kind === 'array' ? held.elements.map((each) => typeMadeBy(each, rules)) : [];
       return members.every((each) => each !== undefined) ? unionOf(members, rules) : undefined;
     }
     default:

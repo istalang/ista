@@ -21,9 +21,9 @@
  *   (types/traits/derived/kind-bounds.ts): what a generic body knows of an open use.
  */
 
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
@@ -59,6 +59,7 @@ import { errorType } from '../../../types/type/primitives.ts';
 import type { BodyPasses } from '../body-passes.ts';
 import { resolveCondition } from '../conditions/reading.ts';
 import { readingIn } from '../conditions/site-reading.ts';
+import { linksOf } from './links.ts';
 import { typeMadeBy } from './made-types.ts';
 
 /** What ProgramChecker gives: each call checked as a value of its own, and a run's clean check. */
@@ -83,11 +84,11 @@ export class ComputedAliases implements ComputedAliasQueries {
       cyclic: { standIn: () => unconstrained },
     });
     this.#reductions = checker.entries.table({
-      name: 'computed alias reductions',
-      compute: (_key, use: RecursiveUse) => this.#reduced(use),
+      name: reductionsTable,
+      compute: (key, use: RecursiveUse) => this.#reduced(key, use),
       equal: sameNormalFormSpelled,
       // A run needing its own use: every use on the cycle is the error, reported where written.
-      cyclic: { standIn: (_key, use) => failing(use, { kind: 'cycle', links: [] }) },
+      cyclic: { standIn: (key, use) => this.#cyclic(key, use) },
     });
   }
 
@@ -98,7 +99,10 @@ export class ComputedAliases implements ComputedAliasQueries {
     }
     const use = this.#seams.checker.typeMatches.useOf(alias, typeArguments);
     return typeArguments.every(isKnown)
-      ? this.#reductions.get(typeKeys.typeKey(use), { declaration: alias, arguments: typeArguments })
+      ? this.#reductions.get(typeKeys.typeKey(use), {
+          declaration: alias,
+          arguments: typeArguments,
+        })
       : use;
   }
 
@@ -145,9 +149,16 @@ export class ComputedAliases implements ComputedAliasQueries {
    * something its run reads is still computed, a body being checked or a struct being laid out,
    * it is on a cycle with it, whichever table that is (`Entries.cutting`).
    */
-  #reduced(use: RecursiveUse): Type {
-    const cyclic = () => failing(use, { kind: 'cycle', links: [] });
+  #reduced(key: string, use: RecursiveUse): Type {
+    const cyclic = () => this.#cyclic(key, use);
     return this.#seams.checker.entries.cutting(() => this.#ran(use) ?? cyclic(), cyclic);
+  }
+
+  /** The error `use`, reduced under `key`, is on a cycle: it names what it reaches itself through. */
+  #cyclic(key: string, use: RecursiveUse): Type {
+    const path = this.#reductions.cycleOf(key);
+    const links = linksOf(this.#seams.checker, path, reductionsTable);
+    return failing(use, { kind: 'cycle', links });
   }
 
   /** The type the run of `use`'s call gives; undefined where it needs code whose check waits on it. */
@@ -197,6 +208,9 @@ export class ComputedAliases implements ComputedAliasQueries {
         });
   }
 }
+
+/** The table of reductions, by which a cycle's path tells a use among its entries. */
+const reductionsTable = 'computed alias reductions';
 
 /** Whether `type` is the std's `Type`, what a computing call gives. */
 function isType(checker: CheckerContext, type: Type): boolean {

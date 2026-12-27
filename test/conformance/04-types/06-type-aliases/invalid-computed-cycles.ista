@@ -1,0 +1,114 @@
+# A function reaching the alias it computes is a cycle (§4.6), an error at each use closing it,
+# naming each link, and the same whichever declaration is checked first: here what a function reaches stands before it.
+# Each shape is the same in invalid-computed-cycles-reversed.ista, its declarations in the other order.
+
+struct Generated
+
+# Through the concrete signature of a function the computing function calls.
+fn concreteHelper(key: ConcreteKeys<ConcreteRow>?) -> Int: 1
+#~^ 5975 `ConcreteKeys<ConcreteRow>`
+
+fn concreteKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Generated, R, K>() != none and concreteHelper(none) == 1: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type ConcreteKeys<R: {}>: keyof(R) = concreteKeys<R>()
+
+struct ConcreteRow { id: Int }
+
+fn concreteUse(key: ConcreteKeys<ConcreteRow>): ()
+#~^ 5975 `ConcreteKeys<ConcreteRow>`
+
+# Through a generic signature: only a use closing it meets the cycle.
+fn genericHelper<R: {}>(key: GenericKeys<R>?) -> Int: 1
+
+fn genericKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Generated, R, K>() != none and genericHelper<R>(none) == 1: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type GenericKeys<R: {}>: keyof(R) = genericKeys<R>()
+
+struct GenericRow { id: Int }
+
+fn genericUse(key: GenericKeys<GenericRow>): ()
+#~^ 5975 `GenericKeys<GenericRow>`
+
+# Through the computing function's own body.
+fn ownKeys<R: {}>() -> Type:
+  const mine: Array<OwnKeys<R>> = []
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if mine.length() == 0: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type OwnKeys<R: {}>: keyof(R) = ownKeys<R>()
+
+struct OwnRow { id: Int }
+
+fn ownUse(key: OwnKeys<OwnRow>): ()
+#~^ 5975 `OwnKeys<OwnRow>`
+
+# Through a constant of the alias's type, a link of the cycle itself.
+const constantFirst: ConstantKeys<ConstantRow> = "id"
+#~^ 5027 `constantFirst`
+#~^^ 5975 `ConstantKeys<ConstantRow>`
+
+fn constantKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if constantFirst == "id": keys.push(Type.literal(K))
+  Type.union(keys)
+
+type ConstantKeys<R: {}>: keyof(R) = constantKeys<R>()
+
+struct ConstantRow { id: Int }
+
+fn constantUse(key: ConstantKeys<ConstantRow>): ()
+#~^ 5975 `ConstantKeys<ConstantRow>`
+
+# Two aliases, each computing the other.
+fn leftKeys<R: {}>() -> Type:
+  const other: Array<RightKeys<R>> = []
+  for K in keyof(R):
+    if other.length() == 0: return Type.literal(K)
+  Type.union([])
+
+fn rightKeys<R: {}>() -> Type:
+  const other: Array<LeftKeys<R>> = []
+  for K in keyof(R):
+    if other.length() == 0: return Type.literal(K)
+  Type.union([])
+
+type LeftKeys<R: {}>: keyof(R) = leftKeys<R>()
+
+type RightKeys<R: {}>: keyof(R) = rightKeys<R>()
+
+struct PairRow { id: Int }
+
+fn leftUse(key: LeftKeys<PairRow>): ()
+#~^ 5975 `LeftKeys<PairRow>`
+
+fn rightUse(key: RightKeys<PairRow>): ()
+#~^ 5975 `RightKeys<PairRow>`
+
+# Through a field of the struct the function reads.
+struct FieldRow:
+  @Generated
+  id: Int
+  key: FieldKeys<FieldRow>
+  #~^ 5975 `FieldKeys<FieldRow>`
+
+fn fieldKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Generated, R, K>() != none: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type FieldKeys<R: {}>: keyof(R) = fieldKeys<R>()
+
+fn fieldUse(key: FieldKeys<FieldRow>): ()
+#~^ 5975 `FieldKeys<FieldRow>`
