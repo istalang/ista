@@ -105,6 +105,24 @@ describe('constants sharing the code their calls reach', () => {
     expect(gave).toEqual([2n, 4n, 2n, 4n]);
   });
 
+  it('run none of a function holding a mistake, said once, and each of them once it is mended', () => {
+    const { runner, gave } = watchingRunner();
+    const mistaken =
+      'fn helper(n: Int) -> Int: n + "a"\nfn through(n: Int) -> Int: helper(n) * 2\n';
+    const first = stdProgramOf(
+      { main, lib: mistaken, other: other(7) },
+      undefined,
+      ['main'],
+      runner,
+    );
+    const found = [...diagnose(first).values()].flatMap(({ diagnostics }) => diagnostics);
+    // Each constant is refused by the one judgement of `helper`, which reports its mistake where it is.
+    expect(found.map(({ code }) => code)).toHaveLength(1);
+    expect(gave).toEqual([]);
+    checked(runner, { text: lib(1) }, first);
+    expect(gave).toEqual([4n, 6n]);
+  });
+
   it('keep code only as long as their snapshot', async () => {
     const { runner, slots } = watchingRunner();
     let first: Program | undefined = checked(runner, { text: lib(1) });

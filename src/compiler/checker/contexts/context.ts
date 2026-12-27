@@ -241,6 +241,11 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * that running its code needs right (constructs/declarations/declarations.ts).
    */
   readonly checkCode: (module: ModuleId, item: Declaration) => void;
+  /**
+   * Whether the code of `item`, of `module`, holds no mistake, by the item alone: `checkCode` of
+   * it, the checks that noted for its module, and no error among all those reached, once.
+   */
+  readonly holdsCleanCode: (module: ModuleId, item: Declaration) => boolean;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
   readonly report: (module: ModuleId, diagnostic: CheckerDiagnostic) => void;
   /**

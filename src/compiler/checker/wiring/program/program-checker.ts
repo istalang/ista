@@ -20,7 +20,6 @@
  *   through program-inputs.ts so each entry records what its answer depends on.
  */
 
-import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { Entries } from '../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -51,6 +50,7 @@ import { Parameters } from '../../constructs/declarations/functions/parameters.t
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
 import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
+import { isErrorNote } from '../../constructs/declarations/used-code/mistaken-text.ts';
 import type { ContextRecords } from '../../contexts/body/pass-records.ts';
 import type {
   CheckerContext,
@@ -299,6 +299,8 @@ export class ProgramChecker implements CheckerContext {
   readonly usedCode = () => this.#moduleChecks.usedCode();
   readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
   readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
+  readonly holdsCleanCode: CheckerContext['holdsCleanCode'] = (m, i) =>
+    this.#moduleChecks.holdsCleanCode(m, i);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
@@ -306,9 +308,7 @@ export class ProgramChecker implements CheckerContext {
   }
 
   errorCount(): number {
-    return this.entries
-      .notesMade()
-      .filter((note) => note.kind === 'diagnostic' && isError(note.diagnostic)).length;
+    return this.entries.notesMade().filter(isErrorNote).length;
   }
 
   /** Each type node resolves once: in its own module, it always denotes the same type. */

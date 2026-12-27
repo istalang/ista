@@ -649,7 +649,7 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   (`rules/annotations/value.ts`), where a read first decides its types (`noted-checks/annotation-reads.ts`).
 - **A run needs code, never annotations.** An item's check is two entries, its code and its own annotations
   (`constructs/declarations/declarations.ts`, `declaration-annotations.ts`); a run asks only the first of what it
-  reaches (`constants/checked-clean.ts`), and a body's check asks for none of its statements' annotations, which are
+  reaches (`constants/checked-clean.ts`; whether an item's code holds, by the item alone, is an entry too, `holdsCleanCode`), and a body's check asks for none of its statements' annotations, which are
   its item's own. So `@Hook{fn(): f()}` on `f` is no cycle, and a mistaken annotation nothing reads stops no run.
 - **An annotation's type and its value are entries apart,** as a constant's are (`rules/annotations/`): asking which
   annotations stand on an item computes none, and a reader computes the one it chose (`AnnotationQueries.valueAt`, the

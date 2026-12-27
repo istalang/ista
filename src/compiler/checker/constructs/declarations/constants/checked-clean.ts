@@ -29,11 +29,13 @@
  *   cycle at the value. A cycle the entries found themselves is told here (`reachedChecking`).
  * - Every answer is of the entry computing now: the constant's, or one constants share
  *   (`CheckedClean.shared`), where nothing of one constant may be noted or read, since each
- *   sharing it reaches all it holds. There the item alone is asked of, and the constant's own
- *   check is asked again once the shared entry is read.
+ *   sharing it reaches all it holds. There the item alone is asked of, by an entry of the item
+ *   (`holdsCleanCode`) every result running it reads, and the constant's own check is asked again
+ *   once the shared entry is read: it reaches all the shared one did. Rejected: a shared result
+ *   asking after everything it reached itself, as the constant does. Hundreds of them reach the
+ *   same checked code, and each walked it from nothing.
  */
 
-import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
@@ -46,7 +48,7 @@ import {
   type ValueOwner,
   valueRootOf,
 } from '../../../surface/declared/constants/constant-evaluator.ts';
-import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
+import { isErrorNote, isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
 /** What `checker` answers lowering of the entry computing the value `owner` owns, of `module`. */
 export function checkedCleanOf(
@@ -63,9 +65,12 @@ export function checkedCleanOf(
   };
   const own = questions(checker, {
     instantiated,
-    reached,
-    // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
-    noted: (declaring) => [declaring, module],
+    check: (declaring, item) => {
+      checker.checkCode(declaring, item);
+      // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
+      reached.checkNoted([declaring, module]);
+    },
+    mistaken: () => reached.any(),
     cyclic,
     ran: (declaring, item) => {
       if (!run.has(item)) {
@@ -88,14 +93,18 @@ export function checkedCleanOf(
       reached.checkNoted([module]);
       return !(checker.entries.onCycle() || instantiated.isEndless() || reached.any());
     },
-    shared: () =>
-      questions(checker, {
+    shared: () => {
+      let refused = false;
+      return questions(checker, {
         instantiated: checker.expansionRun(),
-        reached: new ReachedMistakes(checker),
-        noted: (declaring) => [declaring],
+        check: (declaring, item) => {
+          refused ||= !checker.holdsCleanCode(declaring, item);
+        },
+        mistaken: () => refused || checker.entries.notesMade().some(isErrorNote),
         ran: () => undefined,
         cyclic,
-      }),
+      });
+    },
   };
 }
 
@@ -103,9 +112,10 @@ export function checkedCleanOf(
 interface Asking {
   /** The functions run so far, whose instantiating must end. */
   readonly instantiated: ReturnType<CheckerContext['expansionRun']>;
-  readonly reached: ReachedMistakes;
-  /** The modules whose noted checks an item of `declaring` being read runs. */
-  readonly noted: (declaring: ModuleId) => readonly ModuleId[];
+  /** Checks the code of `item`, of `declaring`, whose body is about to be read. */
+  readonly check: (declaring: ModuleId, item: Declaration) => void;
+  /** Whether what it checked, or reached where all it reached is its own, holds a mistake. */
+  readonly mistaken: () => boolean;
   /** Told each item the call runs, of `declaring`. */
   readonly ran: (declaring: ModuleId, item: Declaration) => void;
   /** Told that a body the run reads is being checked now, its check waiting on this value. */
@@ -115,7 +125,7 @@ interface Asking {
 /** The questions of `asking`, answered by the entry computing now (the banner). */
 function questions(
   checker: CheckerContext,
-  { instantiated, reached, noted, ran, cyclic }: Asking,
+  { instantiated, check, mistaken, ran, cyclic }: Asking,
 ): CleanQuestions {
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
     // The entries' own answer, for whichever entry asks: lowering's own among them, so the value's
@@ -131,8 +141,7 @@ function questions(
     ran(declaring, item);
     if (isBody && node.kind === 'FunctionDeclaration') {
       instantiated.add([node]);
-      checker.checkCode(declaring, item);
-      reached.checkNoted(noted(declaring));
+      check(declaring, item);
       if (checker.entries.onCycle()) {
         cyclic();
         return false;
@@ -145,7 +154,7 @@ function questions(
       instantiated.failsCarried() ||
       instantiated.isEndless() ||
       isMistakenText(textMistakesIn(checker, declaring), item) ||
-      reached.any()
+      mistaken()
     );
   };
   return {
@@ -155,8 +164,8 @@ function questions(
 }
 
 /**
- * The errors the entry computing now has reached, and the checks noted there not run yet. Lowering
- * asks after each of a call's many functions, so each entry's notes are taken once.
+ * The errors the constant's entry, computing now, has reached, and the checks noted there not run
+ * yet. Lowering asks after each of a call's many functions, so each entry's notes are taken once.
  */
 class ReachedMistakes {
   readonly #checker: CheckerContext;
@@ -201,8 +210,4 @@ class ReachedMistakes {
       }
     }
   }
-}
-
-function isErrorNote(note: CheckerNote): boolean {
-  return note.kind === 'diagnostic' && isError(note.diagnostic);
 }

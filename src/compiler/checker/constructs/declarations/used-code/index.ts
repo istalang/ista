@@ -30,7 +30,6 @@
  *   checking a module at once does.
  */
 
-import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/notes.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
@@ -58,7 +57,7 @@ import type { Expansion } from '../expansion/functions.ts';
 import { runCodeOf } from '../expansion/run-code.ts';
 import type { NotedChecks } from '../noted-checks/index.ts';
 import { declaredItemsIn } from './declared-items.ts';
-import { isMistakenText, type TextMistake, textMistakesIn } from './mistaken-text.ts';
+import { isErrorNote, isMistakenText, type TextMistake, textMistakesIn } from './mistaken-text.ts';
 import { namesReadUnder } from './names-read.ts';
 import { placedDiagnostics } from './placed-diagnostics.ts';
 import { UnreadChoices } from './unread-choices.ts';
@@ -278,7 +277,7 @@ export class UsedCode implements UsedCodeQueries {
     item: Declaration | undefined,
   ): void {
     this.#found.push(note);
-    if (note.kind === 'diagnostic' && isError(note.diagnostic)) {
+    if (isErrorNote(note)) {
       this.#mistake(item);
     }
   }

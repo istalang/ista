@@ -44,6 +44,7 @@ import { checkClashes } from './functions/clashes/index.ts';
 import { WitnessOverlaps } from './functions/witness-overlaps.ts';
 import type { NotedChecks } from './noted-checks/index.ts';
 import { UsedCode } from './used-code/index.ts';
+import { isErrorNote } from './used-code/mistaken-text.ts';
 import { placedDiagnostics } from './used-code/placed-diagnostics.ts';
 
 /** The program-wide units whose rules a module's check runs over the module as a whole. */
@@ -95,11 +96,35 @@ function itemCodeChecks(checker: CheckerContext) {
   });
 }
 
+/**
+ * Whether each item's code holds no mistake, by the item alone: its code's check, the checks that
+ * noted for its module, and no error among all those reached. An entry, so the many results
+ * constants share that run one item (constants/checked-clean.ts) walk what its check reached
+ * once between them: each walking it for itself was 22% of what a field adds to a table's check.
+ * One on a cycle is not clean: the value it is asked for is reached by the item's own check.
+ */
+function cleanCodeChecks(
+  checker: CheckerContext,
+  code: EntryTable<CheckerNote, Declaration, void, ModuleId>,
+  notedChecks: NotedChecks,
+) {
+  return checker.entries.table({
+    name: 'clean code checks',
+    compute: (item: Declaration, module: ModuleId) => {
+      code.get(item, module);
+      notedChecks.checkNoted(module);
+      return !checker.entries.notesReached().some(isErrorNote);
+    },
+    cyclic: { standIn: () => false },
+  });
+}
+
 export class ModuleChecks {
   readonly #program: Program;
   readonly #modules: EntryTable<CheckerNote, ModuleId, void>;
   readonly #items: EntryTable<CheckerNote, Declaration, void, ModuleId>;
   readonly #itemCode: EntryTable<CheckerNote, Declaration, void, ModuleId>;
+  readonly #cleanCode: EntryTable<CheckerNote, Declaration, boolean, ModuleId>;
   readonly #clashes: EntryTable<CheckerNote, ModuleId, void>;
   readonly #witnessOverlaps: EntryTable<CheckerNote, ModuleId, void>;
   readonly #expansions: EntryTable<CheckerNote, ModuleId, void>;
@@ -129,6 +154,7 @@ export class ModuleChecks {
     });
     this.#itemCode = itemCodeChecks(checker);
     this.#items = itemChecks(checker, this.#itemCode);
+    this.#cleanCode = cleanCodeChecks(checker, this.#itemCode, rules.notedChecks);
     this.#clashes = checker.entries.table({
       name: 'clashes',
       compute: (module) => checkClashes(checker, module),
@@ -202,6 +228,11 @@ export class ModuleChecks {
   /** Checks `item` of `module` but its own annotations, once: all that running its code needs. */
   checkCode(module: ModuleId, item: Declaration): void {
     this.#itemCode.get(item, module);
+  }
+
+  /** Whether the code of `item`, of `module`, holds no mistake, by the item alone, asked once. */
+  holdsCleanCode(module: ModuleId, item: Declaration): boolean {
+    return this.#cleanCode.get(item, module);
   }
 }
 
