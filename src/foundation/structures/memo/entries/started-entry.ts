@@ -16,7 +16,6 @@ export function startedEntry<Note>(
     reads: new Set(),
     log: [],
     inputsRead: undefined,
-    notesGiven: undefined,
     notes: [],
     order,
     lowest: order,

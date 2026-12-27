@@ -354,7 +354,7 @@ Debts of the merge review; ends tracker B965.
   (`D0`..`D24`) reports it under 2 s where it ran out of memory. §8 says it; a conformance test.
 - The report says whether the edge analysis (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`) still earns its
   place beside the budget, with what deleting it would cost in the errors reported; the human decides.
-- The human's rulings: the budget, 1,000 types, is one rule for every way instances multiply. What a function
+- The human's rulings: the budget, 100,000 types (1,000 refused ordinary generic code: the ORM's `first` reaches 1,103), is one rule for every way instances multiply. What a function
   leaves its instantiations (`closedOverCalls`) is bounded by it, so branching written in code (`Q0<S>`'s witness
   putting `Q1<Array<S>>` and `Q1<(S, S)>` into an `any`, 16 deep; plain calls doubling a type 40 deep) is the error
   under 2 s, in `check` as in a build: `check` never passes what a build refuses for the budget. A chain is walked
@@ -413,17 +413,22 @@ Simplification reviews: Opus 6 to 9, Fable 6 and 8. After P16 and P17, whose cod
   values are one each.
 - Line budget: at least 300 lines of non-test source removed net, no behaviour changed.
 
-## P20 · A lowered function is an entry by key (spike, then the human)
+## P20 · A library's kept functions, said once
 
-Simplification reviews, finding 1 of each: `lowering/tables/kept/`, `tables/requests.ts`,
-`codegen/written-functions.ts`, `side-runs/slot-numbers.ts` are translations between numberings of one function.
+The spike is done (`research/p20-spike.md`). The human's ruling: both caches stay (the written text and the snapshot
+layer), since they matter in larger codebases; their implementation is made DRY.
 
-- A spike, in `research/p20-spike.md`, on the branch: the lowered function as the value of its revision entry, its
-  references written as keys, a program a link step numbering once. Step 1 of the Opus review (drop the versions of
-  entries reading an `any` type's variants) is measured alone first with `orm-tables-kept.slow.test.ts`.
-- It answers: the lines removed by each step as measured on real code, the cost on `ista check` of 60 tables and of
-  `examples/orm/shop`, and what design.md's reasons against (per-run fuel and failure, a snapshot's lifetime) still
-  hold. The human decides on the report before the phase lands more than the spike's first step.
+- Step 1 stays: no versions of entries reading an `any` type's variants.
+- What the kept code says twice is said once, with no new mechanism: one renumbering between a program's and the
+  cache's tables for `#toKeys`/`#fromKeys`, the written text's cut-and-fill and the worker's slot numbers, where one
+  serves; the record-and-replay of `tables/requests.ts` and the snapshot's reads reuse the entries layer's
+  (`foundation/structures/memo/entries/`) where it already does the job; `SnapshotLowering`'s table of `true`s and
+  `GoneRead` go if an entry can hold the value.
+- The same speed: 60 tables and `examples/orm/shop` within 2% in blocks; `orm-tables-kept.slow.test.ts` passes.
+- The report lists each pair looked at with its verdict and lines. As found: beyond step 1 the kept code holds
+  almost no repeat (each pair named above has different inputs or predates the task, `research/p20-spike.md`), so
+  the phase ends at step 1 and the two hand-overs unified, about 160 lines net under the task branch, and no pair
+  is built for the count's sake.
 
 ## P21 · The literal reader, measured
 
@@ -434,3 +439,7 @@ Simplification reviews, finding 3 of each.
   worker's start, or the runs).
 - The report proposes one of: delete the reader (about 370 lines and its property test), or cut it to what its
   design named (literals alone, about 130 lines); the human decides, then the phase does it.
+- The human's rulings: the reader is deleted and the worker starts when the runner is made. An annotation with
+  fields naming a type parameter of its declaration (`@Tag<T>{name: "x"}` on `Box<T>`) is computed for each closed
+  instance like any value naming one, with no exception for literal data: `ista build --interface` refuses it on a
+  described type as it refuses the others (§5.5 says it, shorter). Net at least 350 lines under the task branch.

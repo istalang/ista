@@ -117,14 +117,17 @@ function openingLines({
   const registers = entry.registers.map((_, each) => nameOf(each));
   const parameters = entry.parameters.length;
   const lines: string[] = [];
+  // A function a build's side run refuses says so as it is entered (§5.5), before its code.
+  const refusing = entry.notCompileTime === true ? [`  notAtBuild(${self});`] : [];
+  const entering = [`  ${spendingFuel}`, ...refusing];
   if (onFrames) {
-    lines.push(`function f${self}(frame) {`, `  ${spendingFuel}`, '  const cl = frame.closure;');
+    lines.push(`function f${self}(frame) {`, ...entering, '  const cl = frame.closure;');
     if (registers.length > 0) {
       lines.push(`  let [${registers.join(', ')}] = frame.registers;`);
     }
   } else {
     const arguments_ = registers.slice(0, parameters);
-    lines.push(`function f${self}(${[...arguments_, 'cl'].join(', ')}) {`, `  ${spendingFuel}`);
+    lines.push(`function f${self}(${[...arguments_, 'cl'].join(', ')}) {`, ...entering);
     const captured = Array.from(
       { length: entry.captures.length },
       (_, at) => `${nameOf(parameters + at)} = cl.captures[${at}]`,

@@ -53,7 +53,6 @@ import type { ContextRecords } from '../../contexts/body/pass-records.ts';
 import {
   type CheckerContext,
   type CheckerNote,
-  type CheckNote,
   isErrorNote,
   type NotedCheck,
   type ProgramInputs,
@@ -294,7 +293,6 @@ export class ProgramChecker implements CheckerContext {
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
   readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
-  readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
   readonly holdsCleanCode: CheckerContext['holdsCleanCode'] = (m, i) =>
     this.#moduleChecks.holdsCleanCode(m, i);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
@@ -364,10 +362,6 @@ export class ProgramChecker implements CheckerContext {
 
   checkNoted(module: ModuleId): void {
     this.#notedChecks.checkNoted(module);
-  }
-
-  runNotedCheck(note: CheckNote): void {
-    this.#notedChecks.runNoted(note);
   }
 
   overloadSetsIn(module: ModuleId): DeclaredOverloadSets {

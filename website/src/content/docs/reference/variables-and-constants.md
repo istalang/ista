@@ -71,6 +71,6 @@ const home = Shipping{country: "Netherlands", euros: 5}
 const fee = if home.euros > 3: home.euros else: 3
 ```
 
-The build runs that code, so `const users = tableOf("users")` holds the table the function made. It can't read the clock, draw a random value, write to the log or call the host, because every build must give the same constant. A value made while the program runs, such as an inbox, is held by an [`ista const`](/reference/instances/).
+The build runs that code, so `const users = tableOf("users")` holds the table the function made. It can't read the clock, draw a random value, write to the log or call the host, because every build must give the same constant: a call of one of those is an error at the constant, naming the function. A function of your own marked `@NotCompileTime` is refused the same way. A value made while the program runs, such as an inbox, is held by an [`ista const`](/reference/instances/).
 
 A declaration can also name [several values at once](/reference/destructuring/). When two names lead to one list and it is changed through one of them, the compiler asks for a [`clone`](/reference/copies/). A [`transient let`](/reference/transient-variables/) is shared by a function's nested calls.

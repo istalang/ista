@@ -62,7 +62,6 @@ import { readingIn } from '../../conditions/site-reading.ts';
 import { checkedCleanOf } from '../../constants/checked-clean.ts';
 import { linksOf } from './links.ts';
 import { typeMadeBy } from './made-types.ts';
-import { computedNamedQuery } from './named.ts';
 
 export class ComputedAliases implements ComputedAliasQueries {
   readonly #checker: CheckerContext;
@@ -72,13 +71,11 @@ export class ComputedAliases implements ComputedAliasQueries {
   readonly #written: EntryTable<CheckerNote, ComputedAlias, Condition>;
   readonly #bounds: EntryTable<CheckerNote, ComputedAlias, Condition>;
   readonly #reductions: EntryTable<CheckerNote, string, Type, ComputedUse>;
-  readonly namedBy: ComputedAliasQueries['namedBy'];
 
   /** The computed aliases of `checker`'s program, each call checked as `calls` checks one. */
   constructor(checker: CheckerContext, calls: PassedBodies<Call, ModuleId>) {
     this.#checker = checker;
     this.#calls = new BodyPasses(checker, calls);
-    this.namedBy = computedNamedQuery(checker);
     this.#written = checker.entries.table({
       name: 'computed alias bounds as written',
       compute: (alias) =>

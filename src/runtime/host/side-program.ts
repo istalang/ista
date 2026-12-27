@@ -5,8 +5,9 @@
  * the runtime's own that compiles a Definition in process for a build (`.dependency-cruiser.mjs`),
  * so there is no second way to run code at build time.
  *
- * - **One policy for every side program** (orm-foundations design §2): each run refuses the clock,
- *   random values, the log and a host's externs (run/executions/refused-capabilities.ts), so what a
+ * - **One policy for every side program** (orm-foundations design §2): each run refuses a call
+ *   of a function marked `@NotCompileTime`, as the std's clock, random values and log are, and of
+ *   a host's extern (run/executions/refused-calls.ts), so what a
  *   build computes depends on its program and environment alone, and each start may spend `fuel`
  *   (§14), so a call that never ends fails as out of fuel rather than hanging the build. The
  *   leaves' codecs reach none of them.
@@ -25,10 +26,6 @@ import type { Natives } from '../natives/index.ts';
 import { startLiveNow } from '../program.ts';
 import { freshSeed } from '../random-draws.ts';
 import { compiledInProcess } from '../run/compiled/in-process.ts';
-import type { Refusing } from '../run/executions/refused-capabilities.ts';
-
-/** What every side run refuses (the banner). */
-const refusing: Refusing = new Set(['clock', 'random', 'log', 'host']);
 
 /** The runner starting each side program's starts on `natives`, each spending `fuel` at most. */
 export function sideProgramRunner(
@@ -45,7 +42,13 @@ export function sideProgramRunner(
         const noted = () => {
           traced = true;
         };
-        const binding = { natives, clock: realTime, seed: freshSeed(), refusing, traced: noted };
+        const binding = {
+          natives,
+          clock: realTime,
+          seed: freshSeed(),
+          buildTime: true,
+          traced: noted,
+        } as const;
         const { end } = startLiveNow(keyed, binding, { function: key, budget: { fuel } }, live);
         return { end, traced };
       });

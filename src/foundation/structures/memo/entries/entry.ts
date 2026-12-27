@@ -81,8 +81,7 @@ export interface InputRead extends Judged {
 export type Read<Note> =
   | { readonly kind: 'entry'; readonly entry: Entry<Note>; readonly answer: unknown }
   | InputRead
-  | { readonly kind: 'notes'; readonly notes: readonly Note[] }
-  | { readonly kind: 'newNotes'; readonly notes: readonly Note[] };
+  | { readonly kind: 'notes'; readonly notes: readonly Note[] };
 
 export interface Entry<Note> extends Judged {
   /** Its table's name: every later revision an entry stands in has a table of its own by it. */
@@ -98,8 +97,6 @@ export interface Entry<Note> extends Judged {
   readonly log: Read<Note>[];
   /** While it computes, the inputs it has read, so it logs each once. */
   inputsRead: Set<InputRead> | undefined;
-  /** While it computes, how far it was given the notes of what it read (`Entries.newNotesRead`). */
-  notesGiven: NotesGiven<Note> | undefined;
   readonly notes: Note[];
   /** Tarjan's: the order the entry started in, and the lowest order it reached on the stack. */
   readonly order: number;
@@ -112,16 +109,6 @@ export interface Entry<Note> extends Judged {
   member: boolean;
   /** The last walk of notes that reached it (`notesOfReads`), which counts its walks. */
   walk: number;
-}
-
-/** How far an entry was given the notes of what it read, for the next ask to go on from. */
-export interface NotesGiven<Note> {
-  /** How many reads of its log were looked at. */
-  read: number;
-  /** The entries whose notes it was given. */
-  readonly walked: Set<Entry<Note>>;
-  /** Those it reached still open when last looked at, which may make notes yet. */
-  open: readonly Entry<Note>[];
 }
 
 /** Whether `entry`, done computing, lies on a cycle. */

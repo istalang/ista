@@ -5,11 +5,7 @@
  * not met (generics.ts).
  */
 
-import {
-  capabilityNames,
-  outOfFuelMessage,
-} from '../../../foundation/language/failure-messages.ts';
-import type { RefusedCapability } from '../../../foundation/language/run-failure.ts';
+import { outOfFuelMessage } from '../../../foundation/language/failure-messages.ts';
 
 /** `text`, then the trace of where the run stood, where it has one. */
 function traced(text: string, trace: string): string {
@@ -158,9 +154,9 @@ export const boundaryTemplates = {
   },
   valueRefused: {
     code: 5971,
-    message: (computing: string, capability: RefusedCapability, trace: string) =>
+    message: (computing: string, called: string, trace: string) =>
       traced(
-        `Computing ${computing} can't use ${capabilityNames[capability]}: every build must compute the same value.`,
+        `Computing ${computing} can't call '${called}': the build runs no function marked @NotCompileTime and no host's extern, so that every build computes the same value.`,
         trace,
       ),
   },
@@ -188,23 +184,6 @@ export const boundaryTemplates = {
     code: 5975,
     message: (use: string, links: readonly string[]) =>
       `'${use}' is computed through itself: by ${[...links, `'${use}'`].join(', which needs ')} (§4.6).`,
-  },
-  // `@CompileTime` (§5.5), 5976, 5977 and 5980: what the build could not know where the function
-  // is declared, each at the node doing it.
-  compileTimeNames: {
-    code: 5976,
-    message: (name: string, named: string, through: string | undefined) =>
-      `'${name}' is @CompileTime and names '${named}', ${through === undefined ? 'an alias computed by a call' : `which holds '${through}', an alias computed by a call`}: its type would need a function run before this one is known (§5.5).`,
-  },
-  compileTimeCalls: {
-    code: 5977,
-    message: (name: string, callee: string) =>
-      `'${name}' is @CompileTime and reaches '${callee}', which is not: mark '${callee}' @CompileTime, or take it as a function-typed parameter (§5.5).`,
-  },
-  compileTimeReads: {
-    code: 5980,
-    message: (name: string, constant: string, type: string) =>
-      `'${name}' is @CompileTime and reads the constant '${constant}', whose type ${type} holds a function: what it calls isn't known here (§5.5).`,
   },
   computingCall: {
     code: 5978,

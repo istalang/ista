@@ -71,7 +71,6 @@ import {
 import {
   askedFor,
   keptIf,
-  loggedNewNotes,
   loggedNotes,
   notesFrom,
   unwalkedNotes,
@@ -233,15 +232,6 @@ export class Entries<Note> {
     return loggedNotes(this.#current());
   }
 
-  /**
-   * The notes of every entry the entry computing now has read, but for those an earlier call in it
-   * gave: how an entry asking after each of many reads is given each note once. One of a cycle not
-   * closed yet may be given again.
-   */
-  newNotesRead(): readonly Note[] {
-    return loggedNewNotes(this.#current());
-  }
-
   /** Whether the entry computing now was found on a cycle so far: it reports, where its table does. */
   readonly onCycle = (): boolean => isMember(this.#current());
 
@@ -387,7 +377,6 @@ export class Entries<Note> {
       this.#running.pop();
       entry.running = false;
       entry.inputsRead = undefined;
-      entry.notesGiven = undefined;
     }
     if (reader !== undefined) {
       reader.lowest = Math.min(reader.lowest, entry.lowest);
@@ -416,7 +405,6 @@ export class Entries<Note> {
     }
     entry.reads.clear();
     entry.log.length = 0;
-    entry.notesGiven = undefined;
     return false;
   }
 
@@ -450,8 +438,6 @@ export class Entries<Note> {
       }
       case 'notes':
         return sameNotes(read.notes, this.#readNotes());
-      case 'newNotes':
-        return sameNotes(read.notes, this.newNotesRead());
       default:
         return read satisfies never;
     }
