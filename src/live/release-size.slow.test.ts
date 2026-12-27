@@ -45,7 +45,10 @@
  * its own and a saved closure names its instance (todo-backlog P6): 548,843 and 54,129, with 1,867
  * dictionaries for 1,533. The `clone`s the copy rule asks of FormBuilder's forms where a value read
  * out of a reactive handle is held beside unseen code (todo-backlog P11): 549,231 and 54,222. The package
- * named `ista` and std's own `clone`s (todo-backlog P10, P11): 549,223 and 54,403.
+ * named `ista` and std's own `clone`s (todo-backlog P10, P11): 549,223 and 54,403. Fuel spent for
+ * each value the code builds, by its parts, in the check its line carries (compile-time-functions
+ * P7, codegen/control/built-units.ts), 2,163 lines of the form's: 606,713 and 55,753, from 549,211
+ * and 54,277, the checks alike enough to compress to 1,476 bytes.
  */
 
 import { expect, it } from 'vitest';
@@ -54,7 +57,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { sizeOf, supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 549_300, brotli: 54_500 };
+const limits = { raw: 606_800, brotli: 55_800 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,
