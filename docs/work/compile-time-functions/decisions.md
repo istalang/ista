@@ -33,3 +33,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** the human's ruling was "every covariant part written in place, any depth"; B is a special case and a double standard against `[1]` beside `[half()]`.
 - **Alternatives:** B, the two errors kept by a narrower rule.
 - **Where:** `settling/aggregate-agreement.ts`, `heldLiterals` in `fillings.ts`; conformance cases in P24.
+
+## P23 · The lifetimes relation keeps dense rows; sparse rows are not built
+
+- **Question (neti, P23):** sparse rows (`NumberSet`, +146 lines) make a function-body table of 20,000 rows with a computed part each check in 4.9 s / 1.03 GB, but cost ordinary checks CPU: form builder +10%, std tests +5%, every std +4% (about 3% of it the reverse rows). Keep them (1), drop them and keep the reverse rows (2), or keep and spend more on the set (3)?
+- **Decided:** 2. The plan's P23 bound for computed rows becomes 5,000 rows within 3 s and about 1 GB; 20,000 computed rows go to the tracker.
+- **Why:** every ordinary program would pay 4–10% and the compiler 146 lines for a literal of 20,000 rows that each compute something inside a function body, which no code has; pure tables, the measured case, are unaffected (1.9 s, no temporaries). The human's standing rules: net lines must really be saved, lifetimes stay conservative and simple, and ordinary speed matters ("keep the caches, they make a difference in bigger codebases"). The reverse rows stay: few lines, they remove the quadratic delete (5,000 computed rows 7.0 → 2.9 s) for about 3%.
+- **Alternatives:** 1, every plan bound but +4–10% on all checks; 3, unknown gain after two tries that gave nothing.
+- **Where:** `lifetimes/analysis/state/reach-state/node-relation.ts`; plan.md P23 bound; `docs/work/tracker.md` B967 restated.

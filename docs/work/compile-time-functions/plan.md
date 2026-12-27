@@ -487,8 +487,10 @@ then the lifetimes' state fixed, in that order, in this phase.
   same `add` (an index of the one class, with one writer; no other module holds or syncs it);
   `ReachState.#contained` asks the relation and scans no live set. Lazy forgetting was measured 3.5 times slower
   and is not built.
-- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 rows checks within twice its `const` (2.7 s), pure
-  and with one computed part per row (`("k", [n, 2, 3])`), under 1 GB; a slow test holds both. No diagnostic and
+- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 pure rows checks within twice its `const` (2.7 s),
+  under 1 GB; with one computed part per row (`("k", [n, 2, 3])`) 5,000 rows check within 3 s and about 1 GB, the
+  rows of the relation staying dense (sparse rows cost every ordinary check 4 to 10% of its CPU and 146 lines, so
+  20,000 computed rows are a tracker line); a slow test holds both. No diagnostic and
   no run value changes: conformance, the copies', lifetimes' and lowering's tests pass unchanged, P22's slow test
   within its bounds.
 - What P22 left, the human's ruling, fixed here: 500,000 negative Ints check as fast as positive ones, a signed
