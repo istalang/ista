@@ -29,13 +29,13 @@
  *   mark).
  */
 
-import { isComputedAlias } from '../type/computed/computed-aliases.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { mentionsAnyOf } from '../parts/type-parts.ts';
+import { isComputedAlias } from '../type/computed/computed-aliases.ts';
 import { isComputed } from '../type/computed/computed-types.ts';
 import { kindType, simpleMark } from '../type/functions/code-marks.ts';
 import type { NominalType, OpenKey, Type } from '../type/index.ts';

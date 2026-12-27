@@ -19,6 +19,7 @@ fn pairUse(value: LeftGrows<Int>): ()
 # Through the signature of a function the computing function calls.
 fn wideHelper<T>(value: WideGrows<Array<T>>?) -> Int: 1
 #~^ 5111 `value`
+#~^^ 5111 `value: WideGrows<Array<T>>?`
 fn wideGrows<T>() -> Type:
   if wideHelper<T>(none) == 1: return Type.of<T>()
   #~^ 5111 `none`

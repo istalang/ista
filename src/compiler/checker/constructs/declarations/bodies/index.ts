@@ -22,6 +22,7 @@ import type { AssociatedType } from '../../../../syntax/declarations/associated-
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { type TypeParameters, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
@@ -44,10 +45,12 @@ import {
   type TypeMatchForm,
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
+import type { PassedBodies } from '../body-passes.ts';
 import { resolveCaseCondition } from '../conditions/resolve.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
 import { type BodyHolder, type BodyOwner, moduleOfBody, reportCycle } from './body-owners.ts';
 import { BodyRecursions } from './body-recursion.ts';
+import { ComputedAliases } from './computed-aliases/index.ts';
 import { RecursiveBodies } from './recursive-bodies.ts';
 
 export class Bodies implements TypeMatchQueries {
@@ -60,8 +63,12 @@ export class Bodies implements TypeMatchQueries {
   readonly #expansion: TypeMatchExpansion;
   readonly #recursions: BodyRecursions;
   readonly #recursiveBodies: RecursiveBodies;
+  /** The aliases computed by calls (computed-aliases/). */
+  readonly computed: ComputedAliases;
 
-  constructor(checker: CheckerContext) {
+  /** `checker`'s bodies, each call computing an alias checked as `calls` checks one. */
+  constructor(checker: CheckerContext, calls: PassedBodies<Call, ModuleId>) {
+    this.computed = new ComputedAliases(checker, calls);
     const moduleOf = (holder: BodyHolder) => moduleOfBody(checker, holder);
     this.#checker = checker;
     this.#moduleOf = moduleOf;

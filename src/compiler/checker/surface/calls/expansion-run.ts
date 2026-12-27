@@ -34,9 +34,4 @@ export interface ExpansionRun {
   readonly failsCarried: () => boolean;
   /** Whether what was added so far holds a call that never stops instantiating. */
   readonly isEndless: () => boolean;
-  /**
-   * Whether what was added reaches a function whose body is being checked now, which is left out
-   * and judged no further: whatever instantiates the code asked from inside that check.
-   */
-  readonly reachesChecking: () => boolean;
 }

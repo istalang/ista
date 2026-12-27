@@ -55,7 +55,11 @@ export type Computed =
   | { readonly cycle: true }
   | undefined;
 
-/** `value` computed (`Computed`), nothing of it reported. */
+/**
+ * `value` computed (`Computed`), nothing of it reported. Its run may reach an entry still computing
+ * beneath its own, a body being checked or a struct being laid out: it is cut there
+ * (`Entries.cutting`), a member of that cycle whichever table the entry is of.
+ */
 export function computed(
   checker: CheckerContext,
   { owner, module, body }: ComputedValue,
@@ -65,14 +69,19 @@ export function computed(
   if (literal !== undefined) {
     return { form: literal };
   }
-  if (!checkedClean.ownSoFar()) {
-    return undefined;
-  }
-  const evaluation = checker.constantEvaluator.evaluate({ owner, checkedClean });
-  if ('reachesMistake' in evaluation) {
-    return checkedClean.reachedChecking() ? { cycle: true } : undefined;
-  }
-  return evaluation;
+  return checker.entries.cutting(
+    (): Computed => {
+      if (!checkedClean.ownSoFar()) {
+        return undefined;
+      }
+      const evaluation = checker.constantEvaluator.evaluate({ owner, checkedClean });
+      if ('reachesMistake' in evaluation) {
+        return checkedClean.reachedChecking() ? { cycle: true } : undefined;
+      }
+      return evaluation;
+    },
+    () => ({ cycle: true }),
+  );
 }
 
 /**

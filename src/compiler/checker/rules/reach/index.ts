@@ -26,7 +26,6 @@
  *   callees closed together (foundation/structures/graphs/closed-sets.ts).
  */
 
-import { caseTypesOf, reducibleUsesIn } from '../../types/written/matches/type-match.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { closedSets } from '../../../../foundation/structures/graphs/closed-sets.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
@@ -50,6 +49,7 @@ import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { handledView, heldTypes, typesHeld } from '../../types/properties/value-walk.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
+import { caseTypesOf, reducibleUsesIn } from '../../types/written/matches/type-match.ts';
 import { codeBodiesOf } from '../flow/function-code.ts';
 import { callsPutIn } from './carried-witnesses.ts';
 

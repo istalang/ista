@@ -36,7 +36,6 @@ import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedConstant, TraitObjects } from '../../check.ts';
-import { ComputedAliases } from '../../constructs/declarations/bodies/computed-aliases/index.ts';
 import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
@@ -199,7 +198,7 @@ export class ProgramChecker implements CheckerContext {
   readonly annotations: Annotations;
   /** Each annotation's value, checked in two passes as any body is. */
   readonly #annotationBodies: BodyPasses<Annotation, ModuleId>;
-  readonly computedAliases: ComputedAliases;
+  readonly computedAliases: CheckerContext['computedAliases'];
   readonly json: JsonForms;
   readonly traitObjects: TraitObjects;
   readonly rootGoals: RootGoals;
@@ -237,7 +236,8 @@ export class ProgramChecker implements CheckerContext {
     ({ markOf: this.markOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
     ({ bodyFlowOf: this.bodyFlowOf, defaultFlowsOf: this.defaultFlowsOf } = programFlows(this));
     this.sendabilityOf = programSendability(this);
-    this.#bodies = new Bodies(this);
+    this.#bodies = new Bodies(this, this.#bodyChecks.computingCalls);
+    this.computedAliases = this.#bodies.computed;
     this.#layouts = new Layouts(this);
     ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, this.#layouts));
     ({
@@ -261,7 +261,6 @@ export class ProgramChecker implements CheckerContext {
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
     const valued = { checker: this, bodies: this.#annotationBodies };
     this.annotations = new Annotations({ ...valued, cleanOf: checkedCleanOf });
-    this.computedAliases = new ComputedAliases(this, this.#bodyChecks.computingCalls);
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
@@ -300,8 +299,6 @@ export class ProgramChecker implements CheckerContext {
   readonly usedCode = () => this.#moduleChecks.usedCode();
   readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
   readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
-  readonly checkingBodyOf = (declaration: FunctionDeclaration) =>
-    this.#functions.checking(declaration) || this.#parameters.checking(declaration);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
@@ -373,8 +370,13 @@ export class ProgramChecker implements CheckerContext {
     this.#notedChecks.checkNoted(module);
   }
 
-  readonly runNotedCheck = (note: CheckNote): void => this.#notedChecks.runNoted(note);
-  readonly overloadSetsIn = (module: ModuleId): DeclaredOverloadSets => this.#overloads.in(module);
+  runNotedCheck(note: CheckNote): void {
+    this.#notedChecks.runNoted(note);
+  }
+
+  overloadSetsIn(module: ModuleId): DeclaredOverloadSets {
+    return this.#overloads.in(module);
+  }
 
   get typeMatches(): TypeMatchQueries {
     return this.#bodies;

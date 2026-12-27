@@ -31,6 +31,7 @@ fn readsBack() -> Int: annotation<Tag, ThroughAFunction>()?.n ?? 0
 struct ThroughAFunction { a: Int }
 
 fn spelled(user: Spelled) using{} -> String: json.stringify(json.encode(user))
+#~^ 5114 `json.encode(user)`
 fn sample() using{} -> String: spelled(Spelled{age: 3})
 
 struct Spelled:
@@ -38,7 +39,7 @@ struct Spelled:
   #~^ 5961 `@JsonName{name: sample()}`
   age: Int
 
-# The same with the struct declared first; the code's own cycle is then reported beside it.
+# The same with the struct declared first: the code's own cycle is reported beside it in either order.
 struct Worded:
   @JsonName{name: worded()}
   #~^ 5961 `@JsonName{name: worded()}`

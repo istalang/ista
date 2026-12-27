@@ -241,11 +241,6 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * that running its code needs right (constructs/declarations/declarations.ts).
    */
   readonly checkCode: (module: ModuleId, item: Declaration) => void;
-  /**
-   * Whether `declaration`'s body or its defaults are being checked now: code a value's run would
-   * read while its check waits on that value, a cycle (constants/checked-clean.ts).
-   */
-  readonly checkingBodyOf: (declaration: FunctionDeclaration) => boolean;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
   readonly report: (module: ModuleId, diagnostic: CheckerDiagnostic) => void;
   /**

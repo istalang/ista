@@ -113,11 +113,6 @@ export class FunctionChecks {
     return this.#hasBody(declaration) ? this.#bodies.final(declaration) : undefined;
   }
 
-  /** Whether `declaration`'s body is being checked now. */
-  checking(declaration: FunctionDeclaration): boolean {
-    return this.#bodies.running(declaration);
-  }
-
   /** What the provisional pass of `declaration`'s body recorded; none for one without a body. */
   contextRecordsOf(declaration: FunctionDeclaration): ContextRecords | undefined {
     return this.#provisionalOf(declaration)?.records;

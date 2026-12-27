@@ -179,7 +179,7 @@ export class ComputedAliases implements ComputedAliasQueries {
     const found = computed(checker, { owner, module, body }, clean);
     if (found === undefined) {
       // A mistake the run would reach is reported where it is.
-      return clean.reachedChecking() ? undefined : errorType;
+      return errorType;
     }
     if ('cycle' in found) {
       return undefined;
