@@ -151,8 +151,8 @@ describe('a table of four times the fields', { timeout: longTestTimeout }, () =>
     expect(growthOf('lowering')).toBeLessThan(6);
   });
 
-  it('adds under a twentieth of its work in walks for notes', () => {
-    expect(share('notes')).toBeLessThan(0.05);
+  it('adds under three hundredths of its work in walks for notes', () => {
+    expect(share('notes')).toBeLessThan(0.03);
   });
 
   it.each(['whole', 'declaration', 'releases', 'equality'] as const)(
