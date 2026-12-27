@@ -1,4 +1,9 @@
-# Ista
+<h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-on-dark.png">
+  <img src="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-on-light.png" alt="Ista" height="80">
+</picture>
+</h1>
 
 **A typed language for programs that wait.** A function can pause for days, survive a crash or a restart, and carry on from the same line. It is saved at every `await`.
 

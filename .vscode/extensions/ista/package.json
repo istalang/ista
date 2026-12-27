@@ -3,7 +3,7 @@
   "displayName": "Ista",
   "description": "Ista (.ista): colors, errors as you type, completion, hover, navigation, rename and formatting",
   "publisher": "istalang",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0 WITH LLVM-exception",
   "homepage": "https://istalang.com/tools/editors/",
   "repository": {
