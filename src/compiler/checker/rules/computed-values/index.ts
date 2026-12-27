@@ -19,6 +19,7 @@
  * lowering's conversions to do it.
  */
 
+import type { ConstantFailure } from '../../../../foundation/language/run-failure.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -27,7 +28,6 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   type CheckedClean,
-  type ConstantFailure,
   type ValueOwner,
   valueRootOf,
 } from '../../surface/declared/constants/constant-evaluator.ts';

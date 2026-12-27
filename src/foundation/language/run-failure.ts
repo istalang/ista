@@ -14,3 +14,11 @@ export type RunFailure =
   | { readonly kind: 'panicked'; readonly message: string; readonly trace: string }
   | { readonly kind: 'refused'; readonly capability: RefusedCapability; readonly trace: string }
   | { readonly kind: 'outOfFuel'; readonly trace: string };
+
+/**
+ * Why the build has no value where it computed one (§5.1): its run failed, or what the run gave
+ * can't be kept as data, such as a lambda the run made, whose code lives in the run alone.
+ */
+export type ConstantFailure =
+  | RunFailure
+  | { readonly kind: 'unconvertible'; readonly what: string };

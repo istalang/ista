@@ -4,7 +4,7 @@
  * dispatches on it rather than reconstructing who reports it.
  */
 
-import type { RunFailure } from '../../../../foundation/language/run-failure.ts';
+import type { ConstantFailure } from '../../../../foundation/language/run-failure.ts';
 import type { AssociatedUse } from './alias-uses.ts';
 import type { ComputedAlias } from './computed/computed-aliases.ts';
 import type { RecursiveUse, Type, WrittenThrough } from './index.ts';
@@ -34,8 +34,7 @@ export interface ComputedUse extends RecursiveUse {
  * the use itself, through `links`, the declarations between the use and itself.
  */
 export type ComputingFailure =
-  | RunFailure
-  | { readonly kind: 'unconvertible'; readonly what: string }
+  | ConstantFailure
   | { readonly kind: 'outsideBound'; readonly result: Type; readonly bound: string }
   | { readonly kind: 'cycle'; readonly links: readonly string[] };
 

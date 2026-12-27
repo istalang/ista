@@ -1,7 +1,8 @@
 /**
  * What an unreduced type `match` is known by (§4.6): one of its cases, each within the type it
  * gives. Read by `knownOf` alone (known.ts), so every reader of a bound, a field of such a type or
- * a mapped type read at its keys included, knows a use by its cases.
+ * a mapped type read at its keys included, knows a use by its cases. A use computed by a call has
+ * no case: `knownOf` reads its alias's bound instead, and never asks here.
  */
 
 import type { TypeCase } from '../../../../syntax/types/type-matches.ts';

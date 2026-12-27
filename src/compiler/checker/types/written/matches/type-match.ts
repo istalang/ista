@@ -93,7 +93,8 @@ export interface TypeMatchQueries {
 }
 
 /**
- * The unreduced use of `declaration`, whose body is a type `match`, with `typeArguments`: an
+ * The unreduced use of `declaration`, whose body is a type `match` or a call computing it, with
+ * `typeArguments`: an
  * alias's, or an associated type's of `owner`, the type declaring it, which the use reads through
  * (`Bad<Int>.Data`, ../../text/type-text.ts); undefined only where that type names none.
  */
@@ -130,7 +131,8 @@ export function aliasAtArguments(
 
 /**
  * The type `declaration` stands for, `aliased` with its parameters open, with `substitution`
- * giving them: a type `match` reduced for what they are given (§4.6), any other type substituted
+ * giving them: a type `match` or a computed alias reduced for what they are given (§4.6), any other
+ * type substituted
  * (§5.2, §4.6).
  */
 export function aliasInstance(
@@ -190,7 +192,8 @@ export function caseTypesOf(
 }
 
 /**
- * The uses of type `match` aliases `type` is or is built from, outermost first, a use's arguments
+ * The uses of aliases reduced when their arguments are known, a type `match`'s or a computed
+ * alias's, that `type` is or is built from, outermost first, a use's arguments
  * read too: what a case's type reaches (§4.6).
  */
 export const reducibleUsesIn = partsOfKind(

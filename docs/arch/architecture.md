@@ -665,13 +665,16 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   to what the run read computes it again. Its failure belongs to no module, a use being written anywhere: it is the
   error type carrying why (`ErrorType.unreduced`, cause `computed`), which the check of each instantiation reaching it
   reports where it is written (`noted-checks/reduction-requirements.ts`).
-- **A type is asked for while bodies are checked and structs laid out,** as no constant's value is, so its run may
-  reach an entry still computing beneath it, of any table. The entries layer answers that in one place
-  (`foundation/structures/memo/entries/cycles.ts`): the reduction computes inside a cut (`Entries.cutting`), which
-  stands for a cycle no table on it answers, the reduction a member of it, so it is the cycle error at each use
-  whichever declaration is checked first; a member tells whose cycle it lies on (`EntryTable.onCycleNow`), so a
-  function's inferred context on such a cycle reports nothing of its own; and the path a cycle was found by names
-  its links (`EntryTable.cycleOf`, `bodies/computed-aliases/links.ts`).
+- **A run may reach what is still computed,** a body being checked or a struct being laid out, of any table: a type
+  is asked for from inside both. The entries layer answers it in one place
+  (`foundation/structures/memo/entries/cycles.ts`): every build-time value is computed inside a cut
+  (`Entries.cutting`, `rules/computed-values/` `computed`), which stands for a cycle no table on it answers, the value
+  a member of it. A table may own the cycles its entries lie on (the `owns` of its `cyclic` options), as a computed alias's reductions do:
+  the cycle is reported once, at each use, whichever declaration is checked first, and no other member reports its
+  own. The path a cycle was found by names its links (`EntryTable.cycleOf`, `bodies/computed-aliases/links.ts`).
+- **Reach follows the types code names** (`rules/reach/index.ts`): a function reaches the call computing each alias
+  use its types name, as an instantiation closing the use runs it, so the expansion rule judges an alias computed
+  from itself at a grown argument as it judges a function calling itself so.
 
 - **The runner seam** (`SideProgramRunner`) sits in `definition/` because the compiler can't import the runtime; its one
   implementation, `runtime/host/side-program.ts`, starts each call in process as a host starts a program, on the one start

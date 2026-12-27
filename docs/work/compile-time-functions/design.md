@@ -374,9 +374,18 @@ reference pages. Each phase changes the spec with its code.
   requirement's does, and one rule says whether any unreduced use is disposable or sendable: by what it is known by.
   - *A cycle is answered in the entries layer, once* (`foundation/structures/memo/entries/cycles.ts`), not table by
     table: a type is asked for while bodies are checked and structs laid out, so its run may reach any entry still
-    computing beneath it. The reduction computes inside a cut, which makes it a member of that cycle; a cycle found
-    before a run was abandoned stays its catcher's; a member tells whose cycle it lies on, so an inferred context on
-    a use's cycle reports nothing of its own (5559); and the path a cycle was found by names its links.
+    computing beneath it. Every build-time value, a constant's and an annotation's too, is computed inside a cut
+    (`rules/computed-values/` `computed`), which makes it a member of that cycle; P3's pre-detection of a body being
+    checked (`reachesChecking`) is gone. A cycle found before a run was abandoned stays its catcher's, and an open
+    entry's lowest link reaches a later reader, so the members are the same whichever was entered first. A table
+    may own the cycles its entries lie on (`Cyclic.owns`), as the reductions do: the cycle is said once, by the
+    use, and no function, context or constant on it reports its own (5559, 5007, 5027). The path a cycle was
+    found by names its links.
+  - *Reach follows what a type names* (`rules/reach/`): a function reaches the call computing each use its types
+    name, in an argument, a function type, a declared type's field or a case of a type `match`, so an alias
+    computed from itself at a grown argument is the endless instantiation the expansion rule reports (5111).
+  - *`==` on a `Type` is refused* (the human's decision): the prelude declares the operator for an operand no value
+    is, making `Type` a recording type (§10.2). Held inside another value it still compares, as any recorded value.
   - *A failure is carried by the error type* (`ErrorType.unreduced`, cause `computed`) and reported where each use is
     written, a run's by the codes every build-time value fails with (5970 to 5972), a result outside the bound by
     5974, a cycle by 5975.

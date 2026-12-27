@@ -9,7 +9,7 @@
  * a result no form can hold, such as a lambda its run made, whose code lives in the run alone.
  */
 
-import type { RunFailure } from '../../../../../foundation/language/run-failure.ts';
+import type { ConstantFailure } from '../../../../../foundation/language/run-failure.ts';
 import type { Entries } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -17,11 +17,6 @@ import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerNote } from '../../../contexts/context.ts';
 import type { ConstantClosureOwner, ConstantForm } from './constant-form.ts';
-
-/** Why a value has no form: its run failed, or what it gave can't be a form. */
-export type ConstantFailure =
-  | RunFailure
-  | { readonly kind: 'unconvertible'; readonly what: string };
 
 /**
  * What evaluating a value gives: its form, why there is none, or that what it reaches holds a

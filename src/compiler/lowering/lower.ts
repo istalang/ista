@@ -49,9 +49,9 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
-import { codeOfEntry, startDeclarationOf } from './tables/entries.ts';
+import { startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { rootInstance } from './tables/instances/index.ts';
+import { codeOfEntry, rootInstance } from './tables/instances/index.ts';
 import { sharedReads, unlogged } from './tables/kept/lowering-reads.ts';
 import type { SnapshotLowering } from './tables/kept/snapshot-lowering.ts';
 import { type StdLowering, stdLoweringOf } from './tables/kept/std-lowering.ts';

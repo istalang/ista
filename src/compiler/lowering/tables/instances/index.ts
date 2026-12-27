@@ -30,7 +30,9 @@ import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-dec
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Annotation, TopConstant } from '../../../syntax/items.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
+import type { LoweredEntry } from '../entries.ts';
 
 /** A lambda or local function inside one instance of the top-level function holding it. */
 export interface NestedInstance {
@@ -125,3 +127,15 @@ export function rootInstance(
 export type ConversionEntry =
   | { readonly kind: 'converting'; readonly from: Type; readonly to: Type }
   | { readonly kind: 'wrapping'; readonly from: FunctionType; readonly to: FunctionType };
+
+/** The declaration whose code `entry` runs, a lambda's the one holding it; none for one written for no code. */
+export function codeOfEntry(entry: LoweredEntry): SyntaxNode | undefined {
+  switch (entry.kind) {
+    case 'instance':
+      return entry.instance.declaration;
+    case 'nested':
+      return ownerNode(entry.nested.owner);
+    default:
+      return undefined;
+  }
+}
