@@ -192,7 +192,7 @@ describe('@MustUse', () => {
   });
 
   it('keeps the default text with no message', () => {
-    const source = ['@MustUse{}', 'enum Flag { Up, Down }', 'fn f(): { Flag.Up; () }'].join('\n');
+    const source = ['@MustUse', 'enum Flag { Up, Down }', 'fn f(): { Flag.Up; () }'].join('\n');
     expect(saying(worded(source))).toEqual([
       {
         code: 5025,

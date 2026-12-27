@@ -100,5 +100,5 @@ fn listed(product: Omit<Product, InternalOf<Product>>) -> String: product.name
 A function that needs the type it is working out can't finish. If `internalKeys` called a function with a parameter of type `InternalOf<Product>`, each use of `InternalOf<Product>` would be an error that names the functions on the way.
 :::
 
-`@CompileTime` above a function finds that mistake where the function is written. The compiler then checks that the function names no alias worked out by a call and calls only functions carrying `@CompileTime` too, or ones the language provides. The standard library's functions for strings, arrays, maps and math carry it.
+`@NotCompileTime` above a function says no build runs it: a constant, an annotation or a computed type fails where its run calls the function, an error naming it. The standard library marks its clock, random values, log and `runtime.id` this way, which is why the same call gives the same type.
 

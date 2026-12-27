@@ -1,0 +1,24 @@
+# `@NotCompileTime` (§5.5) changes nothing but a build's own runs: a program calls the function as
+# any other, and a value the build computes is refused only where its run calls it, so a call in a
+# branch the run doesn't take, and a function named but never called, are no error.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+@NotCompileTime
+fn perRun(n: Int) -> Int: n + 1
+
+fn guarded(n: Int) -> Int: if n > 100: perRun(n) else: n
+
+fn applied(n: Int, make: fn(Int) -> Int) -> Int: if n > 100: make(n) else: n
+
+const notTaken = guarded(1)
+const namedAlone = applied(2, perRun)
+
+@Suite{"@NotCompileTime"}
+fn tests() -> Array<Test>: [
+  test("a program calls it as any function", fn(): assertEq([perRun(1), guarded(200)], [2, 201])),
+  test(
+    "a value the build computed without calling it stands",
+    fn(): assertEq([notTaken, namedAlone], [1, 2]),
+  ),
+]

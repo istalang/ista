@@ -53,7 +53,7 @@ import { caseTypesOf, reducibleUsesIn } from '../../types/written/matches/type-m
 import { codeBodiesOf } from '../flow/function-code.ts';
 import { callsPutIn } from './carried-witnesses.ts';
 
-export type ReachSeams = Pick<
+type ReachSeams = Pick<
   Checker,
   | 'bodyOf'
   | 'defaultsOf'
@@ -307,7 +307,7 @@ function computingCallsNamedIn(checker: ReachSeams, type: Type): readonly Resolv
  * The calls the type entries of a held `type` run: a `dispose` run as code (§16), and the codec
  * writing an instance's outcome for its host (§17.3).
  */
-export function entryCallsOf(checker: ReachSeams, type: Type): readonly ResolvedCall[] {
+function entryCallsOf(checker: ReachSeams, type: Type): readonly ResolvedCall[] {
   if (type.kind !== 'nominal') {
     return [];
   }

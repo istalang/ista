@@ -27,13 +27,11 @@ extern struct String
 # search starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
 # `self[0..from]` applies, clamped to the string's ends; a last search from before the start finds
 # nothing, as an Array's does.
-@CompileTime
 fn indexOf(self: String, search: String, from: Int = 0) -> Int:
   """Where `search` first stands at or after `from`, or `-1`."""
   const found = self._find(search, utf16Length(self[0..from]))
   if found < 0: -1 else: self._positionAt(found)
 
-@CompileTime
 fn lastIndexOf(self: String, search: String, from: Int? = none) -> Int:
   """
   Where `search` last starts at or before `from`, or `-1`. Without `from` it searches the whole
@@ -51,12 +49,10 @@ fn lastIndexOf(self: String, search: String, from: Int? = none) -> Int:
     found = self._find(search, found + 1)
   if last < 0: -1 else: self._positionAt(last)
 
-@CompileTime
 fn startsWith(self: String, prefix: String) -> Bool:
   """Whether the string begins with `prefix`. An empty prefix always fits."""
   self._between(0, utf16Length(prefix)) == prefix
 
-@CompileTime
 fn endsWith(self: String, suffix: String) -> Bool:
   """Whether the string ends with `suffix`. An empty suffix always fits."""
   const start = utf16Length(self) - utf16Length(suffix)
@@ -66,7 +62,6 @@ fn endsWith(self: String, suffix: String) -> Bool:
 extern fn slice(self: String, start: Int = 0, end: Int? = none) -> String
   """The text from `start` up to `end`. Write `text[start..end]` instead."""
 
-@CompileTime
 fn split(self: String, separator: String) -> Array<String>:
   """
   The parts between each `separator`. An empty separator gives every code point. To split by a
@@ -92,7 +87,6 @@ extern fn trimStart(self: String) -> String
 extern fn trimEnd(self: String) -> String
   """The string without the spaces and line breaks at its end."""
 
-@CompileTime
 fn padStart(self: String, length: Int, fill: String = " ") -> String:
   """
   The string with `fill` repeated before it until it has `length` code points: `"7".padStart(3,
@@ -100,7 +94,6 @@ fn padStart(self: String, length: Int, fill: String = " ") -> String:
   """
   _padding(self, length, fill) + self
 
-@CompileTime
 fn padEnd(self: String, length: Int, fill: String = " ") -> String:
   """
   The string with `fill` repeated after it until it has `length` code points. A longer string stays
@@ -108,7 +101,6 @@ fn padEnd(self: String, length: Int, fill: String = " ") -> String:
   """
   self + _padding(self, length, fill)
 
-@CompileTime
 fn repeat(self: String, count: Int) -> String:
   """The string `count` times over. Panics on a negative count."""
   # What is built doubles, so a count of n takes about twice log n appends.
@@ -123,7 +115,6 @@ fn repeat(self: String, count: Int) -> String:
     if rest > 0: doubled += doubled
   repeated
 
-@CompileTime
 fn replace(self: String, search: String, replacement: String) -> String:
   """
   The string with the first `search` replaced. `search` is plain text, and `$` means nothing special
@@ -134,7 +125,6 @@ fn replace(self: String, search: String, replacement: String) -> String:
   const after = found + utf16Length(search)
   self._between(0, found) + replacement + self._between(after, utf16Length(self))
 
-@CompileTime
 fn replaceAll(self: String, search: String, replacement: String) -> String:
   """
   The string with every `search` replaced. `search` is plain text, and `$` means nothing special in
@@ -151,7 +141,6 @@ extern fn toUpperCase(self: String) -> String
 extern fn toLowerCase(self: String) -> String
   """The string in lower case, by Unicode's rules and no language's own."""
 
-@CompileTime
 fn format(self: String, ...values: Array<String>) -> String:
   """
   Fills in a template held in a string: `"{} of {}".format("3", "10")`. `{}` takes the next value,
@@ -204,23 +193,19 @@ extern fn _find(self: String, search: String, offset: Int) -> Int
 extern fn _between(self: String, start: Int, end: Int) -> String
 
 # The code-point position at the UTF-16 offset `offset`, one `_find` gave.
-@CompileTime
 fn _positionAt(self: String, offset: Int) -> Int:
   self._between(0, offset).length()
 
 # What pads `text` to `length` code points: `fill` repeated and cut to fit; none when it is long
 # enough.
-@CompileTime
 fn _padding(text: String, length: Int, fill: String) -> String:
   const missing = length - text.length()
   const fillLength = fill.length()
   if missing <= 0 or fillLength == 0: return ""
   fill.repeat(div(missing, fillLength)) + fill[0..(missing % fillLength)]
 
-@CompileTime
 fn _placeholder(digits: String) -> Int: Int.parse(digits)!
 
-@CompileTime
 fn _strayBrace(template: String, brace: String) -> Never:
   panic(
     "The template '" +
@@ -236,18 +221,15 @@ fn _strayBrace(template: String, brace: String) -> Never:
 extern fn length(self: String) -> Int
   """How many code points the string has."""
 
-@CompileTime
 fn at(self: String, index: Int) -> String?:
   """The code point at `index`, or `none` outside the string."""
   const found = self[index..=index]
   if found == "": none else: found
 
-@CompileTime
 fn includes(self: String, search: String) -> Bool:
   """Whether `search` stands anywhere in the string. `search in text` asks the same."""
   self._find(search, 0) >= 0
 
-@CompileTime
 fn contains(self: String, search: String) -> Bool:
   """As `includes`."""
   self.includes(search)
@@ -258,7 +240,6 @@ extern fn op_index(self: String, key: Int) -> String
 extern fn op_index(self: String, key: Range) -> String
   """The text a range selects. It never panics on a range past the ends: it gives what there is."""
 
-@CompileTime
 fn iterate(self: String) -> fn() -> Step<String>:
   """Goes over the code points. `for character in text` calls this."""
   # A string's cursor steps over its code points by where each starts in its UTF-16 text, so reading
@@ -278,26 +259,21 @@ extern fn op_add(left: String, right: String) -> String
 extern fn op_compare(left: String, right: String) -> Int
   """Orders strings as the code does, not as a dictionary would: `"Z"` comes before `"a"`."""
 
-@CompileTime
 fn String.from<T: Stringable>(value: T) -> String:
   """Any value's `toString`: `String(42)`."""
   value.toString()
 
-@CompileTime
 fn op_add<T: Stringable>(left: String, right: T) -> String:
   """Appends the value's `toString`: `"Total: " + 42`."""
   left + right.toString()
 
-@CompileTime
 fn op_add<T: Stringable>(left: T, right: String) -> String:
   left.toString() + right
 
-@CompileTime
 fn toString(self: String) -> String:
   """The string itself."""
   self
 
-@CompileTime
 fn String.parse(text: String) -> Result<String>:
   """Always `Ok`, with the text as it is."""
   Ok(text)

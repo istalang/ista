@@ -37,7 +37,6 @@ struct Generated
   the whole primary key is counted, and a `Time` is the moment of the insertion.
   """
 
-@CompileTime
 fn _generatedKeys<R: {}>() -> Type:
   let keys: Array<Type> = []
   for K in keyof(R):
