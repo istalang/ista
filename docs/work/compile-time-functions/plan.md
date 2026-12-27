@@ -407,7 +407,9 @@ Simplification reviews, finding 4 of each. No behaviour changes; lines only go.
 
 Simplification reviews: Opus 6 to 9, Fable 6 and 8. After P16 and P17, whose code they touch.
 
-- One table of computed values for constants, annotations and aliases; the runner's threads share what they
+- Constants, annotations and aliases are computed one way behind one query (`checker.computed(owner)`: one clean
+  check, one own-checking read, one equality, one cycle wording); their tables stay, each a memo of its own key
+  holding no copy of another's (the human's ruling); the runner's threads share what they
   duplicate; an annotation's check walks declarations by the generic walk statements use, its hand-kept table of
   kinds deleted; reach is assembled once; `reachedChecking` beside the cut and the shared/per-instance annotation
   values are one each.
