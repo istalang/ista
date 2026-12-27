@@ -35,7 +35,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - a compile-time constant's value as plain data for tooling, its struct and variant fields named, and a path to one of its parts → `ConstantData`, `DataPath`, `DataStep` (`src/foundation/language/values/constant-data.ts`), made from a form by `dataOf` (`src/compiler/checker/surface/declared/constants/constant-data.ts`)
 - compare compile-time `ConstantForm`s with `==` or build constant maps → `formSemantics` (`src/compiler/checker/surface/declared/constants/constant-form.ts`)
 - visit every part of a compile-time `ConstantForm` at any depth (a map's keys and values included) → `formsIn` (`src/compiler/checker/surface/declared/constants/constant-form.ts`); never a recursion of your own
-- tell whether a constant computed again has the form lowering emits alike (map order and lambdas by identity) → `sameForm` (`src/compiler/checker/surface/declared/constants/constant-form.ts`); the same where either may have none, as a table of computed values compares → `sameComputedForm`
+- tell whether a constant computed again has the form lowering emits alike (map order and lambdas by identity) where either may have none → `sameComputedForm` (`src/compiler/checker/surface/declared/constants/constant-form.ts`)
 - define `==` and structural map hashing over a value representation → `ValueSemantics` (`src/foundation/language/values/index.ts`)
 - order two `bigint`s or UTF-16 `string`s → `compareOrdered` (`src/foundation/language/values/order.ts`)
 - find the `json.Json` type entry, the variant each of its union's members is (found by what the variant holds) → `jsonTypeOf` (`src/definition/values/json-values.ts`)

@@ -262,7 +262,7 @@ export function sameComputedForm(
  * lowering emits alike, so a constant computed again to an equal form is the one before. Unlike
  * `==`, a map's entries count in order, and a lambda is itself.
  */
-export function sameForm(first: ConstantForm, second: ConstantForm): boolean {
+function sameForm(first: ConstantForm, second: ConstantForm): boolean {
   const pending: [ConstantForm, ConstantForm][] = [[first, second]];
   for (let pair = pending.pop(); pair !== undefined; pair = pending.pop()) {
     const [left, right] = pair;
