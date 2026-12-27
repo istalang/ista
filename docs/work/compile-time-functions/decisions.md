@@ -41,3 +41,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** every ordinary program would pay 4–10% and the compiler 146 lines for a literal of 20,000 rows that each compute something inside a function body, which no code has; pure tables, the measured case, are unaffected (1.9 s, no temporaries). The human's standing rules: net lines must really be saved, lifetimes stay conservative and simple, and ordinary speed matters ("keep the caches, they make a difference in bigger codebases"). The reverse rows stay: few lines, they remove the quadratic delete (5,000 computed rows 7.0 → 2.9 s) for about 3%.
 - **Alternatives:** 1, every plan bound but +4–10% on all checks; 3, unknown gain after two tries that gave nothing.
 - **Where:** `lifetimes/analysis/state/reach-state/node-relation.ts`; plan.md P23 bound; `docs/work/tracker.md` B967 restated.
+
+## P25 · A type past the budget is reported once, at its use
+
+- **Question (noka, P25):** `W0..W24`, each `struct Wi<T> { a: Wi+1<(T, T)>?, b: Wi+1<Array<T>>? }`, and `const w = W0<Int>{...}`. `W0..W13` are past the budget. Report 5146 at every place naming a past type (A: 28 on the fields + 1 at the literal), or keep a field of a declaration itself past silent (B: 1 at `W0<Int>{...}`)?
+- **Decided:** B.
+- **Why:** the human's ruling on the budget was "5146 at the use", one cause one report; it is the rule functions already follow (an open call of a past function is silent because its caller is refused). 29 errors for one cause is noise.
+- **Alternatives:** A, no special case and about 10 lines fewer, but 29 reports; with B a past type nobody names outside its chain reports nothing, which is harmless since nothing is built of it.
+- **Where:** the noted check of a type's use in P25; conformance case for the chain.
