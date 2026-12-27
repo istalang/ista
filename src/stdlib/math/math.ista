@@ -49,10 +49,12 @@ enum Rounding:
   HalfEven # a tie goes to the even neighbour
   HalfAwayFromZero
 
+@CompileTime
 fn abs(self: Int) -> Int:
   """The number without its sign."""
   if self < 0: -self else: self
 
+@CompileTime
 fn abs(self: Float) -> Float:
   """The number without its sign."""
   # Adding zero turns a `-0.0` into `0.0` and leaves every other float, NaN included, as it is.
@@ -67,6 +69,7 @@ extern fn floor(self: Float) -> Float
 extern fn ceil(self: Float) -> Float
   """Rounds up to a whole number, still a `Float`."""
 
+@CompileTime
 fn round(self: Float, mode: Rounding = Rounding.HalfAwayFromZero) -> Float:
   """
   Rounds to the nearest whole number, still a `Float`. A tie goes away from zero, so `2.5.round()`
@@ -82,10 +85,12 @@ fn round(self: Float, mode: Rounding = Rounding.HalfAwayFromZero) -> Float:
     case Rounding.HalfAwayFromZero: _bySize(self, _halfUp)
 
 # `round` of `self`'s magnitude, given `self`'s sign back; a `-0.0` is its own magnitude, so it stays.
+@CompileTime
 fn _bySize(self: Float, round: fn(Float) -> Float) -> Float:
   if self < 0.0: -round(-self) else: round(self)
 
 # The whole number nearest `size`, at least zero, a tie going to the even one, or up.
+@CompileTime
 fn _halfEven(size: Float) -> Float:
   const below = size.floor()
   const fraction = size - below
@@ -93,10 +98,12 @@ fn _halfEven(size: Float) -> Float:
     below
   else: below + 1.0
 
+@CompileTime
 fn _halfUp(size: Float) -> Float:
   const below = size.floor()
   if size - below < 0.5: below else: below + 1.0
 
+@CompileTime
 fn sqrt(self: Int) -> Float:
   """The square root, NaN for a negative number."""
   Float(self).sqrt()
@@ -104,14 +111,17 @@ fn sqrt(self: Int) -> Float:
 extern fn sqrt(self: Float) -> Float
   """The square root, NaN for a negative number."""
 
+@CompileTime
 fn min<T: Comparable>(self: T, other: T) -> T:
   """The smaller of two values of any type that can be ordered. Of two equal ones, the first."""
   if other < self: other else: self
 
+@CompileTime
 fn max<T: Comparable>(self: T, other: T) -> T:
   """The larger of two values of any type that can be ordered. Of two equal ones, the first."""
   if other > self: other else: self
 
+@CompileTime
 fn clamp<T: Comparable>(self: T, low: T, high: T) -> T:
   """
   The value, or the nearest of `low` and `high` when it is outside them. Panics when `low` is above
@@ -126,11 +136,13 @@ fn clamp<T: Comparable>(self: T, low: T, high: T) -> T:
 extern fn div(a: Int, b: Int) -> Int
   """Divides whole numbers and cuts off the fraction: `div(-7, 2)` is `-3`. Panics when `b` is 0."""
 
+@CompileTime
 fn floorDiv(a: Int, b: Int) -> Int:
   """Divides whole numbers and rounds down: `floorDiv(-7, 2)` is `-4`. Panics when `b` is 0."""
   const q = div(a, b)
   if (a < 0) != (b < 0) and q * b != a: q - 1 else: q
 
+@CompileTime
 fn mod(a: Int, b: Int) -> Int:
   """
   What is left after `floorDiv`, with the sign of `b`: `mod(-7, 3)` is 2, where `-7 % 3` is `-1`.
@@ -146,24 +158,33 @@ extern fn op_add(left: Int, right: Int) -> Int
   """Adds two whole numbers, exact at any size."""
 
 extern fn op_add(left: Float, right: Float) -> Float
+@CompileTime
 fn op_add(left: Int, right: Float) -> Float: Float(left) + right
+
+@CompileTime
 fn op_add(left: Float, right: Int) -> Float: left + Float(right)
+
 extern fn op_subtract(left: Int, right: Int) -> Int
 extern fn op_subtract(left: Float, right: Float) -> Float
+@CompileTime
 fn op_subtract(left: Int, right: Float) -> Float:
   Float(left) - right
 
+@CompileTime
 fn op_subtract(left: Float, right: Int) -> Float:
   left - Float(right)
 
 extern fn op_multiply(left: Int, right: Int) -> Int
 extern fn op_multiply(left: Float, right: Float) -> Float
+@CompileTime
 fn op_multiply(left: Int, right: Float) -> Float:
   Float(left) * right
 
+@CompileTime
 fn op_multiply(left: Float, right: Int) -> Float:
   left * Float(right)
 
+@CompileTime
 fn op_divide(left: Int, right: Int) -> Float:
   """
   Divides, always to a `Float`: `7 / 2` is `3.5`. Dividing by 0 gives an infinity or NaN. For a
@@ -172,9 +193,11 @@ fn op_divide(left: Int, right: Int) -> Float:
   Float(left) / Float(right)
 
 extern fn op_divide(left: Float, right: Float) -> Float
+@CompileTime
 fn op_divide(left: Int, right: Float) -> Float:
   Float(left) / right
 
+@CompileTime
 fn op_divide(left: Float, right: Int) -> Float:
   left / Float(right)
 
@@ -191,9 +214,11 @@ extern fn op_power(base: Int, exponent: Int) -> Int
   """
 
 extern fn op_power(base: Float, exponent: Float) -> Float
+@CompileTime
 fn op_power(base: Int, exponent: Float) -> Float:
   Float(base) ** exponent
 
+@CompileTime
 fn op_power(base: Float, exponent: Int) -> Float:
   base ** Float(exponent)
 
@@ -218,9 +243,11 @@ extern fn op_negate(value: Int) -> Int
 extern fn op_negate(value: Float) -> Float
 extern fn op_compare(left: Int, right: Int) -> Int
 extern fn op_compare(left: Float, right: Float) -> Int
+@CompileTime
 fn op_compare(left: Int, right: Float) -> Int:
   op_compare(Float(left), right)
 
+@CompileTime
 fn op_compare(left: Float, right: Int) -> Int:
   op_compare(left, Float(right))
 
@@ -239,6 +266,7 @@ extern fn toString(self: Float) -> String
   small one. `Float.parse` reads it back to the same value.
   """
 
+@CompileTime
 fn Int.parse(text: String) -> Result<Int>:
   """
   Reads a whole number: digits, with a `+` or `-` before them or not. Anything else is an `Err`, a
@@ -246,6 +274,7 @@ fn Int.parse(text: String) -> Result<Int>:
   """
   _parsed(Int._read(text), text, "an Int")
 
+@CompileTime
 fn Float.parse(text: String) -> Result<Float>:
   """
   Reads a number in digits, with a sign, a point or an exponent or not: `3`, `-0.5`, `1e5`. It also
@@ -257,6 +286,7 @@ fn Float.parse(text: String) -> Result<Float>:
 extern fn Int._read(text: String) -> Array<Int>
 extern fn Float._read(text: String) -> Array<Float>
 # The one value `read` holds, else the error of `text` not reading as `what`.
+@CompileTime
 fn _parsed<T>(read: Array<T>, text: String, what: String) -> Result<T>:
   if read.length() == 1: Ok(read[0])
   else: Err(Error.unparsed(text, what))

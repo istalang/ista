@@ -328,6 +328,8 @@ struct OnEmpty { message: String }
 struct OnUnmet { message: String, note: String = "" }
 # On a struct or an enum, a compile error wherever a value of it is left unused.
 struct MustUse { message: String = "" }
+# On a function, a compile error at its declaration for what could keep the build from running it while it computes a type: naming an alias computed by a call, calling a function without `@CompileTime` that is no native, or reading a constant holding a function.
+struct CompileTime
 # On a statement that waits, a name for that wait, which tests and operators see: `@Waypoint{"approval"}`.
 struct Waypoint { label: String }
 # The annotation of type `A` on a struct's field, or `none`: `annotation<Column, User, "email">()`.
