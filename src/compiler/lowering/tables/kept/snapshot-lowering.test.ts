@@ -25,6 +25,9 @@ import { StdLowering } from './std-lowering.ts';
 /** The key of a side program's own call, which no other program holds. */
 const sideCall = /^sideCall:/u;
 
+/** A side program's own call, or an entry of the functions putting a value into an `any` or testing one. */
+const callOrVariantReader = /^sideCall:|"ints"|"isOne"/u;
+
 /** The side program calling `call`, taking over what `kept` holds, its Definition's hash. */
 function callHash(call: Call, kept: Kept, observe?: (key: string) => void): string {
   return contentHash(definitionBytes(callProgram(call, kept, observe).definition));
@@ -37,14 +40,24 @@ describe("a constant's call lowered after others of its snapshot", () => {
 
   it('lowers only the call itself where the others lowered all it reaches', () => {
     const snapshot = snapshotOf();
-    // `both` numbers the variants `ints` and `floats` each number otherwise: a version of its own.
-    for (const call of ['ints', 'floats', 'sums', 'both'] as const) {
+    for (const call of ['sums', 'both'] as const) {
       callHash(call, snapshot);
     }
-    for (const call of ['ints', 'both'] as const) {
-      const lowered: string[] = [];
-      callHash(call, snapshot, (key) => lowered.push(key));
-      expect(lowered).toEqual([expect.stringMatching(sideCall)]);
+    const lowered: string[] = [];
+    callHash('sums', snapshot, (key) => lowered.push(key));
+    expect(lowered).toEqual([expect.stringMatching(sideCall)]);
+  });
+
+  it("lowers again only what names an any type's variants, each program's own", () => {
+    const snapshot = snapshotOf();
+    for (const call of ['ints', 'floats', 'both'] as const) {
+      callHash(call, snapshot);
+    }
+    const lowered: string[] = [];
+    callHash('ints', snapshot, (key) => lowered.push(key));
+    expect(lowered.filter((key) => !sideCall.test(key))).not.toEqual([]);
+    for (const key of lowered) {
+      expect(key).toMatch(callOrVariantReader);
     }
   });
 
