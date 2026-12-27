@@ -5,10 +5,12 @@
  * bounds give it to join (../../fitting/join.ts): a fresh literal its base. A placeholder, a
  * value's own type, keeps it where an upper bound holds a literal of that base (§4.3), so a
  * difference tests the literal; a type argument takes the base, an upper bound refusing it chosen
- * instead (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1); but a
- * literal a typed bound beside it already holds stays (`isHeldBeside`), the join being that bound. For a
- * member parameter, the one member they all are; a variable bounded by members alone fills it
- * as it stands, its being one member judged once it settles.
+ * instead (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1).
+ * Either keeps a literal a typed bound beside it already holds (`heldLiterals`), the join being
+ * that bound: the one place the rule lives (§4.2), since a branch's value, a collection's items and
+ * a type argument are each a variable joined here. For a member parameter, the one member they all
+ * are; a variable bounded by members alone fills it as it stands, its being one member judged once
+ * it settles.
  */
 
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
@@ -93,10 +95,11 @@ function boundWithinMembers(union: Type, given: Type, fitting: Fitting): boolean
 export type Ranging = 'oneMember' | 'someLiterals' | 'anyType';
 
 /**
- * The types `lower` bounds give `variable`, as the banner says: a type argument a fresh one
- * widened, but for one ranging over some literals or held beside it, any other as it is `joined`; a placeholder a
- * fresh literal as its base unless an upper bound holds a literal of that base, each read on its
- * own, so `Int - 0` beside `Int` keeps `1` though their union is `Int`. Bounds giving alike
+ * The types `lower` bounds give `variable`, as the banner says: a literal held beside it as it is;
+ * else a type argument a fresh one widened, but for one ranging over some literals, any other as
+ * it is `joined`; a placeholder a fresh literal as its base unless an upper bound holds a literal
+ * of that base, each read on its own, so `Int - 0` beside `Int` keeps `1` though their union is
+ * `Int`. Bounds giving alike
  * (`givesAlike`) give once: a join asks nothing of a type twice, so a literal's many items of one
  * type cost it one.
  */
@@ -108,14 +111,14 @@ export function loweredTypes(
 ): readonly TypedProducer[] {
   const isParameter = standingParameter(variable) !== undefined;
   const distinct = distinctItems(lower, givesAlike, ({ type }) => typeKeys.typeKey(type));
+  const held = heldLiterals(distinct, fitting, ranging);
   return distinct.map(({ type, fresh, joined, numeric }) => {
     const given = numericEvidence({ type, numeric }, fitting);
+    if (type.kind === 'literal' && held?.has(typeKeys.typeKey(type)) === true) {
+      return { type, numeric: given };
+    }
     if (isParameter) {
-      const held = ranging === 'anyType' && isHeldBeside(type, distinct, fitting);
-      return {
-        type: held ? type : argumentGiven({ type, fresh, joined }, ranging, fitting),
-        numeric: given,
-      };
+      return { type: argumentGiven({ type, fresh, joined }, ranging, fitting), numeric: given };
     }
     const kept =
       !fresh ||
@@ -144,21 +147,23 @@ function givesAlike(first: LowerBound, second: LowerBound): boolean {
 }
 
 /**
- * Whether `literal`, written, is held already by a bound of `beside` of a type of its own, a
- * member of what it gives a type argument: the literal then stays, so the join is that bound's and
- * no value beside it converts (§8.1): `pick(level(), "high")` is a `"low" | "high"`.
+ * The literals `bounds` of a type of their own hold already, each a member of what its bound
+ * gives, by type key: one of them given beside stays, so the join is that bound's and no value
+ * beside it converts (§4.2): `pick(level(), "high")` and `if c: level() else: "high"` are a
+ * `"low" | "high"`. Read once for all the bounds, each asked nothing twice; undefined where no
+ * literal is given to ask it, or the variable ranges over literals, keeping them all.
  */
-function isHeldBeside(literal: Type, beside: readonly LowerBound[], fitting: Fitting): boolean {
-  return (
-    literal.kind === 'literal' &&
-    beside.some(
-      (bound) =>
-        !bound.fresh &&
-        membersOf(argumentGiven(bound, 'anyType', fitting)).some((member) =>
-          sameNormalForm(member, literal),
-        ),
-    )
-  );
+export function heldLiterals(
+  bounds: readonly LowerBound[],
+  fitting: Fitting,
+  ranging: Ranging,
+): ReadonlySet<string> | undefined {
+  if (ranging !== 'anyType' || !bounds.some(({ type }) => type.kind === 'literal')) {
+    return undefined;
+  }
+  const typed = bounds.filter(({ fresh }) => !fresh);
+  const members = typed.flatMap((bound) => membersOf(argumentGiven(bound, 'anyType', fitting)));
+  return new Set(members.filter(({ kind }) => kind === 'literal').map(typeKeys.typeKey));
 }
 
 /** What a lower bound gives a type argument (`loweredTypes`): as `joined`, else widened unless kept. */

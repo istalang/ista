@@ -64,7 +64,7 @@ import { type CallVariables, isPlaceholderKey } from '../variables.ts';
 import { aggregateGuides } from './aggregate-agreement.ts';
 import { boundFallback } from './bound-fallback.ts';
 import { discounted } from './condition-bounds.ts';
-import { nextToSettle } from './settle-order.ts';
+import { nextToSettle, settlesAsTaken } from './settle-order.ts';
 import { closedBounds, withRelatives } from './settled-bounds.ts';
 
 /** What settling asks of the program for a parameter. */
@@ -107,6 +107,11 @@ export interface SettlingView {
     lower: readonly LowerBound[],
     upper: readonly Bound[],
   ) => Type | undefined;
+  /** The literals `lower` bounds of `parameter` of a type of their own hold (fillings.ts). */
+  readonly heldBy: (
+    parameter: OpenKey,
+    lower: readonly LowerBound[],
+  ) => ReadonlySet<string> | undefined;
   /** What a parameter no bound settles falls back to: the error type or `Never` it met. */
   readonly fallbackOf: (parameter: OpenKey) => Type | undefined;
   /**
@@ -224,6 +229,7 @@ export function settleOne(
     withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
       settled,
       callOf: view.callOf,
+      advises: settlesAsTaken(parameter, view),
     }),
   );
   // Items apart (../variable-bounds.ts) settle on what takes them where something does, and shapes

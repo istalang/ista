@@ -10,6 +10,7 @@
  * and the error type are noted where they meet one.
  */
 
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import { unionOf } from '../../../algebra/index.ts';
 import { literalSetOf, unionStoodFor } from '../../../conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
@@ -23,7 +24,13 @@ import { openKeyType } from '../../../type/index.ts';
 import { baseOf } from '../../../type/literals.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
 import { isReceiverMatch, type Matching } from '../../matching.ts';
-import { type Filling, fillingOf, loweredTypes, type Ranging } from '../../settling/fillings.ts';
+import {
+  type Filling,
+  fillingOf,
+  heldLiterals,
+  loweredTypes,
+  type Ranging,
+} from '../../settling/fillings.ts';
 import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
 import type { BoundStore } from './bounds/index.ts';
@@ -61,6 +68,8 @@ interface BindingTarget {
 /** Bounds variables by what matches find, as the banner says. */
 export class VariableBinding {
   readonly #target: BindingTarget;
+  /** What each variable's lower bounds hold (`held`). */
+  readonly #held = new WeakMap<readonly LowerBound[], ReadonlySet<string> | undefined>();
 
   constructor(target: BindingTarget) {
     this.#target = target;
@@ -243,6 +252,13 @@ export class VariableBinding {
       default:
         return joinOf(types, fitting);
     }
+  }
+
+  /** The literals `lower` bounds of `variable` of a type of their own hold (fillings.ts). */
+  held(variable: OpenKey, lower: readonly LowerBound[]): ReadonlySet<string> | undefined {
+    return memo(this.#held, lower, () =>
+      heldLiterals(lower, this.#target.fitting, this.#rangingOf(variable)),
+    );
   }
 
   /** Whether one of `first` and `second` ranges over literals, the other giving it what it holds. */

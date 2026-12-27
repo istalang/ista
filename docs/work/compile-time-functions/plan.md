@@ -363,29 +363,20 @@ Debts of the merge review; ends tracker B965.
   and one past its budget are one error with one message; 5111 goes where nothing else reports it.
 - B965 leaves `docs/work/tracker.md`.
 
-## P17 · `@CompileTime` looks through unmarked code, and `@CompileTime{false}`
+## P17 · No rule for compile-time functions; `@CompileTime{false}` fails the run
 
-The human's correction of P6: the mark was never meant to spread. `design.md` §4 is amended.
+The human's ruling, replacing P6 and this phase's first form: the checker judges nothing about what a build may run.
 
-- A marked function calling an unmarked one is no error by itself (5977 as "callee without the mark" is gone): the
-  callee's code is judged as the caller's own, through whatever it calls in turn, each function judged once (an
-  entry per function, not a walk per caller). A callee carrying the mark is still taken by its head. Only an
-  offender is reported, at the marked function, with the path of calls to it.
-  `const limit = load()` read by a marked `f`, `load` harmless and unmarked, checks.
-- P6's extensions stay only as more code to look through (a constant's initializer, a witness put into an `any`, a
-  shared struct's `dispose`, the defaults a literal leaves out); the rule text of §5.5 gets shorter, not longer.
-- `@CompileTime{false}` on a function or an extern: the build never runs it. A marked function reaching one is an
-  error with the path; a constant's, an annotation's or a computed alias's run that meets one is a compile error
-  naming it, not a crash or a value. Bare `@CompileTime` is `@CompileTime{true}`. The std marks its clocks, random
-  numbers and whatever else of the host a build has no answer for; the report lists what a build-time run did on
-  meeting each before.
-- The human's choice (C): a struct whose fields all have defaults is written bare as an annotation too (§5.2), so
-  `@CompileTime` stays bare beside `@CompileTime{false}`, and `@MustUse{}` is written `@MustUse` everywhere (std,
-  docs, examples; the formatter writes the bare form). One rule in the parser, checker, literal readers and
-  formatter, no case for these two names; conformance tests under §5.2.
-- The human's rulings: `@CompileTime{false}` stands on any function, with code or not, enforced statically: a
-  constant's, an annotation's or a computed alias's code reaching one is a compile error with the path, in a branch
-  never taken too. `runtime.id()` in a build-time run is refused as the clock is (§5.1).
-- `tableOf` and the ORM's schema functions carry the mark again where it holds, now that std json needs none.
-- §5.5, §19, the site and the skill say it; conformance tests for each sentence above; the cost on
-  `ista check` of `examples/orm/shop` measured, under 2%.
+- P6's rule is deleted whole: `checker/rules/annotations/compile-time.ts`, `rules/reach/run-calls.ts` and what only
+  they read (`layout-names.ts` `namesWritten`, `computedAliases.namedBy`, `bodies/computed-aliases/named.ts`),
+  5976, 5977, 5980, 5981, their tests, the 111 marks of the std and the ORM's, §5.5's and §19's text for them. The
+  look-through closure of this phase's first form goes with it. A mistake is the cycle error at the use, as before P6.
+- `@CompileTime{false}` on a function or an extern: a build-time run that calls it fails there, as one calling the
+  clock does today, by that same mechanism (one way a build-time run refuses a call, the std's clock, random, log
+  and `runtime.id()` marked with it in place of a list the toolchain keeps). The error names the function and the
+  value being computed. Nothing is judged before the run: a call in a branch not taken is no error.
+- `@CompileTime` without `false` means nothing and is not written anywhere; the report says whether the annotation
+  should be a fieldless marker under another name then, for the human.
+- Kept from the first form: a struct whose fields all have defaults is written bare as an annotation (§5.2),
+  `@MustUse{}` written `@MustUse`.
+- The report gives the lines the phase removes against P6's merge.
