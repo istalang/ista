@@ -27,17 +27,20 @@
  *   computed under a cut (rules/computed-values/, `Entries.cutting`), which makes it a member of
  *   that cycle, whatever entry it reached still computing; nothing runs, and its owner reports the
  *   cycle at the value. A cycle the entries found themselves is told here (`reachedChecking`).
- * - Whether an item's code holds is an entry of the item (`holdsCleanCode`), read by the constant
- *   and by a result constants share alike (`CheckedClean.shared`): hundreds of results reach the
- *   same checked code, and none walks what it reached for it. What the constant alone decides is
- *   asked of its own entry: the checks noted for what its own code instantiates, once before
- *   anything is lowered (`ownSoFar`), what its call ran, noted there, and the instantiating of all
- *   it ran, which must end; so the questions a shared result asked are put again in the
- *   constant's entry once the result is read. Rejected: the constant asking after everything its
- *   entry reached, each read's notes taken once: a second answer beside the item's entry, with a
- *   cursor over the entries' log kept for it alone.
+ * - Two questions, each with one answer. **Whether an item's code holds** is an entry of the item
+ *   (`holdsCleanCode`), read by the constant and by a result constants share alike
+ *   (`CheckedClean.shared`): hundreds of results reach the same checked code, and none walks what
+ *   it reached for it. **Whether the value reached a mistake** is its own entry's: all it reached
+ *   is read before anything is lowered (`ownSoFar`, the checks noted for what it instantiates run
+ *   first) and once more when everything is, before the run (`holdsWhole`), for what lowering reads that is no function's code, an annotation's value
+ *   among it; between the two, only what its entry notes itself. What its call ran is noted there
+ *   too, and the instantiating of all it ran must end, so the questions a shared result asked are
+ *   put again in the constant's entry once the result is read. Rejected: the constant asking
+ *   after everything its entry reached at each question, each read's notes taken once: a cursor
+ *   over the entries' log kept for it alone.
  */
 
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
@@ -63,8 +66,10 @@ export function checkedCleanOf(
   const cyclic = () => {
     reachedChecking = true;
   };
-  /** Whether the value's own code, and the checks noted for what it instantiates, hold. */
-  let ownHolds: boolean | undefined;
+  /** Whether nothing the value's entry reached holds an error: one walk of all it read. */
+  const holdsWhole = () => !checker.entries.notesReached().some(isErrorNote);
+  /** `holdsWhole`, as it was before anything was lowered. */
+  let ownHeld: boolean | undefined;
   const own = questions(checker, instantiated, cyclic, (declaring, item) => {
     if (!run.has(item)) {
       run.add(item);
@@ -76,7 +81,7 @@ export function checkedCleanOf(
     ...own,
     reachedChecking: () => reachedChecking || checker.entries.onCycle(),
     ownSoFar: () => {
-      if (ownHolds === undefined) {
+      if (ownHeld === undefined) {
         // A constant's own initializer runs too: what it puts into an `any`, a call through it
         // runs. An annotation's value holds none (5919), and what its code calls is added as
         // lowering reads it. Added here, under the cut its value is computed in.
@@ -85,12 +90,13 @@ export function checkedCleanOf(
         }
         // The value's own instantiations, whose checks the modules run last.
         checker.checkNoted(module);
-        ownHolds = !checker.entries.notesReached().some(isErrorNote);
+        ownHeld = holdsWhole();
       }
       return (
-        ownHolds && !(checker.entries.onCycle() || instantiated.isEndless() || mistaken(checker))
+        ownHeld && !(checker.entries.onCycle() || instantiated.isEndless() || mistaken(checker))
       );
     },
+    holdsWhole,
     shared: () => questions(checker, checker.expansionRun(), cyclic, () => undefined),
   };
 }
@@ -118,10 +124,10 @@ function questions(
       cyclic();
       return false;
     }
-    const item = itemHolding(checker, declaring, node);
-    if (item === undefined) {
-      return true;
-    }
+    // No answer for a node standing in no item: it would be clean unjudged.
+    const item =
+      itemHolding(checker, declaring, node) ??
+      unreachable(`A ${node.kind} a value's run reaches stands in no item.`);
     ran(declaring, item);
     let held = true;
     if (isBody && node.kind === 'FunctionDeclaration') {

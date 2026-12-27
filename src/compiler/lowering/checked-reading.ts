@@ -33,8 +33,6 @@ interface Asks {
   readonly read: (owner: BodyOwner) => boolean;
   /** Told each constant read for its value. */
   readonly constant?: (declaration: VariableDeclaration) => void;
-  /** Whether a constant read as written needs its value too. */
-  readonly writtenValued: boolean;
 }
 
 /**
@@ -63,9 +61,6 @@ function checkedReading(checker: Checker, asks: Asks): CheckedReading {
         return valued(declared.constantOf(declaration));
       },
       constantNamed: (module, name) => valued(declared.constantNamed(module, name)),
-      ...(asks.writtenValued
-        ? { writtenConstantOf: (declaration) => valued(declared.writtenConstantOf(declaration)) }
-        : {}),
     },
     keys: {
       ...keys,
@@ -79,13 +74,18 @@ function checkedReading(checker: Checker, asks: Asks): CheckedReading {
   };
 }
 
-/** The reading of a constant's call, over code `checkedClean` says holds no mistake. */
+/**
+ * The reading of a constant's call, over code `checkedClean` says holds no mistake; a constant read
+ * as written needs its value too.
+ */
 export function cleanCodeOnly(checker: Checker, checkedClean: CleanQuestions): CheckedReading {
-  return checkedReading(checker, {
+  const { declared, keys } = checkedReading(checker, {
     named: (declaration) => checkedClean.named(checker.moduleOf(declaration), declaration),
     read: (owner) => checkedClean.read(ownerModule(checker, owner), ownerNode(owner)),
-    writtenValued: true,
   });
+  const writtenConstantOf: DeclaredTypes['writtenConstantOf'] = (declaration) =>
+    valued(declared.writtenConstantOf(declaration));
+  return { declared: { ...declared, writtenConstantOf }, keys };
 }
 
 /** The clean check as one lowering asks it, each question recorded as the asking entry's. */
@@ -167,7 +167,6 @@ export function usedCodeOnly(checker: Checker, used: UsedCode): CheckedReading {
       return !used.isMistaken(node);
     },
     constant: used.use,
-    writtenValued: false,
   });
 }
 

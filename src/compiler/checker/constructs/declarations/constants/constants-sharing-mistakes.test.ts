@@ -27,6 +27,10 @@ const broken = {
     ...sound,
     shapes: shapes('extra: Int = "a"'),
   },
+  'a default naming nothing, of a struct it reads': {
+    ...sound,
+    shapes: shapes('extra: Int = nope'),
+  },
   'a field type of a struct it reads, in another module': {
     ...sound,
     shapes: shapes('extra: Nope? = none'),
