@@ -37,6 +37,8 @@ export interface HostBinding {
    * (run/executions/refused-capabilities.ts).
    */
   readonly refusing?: Refusing;
+  /** Called as a run of its prints a trace (run/compiled/traces.ts), for who asks what a run read. */
+  readonly traced?: () => void;
   readonly holderTestMode?: HolderTestMode;
 }
 
