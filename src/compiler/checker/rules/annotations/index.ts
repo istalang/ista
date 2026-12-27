@@ -192,26 +192,26 @@ export class Annotations implements AnnotationChecks {
     if (mark === undefined) {
       return undefined;
     }
-    const form = this.valueAt(mark);
-    const fields = this.#seams.checker.fieldsOf(mark.type) ?? [];
-    const runs = form?.kind === 'struct' ? namedValues(fields, form.fields).get('runs') : undefined;
+    const runs = this.#fieldValuesOf(mark).get('runs');
     return !(runs?.kind === 'primitive' && runs.value === false);
   }
 
   /** The String fields of `annotation`, by name. */
   textsOf(annotation: CheckedAnnotation): ReadonlyMap<string, string> {
-    const { type } = annotation;
-    const form = this.valueAt(annotation);
-    if (form?.kind !== 'struct') {
-      return new Map();
-    }
-    const named = namedValues(this.#seams.checker.fieldsOf(type) ?? [], form.fields);
     return new Map(
-      [...named].flatMap(([name, value]) => {
+      [...this.#fieldValuesOf(annotation)].flatMap(([name, value]) => {
         const text = textOf(value);
         return text === undefined ? [] : [[name, text] as const];
       }),
     );
+  }
+
+  /** The values `annotation` gives its struct's fields, by name; none for a value with a mistake. */
+  #fieldValuesOf(annotation: CheckedAnnotation): ReadonlyMap<string, ConstantForm> {
+    const form = this.valueAt(annotation);
+    return form?.kind === 'struct'
+      ? namedValues(this.#seams.checker.fieldsOf(annotation.type) ?? [], form.fields)
+      : new Map();
   }
 
   /**

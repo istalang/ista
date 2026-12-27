@@ -34,11 +34,6 @@ export type Offence =
 export interface Reached {
   readonly offence: Offence;
   readonly through: readonly string[];
-  /**
-   * Whether a constant's initializer lies on the way: code the build runs computing that constant,
-   * apart from whatever reads it, so a value reading it leaves the offence to the constant's own.
-   */
-  readonly ofConstant: boolean;
 }
 
 /** Code some code brings in at one of its nodes, judged as its own. */
@@ -49,7 +44,7 @@ export interface Brought {
   readonly name: string | undefined;
 }
 
-/** What a piece of code does itself that the rule refuses, each at its node, and what it brings in. */
+/** What a piece of code does itself that the rule refuses, each at its node, and brings in. */
 export interface Facts {
   readonly refused: readonly { readonly at: NodeOf<string>; readonly offence: Offence }[];
   readonly brought: readonly Brought[];
@@ -61,4 +56,9 @@ export interface CompileTimeFacts {
   readonly leftDefault: (of: FunctionDeclaration, index: number) => LeftDefault;
   /** Every offence `code` reaches, its own among them, each once. */
   readonly reachedBy: (code: JudgedCode) => readonly Reached[];
+  /**
+   * Those a run of `code` reaches: a constant it reads is no code of the run's, computed apart
+   * and read as a value, so its offences are its own value's to report.
+   */
+  readonly reachedRunning: (code: JudgedCode) => readonly Reached[];
 }

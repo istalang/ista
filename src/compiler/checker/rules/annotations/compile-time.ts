@@ -98,18 +98,19 @@ export function compileTimeFacts(checker: CheckerContext): CompileTimeFacts {
     name: 'compile-time facts',
     compute: (code: JudgedCode) => factsOf(checker, codeOf(checker, code)),
   });
-  const reachedBy = closedSets(checker.entries, {
-    name: 'compile-time reach',
-    identityOf: (code: JudgedCode) => checker.typeKeys.identityOf(identified(checker, code)),
-    own: (code) => own.get(code).refused.map(({ offence }) => ownOffence(offence)),
-    edgesOf: (code) => own.get(code).brought,
-    targetOf: (brought: Brought) => brought.code,
-    through: (_code, brought, reached: readonly Reached[]) => reachedThrough(brought, reached),
-    keyOf: reachedKey,
-    equal: (first, second) =>
-      reachedKey(first) === reachedKey(second) &&
-      first.through.join(' ') === second.through.join(' '),
-  });
+  const closed = (name: string, follows: (brought: Brought) => boolean) =>
+    closedSets(checker.entries, {
+      name,
+      identityOf: (code: JudgedCode) => checker.typeKeys.identityOf(identified(checker, code)),
+      own: (code) => own.get(code).refused.map(({ offence }) => ownOffence(offence)),
+      edgesOf: (code) => own.get(code).brought.filter(follows),
+      targetOf: (brought: Brought) => brought.code,
+      through: (_code, brought, reached: readonly Reached[]) => reachedThrough(brought, reached),
+      keyOf: ({ offence }) => keyOf(offence),
+      equal: (first, second) =>
+        keyOf(first.offence) === keyOf(second.offence) &&
+        first.through.join(' ') === second.through.join(' '),
+    });
   return {
     leftDefault: (of, index) =>
       memo(
@@ -117,29 +118,27 @@ export function compileTimeFacts(checker: CheckerContext): CompileTimeFacts {
         index,
         () => ({ kind: 'LeftDefault', of, index }),
       ),
-    reachedBy,
+    reachedBy: closed('compile-time reach', () => true),
+    reachedRunning: closed('compile-time reach of a run', runs),
   };
+}
+
+/** Whether a run of the code bringing `brought` in runs it: a constant is computed apart. */
+function runs({ code }: Brought): boolean {
+  return code.kind === 'FunctionDeclaration' || code.kind === 'LeftDefault';
 }
 
 /** `offence` as the code doing it reaches it. */
 function ownOffence(offence: Offence): Reached {
-  return { offence, through: [], ofConstant: false };
+  return { offence, through: [] };
 }
 
 /** `reached`, the offences `brought`'s code reaches, as the code bringing it in reaches them. */
 function reachedThrough(brought: Brought, reached: readonly Reached[]): readonly Reached[] {
-  const { name, code } = brought;
-  const constant = !(code.kind === 'FunctionDeclaration' || code.kind === 'LeftDefault');
-  return reached.map(({ offence, through, ofConstant }) => ({
-    offence,
-    through: name === undefined ? through : [name, ...through],
-    ofConstant: ofConstant || constant,
-  }));
-}
-
-/** What tells one reached offence from another: the offence, and whether a constant computes it. */
-function reachedKey({ offence, ofConstant }: Reached): string {
-  return `${keyOf(offence)}${ofConstant ? ' of a constant' : ''}`;
+  const { name } = brought;
+  return name === undefined
+    ? reached
+    : reached.map(({ offence, through }) => ({ offence, through: [name, ...through] }));
 }
 
 /** What tells one offence from another, whichever calls lead to it. */
@@ -172,7 +171,7 @@ function defaultOf(_checker: CheckerContext, { of, index }: LeftDefault): Syntax
 /** The code `judged` is: a function's with its defaults, a constant's, or one default's. */
 function codeOf(checker: CheckerContext, judged: JudgedCode): Code {
   if (judged.kind === 'LeftDefault') {
-    // Its field's type is judged where the type is named: the default alone runs where it is left to.
+    // Its field's type is judged where the type is named: the default alone runs where left to.
     const module = checker.moduleOf(judged.of);
     const tree = checker.inputs.treeOf(module);
     const root = defaultOf(checker, judged);
@@ -193,7 +192,10 @@ function codeOf(checker: CheckerContext, judged: JudgedCode): Code {
   return { module, roots: [judged], calls: callsRunBy(checker, body === undefined ? [] : [body]) };
 }
 
-/** Reports what each function carrying `@CompileTime` under `declaration` does that the rule refuses; `bodies` hold their calls. */
+/**
+ * Reports what each function carrying `@CompileTime` under `declaration` does that the rule
+ * refuses; `bodies` hold their calls.
+ */
 export function checkCompileTime(
   checker: CheckerContext,
   module: ModuleId,
@@ -216,7 +218,10 @@ export function checkCompileTime(
     const extent = extentIn(tree, each);
     const calls = callsRunBy(checker, checked, (site) => encloses(extent, spanIn(tree, site.span)));
     const facts = factsOf(checker, { module, roots: [each], calls });
-    for (const { at, reached } of reachedAt(checker, facts)) {
+    for (const { at, reached } of reachedAt(
+      facts,
+      checker.annotations.compileTimeFacts.reachedBy,
+    )) {
       report(
         { checker, module, name: declaredFunctionName(each as FunctionDeclaration), seen },
         at,
@@ -237,21 +242,22 @@ export function neverRunReachedBy(
   body: CheckedBody,
 ): (Reached & { readonly offence: { readonly kind: 'reaches' } }) | undefined {
   const facts = factsOf(checker, { module, roots: [root], calls: callsRunBy(checker, [body]) });
-  for (const { reached } of reachedAt(checker, facts)) {
+  const { reachedRunning } = checker.annotations.compileTimeFacts;
+  const ran = { refused: facts.refused, brought: facts.brought.filter(runs) };
+  for (const { reached } of reachedAt(ran, reachedRunning)) {
     const { offence } = reached;
-    if (offence.kind === 'reaches' && !reached.ofConstant) {
+    if (offence.kind === 'reaches') {
       return { ...reached, offence };
     }
   }
   return undefined;
 }
 
-/** Every offence `facts`' code reaches, its own among them, each at the node of that code reaching it. */
+/** Every offence `facts`' code reaches, its own among them, each at the node of it reaching it. */
 function reachedAt(
-  checker: CheckerContext,
   facts: Facts,
+  reachedBy: CompileTimeFacts['reachedBy'],
 ): readonly { readonly at: NodeOf<string>; readonly reached: Reached }[] {
-  const { reachedBy } = checker.annotations.compileTimeFacts;
   return [
     ...facts.refused.map(({ at, offence }) => ({ at, reached: ownOffence(offence) })),
     ...facts.brought.flatMap((brought) =>
@@ -404,7 +410,7 @@ function isWrittenIn({ checker, code }: Collecting, callee: FunctionDeclaration)
   return code.roots.some((root) => root !== callee && encloses(extentIn(tree, root), extent));
 }
 
-/** Adds what a read `at` of `variable` does or brings in, where it is a constant a module declares. */
+/** Adds what a read `at` of `variable`, a constant a module declares, does or brings in. */
 function constantFacts(facts: Collecting, variable: VariableEntity, at: Identifier): void {
   const { checker } = facts;
   const { owner } = variable;
