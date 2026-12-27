@@ -1,6 +1,7 @@
 # A literal stays one only where a typed value beside it holds it (§4.2): one it doesn't hold
-# widens with it as ever, literals alone hold each other in nothing, and a literal inside a tuple
-# or a collection is a part of a value of another type, which converts as its parts do.
+# widens with it as ever, beside `none` too, literals alone hold each other in nothing, as does a
+# value of one literal type, and a literal inside a tuple or a collection is a part of a value of
+# another type, which converts as its parts do.
 
 fn level() -> "low" | "high": "low"
 
@@ -43,5 +44,21 @@ fn insideATuple(c: Bool) -> ("low" | "high", Int):
 
 fn insideAnArray(c: Bool) -> Array<"low" | "high">:
   const picked = if c: [level()] else: ["high"]
+  picked
+  #~^ 5001 `picked`
+
+fn notHeldBesideNone(c: Bool, d: Bool) -> ("low" | "high")?:
+  const picked = if c: level() else: if d: "other" else: none
+  picked
+  #~^ 5001 `picked`
+
+fn aLiteralAndNone(c: Bool) -> ("low" | "high")?:
+  const picked = if c: "high" else: none
+  picked
+  #~^ 5001 `picked`
+
+fn besideOneLiteralType(c: Bool) -> "high":
+  const high: "high" = "high"
+  const picked = if c: high else: "high"
   picked
   #~^ 5001 `picked`

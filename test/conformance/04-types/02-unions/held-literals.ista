@@ -79,3 +79,26 @@ fn ofAConstant(c: Bool) -> "low" | "high":
 fn besideAnOptional(c: Bool) -> ("low" | "high")?:
   const picked = if c: maybe() else: "high"
   picked
+
+# The same values agree alike wherever they do: a chain of `if`s, the `match` it could be written
+# as, a type parameter and a collection, with `none` among them too.
+
+fn chainWithNone(c: Bool, d: Bool) -> ("low" | "high")?:
+  const picked = if c: level() else: if d: "high" else: none
+  picked
+
+fn chainWithNoneBefore(c: Bool, d: Bool) -> ("low" | "high")?:
+  const picked = if c: "high" else: if d: level() else: none
+  picked
+
+fn callsWithNone() -> ("low" | "high")?:
+  const picked = pick(level(), pick("high", none))
+  picked
+
+fn spreadWithNone() -> Array<("low" | "high")?>:
+  const picked = [level(), ...["high", none]]
+  picked
+
+fn calls() -> "low" | "high":
+  const picked = pick("high", pick("low", level()))
+  picked

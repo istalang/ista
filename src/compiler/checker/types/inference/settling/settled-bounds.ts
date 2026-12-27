@@ -10,6 +10,7 @@ import type { TypeRules } from '../../type/type-rules.ts';
 import {
   asLower,
   type Bound,
+  type BoundSource,
   handedAcross,
   type Related,
   type VariableBounds,
@@ -61,25 +62,30 @@ export function closedBounds(
  * call's parameter type passed where a joined call's is (design.md §4), settles from it: a related
  * parameter below gives a lower bound, one above an upper bound, made by its own call, so one of
  * another call's is what consumes it; one a condition relates gives it as `related`, as the bound
- * store hands bounds across that relation.
+ * store hands bounds across that relation. Where what is above only `advises`, a variable settling
+ * as taken (settle-order.ts), its bounds are the expected type's, set aside where they disagree.
  */
 export function withRelatives(
   bounds: VariableBounds,
   related: Related,
-  { settled, callOf }: Pick<BoundsReading, 'callOf'> & { readonly settled: Substitution },
+  {
+    settled,
+    callOf,
+    advises,
+  }: Pick<BoundsReading, 'callOf'> & { readonly settled: Substitution; readonly advises: boolean },
 ): VariableBounds {
   const { below, above } = related;
   // One that couldn't be settled hands nothing on: the error type would silence what disagrees.
-  const settledOf = (relations: Related['below']) =>
+  const settledOf = (relations: Related['below'], source: BoundSource = 'match') =>
     [...relations].flatMap(([key, made]): readonly Bound[] => {
       const type = settled.get(key);
       return type === undefined || type.kind === 'error'
         ? []
-        : [handedAcross({ type, source: 'match', by: callOf(key) }, made)];
+        : [handedAcross({ type, source, by: callOf(key) }, made)];
     });
   return {
     ...bounds,
     lower: [...bounds.lower, ...settledOf(below).map(asLower)],
-    upper: [...bounds.upper, ...settledOf(above)],
+    upper: [...bounds.upper, ...settledOf(above, advises ? 'expected' : 'match')],
   };
 }

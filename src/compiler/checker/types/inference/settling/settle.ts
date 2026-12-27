@@ -64,7 +64,7 @@ import { type CallVariables, isPlaceholderKey } from '../variables.ts';
 import { aggregateGuides } from './aggregate-agreement.ts';
 import { boundFallback } from './bound-fallback.ts';
 import { discounted } from './condition-bounds.ts';
-import { nextToSettle } from './settle-order.ts';
+import { nextToSettle, settlesAsTaken } from './settle-order.ts';
 import { closedBounds, withRelatives } from './settled-bounds.ts';
 
 /** What settling asks of the program for a parameter. */
@@ -224,6 +224,7 @@ export function settleOne(
     withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
       settled,
       callOf: view.callOf,
+      advises: settlesAsTaken(parameter, view),
     }),
   );
   // Items apart (../variable-bounds.ts) settle on what takes them where something does, and shapes

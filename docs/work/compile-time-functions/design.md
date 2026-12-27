@@ -432,7 +432,7 @@ reference pages. Each phase changes the spec with its code.
   general ones, keep what a replacement of a narrower or generic result needs: a typed value given a variable advises
   the open ones beside it as an expected type does (`inference/system/bounding/binding.ts` `#guideSiblings`, the
   first such value where several), and a literal a typed bound beside it holds stays in the join
-  (`inference/settling/fillings.ts` `isHeldBeside`), for every variable joined there since P12: a branch's value
+  (`inference/settling/fillings.ts` `heldLiterals`), for every variable joined there since P12: a branch's value
   and a collection's items as a type argument (§4.2), a literal written alone settling after what takes it
   (`settle-order.ts`).
   Rejected: a type parameter of `mock` for the target's whole type (four type arguments, a lambda of another mark

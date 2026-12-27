@@ -5,11 +5,16 @@
  * the order declared. A literal of a collection given to a parameter within a union of literals
  * settles the other way, after it (`givesLiteralsTo`): which literals to keep is the parameter's to
  * say (§8.1 rule 3), so in `pick(row, ["id", "name"])` the items are the `K` they are given to.
- * Settled first, they would agree on `String`, no longer telling which keys were written. A literal
- * written in place and bounded by nothing else settles after everything above it alike
- * (`isWrittenAlone`): whether it stays a literal is for what takes it to say (§4.2), so the `"high"`
- * of `if c: "high" else: if d: "low" else: level()` is the `"low" | "high"` its `if` settles to.
- * Settled first, it would hand that `if` a `String`, and the join would be one.
+ * Settled first, they would agree on `String`, no longer telling which keys were written. A
+ * variable given no typed value of its own, only literals written in place and `none`, settles
+ * after everything above it alike (`settlesAsTaken`): whether its literals stay is for what takes
+ * them to say (§4.2), so the `"high"` of `if c: "high" else: if d: "low" else: level()`, and the
+ * inner `if` of `if c: level() else: if d: "high" else: none`, read what the outer `if` settles to.
+ * Settled first, each would hand it a `String`, and the join would be one. What takes it only
+ * advises (settle.ts): refused, the variable settles as written, so `[1, if c: "a" else: "b"]`
+ * still reports a `String` among `Int`s. One whose written values agree on nothing is left where
+ * it was, first, to report its own mistake before what takes it reads an error:
+ * `pick(1, pick("a", 1))` reports the inner call alone.
  * Rejected: settling them first still, joined as the parameter above joins. What an agreement then
  * widens (`Settling.widenJoin`), and what a declared literal gives a member parameter, would each
  * need to know that parameter too: `[if c: "id" else: "id"]` gives a `String`, and `pair(x, 2)` for
@@ -17,11 +22,13 @@
  */
 
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey } from '../../type/index.ts';
 import {
   hasBounds,
+  isOnlyWritten,
   joining,
   mentionedBy,
   type Related,
@@ -31,7 +38,7 @@ import {
 import type { SettlingView } from './settle.ts';
 
 /** What the order reads of an inference. */
-type OrderView = Pick<SettlingView, 'boundsOf' | 'relatedOf' | 'rangesOverLiterals'>;
+type OrderView = Pick<SettlingView, 'boundsOf' | 'relatedOf' | 'rangesOverLiterals' | 'join'>;
 
 /**
  * Which of `pending` settles next: the first whose bounds mention nothing pending and which either
@@ -94,9 +101,9 @@ function ownBoundedBelow(parameter: OpenKey, view: OrderView): readonly OpenKey[
 }
 
 /**
- * What `key`, ranging over no literals itself, settles after: every variable above a literal
- * written alone; else the variables ranging over some (`SettlingView.rangesOverLiterals`) it is
- * below, and those between, as an array's item is between
+ * What `key`, ranging over no literals itself, settles after: every variable above one settling
+ * as taken (`settlesAsTaken`); else the variables ranging over some
+ * (`SettlingView.rangesOverLiterals`) it is below, and those between, as an array's item is between
  * an `if` in it and the parameter the array is given to, each settling from the one above.
  */
 function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
@@ -104,8 +111,7 @@ function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
     return [];
   }
   const above = reachedOver([key], 'above', view);
-  // A literal written alone waits on all it is given to, whatever they range over.
-  if (isWrittenAlone(view.boundsOf(key))) {
+  if (settlesAsTaken(key, view)) {
     return [...above].filter((each) => each !== key);
   }
   const ranging = [...above].filter(view.rangesOverLiterals);
@@ -113,15 +119,20 @@ function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
   return leading.filter((each) => each !== key && above.has(each));
 }
 
-/** Whether `bounds` are literals written in place and nothing else: a written literal's own variable. */
-function isWrittenAlone({ equal, lower, upper }: VariableBounds): boolean {
-  return (
-    equal === undefined &&
-    upper.length === 0 &&
-    lower.length > 0 &&
-    lower.every(({ fresh, type }) => fresh && type.kind === 'literal')
+/**
+ * Whether `key` settles after all it is given to, which then advise it (the banner): it is only
+ * written (../variable-bounds.ts `isOnlyWritten`), and what was written agrees on a type.
+ */
+export function settlesAsTaken(key: OpenKey, view: Pick<OrderView, 'boundsOf' | 'join'>): boolean {
+  const bounds = view.boundsOf(key);
+  return memo(
+    writtenAgreeing,
+    bounds,
+    () => isOnlyWritten(bounds) && view.join(key, bounds.lower, []) !== undefined,
   );
 }
+
+const writtenAgreeing = new WeakMap<VariableBounds, boolean>();
 
 /** `from` and every variable reached from them through their relations on `side`. */
 function reachedOver(
