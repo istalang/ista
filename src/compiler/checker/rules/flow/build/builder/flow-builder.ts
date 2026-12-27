@@ -35,7 +35,7 @@ import type {
 } from '../../../../surface/flow/flow-ir.ts';
 import { holdsNoValue } from '../../../../types/algebra/questions.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { type Constant, constantMade, givingConstant, trailingConstants } from '../constants.ts';
+import { type Constant, constantAlone, givingConstant, trailingConstants } from '../constants.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';
 import { type Made as MadeSince, Scopes } from './scopes.ts';
 
@@ -143,8 +143,8 @@ export class FlowBuilder {
   make(site: NodeOf<string>, made: Made, parts: readonly ValueId[], target: Target): ValueId {
     const given = 'into' in target ? target.into : undefined;
     const type = 'into' in target ? this.valueOf(target.into).type : target.type;
-    const constant = this.folded(site, parts, given, (constants) =>
-      constantMade(this.inputs.checker, made, type, constants),
+    const constant = this.folded(site, parts, { into: given, items: false }, (constants) =>
+      constantAlone(this.inputs.checker, made, type, constants),
     );
     if (constant !== undefined) {
       return constant;
@@ -156,28 +156,26 @@ export class FlowBuilder {
 
   /**
    * The constant `of` makes of the constants `parts` are, given at `site` in `into`, or in a
-   * temporary of its type, with the parts taken back; undefined, and nothing changed, where `of`
-   * makes none of them, or they are not constants and the last things built, which nothing read
-   * or claimed yet and no value follows.
+   * temporary of its type, with what gave the parts taken back; undefined, and nothing changed,
+   * where `of` makes none of them, or they are not constants and the last things built, which
+   * nothing read or claimed yet and no value follows. Parts that are `items` of a collection are
+   * values made of constants, no constants yet (../constants.ts).
    */
   folded(
     site: NodeOf<string>,
     parts: readonly ValueId[],
-    into: ValueId | undefined,
+    { into, items }: { readonly into?: ValueId | undefined; readonly items: boolean },
     of: (parts: readonly Constant[]) => Constant | undefined,
   ): ValueId | undefined {
-    const { operations } = this.#open(this.#live());
-    const first = this.#values.length - parts.length;
-    const given = this.scopes.claimedNoneSince(first, parts)
-      ? trailingConstants(this.inputs.checker, operations, parts, (value) =>
-          value < first ? undefined : this.#values[value],
-        )
-      : undefined;
-    const constant = given && of(given);
+    const built = { operations: this.#open(this.#live()).operations, values: this.#values };
+    const { taken, constants } = trailingConstants(this.inputs.checker, built, parts, items);
+    const first = this.#values.length - taken.length;
+    const constant =
+      constants && this.scopes.claimedNoneSince(first, taken) ? of(constants) : undefined;
     if (constant === undefined) {
       return undefined;
     }
-    operations.length -= parts.length;
+    built.operations.length -= taken.length;
     for (const { site: made } of this.#values.splice(first) as TemporaryValue[]) {
       this.#temporaries.set(made, (this.#temporaries.get(made) ?? 1) - 1);
     }

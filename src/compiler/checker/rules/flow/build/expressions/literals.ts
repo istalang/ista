@@ -181,9 +181,9 @@ function built(
   };
   for (const node of nodes) {
     if (node.kind === 'MapEntry') {
-      parts.push(builder.expression(node.key), builder.expression(node.value));
+      parts.push(itemOf(builder, node.key), itemOf(builder, node.value));
     } else if (node.kind !== 'Spread') {
-      parts.push(builder.expression(node));
+      parts.push(itemOf(builder, node));
     } else if (builder.body.iterationOf(node)?.kind === 'copied') {
       spreads.push(parts.length);
       parts.push(builder.expression(node.expression));
@@ -199,6 +199,15 @@ function built(
     make();
   }
   return into;
+}
+
+/**
+ * The value of `node`, an item of a collection or a part of its entry: one constant where it is
+ * made of constants alone, the collection's or not (../constants.ts).
+ */
+function itemOf(builder: FlowBuilder, node: Expression): ValueId {
+  const value = builder.expression(node);
+  return builder.folded(node, [value], { items: true }, ([constant]) => constant) ?? value;
 }
 
 /** A collection of a declared type: its `default()`, each entry inserted with `op_setIndex`. */

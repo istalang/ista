@@ -1,9 +1,14 @@
 /**
- * A literal with nothing to compute is one value of the flow: a value made of constants alone, a
- * constant converted as a constant converts, or a variant its constructor is given constants for
- * is one constant, so a table of thousands of rows is one value to every rule of a body and to
- * lowering, with no temporary of its parts.
+ * A collection with nothing to compute is one value of the flow: an array or a `Map` made of
+ * constants alone is one constant, and so is one converted as a constant converts, so a table of
+ * thousands of rows is one value to every rule of a body and to lowering, with no temporary of its
+ * parts.
  *
+ * - **A struct, a tuple or a variant is one only as an item of a collection,** made of constants,
+ *   by its constructor or converted, folded where the collection takes it (expressions/literals.ts)
+ *   whatever the other items are: standing on its own it is made of its parts, which the rules
+ *   tell apart (`two.a` is none of `two.b`), where a collection's items were never told apart.
+ *   A value of no parts has none to tell.
  * - **Decided where it is built** (builder/flow-builder.ts `folded`): the parts must be the last
  *   things built, so nothing read them and taking them back leaves the flow as if the literal had
  *   been written as one constant. Nothing is held unwritten and no later reader is guessed at.
@@ -35,10 +40,12 @@ import { variantNamedIn } from '../../../surface/fields/named-variants.ts';
 import type { FlowValue, Made, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { entriesOf, namedParts } from '../../../surface/flow/made-parts.ts';
 import { mayBeNone } from '../../../types/algebra/index.ts';
+import type { Conversion } from '../../../types/fitting/fit/conversions/conversion.ts';
 import { directHolding } from '../../../types/identity/identity.ts';
 import { mayHold } from '../../../types/type/answers.ts';
 import { laidOut, namedValues } from '../../../types/type/fields/field-order.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { baseOf } from '../../../types/type/literals.ts';
 import { noneType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 
@@ -102,8 +109,20 @@ function heldIn(holder: Type, constant: Constant): Constant | undefined {
   return { ...constant, form, type: union };
 }
 
+/** The constant the value `what` makes of constants is, standing on its own (the banner). */
+export function constantAlone(
+  checker: FlowChecker,
+  what: Made,
+  type: Type | undefined,
+  parts: readonly Constant[],
+): Constant | undefined {
+  return what.kind === 'array' || what.kind === 'map' || parts.length === 0
+    ? constantMade(checker, what, type, parts)
+    : undefined;
+}
+
 /** The value of `type` `what` makes of constants alone: a tuple, an array, a `Map`, a struct, a variant. */
-export function constantMade(
+function constantMade(
   checker: FlowChecker,
   what: Made,
   type: Type | undefined,
@@ -154,52 +173,118 @@ function structMade(
     : undefined;
 }
 
+/** What the last operations of a block give, read back (`trailingConstants`). */
+export interface Trailing {
+  /** Undefined unless those operations give exactly the parts asked for, the last values, as asked. */
+  readonly constants: readonly Constant[] | undefined;
+  /** The temporaries those operations gave, the parts and what the parts are made of. */
+  readonly taken: readonly ValueId[];
+}
+
+/** The constant an operation gives a temporary of a type, read one way or another. */
+type Giving = (operation: Operation, type: Type | undefined) => Constant | undefined;
+
 /**
- * The constants the last of `operations` give `parts`, each a temporary `partAt` gives: undefined
- * unless those operations give exactly the parts, every one a constant (`constantGiven`).
+ * The constants the last `operations` built give `parts`, the last part last and each one of the
+ * last `values`, a temporary: each a constant as it stands (`constantGiven`) or, where the parts
+ * are `items` of a collection, a value made of constants, which is no constant yet (the banner).
  */
 export function trailingConstants(
   checker: FlowChecker,
-  operations: readonly Operation[],
+  {
+    operations,
+    values,
+  }: { readonly operations: readonly Operation[]; readonly values: readonly FlowValue[] },
   parts: readonly ValueId[],
-  partAt: (value: ValueId) => FlowValue | undefined,
-): readonly Constant[] | undefined {
-  const given = new Map<ValueId, Constant>();
-  const last =
-    parts.length > operations.length ? [] : operations.slice(operations.length - parts.length);
-  for (const operation of last) {
-    const part = 'into' in operation ? partAt(operation.into) : undefined;
-    const constant =
-      part?.kind === 'temporary' ? constantGiven(checker, operation, part.type) : undefined;
-    if ('into' in operation && constant !== undefined) {
-      given.set(operation.into, constant);
+  items: boolean,
+): Trailing {
+  const taken: ValueId[] = [];
+  let at = operations.length;
+  const given = (asked: readonly ValueId[], giving: Giving): readonly Constant[] | undefined => {
+    const constants: Constant[] = [];
+    for (const value of asked.toReversed()) {
+      at -= 1;
+      const operation = operations[at];
+      const part = operation && 'into' in operation && operation.into === value && values[value];
+      const constant =
+        operation && part && part.kind === 'temporary' ? giving(operation, part.type) : undefined;
+      if (constant === undefined) {
+        return undefined;
+      }
+      taken.push(value);
+      constants.push(constant);
     }
-  }
-  const constants = parts.flatMap((part) => given.get(part) ?? []);
-  return given.size === parts.length && constants.length === parts.length ? constants : undefined;
+    return constants.reverse();
+  };
+  const asItStands: Giving = (operation, type) => constantGiven(checker, operation, type);
+  const ofConstants: Giving = (operation, type) =>
+    itemGiven(checker, operation, type, (asked) =>
+      given(asked, (inner, of) => asItStands(inner, of) ?? ofConstants(inner, of)),
+    );
+  const constants = given(parts, items ? ofConstants : asItStands);
+  const last = taken.every((value) => value >= values.length - taken.length);
+  return { constants: last ? constants : undefined, taken };
 }
 
-/** The constant a copy of `from` gives converted as `fit` says: a literal as the number it is taken as, a union's member. */
+/**
+ * The constant `operation` gives as an item of a collection, where what it is made of, which
+ * `given` reads of the operations before it, is constants: a value made, a variant its constructor
+ * gives, a value converted.
+ */
+function itemGiven(
+  checker: FlowChecker,
+  operation: Operation,
+  type: Type | undefined,
+  given: (values: readonly ValueId[]) => readonly Constant[] | undefined,
+): Constant | undefined {
+  if (operation.op === 'make') {
+    const parts = given(operation.parts);
+    return parts && constantMade(checker, operation.made, type, parts);
+  }
+  if (operation.op === 'copy' && operation.fit !== undefined) {
+    const [from] = given([operation.from]) ?? [];
+    return from && constantCopied(from, operation.fit);
+  }
+  if (operation.op !== 'call' || type === undefined) {
+    return undefined;
+  }
+  const passed = operation.arguments.flatMap((each) => (each.kind === 'value' ? [each.value] : []));
+  const fields = passed.length === operation.arguments.length ? given(passed) : undefined;
+  return fields && constantConstructed(checker, operation.call, type, fields);
+}
+
+/**
+ * The constant a copy of `from` gives converted as `fit` says: a literal as the number it is taken
+ * as, or as its base, whose value a lone literal is already (§4.3), and a union's member.
+ */
 export function constantCopied(from: Constant, fit: WrittenFit): Constant | undefined {
   if (isKeyedFit(fit)) {
     return undefined;
   }
   const { conversion, into } = fit;
-  const numeric = conversion.kind === 'numeric' ? conversion.value : undefined;
-  if (numeric === undefined && conversion.kind !== 'none') {
-    return undefined;
-  }
-  const converted =
-    numeric === undefined
-      ? from
-      : { form: numericForm(numeric), type: numericType(numeric), made: false };
-  return into === undefined
+  const converted = convertedAlone(from, conversion);
+  return into === undefined || converted === undefined
     ? converted
     : heldIn(into.union, { ...converted, type: into.member ?? converted.type });
 }
 
+/** `from` as `conversion` converts the value itself, before a union takes it; none where code does. */
+function convertedAlone(from: Constant, conversion: Conversion): Constant | undefined {
+  if (conversion.kind === 'numeric') {
+    const { value } = conversion;
+    return { form: numericForm(value), type: numericType(value), made: false };
+  }
+  if (conversion.kind === 'base') {
+    // Only a union of literals changes: its value says which, where a lone one is the value.
+    const lone =
+      from.form.kind === 'primitive' && from.type && unfolded(from.type).kind !== 'union';
+    return lone ? { ...from, type: from.type && baseOf(from.type) } : undefined;
+  }
+  return conversion.kind === 'none' ? from : undefined;
+}
+
 /** The variant of `type` a call of its constructor gives, every field a constant the call passes (§5.3). */
-export function constantConstructed(
+function constantConstructed(
   checker: FlowChecker,
   call: ResolvedCall,
   type: Type,

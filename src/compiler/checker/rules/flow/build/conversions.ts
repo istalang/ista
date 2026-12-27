@@ -69,7 +69,7 @@ export function copiedAs(
   // A constant converted stands where it was written, as the value it was.
   const from = builder.valueOf(value);
   const written = from.kind === 'temporary' ? from.site : site;
-  const constant = builder.folded(written, [value], undefined, ([given]) =>
+  const constant = builder.folded(written, [value], { items: false }, ([given]) =>
     given === undefined ? undefined : constantCopied(given, fit),
   );
   if (constant !== undefined) {
