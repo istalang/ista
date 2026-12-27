@@ -23,7 +23,6 @@
  */
 
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
@@ -125,59 +124,41 @@ function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
   return leading.filter((each) => each !== key && above.has(each));
 }
 
-/** What `settlesAsTaken` reads of an inference. */
-type TakingView = Pick<OrderView, 'boundsOf' | 'relatedOf' | 'join' | 'heldBy'>;
-
 /**
- * Whether `key` settles after all it is given to, which then advise it (the banner): what it was
- * given was only written and agrees (`agreesAsWritten`), and a typed value above holds one of its
- * literals.
+ * Whether `key` settles after all it is given to, which then advise it (the banner): it ranges over
+ * no literals, was given no typed value of its own (../variable-bounds.ts `isOnlyWritten`), a
+ * typed value above holds one of its literals, and what was written agrees on a type. The whole
+ * condition, for the order and for settling alike; the join, the costly part, is asked last.
  */
-export function settlesAsTaken(key: OpenKey, view: TakingView): boolean {
+export function settlesAsTaken(key: OpenKey, view: OrderView): boolean {
+  const bounds = view.boundsOf(key);
   return (
-    agreesAsWritten(key, view) &&
-    freshLiteralsIn(view.boundsOf(key)).some((literal) =>
+    !view.rangesOverLiterals(key) &&
+    isOnlyWritten(bounds) &&
+    freshLiteralsIn(bounds).some((literal) =>
       isHeldAbove(key, typeKeys.typeKey(literal), view, new Set([key])),
-    )
+    ) &&
+    view.join(key, bounds.lower, []) !== undefined
   );
 }
 
 /**
  * Whether a variable above `key` holds the literal of key `literal` in a typed bound of its own,
- * reached through variables that would wait for it too (`agreesAsWritten`), none of `seen`.
+ * reached through variables only written, which hand it on as they got it; none of `seen`.
  */
-function isHeldAbove(
-  key: OpenKey,
-  literal: string,
-  view: TakingView,
-  seen: Set<OpenKey>,
-): boolean {
+function isHeldAbove(key: OpenKey, literal: string, view: OrderView, seen: Set<OpenKey>): boolean {
   return [...view.relatedOf(key).above.keys()].some((above) => {
     if (seen.has(above)) {
       return false;
     }
     seen.add(above);
+    const bounds = view.boundsOf(above);
     return (
-      view.heldBy(above, view.boundsOf(above).lower)?.has(literal) === true ||
-      (agreesAsWritten(above, view) && isHeldAbove(above, literal, view, seen))
+      view.heldBy(above, bounds.lower)?.has(literal) === true ||
+      (isOnlyWritten(bounds) && isHeldAbove(above, literal, view, seen))
     );
   });
 }
-
-/**
- * Whether `key` was given no typed value of its own (../variable-bounds.ts `isOnlyWritten`), and
- * what was written agrees on a type.
- */
-function agreesAsWritten(key: OpenKey, view: TakingView): boolean {
-  const bounds = view.boundsOf(key);
-  return memo(
-    writtenAgreeing,
-    bounds,
-    () => isOnlyWritten(bounds) && view.join(key, bounds.lower, []) !== undefined,
-  );
-}
-
-const writtenAgreeing = new WeakMap<VariableBounds, boolean>();
 
 /** `from` and every variable reached from them through their relations on `side`. */
 function reachedOver(
