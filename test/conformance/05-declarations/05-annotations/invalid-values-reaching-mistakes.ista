@@ -27,7 +27,7 @@ type Keys<R: { [_]: _ }>: keyof(R) = keys<R>()
 
 struct User:
   @Bool
-  #~^ 5011 `Bool`
+  #~^ 5012 `Bool`
   id: Int
 
 fn give() -> Keys<User>: "id"
