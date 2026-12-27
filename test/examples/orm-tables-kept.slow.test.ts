@@ -11,7 +11,8 @@
  * - What no layer keeps is lowered and written once a program (docs/arch/definition.md): its own
  *   call, and each entry reading an `any` type's variants, which names them by a place that is
  *   the program's own. Those two fill the limit: lowered stands at 1.19 times the distinct,
- *   written at 1.13, so a count past it is more such readers, not a function kept no more.
+ *   written at 1.13, so a count past it is more such readers, or a function kept no more: look
+ *   which keys are lowered again.
  */
 
 import { expect, it } from 'vitest';
