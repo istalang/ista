@@ -41,6 +41,7 @@ import { fieldsRead, structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
 import { annotationValue } from './annotation-values.ts';
 import { called, calledValue } from './call-operations.ts';
+import { heldAsConstant } from './constant-values.ts';
 import { storeFields } from './field-loops/comprehensions.ts';
 import { rootKindOf, writePlace } from './places/index.ts';
 import { globalRead, loadBehind, partRead } from './places/parts.ts';
@@ -49,10 +50,12 @@ import type { FlowWriter } from './writer.ts';
 
 export const operationWriters: HandlersBy<'op', FlowWriter, Operation, [], void> = {
   compute: (writer, operation) =>
+    heldAsConstant(writer, operation) ||
     writer.define(operation.into, computed(writer, operation), operation.site.span, operation),
   make: (writer, operation) =>
+    heldAsConstant(writer, operation) ||
     writer.define(operation.into, made(writer, operation), operation.site.span, operation),
-  copy: copied,
+  copy: (writer, operation) => heldAsConstant(writer, operation) || copied(writer, operation),
   read: (writer, operation) => {
     const { into, from, part, site } = operation;
     const read =

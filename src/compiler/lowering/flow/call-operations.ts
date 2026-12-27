@@ -25,6 +25,7 @@ import { packElementsOf } from '../calls/packs.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { contextRebuilt } from '../functions/fits/wrapping.ts';
 import { argumentPassed } from '../functions/owned-parameters.ts';
+import { heldAsConstant } from './constant-values.ts';
 import { listKeyOfStart } from './key-of-starts.ts';
 import { passedArguments } from './places/index.ts';
 import { caseResolverOf } from './waits/index.ts';
@@ -39,6 +40,9 @@ function calleeParameters(type: Type): readonly ParameterSlot[] {
 }
 
 export function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
+  if (heldAsConstant(writer, operation)) {
+    return;
+  }
   const { into, call, role, arguments: given, site } = operation;
   const { context } = writer;
   const { span } = site;

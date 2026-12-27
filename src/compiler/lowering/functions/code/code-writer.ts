@@ -266,10 +266,10 @@ export class CodeWriter {
     });
   }
 
-  /** A constant of the table, in a fresh register of `type`. */
-  constant(constant: number, type: TypeReference, span: AnchoredSpan): Register {
+  /** A constant of the table, in a fresh register of `type`: the pool's, or `fresh`, a copy of it. */
+  constant(constant: number, type: TypeReference, span: AnchoredSpan, fresh = false): Register {
     const dst = this.allocate(type);
-    this.emit({ kind: 'constant', span, dst, constant });
+    this.emit({ kind: 'constant', span, dst, constant, ...(fresh ? { fresh } : {}) });
     return dst;
   }
 

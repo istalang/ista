@@ -151,6 +151,12 @@ export class Lifetimes {
   };
 
   /**
+   * A copy of the pool's constant `value` of its reader's own, sharing none of its nodes: what a
+   * literal with nothing to compute gives each time it runs, at what building it costs (§14).
+   */
+  readonly fresh = (value: Value): Value => this.adoptBuilt(copied(value), []);
+
+  /**
    * Another holder of `value`, which was built here or given by a native or a snapshot: a node
    * built and held by none yet is held once and holds each of its parts in turn; anything held
    * already is held once more (`hold`). What a native removed from a collection is handed over to

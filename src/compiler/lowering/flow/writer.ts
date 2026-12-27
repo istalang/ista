@@ -46,6 +46,7 @@ import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code/written-code.ts';
+import { HeldConstants, writtenConstant } from './constant-values.ts';
 import { exitWriters } from './exits.ts';
 import { FieldLoops } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
@@ -98,6 +99,8 @@ export class FlowWriter {
   readonly end: FlowEnd;
   readonly #layout: FlowLayout;
   readonly #registers = new Map<ValueId, Register>();
+  /** The constants held unwritten, each until its register is asked for (constant-values.ts). */
+  readonly constants = new HeldConstants();
   /** The registers of `#registers`: a value is given one once, a pass's temporaries being its own. */
   readonly #given = new Set<Register>();
   /** The values whose register is another's, a variable's read at a name: nothing releases them. */
@@ -199,7 +202,7 @@ export class FlowWriter {
     for (const [index, operation] of operations.entries()) {
       const { code } = this.context;
       const first = code.registerCount;
-      writerOf(operation)(this, operation);
+      handlerBy('op', operationWriters, operation)(this, operation);
       const registers = code.registersSince(first);
       const own = 'into' in operation ? operation.into : undefined;
       const value = own === undefined ? undefined : this.#knownRegister(own);
@@ -259,6 +262,9 @@ export class FlowWriter {
    * as, or the one its operation gave.
    */
   registerOf(value: ValueId): Register {
+    this.constants.written(value, (constant, span) =>
+      this.define(value, writtenConstant(this.context, constant, span), span),
+    );
     const known = this.#registers.get(value);
     if (known !== undefined) {
       return known;
@@ -443,8 +449,4 @@ export class FlowWriter {
   leave(span: AnchoredSpan): void {
     this.context.code.jump(this.#after, span);
   }
-}
-
-function writerOf(operation: Operation): (writer: FlowWriter, operation: Operation) => void {
-  return handlerBy('op', operationWriters, operation);
 }
