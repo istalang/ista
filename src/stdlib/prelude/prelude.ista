@@ -1657,7 +1657,7 @@ struct CompileTime
   """
   On a function, a compile error at its declaration for what could keep the build from running it
   while it computes a type: naming an alias computed by a call, calling a function without
-  `@CompileTime` that is no native, or reading a constant holding a function. Other code calls
+  `@CompileTime` that is no extern, or reading a constant holding a function. Other code calls
   it freely.
   """
 
@@ -1728,9 +1728,14 @@ struct _Token<T>
 
 # `==` on a `Type` would compare how it was made, never the type it is (`Int?` unequal to the union
 # of `Int` and `None`), so none is written: the operator is declared for an operand no value is
-# (§10.2, a recording type). Types are compared by taking them as type arguments.
+# (§10.2, a recording type).
 @CompileTime
-fn op_equal(self: Type, other: Never) -> Type: self
+fn op_equal(self: Type, other: Never) -> Type:
+  """
+  No `==` compares two `Type`s: no value fits `other`. Types are compared by taking them as type
+  arguments.
+  """
+  self
 
 @CompileTime
 fn Type.of<T>() -> Type:
