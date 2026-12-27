@@ -1,6 +1,7 @@
-# A function reaching the alias it computes is a cycle (§4.6), an error at each use closing it,
-# naming each link, and the same whichever declaration is checked first: here what a function reaches stands before it.
-# Each shape is the same in invalid-computed-cycles-reversed.ista, its declarations in the other order.
+# A function reaching the alias it computes is a cycle (§4.6), an error at each use on it, in each
+# of the shapes a function may need its own result by. That the report names each link, and is the
+# same whichever declaration is checked first, is held over every shape's orders by
+# src/compiler/checker/constructs/declarations/bodies/computed-aliases/computed-alias-reports.test.ts.
 
 struct Generated
 
