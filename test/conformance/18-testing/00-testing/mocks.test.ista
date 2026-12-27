@@ -7,6 +7,7 @@
 # an earlier test is gone in the next. What a replacement does for other instances, which B805
 # loses under crash-every-await, is mocks-across-instances.test.ista's.
 
+from '/std/decimal' import Decimal
 from '/std/runtime' import * as runtime
 from '/std/testing' import * as testing, assert, assertEq, expectPanic, FakeQueue, handle, idle, mock, Suite, Test, test
 from '/std/time' import * as time
@@ -173,6 +174,12 @@ fn guidedByTarget():
   const label = mock(labelOf, fn parcel: refused())
   assert(labelOf("a") is Err(_))
 
+ista async fn rateOf(currency: String) -> Decimal: 1.5
+
+ista async fn guidedThroughAFuture():
+  const rate = mock(rateOf, async fn currency: 1.1)
+  assertEq(await rateOf("USD"), 1.1)
+
 fn scaled(count: Int, factor: Int = 2) -> Int: count * factor
 
 ista async fn explicitTypes():
@@ -231,6 +238,7 @@ fn suite() -> Array<Test>: [
   test("hand their replacement a mut parameter living in a cell as its value, not the cell", mutTarget)
   test("of an overloaded target replace the overload the expected type picks", overloadByType)
   test("give what their target's result holds, a literal of its union or a generic call it decides", guidedByTarget)
+  test("of an async target give a number as the type its future holds", guidedThroughAFuture)
   test("named with explicit type arguments take the target's parameters as a tuple, then its result", explicitTypes)
   test("record clones of their arguments, so a later write copies nothing unmarked", recordsClones)
   test("answer another instance with its arguments copied across, a non-sendable one panicking the call", unsendableAcross)

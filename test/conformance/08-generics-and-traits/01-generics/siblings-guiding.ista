@@ -1,13 +1,20 @@
 # What is given a type parameter beside a value of a type of its own is guided by that type (§8.1):
 # a part of it still open is inferred from it as from an expected type, in whichever order the two
 # are given, as an argument itself or as what a lambda gives; and a literal that type already holds
-# stays a member of it, so nothing beside it converts. No error is reported here.
+# stays a member of it, so nothing beside it converts. A number written beside a typed one is still
+# built as that type (§3.4), through a future an async lambda gives too. No error is reported here.
+
+from '/std/decimal' import Decimal
 
 fn pick<R>(first: R, second: R) -> R: first
 fn run<R>(value: R, made: fn() -> R) -> R: value
 fn both<R>(first: fn() -> R, second: fn() -> R) -> R: first()
 fn through<...A, R>(first: fn(...A) -> R, second: fn(...A) -> R, ...args: A) -> R: first(...args)
 
+ista fn bothLater<R>(first: ista fn() -> R, second: ista fn() -> R) -> R: first()
+
+fn rate() -> Decimal: 1.5
+ista async fn rateLater() -> Decimal: 1.5
 fn level() -> "low" | "high": "low"
 fn levelOf(name: String) -> "low" | "high": "low"
 fn saved() -> Result<String>: Ok("kept")
@@ -64,4 +71,16 @@ fn heldLiteralBesideAFunction() -> "low" | "high":
 
 fn heldLiteralThroughAPack() -> "low" | "high":
   const picked = through(levelOf, fn name: "high", "a")
+  picked
+
+fn numberBesideItsType() -> Decimal:
+  const picked = pick(rate(), 1.1)
+  picked
+
+ista fn numberOfAnAsyncLambda() -> Future<Decimal, Ista>:
+  const picked = bothLater(rateLater, async fn(): 1.1)
+  picked
+
+ista fn numberOfAnAsyncLambdaBefore() -> ista async fn() -> Decimal:
+  const picked = pick(ista async fn(): 1.1, rateLater)
   picked
