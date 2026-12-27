@@ -361,6 +361,14 @@ Debts of the merge review; ends tracker B965.
   once, its result kept for the instances it visited.
 - The edge analysis is deleted (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`, step edges): an endless chain
   and one past its budget are one error with one message; 5111 goes where nothing else reports it.
+- The human's ruling on the simplification reviews (`research/simplification-review-fable.md` finding 2, 2a to 2c;
+  `research/simplification-review.md` H1's list of what serves it): a value read out of an `any` as another `any`
+  stays in the language, and is judged at the instance under the budget, not predicted in the checker beside it:
+  `expansion/held-*.ts`, `placingRun`/`#reportedByRun`, the `#readsAnywhere`/`stdReads`/`patterned` pre-filter and
+  the `read` half of `left-conversions.ts` go, with whatever the edge analysis's deletion leaves unused
+  (`Written`, `asking`, `members`, `isUnwritten`, `via`, `endless`). The same programs are refused, by `check` as by
+  a build. Line budget: the phase ends at least 900 lines of non-test source under P11's merge in `noted-checks/`
+  and `expansion/` together; the report gives the count.
 - B965 leaves `docs/work/tracker.md`.
 
 ## P17 · No rule for compile-time functions; `@NotCompileTime` fails the run
@@ -380,3 +388,47 @@ The human's ruling, replacing P6 and this phase's first form: the checker judges
 - Kept from the first form: a struct whose fields all have defaults is written bare as an annotation (§5.2),
   `@MustUse{}` written `@MustUse`.
 - The report gives the lines the phase removes against P6's merge.
+
+## P18 · One answer to "may this code run"
+
+Simplification reviews, finding 4 of each. No behaviour changes; lines only go.
+
+- `UsedCode`, `ReachedMistakes`, `holdsCleanCode` and `RecordedClean`'s before/sharing/settled answer one question:
+  P14's entry per item (and one per instance where an instance differs) is the one answer, the others deleted or
+  reduced to reads of it; `cleanCodeOnly`/`usedCodeOnly` are one function.
+- The same diagnostics in the same order (the conformance suite's chapters 5 and 8, `constants-sharing-*.test.ts`,
+  `orm-table-growth.slow.test.ts`).
+- Line budget: at least 150 lines of non-test source removed net; the report gives the count, and says what of the
+  reviews' 300 was not there to take.
+
+## P19 · Small second solutions
+
+Simplification reviews: Opus 6 to 9, Fable 6 and 8. After P16 and P17, whose code they touch.
+
+- One table of computed values for constants, annotations and aliases; the runner's threads share what they
+  duplicate; an annotation's check walks declarations by the generic walk statements use, its hand-kept table of
+  kinds deleted; reach is assembled once; `reachedChecking` beside the cut and the shared/per-instance annotation
+  values are one each.
+- Line budget: at least 300 lines of non-test source removed net, no behaviour changed.
+
+## P20 · A lowered function is an entry by key (spike, then the human)
+
+Simplification reviews, finding 1 of each: `lowering/tables/kept/`, `tables/requests.ts`,
+`codegen/written-functions.ts`, `side-runs/slot-numbers.ts` are translations between numberings of one function.
+
+- A spike, in `research/p20-spike.md`, on the branch: the lowered function as the value of its revision entry, its
+  references written as keys, a program a link step numbering once. Step 1 of the Opus review (drop the versions of
+  entries reading an `any` type's variants) is measured alone first with `orm-tables-kept.slow.test.ts`.
+- It answers: the lines removed by each step as measured on real code, the cost on `ista check` of 60 tables and of
+  `examples/orm/shop`, and what design.md's reasons against (per-run fuel and failure, a snapshot's lifetime) still
+  hold. The human decides on the report before the phase lands more than the spike's first step.
+
+## P21 · The literal reader, measured
+
+Simplification reviews, finding 3 of each.
+
+- Measured with the reader off (every constant and annotation value run): `ista check` and `ista verify` on
+  `examples/orm/shop`, the showcase and a manifest command, in milliseconds and in runs made; where the cost is (the
+  worker's start, or the runs).
+- The report proposes one of: delete the reader (about 370 lines and its property test), or cut it to what its
+  design named (literals alone, about 130 lines); the human decides, then the phase does it.
