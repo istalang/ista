@@ -59,3 +59,13 @@ struct Reads { a: Int }
 
 @Table{"y"}
 struct Other { a: Int }
+
+struct Hook { run: fn() -> Bool }
+
+fn described() -> Bool: annotation<Hook, Held>() != none
+
+# A lambda a value holds is code of the value, compiled with it though never called: one reading
+# the annotation that holds it needs that value first.
+@Hook{fn(): described()}
+#~^ 5961 `@Hook{fn(): described()}`
+struct Held { a: Int }

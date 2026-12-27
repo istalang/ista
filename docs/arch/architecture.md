@@ -244,7 +244,7 @@ src/
                                                                  rendered where a module's diagnostics leave the checker,
                                                                  constructs/declarations/module-checks.ts), tests' rules
                                                                  (testing/: the calls of `mock` and `handle` as a body checks them, and a mock's replacement
-                                                                 fitting its target, mock-fits.ts over the `nodes` grain's summaries) and the calls a body reaches (reach/) at its root; computed-values/ (a value the build computes: read from literal syntax, or run whole),
+                                                                 fitting its target, mock-fits.ts over the `nodes` grain's summaries) and the calls a body reaches (reach/) at its root; computed-values/ (a value the build computes: run whole),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
                                                                  lends/ (what a call may do with the places it is passed by `&`, proposal 25B rule 7: overlap, lends to
                                                                  async calls, writes to a lent place by closures or the callee's summary, lends into function parameters
@@ -642,9 +642,8 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
 
 - **One producer of values.** The checker builds no value of its own: a constant's and an annotation's value is its
   expression run whole (`checker/rules/computed-values/`), so compile time and run time can't disagree on what an
-  expression gives. What it reads with no run is a shortcut giving the value the run would
-  (`computed-values/literal-value.ts`: literal syntax, an enum variant of it, a lambda capturing nothing; an annotation of a struct with no
-  fields is its type), held by a property reading each value both ways. An annotation naming its declaration's type
+  expression gives. Nothing is read from syntax instead: only an annotation of a struct with no fields, which is
+  its type, costs no run. An annotation naming its declaration's type
   parameters is computed per closed instantiation, the request at the owner's closed type arguments
   (`rules/annotations/value.ts`), where a read first decides its types (`noted-checks/annotation-reads.ts`).
 - **A run needs code, never annotations.** An item's check is two entries, its code and its own annotations

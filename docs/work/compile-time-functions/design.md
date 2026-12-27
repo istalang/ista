@@ -63,7 +63,8 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
 8. **Structural types are computed, nominal ones declared.** `Type` names a declared struct or enum (`Type.of`), and
    never makes one. Making declarations is what macros are for.
 9. **One producer of values.** A value known at build time is what lowering and a run give. The checker builds none
-   itself; what it reads without a run is literal syntax, and that is a shortcut giving the value a run would.
+   itself, and reads none from syntax (P21 deleted the reader of literal syntax it had, a shortcut that mirrored
+   three of lowering's conversions: `research/p21-measurement.md`).
 
 **Each form of type, read and made.** "Built" is this task; "later" is designed so nothing here closes it off.
 
@@ -93,11 +94,10 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
 - A constant's initializer, a field's default, a context's constant and an annotation's value may hold any expression a
   function body may: operators, `if`, `match`, field and index reads, templates, calls. It is lowered whole as the body
   of a function of no parameters and run, as a call in it is today.
-- **Read without a run,** as a shortcut and never a second meaning: an annotation of a struct with no fields, which is
-  its type; and literal syntax (literals, a struct literal of them with its defaults, an enum variant of them, fieldless or constructed, with its defaults, arrays, maps, tuples, a value
-  put into a union, a lambda capturing nothing: a function value of its own code, what a run reads back; one naming a
-  type parameter of its declaration runs, per instantiation). Anything else goes to the run. Every program is made with a runner: there is no build that
-  can't compute.
+- **Read without a run:** only an annotation of a struct with no fields, which is its type. Literal syntax is run as
+  any value is (P21: a value's run costs about 4 ms, and the runner's thread starts with the command); a value
+  naming a type parameter of its declaration runs per instantiation. Every program is made with a runner: there is
+  no build that can't compute.
 - **`package.ista` and a lockfile are ordinary modules:** their constants are computed as any are. §13.2's "its
   constants call no function" and §5.1's last sentence go; a run reaches no clock, host or log, and
   spends fuel, so a dependency's manifest can do nothing but compute.
@@ -361,7 +361,8 @@ the skill, the site's reference pages. Each phase changes the spec with its code
 - **Rule 1** deletes `rules/computation/` whole (1,196 lines) and with it the five conversions it mirrors from
   lowering (`forms.ts` against `functions/fits/`, `values/into-any.ts`, `tables/constants.ts`). In its place: a body
   request on the evaluator (a `constant` or `annotation` owner lowered by `lowerSideProgram` as a function of no
-  parameters), a literal reader of some 130 lines, and the checks of a closed value; about 950 lines fewer. Spiked
+  parameters), a literal reader of some 130 lines (392 as built; deleted by P21), and the checks of a closed value;
+  about 950 lines fewer. Spiked
   (`research/spike-no-value-walk.md`): the quick tier but for the cases rule 1 names, builds byte for byte the same,
   `ista check` 1 to 2% slower, an editor's recheck no slower, a run started from inside lowering needing nothing new. `ConstantForm` stays, as what a
   value read back is. `project` takes its runner from the apps, as `loadProject` does already; it imports no runtime.

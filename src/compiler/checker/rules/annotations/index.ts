@@ -65,7 +65,13 @@ import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
 import { type Placed, type PlaceFacts, placements, placeText } from './placements.ts';
-import { AnnotationValues, annotationType, cyclicAt, type ValueSeams } from './value.ts';
+import {
+  AnnotationValues,
+  annotationType,
+  cyclicAt,
+  isPerInstance,
+  type ValueSeams,
+} from './value.ts';
 
 /** What ProgramChecker gives the unit: each annotation's value, checked as a value of its own. */
 type AnnotationSeams = ValueSeams;
@@ -133,7 +139,7 @@ export class Annotations implements AnnotationChecks {
    */
   check(module: ModuleId, item: Annotatable & NodeOf<string>, place: AnnotationPlace): void {
     for (const annotation of this.of(module, item, place)) {
-      this.#values.of(annotation);
+      this.#values.shared(annotation);
     }
   }
 
@@ -375,9 +381,8 @@ export class Annotations implements AnnotationChecks {
     if (place.kind !== 'struct' && place.kind !== 'enum') {
       return refused(text);
     }
-    // Naming a type parameter, its value is read from its syntax or left to each instance: no run.
-    const perInstance = this.#values.of(annotation)?.kind === 'perInstance';
-    return perInstance && toolchains
+    // Naming a type parameter with fields to compute, its value is each instance's.
+    return toolchains && isPerInstance(this.#seams.checker, annotation)
       ? refused(`${text}, which the toolchain reads as declared,`)
       : undefined;
   }

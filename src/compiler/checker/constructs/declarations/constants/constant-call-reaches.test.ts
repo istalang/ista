@@ -99,14 +99,18 @@ const mistypedTypes: Record<string, Record<string, string>> = {
 const ap = 'fn ap(f: fn(Int) -> Int) -> Int: f(1)';
 
 /** Two constants of one name (4005), whose calls or the lambdas they hold each reach lowering. */
-const declaredTwice: Record<string, Record<string, string>> = {
+const declaredTwice: Record<string, { main: string; lib?: string; runs: number }> = {
   'each a call given a lambda': {
+    runs: 1,
     main: `${ap}\nconst held = ap(fn(n: Int) -> Int: n)\nconst held = ap(fn(n: Int) -> Int: n)\n`,
   },
   'by a tuple pattern': {
+    runs: 1,
     main: `${ap}\nconst (a, b) = (ap(fn(n: Int) -> Int: n), 2)\nconst (a, c) = (ap(fn(n: Int) -> Int: n), 2)\n`,
   },
+  // The module's first declaration is a value of its own, run beside the first call.
   'in a module the calls get their lambdas from': {
+    runs: 2,
     main: `from './lib' import f, g\n${ap}\nconst x = ap(f)\nconst y = ap(g)\n`,
     lib: 'const (a, f) = (1, fn(n: Int) -> Int: n)\nconst (a, g) = (2, fn(n: Int) -> Int: n)\n',
   },
@@ -131,22 +135,25 @@ const annotationsReadingBack: Record<string, string> = {
 
 describe("a constant's call", () => {
   it.each([
-    ['directly', ['fn f() -> Int: x', 'const x: Int = f()']],
+    ['directly', ['fn f() -> Int: x', 'const x: Int = f()'], [5027]],
     [
       'through a function it calls',
       ['fn h() -> Int: x', 'fn f() -> Int: h()', 'const x: Int = f()'],
+      [5027],
     ],
+    // The lambda is a constant's value, run as any is, so its constant is on the cycle too.
     [
       "through a constant's lambda",
       ['const g = fn() -> Int: x', 'fn f() -> Int: g()', 'const x: Int = f()'],
+      [5027, 5027],
     ],
-  ])('reaching its own constant %s is a cycle (5027), and runs nothing', (_, lines) => {
-    expect(checkedAcross({ main: lines.join('\n') })).toEqual({ codes: [5027], runs: 0 });
+  ])('reaching its own constant %s is a cycle (5027), and runs nothing', (_, lines, codes) => {
+    expect(checkedAcross({ main: lines.join('\n') })).toEqual({ codes, runs: 0 });
   });
 
   it.each([
-    ['in a body', ['fn f() -> Int: "no"'], 5001],
-    ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001],
+    ['in a body', ['fn f() -> Int: "no"'], 5001, 0],
+    ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001, 0],
     [
       "of its module's names",
       [
@@ -157,10 +164,12 @@ describe("a constant's call", () => {
         '    case A(n): n',
       ],
       4025,
+      // `n`, a constant of the callee's module, is a value of its own.
+      1,
     ],
-  ])('reaching an error %s reports only the error, and runs nothing', (_, callee, code) => {
+  ])('reaching an error %s reports only the error, and runs nothing', (_, callee, code, others) => {
     const main = [...callee, 'const x = f()', 'const y = x'].join('\n');
-    expect(checkedAcross({ main })).toEqual({ codes: [code], runs: 0 });
+    expect(checkedAcross({ main })).toEqual({ codes: [code], runs: others });
   });
 
   it.each(Object.entries(mistypedValues))(
@@ -190,8 +199,8 @@ describe("a constant's call", () => {
 
   it.each(Object.entries(declaredTwice))(
     'reports only the duplicate (4005) of a constant declared twice, %s, and runs the first alone',
-    (_, files) => {
-      expect(checkedAcross(files)).toEqual({ codes: [4005], runs: 1 });
+    (_, { runs, ...files }) => {
+      expect(checkedAcross(files)).toEqual({ codes: [4005], runs });
     },
   );
 
