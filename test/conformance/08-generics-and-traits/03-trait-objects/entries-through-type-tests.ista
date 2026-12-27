@@ -1,0 +1,105 @@
+# A read of a value a type test or a pattern narrowed to an `any` type, out of another `any` type,
+# puts in each type that one holds and this one may (§8.3, §11.3), so the witnesses it carries are
+# instantiated with no call writing them, and judged as a written instantiation's are (§8.1):
+# where the value and the read are brought together.
+
+from './type-test-asking' import (ask, askSitting, Goes)
+from './type-test-making' import (sitting, Describe, wrap)
+
+struct Carrier<T: Describe> { v: T }
+fn name<T: Describe>(self: Carrier<T>) -> String: "carrier"
+fn goes<T: Describe>(self: Carrier<T>) -> String: wrap(self.v).describe()
+
+# refuses the value where it is put in, the read in a function it is passed to
+fn passed(v: Int?) -> String:
+    ask(Carrier<Int?>{v})
+    #~^ 5156 `Carrier<Int?>{v}`
+
+# takes one each of whose members meets the traits itself
+fn fine(v: Int) -> String: ask(Carrier<Int>{v})
+
+# takes the value put into an `any` type no read takes it out of
+trait Kept { fn kept(self: Self) -> String }
+fn kept<T: Describe>(self: Carrier<T>) -> String: "kept"
+fn keeps(v: Int?) -> any(Kept): Carrier<Int?>{v}
+
+# refuses it at the call reaching the read, neither the value nor the read its own
+fn joined(v: Int?) -> String:
+    askSitting(sitting(v))
+    #~^ 5156 `askSitting(sitting(v))`
+
+# a test nothing reads the tested value of puts nothing in
+trait Rests { fn rests(self: Self) -> String }
+struct Rester<T: Describe> { v: T }
+fn rests<T: Describe>(self: Rester<T>) -> String: "rester"
+fn goes<T: Describe>(self: Rester<T>) -> String: wrap(self.v).describe()
+fn unread(v: Int?) -> Bool:
+    const x: any(Rests) = Rester<Int?>{v}
+    x is any(Goes)
+
+# refuses it through a pattern of a match
+trait Waits { fn waits(self: Self) -> String }
+struct Waiter<T: Describe> { v: T }
+fn waits<T: Describe>(self: Waiter<T>) -> String: "waiter"
+fn goes<T: Describe>(self: Waiter<T>) -> String: wrap(self.v).describe()
+fn matched(v: Int?) -> String:
+    const x: any(Waits) = Waiter<Int?>{v}
+    #~^ 5156 `Waiter<Int?>{v}`
+    match x:
+        case any(Goes): x.goes()
+        case _: "stays"
+
+# refuses it in a constant's call, which runs nothing
+trait Stands { fn stands(self: Self) -> String }
+struct Stander<T: Describe> { v: T }
+fn stands<T: Describe>(self: Stander<T>) -> String: "stander"
+fn goes<T: Describe>(self: Stander<T>) -> String: wrap(self.v).describe()
+fn standing(x: any(Stands)) -> String:
+    if x is any(Goes):
+        return x.goes()
+    "stays"
+const stood = standing(Stander<Int?>{none})
+#~^ 5156 `Stander<Int?>{none}`
+
+# refuses it where the value's type is the function's type parameter, at the call deciding it
+trait Lies { fn lies(self: Self) -> String }
+struct Lier<T: Describe> { v: T }
+fn lies<T: Describe>(self: Lier<T>) -> String: "lier"
+fn goes<T: Describe>(self: Lier<T>) -> String: wrap(self.v).describe()
+fn lying<T: Lies>(x: T) -> String:
+    const held: any(Lies) = x
+    if held is any(Goes):
+        return held.goes()
+    "stays"
+fn lain(v: Int?) -> String:
+    lying(Lier<Int?>{v})
+    #~^ 5156 `lying(Lier<Int?>{v})`
+
+# refuses it where generic code puts the value in, at the call deciding its type
+trait Runs { fn runs(self: Self) -> String }
+struct Runner<T: Describe> { v: T }
+fn runs<T: Describe>(self: Runner<T>) -> String: "runner"
+fn goes<T: Describe>(self: Runner<T>) -> String: wrap(self.v).describe()
+fn running(x: any(Runs)) -> String:
+    if x is any(Goes):
+        return x.goes()
+    "stays"
+fn ran<T: Describe>(v: T) -> String: running(Runner<T>{v})
+fn runsThrough(v: Int?) -> String:
+    ran(v)
+    #~^ 5156 `ran(v)`
+
+# refuses it where a read by trait puts the value in, an annotation
+trait Notes { fn notes(self: Self) -> String }
+struct Note<T: Describe> { v: T }
+fn notes<T: Describe>(self: Note<T>) -> String: "note"
+fn goes<T: Describe>(self: Note<T>) -> String: wrap(self.v).describe()
+fn noting(x: any(Notes)) -> String:
+    if x is any(Goes):
+        return x.goes()
+    "stays"
+@Note<Int?>{none}
+struct Noted { a: Int }
+fn annotated() -> String:
+    noting(annotations<any(Notes), Noted>()[0])
+    #~^ 5156 `annotations<any(Notes), Noted>()`

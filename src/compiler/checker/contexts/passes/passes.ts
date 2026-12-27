@@ -219,6 +219,8 @@ export interface PassTable<Key, Value> {
   readonly at: (pass: Pass) => PassRecords<Key, Value>;
   /** Every record of every pass, for what reads a body whole. */
   readonly entries: () => readonly (readonly [Key, Value])[];
+  /** Every record of every pass with its pass, for what reads another table's record beside it. */
+  readonly entriesByPass: () => readonly (readonly [Pass, Key, Value])[];
   /** Writes every record of every pass again as `map` makes it. */
   readonly rewrite: (map: (value: Value) => Value) => void;
 }
@@ -244,6 +246,10 @@ function passTable<Key, Value>(passes: Passes): PassTable<Key, Value> {
     },
     at: (pass) => ({ get: (key) => get(key, pass), has: (key) => has(key, pass) }),
     entries: () => [...records.values()].flatMap((each) => [...each]),
+    entriesByPass: () =>
+      [...records].flatMap(([pass, each]) =>
+        [...each].map(([key, value]) => [pass, key, value] as const),
+      ),
     rewrite: (map) => {
       for (const inPass of records.values()) {
         for (const [key, value] of inPass) {

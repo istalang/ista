@@ -64,6 +64,21 @@ export class NarrowedReads {
     }
   }
 
+  /** Every read narrowing narrowed, with the type it was declared with, in the pass narrowing it. */
+  narrowed(): readonly {
+    readonly read: Expression;
+    readonly declared: Type;
+    readonly pass: Pass;
+  }[] {
+    return this.#records
+      .entriesByPass()
+      .flatMap(([pass, read, record]) =>
+        record.kind === 'narrowed' && record.declared !== undefined
+          ? [{ read, declared: record.declared, pass }]
+          : [],
+      );
+  }
+
   /** The variants the value `read` reads may hold, where it records them. */
   variantsOf(read: Expression, pass?: Pass): Variants | undefined {
     return this.#narrowed(read, pass)?.variants;

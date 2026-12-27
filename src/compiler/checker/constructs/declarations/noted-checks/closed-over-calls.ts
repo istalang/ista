@@ -81,7 +81,7 @@ export function closedOverCalls<Item>(
 /** How `call` maps the types of what its callee holds: by its type arguments. */
 export function typeMappingOf(
   { typeRules }: Pick<CheckerContext, 'typeRules'>,
-  call: FunctionCall,
+  call: Pick<FunctionCall, 'function' | 'typeArguments'>,
 ): TypeMapping {
   const substitution = substitutionFor(call.function.typeParameters, call.typeArguments);
   return {

@@ -2,7 +2,7 @@
 
 import type { ArrayPattern } from '../../../syntax/patterns/index.ts';
 import type { VariantCallPattern } from '../../../syntax/patterns/structs.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { AnyType, Type } from '../../types/type/index.ts';
 
 /**
  * A step from a value to one of its parts (§11.3, §4.5): a struct's field by its name
@@ -13,7 +13,7 @@ import type { Type } from '../../types/type/index.ts';
  * type), which an instantiation may leave as the part itself, where the union collapsed into one
  * type, or inside the `any` member that took it whole (§4.2, §8.1; lowering derives which), `union`
  * being a type parameter's where the member is a meet with it (`TypeTest`); the value of type `to`
- * a part of an `any` type holds, past a downcast (§8.3), an `any` type's where an `any(X)` pattern
+ * a part of the `any` type `from` holds, past a downcast (§8.3), an `any` type's where an `any(X)` pattern
  * picks it out of another; or what an array pattern reads of an array, through the prelude calls the checker made at `site`:
  * its length, the item `offset` from its start, or from its end when negative, and the items
  * between the first `before` and the last `after`. A target never reads an array, since its length
@@ -29,7 +29,7 @@ export type PartStep =
       readonly index: number;
       readonly type: Type;
     }
-  | { readonly kind: 'downcast'; readonly to: Type }
+  | { readonly kind: 'downcast'; readonly from: AnyType; readonly to: Type }
   | ArrayStep
   | StructStep;
 

@@ -9,13 +9,15 @@
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Checker } from '../../check.ts';
-import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import type { CheckedBody, HeldRead } from '../../surface/body/checked-body.ts';
 import { isKeyedFit, type WrittenFit } from '../../surface/body/checked-fit.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { isKnown } from '../parts/knowing.ts';
-import { mentionsError } from '../parts/type-parts.ts';
+import { meetsIn, mentionsError } from '../parts/type-parts.ts';
 import { type AnyType, anyOfTrait, membersOf, type TraitBound, type Type } from '../type/index.ts';
+import { unfolded } from '../type/recursive-types.ts';
 import { conversionParts, type PartRules, partPairs, splitProducts } from './conversion-parts.ts';
 import type { Fit } from './fit/index.ts';
 
@@ -78,15 +80,96 @@ export interface SitedConversion {
   readonly conversion: Conversion;
 }
 
-/** Each value `body`'s conversions put into an `any` (§8.3), where it is fitted. */
+/**
+ * Each value `body` puts into an `any` (§8.3): where one is fitted, and where a read takes out of
+ * an `any` what another `any` holds of it (`heldConversions`).
+ */
 export function conversionsPutBy(
-  rules: PartRules,
-  body: Pick<CheckedBody, 'madeFits'>,
+  rules: PartRules & Pick<Checker, 'traitObjects'>,
+  body: Pick<CheckedBody, 'madeFits' | 'heldReads'>,
+): readonly SitedConversion[] {
+  return [
+    ...body
+      .madeFits()
+      .flatMap(({ site, step: { from, to, fit } }) =>
+        conversionsOf(rules, { from, into: to, fit }).map((conversion) => ({ site, conversion })),
+      ),
+    ...conversionsReadBy(rules, body),
+  ];
+}
+
+/** What `body`'s reads of only some of what a value holds put into an `any` (`heldConversions`). */
+export function conversionsReadBy(
+  rules: Pick<Checker, 'traitObjects'>,
+  body: Pick<CheckedBody, 'heldReads'>,
 ): readonly SitedConversion[] {
   return body
-    .madeFits()
-    .flatMap(({ site, step: { from, to, fit } }) =>
-      conversionsOf(rules, { from, into: to, fit }).map((conversion) => ({ site, conversion })),
+    .heldReads()
+    .flatMap(({ site, from, member }) =>
+      heldPairs({ from, member }).flatMap((pair) =>
+        heldConversions(rules, pair).map((conversion) => ({ site, conversion })),
+      ),
+    );
+}
+
+/**
+ * A type a read may take out of a value into an `any`: `holder`, some of what a value of `from`
+ * holds, read as `to`. Both are as the code reading writes them, so an instantiation deciding
+ * either decides the pair (`heldConversions`).
+ */
+export interface HeldPair {
+  readonly from: Type;
+  readonly holder: Type;
+  readonly to: Type;
+  /**
+   * Whether `to` is an `any` type a test narrowed a type not known yet by (`T & any(Goes)`), which
+   * the type read no longer names once the meet reduces: `Box` at `T = Box`, yet what the code
+   * calls on the value it calls through `any(Goes)`.
+   */
+  readonly isTested: boolean;
+}
+
+/**
+ * Each pair a read of `member` out of a value of `from` may bring together (§8.3, §11.3): what
+ * `from` holds, with each type read that is an `any` type or may be made one, and each `any` type
+ * a meet read names.
+ */
+export function heldPairs({
+  from,
+  member,
+}: Pick<HeldRead, 'from' | 'member'>): readonly HeldPair[] {
+  const read = membersOf(unfolded(member))
+    .filter((to) => to.kind === 'any' || !isKnown(to))
+    .map((to) => ({ to, isTested: false }));
+  const tested = meetsIn(member)
+    .flatMap((meet) => meet.parts.filter((part) => part.kind === 'any'))
+    .map((to) => ({ to, isTested: true }));
+  return [...read, ...tested].flatMap((target) =>
+    membersOf(unfolded(from)).map((holder) => ({ from, holder, ...target })),
+  );
+}
+
+/**
+ * What the read `pair` stands for puts into an `any`, its types known: into each `any` type read
+ * that `from` doesn't hold as it is, which a type test or a pattern narrowed to, the type held
+ * where that `any` may hold it. An `any` held is put in as each type it holds in turn, which the
+ * code running knows (constructs/declarations/expansion/held-members.ts), into the `any` the type
+ * read names, a meet's own; a type not known yet is left the instantiation making it known.
+ */
+export function heldConversions(
+  { traitObjects }: Pick<Checker, 'traitObjects'>,
+  { from, holder, to, isTested }: HeldPair,
+): readonly Conversion[] {
+  const whole = membersOf(unfolded(from));
+  return membersOf(unfolded(to))
+    .filter((target): target is AnyType => target.kind === 'any')
+    .filter((target) => !whole.some((each) => sameNormalForm(each, target)))
+    .flatMap((target) =>
+      membersOf(unfolded(holder))
+        .filter((held) =>
+          held.kind === 'any' ? !isTested : isKnown(held) && traitObjects.canHold(held, target),
+        )
+        .map((held) => ({ to: target, member: held })),
     );
 }
 
