@@ -67,6 +67,8 @@ export class ComputedAliases implements ComputedAliasQueries {
   readonly #checker: CheckerContext;
   /** Each computing call, checked as a value of its own in two passes, as any body is. */
   readonly #calls: BodyPasses<Call, ModuleId>;
+  /** Each bound as written, and with the kinds it implies of a use (`#boundOf`). */
+  readonly #written: EntryTable<CheckerNote, ComputedAlias, Condition>;
   readonly #bounds: EntryTable<CheckerNote, ComputedAlias, Condition>;
   readonly #reductions: EntryTable<CheckerNote, string, Type, ComputedUse>;
 
@@ -74,6 +76,13 @@ export class ComputedAliases implements ComputedAliasQueries {
   constructor(checker: CheckerContext, calls: PassedBodies<Call, ModuleId>) {
     this.#checker = checker;
     this.#calls = new BodyPasses(checker, calls);
+    this.#written = checker.entries.table({
+      name: 'computed alias bounds as written',
+      compute: (alias) =>
+        resolveCondition(readingIn(checker, checker.moduleOf(alias)), alias.bound),
+      equal: sameConditionSpelled,
+      cyclic: { standIn: () => unconstrained },
+    });
     this.#bounds = checker.entries.table({
       name: 'computed alias bounds',
       compute: (alias) => this.#boundOf(alias),
@@ -138,9 +147,8 @@ export class ComputedAliases implements ComputedAliasQueries {
 
   /** The bound `alias` writes, with the kinds it implies of its subject, a use (the banner). */
   #boundOf(alias: ComputedAlias): Condition {
-    const checker = this.#checker;
-    const written = resolveCondition(readingIn(checker, checker.moduleOf(alias)), alias.bound);
-    return withKindBounds(checker, written, { subject: 'requirement', kinds: 'implied' });
+    const written = this.#written.get(alias);
+    return withKindBounds(this.#checker, written, { subject: 'requirement', kinds: 'implied' });
   }
 
   /**
@@ -191,19 +199,23 @@ export class ComputedAliases implements ComputedAliasQueries {
     if (mistaken !== undefined) {
       return mistaken;
     }
+    const site = searchSite(checker);
     const bound = substituteCondition(this.boundOf(declaration), substitution, rules);
-    return checker.rootGoals.meets(searchSite(checker), type, bound)
-      ? type
-      : failing(
-          use,
-          declaration.bound === undefined
-            ? { kind: 'notSimple', result: type }
-            : {
-                kind: 'outsideBound',
-                result: type,
-                bound: conditionText(bound, shortfallWording(checker, type)),
-              },
-        );
+    if (checker.rootGoals.meets(site, type, bound)) {
+      return type;
+    }
+    // Which it lacks: what the alias writes, or only the kind a use holds where no trait says one.
+    const stated = substituteCondition(this.#written.get(declaration), substitution, rules);
+    return failing(
+      use,
+      checker.rootGoals.meets(site, type, stated)
+        ? { kind: 'notSimple', result: type }
+        : {
+            kind: 'outsideBound',
+            result: type,
+            bound: conditionText(stated, shortfallWording(checker, type)),
+          },
+    );
   }
 }
 

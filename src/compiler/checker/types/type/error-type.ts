@@ -30,7 +30,7 @@ export interface ComputedUse extends RecursiveUse {
 
 /**
  * Why the call computing an alias's use gave no type (§4.6): its run failed; what it gave is
- * outside the bound the alias states, or, where it states none, of a kind a use may not hold (`notSimple`); computing it needs
+ * outside the bound the alias states, or within it and of a kind a use may not hold (`notSimple`); computing it needs
  * the use itself, through `links`, the declarations between the use and itself.
  */
 export type ComputingFailure =

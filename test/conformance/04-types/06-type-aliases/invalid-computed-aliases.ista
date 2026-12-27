@@ -58,6 +58,10 @@ fn holds<T>(values: Array<Kept<T>>): ()
 #~^ 5609 `values: Array<Kept<T>>`
 fn wraps<T>(value: Holding<T>): ()
 #~^ 5609 `value: Holding<T>`
+trait Tagged {}
+type Tag<T>: Tagged = same<T>()
+live fn liveTagged(value: Tag<Future<Int, Live>>): ()
+#~^ 5979 `Tag<Future<Int, Live>>`
 fn livePlain(value: Plain<Future<Int, Live>>): ()
 #~^ 5979 `Plain<Future<Int, Live>>`
 
