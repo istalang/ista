@@ -109,3 +109,16 @@ export function metEdges(
     usedBy(required, witness.function, witness.typeArguments),
   );
 }
+
+/** `edges` apart from where their calls stand. */
+export function unsited(edges: readonly SitedEdge[]): readonly Edge[] {
+  return edges.map(({ site: _site, ...edge }) => edge);
+}
+
+/**
+ * The function `edge`'s report names as never done instantiating: the one whose code makes it, or,
+ * made by a constant, which nothing instantiates, the one it leads to.
+ */
+export function instantiatedBy({ maker, callee }: Edge): string {
+  return (maker.kind === 'FunctionDeclaration' ? maker : callee).name.text;
+}

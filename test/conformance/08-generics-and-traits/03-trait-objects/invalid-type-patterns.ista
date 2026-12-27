@@ -34,7 +34,7 @@ fn genericAliasInside(x: any(Named)) -> Bool: x is List
 type NamedText = any(Named & Stringable)
 
 fn anyAlias(x: any(Named)) -> Bool: x is NamedText
-#~^ 5155 `NamedText`
+#~^ 5439 `NamedText`
 
 type Broken = Undeclared
 #~^ 4000 `Undeclared`

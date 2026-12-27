@@ -105,28 +105,6 @@ ista async fn selectsLiteralsRangeHoldsEachB130() -> Int:
 ista async fn testsEachSubjectTypeInstantiationGives() -> String:
   `${first<Int>(3)}|${first<String>("a")}|${first<String>(3)}|${last<Int>(3)}|${last<String>("a")}|${inside<Int>(1)}|${inside<P>(1)}|${inside<String>(1)}|${inside<P>(P{x: 1})}|${inside<any(Shows)>(1)}|${met<Int, Int>(1)}|${met<String, Int>(1)}|${met<Int, Int | String>("a")}|${tested<Int>(3)}|${tested<String>(3)}|${maybe<Int>(none)}|${maybe<Int>(1)}|${maybe<Int?>(none)}`
 
-trait Takes<T> { fn take(self: Self, t: T) -> Int }
-
-fn take(self: Int, t: Int) -> Int: t
-
-fn take(self: String, t: String) -> Int: 7
-
-fn kind<T>(x: Int | Bool, t: T) -> String:
-  match x:
-    case any(Takes<T>) as v: `${v.take(t)}`
-    case Int: "int"
-    case Bool: "bool"
-
-fn either<T>(x: Int | String, t: T) -> String:
-  match x:
-    case any(Takes<T>) as v: `t${v.take(t)}`
-    case _: "n"
-
-fn held<T>(x: Int) -> Bool: x is any(Takes<T>)
-
-ista async fn headsAnyPatternWhoseTraitsName() -> String:
-  `${kind(1, 5)}|${kind(1, "s")}|${kind(true, 5)}|${either("a", "s")}|${either("a", 3)}|${held<Int>(1)}|${held<Bool>(1)}`
-
 fn rest<T>(x: (T | Int) - T) -> Int:
   match x:
     case Int as i: i
@@ -225,10 +203,6 @@ fn suite() -> Array<Test>: [
   test(
     "tests each subject for the type its instantiation gives the parameter"
     async fn(): assertEq(await testsEachSubjectTypeInstantiationGives(), "1|1|2|2|1|1|2|2|1|1|1|2|2|true|false|2|1|1")
-  )
-  test(
-    "heads an any(X) pattern whose traits name it, tested per instantiation (B172)"
-    async fn(): assertEq(await headsAnyPatternWhoseTraitsName(), "5|int|bool|t7|n|true|false")
   )
   test(
     "is taken out by a difference as a pattern tests it (§4.2)"

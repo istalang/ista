@@ -1,0 +1,215 @@
+# The budget of the instantiations a generic function's calls reach (§8.1) is far past what
+# ordinary generic code under one call comes to: a wrapper of a function reaching a hundred
+# instantiations of twenty-odd types each, none growing, is instantiated as any other.
+
+fn one<T>(x: Array<T>) -> Int: x.length()
+
+type Row = (Int, Int, Int, Int, Int, Int, Int, Int, Int)
+
+struct T0 { a: Int }
+struct T1 { a: Int }
+struct T2 { a: Int }
+struct T3 { a: Int }
+struct T4 { a: Int }
+struct T5 { a: Int }
+struct T6 { a: Int }
+struct T7 { a: Int }
+struct T8 { a: Int }
+struct T9 { a: Int }
+struct T10 { a: Int }
+struct T11 { a: Int }
+struct T12 { a: Int }
+struct T13 { a: Int }
+struct T14 { a: Int }
+struct T15 { a: Int }
+struct T16 { a: Int }
+struct T17 { a: Int }
+struct T18 { a: Int }
+struct T19 { a: Int }
+struct T20 { a: Int }
+struct T21 { a: Int }
+struct T22 { a: Int }
+struct T23 { a: Int }
+struct T24 { a: Int }
+struct T25 { a: Int }
+struct T26 { a: Int }
+struct T27 { a: Int }
+struct T28 { a: Int }
+struct T29 { a: Int }
+struct T30 { a: Int }
+struct T31 { a: Int }
+struct T32 { a: Int }
+struct T33 { a: Int }
+struct T34 { a: Int }
+struct T35 { a: Int }
+struct T36 { a: Int }
+struct T37 { a: Int }
+struct T38 { a: Int }
+struct T39 { a: Int }
+struct T40 { a: Int }
+struct T41 { a: Int }
+struct T42 { a: Int }
+struct T43 { a: Int }
+struct T44 { a: Int }
+struct T45 { a: Int }
+struct T46 { a: Int }
+struct T47 { a: Int }
+struct T48 { a: Int }
+struct T49 { a: Int }
+struct T50 { a: Int }
+struct T51 { a: Int }
+struct T52 { a: Int }
+struct T53 { a: Int }
+struct T54 { a: Int }
+struct T55 { a: Int }
+struct T56 { a: Int }
+struct T57 { a: Int }
+struct T58 { a: Int }
+struct T59 { a: Int }
+struct T60 { a: Int }
+struct T61 { a: Int }
+struct T62 { a: Int }
+struct T63 { a: Int }
+struct T64 { a: Int }
+struct T65 { a: Int }
+struct T66 { a: Int }
+struct T67 { a: Int }
+struct T68 { a: Int }
+struct T69 { a: Int }
+struct T70 { a: Int }
+struct T71 { a: Int }
+struct T72 { a: Int }
+struct T73 { a: Int }
+struct T74 { a: Int }
+struct T75 { a: Int }
+struct T76 { a: Int }
+struct T77 { a: Int }
+struct T78 { a: Int }
+struct T79 { a: Int }
+struct T80 { a: Int }
+struct T81 { a: Int }
+struct T82 { a: Int }
+struct T83 { a: Int }
+struct T84 { a: Int }
+struct T85 { a: Int }
+struct T86 { a: Int }
+struct T87 { a: Int }
+struct T88 { a: Int }
+struct T89 { a: Int }
+struct T90 { a: Int }
+struct T91 { a: Int }
+struct T92 { a: Int }
+struct T93 { a: Int }
+struct T94 { a: Int }
+struct T95 { a: Int }
+struct T96 { a: Int }
+struct T97 { a: Int }
+struct T98 { a: Int }
+struct T99 { a: Int }
+
+fn library<S>(x: Array<S>) -> Int:
+  one<(S, T0, Row, Row)>([])
+  one<(S, T1, Row, Row)>([])
+  one<(S, T2, Row, Row)>([])
+  one<(S, T3, Row, Row)>([])
+  one<(S, T4, Row, Row)>([])
+  one<(S, T5, Row, Row)>([])
+  one<(S, T6, Row, Row)>([])
+  one<(S, T7, Row, Row)>([])
+  one<(S, T8, Row, Row)>([])
+  one<(S, T9, Row, Row)>([])
+  one<(S, T10, Row, Row)>([])
+  one<(S, T11, Row, Row)>([])
+  one<(S, T12, Row, Row)>([])
+  one<(S, T13, Row, Row)>([])
+  one<(S, T14, Row, Row)>([])
+  one<(S, T15, Row, Row)>([])
+  one<(S, T16, Row, Row)>([])
+  one<(S, T17, Row, Row)>([])
+  one<(S, T18, Row, Row)>([])
+  one<(S, T19, Row, Row)>([])
+  one<(S, T20, Row, Row)>([])
+  one<(S, T21, Row, Row)>([])
+  one<(S, T22, Row, Row)>([])
+  one<(S, T23, Row, Row)>([])
+  one<(S, T24, Row, Row)>([])
+  one<(S, T25, Row, Row)>([])
+  one<(S, T26, Row, Row)>([])
+  one<(S, T27, Row, Row)>([])
+  one<(S, T28, Row, Row)>([])
+  one<(S, T29, Row, Row)>([])
+  one<(S, T30, Row, Row)>([])
+  one<(S, T31, Row, Row)>([])
+  one<(S, T32, Row, Row)>([])
+  one<(S, T33, Row, Row)>([])
+  one<(S, T34, Row, Row)>([])
+  one<(S, T35, Row, Row)>([])
+  one<(S, T36, Row, Row)>([])
+  one<(S, T37, Row, Row)>([])
+  one<(S, T38, Row, Row)>([])
+  one<(S, T39, Row, Row)>([])
+  one<(S, T40, Row, Row)>([])
+  one<(S, T41, Row, Row)>([])
+  one<(S, T42, Row, Row)>([])
+  one<(S, T43, Row, Row)>([])
+  one<(S, T44, Row, Row)>([])
+  one<(S, T45, Row, Row)>([])
+  one<(S, T46, Row, Row)>([])
+  one<(S, T47, Row, Row)>([])
+  one<(S, T48, Row, Row)>([])
+  one<(S, T49, Row, Row)>([])
+  one<(S, T50, Row, Row)>([])
+  one<(S, T51, Row, Row)>([])
+  one<(S, T52, Row, Row)>([])
+  one<(S, T53, Row, Row)>([])
+  one<(S, T54, Row, Row)>([])
+  one<(S, T55, Row, Row)>([])
+  one<(S, T56, Row, Row)>([])
+  one<(S, T57, Row, Row)>([])
+  one<(S, T58, Row, Row)>([])
+  one<(S, T59, Row, Row)>([])
+  one<(S, T60, Row, Row)>([])
+  one<(S, T61, Row, Row)>([])
+  one<(S, T62, Row, Row)>([])
+  one<(S, T63, Row, Row)>([])
+  one<(S, T64, Row, Row)>([])
+  one<(S, T65, Row, Row)>([])
+  one<(S, T66, Row, Row)>([])
+  one<(S, T67, Row, Row)>([])
+  one<(S, T68, Row, Row)>([])
+  one<(S, T69, Row, Row)>([])
+  one<(S, T70, Row, Row)>([])
+  one<(S, T71, Row, Row)>([])
+  one<(S, T72, Row, Row)>([])
+  one<(S, T73, Row, Row)>([])
+  one<(S, T74, Row, Row)>([])
+  one<(S, T75, Row, Row)>([])
+  one<(S, T76, Row, Row)>([])
+  one<(S, T77, Row, Row)>([])
+  one<(S, T78, Row, Row)>([])
+  one<(S, T79, Row, Row)>([])
+  one<(S, T80, Row, Row)>([])
+  one<(S, T81, Row, Row)>([])
+  one<(S, T82, Row, Row)>([])
+  one<(S, T83, Row, Row)>([])
+  one<(S, T84, Row, Row)>([])
+  one<(S, T85, Row, Row)>([])
+  one<(S, T86, Row, Row)>([])
+  one<(S, T87, Row, Row)>([])
+  one<(S, T88, Row, Row)>([])
+  one<(S, T89, Row, Row)>([])
+  one<(S, T90, Row, Row)>([])
+  one<(S, T91, Row, Row)>([])
+  one<(S, T92, Row, Row)>([])
+  one<(S, T93, Row, Row)>([])
+  one<(S, T94, Row, Row)>([])
+  one<(S, T95, Row, Row)>([])
+  one<(S, T96, Row, Row)>([])
+  one<(S, T97, Row, Row)>([])
+  one<(S, T98, Row, Row)>([])
+  one<(S, T99, Row, Row)>([])
+  x.length()
+
+fn wrapper<R>(x: Array<R>) -> Int: library<R>(x)
+
+fn used() -> Int: wrapper<Int>([]) + wrapper<String>([])

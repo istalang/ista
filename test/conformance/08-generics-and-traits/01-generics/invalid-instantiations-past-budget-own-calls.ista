@@ -1,0 +1,123 @@
+# The budget is of the instantiations a generic function's calls reach at types built from its own
+# type parameters (§8.1), its own calls as much as its callees': the same calls are refused
+# whether they are written in the function instantiated or one call beneath it.
+
+fn one<T>(x: Array<T>) -> Int: x.length()
+
+# Tuples of 10, 100 and 1,000 types.
+type K1 = (Int, Int, Int, Int, Int, Int, Int, Int, Int)
+type K2 = (K1, K1, K1, K1, K1, K1, K1, K1, K1, Int, Int, Int, Int, Int, Int, Int, Int, Int)
+type K3 = (K2, K2, K2, K2, K2, K2, K2, K2, K2, K1, K1, K1, K1, K1, K1, K1, K1, K1, Int, Int, Int, Int, Int, Int, Int, Int, Int)
+
+struct T0 { a: Int }
+struct T1 { a: Int }
+struct T2 { a: Int }
+struct T3 { a: Int }
+struct T4 { a: Int }
+struct T5 { a: Int }
+struct T6 { a: Int }
+struct T7 { a: Int }
+struct T8 { a: Int }
+struct T9 { a: Int }
+struct T10 { a: Int }
+struct T11 { a: Int }
+struct T12 { a: Int }
+struct T13 { a: Int }
+struct T14 { a: Int }
+struct T15 { a: Int }
+struct T16 { a: Int }
+struct T17 { a: Int }
+struct T18 { a: Int }
+struct T19 { a: Int }
+struct T20 { a: Int }
+struct T21 { a: Int }
+struct T22 { a: Int }
+struct T23 { a: Int }
+struct T24 { a: Int }
+struct T25 { a: Int }
+struct T26 { a: Int }
+struct T27 { a: Int }
+struct T28 { a: Int }
+struct T29 { a: Int }
+struct T30 { a: Int }
+struct T31 { a: Int }
+struct T32 { a: Int }
+struct T33 { a: Int }
+struct T34 { a: Int }
+struct T35 { a: Int }
+struct T36 { a: Int }
+struct T37 { a: Int }
+struct T38 { a: Int }
+struct T39 { a: Int }
+
+# Forty instantiations, each of 3,003 types.
+fn all<S>(x: Array<S>) -> Int:
+  one<(S, T0, K3, K3, K3)>([])
+  one<(S, T1, K3, K3, K3)>([])
+  one<(S, T2, K3, K3, K3)>([])
+  one<(S, T3, K3, K3, K3)>([])
+  one<(S, T4, K3, K3, K3)>([])
+  one<(S, T5, K3, K3, K3)>([])
+  one<(S, T6, K3, K3, K3)>([])
+  one<(S, T7, K3, K3, K3)>([])
+  one<(S, T8, K3, K3, K3)>([])
+  one<(S, T9, K3, K3, K3)>([])
+  one<(S, T10, K3, K3, K3)>([])
+  one<(S, T11, K3, K3, K3)>([])
+  one<(S, T12, K3, K3, K3)>([])
+  one<(S, T13, K3, K3, K3)>([])
+  one<(S, T14, K3, K3, K3)>([])
+  one<(S, T15, K3, K3, K3)>([])
+  one<(S, T16, K3, K3, K3)>([])
+  one<(S, T17, K3, K3, K3)>([])
+  one<(S, T18, K3, K3, K3)>([])
+  one<(S, T19, K3, K3, K3)>([])
+  one<(S, T20, K3, K3, K3)>([])
+  one<(S, T21, K3, K3, K3)>([])
+  one<(S, T22, K3, K3, K3)>([])
+  one<(S, T23, K3, K3, K3)>([])
+  one<(S, T24, K3, K3, K3)>([])
+  one<(S, T25, K3, K3, K3)>([])
+  one<(S, T26, K3, K3, K3)>([])
+  one<(S, T27, K3, K3, K3)>([])
+  one<(S, T28, K3, K3, K3)>([])
+  one<(S, T29, K3, K3, K3)>([])
+  one<(S, T30, K3, K3, K3)>([])
+  one<(S, T31, K3, K3, K3)>([])
+  one<(S, T32, K3, K3, K3)>([])
+  one<(S, T33, K3, K3, K3)>([])
+  one<(S, T34, K3, K3, K3)>([])
+  one<(S, T35, K3, K3, K3)>([])
+  one<(S, T36, K3, K3, K3)>([])
+  one<(S, T37, K3, K3, K3)>([])
+  one<(S, T38, K3, K3, K3)>([])
+  one<(S, T39, K3, K3, K3)>([])
+  x.length()
+
+# Twelve of them are within it, with what `one` reaches at each.
+fn most<S>(x: Array<S>) -> Int:
+  one<(S, T0, K3, K3, K3)>([])
+  one<(S, T1, K3, K3, K3)>([])
+  one<(S, T2, K3, K3, K3)>([])
+  one<(S, T3, K3, K3, K3)>([])
+  one<(S, T4, K3, K3, K3)>([])
+  one<(S, T5, K3, K3, K3)>([])
+  one<(S, T6, K3, K3, K3)>([])
+  one<(S, T7, K3, K3, K3)>([])
+  one<(S, T8, K3, K3, K3)>([])
+  one<(S, T9, K3, K3, K3)>([])
+  one<(S, T10, K3, K3, K3)>([])
+  one<(S, T11, K3, K3, K3)>([])
+  x.length()
+
+fn direct() -> Int:
+  all<Int>([])
+  #~^ 5146 `all<Int>([])`
+
+fn outer<R>(x: Array<R>) -> Int: all<R>(x)
+
+fn beneath() -> Int:
+  outer<Int>([])
+  #~^ 5146 `outer<Int>([])`
+
+fn within() -> Int: most<Int>([])

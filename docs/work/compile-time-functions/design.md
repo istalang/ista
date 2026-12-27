@@ -244,101 +244,90 @@ struct Order:
 
 ### 7. Every witness instantiated is judged where its value is put into an `any`
 
-*Phase P11. Approved by the human before its code.*
+*Phase P11, approved by the human before its code; reduced in P16 by the human's ruling.*
 
 A generic witness is instantiated when a value is **put into** an `any`, and code checked once (§8.1) must be judged again
 at each instantiation: an entry into an `any` (5156), a read of annotations (5962), a reduction, an endless
-instantiation (5111). The checker sees a value put in where a conversion is written (P9). Two more constructs put
-values in, and until now only lowering saw them:
+instantiation (5111). Two constructs put a value in:
 
 | What puts a value in | Which values | Into |
 |---|---|---|
-| a conversion written, a literal's default (today, P9) | the value converted | the `any` expected |
-| **a read of a value a type test or pattern narrowed** to `any(B)` (`x is any(B)`, `case any(B) as g`), on a value an `any` or a union's `any` member holds; a test nothing reads the value of puts in none | every member that `any` holds and `any(B)` can hold (`canHold`) | `any(B)`, or the member it narrows to |
+| a conversion written, a literal's default (P9) | the value converted | the `any` expected |
 | **a read by trait** `annotations<any(C), S, K>()` | every annotation it takes | `any(C)` |
 
-**One definition.** Both become the `Conversion` (`{ to, member }`) that a written conversion already is, and join
-the conversions of the code making them (`expansion/run-code.ts`): a read by trait's at the call deciding it, a read
-out of an `any`'s at the value put in. Everything that judges a conversion judges them with no code of its own: the
-noted `instantiates` checks
-(5156, 5962, reductions, narrowed traits), the expansion graph's edge from a requirement to the witness carried
-(5111), what an instantiation makes anew (`passingCallsOf`), the lifetimes of what a witness does with its arguments.
-Lowering's `unreachable` on a fit a generic body promised stays, as the proof nothing is left.
+**One definition.** Both are the `Conversion` (`{ to, member }`), and join the conversions of the code making them
+(`expansion/run-code.ts`), a read by trait's at the call deciding it. Everything that judges a conversion judges
+them with no code of its own: the noted `instantiates` checks (5156, 5962, reductions, narrowed traits), the
+expansion graph's edge from a requirement to the witness carried (5111), what an instantiation makes anew
+(`passingCallsOf`), the lifetimes of what a witness does with its arguments.
 
-**What an `any` holds** is a question of the whole program, so it is asked as the expansion rule asks its own: per
-module, over the code that module's own code runs (`expansion/held-members.ts`); a build and a constant's run, which
-run no module's check, ask it of the code they have run, by the one closure. A type is held by its type, as lowering
-holds it: a value put into `any(X)` anywhere among that code is one
-a read out of `any(X)` finds, whether or not that very value reaches the read.
-
-- The items: a value put in (`member → any(X)`) and an `any` moved into another (`any(X) → any(B)`: a test, a pattern,
-  a conversion to an `any` of fewer traits). A test on a value of a type parameter is an item the calls instantiating
-  the function decide, as a conversion of one is today.
-- A member reaches `any(B)` through any chain of moves. Each such pair is one more conversion, exactly lowering's
-  `heldVariants`: never a member lowering wouldn't move, so no program is refused that would have run.
-- Asked only of a program holding such a read, found among its functions written with a pattern: any other is
-  answered without reading a body the check would have left alone.
-
-**Where it is reported:** at the code that brings the value and the test together, once.
-
-| The module's own code holds | Reported at |
-|---|---|
-| the value put in (`ask(Box<String?>{none})`, the read in `ask`, any module) | each value its code puts in that the moves lead to the read, as 5156 is today |
-| only the read (the value built by a function another module declares) | the read of the narrowed value |
-| neither: one call reaches the value put in, another the read | the call reaching the read |
-
-Code reaching both through another module's code alone reports nothing: that module did. So a module's diagnostics
-never depend on a module importing it.
+**A test puts none in (P16, the human's ruling).** P11 built a third: a value read out of an `any` as another,
+`x is any(B)` on an `any(A)`, which converts every type that `any` holds. Which types it holds is known only over a
+whole program, so the checker enumerated what lowering's type table enumerates, a second time (`expansion/held-*.ts`,
+742 lines, with a placing rule over three kinds of site, a search for such reads and a chain walker of its own). It
+is forbidden instead, since no program used it and the way out is one word:
+- An `any(X)` pattern against an `any(Y)` value whose traits lack `X`'s is a compile error at the pattern (5439);
+  the value is given as `any(Y & X)`. So is one against a type parameter's value, or with a trait whose type
+  arguments name one (5440), which an instantiation could make the first. The rule is of the type tested for,
+  however written: an alias of an `any` type is judged as the type.
+- A type pattern naming a type parameter still downcasts an `any` value (`case T as found`, the ORM's `isOne<T>`).
+  An instantiation making `T` an `any` type the value's own doesn't hold as it is is refused where it is written
+  (5158, `noted-checks/any-reads.ts`, one set closed over calls as 5156's is): asked of every type test a body's
+  patterns make (`CheckedBody.typeTests`), bound or not, since a test alone answers by what the value holds.
+- With no read to convert, lowering's conversions between `any` types are only into fewer traits.
 
 **A read by trait whose annotation's witness reads again** (`counts<S>` reading `annotations<any(Counts), S>()`,
 `@Box<Grow<Array<S>>>{1}` on `Grow<S>`) makes a chain only an instantiation starts: each read decided puts annotations
-in, each witness carried reads again. Its end is a cycle over declarations, found as the expansion rule finds one:
+in, each witness carried reads again. A witness a value carries is an instance too, with no call written: it decides
+what its function left and takes the annotations its reads find, each put in where the value carrying it is; and a
+function putting in a value of a type built from its own type parameters leaves that value to the calls
+instantiating it, so each finds the conversion again at the types it gives.
 
-- Whether an annotation of `D<P>` converts into the `any` asked for is decided only at an instantiation
-  (`Box<Grow<Array<S>>>` into `any(Counts)` is refused with `S` open where `counts` asks `S: Describe`, and holds for
-  `Int`). So the edges are learned from the instantiations the chain visits: conformance is the ordinary one there,
-  exact, and the edge it adds is between declarations' type parameters, read off the annotation's written type and the
-  witness's reads as written (P9's closed set): from `P` to the parameters of the declaration `D'<π(P)>` read next,
-  expanding where `P` is nested in `π(P)` (`expansion/edges.ts`, its fourth user). An edge is whole only where that
-  is written: the witness takes the annotation as its receiver, its type parameters the annotation's arguments, and
-  reads the next declaration at the parameter itself. A witness's own witnesses, a receiver taking an argument
-  apart, a computed type between: each counts as expanding, since what it keeps of the argument isn't written.
-- The chain is followed only until its declarations close a growing cycle: 5111 where the first read is decided.
-  `@Box<Grow<Array<S>>>{1}` on `Grow<S>` is the edge `S → S` through `Array<S>`, met at
-  the first step. `@Box<Grow<S>>` on `Grow<S>` and `@Box<Loop>` on `Loop` are one instance reading itself: a check
-  already run.
-- The type asked for grows a chain too (`shows<X>` reading `annotations<any(Shows<Array<X>>), Marked>()`), so a
-  function's type parameters are nodes beside the declarations': one the type asked for names leads to those of each
-  witness carried, expanding.
-- A function putting in a value of a type built from its own type parameters leaves that value to the calls
-  instantiating it, so each finds the conversion again at the types it gives.
-- A witness a value carries is an instance too, with no call written: it decides what its function left and takes
-  the annotations its reads find, each put in where the value carrying it is. A chain is advanced and ended in one
-  place (`noted-checks/chains/instance-chains.ts` `walk`: the instances a value carries, the edges each makes, whether
-  they close a growing cycle, what the instance decides), walked by an instantiation's own check over the values no
-  code writes, and by the closure of what an `any` holds, which gives between two steps what only it knows: what a
-  read out of an `any` finds. A chain's edges are its own, carried by each value along it: never pooled over a
-  program, where two chains that never meet would close a cycle neither makes. A function's type parameters are
-  nodes for the values it leaves, as a declaration's are for its annotations. Each growing chain has one reporter:
-  the expansion graph for one of values code writes, at the call growing it; the instantiation's check for one an
-  annotation is on; the closure for one a conversion found is on, where that is reported.
-- It always ends: a chain of distinct instances without end must grow through a parameter, which closes an expanding
-  cycle; without one, the witnesses its annotations carry are noted as instantiations and judged, a finite chain.
-- Refused though it would end: a chain an argument deep enough stops meeting a trait for, past the cycle; and one
-  whose only way back to a declaration is through an edge counted as expanding above.
+**What one instantiation brings has a budget (P16, the human's rulings).** Such a chain may never end
+(`@Box<Grow<Array<S>>>` on `Grow<S>`), or end only past what a build makes: `D0`..`Dn`, each annotated twice with the
+next at two types built from its own argument, is 2^n instances, and one annotation reading the next at `(S, S)` is n
+instances, the last of a type of 2^n parts. Calls written multiply the same way (`f0<S>` calling `f1<(S, S)>`). One
+rule for every way instances multiply: 100,000 types, an instance counted by the types its type arguments are built
+from, and past it one error (5146), whether it would have ended or not, a fixed number as a run's fuel is.
+- **Counted in types, not instances:** the doubling chain is few instances a build can't spell.
+- **The number is measured on what must pass.** First ruled 1,000, calibrated only on the chains to refuse: the
+  ORM's `first` reaches 1,103 types over 216 instantiations, none growing, so a one-line generic wrapper of it was
+  refused (the review). Nothing but quantity tells library depth from a runaway chain. At 100,000 every refusal
+  still takes about a second, and a program near it (4,095 instantiations) checks in 1.3 s and builds in 3.6 s
+  with 0.45 GB.
+- **Counted of the thing that multiplies, the instantiation, in two places.** What a function's calls reach at
+  types built from its own type parameters, the witnesses its values carry among them, is known of the function:
+  one set closed over its callees (`expansion/closed-over-calls.ts` `ClosedCalls`), its own calls counted as its
+  callees' are, asked once per instantiation before anything else is. What an instance's reads of annotations bring is known only of the instance: the check
+  of an instantiation walks all it decides (`InstanceChains.followed`). So `check` never passes what a build
+  refuses for it.
+- **Every other set closed over calls is read within it** (entries into an `any`, narrowed traits, reads, values
+  left): empty for a function past the budget, so none grows past what was counted and no reader asks the budget.
+  The first form bounded each set by its own count (the review: "the budget was attached to each symptom"), and
+  calls leaving nothing were never counted: `check` passed what ran a build out of memory.
+- **A walk counts each instance once,** whichever value reached it first, so no order of annotations changes the
+  answer (the review found a budget per value beside visits shared by several doing so).
+- **One reporter:** the check of the instantiation, which every instance has, where it is noted.
+- **Walked once:** a walk that passed visited all a walk from any instance it visited would, so those pass
+  without one.
+- **The chains live under `expansion/chains/`**, built once where the noted checks and the expansion are composed
+  (`wiring/program/module-rules.ts`): `noted-checks/` reads `expansion/`, never the other way.
+- **5111 stays the expansion rule's**, for a function calling itself with a type argument built from its own.
 
-**Cost.** Measured in the phase, base and phase builds run in turn, 9 runs each, median CPU time of `ista check`:
-`examples/orm/shop` 9.78 s to 9.93 s (1.5%), the showcase 11.69 s to 12.09 s (3.4%). Neither reads an `any` out of
-another, so what they pay is the search for such a read, each call site's conversions left by its callee, and, in the
-shop, each read by trait asked what it carries.
+**Cost.** P11 measured 1.5% and 3.4% of `ista check` on `examples/orm/shop` and the showcase, most of it the search
+for a read out of an `any`; with that deleted, P16 measures no difference from the task branch (its report).
 
 **Rejected.**
-- *Judging at the test:* its members aren't known there, only to the code putting them in.
-- *A value put into any `any` carrying the witnesses of every trait tested for anywhere:* no chain of moves to keep,
-  but it refuses programs lowering would build, a value never reaching the test.
+- *Judging a read out of an `any` as another* (P11, deleted in P16): at the test its members aren't known; a value
+  carrying the witnesses of every trait tested for anywhere refuses programs a build would make; finding the types
+  an `any` holds over the code run is lowering's enumeration built twice.
 - *Following the chain with a depth bound:* a bound doesn't tell endless from deep, and two growing annotations ran a
-  check out of memory before meeting it (P9).
-- *A type test finding only what the value carried in:* a change of §8.3's meaning, to save a compiler rule.
+  check out of memory before meeting it (P9). The budget (P16) counts what a chain costs, not how deep it is.
+- *Telling an endless chain by its edges* (built in P11, deleted in P16): a cycle over declarations' type parameters
+  holding an expanding edge, learned from the instances visited, each chain carrying its own. It gave an endless
+  chain 5111 at its first step, for three files, every type as written kept on each value decided, a split of who
+  reports which chain, and chains refused though they would end. With the budget needed either way, one end is
+  simpler than two.
 
 ## What changes in power
 
@@ -351,8 +340,9 @@ shop, each read by trait asked what it carries.
 
 §5.1 (constants: a constant expression run whole, what it may reach and hold, 5973 the one code for a value kept as no data), §13.2 (a manifest's constants computed as any), §4.6 (an alias computed by a call, its bound, reduction, errors), §5.2 (a
 mapped value given by one), §5.5 (`@CompileTime`; `annotations`; type arguments on an annotation),
-§8.5 (the bound on an alias), §19 (`Type`, `CompileTime`, `annotations`), §21, the cheat sheet, the skill, the site's
-reference pages. Each phase changes the spec with its code.
+§8.5 (the bound on an alias), §8.1 (the budget of what an instantiation brings, 5146), §8.3 and §11.3 (no value read
+out of an `any` type as another: 5439, 5440, 5158), §19 (`Type`, `CompileTime`, `annotations`), §21, the cheat sheet,
+the skill, the site's reference pages. Each phase changes the spec with its code.
 
 ## Implementation notes
 
@@ -461,6 +451,10 @@ reference pages. Each phase changes the spec with its code.
 - Annotations are read by trait through a second function giving all of them, for generic code over annotations of
   types it doesn't know.
 - `for K in keyof(R)` and the other type-position forms stay the one way to read a type; `Type` only makes one.
+
+- P16: one budget of 100,000 types (first 1,000) for every way instances multiply, an endless chain and one past it one error; the
+  edge analysis of chains deleted; a test or pattern taking a value out of an `any` as another, or asking an `any`
+  of a type parameter's value, forbidden at the test, and everything serving it deleted.
 
 - A bare call is the alias's body, `= generatedKeys<R>()`, no word before it: the lead's pick, open to the human.
 - The two old flaws the ORM found (tracker B961, P81) and the cost of constants (P82) are fixed in this task.

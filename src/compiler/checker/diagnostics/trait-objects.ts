@@ -39,6 +39,11 @@ export const traitObjectTemplates = {
     message: (declaration: string, found: string, target: string) =>
       `'${declaration}' converts a value of ${found} into ${target} here, which some member of it can't enter: a value enters an 'any' type as the member it is, and each member must meet its traits itself, not through a function the union declares (§8.3).`,
   },
+  anyReadInstantiated: {
+    code: 5158,
+    message: (declaration: string, held: string, read: string) =>
+      `'${declaration}' reads a value of ${held} as ${read} here, which a test may not: an 'any' type holds only the functions it was given, so name every trait where the value is put in, as in 'any(A & B)' (§8.3).`,
+  },
   narrowedUnmet: {
     code: 5157,
     message: (declaration: string, narrowed: string, trait: string) =>
