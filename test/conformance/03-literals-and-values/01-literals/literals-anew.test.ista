@@ -1,0 +1,64 @@
+# A literal gives a value of its own each time it runs (§3.1, §7.2), one with nothing to compute as
+# any other: writing what one run of it gave changes no other run's, nor a constant written alike,
+# at any depth; and its parts are what code building it part by part gives, a literal taken as the
+# number its place expects, an optional's value or `none`, a union's member, a variant by its
+# constructor, a map's later entry for a key replacing the earlier.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Point { x: Int, tags: Array<String> }
+
+enum Shape:
+  Dot
+  Circle(radius: Float)
+
+const kept: Array<Point> = [Point{x: 1, tags: ["a"]}, Point{x: 2, tags: []}]
+
+fn points() -> Array<Point>: [Point{x: 1, tags: ["a"]}, Point{x: 2, tags: []}]
+
+fn written() -> Array<Point>:
+  let own = points()
+  own[0].x = 9
+  own[0].tags.push("b")
+  own.push(Point{x: 3, tags: []})
+  own
+
+fn rows() -> Array<Array<Int>>:
+  let rows: Array<Array<Int>> = []
+  for at in 0..3:
+    let row = [0, 0]
+    row[0] = at
+    rows.push(row)
+  rows
+
+fn optionals() -> Array<Int?>: [1, none, 3]
+
+fn mixed() -> Array<Shape | Int | String>: [Shape.Circle(1), Shape.Dot, 4, "four"]
+
+fn rates() -> Map<String, Float>: ["a": 1, "b": 2.5, "a": 3]
+
+fn described(each: Shape | Int | String) -> String:
+  match each:
+    case Shape.Circle(radius): `circle ${radius}`
+    case Shape.Dot: "dot"
+    case Int as n: `int ${n}`
+    case String as s: s
+
+fn afterWrite() -> Array<Point>:
+  written()
+  points()
+
+fn keptAfterWrite() -> Array<Point>:
+  written()
+  kept
+
+@Suite{"literals anew"}
+fn suite() -> Array<Test>: [
+  test("a write to what a literal gave changes it in place", fn(): assertEq(written(), [Point{x: 9, tags: ["a", "b"]}, Point{x: 2, tags: []}, Point{x: 3, tags: []}]))
+  test("a later run of the literal gives it as written", fn(): assertEq(afterWrite(), [Point{x: 1, tags: ["a"]}, Point{x: 2, tags: []}]))
+  test("a constant written alike is unchanged", fn(): assertEq(keptAfterWrite(), points()))
+  test("each pass of a loop gets a value of its own", fn(): assertEq(rows(), [[0, 0], [1, 0], [2, 0]]))
+  test("an optional's items are values and none", fn(): assertEq(optionals(), [1, none, 3]))
+  test("a union's items are its members", fn(): assertEq([for each in mixed(): described(each)], ["circle 1.0", "dot", "int 4", "four"]))
+  test("a map's later entry for a key replaces the earlier", fn(): assertEq(rates(), ["a": 3.0, "b": 2.5]))
+]

@@ -1,0 +1,60 @@
+/**
+ * A literal with nothing to compute is one constant (constant-values.ts): whatever its depth, its
+ * function builds none of its parts in registers, so a table of thousands of rows costs its code
+ * one instruction; a part computed leaves only itself and what holds it built in code.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { definitionOf } from '../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
+
+const builders = new Set(['tuple', 'struct', 'variant', 'array', 'map', 'intoUnion']);
+
+/** How many instructions of `subject`, giving `literal` as a `type`, build values or read constants. */
+function builtIn(
+  type: string,
+  literal: string,
+): { readonly built: number; readonly constants: number } {
+  const { functions } = definitionOf(`struct Point { x: Int, y: Int? }
+enum Shape:
+  Dot
+  Circle(radius: Float)
+
+fn subject(seed: Int) -> ${type}: ${literal}
+
+live async fn main() -> Bool: subject(1) == subject(2)
+`);
+  const subject = functions.find((each) => each.kind === 'code' && each.name.endsWith('.subject'));
+  const kinds = subject?.kind === 'code' ? subject.instructions.map(({ kind }) => kind) : [];
+  return {
+    built: kinds.filter((kind) => builders.has(kind)).length,
+    constants: kinds.filter((kind) => kind === 'constant').length,
+  };
+}
+
+describe('a literal with nothing to compute', { timeout: longTestTimeout }, () => {
+  it.each([
+    ['rows of tuples and arrays', 'Array<(String, Array<Int>)>', '[("k", [1, 2, 3]), ("j", [4])]'],
+    [
+      'structs, an optional field given and left none',
+      'Array<Point>',
+      '[Point{x: 1, y: none}, Point{x: 2, y: 3}]',
+    ],
+    ['a map, a literal taken as a Float', 'Map<String, Float>', '["a": 1, "b": 2.5]'],
+    [
+      'variants in a union, one with fields',
+      'Array<Shape | Int>',
+      '[Shape.Circle(1.5), Shape.Dot, 4]',
+    ],
+  ])('is one constant: %s', (_, type, literal) => {
+    expect(builtIn(type, literal)).toEqual({ built: 0, constants: 1 });
+  });
+
+  it('builds in code only what a computed part sits in', () => {
+    // The array of `seed`, its tuple and the rows; the first row is a constant.
+    expect(builtIn('Array<(String, Array<Int>)>', '[("k", [1, 2, 3]), ("j", [seed])]')).toEqual({
+      built: 3,
+      constants: 2,
+    });
+  });
+});
