@@ -31,7 +31,8 @@ struct Tagged { n: Int }
 
 @Tagged{viaPerRun(1)}
 #~^ 5971 `Tagged{viaPerRun(1)}`
-struct Carrying { n: Int }
+struct Carrying:
+  n: Int
 
 struct Probe { n: Int = 0 }
 
@@ -62,4 +63,26 @@ const encoded = json.stringify(Row{p: Probe{}})
 
 @NotCompileTime
 #~^ 5903 `@NotCompileTime`
-struct Misplaced { n: Int }
+struct Misplaced:
+  n: Int
+
+# A local function carrying it is refused as any other, one capturing a variable too.
+
+fn viaLocal() -> Int:
+  @NotCompileTime
+  fn local() -> Int: 1
+
+  local()
+
+fn viaCapture() -> Int:
+  const x = 5
+  @NotCompileTime
+  fn captured() -> Int: x
+
+  captured()
+
+const fromLocal = viaLocal()
+#~^ 5971 `viaLocal()`
+
+const fromCapture = viaCapture()
+#~^ 5971 `viaCapture()`

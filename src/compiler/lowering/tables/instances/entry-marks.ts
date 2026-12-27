@@ -13,20 +13,23 @@ import type { Checker } from '../../../checker/check.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 
-/** The marks of an entry lowered from `declaration`, of `module`; none for one of no declaration. */
+/**
+ * The marks of an entry lowered from `declaration`, of `module`, or from `nested`, a local function
+ * it holds, which may carry the annotation itself; none for one of no declaration.
+ */
 export function entryMarks(
   checker: Checker,
   module: ModuleId,
   declaration: FunctionDeclaration | undefined,
+  nested?: FunctionDeclaration,
 ): Pick<FunctionDefinition, 'untraced' | 'notCompileTime'> {
-  if (declaration === undefined) {
-    return {};
-  }
-  const name = declaration.name.text;
+  const name = declaration?.name.text;
   const machinery =
-    module === checker.program.roles.prelude && (isPrivate(name) || name === disposeFunction);
-  return {
-    ...(machinery ? { untraced: true } : {}),
-    ...(checker.annotations.notCompileTime(declaration) ? { notCompileTime: true } : {}),
-  };
+    name !== undefined &&
+    module === checker.program.roles.prelude &&
+    (isPrivate(name) || name === disposeFunction);
+  const refused = [declaration, nested].some(
+    (each) => each !== undefined && checker.annotations.notCompileTime(each),
+  );
+  return { ...(machinery ? { untraced: true } : {}), ...(refused ? { notCompileTime: true } : {}) };
 }

@@ -236,8 +236,9 @@ export class DefinitionTables {
   /** The header of a nested function's entry: named after its owner, where its node is. */
   nestedHeader(nested: NestedInstance): EntryHeader {
     const { module, span } = nestedPlace(this.#checker, nested);
+    const own = nested.node.kind === 'FunctionDeclaration' ? nested.node : undefined;
     return {
-      ...entryMarks(this.#checker, module, ownerInstance(nested.owner)?.declaration),
+      ...entryMarks(this.#checker, module, ownerInstance(nested.owner)?.declaration, own),
       name: nestedNameParts(this.#checker, nested).join(''),
       module: this.moduleIndex(module),
       span,
