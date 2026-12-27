@@ -2,31 +2,35 @@
  * `@CompileTime` on a function (§5.5): what the build could not know where the function is
  * declared, refused there. It changes nothing but where a mistake is reported: a function the
  * build runs while it computes a type (§4.6) may reach that very type, which is the cycle error at
- * the use, far from the code at fault; a function carrying the annotation is held to code whose
- * whole reach is known at its declaration, so it can never be a link of such a cycle but through
+ * the use, far from the code at fault; a function carrying the annotation is held to code that
+ * needs no computed type and runs none but its like, so it is a link of such a cycle only through
  * what its caller hands it.
  *
- * - No name in it, its signature's or its body's, names an alias computed by a call, or a declared
- *   type holding one at any depth of what its declaration writes: a type's layout is read to check
- *   the code, and reading it would run the computing function.
- * - Every call its code resolves is of a function carrying it, of a native, which has no code, or
- *   of a local function or lambda of its own, judged with it: written calls, the language's for a
- *   construct with no call written, a function named as a value, which a closure calls later, a
- *   witness it passes a generic callee, which that callee calls for it, and the defaults a struct
- *   or variant it builds leaves fields to, whose code runs where it is built.
- * - It reads no constant whose type holds a function: what that function calls isn't known here.
+ * The one question is what the build lays out or runs when it runs the function, answered by
+ * what is already known of code: the names it writes (types/written/names/layout-names.ts), the
+ * computed aliases a named type's layout names (`computedAliases.namedBy`), and the calls running
+ * it makes (../reach/run-calls.ts). Each piece of code is judged alike:
  *
- * A call through a function-typed parameter, an `any` or a type parameter's witness is whatever
- * its caller gave, so nothing here judges it; a cycle through one stays the cycle error.
+ * - A name of a type whose layout names an alias computed by a call is refused (5976).
+ * - A call is of a function carrying the annotation, judged where it is declared; of a local
+ *   function or lambda of the function's own, judged with it; or of one with no code of its own,
+ *   whose signature is judged here as code is: an extern, and what builds a struct or a variant,
+ *   with the defaults of the fields the call leaves out, which run where it is built. Any other
+ *   is refused (5977).
+ * - A constant read is its declaration run before the function: a type holding a function is
+ *   refused (5980), since what that calls is written nowhere near; any other is judged as code,
+ *   its written type and its initializer.
+ *
+ * A call through a function-typed parameter, on a value of an `any` type or of a requirement of
+ * a type parameter is whatever its caller gave, so nothing here judges it.
  *
  * Rejected: judging by reach, every function a `@CompileTime` one reaches at any depth. The
  * annotation is a statement about one declaration, checked by reading that declaration and the
  * heads of what it calls, so an edit to a callee's body never moves the error.
  */
 
-import { encloses } from '../../../../foundation/text/span.ts';
-import type { Entity } from '../../../binder/entities/index.ts';
-import { localFunctionOf } from '../../../binder/entities/variables.ts';
+import { encloses, type Span } from '../../../../foundation/text/span.ts';
+import { localFunctionOf, type VariableEntity } from '../../../binder/entities/variables.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   declaredFunctionName,
@@ -40,29 +44,44 @@ import { extentIn, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import type { MadeCall } from '../../surface/calls/call-walks.ts';
-import { allWitnessCalls, type ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import type { ReachedCall } from '../../surface/calls/call-walks.ts';
+import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isComputedAlias } from '../../types/type/computed/computed-aliases.ts';
 import { declaredOutsideBodies } from '../../types/written/names/declared-values.ts';
+import { namesWritten } from '../../types/written/names/layout-names.ts';
+import { constantCodeOf, isTopConstant } from '../flow/function-code.ts';
+import { callsRunBy } from '../reach/run-calls.ts';
 
-type TypeEntity = Extract<Entity, { readonly kind: 'type' }>;
-
-/** A `@CompileTime` function being judged: its name, its module and the nodes it writes. */
+/** A `@CompileTime` function being judged. */
 interface Judged {
   readonly checker: CheckerContext;
+  /** The module declaring it, where every report of it stands. */
   readonly module: ModuleId;
   readonly name: string;
-  readonly own: ReadonlySet<unknown>;
-  /** The structs and variants whose defaults were judged, each once. */
-  readonly built: Set<FunctionDeclaration>;
+  /** The text it covers: a call of a function written inside is of its own code. */
+  readonly extent: Span;
+  /** What was judged at a site of its own text, each once: a callee, a constant, a report. */
+  readonly seen: Set<string>;
+}
+
+/**
+ * A piece of code the build runs for a judged function: nodes of `module`'s, with the calls
+ * running them makes. Its own is reported node by node; any other, a default's or a constant's,
+ * at the node of its own bringing that code in (`at`).
+ */
+interface Code {
+  readonly module: ModuleId;
+  readonly roots: readonly SyntaxNode[];
+  readonly calls: readonly ReachedCall[];
+  readonly at?: NodeOf<string>;
 }
 
 /**
  * Reports what each function carrying `@CompileTime` under `declaration`, of `module`, does that
  * the rule refuses: the declaration itself, a function's, and the local functions its code, a
  * constant's initializer or a field's default declares, whose calls `bodies` hold with its own.
+ * `reported` keeps one report per site for functions written one inside another.
  */
 export function checkCompileTime(
   checker: CheckerContext,
@@ -73,134 +92,140 @@ export function checkCompileTime(
   const tree = checker.inputs.treeOf(module);
   const marked = nodesUnder(tree, declaration).filter(
     (node): node is FunctionDeclaration =>
-      node.kind === 'FunctionDeclaration' &&
-      checker.annotations.carries(node as FunctionDeclaration, 'compileTime'),
+      node.kind === 'FunctionDeclaration' && checker.annotations.carries(node, 'compileTime'),
   );
   if (marked.length === 0) {
     return;
   }
-  const made = bodies.flatMap((body) => body?.madeCalls() ?? []);
+  const calls = callsRunBy(
+    checker,
+    bodies.filter((body) => body !== undefined),
+  );
+  const seen = new Set<string>();
   for (const each of marked) {
-    const name = declaredFunctionName(each);
-    const own = new Set<unknown>(nodesUnder(tree, each));
-    for (const node of own as ReadonlySet<SyntaxNode>) {
-      if (node.kind === 'Identifier') {
-        checkName(checker, module, name, node as Identifier);
-      }
-    }
-    const judged: Judged = { checker, module, name, own, built: new Set() };
-    // Its own are the calls made where it is written, a parameter's default's among them, and the
-    // language's for a construct of it, made at a node standing for the one written.
     // A function's own span leaves its body out: its extent is all it writes.
-    const whole = extentIn(tree, each);
-    const within = ({ site }: MadeCall) => encloses(whole, spanIn(tree, site.span));
-    for (const call of made.filter(within)) {
-      judgeCall(judged, call.call, call.site, howMade(call));
+    const extent = extentIn(tree, each);
+    const judged = { checker, module, name: declaredFunctionName(each), extent, seen };
+    const own = calls.filter(({ site }) => encloses(extent, spanIn(tree, site.span)));
+    judgeCode(judged, { module, roots: [each], calls: own });
+  }
+}
+
+/** Judges `code`, a piece of what the build runs for `judged`. */
+function judgeCode(judged: Judged, code: Code): void {
+  const tree = judged.checker.inputs.treeOf(code.module);
+  for (const name of namesWritten(tree, code.roots, 'code')) {
+    judgeName(judged, code.module, name, code.at ?? name);
+  }
+  for (const { site, call } of code.calls) {
+    if (call.kind === 'function') {
+      judgeCall(judged, call, code.at ?? site);
     }
   }
 }
 
-/** Reports `call`, which `judged` makes at `site` in the way `how` says, if the rule refuses it. */
-function judgeCall(judged: Judged, call: ResolvedCall, site: NodeOf<string>, how: string): void {
-  // A witness it passes is a call it resolves here, which its callee makes for it.
-  for (const witness of allWitnessCalls(call.witnesses)) {
-    judgeCall(judged, witness, site, 'passes as a witness');
+/** Judges `name`, which code of `module` run for `judged` writes, reported `at` a node of its own. */
+function judgeName(judged: Judged, module: ModuleId, name: Identifier, at: NodeOf<string>): void {
+  const { checker } = judged;
+  const entity = checker.bindings.entityOf(module, name);
+  if (entity?.kind === 'type') {
+    const [computed] = checker.computedAliases.namedBy(entity);
+    if (computed !== undefined) {
+      const through = computed === entity.declaration ? undefined : computed.name.text;
+      report(judged, at, name.text, (span) =>
+        checkerDiagnostics.compileTimeNames(span, judged.name, name.text, through),
+      );
+    }
+  } else if (entity?.kind === 'variable' && localFunctionOf(entity) === undefined) {
+    judgeConstant(judged, entity, at);
   }
-  if (call.kind !== 'function' || judged.own.has(call.function)) {
+}
+
+/** Judges `call`, which code of `judged` makes, reported `at` a node of its own. */
+function judgeCall(judged: Judged, call: FunctionCall, at: NodeOf<string>): void {
+  const { checker } = judged;
+  const callee = call.function;
+  const module = checker.moduleOf(callee);
+  const written = module === judged.module && isWithin(judged, callee);
+  if (written || checker.annotations.carries(callee, 'compileTime') || !once(judged, at, callee)) {
     return;
   }
-  const { checker, module, name } = judged;
-  const callee = call.function;
   if (isFieldsFunction(callee)) {
-    judgeDefaults(judged, callee, site);
-  } else if (!(callee.isExtern || checker.annotations.carries(callee, 'compileTime'))) {
-    checker.report(
-      module,
-      checkerDiagnostics.compileTimeCalls(site.span, name, declaredFunctionName(callee), how),
+    // Its fields' types are judged where the type is named; the defaults the call leaves fields
+    // to run where it is made.
+    const tree = checker.inputs.treeOf(module);
+    const left = callee.parameters.flatMap((parameter, index) =>
+      call.binding[index]?.kind === 'default' &&
+      parameter.kind === 'Parameter' &&
+      parameter.defaultValue !== undefined
+        ? [parameter.defaultValue]
+        : [],
+    );
+    const extents = left.map((node) => extentIn(tree, node));
+    const defaults = checker.defaultsOf(callee);
+    const calls = callsRunBy(checker, defaults === undefined ? [] : [defaults]).filter(({ site }) =>
+      extents.some((extent) => encloses(extent, spanIn(tree, site.span))),
+    );
+    judgeCode(judged, { module, roots: left, calls, at });
+  } else if (callee.isExtern) {
+    judgeCode(judged, { module, roots: [callee], calls: [], at });
+  } else {
+    const name = declaredFunctionName(callee);
+    report(judged, at, name, (span) =>
+      checkerDiagnostics.compileTimeCalls(span, judged.name, name),
     );
   }
 }
 
-/**
- * What builds a struct or a variant, `built`, has no code but its fields' defaults, run where it
- * is built: theirs are judged as `judged`'s own, at the node building it, each built type once.
- */
-function judgeDefaults(judged: Judged, built: FunctionDeclaration, site: NodeOf<string>): void {
-  if (!judged.built.has(built)) {
-    judged.built.add(built);
-    for (const made of judged.checker.defaultsOf(built)?.madeCalls() ?? []) {
-      judgeCall(judged, made.call, site, howMade(made));
-    }
+/** Judges a read of `variable`, where it is a constant a module declares, reported `at`. */
+function judgeConstant(judged: Judged, variable: VariableEntity, at: NodeOf<string>): void {
+  const { checker } = judged;
+  const { owner } = variable;
+  const type = declaredOutsideBodies(checker, variable);
+  const module = checker.bindings.moduleOf(variable);
+  const declares = isTopConstant(owner) || owner.kind === 'ExternConstantDeclaration';
+  if (type === undefined || module === undefined || !declares || !once(judged, at, owner)) {
+    return;
+  }
+  if (heldTypes(checker, type).some((held) => held.kind === 'function')) {
+    report(judged, at, variable.name.text, (span) =>
+      checkerDiagnostics.compileTimeReads(span, judged.name, variable.name.text, typeText(type)),
+    );
+  } else {
+    // An extern constant has no code: its written type alone is judged.
+    const body = isTopConstant(owner) ? constantCodeOf(checker, owner) : undefined;
+    const calls = callsRunBy(checker, body === undefined ? [] : [body]);
+    judgeCode(judged, { module, roots: [owner], calls, at });
   }
 }
 
-/** How a diagnostic says `made` reaches its function. */
-function howMade(made: MadeCall): string {
-  return made.kind === 'value' ? 'names as a value' : 'calls';
+/** Whether `node`, of `judged`'s module, is written inside it. */
+function isWithin(judged: Judged, node: SyntaxNode): boolean {
+  const tree = judged.checker.inputs.treeOf(judged.module);
+  return encloses(judged.extent, extentIn(tree, node));
 }
 
-/** Reports `node`, a name `name`'s declaration writes, naming what the rule refuses. */
-function checkName(
-  checker: CheckerContext,
-  module: ModuleId,
-  name: string,
-  node: Identifier,
+/** Whether `what` is met `at` this node for the first time, among every function judged with it. */
+function once(judged: Judged, at: NodeOf<string>, what: object | string): boolean {
+  const { checker, module, seen } = judged;
+  const { start, end } = spanIn(checker.inputs.treeOf(module), at.span);
+  const subject = typeof what === 'string' ? what : checker.typeKeys.identityOf(what);
+  const key = `${start}:${end}:${subject}`;
+  if (seen.has(key)) {
+    return false;
+  }
+  seen.add(key);
+  return true;
+}
+
+/** Reports `diagnostic` about `subject` at `at`, once. */
+function report(
+  judged: Judged,
+  at: NodeOf<string>,
+  subject: string,
+  diagnostic: (span: NodeOf<string>['span']) => Parameters<CheckerContext['report']>[1],
 ): void {
-  const entity = checker.bindings.entityOf(module, node);
-  if (entity?.kind === 'type') {
-    const computed = computedHeldBy(checker, entity);
-    if (computed !== undefined) {
-      checker.report(
-        module,
-        checkerDiagnostics.compileTimeNames(
-          node.span,
-          name,
-          node.text,
-          computed === entity ? undefined : computed.declaration.name.text,
-        ),
-      );
-    }
-  } else if (entity?.kind === 'variable' && localFunctionOf(entity) === undefined) {
-    const type = declaredOutsideBodies(checker, entity);
-    if (type !== undefined && heldTypes(checker, type).some((held) => held.kind === 'function')) {
-      checker.report(
-        module,
-        checkerDiagnostics.compileTimeReads(node.span, name, node.text, typeText(type)),
-      );
-    }
+  if (once(judged, at, `report ${subject}`)) {
+    judged.checker.report(judged.module, diagnostic(at.span));
   }
-}
-
-/**
- * The alias computed by a call that `entity` is, or that the declaration of the type it names
- * writes at any depth, through the declared types it names in turn; undefined for a type naming
- * none. A declaration is read once, so types naming each other end.
- */
-function computedHeldBy(
-  checker: Pick<CheckerContext, 'bindings' | 'inputs'>,
-  entity: TypeEntity,
-): (TypeEntity & { readonly declaration: { readonly name: Identifier } }) | undefined {
-  const seen = new Set<unknown>([entity.declaration]);
-  for (let pending = [entity], next = pending.pop(); next !== undefined; next = pending.pop()) {
-    const { declaration, module } = next;
-    if (declaration.kind === 'TypeAliasDeclaration' && isComputedAlias(declaration)) {
-      return { ...next, declaration };
-    }
-    // A type parameter writes its bounds where it is declared, which its declaration's reader reads.
-    const written =
-      declaration.kind === 'TypeBinder'
-        ? []
-        : nodesUnder(checker.inputs.treeOf(module), declaration);
-    for (const node of written) {
-      const named =
-        node.kind === 'Identifier'
-          ? checker.bindings.entityOf(module, node as Identifier)
-          : undefined;
-      if (named?.kind === 'type' && !seen.has(named.declaration)) {
-        seen.add(named.declaration);
-        pending.push(named);
-      }
-    }
-  }
-  return undefined;
 }

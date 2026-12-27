@@ -188,18 +188,22 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
     declaration and isn't judged there.
   Other code calls it freely. The std's functions that meet the rule carry it, strings, arrays, maps and math first.
 
-- **As built (P6):** the rule is `checker/rules/annotations/compile-time.ts`, one of the rules over a declaration's made calls
-  (`constructs/declarations/declarations.ts` `checkMadeCalls`), so it reaches a function's code, a constant's
-  initializer and a field's defaults alike, and a local function carrying the annotation is judged as a top-level one.
-  - *It reads the declaration and the heads of what it calls, never a callee's body:* a call is taken by its callee's
-    annotation, read from the annotation's struct head (`annotations.carries`), so an edit inside a callee never
-    moves the error, and judging computes no annotation value.
+- **As built (P6):** the rule is `checker/rules/annotations/compile-time.ts`, one of the rules over a declaration's
+  made calls (`constructs/declarations/declarations.ts` `checkMadeCalls`), so it reaches a function's code, a
+  constant's initializer and a field's defaults alike, and a local function carrying the annotation is judged as a
+  top-level one. It asks one question, what the build lays out or runs when it runs the function, and answers it
+  with what is already known of code:
+  - *The calls are reach's* (`rules/reach/run-calls.ts` `callsRunBy`): written calls through the witnesses they
+    pass, the witnesses a value carries into an `any`, and the type entries' calls (a `dispose`), the sources
+    `rules/reach/` lists, here with none left out for being the same in every instantiation.
   - *A name is judged as written:* a closed use of a computed alias is already the type it gave, so the rule reads
-    the names the declaration writes (the binder's entities), and "holds" follows the declared types they name
-    through what each declaration writes, each once.
-  - *A call it resolves includes what it hands on:* a function named as a value and a witness passed to a generic
-    callee are judged, as a lambda is; only what its own caller hands it is not. A struct or variant it builds has
-    no code but its fields' defaults, judged where it is built.
+    names (`types/written/names/layout-names.ts`), an annotation's left out, and asks which computed aliases a named
+    type's layout names (`computedAliases.namedBy`), an entry per group of types naming each other
+    (`bodies/computed-aliases/named.ts`, over `closedSets`).
+  - *Code brought in is judged as its own:* the defaults of the fields a literal or a variant call leaves out, a
+    constant's declaration (its type and initializer, the constants it reads in turn), an extern's signature; each
+    reported at the node of the function bringing it in. A callee carrying the annotation is taken by its head
+    (`annotations.carries`), so an edit inside a callee never moves the error.
   - Codes: 5976 (a name), 5977 (a call), 5980 (a constant holding a function).
   - The std: 111 functions of the prelude (arrays, maps, optionals, `annotation`, `annotations`, `Type`'s),
     `strings` and `math`, every one with a body there but the wait and resolver machinery, found by annotating all

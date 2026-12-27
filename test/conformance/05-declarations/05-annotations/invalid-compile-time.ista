@@ -136,3 +136,72 @@ fn aroundKeys<R: {}>() -> Type:
 
 type Around<R: {}>: keyof(R) = aroundKeys<R>()
 struct Row { id: Int }
+
+# A spread and a comprehension iterate with no call written, and a function held at any depth of a
+# constant's type is one.
+
+@CompileTime
+fn bySpread(bag: Bag) -> Array<Int>: [...bag]
+#~^ 5977 `...bag`
+
+@CompileTime
+fn byComprehension(bag: Bag) -> Array<Int>: [for item in bag: item]
+#~^ 5977 `[for item in bag: item]`
+
+const hookList: Array<fn(Int) -> Int> = []
+
+@CompileTime
+fn readsListedFunction() -> Int: hookList.length()
+#~^ 5980 `hookList`
+
+# What it puts into an `any` runs wherever a call through the `any` is made, and a shared struct
+# it makes runs its `dispose`: both are calls it resolves. An extern has no code, and its signature
+# is judged where it is called.
+
+struct Carried { n: Int }
+fn size(self: Carried) -> Int: helper(self.n)
+
+@CompileTime
+fn intoAny() -> Int:
+  const held: any(Sized) = Carried{n: 1}
+  #~^ 5977 `Carried{n: 1}`
+  held.size()
+
+shared struct Res { n: Int }
+fn dispose(self: Res): _ = helper(self->n)
+
+@CompileTime
+fn makesShared() -> Int:
+  const res = new Res{n: 1}
+  #~^ 5977 `new Res{n: 1}`
+  res->n
+
+extern fn odd(key: Gen<User>) -> Int
+
+@CompileTime
+fn callsExtern() -> Int: odd("id")
+#~^ 5976 `odd("id")`
+
+# A constant read is its declaration run first: its initializer's calls and its type are judged
+# where it is read, the constants it reads in turn among them.
+
+const seed = helper(1)
+const grown = seed + 1
+const keyed: Gen<User> = "id"
+
+@CompileTime
+fn readsComputed() -> Int: grown
+#~^ 5977 `grown`
+
+@CompileTime
+fn readsKeyed() -> String: keyed
+#~^ 5976 `keyed`
+
+# One report for a site, whichever of two functions written one inside the other it is judged for.
+
+@CompileTime
+fn outerMarked() -> Int:
+  @CompileTime
+  fn innerMarked(n: Int) -> Int: helper(n)
+  #~^ 5977 `helper(n)`
+  innerMarked(1)

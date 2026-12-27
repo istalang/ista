@@ -2,7 +2,8 @@
 # carrying it, of a native, of a local function or a lambda of its own, or of itself is taken; so
 # is a constant of plain data, and a struct built whose defaults call such functions. What its
 # caller hands it isn't known there and isn't judged: a function-typed parameter, an `any`, a type
-# parameter's witness. Other code calls it freely, and an alias is computed by one.
+# parameter's witness. An annotation is no part of what it stands on, and a default runs only where
+# its field is left out. Other code calls it freely, and an alias is computed by one.
 
 from '/std/testing' import assertEq, Suite, Test, test
 
@@ -17,6 +18,17 @@ struct Counted:
   twice: Int = doubled(2)
 
 const base = 10
+const scaled = doubled(base)
+
+struct Refers<R: {}> { column: String }
+struct Mixed:
+  id: Int = 3
+  name: String = unmarked(1).toString()
+
+@Refers<Counted>{"id"}
+struct Pointing:
+  @Refers<Mixed>{"id"}
+  target: Int
 
 @CompileTime
 fn doubled(n: Int) -> Int: n * 2
@@ -44,6 +56,13 @@ fn labelled<T: Named>(value: T) -> String: value.label()
 
 @CompileTime
 fn built() -> Counted: Counted{n: 1}
+
+@Refers<Mixed>{"name"}
+@CompileTime
+fn pointed(at: Pointing) -> Int: at.target + scaled
+
+@CompileTime
+fn mixed() -> Mixed: Mixed{name: "given"}
 
 @CompileTime
 fn texts(words: Array<String>) -> String: words.map(fn(word): word.trim()).join(",")
@@ -73,6 +92,10 @@ fn suite() -> Array<Test>: [
       (applied(unmarked, 1), named(Plain{n: 1}), labelled(Plain{n: 2}))
       (2, "plain 1", "plain 2")
     )
+  )
+  test(
+    "annotations and defaults not run are not judged"
+    fn(): assertEq((pointed(Pointing{target: 1}), mixed().id), (21, 3))
   )
   test("an alias is computed by one", fn(): assertEq(idOf("id"), "id"))
 ]

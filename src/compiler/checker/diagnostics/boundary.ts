@@ -198,8 +198,8 @@ export const boundaryTemplates = {
   },
   compileTimeCalls: {
     code: 5977,
-    message: (name: string, callee: string, how: string) =>
-      `'${name}' is @CompileTime and ${how} '${callee}', which is not: mark '${callee}' @CompileTime, or take it as a function-typed parameter (§5.5).`,
+    message: (name: string, callee: string) =>
+      `'${name}' is @CompileTime and reaches '${callee}', which is not: mark '${callee}' @CompileTime, or take it as a function-typed parameter (§5.5).`,
   },
   compileTimeReads: {
     code: 5980,
