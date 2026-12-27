@@ -47,7 +47,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { type AnchoredSpan, type Segment, spanIn } from '../../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
+import { type CheckerContext, type CheckerNote, isErrorNote } from '../../../contexts/context.ts';
 import { itemAt, itemHolding } from '../../../contexts/passes/holding-item.ts';
 import type { Hints } from '../../../rules/annotations/hints/index.ts';
 import type { ExpansionRun } from '../../../surface/calls/expansion-run.ts';
@@ -57,7 +57,7 @@ import type { Expansion } from '../expansion/functions.ts';
 import { runCodeOf } from '../expansion/run-code.ts';
 import type { NotedChecks } from '../noted-checks/index.ts';
 import { declaredItemsIn } from './declared-items.ts';
-import { isErrorNote, isMistakenText, type TextMistake, textMistakesIn } from './mistaken-text.ts';
+import { isMistakenText, type TextMistake, textMistakesIn } from './mistaken-text.ts';
 import { namesReadUnder } from './names-read.ts';
 import { placedDiagnostics } from './placed-diagnostics.ts';
 import { UnreadChoices } from './unread-choices.ts';

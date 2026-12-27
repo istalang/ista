@@ -12,7 +12,7 @@
  * (.dependency-cruiser.mjs).
  */
 
-import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
+import { type Diagnostic, isError } from '../../../foundation/diagnostics/diagnostic.ts';
 import type {
   LanguageModule,
   WellKnownDeclaration,
@@ -118,6 +118,11 @@ export type CheckerNote =
     }
   | ConstantRunNote
   | CheckNote;
+
+/** Whether `note` is an error reported: what stops whoever runs or uses the code it stands in. */
+export function isErrorNote(note: CheckerNote): boolean {
+  return note.kind === 'diagnostic' && isError(note.diagnostic);
+}
 
 /** Top-level items of one module, in source order: all of them, or those a rule is asked of. */
 export type ModuleItems = SyntaxTree['root']['items'];

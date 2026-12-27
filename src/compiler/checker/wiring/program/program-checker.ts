@@ -50,14 +50,14 @@ import { Parameters } from '../../constructs/declarations/functions/parameters.t
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
 import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
-import { isErrorNote } from '../../constructs/declarations/used-code/mistaken-text.ts';
 import type { ContextRecords } from '../../contexts/body/pass-records.ts';
-import type {
-  CheckerContext,
-  CheckerNote,
-  CheckNote,
-  NotedCheck,
-  ProgramInputs,
+import {
+  type CheckerContext,
+  type CheckerNote,
+  type CheckNote,
+  isErrorNote,
+  type NotedCheck,
+  type ProgramInputs,
 } from '../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { RootGoals } from '../../contexts/goals.ts';

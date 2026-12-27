@@ -116,8 +116,8 @@ describe('constants sharing the code their calls reach', () => {
       runner,
     );
     const found = [...diagnose(first).values()].flatMap(({ diagnostics }) => diagnostics);
-    // Each constant is refused by the one judgement of `helper`, which reports its mistake where it is.
-    expect(found.map(({ code }) => code)).toHaveLength(1);
+    // The mistake is said where it is, once, and stops both constants.
+    expect(found.map(({ code }) => code)).toEqual([5001]);
     expect(gave).toEqual([]);
     checked(runner, { text: lib(1) }, first);
     expect(gave).toEqual([4n, 6n]);

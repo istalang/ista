@@ -32,15 +32,21 @@
  *   sharing it reaches all it holds. There the item alone is asked of, by an entry of the item
  *   (`holdsCleanCode`) every result running it reads, and the constant's own check is asked again
  *   once the shared entry is read: it reaches all the shared one did. Rejected: a shared result
- *   asking after everything it reached itself, as the constant does. Hundreds of them reach the
- *   same checked code, and each walked it from nothing.
+ *   asking after everything it reached itself, as the constant does: hundreds of them reach the
+ *   same checked code, and each walked it from nothing. And leaving out of such a walk the entries
+ *   whose whole reach holds no note: four in ten of its visits stay, once for each shared result.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
+import {
+  type CheckerContext,
+  type CheckerNote,
+  type CheckNote,
+  isErrorNote,
+} from '../../../contexts/context.ts';
 import { itemHolding } from '../../../contexts/passes/holding-item.ts';
 import {
   type CheckedClean,
@@ -48,7 +54,7 @@ import {
   type ValueOwner,
   valueRootOf,
 } from '../../../surface/declared/constants/constant-evaluator.ts';
-import { isErrorNote, isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
+import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
 /** What `checker` answers lowering of the entry computing the value `owner` owns, of `module`. */
 export function checkedCleanOf(
@@ -65,10 +71,11 @@ export function checkedCleanOf(
   };
   const own = questions(checker, {
     instantiated,
-    check: (declaring, item) => {
+    holds: (declaring, item) => {
       checker.checkCode(declaring, item);
       // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
       reached.checkNoted([declaring, module]);
+      return true;
     },
     mistaken: () => reached.any(),
     cyclic,
@@ -93,18 +100,14 @@ export function checkedCleanOf(
       reached.checkNoted([module]);
       return !(checker.entries.onCycle() || instantiated.isEndless() || reached.any());
     },
-    shared: () => {
-      let refused = false;
-      return questions(checker, {
+    shared: () =>
+      questions(checker, {
         instantiated: checker.expansionRun(),
-        check: (declaring, item) => {
-          refused ||= !checker.holdsCleanCode(declaring, item);
-        },
-        mistaken: () => refused || checker.entries.notesMade().some(isErrorNote),
+        holds: checker.holdsCleanCode,
+        mistaken: () => checker.entries.notesMade().some(isErrorNote),
         ran: () => undefined,
         cyclic,
-      });
-    },
+      }),
   };
 }
 
@@ -112,9 +115,12 @@ export function checkedCleanOf(
 interface Asking {
   /** The functions run so far, whose instantiating must end. */
   readonly instantiated: ReturnType<CheckerContext['expansionRun']>;
-  /** Checks the code of `item`, of `declaring`, whose body is about to be read. */
-  readonly check: (declaring: ModuleId, item: Declaration) => void;
-  /** Whether what it checked, or reached where all it reached is its own, holds a mistake. */
+  /**
+   * Checks the code of `item`, of `declaring`, whose body is about to be read: whether it holds,
+   * where that is known of the item alone; else `mistaken` says, of all the asker reached.
+   */
+  readonly holds: (declaring: ModuleId, item: Declaration) => boolean;
+  /** Whether the entry computing now holds a mistake: its own, and where it asks, all it reached. */
   readonly mistaken: () => boolean;
   /** Told each item the call runs, of `declaring`. */
   readonly ran: (declaring: ModuleId, item: Declaration) => void;
@@ -125,7 +131,7 @@ interface Asking {
 /** The questions of `asking`, answered by the entry computing now (the banner). */
 function questions(
   checker: CheckerContext,
-  { instantiated, check, mistaken, ran, cyclic }: Asking,
+  { instantiated, holds, mistaken, ran, cyclic }: Asking,
 ): CleanQuestions {
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
     // The entries' own answer, for whichever entry asks: lowering's own among them, so the value's
@@ -139,9 +145,10 @@ function questions(
       return true;
     }
     ran(declaring, item);
+    let held = true;
     if (isBody && node.kind === 'FunctionDeclaration') {
       instantiated.add([node]);
-      check(declaring, item);
+      held = holds(declaring, item);
       if (checker.entries.onCycle()) {
         cyclic();
         return false;
@@ -151,6 +158,7 @@ function questions(
     // asked here, where the constant's call would run it, and reported by the module bringing the
     // value and the read together (../expansion/held-members.ts).
     return !(
+      !held ||
       instantiated.failsCarried() ||
       instantiated.isEndless() ||
       isMistakenText(textMistakesIn(checker, declaring), item) ||

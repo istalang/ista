@@ -30,7 +30,7 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Program } from '../../../program/program.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import { type CheckerContext, type CheckerNote, isErrorNote } from '../../contexts/context.ts';
 import { Hints } from '../../rules/annotations/hints/index.ts';
 import type { Copies } from '../../rules/copies/copies.ts';
 import type { Lends } from '../../rules/lends/lends.ts';
@@ -44,7 +44,6 @@ import { checkClashes } from './functions/clashes/index.ts';
 import { WitnessOverlaps } from './functions/witness-overlaps.ts';
 import type { NotedChecks } from './noted-checks/index.ts';
 import { UsedCode } from './used-code/index.ts';
-import { isErrorNote } from './used-code/mistaken-text.ts';
 import { placedDiagnostics } from './used-code/placed-diagnostics.ts';
 
 /** The program-wide units whose rules a module's check runs over the module as a whole. */
@@ -100,8 +99,7 @@ function itemCodeChecks(checker: CheckerContext) {
  * Whether each item's code holds no mistake, by the item alone: its code's check, the checks that
  * noted for its module, and no error among all those reached. An entry, so the many results
  * constants share that run one item (constants/checked-clean.ts) walk what its check reached
- * once between them: each walking it for itself was 22% of what a field adds to a table's check.
- * One on a cycle is not clean: the value it is asked for is reached by the item's own check.
+ * once between them. One on a cycle is not clean: the value it is asked for is reached by the item's own check.
  */
 function cleanCodeChecks(
   checker: CheckerContext,

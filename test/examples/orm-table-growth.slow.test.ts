@@ -23,8 +23,8 @@
  *   module, so a part quadratic in any of the four shows. The analyses of a flow (its lifetimes,
  *   its liveness) are held apart from the declaration's own work.
  * - **The notes a table's lowering reads of the checker** are walked once for all the entries its
- *   constant shares with others: each walking what it reached for itself took 22% of what the
- *   fields added, and takes 2% walked once (constants/checked-clean.ts).
+ *   constant shares with others, never by each for itself, which grew with the entries shared
+ *   times all they reach (constants/checked-clean.ts).
  * - **A literal leaving every such field out** is a constant's value read from its syntax, or run
  *   where it is no literal's alone.
  */
