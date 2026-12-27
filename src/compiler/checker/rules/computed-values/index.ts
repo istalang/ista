@@ -76,7 +76,8 @@ export function computed(
       }
       const evaluation = checker.constantEvaluator.evaluate({ owner, checkedClean });
       if ('reachesMistake' in evaluation) {
-        return checkedClean.reachedChecking() ? { cycle: true } : undefined;
+        // A body the run would read was being checked, its check waiting on this value.
+        return checker.entries.onCycle() ? { cycle: true } : undefined;
       }
       return evaluation;
     },

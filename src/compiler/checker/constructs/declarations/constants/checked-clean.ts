@@ -26,7 +26,7 @@
  *   derived codec reads a `@JsonName` whose value calls that body's function. The value is
  *   computed under a cut (rules/computed-values/, `Entries.cutting`), which makes it a member of
  *   that cycle, whatever entry it reached still computing; nothing runs, and its owner reports the
- *   cycle at the value. A cycle the entries found themselves is told here (`reachedChecking`).
+ *   cycle at the value, as it does one the entries found themselves (`Entries.onCycle`).
  * - Two questions, each with one answer. **Whether an item's code holds** is an entry of the item
  *   (`holdsCleanCode`), read by the constant and by a result constants share alike
  *   (`CheckedClean.shared`): hundreds of results reach the same checked code, and none walks what
@@ -63,15 +63,11 @@ export function checkedCleanOf(
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
   const instantiated = checker.expansionRun();
-  let reachedChecking = false;
-  const cyclic = () => {
-    reachedChecking = true;
-  };
   /** Whether nothing the value's entry reached holds an error: one walk of all it read. */
   const holdsWhole = () => !checker.entries.notesReached().some(isErrorNote);
   /** `holdsWhole`, as it was before anything was lowered. */
   let ownHeld: boolean | undefined;
-  const own = questions(checker, instantiated, cyclic, (declaring, item) => {
+  const own = questions(checker, instantiated, (declaring, item) => {
     if (!run.has(item)) {
       run.add(item);
       const at = valueRootOf(owner).span;
@@ -80,7 +76,6 @@ export function checkedCleanOf(
   });
   return {
     ...own,
-    reachedChecking: () => reachedChecking || checker.entries.onCycle(),
     ownSoFar: () => {
       if (ownHeld === undefined) {
         // A constant's own initializer runs too: what it puts into an `any`, a call through it
@@ -98,7 +93,7 @@ export function checkedCleanOf(
       );
     },
     holdsWhole,
-    shared: () => questions(checker, checker.expansionRun(), cyclic, () => undefined),
+    shared: () => questions(checker, checker.expansionRun(), () => undefined),
   };
 }
 
@@ -109,20 +104,17 @@ function mistaken(checker: CheckerContext): boolean {
 
 /**
  * The questions as the entry computing now answers them (the banner): over `instantiated`, the
- * functions run so far, whose instantiating must end; `cyclic` told that a body the run reads is
- * being checked now, its check waiting on this value; `ran` told each item the call runs.
+ * functions run so far, whose instantiating must end; `ran` told each item the call runs. A body
+ * being checked now, its check waiting on this value, is the entries' own answer (`onCycle`), for
+ * whichever entry asks, lowering's own among them: the value's entry is on that cycle once they end.
  */
 function questions(
   checker: CheckerContext,
   instantiated: ReturnType<CheckerContext['expansionRun']>,
-  cyclic: () => void,
   ran: (declaring: ModuleId, item: Declaration) => void,
 ): CleanQuestions {
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
-    // The entries' own answer, for whichever entry asks: lowering's own among them, so the value's
-    // owner is told, its entry not yet known to be on the cycle.
     if (checker.entries.onCycle()) {
-      cyclic();
       return false;
     }
     // No answer for a node standing in no item: it would be clean unjudged.
@@ -135,7 +127,6 @@ function questions(
       instantiated.add([node]);
       held = checker.holdsCleanCode(declaring, item);
       if (checker.entries.onCycle()) {
-        cyclic();
         return false;
       }
     }

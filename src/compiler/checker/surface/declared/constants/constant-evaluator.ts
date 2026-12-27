@@ -47,11 +47,6 @@ export interface CheckedClean extends CleanQuestions {
    */
   readonly holdsWhole: () => boolean;
   /**
-   * Whether a body the run would read was being checked when it was asked for, its check waiting
-   * on this value: a cycle, which stopped the run and which the value's owner reports.
-   */
-  readonly reachedChecking: () => boolean;
-  /**
    * The same questions as lowering asks them inside a result several constants share (an entry
    * lowered once for all whose calls reach it): of the item alone, its text, its check and what it
    * instantiates, noting and reading nothing of this constant. Whoever shares the result asks
