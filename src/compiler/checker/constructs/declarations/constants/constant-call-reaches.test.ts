@@ -214,6 +214,27 @@ describe("a constant's call", () => {
     expect(runs()).toBe(1);
   });
 
+  // A run's key holds each location as the line and column a trace prints, never its offset.
+  it.each([
+    { edit: 'a line above it growing longer', above: 'fn other() -> Int: 10\n', runs: 1 },
+    { edit: 'a line added above it, moving what a trace would say', above: '\n\n', runs: 2 },
+  ])('runs $runs time(s) over an edit of $edit', ({ above, runs: expected }) => {
+    const { runner: counting, runs } = countingRunner();
+    const constant = 'fn made() -> Int: 1\nconst c = made()\n';
+    const before = stdProgramOf(
+      { main: `fn other() -> Int: 9\n${constant}` },
+      undefined,
+      ['main'],
+      counting,
+    );
+    diagnose(before);
+    expect(runs()).toBe(1);
+    const after = stdProgramOf({ main: `${above}${constant}` }, before, ['main'], counting);
+    checkerOf(after, { previous: before });
+    diagnose(after);
+    expect(runs()).toBe(expected);
+  });
+
   it('never throws, however a module holding constant calls and what they reach is broken', () => {
     const folder = 'test/conformance/05-declarations/01-top-level-declarations';
     const texts = ['called-constants.test.ista', 'called-constant-functions.test.ista'].map(

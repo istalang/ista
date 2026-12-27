@@ -17,12 +17,14 @@
  *   lowered and wrote 25,000 functions, 2,200 of them distinct.
  * - **Memoized by request**: a side program's run is derived from its Definition, the call and its
  *   arguments among it, so it is keyed by its bytes' hash (the run tables' hash, a program's
- *   identity, leaves its code out, so it can't tell two calls apart), but for the line starts past
- *   the last offset its code cites in each module, which no trace reads, so an edit after the code a
- *   call runs runs nothing again (`requestKey`). An editor checking the program again after an edit
- *   lowers the call afresh, for its new checker, and reads back the value it already has. Lowering
- *   is cheap next to compiling and running, and a checker's instances aren't the same objects after
- *   an edit, so the bytes are the key.
+ *   identity, leaves its code out, so it can't tell two calls apart), each location its code cites
+ *   read as the line and column a trace prints (`requestKey`): a run gives nothing else of where
+ *   its code stands, so an edit that leaves the code and its lines and columns as they were, after
+ *   it or on a line above it, runs nothing again. A value's own body is code of its run, so keyed
+ *   by offsets every constant below a keystroke would run again. An editor checking the program
+ *   again after an edit lowers the call afresh, for its new checker, and reads back the value it
+ *   already has. Lowering is cheap next to compiling and running, and a checker's instances aren't
+ *   the same objects after an edit, so the bytes are the key.
  * - **Kept as checking's results are**: the runs are a table of the checker's entries, so the
  *   constant asking for one reads it, the next snapshot takes it over where a constant of its asks
  *   for it again, and one nothing asks for goes with its snapshot. A memo of the evaluator's own,
@@ -49,6 +51,7 @@ import type { LiveEnd } from '../../../../definition/run/live-ends.ts';
 import type { SideProgram, SideProgramRunner } from '../../../../definition/run/side-programs.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { positionIn } from '../../../../foundation/text/line-map.ts';
 import type {
   ConstantEvaluation,
   ConstantEvaluator,
@@ -116,22 +119,36 @@ function loweredUnlessMistaken(lower: () => LoweredSide): LoweredSide | undefine
   }
 }
 
+/** Where the key reads no location: its positions stand beside the bytes (`requestKey`). */
+const nowhere = { start: 0, end: 0 };
+
 /**
- * The key a run of `definition` is memoized by: its bytes, each module's line starts cut after the
- * last offset its functions cite there, past which no trace reads them (the banner).
+ * The key a run of `definition` is memoized by: its bytes with no location, then each location its
+ * functions cite as a line and a column of its module, as a trace prints one (the banner).
  */
 function requestKey(definition: Definition): string {
-  const cited = new Map<number, number>();
-  for (const each of definition.functions) {
+  const cited = definition.functions.map((each) => {
+    const { lineStarts } =
+      definition.modules[each.module] ?? unreachable('A function has a module.');
     const spans = each.kind === 'code' ? [each.span, ...each.spans] : [each.span];
-    const last = Math.max(...spans.map(({ end }) => end));
-    cited.set(each.module, Math.max(cited.get(each.module) ?? 0, last));
-  }
-  const modules = definition.modules.map((module, index) => ({
-    ...module,
-    lineStarts: module.lineStarts.filter((start) => start <= (cited.get(index) ?? 0)),
-  }));
-  return contentHash(definitionBytes({ ...definition, modules }));
+    return spans.flatMap(({ start, end }) =>
+      [start, end].flatMap((offset) => {
+        const { line, column } = positionIn(lineStarts, offset);
+        return [line, column];
+      }),
+    );
+  });
+  const unlocated = {
+    ...definition,
+    modules: definition.modules.map((module) => ({ ...module, lineStarts: [0] })),
+    functions: definition.functions.map((each) =>
+      each.kind === 'code'
+        ? { ...each, span: nowhere, spans: each.spans.map(() => nowhere) }
+        : { ...each, span: nowhere },
+    ),
+  };
+  const positions = new TextEncoder().encode(JSON.stringify(cited));
+  return `${contentHash(definitionBytes(unlocated))}:${contentHash(positions)}`;
 }
 
 /** What a run's `end` gives: its value read back by `read`, or its failure. */
