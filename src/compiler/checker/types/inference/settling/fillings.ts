@@ -110,12 +110,11 @@ export function loweredTypes(
   const distinct = distinctItems(lower, givesAlike, ({ type }) => typeKeys.typeKey(type));
   return distinct.map(({ type, fresh, joined, numeric }) => {
     const given = numericEvidence({ type, numeric }, fitting);
+    if (ranging === 'anyType' && isHeldBeside(type, distinct, fitting)) {
+      return { type, numeric: given };
+    }
     if (isParameter) {
-      const held = ranging === 'anyType' && isHeldBeside(type, distinct, fitting);
-      return {
-        type: held ? type : argumentGiven({ type, fresh, joined }, ranging, fitting),
-        numeric: given,
-      };
+      return { type: argumentGiven({ type, fresh, joined }, ranging, fitting), numeric: given };
     }
     const kept =
       !fresh ||
