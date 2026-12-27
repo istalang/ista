@@ -1,6 +1,7 @@
 # A `Type` is made and never read into (§19.1, §4.6): its one field is private to the prelude, so
 # no other module reads it, matches on it or builds one from it; what a field loop hands out is a
-# private enum's value, whose variants no other module names (§13.1); and it crosses as no JSON.
+# private enum's value, whose variants no other module names (§13.1); it crosses as no JSON, and no
+# two are compared.
 
 from '/std/json' import stringify
 
@@ -27,5 +28,13 @@ fn looped(made: Type) -> Int:
 fn written(made: Type) -> String: stringify(made)
 #~^ 5101 `stringify(made)`
 
-# It is made by its three functions, and held, passed and compared as any value is.
+# `==` on two would compare how each was made, so none is written: types are compared by taking
+# them as type arguments.
 fn same() -> Bool: Type.of<Int?>() == Type.union([Type.of<Int>(), Type.of<None>()])
+#~^ 5001 `Type.union([Type.of<Int>(), Type.of<None>()])`
+
+fn differs(left: Type, right: Type) -> Bool: left != right
+#~^ 5001 `right`
+
+# It is made by its three functions, and held and passed as any value is.
+fn made() -> Array<Type>: [Type.of<Int?>(), Type.literal("id"), Type.union([])]

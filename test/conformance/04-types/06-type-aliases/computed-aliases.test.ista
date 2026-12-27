@@ -53,7 +53,10 @@ type Flag = flags()
 
 fn noMember<T>() -> Type:
   let members: Array<Type> = []
-  if Type.of<T>() == Type.of<Never>(): members.push(Type.of<Int>())
+  const none: Array<T> = []
+  #~^ 5203 `none`
+  for _ in none: members.push(Type.of<T>())
+  #~^ 5302 `none`
   Type.union(members)
 type Nothing<T> = noMember<T>()
 

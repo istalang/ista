@@ -1664,6 +1664,11 @@ trait _Typed
 # Stands for the type `T`, which its value doesn't hold.
 struct _Token<T>
 
+# `==` on a `Type` would compare how it was made, never the type it is (`Int?` unequal to the union
+# of `Int` and `None`), so none is written: the operator is declared for an operand no value is
+# (§10.2, a recording type). Types are compared by taking them as type arguments.
+fn op_equal(self: Type, other: Never) -> Type: self
+
 fn Type.of<T>() -> Type:
   """The type `T`: `Type.of<Int?>()`, `Type.of<Array<R[K]>>()` with the caller's `R` and `K`."""
   Type{_made: _Made.Of(_Token<T>)}
