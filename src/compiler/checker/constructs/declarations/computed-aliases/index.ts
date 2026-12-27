@@ -113,6 +113,10 @@ export class ComputedAliases implements ComputedAliasQueries {
       : undefined;
   }
 
+  onCycleNow(): boolean {
+    return this.#reductions.onCycleNow();
+  }
+
   check(alias: TypeAliasDeclaration): void {
     const { checker } = this.#seams;
     const call = computingCallOf(alias);
@@ -136,8 +140,18 @@ export class ComputedAliases implements ComputedAliasQueries {
     return withKindBounds(checker, written, { subject: 'requirement', kinds: 'implied' });
   }
 
-  /** `use` reduced by one run of its call, closed at its arguments (the banner). */
+  /**
+   * `use` reduced by one run of its call, closed at its arguments (the banner). Asked for while
+   * something its run reads is still computed, a body being checked or a struct being laid out,
+   * it is on a cycle with it, whichever table that is (`Entries.cutting`).
+   */
   #reduced(use: RecursiveUse): Type {
+    const cyclic = () => failing(use, { kind: 'cycle', links: [] });
+    return this.#seams.checker.entries.cutting(() => this.#ran(use) ?? cyclic(), cyclic);
+  }
+
+  /** The type the run of `use`'s call gives; undefined where it needs code whose check waits on it. */
+  #ran(use: RecursiveUse): Type | undefined {
     const { checker, cleanOf } = this.#seams;
     const { declaration, arguments: given } = use;
     const call = computingCallOf(declaration);
@@ -154,12 +168,17 @@ export class ComputedAliases implements ComputedAliasQueries {
     const substitution = substitutionFor(typeParametersOf(declaration.typeParameters), given);
     const owner = { kind: 'alias', declaration, call, arguments: given } as const;
     const body = written.instantiated(substitution, checker);
-    const found = computed(checker, { owner, module, body }, cleanOf(checker, module, owner));
+    const clean = cleanOf(checker, module, owner);
+    const found = computed(checker, { owner, module, body }, clean);
     if (found === undefined) {
-      return errorType;
+      // A mistake the run would reach is reported where it is.
+      return clean.reachedChecking() ? undefined : errorType;
     }
-    if (!('form' in found)) {
-      return failing(use, 'cycle' in found ? { kind: 'cycle', links: [] } : found.failure);
+    if ('cycle' in found) {
+      return undefined;
+    }
+    if ('failure' in found) {
+      return failing(use, found.failure);
     }
     const rules = checker.typeRules;
     const type =

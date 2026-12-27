@@ -54,7 +54,9 @@ import { AskingFirst } from './asked-first.ts';
 import {
   type Entry,
   isMember,
+  cycleHolds,
   isTakeable,
+  ReachedRunning,
   type Read,
   standInOf,
   type Table,
@@ -98,6 +100,11 @@ export interface EntryTable<Note, Key, Value, Context = void> {
   readonly anyRunning: () => boolean;
   /** Whether `key`'s entry, done computing, lies on a cycle: answers its stand-in, reported. */
   readonly onCycle: (key: Key) => boolean;
+  /**
+   * Whether the entry computing now lies, so far, on a cycle holding one of this table's entries:
+   * how a member tells whose cycle it is, and so who reports it.
+   */
+  readonly onCycleNow: () => boolean;
   /** The notes of `key`'s entry and of every entry it read, transitively. */
   readonly notesFrom: (key: Key) => readonly Note[];
   /**
@@ -141,6 +148,8 @@ export class Entries<Note> {
    */
   readonly #makingStandIns: (Entry<Note> | undefined)[] = [];
   readonly #askingFirst = new AskingFirst<Note>();
+  /** The entries whose cuts are open now (`cutting`), innermost last. */
+  readonly #cuts: Entry<Note>[] = [];
 
   constructor({ previous, observe }: RevisionOptions<Note> = {}) {
     this.#previous = previous && {
@@ -173,6 +182,7 @@ export class Entries<Note> {
       },
       running: (key) => table.entries.get(key)?.running === true,
       onCycle: (key) => table.entries.get(key)?.member === true,
+      onCycleNow: () => cycleHolds(this.#open, this.#current(), options.name),
       anyRunning: () => this.#running.some((entry) => entry.table === options.name),
       notesFrom: (key) => notesFrom(askedFor(table, key)),
       unwalkedNotes: (key, walked) => unwalkedNotes(askedFor(table, key), walked),
@@ -254,6 +264,29 @@ export class Entries<Note> {
   /** Whether the entry computing now was found on a cycle so far: it reports, where its table does. */
   readonly onCycle = (): boolean => isMember(this.#current());
 
+  /**
+   * What `work` gives; or what `cut` gives, where `work` reached an entry computing beneath the
+   * entry computing now whose table has no stand-in: a cycle no table on it answers, which the
+   * entry computing now then stands for, a member of it as if it had read that entry, so it
+   * answers its own stand-in for good, and every entry between them is one as any cycle's are.
+   * What `work` had started is dropped, as when anything is thrown through an entry.
+   */
+  cutting<Result>(work: () => Result, cut: () => Result): Result {
+    const current = this.#current();
+    this.#cuts.push(current);
+    try {
+      return work();
+    } catch (error) {
+      if (!(error instanceof ReachedRunning) || error.entry.order >= current.order) {
+        throw error;
+      }
+      current.lowest = Math.min(current.lowest, error.entry.order);
+      return cut();
+    } finally {
+      this.#cuts.pop();
+    }
+  }
+
   #current(): Entry<Note> {
     return this.#running.at(-1) ?? unreachable('A note was made or read outside every entry.');
   }
@@ -322,7 +355,8 @@ export class Entries<Note> {
     }
     this.#makingStandIns.push(this.#running.at(-1));
     try {
-      return standInOf(entry, named(this.#tables, entry.table).options);
+      const options = named(this.#tables, entry.table).options;
+      return standInOf(entry, options, this.#cuts.some((cut) => entry.order < cut.order));
     } finally {
       this.#makingStandIns.pop();
     }

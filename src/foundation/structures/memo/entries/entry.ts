@@ -120,27 +120,70 @@ export function isMember<Note>(entry: Entry<Note>): boolean {
   return entry.lowest < entry.order || entry.reachedRunning;
 }
 
+/**
+ * Whether the cycle `entry` lies on so far holds an entry of the table named `table`, among `open`,
+ * Tarjan's stack, in the order started: the open entries from the lowest one `entry` reached up,
+ * and from the lowest each of those reached, are one component once it closes.
+ */
+export function cycleHolds<Note>(
+  open: readonly Entry<Note>[],
+  entry: Entry<Note>,
+  table: string,
+): boolean {
+  let { lowest } = entry;
+  for (let at = open.length - 1; at >= 0; at -= 1) {
+    const each = open[at];
+    if (each === undefined || each.order < lowest) {
+      return false;
+    }
+    if (each.table === table) {
+      return true;
+    }
+    lowest = Math.min(lowest, each.lowest);
+  }
+  return false;
+}
+
 /** Whether a later revision may take `entry` over: it is done, and on no cycle. */
 export function isTakeable<Note>(entry: Entry<Note>): boolean {
   return !(entry.running || entry.member);
 }
 
 /**
+ * An entry reached again while it computed, its table with no stand-in, inside a cut
+ * (index.ts `Entries.cutting`): the cut's entry stands for the cycle no table on it answers.
+ */
+export class ReachedRunning extends Error {
+  readonly entry: Entry<unknown>;
+
+  constructor(entry: Entry<unknown>) {
+    super(`An entry of '${entry.table}' was reached again while it computed, inside a cut.`);
+    this.entry = entry;
+  }
+}
+
+/**
  * What `entry`, of a table made with `options`, answers while it computes or once found in a cycle:
- * its stand-in.
+ * its stand-in. One running with none can't answer: a bug, but for one reached `inCut`, which the
+ * cut answers for (`ReachedRunning`).
  */
 export function standInOf<Note>(
   entry: Entry<Note>,
   { name, cyclic }: TableOptions<unknown, unknown, unknown>,
+  inCut: boolean,
 ): unknown {
   const standIn = cyclic?.standIn;
   if (standIn !== undefined) {
     entry.madeStandIn ??= { value: standIn(entry.key, entry.context) };
     return entry.madeStandIn.value;
   }
-  return entry.running
-    ? unreachable(
-        `An entry of '${name}' was reached again while it computed, and the table has no stand-in.`,
-      )
-    : entry.value;
+  if (!entry.running) {
+    return entry.value;
+  }
+  if (inCut) {
+    throw new ReachedRunning(entry);
+  }
+  return unreachable(
+    `An entry of '${name}' was reached again while it computed, and the table has no stand-in.`,
+  );
 }

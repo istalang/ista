@@ -22,6 +22,11 @@ export interface ComputedAliasQueries {
   readonly boundOf: (alias: AliasDeclaration) => Condition;
   /** The checking of `alias`'s call, which a use's run instantiates; undefined for another alias. */
   readonly bodyOf: (alias: AliasDeclaration) => CheckedBody | undefined;
+  /**
+   * Whether the entry computing now lies on a cycle holding a use's reduction: the cycle is that
+   * use's, reported where it is written, so its other members report nothing of their own.
+   */
+  readonly onCycleNow: () => boolean;
   /** Checks `alias`'s own declaration: its call, and its bound. */
   readonly check: (alias: TypeAliasDeclaration) => void;
 }
