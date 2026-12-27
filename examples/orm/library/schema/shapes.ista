@@ -17,7 +17,6 @@ enum ColumnType:
   # A type no field makes, as a database not made by migrations may have: `varchar`.
   Other(name: String)
 
-@CompileTime
 fn widens(from: ColumnType, to: ColumnType) -> Bool:
   """Whether every value of `from` is one of `to` too, so that a column can come to hold `to` and lose nothing."""
   match (from, to):
@@ -27,7 +26,6 @@ fn widens(from: ColumnType, to: ColumnType) -> Bool:
     case (ColumnType.Decimal, Text): true
     case _: false
 
-@CompileTime
 fn spelledType(type: ColumnType) -> String:
   """A column type as a struct's field writes it; one no field makes by its own name."""
   match type:
@@ -55,12 +53,10 @@ struct TableColumn:
   default: Json = none
   references: Reference? = none
 
-@CompileTime
 fn isCounted(self: TableColumn) -> Bool:
   """Whether the database numbers its rows by it."""
   self.generated and self.column.type == ColumnType.Integer
 
-@CompileTime
 fn isUnfilled(self: TableColumn) -> Bool:
   """Whether nothing says what the rows without a value of their own hold in it, though they must hold one."""
   not self.column.optional and self.default == none and not self.generated
@@ -73,18 +69,15 @@ struct TableShape:
   primaryKey: Array<String>
   indexes: Array<IndexInfo> = []
 
-@CompileTime
 fn columnNamed(self: TableShape, name: String) -> TableColumn?:
   self.columns.find { it.column.name == name }
 
 # What Postgres keeps of a name, in bytes: it cuts the rest off, so two long ones could become one.
 const longestName = 63
 
-@CompileTime
 fn bytesOf(name: String) -> Int:
   div(crypto.encode(name, Encoding.Hex).length(), 2)
 
-@CompileTime
 fn indexName(table: String, index: IndexInfo) -> String:
   """What an index is called, by what it is over: `user_email_key`, or `user_email_index` where it isn't unique."""
   _fitted(
@@ -92,12 +85,10 @@ fn indexName(table: String, index: IndexInfo) -> String:
     if index.unique: "key" else: "index"
   )
 
-@CompileTime
 fn referenceName(table: String, column: String) -> String:
   """What the constraint of a reference is called where it has a name: `user_team_id_fkey`."""
   _fitted([table, column], "fkey")
 
-@CompileTime
 fn _fitted(over: Array<String>, kind: String) -> String:
   const name = [...over, kind].join("_")
   if bytesOf(name) <= longestName: return name
