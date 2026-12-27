@@ -376,6 +376,9 @@ The human's correction of P6: the mark was never meant to spread. `design.md` §
   `@CompileTime` stays bare beside `@CompileTime{false}`, and `@MustUse{}` is written `@MustUse` everywhere (std,
   docs, examples; the formatter writes the bare form). One rule in the parser, checker, literal readers and
   formatter, no case for these two names; conformance tests under §5.2.
+- The human's rulings: `@CompileTime{false}` stands on any function, with code or not, enforced statically: a
+  constant's, an annotation's or a computed alias's code reaching one is a compile error with the path, in a branch
+  never taken too. `runtime.id()` in a build-time run is refused as the clock is (§5.1).
 - `tableOf` and the ORM's schema functions carry the mark again where it holds, now that std json needs none.
 - §5.5, §19, the site and the skill say it; conformance tests for each sentence above; the cost on
   `ista check` of `examples/orm/shop` measured, under 2%.

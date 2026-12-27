@@ -37,7 +37,7 @@ function session(edits: readonly (typeof sound)[]) {
   const runner: SideProgramRunner = {
     run: (program) => {
       const ends = testSideRunner.run(program);
-      gave.push(...ends.map((end) => (end.kind === 'finished' ? end.value : end.kind)));
+      gave.push(...ends.map(({ end }) => (end.kind === 'finished' ? end.value : end.kind)));
       return ends;
     },
   };
