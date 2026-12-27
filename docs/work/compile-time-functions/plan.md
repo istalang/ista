@@ -186,6 +186,9 @@ runs, a call.
   closed as a constant's call's are.
 - User code can't match on a `Type`, read a field of one, or build one but through `Type.of`, `literal` and `union`: a
   conformance test each.
+- A variant of an enum a module can't name isn't named bare there either (a field loop over a `Type` hands out its
+  private enum, whose variants a `match` would otherwise find by the expected type): one rule for every private enum,
+  §13.1 says it, a conformance test.
 - It is the request P3 left, with a type for its result; no second entry into the evaluator.
 - No sixth computed kind: the kind a type `match` alias's use has is generalized to "an alias use reduced when its
   arguments are known", renamed so, and the per-kind tables gain no row.
