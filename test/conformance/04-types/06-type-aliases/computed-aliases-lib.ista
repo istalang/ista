@@ -1,0 +1,24 @@
+# What invalid-computed-aliases.ista and invalid-computed-cycles-across-modules.ista import:
+# aliases computed by functions that fail, each failure reported where a use is written, in
+# whichever module that is, never here.
+
+fn outside<R: {}>() -> Type:
+  for K in keyof(R):
+    return Type.literal(`not ${K}`)
+  Type.union([])
+type Outside<R: {}>: keyof(R) = outside<R>()
+
+fn panics<R: {}>() -> Type:
+  for K in keyof(R):
+    panic(`no keys of ${K}`)
+  Type.union([])
+type Panics<R: {}>: keyof(R) = panics<R>()
+
+fn spins<R: {}>() -> Type:
+  let turns = 0
+  for K in keyof(R):
+    while true: turns += 1
+  Type.union([])
+type Spins<R: {}>: keyof(R) = spins<R>()
+
+struct Marked { id: Int }

@@ -1,0 +1,61 @@
+# What an alias computed by a call refuses (§4.6). Its body is one call of a named function taking
+# type arguments alone and giving a `Type`, and only it states a bound. A use's failure is an error
+# where the use is written, naming the use and the function, in whichever module: a result outside
+# the bound, a panic, spent fuel, a capability a build refuses. A function holding a mistake
+# reports it where it is, and its uses nothing more.
+
+from '/std/time' import now
+from './computed-aliases-lib' import Outside, Panics, Spins
+
+struct User { id: Int, name: String }
+
+fn wrong<R: {}>() -> Type:
+  for K in keyof(R):
+    return Type.literal(`not ${K}`)
+  Type.union([])
+type Wrong<R: {}>: keyof(R) = wrong<R>()
+
+fn clocked<R: {}>() -> Type:
+  for K in keyof(R):
+    if now().toString() == K: return Type.literal(K)
+  Type.union([])
+type Clocked<R: {}>: keyof(R) = clocked<R>()
+
+fn mistaken<R: {}>() -> Type:
+  for K in keyof(R):
+    const n: Int = K
+#~^ 5001 `K`
+  Type.union([])
+type Mistaken<R: {}>: keyof(R) = mistaken<R>()
+
+fn outsideHere(k: Wrong<User>): ()
+#~^ 5974 `Wrong<User>`
+fn outsideThere(k: Outside<User>): ()
+#~^ 5974 `Outside<User>`
+fn panicking(k: Panics<User>): ()
+#~^ 5970 `Panics<User>`
+fn spinning(k: Spins<User>): ()
+#~^ 5972 `Spins<User>`
+fn reading(k: Clocked<User>): ()
+#~^ 5971 `Clocked<User>`
+fn reaching(k: Mistaken<User>): ()
+
+# A generic use is judged where an instantiation closes it.
+fn open<R: {}>(k: Wrong<R>): ()
+fn closes(): open<User>("id")
+#~^ 5974 `open<User>("id")`
+
+fn count() -> Int: 1
+fn valued(n: Int) -> Type: Type.literal(n)
+const made = fn() -> Type: Type.of<Int>()
+
+type NoType = count()
+#~^ 5001 `count()`
+type Valued = valued(1)
+#~^ 5978 `valued(1)`
+type Lambda = made()
+#~^ 5978 `made()`
+type Field = valued(1).x
+#~^ 2035 `valued(1).x`
+type Bounded: String = Int
+#~^ 2036 `String`
