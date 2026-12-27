@@ -50,11 +50,13 @@ struct Stored:
   # whether any JSON is one, as of a `Json`
   isAnyJson: Bool
 
+@CompileTime
 fn storedOf<T>() -> Stored:
   """How a database keeps the values of `T`."""
   const kinds: Array<_KindName> = [for Kind in keyof({ [F in _KindOf<T>]: Unit }): Kind]
   _storedAs(kinds)
 
+@CompileTime
 fn _storedAs(kinds: Array<_KindName>) -> Stored:
   const present = kinds.filter { it != "none" }
   Stored{
@@ -64,12 +66,14 @@ fn _storedAs(kinds: Array<_KindName>) -> Stored:
     isAnyJson: kinds.some { it == "any" }
   }
 
+@CompileTime
 fn isOne<T>(value: any(Encodable)) -> Bool:
   """Whether `value` is a `T`."""
   match value:
     case T: true
     case _: false
 
+@CompileTime
 fn _typeOf(kind: _KindName) -> ColumnType:
   match kind:
     case "boolean": ColumnType.Boolean
@@ -80,6 +84,7 @@ fn _typeOf(kind: _KindName) -> ColumnType:
     case "time": ColumnType.Time
     case "none" | "unit" | "any" | "json": ColumnType.Json
 
+@CompileTime
 fn columnOf(field: Field) -> ColumnInfo:
   """The column of `field`."""
   ColumnInfo{
@@ -102,12 +107,14 @@ fn defaultOf(field: Field) -> Result<Json, String>:
     `it takes ${takes}, and is given ${json.stringify(written)}, which isn't one of its values; write \`@DefaultValue{…}\` with ${takes}${_hint(type)}`
   )
 
+@CompileTime
 fn _spelled(type: ColumnType) -> String:
   match type:
     case ColumnType.Json | Other(...): "a value of its own type"
     case Integer: `an ${spelledType(type)}`
     case _: `a ${spelledType(type)}`
 
+@CompileTime
 fn _hint(type: ColumnType) -> String:
   match type:
     case Real: ", as in `1.0`"
