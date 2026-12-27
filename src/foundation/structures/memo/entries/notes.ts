@@ -41,7 +41,7 @@ export type WalkedEntries = Set<object>;
  * says how far that went, and is moved on. One still open may make notes yet, so it is given each
  * time.
  */
-export function newNotesOfReads<Note>(
+function newNotesOfReads<Note>(
   entry: Entry<Note>,
   given: NotesGiven<Note>,
 ): readonly Note[] {
@@ -74,7 +74,7 @@ let walks = 0;
  * reached is stamped with the walk's number rather than kept in a set: a walk reaches thousands of
  * entries, and a walk runs to its end before another starts.
  */
-export function notesOfReads<Note>(entry: Entry<Note>): readonly Note[] {
+function notesOfReads<Note>(entry: Entry<Note>): readonly Note[] {
   walks += 1;
   const walk = walks;
   entry.walk = walk;

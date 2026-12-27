@@ -14,7 +14,7 @@
 import { memo } from '../memo/index.ts';
 
 /** An item found in a list, and where it stands there. */
-export interface Placed<Item> {
+interface Placed<Item> {
   readonly item: Item;
   readonly index: number;
 }

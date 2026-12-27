@@ -91,7 +91,7 @@ export function valueRootOf(owner: ValueOwner): Expression {
 }
 
 /** The one request: the whole body `owner` owns, closed, run as a function of no parameters. */
-export interface ValueRequest {
+interface ValueRequest {
   readonly owner: ValueOwner;
   readonly checkedClean: CheckedClean;
 }

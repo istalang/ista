@@ -5,7 +5,7 @@
  */
 
 /** How many tables a module holds. */
-export const tables = 60;
+const tables = 60;
 
 /** The types of the fourteen columns beside a key. */
 const types = 'Int String Int? Float Time Int String Int? Float Time Int String Int? Float'.split(

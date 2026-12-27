@@ -357,7 +357,7 @@ export class InstanceChains {
 }
 
 /** `decided` as a link of the chain whose edges so far are `edges`. */
-export function linkOf({ conversion, written }: DecidedConversion, edges: ChainEdges): Link {
+function linkOf({ conversion, written }: DecidedConversion, edges: ChainEdges): Link {
   return { conversion, asking: written, members: [written], edges };
 }
 
