@@ -179,30 +179,29 @@ export class KeptEntries {
           family: kept.family,
           entry: kept.entry,
           written: kept.written,
-          questions: kept.questions,
-          logged: this.over !== undefined,
-          adopted: (numbering) => this.#adopted(unfoldedFunction, kept, numbering),
+          ...this.#handed(unfoldedFunction, kept),
         };
   }
 
   /** The type entry kept under the table key `key`, here or in a layer beneath, if any. */
   type(key: string): Kept<TypeDefinition> | undefined {
     const kept = this.#types.get(key);
-    return kept === undefined
-      ? this.over?.type(key)
-      : {
-          questions: kept.questions,
-          logged: this.over !== undefined,
-          adopted: (numbering) => this.#adopted(typeDefinition, kept, numbering),
-        };
+    return kept === undefined ? this.over?.type(key) : this.#handed(typeDefinition, kept);
   }
 
-  #adopted<Entry>(schema: z.ZodType<Entry>, kept: Lowered<Entry>, numbering: KeyNumbering): Entry {
-    const fromKeys = this.#fromKeys(numbering);
-    for (const { kind, index } of kept.requests) {
-      fromKeys[kind](index);
-    }
-    return renumbered(schema, kept.definition, fromKeys);
+  /** `kept`, an entry of `schema` this layer keeps, as it hands one to a program. */
+  #handed<Entry>(schema: z.ZodType<Entry>, kept: Lowered<Entry>): Kept<Entry> {
+    return {
+      questions: kept.questions,
+      logged: this.over !== undefined,
+      adopted: (numbering) => {
+        const fromKeys = this.#fromKeys(numbering);
+        for (const { kind, index } of kept.requests) {
+          fromKeys[kind](index);
+        }
+        return renumbered(schema, kept.definition, fromKeys);
+      },
+    };
   }
 
   #fromKeys(numbering: KeyNumbering): KeptRenumbering {
@@ -266,17 +265,13 @@ export class KeptEntries {
 
   /** Keeps what `lowered`'s checker made each function and type among `requests` of, by key. */
   #keepMade({ made, keys }: OfferedEntries, requests: readonly TableRequest[]): void {
+    const keep = <Made>(kept: Map<string, Made>, key: string, of: Made | undefined) =>
+      of === undefined || kept.set(key, of);
     for (const { kind, index } of requests) {
       if (kind === 'function') {
-        const entry = made?.function(index);
-        if (entry !== undefined) {
-          this.#made.function.set(keys.function(index), entry);
-        }
+        keep(this.#made.function, keys.function(index), made?.function(index));
       } else if (kind === 'type') {
-        const type = made?.type(index);
-        if (type !== undefined) {
-          this.#made.type.set(keys.type(index), type);
-        }
+        keep(this.#made.type, keys.type(index), made?.type(index));
       }
     }
   }
