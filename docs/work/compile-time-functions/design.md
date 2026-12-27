@@ -276,57 +276,42 @@ never depend on a module importing it.
 
 **A read by trait whose annotation's witness reads again** (`counts<S>` reading `annotations<any(Counts), S>()`,
 `@Box<Grow<Array<S>>>{1}` on `Grow<S>`) makes a chain only an instantiation starts: each read decided puts annotations
-in, each witness carried reads again. Its end is a cycle over declarations, found as the expansion rule finds one:
+in, each witness carried reads again. A witness a value carries is an instance too, with no call written: it decides
+what its function left and takes the annotations its reads find, each put in where the value carrying it is; and a
+function putting in a value of a type built from its own type parameters leaves that value to the calls
+instantiating it, so each finds the conversion again at the types it gives.
 
-- Whether an annotation of `D<P>` converts into the `any` asked for is decided only at an instantiation
-  (`Box<Grow<Array<S>>>` into `any(Counts)` is refused with `S` open where `counts` asks `S: Describe`, and holds for
-  `Int`). So the edges are learned from the instantiations the chain visits: conformance is the ordinary one there,
-  exact, and the edge it adds is between declarations' type parameters, read off the annotation's written type and the
-  witness's reads as written (P9's closed set): from `P` to the parameters of the declaration `D'<π(P)>` read next,
-  expanding where `P` is nested in `π(P)` (`expansion/edges.ts`, its fourth user). An edge is whole only where that
-  is written: the witness takes the annotation as its receiver, its type parameters the annotation's arguments, and
-  reads the next declaration at the parameter itself. A witness's own witnesses, a receiver taking an argument
-  apart, a computed type between: each counts as expanding, since what it keeps of the argument isn't written.
-- The chain is followed only until its declarations close a growing cycle: 5111 where the first read is decided.
-  `@Box<Grow<Array<S>>>{1}` on `Grow<S>` is the edge `S → S` through `Array<S>`, met at
-  the first step. `@Box<Grow<S>>` on `Grow<S>` and `@Box<Loop>` on `Loop` are one instance reading itself: a check
-  already run.
-- The type asked for grows a chain too (`shows<X>` reading `annotations<any(Shows<Array<X>>), Marked>()`), so a
-  function's type parameters are nodes beside the declarations': one the type asked for names leads to those of each
-  witness carried, expanding.
-- A function putting in a value of a type built from its own type parameters leaves that value to the calls
-  instantiating it, so each finds the conversion again at the types it gives.
-- A witness a value carries is an instance too, with no call written: it decides what its function left and takes
-  the annotations its reads find, each put in where the value carrying it is. A chain is advanced and ended in one
-  place (`noted-checks/chains/instance-chains.ts` `walk`: the instances a value carries, the edges each makes, whether
-  they close a growing cycle, what the instance decides), walked by an instantiation's own check over the values no
-  code writes, and by the closure of what an `any` holds, which gives between two steps what only it knows: what a
-  read out of an `any` finds. A chain's edges are its own, carried by each value along it: never pooled over a
-  program, where two chains that never meet would close a cycle neither makes. A function's type parameters are
-  nodes for the values it leaves, as a declaration's are for its annotations. Each growing chain has one reporter:
-  the expansion graph for one of values code writes, at the call growing it; the instantiation's check for one an
-  annotation is on; the closure for one a conversion found is on, where that is reported.
-- It always ends: a chain of distinct instances without end must grow through a parameter, which closes an expanding
-  cycle; without one, the witnesses its annotations carry are noted as instantiations and judged, a finite chain.
-- Refused though it would end: a chain an argument deep enough stops meeting a trait for, past the cycle; and one
-  whose only way back to a declaration is through an edge counted as expanding above.
-
-**A chain that ends has a budget (P16).** Ending isn't enough: `D0`..`Dn`, each annotated twice with the next at two
-types built from its own argument, is 2^n instances and no cycle, and one annotation reading the next at `(S, S)` is n
-instances, the last of a type of 2^n parts. So one walk may visit instances of 1,000 types in all, each counted once and by the types its type arguments are
-built from, and past it is a compile error where the value is put in or the instantiation made (5146), a fixed
-number as a run's fuel is.
-- Counted in types, not instances: the doubling chain is few instances a build can't spell.
-- One step still advances and ends every chain (`expansion/chains/instance-chains.ts` `walk`): growth is told first,
-  then the budget.
-- The budget and the instances counted have one owner and one scope (`ChainVisits`), the unit its walker walks: all
-  an instantiation decides, for its check; all at one place, for the closure of what an `any` holds. A budget per
-  value beside visits shared by several let a value reaching what another counted pay nothing, and reordering two
-  annotations changed the answer (the review).
-- The chains live under `expansion/chains/`, built once where the noted checks and the expansion are composed
+**What one instantiation brings has a budget (P16, the human's rulings).** Such a chain may never end
+(`@Box<Grow<Array<S>>>` on `Grow<S>`), or end only past what a build makes: `D0`..`Dn`, each annotated twice with the
+next at two types built from its own argument, is 2^n instances, and one annotation reading the next at `(S, S)` is n
+instances, the last of a type of 2^n parts. One rule for every way instances multiply: 1,000 types, an instance
+counted by the types its type arguments are built from, and past it one error (5146), whether it would have ended or
+not, a fixed number as a run's fuel is.
+- **Counted in types, not instances:** the doubling chain is few instances a build can't spell.
+- **One step advances every chain** (`expansion/chains/instance-chains.ts` `steps`), walked by the check of an
+  instantiation over all it decides, the values its code writes too (`followed`), so `check` never passes what a
+  build refuses; and by the closure of what an `any` holds, which gives between two steps what only it knows: what a
+  read out of an `any` finds.
+- **The budget and the instances counted have one owner and one scope** (`ChainVisits`), the unit its walker walks.
+  A budget per value beside visits shared by several let a value reaching what another counted pay nothing, and
+  reordering two annotations changed the answer (the review).
+- **One reporter:** the check of the instantiation whose walk passes the budget, which every instance has. The
+  closure follows none that check refuses. It reports only what no one instance's walk sees, a chain going on
+  through the conversions it finds, by the budget of the place they land at, told where the value that came in by
+  it is put in; and never beside a cycle the expansion rule reports in the same module (5111), which it then is.
+- **Walked once:** a walk that passed visited all a walk from any instance it visited would, so those pass without
+  one; what an instance decides and a value carries is kept for the checker's life.
+- **What a function leaves its instantiations has the same budget** (`expansion/closed-over-calls.ts`): the items
+  passing through one call, counted in the types they are kept by. Past it the caller holds only that it is past, as
+  does every generic caller giving it type parameters of its own, and the instantiation deciding its types is
+  refused. Branching and doubling written in code (`Q0<S>`'s witness putting in `Q1<Array<S>>` and `Q1<(S, S)>`;
+  `f0<S>` calling `f1<(S, S)>`) are so known before any instance is made, where the closed set ran out of memory or
+  spelled a key too long for a string.
+- **The chains live under `expansion/chains/`**, built once where the noted checks and the expansion are composed
   (`wiring/program/module-rules.ts`): `noted-checks/` reads `expansion/`, never the other way.
-- Not bounded here: instances code writes by calls, or by values code writes where no read out of an `any` has the
-  check follow them. A build refuses the second past the budget; the first it lowers, as before.
+- **5111 stays the expansion rule's**, for a function calling itself with a type argument built from its own. A
+  chain that grows through values code writes is both: 5111 at the call growing it, and 5146 where a call written
+  elsewhere starts it.
 
 **Cost.** Measured in the phase, base and phase builds run in turn, 9 runs each, median CPU time of `ista check`:
 `examples/orm/shop` 9.78 s to 9.93 s (1.5%), the showcase 11.69 s to 12.09 s (3.4%). Neither reads an `any` out of
@@ -338,8 +323,12 @@ shop, each read by trait asked what it carries.
 - *A value put into any `any` carrying the witnesses of every trait tested for anywhere:* no chain of moves to keep,
   but it refuses programs lowering would build, a value never reaching the test.
 - *Following the chain with a depth bound:* a bound doesn't tell endless from deep, and two growing annotations ran a
-  check out of memory before meeting it (P9). The budget (P16) is no such bound: it counts what a chain costs, not how
-  deep it is, and an endless chain is told by its edges before any of it is spent.
+  check out of memory before meeting it (P9). The budget (P16) counts what a chain costs, not how deep it is.
+- *Telling an endless chain by its edges* (built in P11, deleted in P16): a cycle over declarations' type parameters
+  holding an expanding edge, learned from the instances visited, each chain carrying its own. It gave an endless
+  chain 5111 at its first step, for three files, every type as written kept on each value decided, a split of who
+  reports which chain, and chains refused though they would end. With the budget needed either way, one end is
+  simpler than two.
 - *A type test finding only what the value carried in:* a change of §8.3's meaning, to save a compiler rule.
 
 ## What changes in power
