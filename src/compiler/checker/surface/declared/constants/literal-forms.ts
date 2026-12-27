@@ -1,7 +1,10 @@
 /** Literals as compile-time values (§4.2): a literal's form and type, numbers by their type, and the unit value. */
 
 import type { Literal } from '../../../../syntax/expressions/literals/literals.ts';
-import { defaultFloat } from '../../../../syntax/expressions/literals/numbers.ts';
+import {
+  defaultFloat,
+  type NumericSource,
+} from '../../../../syntax/expressions/literals/numbers.ts';
 import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { floatType } from '../../../types/type/primitives.ts';
@@ -20,7 +23,7 @@ function durationForm(type: NominalType, milliseconds: bigint): ConstantForm {
 export function literalForm(literal: Literal, type: Type | undefined): ConstantForm | undefined {
   switch (literal.kind) {
     case 'FloatLiteral':
-      return { kind: 'primitive', value: defaultFloat(literal.spelling) };
+      return numberForm({ kind: 'fraction', spelling: literal.spelling });
     case 'NoneLiteral':
       return unitForm;
     case 'DurationLiteral':
@@ -28,6 +31,12 @@ export function literalForm(literal: Literal, type: Type | undefined): ConstantF
     default:
       return { kind: 'primitive', value: literal.value };
   }
+}
+
+/** The value a number is as written, its sign with it (§4.3): an integer, or a `Float`. */
+export function numberForm(number: NumericSource): ConstantForm {
+  const value = number.kind === 'integer' ? number.value : defaultFloat(number.spelling);
+  return { kind: 'primitive', value };
 }
 
 /** The one value a literal type holds (§4.3); undefined for any other type. */

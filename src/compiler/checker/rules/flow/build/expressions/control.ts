@@ -22,6 +22,7 @@ import type { If } from '../../../../../syntax/expressions/control/index.ts';
 import type { Is, Match } from '../../../../../syntax/expressions/control/match.ts';
 import { casesOf } from '../../../../../syntax/expressions/control/match.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
+import { signedNumberOf } from '../../../../../syntax/expressions/literals/numbers.ts';
 import {
   type Comparison,
   isComparison,
@@ -34,7 +35,7 @@ import {
 import type { Binary, Unary } from '../../../../../syntax/expressions/operators/nodes.ts';
 import type { Block } from '../../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
-import { unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
+import { numberForm, unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
 import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { implicitCall, resolvedCall } from '../implicit-calls.ts';
@@ -213,10 +214,18 @@ export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
   return result;
 }
 
-/** `not x` is the language's own, but on a recorded value; any other operator is its call. */
+/**
+ * `not x` is the language's own, but on a recorded value; a number written with its sign is the
+ * constant it reads as (§4.3); any other operator is its call.
+ */
 export function unaryFlow(builder: FlowBuilder, node: Unary): ValueId {
   if (unaryOperators[node.operator].meaning.kind === 'negation') {
     return notFlow(builder, node);
+  }
+  const number = signedNumberOf(node);
+  if (number !== undefined) {
+    const computation = { kind: 'constant', form: numberForm(number) } as const;
+    return builder.compute(builder.temporaryOf(node), node, computation);
   }
   const operand = builder.expression(node.operand);
   return resolvedCall(builder, builder.body.resolved.get(node), {

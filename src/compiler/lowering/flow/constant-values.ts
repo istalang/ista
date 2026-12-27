@@ -40,8 +40,6 @@ import type { Type } from '../../checker/types/type/index.ts';
 import { noneType } from '../../checker/types/type/primitives.ts';
 import { unfolded } from '../../checker/types/type/recursive-types.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
-import { defaultFloat, signedNumberOf } from '../../syntax/expressions/literals/numbers.ts';
-import type { Unary } from '../../syntax/expressions/operators/nodes.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { constantValue } from '../tables/constants.ts';
@@ -143,8 +141,7 @@ const givenBy: {
   },
   make: constantMade,
   copy: constantCopied,
-  call: (writer, operation) =>
-    signedNumber(writer, operation) ?? constantConstructed(writer, operation),
+  call: constantConstructed,
 };
 
 /** `constant` as a value of `holder`; none where only code puts it there (values/members/). */
@@ -266,20 +263,6 @@ function constantCopied(
   return into === undefined
     ? converted
     : heldIn(writer.context, into.union, { ...converted, type: into.member ?? converted.type });
-}
-
-/** The number a literal written with its sign is (§4.3), where `call` negates one a constant holds. */
-function signedNumber(
-  writer: FlowWriter,
-  { into, arguments: given, site }: OperationOf<'call'>,
-): HeldConstant | undefined {
-  const [operand] = given;
-  const number = site.kind === 'Unary' ? signedNumberOf(site as Unary) : undefined;
-  if (number === undefined || operand?.kind !== 'value' || !writer.constants.of(operand.value)) {
-    return undefined;
-  }
-  const value = number.kind === 'integer' ? number.value : defaultFloat(number.spelling);
-  return { form: { kind: 'primitive', value }, type: writer.typeOf(into), built: false };
 }
 
 /** The variant a call of its constructor gives, every field a constant the call passes (§5.3). */
