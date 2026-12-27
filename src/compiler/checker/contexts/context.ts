@@ -228,7 +228,7 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   /**
    * The value `owner` owns, a constant's, an annotation's or a computed alias's use's, computed at
    * build time by the evaluator the app making the checker gave it, nothing of it reported
-   * (constructs/declarations/constants/checked-clean.ts `computed`).
+   * (constructs/declarations/constants/computed.ts).
    */
   readonly computed: (owner: ValueOwner) => Computed;
   /**

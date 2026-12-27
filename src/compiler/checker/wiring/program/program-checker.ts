@@ -39,7 +39,7 @@ import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
-import { computed } from '../../constructs/declarations/constants/checked-clean.ts';
+import { computed } from '../../constructs/declarations/constants/computed.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
 import { FunctionContexts } from '../../constructs/declarations/functions/contexts/contexts.ts';

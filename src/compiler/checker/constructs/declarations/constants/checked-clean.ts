@@ -24,7 +24,7 @@
  * - The mistake is reported where it is, so the value running into it reports nothing more.
  * - A body being checked now can't be read: its check waits on this value, as where a body's
  *   derived codec reads a `@JsonName` whose value calls that body's function. The value is
- *   computed under a cut (`computed`, `Entries.cutting`), which makes it a member of
+ *   computed under a cut (computed.ts, `Entries.cutting`), which makes it a member of
  *   that cycle, whatever entry it reached still computing; nothing runs, and its owner reports the
  *   cycle at the value, as it does one the entries found themselves (`Entries.onCycle`).
  * - Two questions, each with one answer. **Whether an item's code holds** is an entry of the item
@@ -50,48 +50,14 @@ import { itemHolding } from '../../../contexts/passes/holding-item.ts';
 import {
   type CheckedClean,
   type CleanQuestions,
-  type Computed,
-  type ConstantEvaluator,
   type ValueOwner,
-  valueBodyOf,
   valueModuleOf,
   valueRootOf,
 } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
-/**
- * The value `owner` owns computed by `evaluator` (`Computed`), nothing of it reported: the one way
- * a constant's, an annotation's and a computed alias's use's are. Its run may reach an entry still
- * computing beneath its own, a body being checked or a struct being laid out: it is cut there
- * (`Entries.cutting`), a member of that cycle whichever table the entry is of.
- */
-export function computed(
-  checker: CheckerContext,
-  evaluator: ConstantEvaluator,
-  owner: ValueOwner,
-): Computed {
-  // The entry reads its value's own checking, so a mistake there is among what it reached
-  // (`ownSoFar`) and nothing of it is lowered.
-  valueBodyOf(checker, owner);
-  const checkedClean = checkedCleanOf(checker, owner);
-  return checker.entries.cutting(
-    (): Computed => {
-      if (!checkedClean.ownSoFar()) {
-        return undefined;
-      }
-      const evaluation = evaluator.evaluate({ owner, checkedClean });
-      if ('reachesMistake' in evaluation) {
-        // A body the run would read was being checked, its check waiting on this value.
-        return checker.entries.onCycle() ? { cycle: true } : undefined;
-      }
-      return evaluation;
-    },
-    () => ({ cycle: true }),
-  );
-}
-
 /** What `checker` answers lowering of the entry computing the value `owner` owns. */
-function checkedCleanOf(checker: CheckerContext, owner: ValueOwner): CheckedClean {
+export function checkedCleanOf(checker: CheckerContext, owner: ValueOwner): CheckedClean {
   const module = valueModuleOf(checker, owner);
   const run = new Set<SyntaxNode>();
   const instantiated = checker.expansionRun();
@@ -137,8 +103,9 @@ function mistaken(checker: CheckerContext): boolean {
 /**
  * The questions as the entry computing now answers them (the banner): over `instantiated`, the
  * functions run so far, whose instantiating must end; `ran` told each item the call runs. A body
- * being checked now, its check waiting on this value, is the entries' own answer (`onCycle`), for
- * whichever entry asks, lowering's own among them: the value's entry is on that cycle once they end.
+ * being checked now is the entries' own answer (`onCycle`), for whichever entry asks, lowering's
+ * own among them: the value reports the cycle where its own entry is on it (computed.ts), and one
+ * only an entry beneath it is on is that member's to report.
  */
 function questions(
   checker: CheckerContext,

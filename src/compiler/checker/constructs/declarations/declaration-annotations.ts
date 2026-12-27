@@ -13,6 +13,7 @@
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
+import { isGenericDeclaration } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import { isStatementKind } from '../../../syntax/statements/index.ts';
@@ -36,37 +37,37 @@ function checkClaims(checker: CheckerContext, module: ModuleId, node: FunctionDe
   }
 }
 
-/**
- * Where `node`, `item` or a node under it, stands: a `const` at the top level is a constant, in a
- * body a statement. Undefined for a field, whose annotations are checked with its
- * declared type (`checkFields`), and for a node carrying none.
- */
-function placeOf(node: SyntaxNode, item: Declaration): AnnotationPlace | undefined {
-  switch (node.kind) {
+/** Where a top-level item stands: every kind of declaration has a place. */
+function itemPlace(item: Declaration): AnnotationPlace {
+  if (isGenericDeclaration(item)) {
+    return declarationPlace(item);
+  }
+  switch (item.kind) {
     case 'ImportDeclaration':
       return { kind: 'other', description: 'an import' };
     case 'ExportDeclaration':
       return { kind: 'other', description: 'a re-export' };
+    case 'ExternConstantDeclaration':
+    case 'ContextConstantDeclaration':
+    case 'VariableDeclaration':
+      return constantPlace(item);
+    default:
+      return item satisfies never;
+  }
+}
+
+/**
+ * Where a node under an item stands: a member none may stand on, a function or a statement of a
+ * body. Undefined for a field, whose annotations are checked with its declared type (`checkFields`).
+ */
+function placeUnder(node: SyntaxNode): AnnotationPlace | undefined {
+  switch (node.kind) {
     case 'AssociatedType':
     case 'RequiredAssociatedType':
       return { kind: 'other', description: 'an associated type' };
     case 'Variant':
       return { kind: 'other', description: 'an enum variant' };
-    case 'ExternConstantDeclaration':
-    case 'ContextConstantDeclaration':
-      return constantPlace(node);
-    case 'ExternStructDeclaration':
-    case 'TraitDeclaration':
-    case 'ShapeDeclaration':
-    case 'TypeAliasDeclaration':
-    case 'StructDeclaration':
-    case 'SharedStructDeclaration':
-    case 'EnumDeclaration':
-      return declarationPlace(node);
     default:
-      if (node === item && item.kind === 'VariableDeclaration') {
-        return constantPlace(item);
-      }
       return isStatementKind(node) ? statementPlace(node) : undefined;
   }
 }
@@ -84,8 +85,8 @@ export function checkDeclarationAnnotations(
 ): void {
   for (const node of nodesUnder(checker.inputs.treeOf(module), declaration)) {
     const annotated = 'annotations' in node && node.annotations !== undefined;
-    const place = annotated ? placeOf(node, declaration) : undefined;
-    if (place !== undefined) {
+    const place = node === declaration ? itemPlace(declaration) : placeUnder(node);
+    if (annotated && place !== undefined) {
       checker.annotations.check(module, node, place);
     }
   }
@@ -95,6 +96,11 @@ export function checkDeclarationAnnotations(
       checkClaims(checker, module, member);
     }
   }
+  checkFieldsOf(checker, declaration);
+}
+
+/** The annotations on the fields `declaration` declares, a struct's or its variants'. */
+function checkFieldsOf(checker: CheckerContext, declaration: Declaration): void {
   if (declaration.kind === 'StructDeclaration' || declaration.kind === 'SharedStructDeclaration') {
     checker.annotations.checkFields(checker.declaredFieldsOf(declaration));
   } else if (declaration.kind === 'EnumDeclaration') {
