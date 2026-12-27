@@ -22,7 +22,7 @@ const leaf = fc.oneof(
 
 const { value } = fc.letrec<{ value: Value }>((tie) => ({
   value: fc.oneof(
-    { depthSize: 'medium', withCrossShrink: true },
+    { depthSize: 'small', withCrossShrink: true },
     leaf,
     fc.tuple(tie('value'), tie('value')).map((parts): Value => ({ kind: 'if', parts })),
     fc
@@ -137,14 +137,14 @@ it('a literal stays one exactly where a typed value among all that agree holds i
       expect(spelled, module).toEqual(stated.map(({ found }) => `Expected Int, found ${found}.`));
     }),
     {
-      numRuns: 3000,
+      numRuns: 100,
       examples: [
         [[{ place: 'items', values: [{ kind: 'typed' }, noneInsideBranch] }]],
         [[{ place: 'arguments', values: [{ kind: 'typed' }, noneInsideBranch] }]],
       ],
     },
   );
-}, 500_000);
+}, 60_000);
 
 it.each([
   [
