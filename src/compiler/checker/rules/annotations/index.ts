@@ -177,6 +177,14 @@ export class Annotations implements AnnotationChecks {
     return suite === undefined ? undefined : this.textsOf(suite).get('title');
   }
 
+  /** Read from the annotations' heads alone, as `carries` reads them; `@RunTime` beside the other wins. */
+  compileTimeOf(declaration: FunctionDeclaration): boolean | undefined {
+    if (this.carries(declaration, 'runTime')) {
+      return false;
+    }
+    return this.carries(declaration, 'compileTime') ? true : undefined;
+  }
+
   /** The String fields of `annotation`, by name. */
   textsOf(annotation: CheckedAnnotation): ReadonlyMap<string, string> {
     const { type } = annotation;

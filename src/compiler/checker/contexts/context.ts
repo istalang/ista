@@ -53,6 +53,7 @@ import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { ComputedAliasQueries } from '../surface/declared/computed-aliases.ts';
 import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
+import type { CompileTimeFacts } from '../rules/annotations/compile-time.ts';
 import type { FunctionFlows } from '../surface/flow/function-flows.ts';
 import type { Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
@@ -215,6 +216,8 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * parameters it uses opaquely.
    */
   readonly reachedCalls: (declaration: FunctionDeclaration) => readonly ReachedCall[];
+  /** What each function's and constant's code does that `@CompileTime` refuses (§5.5). */
+  readonly compileTimeFacts: CompileTimeFacts;
   /**
    * A run of functions nothing was added to yet (expansion/functions.ts `Expansion.run`): what
    * whatever instantiates code asks, before it makes an instance, whether instantiating ends (§8.1).

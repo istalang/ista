@@ -193,18 +193,23 @@ export const boundaryTemplates = {
   // is declared, each at the node doing it.
   compileTimeNames: {
     code: 5976,
-    message: (name: string, named: string, through: string | undefined) =>
-      `'${name}' is @CompileTime and names '${named}', ${through === undefined ? 'an alias computed by a call' : `which holds '${through}', an alias computed by a call`}: its type would need a function run before this one is known (§5.5).`,
+    message: (
+      name: string,
+      through: readonly string[],
+      named: string,
+      holding: string | undefined,
+    ) =>
+      `'${name}' is @CompileTime and${throughText(through)} names '${named}', ${holding === undefined ? 'an alias computed by a call' : `which holds '${holding}', an alias computed by a call`}: its type would need a function run before this one is known (§5.5).`,
   },
   compileTimeCalls: {
     code: 5977,
-    message: (name: string, callee: string) =>
-      `'${name}' is @CompileTime and reaches '${callee}', which is not: mark '${callee}' @CompileTime, or take it as a function-typed parameter (§5.5).`,
+    message: (name: string, through: readonly string[], callee: string, why: 'marked' | 'host') =>
+      `'${name}' is @CompileTime and${throughText(through)} reaches '${callee}', which the build never runs: it is ${why === 'marked' ? 'marked @RunTime' : "a host's extern"} (§5.5).`,
   },
   compileTimeReads: {
     code: 5980,
-    message: (name: string, constant: string, type: string) =>
-      `'${name}' is @CompileTime and reads the constant '${constant}', whose type ${type} holds a function: what it calls isn't known here (§5.5).`,
+    message: (name: string, through: readonly string[], constant: string, type: string) =>
+      `'${name}' is @CompileTime and${throughText(through)} reads the constant '${constant}', whose type ${type} holds a function: what it calls isn't known here (§5.5).`,
   },
   computingCall: {
     code: 5978,
@@ -212,3 +217,8 @@ export const boundaryTemplates = {
       `An alias is computed by a call of a named function taking type arguments alone and giving a Type; this ${found} (§4.6).`,
   },
 } as const;
+
+/** The calls leading from a `@CompileTime` function's own text to code at fault, as a message says them. */
+function throughText(through: readonly string[]): string {
+  return through.length === 0 ? '' : `, through ${through.map((each) => `'${each}'`).join(', ')},`;
+}

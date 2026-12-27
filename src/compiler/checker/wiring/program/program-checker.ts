@@ -74,6 +74,7 @@ import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { startInstancesOf } from '../../rules/boundary/start-instances.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { DurableKeys } from '../../rules/durable-keys/index.ts';
+import { compileTimeFacts } from '../../rules/annotations/compile-time.ts';
 import { programFlows } from '../../rules/flow/function-code.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, heldAliveOf } from '../../rules/lifetimes/type-facts/externs.ts';
@@ -148,6 +149,7 @@ export class ProgramChecker implements CheckerContext {
   readonly #resolvedTypes: ResolvedTypes;
   readonly traitRecordOf: CheckerContext['traitRecordOf'];
   readonly reachedCalls: CheckerContext['reachedCalls'];
+  readonly compileTimeFacts: CheckerContext['compileTimeFacts'];
   readonly expansionRun: CheckerContext['expansionRun'];
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
@@ -266,6 +268,7 @@ export class ProgramChecker implements CheckerContext {
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
+    this.compileTimeFacts = compileTimeFacts(this);
     this.constantEvaluator = options.evaluatorOf(this, this.entries);
   }
 

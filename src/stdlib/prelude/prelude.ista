@@ -1655,10 +1655,17 @@ struct MustUse:
 
 struct CompileTime
   """
-  On a function, a compile error at its declaration for what could keep the build from running it
-  while it computes a type: naming an alias computed by a call, calling a function without
-  `@CompileTime` that is no extern, or reading a constant holding a function. Other code calls
-  it freely.
+  On a function, says the build may run it, and asks at its declaration for what could keep a
+  build from that while it computes a type: naming an alias computed by a call, reaching a
+  function the build never runs, or reading a constant holding a function. The functions it calls
+  need no annotation: their code is judged as its own. Other code calls it freely.
+  """
+
+struct RunTime
+  """
+  On a function, says the build never runs it, as it never reads a clock: computing a constant,
+  an annotation or a type by a call that meets it is a compile error, and so is a `@CompileTime`
+  function reaching it. A host's externs are never run by a build, with or without it.
   """
 
 struct Waypoint:

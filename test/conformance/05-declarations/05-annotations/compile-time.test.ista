@@ -1,9 +1,10 @@
-# `@CompileTime` on a function (§5.5) judges what its declaration says alone. A call of a function
-# carrying it, of a native, of a local function or a lambda of its own, or of itself is taken; so
-# is a constant of plain data, and a struct built whose defaults call such functions. What its
-# caller hands it isn't known there and isn't judged: a function-typed parameter, an `any`, a type
-# parameter's witness. An annotation is no part of what it stands on, and a default runs only where
-# its field is left out. Other code calls it freely, and an alias is computed by one.
+# `@CompileTime` on a function (§5.5) asks only for what the build can't do, and spreads to nothing
+# it calls: a function without the annotation is looked through, its code judged as the
+# function's own, through what it calls in turn, a constant's initializer and the defaults a
+# literal leaves out among it, a function calling itself or another calling it back too. A call of
+# one carrying it is taken by its head. What its caller hands it isn't known there and isn't
+# judged: a function-typed parameter, an `any`, a type parameter's witness. An annotation is no
+# part of what it stands on. Other code calls it freely, and an alias is computed by one.
 
 from '/std/testing' import assertEq, Suite, Test, test
 
@@ -79,6 +80,12 @@ struct Row { id: Int, name: String }
 fn idOf(key: IdOf<Row>) -> String: key
 
 fn unmarked(n: Int) -> Int: n + 1
+fn deeper(n: Int) -> Int: if n <= 0: unmarked(n) else: back(n - 1)
+fn back(n: Int) -> Int: deeper(n)
+const limit = deeper(2)
+
+@CompileTime
+fn through() -> Int: deeper(1) + limit + mixed().name.length() + Mixed{}.name.length()
 
 @Suite{"compile-time functions"}
 fn suite() -> Array<Test>: [
@@ -98,4 +105,5 @@ fn suite() -> Array<Test>: [
     fn(): assertEq((pointed(Pointing{target: 1}), mixed().id), (21, 3))
   )
   test("an alias is computed by one", fn(): assertEq(idOf("id"), "id"))
+  test("functions without it are looked through", fn(): assertEq(through(), 8))
 ]

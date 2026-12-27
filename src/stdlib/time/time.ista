@@ -37,6 +37,7 @@ struct Time:
   """
   value: Int
 
+@RunTime
 extern fn now() -> Time
   """
   The current time. In durable code it is when the current segment started, so two calls with no

@@ -1,9 +1,13 @@
 # `@CompileTime` on a function (§5.5) refuses, at the declaration, what the build could not know
-# there: a name of an alias computed by a call, or of a type holding one (5976); a call of a
-# function without the annotation that is no native, written, implicit, named as a value, in a
-# lambda, passed as a witness or run as a default, a field's or a parameter's (5977); a read of a constant whose type holds a
-# function (5980). What its caller hands it isn't judged, so a cycle through a witness is still the
-# cycle error at the use (5975, §4.6). A local function carrying it is judged as any other.
+# there: a name of an alias computed by a call, or of a type holding one (5976); a call reaching a
+# function the build never runs, a host's extern or one carrying `@RunTime`, written, implicit,
+# named as a value, in a lambda, passed as a witness or run as a default, a field's or a
+# parameter's, through whatever functions without the annotation lie between (5977); a read of a
+# constant whose type holds a function (5980). What its caller hands it isn't judged, so a cycle
+# through a witness is still the cycle error at the use (5975, §4.6). A local function carrying it
+# is judged as any other.
+
+from '/std/time' import now
 
 struct User:
   id: Int
@@ -19,17 +23,18 @@ type Plain = Gen<User>
 struct Carrier:
   g: Gen<User>
 
-fn label() -> String: "x"
-fn helper(n: Int) -> Int: n + 1
+fn label() -> String: `${hosted(1)}`
+extern fn hosted(n: Int) -> Int
+fn helper(n: Int) -> Int: hosted(n) + 1
 const hook: fn(Int) -> Int = fn(n): n + 1
 struct Hooks { run: fn(Int) -> Int }
 const hooks = Hooks{run: fn(n): n}
 
 struct Money { cents: Int }
-fn op_add(self: Money, other: Money) -> Money: Money{cents: self.cents + other.cents}
-fn toString(self: Money) -> String: `${self.cents}`
+fn op_add(self: Money, other: Money) -> Money: Money{cents: helper(self.cents) + other.cents}
+fn toString(self: Money) -> String: `${helper(self.cents)}`
 struct Bag { items: Array<Int> }
-fn iterate(self: Bag) -> fn() -> Step<Int>: self.items.iterate()
+fn iterate(self: Bag) -> fn() -> Step<Int>: [helper(1), ...self.items].iterate()
 
 @CompileTime
 fn inSignature(h: Carrier, p: Plain) -> Gen<User>: p
@@ -126,7 +131,7 @@ fn sizeOf<T: Sized>(value: T) -> Int: value.size()
 
 @CompileTime
 fn byWitness() -> Int: sizeOf(Probe{n: 1})
-#~^ 5977 `sizeOf(Probe{n: 1})`
+#~^ 5976 `sizeOf(Probe{n: 1})`
 
 fn aroundKeys<R: {}>() -> Type:
   let keys: Array<Type> = []
@@ -157,8 +162,7 @@ fn readsListedFunction() -> Int: hookList.length()
 # What it puts into an `any` runs wherever a call through the `any` is made, and a shared struct
 # it handles, made there or handed in, runs its `dispose` where the last holder lets go: both are
 # calls it resolves, in a local function too, whatever the function around it made first, and in
-# a default a literal leaves its field to, whatever the defaults before it made. An extern has no
-# code, and its signature is judged where it is called.
+# a default a literal leaves its field to, whatever the defaults before it made.
 
 struct Carried { n: Int }
 fn size(self: Carried) -> Int: helper(self.n)
@@ -204,16 +208,29 @@ fn leavesOne(a: Carried) -> Two: Two{a: intoRes(a)}
 fn intoRes(a: Carried) -> Res: new Res{n: a.n}
 #~^ 5977 `new Res{n: a.n}`
 
-extern fn odd(key: Gen<User>) -> Int
+# The build runs no extern of a host, whatever its signature, and none carrying `@RunTime`, as
+# the std's clock does; one reached through functions without the annotation is found there.
 
 @CompileTime
-fn callsExtern() -> Int: odd("id")
-#~^ 5976 `odd("id")`
+fn callsExtern() -> Int: hosted(1)
+#~^ 5977 `hosted(1)`
 
-# A constant read is its declaration run first: its initializer's calls and its type are judged
+fn stamped() -> Int: now().value
+fn twiceStamped() -> Int: stamped() + stamped()
+
+@CompileTime
+fn byClock() -> Int: now().value
+#~^ 5977 `now()`
+
+@CompileTime
+fn byClockFar() -> Int: twiceStamped()
+#~^ 5977 `twiceStamped()`
+
+# A constant read is its declaration run first: its initializer's code and its type are judged
 # where it is read, the constants it reads in turn among them.
 
 const seed = helper(1)
+#~^ 5971 `helper(1)`
 const grown = seed + 1
 const keyed: Gen<User> = "id"
 

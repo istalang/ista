@@ -135,6 +135,7 @@ export const wellKnown = {
   mustUse: { role: 'prelude', name: 'MustUse' },
   /** On a function: what the build may run is judged at its declaration (§5.5). */
   compileTime: { role: 'prelude', name: 'CompileTime' },
+  runTime: { role: 'prelude', name: 'RunTime' },
   /** JSON as a value: what the codecs turn typed values into and back from (§17.4). */
   json: { role: 'json', name: 'Json' },
   /**
