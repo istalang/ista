@@ -32,7 +32,7 @@ import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import { membersOf, type OpenKey, type Type } from '../../../types/type/index.ts';
-import { unfolded } from '../../../types/type/recursive-types.ts';
+import { laidOutThrough, unfolded } from '../../../types/type/recursive-types.ts';
 import { closedOverCalls, typeMappingOf } from './closed-over-calls.ts';
 
 /** A function at its type arguments, as a call instantiating it gives them. */
@@ -65,13 +65,15 @@ export interface DecidedConversion {
  * Whether only an instantiation says what the read of `member` out of a value of `from` puts into
  * an `any`, so the calls instantiating the function are left it: a member read isn't known yet,
  * and may be made an `any` type, and `from` doesn't hold it as it is, which it then would whatever
- * it is made (`T` out of a `T?`).
+ * it is made (`T` out of a `T?`). What is left of a type `from` holds (`T - None`, proposal 21) is
+ * some of what it holds, whatever it is made: no type it didn't hold.
  */
 export function awaitsReading({ from, member }: Pick<HeldRead, 'from' | 'member'>): boolean {
-  const holders = membersOf(unfolded(from));
-  return membersOf(unfolded(member)).some(
-    (read) => !(isKnown(read) || holders.some((holder) => sameNormalForm(holder, read))),
-  );
+  const holding = [from, ...membersOf(unfolded(from))];
+  return membersOf(unfolded(member)).some((read) => {
+    const { laidOut } = laidOutThrough(read);
+    return !(isKnown(read) || holding.some((holder) => sameNormalForm(holder, laidOut)));
+  });
 }
 
 /** What a function leaves the calls instantiating it (the banner). */

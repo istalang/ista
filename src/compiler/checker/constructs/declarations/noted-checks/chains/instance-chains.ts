@@ -8,7 +8,7 @@
  * whose declarations grow their own argument has no end: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`
  * reads `Grow<Array<Int>>` after `Grow<Int>`, for good.
  *
- * - **One step, whoever walks.** A chain is advanced and ended in one place (`stepsFrom`): the
+ * - **One step, whoever walks.** A chain is advanced and ended in one place (`walk`): the
  *   instances a value carries, the edges each makes, whether those close a growing cycle, and
  *   what the instance decides. The check of one instantiation walks it over what the instances
  *   decide (`followed`); the closure of what an `any` holds (../../expansion/held-closure.ts) walks
@@ -48,10 +48,10 @@
  * and ran a check out of memory before two growing annotations met it.
  */
 
-import type { EntryTable } from '../../../../../../foundation/structures/memo/entries/index.ts';
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import { type TypeBinder, typeParametersOf } from '../../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
-import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
 import { witnessCallsPutIn } from '../../../../rules/reach/carried-witnesses.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import {
@@ -122,12 +122,7 @@ export interface Step {
 export class InstanceChains {
   readonly #checker: CheckerContext;
   readonly #reads: (declaration: FunctionDeclaration) => readonly AnnotationQuery[];
-  /**
-   * What each instance decides and each conversion carries, kept by their keys: a walk of what
-   * an `any` holds asks both of one instance wherever a value carries it.
-   */
-  readonly #decided: EntryTable<CheckerNote, string, readonly DecidedConversion[], Instance>;
-  readonly #carried: EntryTable<CheckerNote, string, readonly CarriedCall[], Conversion>;
+  readonly #left: LeftConversions;
 
   /**
    * `reads` gives each function's reads, closed over the calls it makes (../annotation-reads.ts).
@@ -139,17 +134,7 @@ export class InstanceChains {
   ) {
     this.#checker = checker;
     this.#reads = reads;
-    this.#decided = checker.entries.table({
-      name: 'conversions an instance decides',
-      compute: (_key, call) => [...left.decidedBy(call), ...this.#taken(call)],
-    });
-    this.#carried = checker.entries.table({
-      name: 'calls a conversion carries',
-      compute: (_key, conversion) =>
-        (witnessCallsPutIn(checker, conversion) ?? []).flatMap(({ witness, calls }) =>
-          calls.map((call) => ({ call, isWitness: call === witness })),
-        ),
-    });
+    this.#left = left;
   }
 
   /** Each read `call`'s function reaches whose types its type arguments decide, once per field. */
@@ -169,33 +154,48 @@ export class InstanceChains {
    * annotation a read it decides takes, into the type asked for.
    */
   decidedBy(call: Instance): readonly DecidedConversion[] {
-    return this.#decided.get(instanceKey(this.#checker.typeKeys, call), call);
+    return [...this.#left.decidedBy(call), ...this.#taken(call)];
   }
 
   /** The calls the witnesses `conversion` puts into its `any` make. */
   carriedBy(conversion: Conversion): readonly CarriedCall[] {
-    const { typeKeys } = this.#checker;
-    const key = `${typeKeys.typeKey(conversion.member)} ${typeKeys.typeKey(conversion.to)}`;
-    return this.#carried.get(key, conversion);
+    return (witnessCallsPutIn(this.#checker, conversion) ?? []).flatMap(({ witness, calls }) =>
+      calls.map((call) => ({ call, isWitness: call === witness })),
+    );
   }
 
   /**
-   * The steps from `link` (the banner): one for each instance its value carries that `isNew`
-   * takes, with what the instance decides, unless the step closes a growing cycle of the chain's
-   * own edges. The one place a chain is advanced and ended, whoever walks it.
+   * One walk's step (the banner), `stepsFrom`: the steps from a link, one for each instance its
+   * value carries that `isNew` takes, with what the instance decides, unless the step closes a
+   * growing cycle of the chain's own edges. The one place a chain is advanced and ended, whoever
+   * walks it. What an instance decides and a conversion carries is kept for the walk: one over
+   * what an `any` holds asks both again wherever a value carries the instance.
    */
-  stepsFrom(link: Link, isNew: (call: FunctionCall) => boolean): readonly Step[] {
-    return this.carriedBy(link.conversion).flatMap((carried) => {
-      const { call } = carried;
-      const isInstance = isGeneric(call.function) && call.typeArguments.every(isKnown);
-      if (!(isInstance && isNew(call))) {
-        return [];
-      }
-      const edges = link.edges.joined(this.#edgesOf(carried, link));
-      // A step adding no edge closes no cycle the chain didn't have.
-      const grows = edges !== link.edges && growingAmong(edges.all).growing.length > 0;
-      return [{ call, edges, grows, decided: grows ? [] : this.decidedBy(call) }];
-    });
+  walk(): (link: Link, isNew: (call: FunctionCall) => boolean) => readonly Step[] {
+    const { typeKeys } = this.#checker;
+    const decided = new Map<string, readonly DecidedConversion[]>();
+    const carried = new Map<string, readonly CarriedCall[]>();
+    const carriedBy = (conversion: Conversion) =>
+      memo(
+        carried,
+        `${typeKeys.typeKey(conversion.member)} ${typeKeys.typeKey(conversion.to)}`,
+        () => this.carriedBy(conversion),
+      );
+    return (link, isNew) =>
+      carriedBy(link.conversion).flatMap((each) => {
+        const { call } = each;
+        const isInstance = isGeneric(call.function) && call.typeArguments.every(isKnown);
+        if (!(isInstance && isNew(call))) {
+          return [];
+        }
+        const edges = link.edges.joined(this.#edgesOf(each, link));
+        // Asked of the set itself, never of what the step added: a link joining two histories
+        // (a value's and the read's that found it) may grow though neither did.
+        const grows = growingAmong(edges.all).growing.length > 0;
+        const decides = () =>
+          memo(decided, instanceKey(typeKeys, call), () => this.decidedBy(call));
+        return [{ call, edges, grows, decided: grows ? [] : decides() }];
+      });
   }
 
   /**
@@ -218,9 +218,10 @@ export class InstanceChains {
       isTaken: isTaken || decided.by === 'annotation',
     });
     const pending = first.map((each) => linked(each, ChainEdges.none, false));
+    const stepsFrom = this.walk();
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       const { isTaken } = next;
-      for (const step of this.stepsFrom(next, isNew)) {
+      for (const step of stepsFrom(next, isNew)) {
         if (step.grows) {
           return { carried: [], grows: isTaken };
         }

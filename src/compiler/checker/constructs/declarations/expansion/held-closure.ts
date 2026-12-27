@@ -9,7 +9,7 @@
  * the instance is. A conversion a read out of an `any` finds carries instances too, which no call
  * writes and no instantiation's own check follows.
  *
- * Every chain is advanced by the one step every walk takes (`InstanceChains.stepsFrom`), on the
+ * Every chain is advanced by the one step every walk takes (`InstanceChains.walk`), on the
  * chain's own edges, which each conversion made carries with it: a step closing a growing cycle
  * is never followed, and each such chain has one reporter (`reportsEndless`).
  */
@@ -93,7 +93,7 @@ export class HeldClosure {
   found: readonly Found[] = [];
   readonly #checker: CheckerContext;
   readonly #code: CodeRun;
-  readonly #chains: InstanceChains;
+  readonly #stepsFrom: ReturnType<InstanceChains['walk']>;
   readonly #finder: Finder;
   /** Each conversion made, by its place and its types. */
   readonly #places = new Set<string>();
@@ -113,7 +113,7 @@ export class HeldClosure {
   constructor(checker: CheckerContext, code: CodeRun, chains: InstanceChains, finder: Finder) {
     this.#checker = checker;
     this.#code = code;
-    this.#chains = chains;
+    this.#stepsFrom = chains.walk();
     this.#finder = finder;
   }
 
@@ -221,7 +221,7 @@ export class HeldClosure {
 
   /**
    * Adds what each instance `carrier` carries decides, where the value is, as one step of its
-   * chain `link` (`InstanceChains.stepsFrom`); the code the instances run. A step closing a
+   * chain `link` (`InstanceChains.walk`); the code the instances run. A step closing a
    * growing cycle is never followed, and whoever knows the chain reports it (`reportsEndless`).
    */
   #follow(carrier: MadeConversion, link: Link): readonly RunCode[] {
@@ -232,7 +232,7 @@ export class HeldClosure {
       const key = `${instanceKey(typeKeys, call)} ${at}`;
       return !this.#instances.has(key) && this.#instances.add(key) !== undefined;
     };
-    return this.#chains.stepsFrom(link, isNew).flatMap(({ call, edges, grows, decided }) => {
+    return this.#stepsFrom(link, isNew).flatMap(({ call, edges, grows, decided }) => {
       if (grows && via !== undefined && reportsEndless(carrier)) {
         this.#endless.set(via, call.function);
       }

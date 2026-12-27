@@ -300,7 +300,7 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
   instantiating it, so each finds the conversion again at the types it gives.
 - A witness a value carries is an instance too, with no call written: it decides what its function left and takes
   the annotations its reads find, each put in where the value carrying it is. A chain is advanced and ended in one
-  place (`noted-checks/chains/instance-chains.ts` `stepsFrom`: the instances a value carries, the edges each makes, whether
+  place (`noted-checks/chains/instance-chains.ts` `walk`: the instances a value carries, the edges each makes, whether
   they close a growing cycle, what the instance decides), walked by an instantiation's own check over the values no
   code writes, and by the closure of what an `any` holds, which gives between two steps what only it knows: what a
   read out of an `any` finds. A chain's edges are its own, carried by each value along it: never pooled over a
@@ -314,7 +314,7 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
   whose only way back to a declaration is through an edge counted as expanding above.
 
 **Cost.** Measured in the phase, base and phase builds run in turn, 9 runs each, median CPU time of `ista check`:
-`examples/orm/shop` 10.16 s to 10.52 s (3.5%), the showcase 12.18 s to 12.37 s (1.6%). Neither reads an `any` out of
+`examples/orm/shop` 9.78 s to 9.93 s (1.5%), the showcase 11.69 s to 12.09 s (3.4%). Neither reads an `any` out of
 another, so what they pay is the search for such a read, each call site's conversions left by its callee, and, in the
 shop, each read by trait asked what it carries.
 
