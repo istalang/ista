@@ -223,12 +223,15 @@ fn take(box: Box<Inner>) -> Int: box.value.id
     });
   });
 
-  it('refuses an annotation computed for each instance of its declaration', async () => {
+  it.each([
+    ['a call naming its type parameter', '@Named<T>{name: nameOf<T>()}'],
+    ['literal data of a type naming it', '@Named<T>{name: "x"}'],
+  ])('refuses an annotation computed for each instance of its declaration, %s', async (_, written) => {
     const files = {
       'main.ista': `struct Named<T> { name: String }
 fn nameOf<T>() -> String: annotation<TypeName, T>()?.name ?? "none"
 
-@Named<T>{name: nameOf<T>()}
+${written}
 struct Box<T>:
   value: T
 
