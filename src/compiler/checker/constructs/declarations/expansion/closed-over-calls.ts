@@ -10,8 +10,9 @@
  *   counted in the types their type arguments are built from: each of `f0`..`fn` calling the next
  *   at two types built from its own argument reaches 2^n, and calling it at `(S, S)` one of 2^n
  *   parts, before any is made. It is counted here once, of the calls themselves, a function's
- *   own and its callees' alike, whatever else they leave: a function past it (`isPast`) holds only that, as does every generic caller
- *   giving it type parameters of its own, and whoever instantiates one refuses it (5146).
+ *   own and its callees' alike, whatever else they leave: a function past it (`isPast`) holds
+ *   only that, as does every generic caller giving it type parameters of its own, and whoever
+ *   instantiates one refuses it (5146).
  * - **Every other set is read within it** (`over`): of a function past the budget it is empty,
  *   so none grows past what the calls counted reach, and no reader asks the budget itself.
  * - It lives with the expansion rule, whose chains of instances read it (chains/): the noted

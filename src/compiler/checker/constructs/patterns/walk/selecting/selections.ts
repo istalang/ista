@@ -268,9 +268,10 @@ function testsAny({ covers }: JudgedCover): boolean {
 }
 
 /**
- * Why the pattern `node`, testing for an `any` type, can't test a part whose own type is `own` (§8.3, §11.3): the
- * functions of `X` are instantiated where a value's type is known, so the pattern asks only what
- * is known where it is written. A member of `own` that is an `any` type not naming `X`'s traits
+ * Why the pattern `node`, testing for an `any(X)`, can't test a part whose own type is `own`
+ * (§8.3, §11.3): the functions of `X` are instantiated where a value's type is known, so the
+ * pattern asks only what is known where it is written. A member of `own` that is an `any` type
+ * not naming `X`'s traits
  * holds types only the code putting them in knows, and one not known yet is whatever an
  * instantiation makes it, an `any` type too.
  */
