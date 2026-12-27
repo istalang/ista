@@ -477,6 +477,10 @@ then the lifetimes' state fixed, in that order, in this phase.
   constant the flow gives. The held-unwritten machinery in lowering's writer goes. Every flow rule reading `make`
   is checked against the new value, each named in the report; what a union or an optional holds of a literal is
   said once, for open types in a generic body and closed ones alike.
+- How far it folds (the human's ruling): an array or a map with nothing to compute is one constant, and a struct,
+  a tuple or a variant folds only as an item of one. One standing on its own stays a `make` of its parts, its
+  array and map parts folded, so the rules telling its parts apart read the flow they read before
+  (`let two = Two{a: [0], b: [1]}`, `let a = two.a`, `two.b.push(4)` copies nothing); a test holds that case.
 - **Then the lifetimes' state is linear** in live tracked temporaries, measured after the move
   (`rules/lifetimes/analysis/state/reach-state/`): rows are sparse; `NodeRelation.delete` costs what the node
   relates to, reading its own row and, for the directed relations, a reverse row kept inside `NodeRelation` by the
