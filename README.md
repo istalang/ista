@@ -93,10 +93,7 @@ Models have seen little Ista. [The skill](skills/ista/SKILL.md) ships in the pac
 
 ## Work on Ista
 
-```sh
-npm install
-npm run verify   # build, typecheck, lint, test
-```
+[How to contribute](.github/CONTRIBUTING.md) has the setup, the checks and how to send a change.
 
 - [`docs/spec/`](docs/spec/README.md): the language's specification
 - [`docs/arch/architecture.md`](docs/arch/architecture.md): how the toolchain is organized

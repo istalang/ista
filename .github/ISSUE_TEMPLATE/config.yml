@@ -1,0 +1,7 @@
+contact_links:
+  - name: Documentation
+    url: https://istalang.com
+    about: Guides, the language reference and the tools.
+  - name: Vulnerability
+    url: https://github.com/istalang/ista/security/advisories/new
+    about: Report it privately, never in a public issue.
