@@ -189,6 +189,8 @@ runs, a call.
 - A variant of an enum a module can't name isn't named bare there either (a field loop over a `Type` hands out its
   private enum, whose variants a `match` would otherwise find by the expected type): one rule for every private enum,
   §13.1 says it, a conformance test.
+- `==` on a `Type` is a compile error (it would compare how a type was made, `Int?` unequal to the union of `Int` and
+  `None`): types are compared by taking them as type arguments; §19.1 says it, a conformance test.
 - It is the request P3 left, with a type for its result; no second entry into the evaluator.
 - No sixth computed kind: the kind a type `match` alias's use has is generalized to "an alias use reduced when its
   arguments are known", renamed so, and the per-kind tables gain no row.
