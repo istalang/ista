@@ -62,3 +62,12 @@ fn besideOneLiteralType(c: Bool) -> "high":
   const picked = if c: high else: "high"
   picked
   #~^ 5001 `picked`
+
+# A branch that agrees on nothing is reported alone, though a literal in it is held above it.
+
+struct Held<T> { v: T }
+
+fn brokenBetween(c: Bool, d: Bool):
+  const picked = Held{v: if c: (if d: 1 else: "high") else: level()}
+  #~^ 5005 `"high"`
+  _ = picked

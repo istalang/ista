@@ -125,39 +125,40 @@ function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
 }
 
 /**
- * Whether `key` settles after all it is given to, which then advise it (the banner): it ranges over
- * no literals, was given no typed value of its own (../variable-bounds.ts `isOnlyWritten`), a
- * typed value above holds one of its literals, and what was written agrees on a type. The whole
- * condition, for the order and for settling alike; the join, the costly part, is asked last.
+ * Whether `key` settles after all it is given to, which then advise it (the banner). The whole
+ * condition, for the order and for settling alike.
  */
 export function settlesAsTaken(key: OpenKey, view: OrderView): boolean {
-  const bounds = view.boundsOf(key);
-  return (
-    !view.rangesOverLiterals(key) &&
-    isOnlyWritten(bounds) &&
-    freshLiteralsIn(bounds).some((literal) =>
-      isHeldAbove(key, typeKeys.typeKey(literal), view, new Set([key])),
-    ) &&
-    view.join(key, bounds.lower, []) !== undefined
-  );
+  return waitsToBeTaken(key, view, new Set());
 }
 
 /**
- * Whether a variable above `key` holds the literal of key `literal` in a typed bound of its own,
- * reached through variables only written, which hand it on as they got it; none of `seen`.
+ * `settlesAsTaken`, `asked` the variables it is being asked of: `key` ranges over no literals, was
+ * given no typed value of its own (../variable-bounds.ts `isOnlyWritten`), a typed value above
+ * holds one of its literals, every variable above only written waits as it does, and what was
+ * written agrees on a type, the costly part, asked last. One above that doesn't wait, agreeing on
+ * nothing, settles first and reads `key` settled, so `key` keeps its place too:
+ * `if c: (if d: 1 else: "high") else: level()` reports its inner `if` as ever.
  */
-function isHeldAbove(key: OpenKey, literal: string, view: OrderView, seen: Set<OpenKey>): boolean {
-  return [...view.relatedOf(key).above.keys()].some((above) => {
-    if (seen.has(above)) {
-      return false;
-    }
-    seen.add(above);
-    const bounds = view.boundsOf(above);
-    return (
-      view.heldBy(above, bounds.lower)?.has(literal) === true ||
-      (isOnlyWritten(bounds) && isHeldAbove(above, literal, view, seen))
-    );
-  });
+function waitsToBeTaken(key: OpenKey, view: OrderView, asked: Set<OpenKey>): boolean {
+  const bounds = view.boundsOf(key);
+  if (view.rangesOverLiterals(key) || !isOnlyWritten(bounds)) {
+    return false;
+  }
+  asked.add(key);
+  const above = [...reachedOver([key], 'above', view)].filter((each) => !asked.has(each));
+  const literals = freshLiteralsIn(bounds).map(typeKeys.typeKey);
+  const holds = (each: OpenKey) => {
+    const held = view.heldBy(each, view.boundsOf(each).lower);
+    return held !== undefined && literals.some((literal) => held.has(literal));
+  };
+  return (
+    above.some(holds) &&
+    above.every(
+      (each) => !isOnlyWritten(view.boundsOf(each)) || waitsToBeTaken(each, view, asked),
+    ) &&
+    view.join(key, bounds.lower, []) !== undefined
+  );
 }
 
 /** `from` and every variable reached from them through their relations on `side`. */
