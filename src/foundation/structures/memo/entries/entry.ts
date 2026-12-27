@@ -15,8 +15,17 @@ interface Cyclic<Key, Value, Context> {
    * was asked in (which the key decides).
    */
   readonly standIn: (key: Key, context: Context) => Value;
-  /** Reports one member of a cycle, once, inside the member's own entry, asked in `context`. */
+  /**
+   * Reports one member of a cycle, once, inside the member's own entry, asked in `context`; never
+   * on a cycle another table owns.
+   */
   readonly reportMember?: (key: Key, context: Context) => void;
+  /**
+   * Whether a cycle one of the table's entries lies on is that entry's to report, through what
+   * its stand-in says: no other member's `reportMember` is called for it, so a cycle is said
+   * once, in its owner's words, whichever member was entered first.
+   */
+  readonly owns?: boolean;
 }
 
 /** One kind of result: how it is named, computed and compared, and how it answers in a cycle. */

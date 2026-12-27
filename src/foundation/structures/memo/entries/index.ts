@@ -99,11 +99,6 @@ export interface EntryTable<Note, Key, Value, Context = void> {
   readonly anyRunning: () => boolean;
   /** Whether `key`'s entry, done computing, lies on a cycle: answers its stand-in, reported. */
   readonly onCycle: (key: Key) => boolean;
-  /**
-   * Whether the entry computing now lies, so far, on a cycle holding one of this table's entries:
-   * how a member tells whose cycle it is, and so who reports it.
-   */
-  readonly onCycleNow: () => boolean;
   /** What `key`'s entry reaches itself through, on the first cycle found through it (cycles.ts). */
   readonly cycleOf: (key: Key) => readonly CycleLink[];
   /** The notes of `key`'s entry and of every entry it read, transitively. */
@@ -181,7 +176,6 @@ export class Entries<Note> {
       },
       running: (key) => table.entries.get(key)?.running === true,
       onCycle: (key) => table.entries.get(key)?.member === true,
-      onCycleNow: () => this.#cycles.holds(this.#current(), options.name),
       cycleOf: (key) => this.#cycles.pathOf(table.entries.get(key)),
       anyRunning: () => this.#running.some((entry) => entry.table === options.name),
       notesFrom: (key) => notesFrom(askedFor(table, key)),
@@ -250,6 +244,9 @@ export class Entries<Note> {
 
   /** Whether the entry computing now was found on a cycle so far: it reports, where its table does. */
   readonly onCycle = (): boolean => isMember(this.#current());
+
+  /** Whether the entry computing now lies, so far, on a cycle another table owns (`Cyclic.owns`). */
+  readonly onOwnedCycle = (): boolean => this.#cycles.ownedByAnother(this.#current(), this.#tables);
 
   /** `work`, cut where it reaches an entry computing beneath this one with no stand-in (cycles.ts). */
   cutting<Result>(work: () => Result, cut: () => Result): Result {
@@ -337,7 +334,7 @@ export class Entries<Note> {
     if (reader !== undefined) {
       reader.reads.add(target);
       if (target.open) {
-        reader.lowest = Math.min(reader.lowest, target.order);
+        reader.lowest = Math.min(reader.lowest, target.lowest);
       }
     }
     if (target.running) {
@@ -374,7 +371,7 @@ export class Entries<Note> {
         this.#observe?.(options.name, entry.key);
         entry.value = options.compute(entry.key, entry.context);
         entry.member = isMember(entry);
-        if (entry.member) {
+        if (entry.member && !this.onOwnedCycle()) {
           options.cyclic?.reportMember?.(entry.key, entry.context);
         }
       }

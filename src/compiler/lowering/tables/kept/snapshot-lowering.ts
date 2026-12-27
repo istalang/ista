@@ -33,9 +33,13 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { KeptEntries } from './kept-entries.ts';
 import type { LoweringReads, ReadOwner } from './lowering-reads.ts';
 
-/** A lowering asked to run, which its entry lets go of as it runs: its tables go with its program. */
+/**
+ * A lowering asked to run, which its entry lets go of as it runs: its tables go with its program;
+ * and the declaration it is `of`, by which a cycle through it is named.
+ */
 interface AskedLowering {
   lower: (() => void) | undefined;
+  readonly of: ReadOwner['of'];
 }
 
 /** How many snapshots' lowerings this process made: each one's number tells its reads apart. */
@@ -74,6 +78,7 @@ export class SnapshotLowering {
           lower: () => {
             lowered = { value: lower() };
           },
+          of: owner.of,
         });
         // Logged already, by another program of the snapshot: read again above, and lowered here.
         return lowered === undefined ? lower() : lowered.value;

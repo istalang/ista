@@ -10,7 +10,7 @@
  *   what it reaches itself, whichever of them was entered first.
  */
 
-import { type Entry, standInOf, type TableOptions } from './entry.ts';
+import { type Entry, standInOf, type Table, type TableOptions } from './entry.ts';
 import { ReachedRunning } from './reached-running.ts';
 
 /** An entry on a cycle's path: its table, and the key and context it was asked by. */
@@ -69,18 +69,18 @@ export class Cycles<Note> {
   }
 
   /**
-   * Whether the cycle `entry` lies on so far holds an entry of the table named `table`: the open
-   * entries from the lowest one `entry` reached up, and from the lowest each of those reached, are
-   * one component once it closes.
+   * Whether the cycle `entry` lies on so far holds an entry of another table, among `tables`, that
+   * owns its cycles (`Cyclic.owns`): the open entries from the lowest one `entry` reached up, and from the lowest each
+   * of those reached, are one component once it closes.
    */
-  holds(entry: Entry<Note>, table: string): boolean {
+  ownedByAnother(entry: Entry<Note>, tables: ReadonlyMap<string, Table<Note>>): boolean {
     let { lowest } = entry;
     for (let at = this.open.length - 1; at >= 0; at -= 1) {
       const each = this.open[at];
       if (each === undefined || each.order < lowest) {
         return false;
       }
-      if (each.table === table) {
+      if (each.table !== entry.table && tables.get(each.table)?.options.cyclic?.owns === true) {
         return true;
       }
       lowest = Math.min(lowest, each.lowest);

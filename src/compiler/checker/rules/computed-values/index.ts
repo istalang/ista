@@ -98,12 +98,13 @@ export function computedValue(
   if (found === undefined || 'form' in found) {
     return found?.form;
   }
-  checker.report(
-    module,
-    'cycle' in found
-      ? cycleOf(owner)
-      : runFailureDiagnostic(valueRootOf(owner).span, 'this value', found.failure),
-  );
+  if ('failure' in found) {
+    const { span } = valueRootOf(owner);
+    checker.report(module, runFailureDiagnostic(span, 'this value', found.failure));
+  } else if (!checker.entries.onOwnedCycle()) {
+    // A cycle another table owns is said there, as a computed alias's use's is (§4.6).
+    checker.report(module, cycleOf(owner));
+  }
   return undefined;
 }
 

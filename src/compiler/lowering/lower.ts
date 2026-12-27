@@ -49,9 +49,9 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import { unreadStarts } from './synthesized/boundary/starts/unread-starts.ts';
-import { type LoweredEntry, startDeclarationOf } from './tables/entries.ts';
+import { codeOfEntry, startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { ownerNode, rootInstance } from './tables/instances/index.ts';
+import { rootInstance } from './tables/instances/index.ts';
 import { sharedReads, unlogged } from './tables/kept/lowering-reads.ts';
 import type { SnapshotLowering } from './tables/kept/snapshot-lowering.ts';
 import { type StdLowering, stdLoweringOf } from './tables/kept/std-lowering.ts';
@@ -320,18 +320,6 @@ export function lowerTests(
     lowerFromStarts(lowering, reached, { used, reach });
   }
   return tables.finish(purpose);
-}
-
-/** The declaration whose code `entry` runs, a lambda's the one holding it; none for one written for no code. */
-function codeOfEntry(entry: LoweredEntry): SyntaxNode | undefined {
-  switch (entry.kind) {
-    case 'instance':
-      return entry.instance.declaration;
-    case 'nested':
-      return ownerNode(entry.nested.owner);
-    default:
-      return undefined;
-  }
 }
 
 /**

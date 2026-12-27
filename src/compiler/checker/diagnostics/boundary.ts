@@ -177,7 +177,9 @@ export const boundaryTemplates = {
   computedOutsideBound: {
     code: 5974,
     message: (use: string, call: string, result: string, bound: string) =>
-      `'${use}' is computed by ${call}, which gave ${result}: not ${bound}, the bound the alias states (§4.6).`,
+      bound === ''
+        ? `'${use}' is computed by ${call}, which gave ${result}: a use holds simple data unless a trait of the alias's bound says otherwise (§4.6).`
+        : `'${use}' is computed by ${call}, which gave ${result}: not ${bound}, the bound the alias states (§4.6).`,
   },
   computedCycle: {
     code: 5975,

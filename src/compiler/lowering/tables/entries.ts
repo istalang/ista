@@ -28,11 +28,13 @@ import type {
   ContextConstantDeclaration,
   ExternConstantDeclaration,
 } from '../../syntax/declarations/index.ts';
+import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import type { SideCall } from '../synthesized/side-programs/side-calls.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { ConversionEntry, NestedInstance } from './instances/index.ts';
+import { ownerNode } from './instances/index.ts';
 import type { NameParts } from './instances/instance-keys.ts';
 
 /** An extern a host implements: a function, or a constant. */
@@ -158,4 +160,16 @@ export function identityOf(
   entry: LoweredEntry,
 ): EntryIdentity<EntryKind> {
   return identities[entry.kind] as EntryIdentity<EntryKind>;
+}
+
+/** The declaration whose code `entry` runs, a lambda's the one holding it; none for one written for no code. */
+export function codeOfEntry(entry: LoweredEntry): SyntaxNode | undefined {
+  switch (entry.kind) {
+    case 'instance':
+      return entry.instance.declaration;
+    case 'nested':
+      return ownerNode(entry.nested.owner);
+    default:
+      return undefined;
+  }
 }

@@ -86,35 +86,32 @@ describe("a cycle's path", () => {
   });
 });
 
-describe('whose cycle a member lies on', () => {
-  it('is told by the tables of the entries on it, those reached through an earlier member too', () => {
+describe('a cycle a table owns', () => {
+  it('is reported by no other member, those reached through an earlier member neither', () => {
     const entries = new Entries<string>();
-    const seen: Record<string, boolean> = {};
+    const reported: string[] = [];
     const reads: Readonly<Record<string, readonly string[]>> = {
       root: ['first', 'second'],
       first: ['root'],
       second: ['first'],
-      alone: [],
+      alone: ['alone'],
     };
-    const ask = (key: string): string => (key === 'root' ? marked : members).get(key);
+    const ask = (key: string): string => (key === 'root' ? owning : members).get(key);
     const members: EntryTable<string, string, string> = entries.table<string, string>({
       name: 'members',
-      compute: (key) => {
-        const value = (reads[key] ?? []).map(ask).join('');
-        seen[key] = marked.onCycleNow();
-        return value;
-      },
-      cyclic: { standIn: () => '' },
-    });
-    const marked: EntryTable<string, string, string> = entries.table<string, string>({
-      name: 'marked',
       compute: (key) => (reads[key] ?? []).map(ask).join(''),
-      cyclic: { standIn: () => '' },
+      cyclic: { standIn: () => '', reportMember: (key) => reported.push(key) },
     });
-    marked.get('root');
+    const owning: EntryTable<string, string, string> = entries.table<string, string>({
+      name: 'owning',
+      compute: (key) => (reads[key] ?? []).map(ask).join(''),
+      cyclic: { standIn: () => '', owns: true, reportMember: (key) => reported.push(key) },
+    });
+    owning.get('root');
     members.get('alone');
-    // `second` reached `first`, done but open, which reached `root`: one cycle.
-    expect(seen).toEqual({ first: true, second: true, alone: false });
+    // `second` reached `first`, done but open, which reached `root`: one cycle, the owner's, which
+    // reports itself; a cycle holding no owner is its members' to report.
+    expect(reported).toEqual(['root', 'alone']);
   });
 });
 

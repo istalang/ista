@@ -85,11 +85,8 @@ export class FunctionContexts {
           contextParameter(contextEntity(moduleOf(declaration), declaration).owner, errorType),
         reportMember: (declaration) => {
           // A written clause needs no inferring: the cycle it stands on is another entry's,
-          // reported there (a value's run needing the function's check, 5961). So is one holding
-          // a computed alias's use, whose run needs the function: the use's, reported where it
-          // is written (§4.6).
-          const inferred = this.#declared.get(declaration)?.kind === 'inferred';
-          if (inferred && !checker.computedAliases.onCycleNow()) {
+          // reported there (a value's run needing the function's check, 5961).
+          if (this.#declared.get(declaration)?.kind === 'inferred') {
             checker.report(
               moduleOf(declaration),
               checkerDiagnostics.contextInferredInCycle(

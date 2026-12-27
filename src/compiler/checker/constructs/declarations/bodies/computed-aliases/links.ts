@@ -1,8 +1,8 @@
 /**
  * The links of a cycle through a computed alias's use (§4.6), named for its report: the
  * declarations the entries on its path are of, in the order each needs the next, a function, a
- * constant, a declared type, and another use on it; what an entry is of by its key alone, so a
- * table added later names its link with no word here.
+ * constant, a declared type, and another use on it; what an entry is of by its key, or by what its
+ * context says it is `of`, so a table added later names its link with no word here.
  */
 
 import type { CycleLink } from '../../../../../../foundation/structures/memo/entries/cycles.ts';
@@ -36,7 +36,9 @@ export function linksOf(
       const { declaration, arguments: given } = context as RecursiveUse;
       return [typeText(checker.typeMatches.useOf(declaration, given))];
     }
-    const name = isNode(key) && linking.has(key.kind) ? nameOf(key) : undefined;
+    // What the entry is of: its key, or what its context says it is `of`, as lowering's does.
+    const of = isNode(key) ? key : (context as { readonly of?: unknown } | undefined)?.of;
+    const name = isNode(of) && linking.has(of.kind) ? nameOf(of) : undefined;
     return name === undefined ? [] : [name];
   });
   return names.filter((name, at) => name !== names[at - 1]).map((name) => `'${name}'`);

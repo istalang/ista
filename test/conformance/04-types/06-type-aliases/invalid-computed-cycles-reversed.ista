@@ -67,8 +67,7 @@ fn constantKeys<R: {}>() -> Type:
   Type.union(keys)
 
 const constantFirst: ConstantKeys<ConstantRow> = "id"
-#~^ 5027 `constantFirst`
-#~^^ 5975 `ConstantKeys<ConstantRow>`
+#~^ 5975 `ConstantKeys<ConstantRow>`
 
 # Two aliases, each computing the other.
 fn rightUse(key: RightKeys<PairRow>): ()

@@ -27,7 +27,7 @@ import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { LoweringChecker } from '../declared-types.ts';
-import { type EntryIdentities, identityOf, type LoweredEntry } from './entries.ts';
+import { codeOfEntry, type EntryIdentities, identityOf, type LoweredEntry } from './entries.ts';
 import type { UnfoldedFunction } from './folding/unfolded.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { NameParts } from './instances/instance-keys.ts';
@@ -253,7 +253,7 @@ export class FunctionTable {
     }
     this.#seams.observe?.(key);
     const { identity } = identityOf(this.#seams.identities, entry);
-    return this.#seams.reads.during({ kind: 'function', key }, () => {
+    return this.#seams.reads.during({ kind: 'function', key, of: codeOfEntry(entry) }, () => {
       readModulesSpelled(this.#seams.checker, (keys) => identity(keys, entry));
       return lowerEntry(entry);
     });

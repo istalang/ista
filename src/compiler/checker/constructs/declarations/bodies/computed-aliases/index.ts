@@ -84,8 +84,9 @@ export class ComputedAliases implements ComputedAliasQueries {
       name: reductionsTable,
       compute: (key, use: ComputedUse) => this.#reduced(key, use),
       equal: sameNormalFormSpelled,
-      // A run needing its own use: every use on the cycle is the error, reported where written.
-      cyclic: { standIn: (key, use) => this.#cyclic(key, use) },
+      // A run needing its own use: every use on the cycle is the error, reported where written,
+      // and the cycle is the use's to say, so no function or constant on it reports its own.
+      cyclic: { standIn: (key, use) => this.#cyclic(key, use), owns: true },
     });
   }
 
@@ -120,10 +121,6 @@ export class ComputedAliases implements ComputedAliasQueries {
     }
     const within = { substitution: useSubstitution(declaration, given), witnesses: new Map() };
     return closedInside(resolved, within, this.#checker);
-  }
-
-  onCycleNow(): boolean {
-    return this.#reductions.onCycleNow();
   }
 
   check(alias: ComputedAlias): void {

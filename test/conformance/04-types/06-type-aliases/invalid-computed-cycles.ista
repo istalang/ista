@@ -54,8 +54,7 @@ fn ownUse(key: OwnKeys<OwnRow>): ()
 
 # Through a constant of the alias's type, a link of the cycle itself.
 const constantFirst: ConstantKeys<ConstantRow> = "id"
-#~^ 5027 `constantFirst`
-#~^^ 5975 `ConstantKeys<ConstantRow>`
+#~^ 5975 `ConstantKeys<ConstantRow>`
 
 fn constantKeys<R: {}>() -> Type:
   let keys: Array<Type> = []
