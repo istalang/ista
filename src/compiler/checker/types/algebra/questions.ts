@@ -8,6 +8,11 @@
  *   only where every read still answers alike; a question reached again while it runs, through the
  *   seam, answers `pendingAnswer`. Asked with rules no checker registered (a unit test's), a
  *   question is asked afresh each time.
+ * - The answers are found by what a question reads of its rules (`algebraMembers`), not by the
+ *   rules object: a fit's and an inference's rules are copies of the checker's, made for each
+ *   match, and asked the checker's questions; rules judging a member their own way (a record's
+ *   traits) share none of its answers. Keyed by the object, every copy asked afresh: whether a
+ *   struct holds no value, once for each use of one.
  * - Cheap checks come first (design 3.5): one key is one type; atoms of two components share no
  *   value, and one never empty is below none of the other's; two types of one value each
  *   (`holdsOneValueByForm`) of two keys share none.
@@ -28,7 +33,7 @@ import type { FormVariance } from '../type/form-variance.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { NominalParts } from '../type/type-rules.ts';
-import type { AlgebraRules } from './algebra-rules.ts';
+import { type AlgebraRules, algebraMembers } from './algebra-rules.ts';
 import { related } from './emptiness/components.ts';
 import { type Clause, componentOf } from './emptiness/descriptors.ts';
 import { emptinessQuestion } from './emptiness/emptiness.ts';
@@ -39,8 +44,14 @@ export type TableFactory = <Key, Value, Context>(
   options: TableOptions<Key, Value, Context>,
 ) => Pick<EntryTable<unknown, Key, Value, Context>, 'get'>;
 
-/** The emptiness answers of the program each registered rules object belongs to. */
-const registered = new WeakMap<object, Pick<EntryTable<unknown, string, Answer, Clause>, 'get'>>();
+/** A checker's rules as registered, and the table keeping the answers of questions asked with them. */
+interface Registered {
+  readonly rules: AlgebraRules;
+  readonly answers: Pick<EntryTable<unknown, string, Answer, Clause>, 'get'>;
+}
+
+/** The registered rules by one member they read, the others compared where it is found. */
+const registered = new WeakMap<AlgebraRules['partsOf'], Registered>();
 
 /**
  * Registers the tables keeping the answers of questions asked with `rules`, made by `table`, the
@@ -48,14 +59,22 @@ const registered = new WeakMap<object, Pick<EntryTable<unknown, string, Answer, 
  * read one finds it by name before any question is asked.
  */
 export function algebraTables(rules: AlgebraRules, table: TableFactory): void {
-  registered.set(
+  registered.set(rules.partsOf, {
     rules,
-    table<string, Answer, Clause>({
+    answers: table<string, Answer, Clause>({
       name: 'algebra emptiness',
       compute: (_key, { pos, neg }) => emptinessQuestion(pos, neg, rules),
       cyclic: { standIn: () => pendingAnswer },
     }),
-  );
+  });
+}
+
+/** The answers kept for questions asked with `rules`: those of rules reading the same members. */
+function answersOf(rules: AlgebraRules): Registered['answers'] | undefined {
+  const found = registered.get(rules.partsOf);
+  return found !== undefined && algebraMembers.every((each) => found.rules[each] === rules[each])
+    ? found.answers
+    : undefined;
 }
 
 /** Whether no value is of every type of `pos` and of no type of `neg`, kept where registered. */
@@ -64,10 +83,10 @@ export function emptyTogether(
   neg: readonly Type[],
   rules: AlgebraRules,
 ): Answer {
-  const table = registered.get(rules);
-  return table === undefined
+  const answers = answersOf(rules);
+  return answers === undefined
     ? emptinessQuestion(pos, neg, rules)
-    : table.get(clauseKey(pos, neg), { pos, neg });
+    : answers.get(clauseKey(pos, neg), { pos, neg });
 }
 
 /** Whether `type` holds no value, for every instantiation of its type parameters (Rule 1). */

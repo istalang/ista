@@ -36,12 +36,14 @@
  *   Q255.
  */
 
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type { BlockId, FlowFunction, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { type ForwardRule, runForward } from '../../flow/solve.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 import { heldInResult, type KeptIn, type KeptValue, keptValuesOf } from '../keeps.ts';
+import { type KnownEnds, type KnownLives, knownLivesOf } from './lives.ts';
 import {
   isPlaceOf,
   type Named,
@@ -58,43 +60,47 @@ import {
 export function keptTwiceSites(copy: CopyFlow): readonly NodeOf<string>[] {
   const { flow } = copy;
   const sites: NodeOf<string>[] = [];
+  const lives = knownLivesOf(copy);
   const keeping = (reporting: boolean): ForwardRule<Known> => ({
     join: (states) => joined(states),
     settled: (earlier, later) => countOf(later) === countOf(earlier),
-    enter: (state) => joined([state]),
+    enter: (state, block) => entering(lives, state, block),
     operation: (operation, known) => {
       keptAfter(copy, known, operation, {
         puts: keptValuesOf(copy, operation),
         given: heldInResult(copy, operation),
         report: reporting ? (site) => sites.push(site) : undefined,
       });
+      ended(known, lives.endingAt(operation));
       return known;
     },
   });
-  const reaching = runForward(flow, keeping(false), {
-    held: new Map(),
-    written: new Map(),
-    named: new Map(),
-  });
+  const reaching = runForward(flow, keeping(false), atEntry(flow));
   // Each block once more from what settled reaching it, reporting.
   const reported = keeping(true);
   flow.blocks.forEach(({ operations }, block) => {
-    const entering = reaching[block];
-    if (entering !== undefined) {
+    const reached = reaching[block];
+    if (reached !== undefined) {
       operations.reduce(
         (state, operation) => reported.operation(operation, state),
-        joined([entering]),
+        entering(lives, reached, block),
       );
     }
   });
   return sites;
 }
 
+/**
+ * What tells holders apart: a value of the flow, or the state of its handles, which is one
+ * (`holderKey`).
+ */
+type Holder = ValueId | 'state';
+
 /** What is known at a position (the banner). */
 interface Known {
   /** By holder (`holderKey`), the values it may hold, by `nameKey`. */
-  readonly held: Map<string, Map<string, Named>>;
-  /** By variable, the writes that may have given the value it holds now. */
+  readonly held: Map<Holder, Map<string, Named>>;
+  /** By variable, the writes that may have given the value it holds now, its entry's `entry`. */
   readonly written: Map<ValueId, Set<string>>;
   /**
    * By value, what it names beside itself, as read where it was given: a temporary the variable's
@@ -120,6 +126,26 @@ function joined(states: readonly Known[]): Known {
   return all;
 }
 
+/**
+ * What of `reached` is asked in `block` or past it (lives.ts), in maps of their own: what its
+ * operations start from.
+ */
+function entering(lives: KnownLives, reached: Known, block: BlockId): Known {
+  const asked = <Value>(known: Map<ValueId, Value>) =>
+    [...known].filter(([value]) => lives.namedEntering(value, block));
+  return joined([
+    {
+      held: new Map(
+        [...reached.held].filter(
+          ([holder]) => holder === 'state' || lives.holdsEntering(holder, block),
+        ),
+      ),
+      written: new Map(asked(reached.written)),
+      named: new Map(asked(reached.named)),
+    },
+  ]);
+}
+
 /** How much `known` holds, which only grows where paths meet. */
 function countOf({ held, written, named }: Known): number {
   const sizes = [...held.values(), ...written.values(), ...named.values()].map((each) => each.size);
@@ -134,7 +160,7 @@ function namedBy(copy: CopyFlow, known: Known, value: ValueId): readonly Named[]
   const given = [...(known.named.get(value)?.values() ?? [])];
   return copy.flow.values[value]?.kind === 'variable'
     ? [
-        ...[...(known.written.get(value) ?? ['entry'])].map((written) => ({
+        ...[...knownWritesOf(known, value)].map((written) => ({
           variable: value,
           written,
           path: [],
@@ -146,10 +172,30 @@ function namedBy(copy: CopyFlow, known: Known, value: ValueId): readonly Named[]
     : given;
 }
 
-const byKey = (names: readonly Named[]) => new Map(names.map((each) => [nameKey(each), each]));
+/**
+ * The writes that may have given variable `value` the value it holds where it is read, `entry` the
+ * value it holds before any (`atEntry`). None known is the state having forgotten a value still
+ * asked (lives.ts), never a name of its own: a wrong name would hide the keep it stands for.
+ */
+function knownWritesOf(known: Known, value: ValueId): ReadonlySet<string> {
+  return known.written.get(value) ?? unreachable('What a variable read holds is known.');
+}
 
-/** The holder a value of the flow is, by its id (`holderKey`). */
-const valueHolder = (value: ValueId | undefined) => `value:${String(value)}`;
+/**
+ * What is known where `flow` is entered: each variable holds what it does before any write, a
+ * parameter's or a capture's value, what a `select` case or a pattern binds with no write of the
+ * flow's, and what a mistaken program reads before it assigns.
+ */
+function atEntry(flow: FlowFunction): Known {
+  const variables = flow.values.flatMap(({ kind }, value) => (kind === 'variable' ? [value] : []));
+  return {
+    held: new Map(),
+    written: new Map(variables.map((value) => [value, new Set(['entry'])])),
+    named: new Map(),
+  };
+}
+
+const byKey = (names: readonly Named[]) => new Map(names.map((each) => [nameKey(each), each]));
 
 /**
  * What `value` brings where it is put or written whole: what it names and what was kept in it;
@@ -165,7 +211,7 @@ function takenFrom(
   }
   return {
     names: namedBy(copy, known, value),
-    held: [...(known.held.get(valueHolder(value))?.values() ?? [])],
+    held: [...(known.held.get(value)?.values() ?? [])],
   };
 }
 
@@ -227,7 +273,7 @@ function keptAfter(
   if (whole !== undefined && taken !== undefined) {
     // The value written is the one read: it names what that named, and holds what that held.
     known.named.set(whole.into, byKey(taken.names));
-    hold(known, valueHolder(whole.into), taken.held);
+    hold(known, whole.into, taken.held);
     return;
   }
   // What a write puts into a part ends what was read out of that part, and is no second keep of
@@ -242,7 +288,7 @@ function keptAfter(
   // every path the flow's tests allow.
   if (operation.op === 'release') {
     for (const value of operation.values) {
-      forget(known, value);
+      forget(copy, known, value);
     }
   }
 }
@@ -271,7 +317,7 @@ function putEach(
     const use = `${holder} ${value}`;
     // No keep of a value in itself, or in the variable it is read out of: a call may keep what it
     // was given in that same argument.
-    const itself = holder === valueHolder(value) || holder === valueHolder(copy.sourceOf(value));
+    const itself = holder === value || holder === copy.sourceOf(value);
     if (holder !== undefined && !itself && !once.has(use)) {
       once.add(use);
       const brought = spread ? itemsOf(copy, known, value) : heldBy(copy, known, value);
@@ -280,7 +326,7 @@ function putEach(
       const site = at ?? copy.siteOf(value);
       const twice = bringing.some(
         (each) =>
-          (each.path.length > 0 && holder === valueHolder(each.variable)) ||
+          (each.path.length > 0 && holder === each.variable) ||
           held.some((other) => namesClash(other, each, copy.mayShare)),
       );
       if (site !== undefined && twice) {
@@ -292,11 +338,9 @@ function putEach(
 }
 
 /** Notes that `holder` holds what `bringing` brings. */
-function hold({ held }: Known, holder: string, bringing: readonly Named[]): void {
-  const holds = held.get(holder) ?? new Map<string, Named>();
-  held.set(holder, holds);
+function hold({ held }: Known, holder: Holder, bringing: readonly Named[]): void {
   for (const each of bringing) {
-    holds.set(nameKey(each), each);
+    memo(held, holder, () => new Map<string, Named>()).set(nameKey(each), each);
   }
 }
 
@@ -314,26 +358,42 @@ function wholeWriteOf(
 
 /** Notes that `operation` writes `value` whole: a new value, held nowhere and holding nothing yet. */
 function writtenWhole(copy: CopyFlow, known: Known, value: ValueId, operation: Operation): void {
-  forget(known, value);
+  forget(copy, known, value);
   const at = copy.positionOf(operation);
-  if (at !== undefined) {
+  // Only a variable's value is named by its write (`namedBy`).
+  if (at !== undefined && copy.flow.values[value]?.kind === 'variable') {
     known.written.set(value, new Set([`${at.block}.${at.index}`]));
   }
 }
 
 /**
  * Forgets what `value` holds, that anything holds it or a part of it, and the elements its value
- * was the key of, once it is written whole or let go of.
+ * was the key of, once it is written whole or let go of. Only a variable is named or a key's
+ * source (names.ts), so a temporary's write walks nothing.
  */
-function forget({ held, named }: Known, value: ValueId): void {
-  held.delete(valueHolder(value));
+function forget(copy: CopyFlow, { held, named }: Known, value: ValueId): void {
+  held.delete(value);
   named.delete(value);
+  if (copy.flow.values[value]?.kind !== 'variable') {
+    return;
+  }
   for (const values of [...held.values(), ...named.values()]) {
     for (const [key, { variable, keyedBy }] of values) {
       if (variable === value || keyedBy.includes(value)) {
         values.delete(key);
       }
     }
+  }
+}
+
+/** Forgets what the values of `ends` name and hold, which nothing reads again (lives.ts). */
+function ended({ held, named, written }: Known, ends: KnownEnds): void {
+  for (const value of ends.named) {
+    named.delete(value);
+    written.delete(value);
+  }
+  for (const holder of ends.holders) {
+    held.delete(holder);
   }
 }
 
@@ -354,14 +414,14 @@ function forgetUnder({ held, named }: Known, { root, path }: WrittenPart): void 
  * without `clone`; none for state no value of the flow roots, which a callee may overwrite as it
  * keeps.
  */
-function holderKey(into: KeptIn): string | undefined {
+function holderKey(into: KeptIn): Holder | undefined {
   switch (into.kind) {
     case 'value':
-      return valueHolder(into.value);
+      return into.value;
     case 'kept':
       return into.root === undefined ? undefined : 'state';
     case 'made':
-      return valueHolder(into.into);
+      return into.into;
     default:
       return unreachable('No other holder.');
   }
