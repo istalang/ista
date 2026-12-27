@@ -33,6 +33,8 @@
 
 .site-title img {
   height: 1.75rem;
+  /* The i's dot stands above the letters: this centers the letters, not the dot, on the text beside them. */
+  margin-bottom: 0.4rem;
 }
 
 /* Section labels, as small capitals in the code font. */
