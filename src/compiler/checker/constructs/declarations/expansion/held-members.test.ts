@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { codesIn } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from '../../../../compile.ts';
 import type { ProgramDiagnostics } from '../../../../module-diagnostics.ts';
@@ -286,9 +287,9 @@ function checkedAndBuilt(text: string) {
   };
 }
 
-/** The codes of the errors among `diagnostics`. */
+/** The codes of every diagnostic among `diagnostics`, one for each. */
 function errorCodes(diagnostics: ProgramDiagnostics): readonly number[] {
-  return [...diagnostics.values()].flatMap(({ diagnostics: each }) => each.map(({ code }) => code));
+  return codesIn([...diagnostics.values()].flatMap(({ diagnostics: each }) => each));
 }
 
 describe('an instantiation no call writes', () => {
