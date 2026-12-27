@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-26
-last_updated: 2026-12-26
+last_updated: 2026-12-27
 tags: [design, language, compile-time, types, annotations, constants]
 ---
 
@@ -139,7 +139,9 @@ fn insert<R: { [_]: Encodable }>(into: TableOf<R>, row: Omit<R, GeneratedOf<R>>)
   result is `Type`. The alias states a **bound**, a condition of §8.5 (`: keyof(R)`, `: String`, `: Encodable`, `: {}`);
   without one it is within nothing but `Any`.
 - **`Type`** is a std struct whose one field starts with `_`, which only its declaring module can name (§5.2,
-  field-name visibility), so it is made and never read into; rule 6 lists what makes one. Every type the type syntax
+  field-name visibility), so it is made and never read into; rule 6 lists what makes one. The field is of a private
+  enum, and a variant of an enum a module can't name isn't named bare there either (§13.1, the human's decision in
+  P4, one rule for every private enum): a field loop hands the value out, and nothing matches on it. Every type the type syntax
   spells is reached by `Type.of`, its type arguments the function's own: `Type.of<Array<R[K]>?>()`.
 - **The function is ordinary code.** It reads types as generic code does today: field loops, `keyof`, `S[K]`,
   `annotation<A, S, K>()`, type `match` through its type arguments. No reflection data is added.
@@ -366,6 +368,20 @@ reference pages. Each phase changes the spec with its code.
 - **Rules 2 and 3** add no computed type kind. A type `match` alias's use and a computed alias's are one thing, an
   alias use reduced when its arguments are known; the kind there is generalized and renamed, and the alias's body says
   whether cases or a call reduce it. Its rule makes the one request. "Checking a body never computes a value" (`constants.ts`) ends for these aliases alone.
+- **As built (P4):** the unit is `checker/constructs/declarations/bodies/computed-aliases/`; the kind is
+  `ReducibleUse`, reduced by `TypeRules.reducedUse`; the owner of the run is the use (`ValueOwner`'s `alias`), its
+  call a checked body closed with the use's type arguments. The bound binds kinds as an associated type
+  requirement's does, and one rule says whether any unreduced use is disposable or sendable: by what it is known by.
+  - *A cycle is answered in the entries layer, once* (`foundation/structures/memo/entries/cycles.ts`), not table by
+    table: a type is asked for while bodies are checked and structs laid out, so its run may reach any entry still
+    computing beneath it. The reduction computes inside a cut, which makes it a member of that cycle; a cycle found
+    before a run was abandoned stays its catcher's; a member tells whose cycle it lies on, so an inferred context on
+    a use's cycle reports nothing of its own (5559); and the path a cycle was found by names its links.
+  - *A failure is carried by the error type* (`ErrorType.unreduced`, cause `computed`) and reported where each use is
+    written, a run's by the codes every build-time value fails with (5970 to 5972), a result outside the bound by
+    5974, a cycle by 5975.
+  - Cost: 60 structs of 15 fields, one use each, `ista check`: 1.3 s without, 1.9 s with (about 9 ms a reduction,
+    the run in the worker).
 - **The spike** (`research/spike-type-from-a-run.md`) built it in 259 lines with the evaluator, forms, lowering and
   runtime untouched, and settled:
   - the reduction is an entry, keyed by canonical keys, so the editor's recheck and the cycle graph need nothing new;
