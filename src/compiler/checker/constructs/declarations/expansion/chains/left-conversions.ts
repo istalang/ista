@@ -1,25 +1,25 @@
 /**
  * The values a generic function's code puts into an `any` that only an instantiation decides
- * (§8.3), kept as every such question is: closed over the calls it makes (closed-over-calls.ts).
+ * (§8.3), kept as every such question is: closed over the calls it makes (../closed-over-calls.ts).
  *
  * - **A value written into an `any`** whose type, or the `any` type, names the function's own type
  *   parameters: only an instantiation says which type is put in, and so which types an `any`
- *   holds (../expansion/held-members.ts).
+ *   holds (../held/held-members.ts).
  * - **A read of only some of what a value holds**, a type test's or a pattern's (§11.3), one of
  *   whose types isn't known yet: only an instantiation says whether it reads an `any` out, or
  *   takes a value of a type known into the `any` it was tested as. The second no code writes, so
  *   the witnesses it carries are instantiated where the instantiation is (`DecidedConversion.by`).
  *
  * What an instantiation decides keeps its types as the function writes them (`Written`): whether a
- * chain of instantiations ends is read off them (chains/instance-chains.ts).
+ * chain of instantiations ends is read off them (instance-chains.ts).
  */
 
-import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
-import type { HeldRead } from '../../../surface/body/checked-body.ts';
-import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
+import { typeParametersOf } from '../../../../../syntax/declarations/binders.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { codeBodiesOf } from '../../../../rules/flow/function-code.ts';
+import type { HeldRead } from '../../../../surface/body/checked-body.ts';
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import {
   type Conversion,
   conversionsPutBy,
@@ -27,13 +27,13 @@ import {
   heldConversions,
   heldPairs,
   witnessesPutIn,
-} from '../../../types/fitting/any-conversions.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { isKnown } from '../../../types/parts/knowing.ts';
-import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
-import { membersOf, type OpenKey, type Type } from '../../../types/type/index.ts';
-import { laidOutThrough, unfolded } from '../../../types/type/recursive-types.ts';
-import { closedOverCalls, type TypeMapping, typeMappingOf } from './closed-over-calls.ts';
+} from '../../../../types/fitting/any-conversions.ts';
+import { sameNormalForm } from '../../../../types/identity/identity.ts';
+import { isKnown } from '../../../../types/parts/knowing.ts';
+import { mentionsAnyOf } from '../../../../types/parts/type-parts.ts';
+import { membersOf, type OpenKey, type Type } from '../../../../types/type/index.ts';
+import { laidOutThrough, unfolded } from '../../../../types/type/recursive-types.ts';
+import { closedOverCalls, type TypeMapping, typeMappingOf } from '../closed-over-calls.ts';
 
 /** A function at its type arguments, as a call instantiating it gives them. */
 export type Instance = Pick<FunctionCall, 'function' | 'typeArguments'>;

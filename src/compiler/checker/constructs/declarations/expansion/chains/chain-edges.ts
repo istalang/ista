@@ -1,12 +1,12 @@
 /**
- * The edges of one chain of instances (instance-chains.ts): a set, since an edge is a pair of type
- * parameters and whether it expands, of which a chain makes few however long it is. Kept as a
- * list, two histories joined, a value's and the read's that found it, repeat what they share, and
- * a chain of n steps carries 2^n edges.
+ * The edges of one chain of instances (instance-chains.ts, step-edges.ts): a set, since an edge is
+ * a pair of type parameters and whether it expands, of which a chain makes few however long it is.
+ * Kept as a list, two histories joined, a value's and the read's that found it, repeat what they
+ * share, and a chain of n steps carries 2^n edges.
  */
 
 import { typeKeys } from '../../../../types/identity/type-keys/index.ts';
-import type { ArgumentEdge } from '../../expansion/edges.ts';
+import type { ArgumentEdge } from '../edges.ts';
 
 export class ChainEdges {
   /** The edges of a chain no step was taken on. */

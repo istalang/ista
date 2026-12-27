@@ -140,7 +140,7 @@ function questions(
     }
     // A witness a read out of an `any` finds among the code run is instantiated by no call written:
     // asked here, where the constant's call would run it, and reported by the module bringing the
-    // value and the read together (../expansion/held-members.ts).
+    // value and the read together (../expansion/held/held-members.ts).
     return !(
       instantiated.failsCarried() ||
       instantiated.isEndless() ||

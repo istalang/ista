@@ -153,8 +153,8 @@ export function heldPairs({
  * What the read `pair` stands for puts into an `any`, its types known: into each `any` type read
  * that `from` doesn't hold as it is, which a type test or a pattern narrowed to, the type held
  * where that `any` may hold it. An `any` held is put in as each type it holds in turn, which the
- * code running knows (constructs/declarations/expansion/held-members.ts), into the `any` the type
- * read names, a meet's own; a type not known yet is left the instantiation making it known.
+ * code running knows (constructs/declarations/expansion/held/held-members.ts), into the `any` the
+ * type read names, a meet's own; a type not known yet is left the instantiation making it known.
  */
 export function heldConversions(
   { traitObjects }: Pick<Checker, 'traitObjects'>,

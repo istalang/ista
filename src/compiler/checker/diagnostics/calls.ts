@@ -119,6 +119,11 @@ export const callTemplates = {
     message: (name: string) =>
       `'${name}' would need endlessly many instantiations: it calls itself, directly or not, with a type argument built from its own.`,
   },
+  chainOverBudget: {
+    code: 5146,
+    message: (name: string, budget: number) =>
+      `Instantiating '${name}' takes instantiations no call writes of more than ${budget} types in all: those of the witnesses a value it puts into an 'any' type carries, and of the values they put in (§8.1).`,
+  },
   expandingType: {
     code: 5125,
     message: (type: string, field: string) =>

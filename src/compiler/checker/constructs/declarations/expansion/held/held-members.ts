@@ -1,13 +1,13 @@
 /**
- * What an `any` holds, where a read takes it out into another `any` (§8.3, §11.3). A type test or
- * a pattern narrows a value of `any(Named)` to `any(Goes)`, and reading it so converts every type
- * the `any` holds that `any(Goes)` may hold too: each is put into `any(Goes)` there, its witnesses
+ * What an `any` holds, where a read takes it out into another `any` (§8.3, §11.3). A type test or a
+ * pattern narrows a value of `any(Named)` to `any(Goes)`, and reading it so converts every type the
+ * `any` holds that `any(Goes)` may hold too: each is put into `any(Goes)` there, its witnesses
  * instantiated with no call writing them and no conversion naming the type. The code reading knows
  * only the `any`; which types it holds is known to the code putting them in, anywhere in the
  * program. Lowering knows both, having reached every conversion (lowering/values/members/
- * holdings.ts `heldVariants`); this gives the checker the same conversions, so each is judged as
- * a written one is: the noted checks of its witnesses (../noted-checks/), and the expansion graph's
- * edge to them (functions.ts).
+ * holdings.ts `heldVariants`); this gives the checker the same conversions, so each is judged as a
+ * written one is: the noted checks of its witnesses (../../noted-checks/), and the expansion
+ * graph's edge to them (../functions.ts).
  *
  * - **Asked as the expansion rule asks:** per module, over the code its own code runs, so a
  *   module's diagnostics never depend on a module importing it. A value put in is a conversion of
@@ -28,10 +28,10 @@
  *   constant's call lowered while the program is checked: neither runs a module's check, and
  *   each has read those bodies already and reads no other, whose mistakes would be taken for its
  *   own. A module's check is the same closure over the code its own code runs.
- * - **A conversion found joins its code's conversions** (run-code.ts `FoundIn`), at the value
+ * - **A conversion found joins its code's conversions** (../run-code.ts `FoundIn`), at the value
  *   put in: the edges, the calls and the notes of a written one are its own. In generic code it
  *   names the function's type parameters, as the value put in does; the call instantiating the
- *   function is left that value (run-code.ts `conversions`), so it finds the conversion again at
+ *   function is left that value (../run-code.ts `conversions`), so it finds the conversion again at
  *   the types it gives, and so does a value carrying the instance into an `any`, which no call
  *   writes (held-closure.ts).
  *
@@ -40,23 +40,26 @@
  * refuses programs that never bring the two together.
  */
 
-import { sameItems } from '../../../../../foundation/structures/equality.ts';
-import { eachReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
-import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { Entity } from '../../../../binder/entities/index.ts';
-import { isStdModuleId, type ModuleId } from '../../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { Is, IsNot, MatchCase } from '../../../../syntax/expressions/control/match.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
-import type { Identifier } from '../../../../syntax/tree/node.ts';
-import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
-import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import type { RunCode } from '../../../surface/calls/expansion-run.ts';
-import { conversionsReadBy, type SitedConversion } from '../../../types/fitting/any-conversions.ts';
-import type { InstanceChains } from '../noted-checks/chains/instance-chains.ts';
-import { awaitsReading } from '../noted-checks/left-conversions.ts';
-import { type CodeRun, type Found, HeldClosure } from './held-closure.ts';
+import { sameItems } from '../../../../../../foundation/structures/equality.ts';
+import { eachReachedFrom } from '../../../../../../foundation/structures/graphs/reachable.ts';
+import type { EntryTable } from '../../../../../../foundation/structures/memo/entries/index.ts';
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
+import type { Entity } from '../../../../../binder/entities/index.ts';
+import { isStdModuleId, type ModuleId } from '../../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import type { Is, IsNot, MatchCase } from '../../../../../syntax/expressions/control/match.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../../syntax/tree/index.ts';
+import type { Identifier } from '../../../../../syntax/tree/node.ts';
+import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
+import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
+import type { RunCode } from '../../../../surface/calls/expansion-run.ts';
+import {
+  conversionsReadBy,
+  type SitedConversion,
+} from '../../../../types/fitting/any-conversions.ts';
+import type { InstanceChains } from '../chains/instance-chains.ts';
+import { awaitsReading } from '../chains/left-conversions.ts';
+import { type CodeRun, type Ended, type Found, HeldClosure, type Overrun } from './held-closure.ts';
 import { HeldTypes } from './held-types.ts';
 
 /** What a module's code brings together. */
@@ -65,9 +68,11 @@ interface Brought {
   readonly reported: readonly Found[];
   /** Every conversion found among the code it runs, keyed. */
   readonly keys: ReadonlySet<string>;
+  /** The chains past their budget that start in its own code (`HeldClosure.overrun`). */
+  readonly overrun: readonly Overrun[];
 }
 
-const none: Brought = { reported: [], keys: new Set() };
+const none: Brought = { reported: [], keys: new Set(), overrun: [] };
 
 export class HeldMembers {
   readonly #checker: CheckerContext;
@@ -75,7 +80,7 @@ export class HeldMembers {
   readonly #chains: InstanceChains;
   /**
    * Whether a module's code reads an `any` out of another, or may once an instantiation says its
-   * types (`awaitsReading`): what run-code.ts leaves the calls, so the two never part.
+   * types (`awaitsReading`): what ../run-code.ts leaves the calls, so the two never part.
    */
   readonly #reads: EntryTable<CheckerNote, ModuleId, boolean>;
   readonly #brought: EntryTable<CheckerNote, ModuleId, Brought>;
@@ -99,15 +104,21 @@ export class HeldMembers {
 
   /**
    * The conversions found that `code`'s module reports in `code` (the banner), each instantiating
-   * the witnesses it carries; none whose chain of instantiations has no end (`endlessIn`).
+   * the witnesses it carries; none whose chain of instantiations isn't followed to its end
+   * (`endedIn`).
    */
   foundIn(code: RunCode): readonly SitedConversion[] {
-    return this.#reportedIn(code).filter(({ endless }) => endless === undefined);
+    return this.#reportedIn(code).filter(({ end }) => end === undefined);
   }
 
-  /** The conversions found that `code`'s module reports in `code` as endless instantiations. */
-  endlessIn(code: RunCode): readonly EndlessFound[] {
-    return this.#reportedIn(code).filter(isEndless);
+  /**
+   * The chains of instantiations `code`'s module reports in `code` as not followed to their end:
+   * those the conversions found there start, and those past their budget with none found on them.
+   */
+  endedIn(code: RunCode): readonly Overrun[] {
+    const { overrun } = this.#brought.get(this.#checker.moduleOf(code));
+    const found = this.#reportedIn(code).filter(isEnded);
+    return [...found, ...overrun.filter((each) => each.code === code)];
   }
 
   #reportedIn(code: RunCode): readonly Found[] {
@@ -181,6 +192,7 @@ export class HeldMembers {
     return {
       reported: this.reportedAmong(closure, own, elsewhere),
       keys: new Set(closure.found.map(({ key }) => key)),
+      overrun: closure.overrun.filter(({ code }) => own.has(code)),
     };
   }
 
@@ -208,12 +220,7 @@ export class HeldMembers {
     const placed = new Map<string, readonly Found[]>();
     return () =>
       closure.found.flatMap((each) => {
-        const id = [
-          each.key,
-          typeKeys.identityOf(each.site),
-          each.puts.size,
-          each.endless !== undefined,
-        ];
+        const id = [each.key, typeKeys.identityOf(each.site), each.puts.size, each.end?.kind];
         return memo(placed, id.join(' '), () => this.#reportedByRun(closure, each));
       });
   }
@@ -353,10 +360,10 @@ function mayNameAny(entity: Entity | undefined): boolean {
   }
 }
 
-/** Whether the chain of instantiations `found` starts has no end (held-closure.ts). */
-function isEndless(found: Found): found is EndlessFound {
-  return found.endless !== undefined;
+/** Whether the chain of instantiations `found` starts isn't followed to its end (held-closure.ts). */
+function isEnded(found: Found): found is EndedFound {
+  return found.end !== undefined;
 }
 
-/** A conversion found whose chain of instantiations has no end. */
-type EndlessFound = Found & { readonly endless: FunctionDeclaration };
+/** A conversion found whose chain of instantiations isn't followed to its end. */
+type EndedFound = Found & { readonly end: Ended };

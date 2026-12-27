@@ -6,11 +6,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codesIn } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { compileProgram, diagnose } from '../../../../compile.ts';
-import type { ProgramDiagnostics } from '../../../../module-diagnostics.ts';
-import { idOf } from '../../../../program/program.test-kit.ts';
+import { codesIn } from '../../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { compileProgram, diagnose } from '../../../../../compile.ts';
+import type { ProgramDiagnostics } from '../../../../../module-diagnostics.ts';
+import { idOf } from '../../../../../program/program.test-kit.ts';
 
 /** What every case declares: a union meets `D` only through its own function, so `b` at one fails. */
 const declared = `
@@ -277,6 +277,56 @@ live async fn main():
 `;
 }
 
+/**
+ * `depth` structs, each annotated twice with the next, at two types built from its own argument,
+ * every annotation's witness reading the annotations of what it holds: 2^depth distinct instances
+ * and no cycle.
+ */
+function annotatedTwiceInTurn(depth: number): string {
+  const structs = Array.from(
+    { length: depth },
+    (_, at) =>
+      `@Box<D${at + 1}<Array<S>>>{1}\n@Bag<D${at + 1}<(S, S)>>{2}\nstruct D${at}<S> { a: Int }`,
+  );
+  return `
+trait Counts { fn counts(self: Self) -> Int }
+struct Box<S> { n: Int }
+fn counts<S>(self: Box<S>) -> Int:
+  annotations<any(Counts), S>().map(fn(each): each.counts()).length()
+struct Bag<S> { n: Int }
+fn counts<S>(self: Bag<S>) -> Int:
+  annotations<any(Counts), S>().map(fn(each): each.counts()).length()
+${structs.join('\n')}
+struct D${depth}<S> { a: Int }
+live async fn main():
+  const r = Box<D0<Int>>{1}.counts()
+`;
+}
+
+/**
+ * `count` generic structs, the witness of each putting in the next at a type twice its own: as
+ * many instances, the last of a type of 2^count parts. `reads` has a read take each out as another
+ * `any`, so a check follows the values code writes as a build does.
+ */
+function witnessesDoubling(count: number, reads: boolean): string {
+  const structs = Array.from({ length: count }, (_, at) => {
+    const next = at + 1 < count ? `Q${at + 1}<(S, S)>{self.n}` : 'self';
+    return `
+struct Q${at}<S> { n: Int }
+fn a<S>(self: Q${at}<S>) -> any(A): ${next}
+fn b<S>(self: Q${at}<S>) -> Int: 1`;
+  });
+  return `
+trait A { fn a(self: Self) -> any(A) }
+trait B { fn b(self: Self) -> Int }
+fn ask(x: any(A)) -> Int:
+  ${reads ? 'if x is any(B):\n    return x.b()\n  0' : '0'}
+${structs.join('')}
+live async fn main():
+  const r = ask(Q0<Int>{1})
+`;
+}
+
 /** The codes a check of `text` reports, and those a build of it does, or that it built. */
 function checkedAndBuilt(text: string) {
   const program = stdProgramOf({ main: text });
@@ -314,5 +364,23 @@ describe('an instantiation no call writes', () => {
 
   it('is found through eighty witnesses each putting in the next', () => {
     expect(checkedAndBuilt(witnessesInTurn(80))).toEqual({ checked: [], built: 'built' });
+  });
+
+  it("is refused past its chain's budget, by a check and by a build alike", () => {
+    const refused = { checked: [5146], built: [5146] };
+    expect(checkedAndBuilt(annotatedTwiceInTurn(24))).toEqual(refused);
+    expect(checkedAndBuilt(witnessesDoubling(14, true))).toEqual(refused);
+  });
+
+  it("is made within its chain's budget", () => {
+    const made = { checked: [], built: 'built' };
+    expect(checkedAndBuilt(annotatedTwiceInTurn(3))).toEqual(made);
+    expect(checkedAndBuilt(witnessesDoubling(4, true))).toEqual(made);
+  });
+
+  // A check follows the values code writes only where a read out of an `any` may find one
+  // (held-members.ts), as it lowers no written call either: the build is what refuses these.
+  it('is refused past its budget by the build where no read has the check follow it', () => {
+    expect(checkedAndBuilt(witnessesDoubling(14, false))).toEqual({ checked: [], built: [5146] });
   });
 });

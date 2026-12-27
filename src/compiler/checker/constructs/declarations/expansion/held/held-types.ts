@@ -8,11 +8,11 @@
  * witnesses each putting in the next costs n rounds over n² conversions.
  */
 
-import { addToGroup } from '../../../../../foundation/structures/collections/groups.ts';
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { witnessesPutIn } from '../../../types/fitting/any-conversions.ts';
-import type { AnyType, Type } from '../../../types/type/index.ts';
+import { addToGroup } from '../../../../../../foundation/structures/collections/groups.ts';
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { witnessesPutIn } from '../../../../types/fitting/any-conversions.ts';
+import type { AnyType, Type } from '../../../../types/type/index.ts';
 import type { Found, MadeConversion } from './held-closure.ts';
 
 /** A type an `any` holds, and the values of it put into an `any` as written that reached it. */

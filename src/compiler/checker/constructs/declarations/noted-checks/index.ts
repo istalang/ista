@@ -54,9 +54,9 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
+import { type InstanceChains, instanceKey } from '../expansion/chains/instance-chains.ts';
 import { AnnotationReads, instanceAt } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
-import { type InstanceChains, instanceKey } from './chains/instance-chains.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
@@ -72,11 +72,12 @@ export class NotedChecks {
   readonly #unownedWitnesses: UnownedWitnesses;
   readonly #instantiating: Instantiating;
 
-  constructor(checker: CheckerContext) {
+  /** `chains` gives what an instantiation decides and carries (../expansion/chains/). */
+  constructor(checker: CheckerContext, chains: InstanceChains) {
     this.#checker = checker;
     this.#requirements = new ReductionRequirements(checker);
     this.#anyEntries = new AnyEntries(checker);
-    this.#annotationReads = new AnnotationReads(checker);
+    this.#annotationReads = new AnnotationReads(checker, chains);
     this.#narrowedTraits = new NarrowedTraits(checker);
     this.#unownedWitnesses = new UnownedWitnesses(checker);
     this.#instantiating = {
@@ -124,7 +125,7 @@ export class NotedChecks {
   /**
    * The first thing the instantiation `call` makes fails of what its function asks of it, or one
    * a read of its makes in turn does, as a diagnostic made where it is reported; undefined where
-   * none fails. For whoever instantiates a call no site writes (../expansion/held-members.ts).
+   * none fails. For whoever instantiates a call no site writes (../expansion/held/held-members.ts).
    */
   problemInstantiated(call: FunctionCall): InstantiationProblem | undefined {
     const judged = new Set<string>();
@@ -146,11 +147,6 @@ export class NotedChecks {
       }
     }
     return undefined;
-  }
-
-  /** What an instantiation decides and carries, for whoever walks instances. */
-  get chains(): InstanceChains {
-    return this.#annotationReads.chains;
   }
 
   /** Runs the check `note` asked for, read by the entry computing now. */

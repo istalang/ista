@@ -8,7 +8,7 @@
  * A value put into an `any` is the call choosing its witnesses (§8.3): a requirement called on the
  * `any` runs whichever was put in, wherever. Where the value's type is one only an instantiation
  * decides (a type parameter, a struct condition's field), the function leaves the conversion to
- * the calls instantiating it (../noted-checks/left-conversions.ts); the call making the type known
+ * the calls instantiating it (chains/left-conversions.ts); the call making the type known
  * is where the value is put in.
  */
 
@@ -30,8 +30,8 @@ import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { conversionsPutBy, type SitedConversion } from '../../../types/fitting/any-conversions.ts';
 import { type PutRequirement, putRequirements } from '../../../types/traits/met-requirements.ts';
-import type { DecidedConversion, Written } from '../noted-checks/left-conversions.ts';
 import { namesReadUnder } from '../used-code/names-read.ts';
+import type { DecidedConversion, Written } from './chains/left-conversions.ts';
 import { isGeneric } from './edges.ts';
 
 /** The code a module of `items` runs: its functions, those its fields read as, and its constants. */
@@ -40,8 +40,8 @@ export function runCodeOf(items: readonly (Declaration | Invalid)[]): readonly R
 }
 
 /**
- * The conversions a read out of an `any` finds in a code (held-members.ts), as whoever judges the
- * code found them: a module's check among the code it runs, a run among the code run.
+ * The conversions a read out of an `any` finds in a code (held/held-members.ts), as whoever judges
+ * the code found them: a module's check among the code it runs, a run among the code run.
  */
 export type FoundIn = (code: RunCode) => readonly SitedConversion[];
 
@@ -66,7 +66,7 @@ export class RunCodeReads {
 
   /**
    * `decidedBy` gives the values a call's instantiation puts into an `any`: what its function left
-   * it, and what its reads of annotations take (../noted-checks/chains/instance-chains.ts).
+   * it, and what its reads of annotations take (chains/instance-chains.ts).
    */
   constructor(
     checker: CheckerContext,

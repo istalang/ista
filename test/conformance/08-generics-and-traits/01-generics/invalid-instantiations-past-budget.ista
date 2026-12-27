@@ -1,0 +1,91 @@
+# A value put into an `any` type carries its witnesses in, each an instantiation no call writes,
+# and a witness may put in more (§8.1, §8.3). A chain of them that ends may still be more than a
+# build makes: past its budget it is a compile error where the first is written, never a check
+# that runs out of memory.
+
+trait Counts { fn counts(self: Self) -> Int }
+
+struct Box<S> { n: Int }
+fn counts<S>(self: Box<S>) -> Int:
+    annotations<any(Counts), S>().map(fn(each): each.counts()).length()
+
+struct Bag<S> { n: Int }
+fn counts<S>(self: Bag<S>) -> Int:
+    annotations<any(Counts), S>().map(fn(each): each.counts()).length()
+
+# Each reads the next at two types built from its own argument: twice the instances at each step,
+# and no cycle.
+@Box<D1<Array<S>>>{1}
+@Bag<D1<(S, S)>>{2}
+struct D0<S> { a: Int }
+@Box<D2<Array<S>>>{1}
+@Bag<D2<(S, S)>>{2}
+struct D1<S> { a: Int }
+@Box<D3<Array<S>>>{1}
+@Bag<D3<(S, S)>>{2}
+struct D2<S> { a: Int }
+@Box<D4<Array<S>>>{1}
+@Bag<D4<(S, S)>>{2}
+struct D3<S> { a: Int }
+@Box<D5<Array<S>>>{1}
+@Bag<D5<(S, S)>>{2}
+struct D4<S> { a: Int }
+@Box<D6<Array<S>>>{1}
+@Bag<D6<(S, S)>>{2}
+struct D5<S> { a: Int }
+@Box<D7<Array<S>>>{1}
+@Bag<D7<(S, S)>>{2}
+struct D6<S> { a: Int }
+@Box<D8<Array<S>>>{1}
+@Bag<D8<(S, S)>>{2}
+struct D7<S> { a: Int }
+struct D8<S> { a: Int }
+
+fn branches() -> Int:
+    Box<D0<Int>>{1}.counts()
+    #~^ 5146 `Box<D0<Int>>{1}.counts()`
+
+# Three steps of it are a few dozen instances.
+fn branchesLittle() -> Int: Box<D5<Int>>{1}.counts()
+
+# Each reads the next at a type twice its own: one instance at each step, the last of a type no
+# build spells.
+@Box<L1<(S, S)>>{1}
+struct L0<S> { a: Int }
+@Box<L2<(S, S)>>{1}
+struct L1<S> { a: Int }
+@Box<L3<(S, S)>>{1}
+struct L2<S> { a: Int }
+@Box<L4<(S, S)>>{1}
+struct L3<S> { a: Int }
+@Box<L5<(S, S)>>{1}
+struct L4<S> { a: Int }
+@Box<L6<(S, S)>>{1}
+struct L5<S> { a: Int }
+@Box<L7<(S, S)>>{1}
+struct L6<S> { a: Int }
+@Box<L8<(S, S)>>{1}
+struct L7<S> { a: Int }
+@Box<L9<(S, S)>>{1}
+struct L8<S> { a: Int }
+@Box<L10<(S, S)>>{1}
+struct L9<S> { a: Int }
+struct L10<S> { a: Int }
+
+fn doubles() -> Int:
+    Box<L0<Int>>{1}.counts()
+    #~^ 5146 `Box<L0<Int>>{1}.counts()`
+
+fn doublesLittle() -> Int: Box<L6<Int>>{1}.counts()
+
+# Each reads the next at its own argument: as many instances as declarations, however many a
+# program writes.
+@Box<Same1<S>>{1}
+struct Same0<S> { a: Int }
+@Box<Same2<S>>{1}
+struct Same1<S> { a: Int }
+@Box<Same3<S>>{1}
+struct Same2<S> { a: Int }
+struct Same3<S> { a: Int }
+
+fn same() -> Int: Box<Same0<Int>>{1}.counts()

@@ -27,11 +27,12 @@ export interface ExpansionRun {
    */
   readonly add: (code: Iterable<RunCode>) => ReadonlyMap<RunCode, readonly CheckerDiagnostic[]>;
   /**
-   * Whether an instantiation the code added makes with no call written fails what its function
-   * asks of it: a witness carried by what a read out of an `any` finds among it
-   * (constructs/declarations/expansion/held-members.ts), reported by `add` at the value put in.
+   * Whether an instantiation the code added makes with no call written fails what its function asks
+   * of it: a witness carried by what a read out of an `any` finds among it
+   * (constructs/declarations/expansion/held/held-members.ts), reported by `add` at the value put
+   * in.
    */
   readonly failsCarried: () => boolean;
-  /** Whether what was added so far holds a call that never stops instantiating. */
+  /** Whether what was added so far holds a call that never stops instantiating, or does past a chain's budget. */
   readonly isEndless: () => boolean;
 }

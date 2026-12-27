@@ -79,24 +79,26 @@ import {
   dispatchedWitnesses,
   instanceOf,
 } from '../../../surface/calls/witness-closing/index.ts';
-import type { SitedConversion } from '../../../types/fitting/any-conversions.ts';
 import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { InstanceChains } from '../noted-checks/chains/instance-chains.ts';
+import { chainEndDiagnostic } from './chains/chain-budget.ts';
+import type { InstanceChains } from './chains/instance-chains.ts';
 import { growingAmong, isGeneric } from './edges.ts';
 import {
   closedBy,
   type Edge,
+  instantiatedBy,
   metEdges,
   type Reported,
   type SitedEdge,
   sameEdges,
   sameReported,
+  unsited,
   usedBy,
 } from './function-edges.ts';
-import type { Found } from './held-closure.ts';
-import { HeldMembers } from './held-members.ts';
+import type { Ended, Found, Overrun } from './held/held-closure.ts';
+import { HeldMembers } from './held/held-members.ts';
 import { type OpenCall, openRequirementCalls } from './open-requirement-calls.ts';
 import { type FoundIn, noneFound, RunCodeReads, runCodeOf } from './run-code.ts';
 
@@ -115,8 +117,8 @@ export class Expansion {
   readonly #checker: CheckerContext;
   readonly #code: RunCodeReads;
   readonly #held: HeldMembers;
-  readonly #instantiations: Instantiations;
-  /** The conversions a module's check finds in each code (held-members.ts). */
+  readonly #problemInstantiated: Instantiations;
+  /** The conversions a module's check finds in each code (held/held-members.ts). */
   readonly #found: FoundIn = (code) => this.#held.foundIn(code);
   /** The edges each function's or constant's code makes, apart from their call sites, so an edit moving a call cuts off. */
   readonly #edges: EntryTable<CheckerNote, RunCode, readonly Edge[]>;
@@ -129,11 +131,13 @@ export class Expansion {
   /** Each one's reports, at the calls making its expanding edges. */
   readonly #reports: EntryTable<CheckerNote, RunCode, void, ModuleId>;
 
-  /** `instantiations` judges what a function asks of an instantiation (../noted-checks/). */
-  constructor(checker: CheckerContext, instantiations: Instantiations) {
+  /**
+   * `chains` gives what an instantiation decides and carries (chains/instance-chains.ts);
+   * `instantiations` judges what a function asks of an instantiation.
+   */
+  constructor(checker: CheckerContext, chains: InstanceChains, instantiations: Instantiations) {
     this.#checker = checker;
-    this.#instantiations = instantiations;
-    const { chains } = instantiations;
+    this.#problemInstantiated = instantiations;
     this.#code = new RunCodeReads(checker, (call) => chains.decidedBy(call));
     this.#held = new HeldMembers(
       checker,
@@ -175,8 +179,8 @@ export class Expansion {
   check(module: ModuleId): void {
     for (const maker of this.#own(module)) {
       this.#reports.get(maker, module);
-      for (const found of this.#held.endlessIn(maker)) {
-        this.#checker.report(module, endlessDiagnostic(found.site, found.endless));
+      for (const found of this.#held.endedIn(maker)) {
+        this.#checker.report(module, endedDiagnostic(found.site, found.end));
       }
       // A conversion a read out of an `any` finds instantiates its witnesses with no call written.
       for (const found of this.#held.foundIn(maker)) {
@@ -202,6 +206,7 @@ export class Expansion {
     const foundIn: FoundIn = (code) => foundByCode.get(code) ?? [];
     let endless = false;
     let fails = false;
+    let overrun = 0;
     return {
       functions,
       isEndless: () => endless,
@@ -218,14 +223,16 @@ export class Expansion {
         }
         found = placed();
         foundByCode = Map.groupBy(
-          found.filter((each) => each.endless === undefined),
+          found.filter((each) => each.end === undefined),
           (each) => each.code,
         );
         const unjudged = found.filter((each) => {
           const key = `${each.key} ${typeKeys.identityOf(each.site)}`;
           return !judged.has(key) && judged.add(key) !== undefined;
         });
-        const mistaken = this.#mistakenAmong(unjudged);
+        // A chain past its budget is told once: the closure keeps those it told before.
+        const mistaken = this.#mistakenAmong(unjudged, closure.overrun.slice(overrun));
+        overrun = closure.overrun.length;
         for (const { code } of unjudged) {
           grown.add(this.#checker.moduleOf(code));
         }
@@ -233,7 +240,7 @@ export class Expansion {
         const reported = [...grown].flatMap((module) =>
           this.#endlessAmong(byModule.get(module) ?? new Set(), foundIn),
         );
-        endless ||= reported.length > 0 || unjudged.some((each) => each.endless !== undefined);
+        endless ||= reported.length > 0 || unjudged.some((each) => each.end !== undefined);
         for (const [maker, each] of Map.groupBy(reported, ({ edge }) => edge.maker)) {
           memo(mistaken, maker, (): CheckerDiagnostic[] => []).push(
             ...this.#expanding(maker, each, foundIn),
@@ -244,26 +251,37 @@ export class Expansion {
     };
   }
 
-  /** The diagnostics of the conversions among `found` whose witnesses fail, by their code. */
-  #mistakenAmong(found: readonly Found[]): Map<RunCode, CheckerDiagnostic[]> {
+  /**
+   * The diagnostics of the conversions among `found` whose witnesses fail, and of the chains
+   * `overrun`, past their budget, by their code.
+   */
+  #mistakenAmong(
+    found: readonly Found[],
+    overrun: readonly Overrun[],
+  ): Map<RunCode, CheckerDiagnostic[]> {
     const mistaken = new Map<RunCode, CheckerDiagnostic[]>();
-    for (const each of found) {
-      const problem =
-        each.endless === undefined
-          ? this.#problemOf(each)
-          : endlessDiagnostic(each.site, each.endless);
+    const told = [
+      ...found.map((each) => ({ ...each, problem: this.#problemOf(each) })),
+      ...overrun.map((each) => ({ ...each, problem: endedDiagnostic(each.site, each.end) })),
+    ];
+    for (const { code, problem } of told) {
       if (problem !== undefined) {
-        memo(mistaken, each.code, (): CheckerDiagnostic[] => []).push(problem);
+        memo(mistaken, code, (): CheckerDiagnostic[] => []).push(problem);
       }
     }
     return mistaken;
   }
 
-  /** The first thing a witness `found` carries fails of what its function asks, at its site. */
-  #problemOf(found: SitedConversion): CheckerDiagnostic | undefined {
+  /**
+   * The first thing a witness `found` carries fails of what its function asks, at its site; how
+   * its chain ends, where that isn't followed to its end.
+   */
+  #problemOf(found: Found): CheckerDiagnostic | undefined {
+    if (found.end !== undefined) {
+      return endedDiagnostic(found.site, found.end);
+    }
     for (const { site, call } of carriedBy(this.#checker, found)) {
-      const problem =
-        call.kind === 'function' ? this.#instantiations.problemInstantiated(call) : undefined;
+      const problem = call.kind === 'function' ? this.#problemInstantiated(call) : undefined;
       if (problem !== undefined) {
         return problem(site.span);
       }
@@ -443,29 +461,19 @@ export class Expansion {
   }
 }
 
-/** What judges an instantiation no site writes, and gives what an instantiation decides. */
-export interface Instantiations {
-  readonly chains: InstanceChains;
-  /** The first thing `call`'s instantiation fails, made where it is reported; else undefined. */
-  readonly problemInstantiated: (
-    call: FunctionCall,
-  ) => ((at: AnchoredSpan) => CheckerDiagnostic) | undefined;
-}
-
-/** That the chain of instantiations `found` starts has no end (held-closure.ts), where it is reported. */
-function endlessDiagnostic(site: NodeOf<string>, endless: FunctionDeclaration): CheckerDiagnostic {
-  return checkerDiagnostics.expandingInstantiation(site.span, declaredFunctionName(endless));
-}
-
-/** `edges` apart from where their calls stand. */
-function unsited(edges: readonly SitedEdge[]): readonly Edge[] {
-  return edges.map(({ site: _site, ...edge }) => edge);
-}
+/**
+ * What judges an instantiation no site writes: the first thing `call`'s instantiation fails, made
+ * where it is reported; else undefined.
+ */
+type Instantiations = (call: FunctionCall) => ((at: AnchoredSpan) => CheckerDiagnostic) | undefined;
 
 /**
- * The function `edge`'s report names as never done instantiating: the one whose code makes it, or,
- * made by a constant, which nothing instantiates, the one it leads to.
+ * That a chain of instantiations isn't followed to its end (held/held-closure.ts), where it is
+ * reported.
  */
-function instantiatedBy({ maker, callee }: Edge): string {
-  return (maker.kind === 'FunctionDeclaration' ? maker : callee).name.text;
+function endedDiagnostic(
+  site: NodeOf<string>,
+  { kind, function: reached }: Ended,
+): CheckerDiagnostic {
+  return chainEndDiagnostic(kind, site.span, declaredFunctionName(reached));
 }
