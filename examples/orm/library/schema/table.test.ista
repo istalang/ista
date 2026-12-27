@@ -1,5 +1,5 @@
 from '/std/decimal' import Decimal
-from '/std/json' import Encodable, Json, JsonName, JsonSkip
+from '/std/json' import Json, JsonName, JsonSkip
 from '/std/testing' import assert, assertEq, expectPanic, Suite, Test, test
 from '/std/time' import Time
 from './shapes' import ColumnType, IndexInfo, Reference
@@ -330,7 +330,6 @@ ista async fn refusals():
   )
   assertRefused(await expectPanic(fn(): tableOf<HugeDefault>()), "doesn't fit in 64 bits")
   assertRefused(await expectPanic(fn(): tableOf<TwoTargets>()), "'bossId' has two @References")
-  assertRefused(await expectPanic(fn(): tableOf<TwoDefaults>()), "'count' has two @DefaultValue")
   assertRefused(await expectPanic(fn(): tableOf<FilledText>()), "only an Int or a Time can")
   assertRefused(await expectPanic(fn(): tableOf<FilledOptional>()), "so it is never none")
   assertRefused(
@@ -389,13 +388,11 @@ struct Boss:
   @References<Boss, "id">
   bossId: Int
 
-# An annotation of a test's own, which says both what the library reads by trait.
+# An annotation of a test's own, which says what the library reads by trait.
 struct Elsewhere
 
 fn target(self: Elsewhere) -> Target:
   Target{table: "boss", column: "id"}
-
-fn given(self: Elsewhere) -> any(Encodable): 2
 
 struct TwoTargets:
   @PrimaryKey
@@ -404,14 +401,6 @@ struct TwoTargets:
   @References<Boss, "id">
   @Elsewhere
   bossId: Int
-
-struct TwoDefaults:
-  @PrimaryKey
-  id: Int
-
-  @DefaultValue{1}
-  @Elsewhere
-  count: Int
 
 struct CountedBoss:
   @PrimaryKey

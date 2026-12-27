@@ -54,13 +54,6 @@ struct DefaultValue<T: Encodable>:
   """
   value: T
 
-trait Defaulting:
-  """An annotation saying what a field's rows get by default, whatever the type of its value."""
-  fn given(self: Self) -> any(Encodable)
-
-fn given<T: Encodable>(self: DefaultValue<T>) -> any(Encodable):
-  self.value
-
 struct Target:
   """What a reference points at, by the database's names."""
   table: String

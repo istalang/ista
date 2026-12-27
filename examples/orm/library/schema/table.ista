@@ -9,7 +9,7 @@ from './references' import unheld
 from './shapes' import columnNamed, IndexInfo, Reference, TableColumn, TableShape
 from './soundness' import clashing, repeated, unsound
 from './annotations' import (
-  Column, columnNameOf, Defaulting, Generated, Index, Indexes
+  Column, columnNameOf, DefaultValue, Generated, Index, Indexes
   PrimaryKey, Referring, tableName, Unique
 )
 
@@ -43,7 +43,7 @@ fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
       isUnique: annotation<Unique, R, K>() != none
       isRenamed: annotation<JsonName, R, K>() != none or annotation<JsonSkip, R, K>() != none
       isGenerated: annotation<Generated, R, K>() != none
-      defaults: annotations<any(Defaulting), R, K>().map { it.given() }
+      defaults: annotations<DefaultValue<any(Encodable)>, R, K>().map { it.value }
       takes: isOne<R[K]>
       to: annotations<any(Referring), R, K>().map { it.target() }
     }
@@ -132,8 +132,6 @@ fn _columnOf(table: String, field: Field) -> TableColumn:
       table
       `the field '${field.name}' has @JsonName or @JsonSkip, which a row's can't; @Column names its column`
     )
-  if field.defaults.length() > 1:
-    _refuse(table, `the field '${field.name}' has two @DefaultValue`)
   const default = match defaultOf(field):
     case Ok(value): value
     case Err(why):

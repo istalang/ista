@@ -21,10 +21,11 @@ struct Field:
   # whether its JSON has another name for it, or none
   isRenamed: Bool
   isGenerated: Bool
-  # what its `@DefaultValue`s give, and what its `@References` name
+  # what its `@DefaultValue` gives, in an array so that a `none` given is told from none given
   defaults: Array<any(Encodable)>
   # whether a value is one of the field's
   takes: inert fn(any(Encodable)) -> Bool
+  # what its `@References` name
   to: Array<Target>
 
 type _KindName = "none" | "any" | "boolean" | "integer" | "real" | "decimal" | "text" | "time" | "unit" | "json"
