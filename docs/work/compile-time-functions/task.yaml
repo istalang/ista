@@ -58,3 +58,18 @@ phases:
     title: A witness found by a type test, judged
     needs: [p9]
     worktree: own
+  - id: p12
+    title: A held literal stays one in a branching value too
+    worktree: own
+  - id: p13
+    title: A line added above a constant runs nothing again
+    worktree: own
+  - id: p14
+    title: A shared entry's notes read once
+    worktree: own
+  - id: p15
+    title: A field loop over a named struct, linear in its fields
+    worktree: own
+  - id: p16
+    title: "Chains of instances: one home, and a walk that ends"
+    worktree: own

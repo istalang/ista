@@ -308,3 +308,49 @@ Found by P9: the third instantiation no call writes. After P9, on its definition
   held by a test that the three kinds (a witness through an `any`, a default filled by a literal, a type test) each
   report instead.
 - §8 and `docs/arch` say it.
+
+## P12 · A held literal stays one in a branching value too
+
+Found by the merge review: §4.2 and §8.1 disagree. The human chose one rule for every place values agree.
+
+- `const r = if b: level() else: "high"` and a `match`'s value are `"low" | "high"` where `level()` gives it, as
+  `pick(level(), "high")` and `[level(), "high"]` are; `if b: level() else: "other"` is still `String`.
+- One home for the rule, in the join (`checker/types/fitting/join.ts`) or in what each place hands it: `isHeldBeside`
+  in the settling of type parameters keeps no copy of it.
+- §4.2 and §8.1 state it once and agree; a conformance test under §4.2 for `if`, `match` and an array, valid and not.
+
+## P13 · A line added above a constant runs nothing again
+
+- An edit that only moves a constant's code (a line added or removed above it, in its module or one it reads) reruns
+  no constant: the run's key holds no position of the file. What a run reports by position (a panic's trace, a
+  diagnostic's span) is still right after the move. A test of each, beside `constant-call-reaches.test.ts`.
+
+## P14 · A shared entry's notes read once
+
+Debt of P5's count.
+
+- An entry lowered for a constant and shared no longer walks all it reached for the notes it hasn't seen
+  (`lowering/tables/kept/lowering-reads.ts`, `foundation/structures/memo/entries/notes.ts`): the walk's share of what
+  a field adds to a table's `ista check` falls from 23% to under 3%, measured as P5 measured it and recorded.
+- No second record of notes beside the entries'; the same diagnostics, in the same order.
+
+## P15 · A field loop over a named struct, linear in its fields
+
+Debt of P5's review.
+
+- `for K in keyof(Wide): if row[K] > 0: n += row[K]` with `Wide` named as written: `ista check` at 240 fields is
+  under 5 times its work at 60 (12.5 today), held by a suite of `test/examples/orm-table-growth.slow.test.ts`.
+- Fixed where the work is (`checker/rules/copies/kept-twice/`, the emptiness of types), for every caller, not by a
+  path of its own for field loops.
+
+## P16 · Chains of instances: one home, and a walk that ends
+
+Debts of the merge review; ends tracker B965.
+
+- `InstanceChains` and `LeftConversions` live under `expansion/`, built where `NotedChecks` and `Expansion` are
+  composed and passed to `AnnotationReads`; `noted-checks/` and `expansion/` import one way.
+- A walk of instances has a budget, its overrun an error at the read as spent fuel is: the branching chain of B965
+  (`D0`..`D24`) reports it under 2 s where it ran out of memory. §8 says it; a conformance test.
+- The report says whether the edge analysis (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`) still earns its
+  place beside the budget, with what deleting it would cost in the errors reported; the human decides.
+- B965 leaves `docs/work/tracker.md`.
