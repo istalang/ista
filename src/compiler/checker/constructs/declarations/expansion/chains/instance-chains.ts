@@ -8,18 +8,12 @@
  * whose declarations grow their own argument has no end: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`
  * reads `Grow<Array<Int>>` after `Grow<Int>`, for good.
  *
- * - **One step, whoever walks.** A chain is advanced in one place (`steps`): the instances a
- *   value carries, and what each decides. The check of one instantiation walks it over what the
- *   instances decide (`followed`); the closure of what an `any` holds (../held/held-closure.ts)
- *   walks it too, giving between two steps what only it knows: the conversions a read out of an
- *   `any` finds.
  * - **A walk ends by its budget alone** (chain-budget.ts), an endless chain as one too long:
- *   both are more than a build makes, and one error says so (5146).
- * - **One reporter:** the check of the instantiation whose walk passes the budget. Every instance
- *   has that check, whoever wrote its value: one a call or a value written makes, where it is
- *   noted; one a conversion found carries, where the conversion is judged (../functions.ts).
- *   The closure follows none that check refuses, and reports only what no one instance's walk
- *   sees: a chain that goes on through the conversions it finds, by the budget of the place.
+ *   both are more than a build makes, and one error says so (5146). What the calls a function
+ *   writes reach is counted of the function, before any instance (../closed-over-calls.ts);
+ *   what an instance's reads of annotations bring is known only of the instance, and walked.
+ * - **One reporter:** the check of the instantiation whose walk passes the budget, which every
+ *   instance has, where it is noted.
  * - **Walked once:** a walk that passed visited all that a walk from any instance it visited
  *   would, so those pass without one (`#passed`).
  *
@@ -41,12 +35,13 @@ import {
 import { type Conversion, conversionsOf } from '../../../../types/fitting/any-conversions.ts';
 import { isKnown } from '../../../../types/parts/knowing.ts';
 import { isGeneric } from '../edges.ts';
+import { ClosedCalls, type Instance } from '../closed-over-calls.ts';
 import { ChainVisits, chainBudget, instanceCost } from './chain-budget.ts';
 import { DecidedReads } from './decided-reads.ts';
-import { type DecidedConversion, type Instance, LeftConversions } from './left-conversions.ts';
+import { type DecidedConversion, LeftConversions } from './left-conversions.ts';
 
 /** One step of a chain: an instance a value carries, and what it decides. */
-export interface Step {
+interface Step {
   readonly call: FunctionCall;
   /** Whether the walk is past its budget at this step, and so not followed past it. */
   readonly isPast: boolean;
@@ -73,13 +68,16 @@ export class InstanceChains {
   /** What an instance decides and a conversion carries, asked again at every walk meeting it. */
   readonly #decided = new Map<string, readonly DecidedConversion[]>();
   readonly #carried = new Map<string, readonly FunctionCall[]>();
+  /** What each generic function holds closed over its calls, and whether they pass the budget. */
+  readonly closed: ClosedCalls;
   /** The reads each function reaches, and what an instantiation decides of them. */
   readonly reads: DecidedReads;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#left = new LeftConversions(checker);
-    this.reads = new DecidedReads(checker);
+    this.closed = new ClosedCalls(checker);
+    this.#left = new LeftConversions(checker, this.closed);
+    this.reads = new DecidedReads(checker, this.closed);
   }
 
   /**
@@ -96,25 +94,19 @@ export class InstanceChains {
   }
 
   /**
-   * One walk's step (the banner): the steps from a value put in, one for each instance it
-   * carries that `visits` didn't hold and `follows` takes, with what the instance decides,
-   * unless the walk's budget is spent. The one place a chain is advanced, whoever walks it.
+   * One walk's step: the steps from a value put in, one for each instance it carries that
+   * `visits` didn't hold, with what the instance decides, unless the walk's budget is spent.
    */
-  steps(
-    conversion: Conversion,
-    visits: ChainVisits,
-    follows: (call: FunctionCall) => boolean = () => true,
-  ): readonly Step[] {
+  #steps(conversion: Conversion, visits: ChainVisits): readonly Step[] {
     const { typeKeys } = this.#checker;
     return this.#carriedBy(conversion).flatMap((call) => {
-      if (!(isGeneric(call.function) && call.typeArguments.every(isKnown) && follows(call))) {
+      if (!(isGeneric(call.function) && call.typeArguments.every(isKnown))) {
         return [];
       }
       // One past a whole budget is past any walk's, and never asked: its key is as long as the
-      // instance is large. So is one whose function left more than a budget's worth
-      // (../closed-over-calls.ts).
+      // instance is large. So is one whose function's calls reach past it.
       const cost = instanceCost(call.typeArguments);
-      if (cost > chainBudget || this.#leavesPast(call)) {
+      if (cost > chainBudget || this.closed.isPast(call.function)) {
         return [{ call, isPast: true, decided: [] }];
       }
       const key = instanceKey(typeKeys, call);
@@ -133,7 +125,7 @@ export class InstanceChains {
    */
   followed(call: Instance): Followed {
     // One past a whole budget is told before its key is spelled.
-    if (instanceCost(call.typeArguments) > chainBudget || this.#leavesPast(call)) {
+    if (instanceCost(call.typeArguments) > chainBudget) {
       return past;
     }
     const key = instanceKey(this.#checker.typeKeys, call);
@@ -158,7 +150,7 @@ export class InstanceChains {
     const visits = new ChainVisits();
     const pending = first.map(({ conversion }) => conversion);
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      for (const step of this.steps(next, visits)) {
+      for (const step of this.#steps(next, visits)) {
         if (step.isPast) {
           return false;
         }
@@ -169,11 +161,6 @@ export class InstanceChains {
       this.#passed.add(key);
     }
     return true;
-  }
-
-  /** Whether what `call`'s function leaves its instantiations is itself past budget. */
-  #leavesPast(call: Instance): boolean {
-    return this.#left.isPast(call) || this.reads.isPast(call);
   }
 
   #decidedBy(key: string, call: Instance): readonly DecidedConversion[] {

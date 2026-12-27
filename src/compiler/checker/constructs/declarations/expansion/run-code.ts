@@ -39,15 +39,6 @@ export function runCodeOf(items: readonly (Declaration | Invalid)[]): readonly R
   return [...functionsOf({ items }), ...items.filter(isTopConstant)];
 }
 
-/**
- * The conversions a read out of an `any` finds in a code (held/held-members.ts), as whoever judges
- * the code found them: a module's check among the code it runs, a run among the code run.
- */
-export type FoundIn = (code: RunCode) => readonly SitedConversion[];
-
-/** No conversion found: what a code's own text makes. */
-export const noneFound: FoundIn = () => [];
-
 /** A value code puts into an `any`. */
 export interface RunConversion extends SitedConversion {
   /** What puts the value in (`DecidedConversion.by`). */
@@ -84,26 +75,20 @@ export class RunCodeReads {
 
   /**
    * The calls `code` reaches (rules/reach/index.ts), a constant's those its initializer makes, and
-   * those the witnesses it puts into an `any` make in turn, the conversions `found` in it among
-   * them.
+   * those the witnesses it puts into an `any` make in turn.
    */
-  callsReached(code: RunCode, found: FoundIn): readonly ReachedCall[] {
+  callsReached(code: RunCode): readonly ReachedCall[] {
     return [
       ...this.#reached(code),
-      ...this.puts(code, found).flatMap(({ site, witness }) =>
+      ...this.puts(code).flatMap(({ site, witness }) =>
         callsMadeWith(witness).map((call) => ({ site, call })),
       ),
     ];
   }
 
-  /**
-   * The witnesses the values `code` puts into an `any` carry in, each with the function it meets:
-   * its conversions' (`conversions`), and those of the conversions `found` in it.
-   */
-  puts(code: RunCode, found: FoundIn): readonly PutRequirement[] {
-    const here = found(code);
-    const written = this.#puts.get(code);
-    return here.length === 0 ? written : [...written, ...putRequirements(this.#checker, here)];
+  /** The witnesses the values `code` puts into an `any` carry in, each with the function it meets. */
+  puts(code: RunCode): readonly PutRequirement[] {
+    return this.#puts.get(code);
   }
 
   /**

@@ -24,7 +24,7 @@ export function moduleRulesOf(checker: CheckerContext, lifetimes: Lifetimes): Mo
   const chains = new InstanceChains(checker);
   const notedChecks = new NotedChecks(checker, chains);
   return {
-    expansion: new Expansion(checker, chains, (call) => notedChecks.problemInstantiated(call)),
+    expansion: new Expansion(checker, chains),
     notedChecks,
     lifetimes,
     lends: new Lends(checker, lifetimes),

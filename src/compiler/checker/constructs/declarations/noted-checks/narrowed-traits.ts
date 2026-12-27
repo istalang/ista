@@ -34,8 +34,7 @@ import { mentionsAnyOf, mentionsError } from '../../../types/parts/type-parts.ts
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey } from '../../../types/type/index.ts';
 import { type AnyType, membersOf, soleTraitBound, type Type } from '../../../types/type/index.ts';
-import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
-import { type ClosedOverCalls, closedOverCalls } from '../expansion/closed-over-calls.ts';
+import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
 import type { InstantiationCheck } from './instantiation-check.ts';
 
 /** A narrowed type, and the trait asked of it as `any` takes it. */
@@ -46,11 +45,11 @@ interface NarrowedNeed {
 
 export class NarrowedTraits implements InstantiationCheck {
   readonly #checker: CheckerContext;
-  readonly #needs: ClosedOverCalls<NarrowedNeed>;
+  readonly #needs: (declaration: FunctionDeclaration) => readonly NarrowedNeed[];
 
-  constructor(checker: CheckerContext) {
+  constructor(checker: CheckerContext, closed: ClosedCalls) {
     this.#checker = checker;
-    this.#needs = closedOverCalls<NarrowedNeed>(checker, {
+    this.#needs = closed.over<NarrowedNeed>({
       name: 'narrowed needs',
       own: (declaration, own) => ownNeeds(checker, declaration, own),
       typesOf: ({ on }) => [on],
@@ -62,11 +61,7 @@ export class NarrowedTraits implements InstantiationCheck {
   /** That the first trait `declaration` needs of a narrowed type is no longer met (the banner). */
   problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
     const { typeRules, traitObjects } = this.#checker;
-    if (this.#needs.isPast(declaration, typeArguments.values())) {
-      return chainPastBudget;
-    }
-    const unmet = this.#needs
-      .of(declaration)
+    const unmet = this.#needs(declaration)
       .map(({ on, through }) => ({
         type: substitute(on, typeArguments, typeRules),
         through: substituteAny(through, typeArguments, typeRules),

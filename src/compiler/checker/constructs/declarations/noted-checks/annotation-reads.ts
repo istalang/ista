@@ -43,7 +43,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
 import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
-import type { Instance } from '../expansion/chains/left-conversions.ts';
+import type { Instance } from '../expansion/closed-over-calls.ts';
 import type { InstantiationCheck } from './instantiation-check.ts';
 
 /** What a function's reads make of an instantiation: its first failure, or what they carry. */

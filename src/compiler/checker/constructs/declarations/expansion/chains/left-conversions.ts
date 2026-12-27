@@ -1,121 +1,57 @@
 /**
  * The values a generic function's code puts into an `any` that only an instantiation decides
  * (§8.3), kept as every such question is: closed over the calls it makes (../closed-over-calls.ts).
- *
- * - **A value written into an `any`** whose type, or the `any` type, names the function's own type
- *   parameters: only an instantiation says which type is put in, and so which types an `any`
- *   holds (../held/held-members.ts).
- * - **A read of only some of what a value holds**, a type test's or a pattern's (§11.3), one of
- *   whose types isn't known yet: only an instantiation says whether it reads an `any` out, or
- *   takes a value of a type known into the `any` it was tested as. The second no code writes, so
- *   the witnesses it carries are instantiated where the instantiation is (`DecidedConversion.by`).
+ * A value written into an `any` whose type, or the `any` type, names the function's own type
+ * parameters: only an instantiation says which type is put in. A read puts none in: a test takes
+ * no value out of an `any` type as another (§11.3, constructs/patterns/walk/selecting/).
  */
 
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { codeBodiesOf } from '../../../../rules/flow/function-code.ts';
-import type { HeldRead } from '../../../../surface/body/checked-body.ts';
-import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import {
   type Conversion,
   conversionsPutBy,
-  type HeldPair,
-  heldConversions,
-  heldPairs,
   witnessesPutIn,
 } from '../../../../types/fitting/any-conversions.ts';
-import { sameNormalForm } from '../../../../types/identity/identity.ts';
-import { isKnown } from '../../../../types/parts/knowing.ts';
 import { mentionsAnyOf } from '../../../../types/parts/type-parts.ts';
-import { membersOf, type OpenKey, type Type } from '../../../../types/type/index.ts';
-import { laidOutThrough, unfolded } from '../../../../types/type/recursive-types.ts';
-import {
-  type ClosedOverCalls,
-  closedOverCalls,
-  type TypeMapping,
-  typeMappingOf,
-} from '../closed-over-calls.ts';
-
-/** A function at its type arguments, as a call instantiating it gives them. */
-export type Instance = Pick<FunctionCall, 'function' | 'typeArguments'>;
+import type { OpenKey } from '../../../../types/type/index.ts';
+import { type ClosedCalls, type Instance, typeMappingOf } from '../closed-over-calls.ts';
 
 /** A value an instantiation puts into an `any`. */
 export interface DecidedConversion {
   readonly conversion: Conversion;
   /**
-   * What puts the value in: code writing it there; a read, of a value of a type known as the
-   * `any` type it was tested as; or a read by trait, of an annotation it takes. Only code names
-   * the witnesses carried: those of the other two are instantiated with the instantiation
-   * deciding the value, and judged there.
+   * What puts the value in: code writing it there, or a read by trait, of an annotation it takes.
+   * Only code names the witnesses carried: an annotation's are instantiated with the
+   * instantiation deciding the value, and judged there.
    */
-  readonly by: 'code' | 'read' | 'annotation';
+  readonly by: 'code' | 'annotation';
 }
-
-/**
- * Whether only an instantiation says what the read of `member` out of a value of `from` puts into
- * an `any`, so the calls instantiating the function are left it: a member read isn't known yet,
- * and may be made an `any` type, and `from` doesn't hold it as it is, which it then would whatever
- * it is made (`T` out of a `T?`). What is left of a type `from` holds (`T - None`, proposal 21) is
- * some of what it holds, whatever it is made: no type it didn't hold.
- */
-export function awaitsReading({ from, member }: Pick<HeldRead, 'from' | 'member'>): boolean {
-  const holding = [from, ...membersOf(unfolded(from))];
-  return membersOf(unfolded(member)).some((read) => {
-    const { laidOut } = laidOutThrough(read);
-    return !(isKnown(read) || holding.some((holder) => sameNormalForm(holder, laidOut)));
-  });
-}
-
-/** What a function leaves the calls instantiating it (the banner). */
-type Left = ({ readonly kind: 'put' } & Conversion) | ({ readonly kind: 'read' } & HeldPair);
 
 export class LeftConversions {
   readonly #checker: CheckerContext;
-  readonly #left: ClosedOverCalls<Left>;
+  readonly #left: (declaration: FunctionDeclaration) => readonly Conversion[];
 
-  constructor(checker: CheckerContext) {
+  constructor(checker: CheckerContext, closed: ClosedCalls) {
     this.#checker = checker;
-    this.#left = closedOverCalls<Left>(checker, {
+    this.#left = closed.over<Conversion>({
       name: 'conversions left',
       own: (declaration, own) => ownLeft(checker, declaration, own),
+      mapped: ({ to, member }, mapping) => ({ to: mapping.any(to), member: mapping.type(member) }),
       typesOf,
-      mapped: mappedLeft,
       keyedBy: typesOf,
     });
   }
 
-  /** Whether what `call`'s function left passed its budget, so `call` doesn't decide all of it. */
-  isPast({ function: declaration, typeArguments }: Instance): boolean {
-    return this.#left.isPast(declaration, typeArguments);
-  }
-
   /** What `call`'s function left, as its type arguments decide it. */
   decidedBy(call: Instance): readonly DecidedConversion[] {
-    const checker = this.#checker;
-    const mapping = typeMappingOf(checker, call);
-    return this.#left.of(call.function).flatMap((left): readonly DecidedConversion[] => {
-      const decided = mappedLeft(left, mapping);
-      if (decided.kind === 'put') {
-        return [{ conversion: { to: decided.to, member: decided.member }, by: 'code' }];
-      }
-      return heldConversions(checker, decided).map((conversion) => ({
-        conversion,
-        by: conversion.member.kind === 'any' ? 'code' : 'read',
-      }));
-    });
+    const mapping = typeMappingOf(this.#checker, call);
+    return this.#left(call.function).map(({ to, member }) => ({
+      conversion: { to: mapping.any(to), member: mapping.type(member) },
+      by: 'code',
+    }));
   }
-}
-
-/** `left` with its types as `mapping`, a call's type arguments, makes them. */
-function mappedLeft(left: Left, mapping: TypeMapping): Left {
-  return left.kind === 'put'
-    ? { kind: 'put', to: mapping.any(left.to), member: mapping.type(left.member) }
-    : {
-        ...left,
-        from: mapping.type(left.from),
-        holder: mapping.type(left.holder),
-        to: mapping.type(left.to),
-      };
 }
 
 /** What `declaration`'s own code leaves, `own` its type parameters (the banner). */
@@ -123,34 +59,17 @@ function ownLeft(
   checker: CheckerContext,
   declaration: FunctionDeclaration,
   own: ReadonlySet<OpenKey>,
-): readonly Left[] {
-  const bodies = codeBodiesOf(checker, declaration);
-  return [
-    ...bodies
-      .flatMap((body) => conversionsPutBy(checker, body))
-      .map(({ conversion }) => conversion)
-      .filter(
-        (conversion) =>
-          witnessesPutIn(checker, conversion) === undefined ||
-          mentionsAnyOf(conversion.to, own) ||
-          mentionsAnyOf(conversion.member, own),
-      )
-      .map((conversion): Left => ({ kind: 'put', ...conversion })),
-    ...bodies
-      .flatMap((body) => body.heldReads())
-      .filter(awaitsReading)
-      .flatMap(heldPairs)
-      .filter(({ holder, to }) => mentionsAnyOf(holder, own) || mentionsAnyOf(to, own))
-      .map((pair): Left => ({ kind: 'read', ...pair })),
-  ];
+): readonly Conversion[] {
+  return codeBodiesOf(checker, declaration)
+    .flatMap((body) => conversionsPutBy(checker, body))
+    .map(({ conversion }) => conversion)
+    .filter(
+      (conversion) =>
+        witnessesPutIn(checker, conversion) === undefined ||
+        mentionsAnyOf(conversion.to, own) ||
+        mentionsAnyOf(conversion.member, own),
+    );
 }
 
-/** The types what is left is kept by, and told apart by. */
-function typesOf(left: Left): readonly Type[] {
-  // A read's holder first, a put's `any` last: the two of one pair of types are told apart.
-  if (left.kind === 'put') {
-    return [left.member, left.to];
-  }
-  // A type tested as twice: it and the same type read are two pairs.
-  return [left.from, left.holder, left.to, ...(left.isTested ? [left.to] : [])];
-}
+/** The types a conversion left is kept by, and told apart by. */
+const typesOf = ({ member, to }: Conversion) => [member, to];

@@ -114,6 +114,16 @@ export const patternTemplates = {
     message: (type: string, named: string) =>
       `A pattern can't take apart a value of ${type} as a ${named}: an instantiation may leave it none to take apart (§11.3).`,
   },
+  anyOutOfAny: {
+    code: 5439,
+    message: (held: string, to: string) =>
+      `A value of ${held} can't be read as ${to}: an 'any' type holds only the functions it was given, so name every trait where the value is put in, as in 'any(A & B)' (§8.3).`,
+  },
+  anyOfUnknown: {
+    code: 5440,
+    message: (held: string, to: string) =>
+      `Whether a value of ${held} is ${to} isn't known until its type is: ask the trait of the type parameter, as in 'T: A', or take an 'any' type naming it (§8.3).`,
+  },
   heldNoValue: {
     code: 5422,
     severity: 'warning',

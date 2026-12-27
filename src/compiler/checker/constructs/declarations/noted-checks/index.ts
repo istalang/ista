@@ -43,10 +43,10 @@ import {
 import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
+import { isKnown } from '../../../types/parts/knowing.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
-import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
@@ -54,9 +54,12 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
-import { type InstanceChains, instanceKey } from '../expansion/chains/instance-chains.ts';
+import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
+import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
+import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
 import { AnnotationReads, instanceAt } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
+import { AnyReads } from './any-reads.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
@@ -67,6 +70,7 @@ export class NotedChecks {
   readonly #checks: EntryTable<CheckerNote, string, void, CheckNote>;
   readonly #requirements: ReductionRequirements;
   readonly #anyEntries: AnyEntries;
+  readonly #anyReads: AnyReads;
   readonly #annotationReads: AnnotationReads;
   readonly #narrowedTraits: NarrowedTraits;
   readonly #unownedWitnesses: UnownedWitnesses;
@@ -76,14 +80,17 @@ export class NotedChecks {
   constructor(checker: CheckerContext, chains: InstanceChains) {
     this.#checker = checker;
     this.#requirements = new ReductionRequirements(checker);
-    this.#anyEntries = new AnyEntries(checker);
+    this.#anyEntries = new AnyEntries(checker, chains.closed);
+    this.#anyReads = new AnyReads(checker, chains.closed);
     this.#annotationReads = new AnnotationReads(checker, chains);
-    this.#narrowedTraits = new NarrowedTraits(checker);
+    this.#narrowedTraits = new NarrowedTraits(checker, chains.closed);
     this.#unownedWitnesses = new UnownedWitnesses(checker);
     this.#instantiating = {
       checker,
+      closed: chains.closed,
       requirements: this.#requirements,
       anyEntries: this.#anyEntries,
+      anyReads: this.#anyReads,
       annotationReads: this.#annotationReads,
       narrowedTraits: this.#narrowedTraits,
     };
@@ -120,33 +127,6 @@ export class NotedChecks {
         }
       }
     }
-  }
-
-  /**
-   * The first thing the instantiation `call` makes fails of what its function asks of it, or one
-   * a read of its makes in turn does, as a diagnostic made where it is reported; undefined where
-   * none fails. For whoever instantiates a call no site writes (../expansion/held/held-members.ts).
-   */
-  problemInstantiated(call: FunctionCall): InstantiationProblem | undefined {
-    const judged = new Set<string>();
-    const pending = [call];
-    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      const key = instanceKey(typeKeys, next);
-      if (!judged.has(key)) {
-        judged.add(key);
-        const typeArguments = substitutionFor(next.function.typeParameters, next.typeArguments);
-        const { problem, carried } = instantiated(
-          this.#instantiating,
-          next.function,
-          typeArguments,
-        );
-        if (problem !== undefined) {
-          return problem;
-        }
-        pending.push(...carried);
-      }
-    }
-    return undefined;
   }
 
   /** Runs the check `note` asked for, read by the entry computing now. */
@@ -190,8 +170,10 @@ interface Checking {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
   readonly site: UseSite;
+  readonly closed: ClosedCalls;
   readonly requirements: ReductionRequirements;
   readonly anyEntries: AnyEntries;
+  readonly anyReads: AnyReads;
   readonly annotationReads: AnnotationReads;
   readonly narrowedTraits: NarrowedTraits;
   readonly unownedWitnesses: UnownedWitnesses;
@@ -250,7 +232,7 @@ export type InstantiationProblem = (at: AnchoredSpan) => Diagnostic<AnchoredSpan
 /** What judges an instantiation, each by what the code instantiated asks of it. */
 type Instantiating = Pick<
   Checking,
-  'checker' | 'requirements' | 'anyEntries' | 'annotationReads' | 'narrowedTraits'
+  'checker' | 'closed' | 'requirements' | 'anyEntries' | 'anyReads' | 'annotationReads' | 'narrowedTraits'
 >;
 
 /**
@@ -259,13 +241,21 @@ type Instantiating = Pick<
  * annotations make with no call written (annotation-reads.ts), instantiated there too.
  */
 function instantiated(
-  { checker, requirements, anyEntries, annotationReads, narrowedTraits }: Instantiating,
+  { checker, closed, requirements, anyEntries, anyReads, annotationReads, narrowedTraits }: Instantiating,
   declaration: Instantiable,
   typeArguments: Substitution,
 ): {
   readonly problem: InstantiationProblem | undefined;
   readonly carried: readonly FunctionCall[];
 } {
+  // Asked first: what a function past the budget holds was never closed (5146).
+  if (
+    declaration.kind === 'FunctionDeclaration' &&
+    closed.isPast(declaration) &&
+    [...typeArguments.values()].every(isKnown)
+  ) {
+    return { problem: chainPastBudget, carried: [] };
+  }
   const failure = requirements.failure(declaration, typeArguments);
   if (failure !== undefined) {
     return { problem: (at) => failureDiagnostic(checker.typeMatches, at, failure), carried: [] };
@@ -275,6 +265,7 @@ function instantiated(
   }
   const problem =
     anyEntries.problem(declaration, typeArguments) ??
+    anyReads.problem(declaration, typeArguments) ??
     narrowedTraits.problem(declaration, typeArguments);
   return problem === undefined
     ? annotationReads.reading(instanceAt(declaration, typeArguments))

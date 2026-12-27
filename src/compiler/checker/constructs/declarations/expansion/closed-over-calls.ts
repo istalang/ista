@@ -6,23 +6,24 @@
  * - Only an item naming the function's own type parameters is kept: any other is the same in every
  *   instantiation, and was judged where it is written.
  * - A cycle of calls is closed together (foundation/structures/graphs/closed-sets.ts).
- * - **What passes through one call has a budget** (chains/chain-budget.ts), counted in the types
- *   its items are kept by: each of `f0`..`fn` calling the next at two types built from its own
- *   argument holds 2^n items, and calling it at `(S, S)` one of 2^n parts, before any is
- *   instantiated. Past it the caller holds one thing, that it is past (`isPast`), and so does
- *   every generic caller giving it type parameters of its own: each instantiation of one is
- *   refused, by whoever reads the items (5146). What a set holds is so bounded by the calls its
- *   function writes, and no key is spelled of a type too large to spell.
+ * - **The instantiations a function's calls reach have a budget** (chains/chain-budget.ts),
+ *   counted in the types their type arguments are built from: each of `f0`..`fn` calling the next
+ *   at two types built from its own argument reaches 2^n, and calling it at `(S, S)` one of 2^n
+ *   parts, before any is made. It is counted here once, of the calls themselves, whatever else
+ *   they leave: a function past it (`isPast`) holds only that, as does every generic caller
+ *   giving it type parameters of its own, and whoever instantiates one refuses it (5146).
+ * - **Every other set is read within it** (`over`): of a function past the budget it is empty,
+ *   so none grows past what the calls counted reach, and no reader asks the budget itself.
  * - It lives with the expansion rule, whose chains of instances read it (chains/): the noted
  *   checks (../noted-checks/) read this folder, which reads none of theirs.
  */
 
+import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { ownParametersOf, passingCallsOf } from '../../../rules/reach/index.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import { isKnown } from '../../../types/parts/knowing.ts';
 import { substitute, substituteAny } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
@@ -41,76 +42,121 @@ export interface CallItems<Item> {
   readonly name: string;
   /** The items `declaration`'s own code holds, `own` its type parameters. */
   readonly own: (declaration: FunctionDeclaration, own: ReadonlySet<OpenKey>) => readonly Item[];
-  /** The types an item is kept by, where one names the function's own type parameters. */
-  readonly typesOf: (item: Item) => readonly Type[];
   /** `item` with each of its types as `mapping` makes it. */
   readonly mapped: (item: Item, mapping: TypeMapping) => Item;
+  /** The types an item is kept by, where one names the function's own type parameters. */
+  readonly typesOf: (item: Item) => readonly Type[];
   /** The types that tell one item from another. */
   readonly keyedBy: (item: Item) => readonly Type[];
 }
 
-/** That a function's items passed the budget of a call (the banner): held in their place. */
+/** A function at its type arguments, as a call instantiating it gives them. */
+export type Instance = Pick<FunctionCall, 'function' | 'typeArguments'>;
+
+/** That the instantiations a function's calls reach passed the budget: held in their place. */
 const past = Symbol('past budget');
+type Reached = Instance | typeof past;
 
-/** Each function's items, closed over its callees (the banner). */
-export interface ClosedOverCalls<Item> {
-  /** The items of `declaration`, its callees' among them; none for one with no type parameters. */
-  readonly of: (declaration: FunctionDeclaration) => readonly Item[];
+/** What a caller keeps of its callee's items: all `callees`, or `kept`, those mapped by `call`. */
+type Kept<Item> = (
+  call: FunctionCall,
+  callees: readonly Item[],
+  kept: () => readonly Item[],
+) => readonly Item[];
+
+/** Each function's sets, closed over its callees (the banner). */
+export class ClosedCalls {
+  readonly #checker: CheckerContext;
+  readonly #reached: (declaration: FunctionDeclaration) => readonly Reached[];
+
+  constructor(checker: CheckerContext) {
+    this.#checker = checker;
+    const { identityOf, typeKey } = checker.typeKeys;
+    const keyOf = (item: Reached) =>
+      item === past ? 'past' : [identityOf(item.function), ...item.typeArguments.map(typeKey)].join(' ');
+    const costOf = (items: readonly Reached[]) =>
+      items.reduce((sum, item) => sum + (item === past ? 0 : instanceCost(item.typeArguments)), 0);
+    this.#reached = this.#closed<Reached>(
+      {
+        name: 'instantiations reached',
+        own: (declaration) => passingCallsOf(checker, declaration),
+        mapped: (item, { type }) =>
+          item === past ? item : { ...item, typeArguments: item.typeArguments.map(type) },
+        typesOf: (item) => (item === past ? [] : item.typeArguments),
+        keyedBy: () => [],
+      },
+      keyOf,
+      (_call, callees, kept) => {
+        if (callees.includes(past)) {
+          return [past];
+        }
+        const items = kept();
+        // Each is counted once: a key is spelled only of an item within the budget alone.
+        const isPast =
+          items.some((item) => costOf([item]) > chainBudget) ||
+          (costOf(items) > chainBudget &&
+            costOf(distinctItems(items, () => true, keyOf)) > chainBudget);
+        return isPast ? [past] : items;
+      },
+    );
+  }
+
   /**
-   * Whether what `declaration` holds passed the budget, so `of` gives only some of it, at an
-   * instantiation `typeArguments` decide: one leaving some open is its caller's, which holds
-   * that it is past too.
+   * Whether the instantiations the calls of `declaration` reach passed the budget (the banner):
+   * true of every instantiation of it, each refused where it is made.
    */
-  readonly isPast: (declaration: FunctionDeclaration, typeArguments: Iterable<Type>) => boolean;
-}
+  isPast(declaration: FunctionDeclaration): boolean {
+    return this.#reached(declaration).includes(past);
+  }
 
-export function closedOverCalls<Item extends object>(
-  checker: CheckerContext,
-  { name, own: ownItems, typesOf, mapped, keyedBy }: CallItems<Item>,
-): ClosedOverCalls<Item> {
-  type Held = Item | typeof past;
-  const costOf = (item: Item) => instanceCost(keyedBy(item));
-  const held = closedSets<CheckerNote, FunctionDeclaration, FunctionCall, Held>(checker.entries, {
-    name,
-    own: (declaration) => ownItems(declaration, ownParametersOf(declaration)),
-    identityOf: checker.typeKeys.identityOf,
-    edgesOf: (declaration) => passingCallsOf(checker, declaration),
-    targetOf: (call) => call.function,
-    through: (caller, call, callees) => {
-      const own = ownParametersOf(caller);
-      const names = (type: Type) => mentionsAnyOf(type, own);
-      if (callees.includes(past)) {
-        // Decided where the call is, once its type arguments name none of the caller's.
-        return call.typeArguments.some(names) ? [past] : [];
-      }
-      const mapping = typeMappingOf(checker, call);
-      const kept = callees
-        .filter((item) => item !== past)
-        .map((item) => mapped(item, mapping))
-        .filter((item) => typesOf(item).some(names));
-      const cost = kept.reduce((sum, item) => sum + costOf(item), 0);
-      return cost > chainBudget ? [past] : kept;
-    },
-    keyOf: (item) =>
-      item === past
-        ? 'past'
-        : keyedBy(item)
-            .map((type) => checker.typeKeys.typeKey(type))
-            .join(' '),
-  });
-  const heldBy = (declaration: FunctionDeclaration) =>
-    ownParametersOf(declaration).size === 0 ? [] : held(declaration);
-  return {
-    of: (declaration) => heldBy(declaration).filter((item) => item !== past),
-    isPast: (declaration, typeArguments) =>
-      heldBy(declaration).includes(past) && [...typeArguments].every(isKnown),
-  };
+  /**
+   * The items of one kind each function holds, its callees' among them; none for a function with
+   * no type parameters, or one past the budget.
+   */
+  over<Item extends object>(
+    items: CallItems<Item>,
+  ): (declaration: FunctionDeclaration) => readonly Item[] {
+    const { typeKey } = this.#checker.typeKeys;
+    const held = this.#closed<Item>(
+      items,
+      (item) => items.keyedBy(item).map(typeKey).join(' '),
+      (call, _callees, kept) => (this.isPast(call.function) ? [] : kept()),
+    );
+    return (declaration) => (this.isPast(declaration) ? [] : held(declaration));
+  }
+
+  /** The sets of `items`, closed: `keyOf` tells two apart, `keep` what a caller reads of a callee. */
+  #closed<Item>(
+    { name, own: ownItems, mapped, typesOf }: CallItems<Item>,
+    keyOf: (item: Item) => string,
+    keep: Kept<Item>,
+  ): (declaration: FunctionDeclaration) => readonly Item[] {
+    const checker = this.#checker;
+    const held = closedSets<CheckerNote, FunctionDeclaration, FunctionCall, Item>(checker.entries, {
+      name,
+      own: (declaration) => ownItems(declaration, ownParametersOf(declaration)),
+      identityOf: checker.typeKeys.identityOf,
+      edgesOf: (declaration) => passingCallsOf(checker, declaration),
+      targetOf: (call) => call.function,
+      through: (caller, call, callees) => {
+        const own = ownParametersOf(caller);
+        return keep(call, callees, () => {
+          const mapping = typeMappingOf(checker, call);
+          return callees
+            .map((item) => mapped(item, mapping))
+            .filter((item) => typesOf(item).some((type) => mentionsAnyOf(type, own)));
+        });
+      },
+      keyOf,
+    });
+    return (declaration) => (ownParametersOf(declaration).size === 0 ? [] : held(declaration));
+  }
 }
 
 /** How `call` maps the types of what its callee holds: by its type arguments. */
 export function typeMappingOf(
   { typeRules }: Pick<CheckerContext, 'typeRules'>,
-  call: Pick<FunctionCall, 'function' | 'typeArguments'>,
+  call: Instance,
 ): TypeMapping {
   const substitution = substitutionFor(call.function.typeParameters, call.typeArguments);
   return {

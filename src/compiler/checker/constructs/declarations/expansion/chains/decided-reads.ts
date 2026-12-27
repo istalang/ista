@@ -25,17 +25,16 @@ import { mentionsError } from '../../../../types/parts/type-parts.ts';
 import { rangedNames } from '../../../../types/type/fields/ranged-keys.ts';
 import { parameterType, type Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
-import { type ClosedOverCalls, closedOverCalls } from '../closed-over-calls.ts';
-import type { Instance } from './left-conversions.ts';
+import type { ClosedCalls, Instance } from '../closed-over-calls.ts';
 
 export class DecidedReads {
   readonly #checker: CheckerContext;
   /** Each function's reads, as its code asks them (the banner). */
-  readonly #reads: ClosedOverCalls<AnnotationQuery>;
+  readonly #reads: (declaration: FunctionDeclaration) => readonly AnnotationQuery[];
 
-  constructor(checker: CheckerContext) {
+  constructor(checker: CheckerContext, closed: ClosedCalls) {
     this.#checker = checker;
-    this.#reads = closedOverCalls<AnnotationQuery>(checker, {
+    this.#reads = closed.over<AnnotationQuery>({
       name: 'annotation reads',
       own: (declaration) => ownReads(checker, declaration),
       typesOf: askedTypes,
@@ -44,18 +43,12 @@ export class DecidedReads {
     });
   }
 
-  /** Whether the reads `call`'s function reaches passed their budget: `decided` gives only some. */
-  isPast({ function: declaration, typeArguments }: Instance): boolean {
-    return this.#reads.isPast(declaration, typeArguments);
-  }
-
   /** Each read `call`'s function reaches whose types its type arguments decide, once per field. */
   decided({ function: declaration, typeArguments }: Instance): readonly AnnotationQuery[] {
     const { typeRules } = this.#checker;
     const given = substitutionFor(declaration.typeParameters, typeArguments);
     const concrete = (type: Type) => substitute(type, given, typeRules);
-    return this.#reads
-      .of(declaration)
+    return this.#reads(declaration)
       .flatMap((open) => perField(concreteQuery(open, concrete)).filter(isDecided));
   }
 }
