@@ -5,6 +5,7 @@
  * supplies its own owner and exclusions; only the loop over those domains combines their pass,
  * whose field no one part types.
  */
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf, unionOfEach } from '../../algebra/index.ts';
 import { guaranteedBy, isMistaken, shapeEntryOf } from '../../conditions/reading/guarantees.ts';
@@ -32,18 +33,32 @@ type FieldDomain = { readonly keys: () => Type } & (
 type RecordRow = FieldDomain & { readonly at: KeyRead };
 type FieldSource = FieldDomain & { readonly provided: KeyRead };
 
+/**
+ * The union of the names of a struct's fields, by the list of them, and that union spelled as the
+ * keys of each type asked: a struct with no type argument gives one list each time it is asked
+ * (constructs/declarations/layout/), so its keys, asked at every index of a value of it, are one
+ * type, built once: what is kept per type object (parts/type-parts.ts) is found for it again.
+ */
+const keysOfFields = new WeakMap<
+  readonly FieldMember[],
+  { readonly names: Type; readonly spelled: WeakMap<Type, Type> }
+>();
+
 /** The row of a single part, with its projections evaluated on demand. */
 function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined {
   if (isStructType(of) && !isOpenStruct(checker, of)) {
     const entries = () => checker.fieldsOf(of) ?? [];
-    const keys = () =>
-      aliasedAs(
-        unionOf(
-          entries().map((field) => literalType(field.name)),
+    const keys = () => {
+      const fields = entries();
+      const known = memo(keysOfFields, fields, () => ({
+        names: unionOf(
+          fields.map((field) => literalType(field.name)),
           checker.typeRules,
         ),
-        { kind: 'keyof', of },
-      );
+        spelled: new WeakMap<Type, Type>(),
+      }));
+      return memo(known.spelled, of, () => aliasedAs(known.names, { kind: 'keyof', of }));
+    };
     return {
       kind: 'closed',
       entries,
