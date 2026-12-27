@@ -96,7 +96,7 @@ export function isPerInstance(
  * undefined once what it can't be is reported, and where each instance computes its own.
  */
 function annotationValue(
-  computing: Computing,
+  computing: ValueSeams,
   valued: Written,
   type: NominalType,
 ): ConstantForm | undefined {
@@ -121,7 +121,7 @@ function annotationValue(
  * once its failure is reported.
  */
 function annotationValueAt(
-  computing: Computing,
+  computing: ValueSeams,
   valued: Written,
   of: NominalType,
 ): ConstantForm | undefined {
@@ -133,10 +133,13 @@ function annotationValueAt(
 
 /** `valued`'s value, closed at `of` where it is computed per instantiation, holding no `any`. */
 function formOf(
-  { checker, cleanOf }: Computing,
+  { checker, cleanOf, bodies }: ValueSeams,
   { module, node }: Written,
   of: NominalType | undefined,
 ): ConstantForm | undefined {
+  // The entry reads its value's own checking, so a mistake there is among what it reached
+  // (`CheckedClean.ownSoFar`) and nothing of it is lowered.
+  bodies.final(node, module);
   const owner = { kind: 'annotation', module, annotation: node, ...(of && { of }) } as const;
   const clean = cleanOf(checker, module, owner);
   const form = computedValue(checker, { owner, module }, clean);

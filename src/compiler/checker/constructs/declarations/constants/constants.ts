@@ -257,6 +257,9 @@ export class ConstantChecks {
     if (type.kind === 'error') {
       return undefined;
     }
+    // The entry reads its value's own checking, so a mistake there is among what it reached
+    // (`CheckedClean.ownSoFar`) and nothing of it is lowered.
+    this.#bodies.final(declaration, module);
     const owner = { kind: 'constant', declaration } as const;
     return computedValue(checker, { owner, module }, checkedCleanOf(checker, module, owner));
   }

@@ -226,9 +226,11 @@ fn take(box: Box<Inner>) -> Int: box.value.id
   it.each([
     ['a call naming its type parameter', '@Named<T>{name: nameOf<T>()}'],
     ['literal data of a type naming it', '@Named<T>{name: "x"}'],
-  ])('refuses an annotation computed for each instance of its declaration, %s', async (_, written) => {
-    const files = {
-      'main.ista': `struct Named<T> { name: String }
+  ])(
+    'refuses an annotation computed for each instance of its declaration, %s',
+    async (_, written) => {
+      const files = {
+        'main.ista': `struct Named<T> { name: String }
 fn nameOf<T>() -> String: annotation<TypeName, T>()?.name ?? "none"
 
 ${written}
@@ -238,13 +240,14 @@ struct Box<T>:
 struct A { n: Int }
 fn box() -> Box<A>: Box{value: A{n: 1}}
 `,
-    };
-    // An interface describes the declaration: such a value is each instance's, none as written.
-    expect(await built(files, '--start', 'box')).toEqual({
-      code: 1,
-      err: 'ista: /pkg/main:4:1: an annotation computed for each instance of its declaration has no value an interface describes.\n',
-    });
-  });
+      };
+      // An interface describes the declaration: such a value is each instance's, none as written.
+      expect(await built(files, '--start', 'box')).toEqual({
+        code: 1,
+        err: 'ista: /pkg/main:4:1: an annotation computed for each instance of its declaration has no value an interface describes.\n',
+      });
+    },
+  );
 
   it("refuses a function in a struct declaration's annotation no start lists", async () => {
     const files = {

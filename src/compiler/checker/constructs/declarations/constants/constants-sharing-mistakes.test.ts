@@ -41,13 +41,17 @@ const broken = {
   },
 };
 
-/** Checks each of `edits` in turn, each over the one before; what each found and what its runs gave. */
+/**
+ * Checks each of `edits` in turn, each over the one before; what each found and what the
+ * constants' runs gave: an Int each, where `@Tag`'s value, a run of its own, gives a struct.
+ */
 function session(edits: readonly (typeof sound)[]) {
   const gave: unknown[] = [];
   const runner: SideProgramRunner = {
     run: (program) => {
       const ends = testSideRunner.run(program);
-      gave.push(...ends.map(({ end }) => (end.kind === 'finished' ? end.value : end.kind)));
+      const given = ends.map(({ end }) => (end.kind === 'finished' ? end.value : end.kind));
+      gave.push(...given.filter((value) => typeof value !== 'object'));
       return ends;
     },
   };
