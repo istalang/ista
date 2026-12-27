@@ -14,10 +14,12 @@ import type { Program } from '../../../../program/program.ts';
 
 const main = "from '/pkg/lib' import through\nconst a = through(1)\nconst b = through(2)\n";
 const lib = (body: string) =>
-  `from '/pkg/shapes' import Shape\nfn helper(n: Int) -> Int: ${body}\nfn through(n: Int) -> Int: helper(n) * 2\n`;
-const shapes = (field: string) => `struct Shape:\n  side: Int\n  ${field}\n`;
+  `from '/pkg/shapes' import Shape, Tag\nfn helper(n: Int) -> Int: ${body}\nfn through(n: Int) -> Int: helper(n) * 2\n`;
+const shapes = (field: string, tag = '"shape"') =>
+  `struct Tag:\n  name: String\n\n@Tag{name: ${tag}}\nstruct Shape:\n  side: Int\n  ${field}\n`;
 
-const sound = { lib: lib('Shape{side: n}.side + 1'), shapes: shapes('extra: Int = 0') };
+const read = 'Shape{side: n}.side + annotations<Tag, Shape>().length()';
+const sound = { lib: lib(read), shapes: shapes('extra: Int = 0') };
 /** Each way the code the constants share comes to hold a mistake. */
 const broken = {
   'its own body': { ...sound, lib: lib('Shape{side: n}.side + "a"') },
@@ -28,6 +30,10 @@ const broken = {
   'a field type of a struct it reads, in another module': {
     ...sound,
     shapes: shapes('extra: Nope? = none'),
+  },
+  'an annotation it reads by trait, in another module': {
+    ...sound,
+    shapes: shapes('extra: Int = 0', '1'),
   },
 };
 
