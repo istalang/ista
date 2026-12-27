@@ -33,7 +33,7 @@ import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import { membersOf, type OpenKey, type Type } from '../../../types/type/index.ts';
 import { laidOutThrough, unfolded } from '../../../types/type/recursive-types.ts';
-import { closedOverCalls, typeMappingOf } from './closed-over-calls.ts';
+import { closedOverCalls, type TypeMapping, typeMappingOf } from './closed-over-calls.ts';
 
 /** A function at its type arguments, as a call instantiating it gives them. */
 export type Instance = Pick<FunctionCall, 'function' | 'typeArguments'>;
@@ -89,15 +89,7 @@ export class LeftConversions {
       name: 'conversions left',
       own: (declaration, own) => ownLeft(checker, declaration, own),
       typesOf,
-      mapped: (left, mapping) =>
-        left.kind === 'put'
-          ? { kind: 'put', to: mapping.any(left.to), member: mapping.type(left.member) }
-          : {
-              ...left,
-              from: mapping.type(left.from),
-              holder: mapping.type(left.holder),
-              to: mapping.type(left.to),
-            },
+      mapped: mappedLeft,
       keyedBy: typesOf,
     });
   }
@@ -108,29 +100,31 @@ export class LeftConversions {
     const names = new Set<OpenKey>(typeParametersOf(call.function.typeParameters));
     const mapping = typeMappingOf(checker, call);
     return this.#left(call.function).flatMap((left): readonly DecidedConversion[] => {
-      if (left.kind === 'put') {
-        const { to, member } = left;
-        return [
-          {
-            conversion: { to: mapping.any(to), member: mapping.type(member) },
-            written: { asked: to, member, names },
-            by: 'code',
-          },
-        ];
+      const decided = mappedLeft(left, mapping);
+      const member = left.kind === 'put' ? left.member : left.holder;
+      const written: Written = { asked: left.to, member, names };
+      if (decided.kind === 'put') {
+        return [{ conversion: { to: decided.to, member: decided.member }, written, by: 'code' }];
       }
-      const decided = {
+      return heldConversions(checker, decided).map((conversion) => ({
+        conversion,
+        written,
+        by: conversion.member.kind === 'any' ? 'code' : 'read',
+      }));
+    });
+  }
+}
+
+/** `left` with its types as `mapping`, a call's type arguments, makes them. */
+function mappedLeft(left: Left, mapping: TypeMapping): Left {
+  return left.kind === 'put'
+    ? { kind: 'put', to: mapping.any(left.to), member: mapping.type(left.member) }
+    : {
         ...left,
         from: mapping.type(left.from),
         holder: mapping.type(left.holder),
         to: mapping.type(left.to),
       };
-      return heldConversions(checker, decided).map((conversion) => ({
-        conversion,
-        written: { asked: left.to, member: left.holder, names },
-        by: conversion.member.kind === 'any' ? 'code' : 'read',
-      }));
-    });
-  }
 }
 
 /** What `declaration`'s own code leaves, `own` its type parameters (the banner). */
