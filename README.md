@@ -41,6 +41,8 @@ npm i -D @istalang/ista
 npx ista init
 ```
 
+For VS Code, add the [Ista extension](https://marketplace.visualstudio.com/items?itemName=istalang.ista): it runs the language server of the package in your project.
+
 One package brings the compiler, the runtime, the test runner, the formatter and the language server. The [quickstart](https://istalang.com/start/quickstart/) has a program killed and carried on in a few minutes.
 
 ## Why a language

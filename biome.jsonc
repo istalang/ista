@@ -166,8 +166,12 @@
     },
     {
       // The one module reading how a run was started, which its workers inherit; and the ORM's host module,
-      // which reads its database's address there.
-      "includes": ["test/nightly.ts", "examples/orm/library/host/environment.ts"],
+      // which reads its database's address there; and the VS Code client's search of the PATH for `ista`.
+      "includes": [
+        "test/nightly.ts",
+        "examples/orm/library/host/environment.ts",
+        "src/editor/vscode-client/server-command.ts"
+      ],
       "linter": { "rules": { "style": { "noProcessEnv": "off" } } }
     },
     {
