@@ -16,6 +16,7 @@ describe('a constant written as a literal of many items', { timeout: longTestTim
     const items = Array.from({ length: entries }, (_, at) => at).join(', ');
     const root = tempProject({ 'main.ista': `const table: Array<Int> = [${items}]\n` });
     const { code, out, err } = istaProcess(root, 'check', 'main.ista');
+    // What it said is asserted only to show it where the code is not 0.
     expect({ code, said: (out + err).slice(0, 120) }).toEqual({
       code: 0,
       said: expect.any(String),
