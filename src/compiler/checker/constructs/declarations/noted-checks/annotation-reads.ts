@@ -122,7 +122,10 @@ export class AnnotationReads implements InstantiationCheck {
   }
 }
 
-/** The read `declaration` itself is, the prelude's `annotations` asking of its type parameters. */
+/**
+ * The read `declaration` itself is, the prelude's `annotation` or `annotations` asking of its type
+ * parameters.
+ */
 function ownReads(
   checker: CheckerContext,
   declaration: FunctionDeclaration,

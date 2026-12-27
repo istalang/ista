@@ -100,3 +100,17 @@ struct Looped { a: Int }
 @Tag{n: annotations<Tag, Counting>().length()}
 #~^ 5961 `@Tag{n: annotations<Tag, Counting>().length()}`
 struct Counting { a: Int }
+
+# One computed per instantiation whose value reads it back through a witness of its own type.
+trait Echoes { fn echoed(self: Self) -> String }
+struct Echo<T> { name: String }
+fn echoed<T>(self: Echo<T>) -> String: annotation<Echo<T>, Echoing<T>>()?.name ?? "-"
+
+fn ownEcho<T>(of: T?) -> String:
+  annotations<any(Echoes), Echoing<T>>().map(fn(c): c.echoed()).join(",")
+
+@Echo<T>{name: ownEcho<T>(none)}
+#~^ 5961 `@Echo<T>{name: ownEcho<T>(none)}`
+struct Echoing<T> { value: T }
+
+fn echoOfInt() -> String: ownEcho<Int>(none)

@@ -79,6 +79,18 @@ fn told<V>() -> String: annotation<Teller<V>, Told<V>>()?.tell() ?? "-"
 @Table{"beside"}
 struct Beside { n: Int }
 
+# One computed per instantiation, read by trait: its witness is instantiated where the read is
+# decided, and gives that instance's value.
+trait Tallies { fn tallied(self: Self) -> String }
+struct Marked<T> { name: String }
+fn tallied<T>(self: Marked<T>) -> String: self.name
+fn nameOf<T>(of: T?) -> String: annotation<TypeName, T>()?.name ?? "none"
+
+@Marked<T>{name: nameOf<T>(none)}
+struct Probed<T> { value: T }
+
+fn everyTally<S>() -> String: annotations<any(Tallies), S>().map(fn(c): c.tallied()).join(",")
+
 @Suite{"annotation values"}
 fn suite() -> Array<Test>: [
   test(
@@ -130,5 +142,9 @@ fn suite() -> Array<Test>: [
   test(
     "one reading by conversion the others of its item, itself not among them"
     fn(): assertEq(annotation<Count, Beside>()?.n, 1)
+  )
+  test(
+    "one computed for each instance, read by trait"
+    fn(): assertEq((everyTally<Probed<User>>(), everyTally<Probed<Int>>()), ("User", "none"))
   )
 ]
