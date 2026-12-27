@@ -526,7 +526,7 @@ Debts of P12, the human's rulings; the plan review's findings 3 to 5. Reviewer a
   `nullishSides`. So, as `pick` answers today: `maybe() ?? (if c: "other" else: level())` is a `String`;
   `maybe() ?? (if c: none else: level())` a `("low" | "high")?`; for `xs() -> Array<Int>?`, `xs() ?? []` an
   `Array<Int>` and `xs() ?? (if c: [] else: [none])` an `Array<Int?>`; what joins nowhere keeps today's report, 5001 at the right side against the value
-  inside the left (`x ?? (if c: ["a"] else: [])` for `x: Array<Int>?`: expected `Int`, found `String` at `"a"`); a written expected type still wins. `??` nested 20 deep in
+  inside the left (`x ?? (if c: ["a"] else: [])` for `x: Array<Int>?`: expected `Array<Int>`, found `Array<String>` at the whole right side, as an `if` beside a value reports); a written expected type still wins. `??` nested 20 deep in
   its right side checks in work linear in the depth, counted.
 - §4.2 restated; conformance holds each form above. Net lines by the lead's count in the report.
 
