@@ -338,6 +338,20 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
 - Refused though it would end: a chain an argument deep enough stops meeting a trait for, past the cycle; and one
   whose only way back to a declaration is through an edge counted as expanding above.
 
+**A chain that ends has a budget (P16).** Ending isn't enough: `D0`..`Dn`, each annotated twice with the next at two
+types built from its own argument, is 2^n instances and no cycle, and one annotation reading the next at `(S, S)` is n
+instances, the last of a type of 2^n parts. So the chain of one value, every value it leads to counted, may visit
+instances of 1,000 types in all, an instance counted by the types its type arguments are built from, and one past it
+is a compile error where the value is put in or its instantiation decided (5146), a fixed number as a run's fuel is.
+- Counted in types, not instances: the doubling chain is few instances a build can't spell.
+- One step still advances and ends every chain (`expansion/chains/instance-chains.ts` `walk`): growth is told first,
+  then the budget, each chain carrying its own. An instantiation's check walks on one budget per value it decides; the
+  closure of what an `any` holds on one per value code writes, telling each chain past it once.
+- The chains live under `expansion/chains/`, built once where the noted checks and the expansion are composed
+  (`wiring/program/module-rules.ts`): `noted-checks/` reads `expansion/`, never the other way.
+- Not bounded here: instances code writes by calls, or by values code writes where no read out of an `any` has the
+  check follow them. A build refuses the second past the budget; the first it lowers, as before.
+
 **Cost.** Measured in the phase, base and phase builds run in turn, 9 runs each, median CPU time of `ista check`:
 `examples/orm/shop` 9.78 s to 9.93 s (1.5%), the showcase 11.69 s to 12.09 s (3.4%). Neither reads an `any` out of
 another, so what they pay is the search for such a read, each call site's conversions left by its callee, and, in the
@@ -348,7 +362,8 @@ shop, each read by trait asked what it carries.
 - *A value put into any `any` carrying the witnesses of every trait tested for anywhere:* no chain of moves to keep,
   but it refuses programs lowering would build, a value never reaching the test.
 - *Following the chain with a depth bound:* a bound doesn't tell endless from deep, and two growing annotations ran a
-  check out of memory before meeting it (P9).
+  check out of memory before meeting it (P9). The budget (P16) is no such bound: it counts what a chain costs, not how
+  deep it is, and an endless chain is told by its edges before any of it is spent.
 - *A type test finding only what the value carried in:* a change of §8.3's meaning, to save a compiler rule.
 
 ## What changes in power
