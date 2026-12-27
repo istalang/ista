@@ -153,11 +153,6 @@ export class NotedChecks {
     return this.#annotationReads.chains;
   }
 
-  /** Runs the check `note` asked for, read by the entry computing now. */
-  runNoted(note: CheckNote): void {
-    this.#checks.get(checkKey(note), note);
-  }
-
   /**
    * Runs the check `note` asked for, outside any entry; the notes that made, but for those of the
    * entries `walked` holds.
