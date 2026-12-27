@@ -24,6 +24,13 @@
  *   its liveness) are held apart from the declaration's own work.
  * - **A literal leaving every such field out** is a constant's value read from its syntax, or run
  *   where it is no literal's alone.
+ * - **A field loop over a struct named as written** is checked pass by pass, each pass code of the
+ *   function's own, where a generic one (`tableOf<R>()`) is checked once: a function of as many
+ *   blocks as fields, so what a rule over its flow keeps per block (the copy demands' keeps, the
+ *   lifetime analysis's names), and what the checker asks of the struct at each index (its keys,
+ *   whether it holds a value), show where they grow with the fields. Under five times, not four
+ *   and a half: a variable each pass may write (`n` here) is named by every write reaching a read
+ *   of it, one more each pass (docs/work/compile-time-functions/debts.md).
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -42,6 +49,8 @@ const parts = {
   equality: ['definition/values/', 'foundation/language/values/'],
   /** What reads a flow's values and inputs: the lifetime analysis, and liveness with the graph. */
   flowAnalyses: ['compiler/checker/rules/lifetimes/', 'compiler/checker/surface/flow/'],
+  /** The set questions, asked of the struct at each index. */
+  algebra: ['compiler/checker/types/algebra/'],
 } as const;
 
 const types = ['Int', 'String', 'Int?', 'Float', 'Bool'];
@@ -99,6 +108,18 @@ ${defaulted(fields, (at) => (at === 0 ? '1' : `c${at - 1} + 1`), onLine)}enum Va
   Narrow
 fn parameters(${defaulted(fields, literal, inList)}) -> Int:
   1
+`;
+}
+
+/** A function over a struct of `fields` fields, named as written, reading each in a field loop. */
+function namedFieldLoop(fields: number): string {
+  return `struct Wide:
+${Array.from({ length: fields }, (_, at) => `  c${at}: Int\n`).join('')}fn total(row: Wide) -> Int:
+  let n = 0
+  for K in keyof(Wide):
+    if row[K] > 0:
+      n += row[K]
+  n
 `;
 }
 
@@ -163,5 +184,19 @@ describe('a literal leaving four times the fields to their defaults', {
   // in the registers an entry holds at once (docs/work/done/compile-time-functions/debts.md).
   it('is lowered for a run in under four and a half times the work', () => {
     expect(run('lowering')).toBeLessThan(4.5);
+  });
+});
+
+describe('a field loop over four times the fields of a struct named as written', {
+  timeout: longTestTimeout,
+}, () => {
+  const growthOf = growthsOf(namedFieldLoop);
+
+  it('is checked in under five times the work', () => {
+    expect(growthOf('whole')).toBeLessThan(5);
+  });
+
+  it('asks its set questions in under four and a half times the work', () => {
+    expect(growthOf('algebra')).toBeLessThan(4.5);
   });
 });
