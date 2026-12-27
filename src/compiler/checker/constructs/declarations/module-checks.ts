@@ -223,11 +223,6 @@ export class ModuleChecks {
     this.#items.get(item, module);
   }
 
-  /** Checks `item` of `module` but its own annotations, once: all that running its code needs. */
-  checkCode(module: ModuleId, item: Declaration): void {
-    this.#itemCode.get(item, module);
-  }
-
   /** Whether the code of `item`, of `module`, holds no mistake, by the item alone, asked once. */
   holdsCleanCode(module: ModuleId, item: Declaration): boolean {
     return this.#cleanCode.get(item, module);

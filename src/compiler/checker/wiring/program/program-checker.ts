@@ -297,7 +297,6 @@ export class ProgramChecker implements CheckerContext {
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
   readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
-  readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
   readonly holdsCleanCode: CheckerContext['holdsCleanCode'] = (m, i) =>
     this.#moduleChecks.holdsCleanCode(m, i);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);

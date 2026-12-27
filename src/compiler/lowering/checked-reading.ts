@@ -6,7 +6,6 @@
  */
 
 import { withPushed } from '../../foundation/structures/collections/stack.ts';
-import { memo } from '../../foundation/structures/memo/index.ts';
 import type { CheckedConstant, Checker } from '../checker/check.ts';
 import type {
   CheckedClean,
@@ -15,7 +14,6 @@ import type {
 import type { KeyedDeclaration } from '../checker/surface/durable-keys.ts';
 import type { UsedCode } from '../checker/surface/used-code.ts';
 import type { VariableDeclaration } from '../syntax/statements/index.ts';
-import type { SyntaxNode } from '../syntax/tree/index.ts';
 import { type DeclaredTypes, declaredTypesOf, LoweredMistake } from './declared-types.ts';
 import { type EntryKeys, entryKeysOf } from './tables/instances/entry-keys.ts';
 import { type BodyOwner, ownerModule, ownerNode } from './tables/instances/index.ts';
@@ -118,64 +116,32 @@ export interface RecordedClean extends CleanQuestions {
 }
 
 /**
- * `checkedClean`, each question put to it recorded in `requests` as the asking entry's.
- *
- * A program taking entries over puts their questions again, most of them many times: every entry
- * naming a function asks of it. The check answers by all the constant has reached, so asking is
- * not free (a fifth of checking many tables), while nothing new is reached between two askings
- * but by a body this lowering reads and writes itself: until the next one, a question answered
- * clean is clean.
+ * `checkedClean`, each question put to it recorded in `requests` as the asking entry's. A question
+ * is answered by entries of the checker (constants/checked-clean.ts), so one put again by each
+ * program taking an entry over costs a read.
  */
 export function recordedIn(requests: TableRequests, checkedClean: CheckedClean): RecordedClean {
-  /** The questions answered clean since a body was last read, by their node. */
-  const clean = new Map<SyntaxNode, Set<CleanQuestion['asked']>>();
   /** The checks of the shared results being lowered, the innermost last. */
   const shared: CleanQuestions[] = [];
   /** The questions asked while sharing, not yet put to the constant's own check. */
   const unsettled: CleanQuestion[] = [];
-  const asked = (question: CleanQuestion): boolean => {
-    const { module, node } = question;
+  const own = ({ asked, module, node }: CleanQuestion) => checkedClean[asked](module, node);
+  const put = (question: CleanQuestion): boolean => {
     requests.ask(question);
-    if (question.asked === 'read') {
-      // The body read is written next, which reaches what nothing asked of yet.
-      clean.clear();
-    }
     const within = shared.at(-1);
-    if (within !== undefined) {
-      unsettled.push(question);
-      return within[question.asked](module, node);
+    if (within === undefined) {
+      return own(question);
     }
-    const answer = checkedClean[question.asked](module, node);
-    if (answer && question.asked === 'named') {
-      memo(clean, node, () => new Set<CleanQuestion['asked']>()).add('named');
-    }
-    return answer;
-  };
-  /** `question` as the constant's own check answers it, unless it stood clean (the banner). */
-  const ownAnswer = (question: CleanQuestion): boolean => {
-    const { module, node } = question;
-    if (clean.get(node)?.has(question.asked) === true) {
-      return true;
-    }
-    const answer = checkedClean[question.asked](module, node);
-    if (answer) {
-      memo(clean, node, () => new Set<CleanQuestion['asked']>()).add(question.asked);
-    }
-    return answer;
+    unsettled.push(question);
+    return within[question.asked](question.module, question.node);
   };
   return {
-    named: (module, node) => asked({ asked: 'named', module, node }),
-    read: (module, node) => asked({ asked: 'read', module, node }),
-    again: (question) => {
-      if (shared.length > 0) {
-        return asked(question);
-      }
-      requests.ask(question);
-      return ownAnswer(question);
-    },
+    named: (module, node) => put({ asked: 'named', module, node }),
+    read: (module, node) => put({ asked: 'read', module, node }),
+    again: put,
     before: () => shared.length > 0 || checkedClean.ownSoFar(),
     sharing: (lower) => withPushed(shared, checkedClean.shared(), lower),
-    settled: () => shared.length > 0 || unsettled.splice(0).every(ownAnswer),
+    settled: () => shared.length > 0 || unsettled.splice(0).every(own),
   };
 }
 
