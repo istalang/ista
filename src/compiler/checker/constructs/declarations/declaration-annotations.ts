@@ -32,7 +32,7 @@ import {
 /** What a function's annotations claim of it: what it holds alive, that it is a suite. */
 function checkClaims(checker: CheckerContext, module: ModuleId, node: FunctionDeclaration): void {
   checkHoldsAlive(checker, node);
-  if (checker.annotations.suiteTitleOf(module, node) !== undefined) {
+  if (checker.annotations.carries(node, 'suite')) {
     checkSuite(checker, module, node);
   }
 }
