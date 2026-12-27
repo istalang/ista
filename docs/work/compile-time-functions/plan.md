@@ -498,3 +498,36 @@ then the lifetimes' state fixed, in that order, in this phase.
   each of the two parts, growth justified line by line. The human's ruling: the move's growth (about 190 lines:
   the builder taking parts back, conversions in a file of their own, holding said once in the checker) is
   accepted, since the fold moved and did not shrink.
+
+## P24 · A held literal in a generic value, and `??` over a branch
+
+Debts of P12, the human's rulings.
+
+- **A held literal stays held in a type argument, wherever values agree** (§4.2, every place joins alike): with
+  `struct Box<T> { v: T }` and `level() -> "low" | "high"`, `if c: Box{v: "high"} else: Box{v: level()}`,
+  `pick(Box{v: "high"}, Box{v: level()})` and `[Box{v: "high"}, Box{v: level()}]` are all a
+  `Box<"low" | "high">`; the same for a generic call's result (`arr("high")` beside `arr(level())`) and
+  `if c: ["high"] else: [level()]`. One rule where the join is made, no case per place.
+- **`??`: the left guides the right first, and a right side that doesn't fit it is joined instead of refused**:
+  `maybe() ?? (if c: "other" else: level())` is a `String`, `maybe() ?? (if c: none else: level())` checks, and
+  `x ?? []` still takes its type from the left. The probe leaves nothing behind where it fails.
+- §4.2 restated; conformance holds each form above. Net lines by the lead's count in the report.
+
+## P25 · The budget counts the types a type's fields reach, and no crash on a mistaken requirement
+
+Debts of P16 and P18, the human's ruling for the first.
+
+- The budget of §8.1 (100,000 types) counts the types a type's fields reach, by P16's counter and no second one:
+  `struct W0<T> { a: W1<(T, T)>?, b: W1<Array<T>>? }` to `W24` with one `W0<Int>` is 5146 where it is used, in
+  `check` and a build, within 2 s.
+- A function using a trait requirement whose type holds a mistake is not clean code (`holdsCleanCode`): a
+  constant's run reaching it reports the mistake (4000) alone, no crash.
+- The kept-twice rule's quadratic naming (P15's debt) moves to `docs/work/tracker.md`.
+
+## P26 · The parser reads inline `if`s on one line in one pass
+
+Debt of P12, old and on `main` too; the human's ruling: fixed.
+
+- `const r = [if c: 0 else: 1, if c: 1 else: 2, …]` parses in time linear in its items (600 items within what the
+  parenthesised form takes); the cause is in `parser/cursor/tokens.ts` `lineHeadOf` and `parser.ts` `expression`.
+  No syntax changes: the parser's and formatter's tests and the conformance of chapters 2 and 11 pass unchanged.

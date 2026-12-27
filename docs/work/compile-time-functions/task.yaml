@@ -97,3 +97,12 @@ phases:
     title: "A literal with nothing to compute is one value of the flow, and the lifetimes are linear"
     needs: [p22]
     worktree: own
+  - id: p24
+    title: "A held literal in a generic value, and `??` over a branch"
+    worktree: own
+  - id: p25
+    title: "The budget counts the types a type's fields reach, and no crash on a mistaken requirement"
+    worktree: own
+  - id: p26
+    title: "The parser reads inline `if`s on one line in one pass"
+    worktree: own
