@@ -24,7 +24,7 @@ type Clocked<R: {}>: keyof(R) = clocked<R>()
 fn mistaken<R: {}>() -> Type:
   for K in keyof(R):
     const n: Int = K
-#~^ 5001 `K`
+    #~^ 5001 `K`
   Type.union([])
 type Mistaken<R: {}>: keyof(R) = mistaken<R>()
 
@@ -44,6 +44,12 @@ fn reaching(k: Mistaken<User>): ()
 fn open<R: {}>(k: Wrong<R>): ()
 fn closes(): open<User>("id")
 #~^ 5974 `open<User>("id")`
+
+# An alias taking no type parameter is computed once, and fails at each use alike.
+fn failing() -> Type: panic("never a type")
+type Failing = failing()
+fn bare(k: Failing): ()
+#~^ 5970 `Failing`
 
 fn count() -> Int: 1
 fn valued(n: Int) -> Type: Type.literal(n)

@@ -67,10 +67,11 @@ export interface TypeRules {
    */
   readonly mappedType: (parts: MappedConstruction, outer?: ReadonlyMap<OpenKey, Type>) => Type;
   /**
-   * The use of `declaration`, an alias or associated type whose body is a type `match`, with
-   * `typeArguments` (§4.6): the type of the first case matching its subject, unions distributed;
-   * the opaque `ReducibleUse` while that case isn't decided by what is known yet; `Never` for a member
-   * no case matches.
+   * The use of `declaration`, an alias reduced when its arguments are known, with `typeArguments`
+   * (§4.6). One whose body is a type `match`: the type of the first case matching its subject,
+   * unions distributed, `Never` for a member no case matches. One computed by a call: the type its
+   * function gives at arguments all known. The opaque `ReducibleUse` while that isn't decided by
+   * what is known yet.
    */
   readonly reducedUse: (declaration: AliasDeclaration, typeArguments: readonly Type[]) => Type;
   /** Whether every key `key` may be names a field of `of`, as a written `S[K]` must (§5.2). */

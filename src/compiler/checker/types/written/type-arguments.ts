@@ -11,6 +11,7 @@
  *   `match`es it reaches, which must reduce, except in a pattern, which is matched, not used.
  */
 
+import { isReducedAlias } from '../type/computed/computed-types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { type GenericDeclaration, typeParametersOf } from '../../../syntax/declarations/binders.ts';
@@ -126,7 +127,7 @@ export function constrainArguments(checker: CheckerContext, module: ModuleId, li
   }
   const reducesPerUse =
     declaration.kind !== 'TypeAliasDeclaration' ||
-    declaration.type.kind === 'TypeMatch' ||
+    isReducedAlias(declaration) ||
     typeParametersOf(declaration.typeParameters).length > 0;
   // A trait and a shape are conditions, with no type `match` to reduce.
   if (!declaresCondition(declaration) && reducesPerUse) {
