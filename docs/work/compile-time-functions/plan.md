@@ -407,7 +407,9 @@ Simplification reviews, finding 4 of each. No behaviour changes; lines only go.
 
 Simplification reviews: Opus 6 to 9, Fable 6 and 8. After P16 and P17, whose code they touch.
 
-- One table of computed values for constants, annotations and aliases; the runner's threads share what they
+- Constants, annotations and aliases are computed one way behind one query (`checker.computed(owner)`: one clean
+  check, one own-checking read, one equality, one cycle wording); their tables stay, each a memo of its own key
+  holding no copy of another's (the human's ruling); the runner's threads share what they
   duplicate; an annotation's check walks declarations by the generic walk statements use, its hand-kept table of
   kinds deleted; reach is assembled once; `reachedChecking` beside the cut and the shared/per-instance annotation
   values are one each.
@@ -446,3 +448,19 @@ Simplification reviews, finding 3 of each.
   fields naming a type parameter of its declaration (`@Tag<T>{name: "x"}` on `Box<T>`) is computed for each closed
   instance like any value naming one, with no exception for literal data: `ista build --interface` refuses it on a
   described type as it refuses the others (§5.5 says it, shorter). Net at least 350 lines under the task branch.
+
+## P22 · A literal with nothing to compute is one constant
+
+The human's ruling after P21: large literals of records are a limit for now (tracker, beside B966), and the cause
+is fixed here.
+
+- Lowering folds a literal subtree with nothing to compute (literals, arrays, tuples, maps, structs and variants
+  of them, at any depth) into one constant operand, for every build: such a table never becomes registers, in a
+  build-time run or in shipped code. One rule in lowering's values, no flag for build-time code and no reader in
+  the checker.
+- `Array<(String, Array<Int>)>` of 20,000 rows, 16,000 `P{a: n}` structs and 500,000 Ints check within a few
+  seconds, none out of memory (5970) and none crashing code generation; `large-literal-constant.slow.test.ts`
+  holds one of each.
+- What P21 added for large literals is removed where the fold makes it idle (side programs' registers named by
+  index); the tracker's line for large record literals goes, B966 is restated or goes.
+- The report gives net lines, non-test source, by the lead's count; growth is justified line by line.

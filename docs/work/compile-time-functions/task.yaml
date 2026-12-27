@@ -89,3 +89,7 @@ phases:
   - id: p21
     title: The literal reader, measured
     worktree: own
+  - id: p22
+    title: A literal with nothing to compute is one constant
+    needs: [p21]
+    worktree: own
