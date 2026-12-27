@@ -49,3 +49,19 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** the human's ruling on the budget was "5146 at the use", one cause one report; it is the rule functions already follow (an open call of a past function is silent because its caller is refused). 29 errors for one cause is noise.
 - **Alternatives:** A, no special case and about 10 lines fewer, but 29 reports; with B a past type nobody names outside its chain reports nothing, which is harmless since nothing is built of it.
 - **Where:** the noted check of a type's use in P25; conformance case for the chain.
+
+## P24 → P27 · The union-with-an-open-member gap gets its own phase
+
+- **Question (ruto, P24):** for `fn first<T>(value: T | Int | String, other: T)`, a branching value holding a written literal (`first(if c: "s" else: "t", true)`) is 5100 today; `first(n ?? "s", true)` only checked because the old `??` never made its right side a fresh part. With `??` agreeing as an `if` does it fails too. Fix the general rule in P24 (A), keep `??` = `if` and fix the gap in its own phase (B), or keep the `??` right side unfresh for a literal (C)?
+- **Decided:** B, and the phase is added to this task as P27 (plan.md, task.yaml), not left as a debt.
+- **Why:** C brings back the two answers P24 exists to remove. The rule's home is inference, not P24's files, and its size is unknown, so it gets a reviewed phase of its own; but the human accepts no shortcoming and a program that checked must not stop checking when the task ends, so it is fixed before the task is done.
+- **Alternatives:** A (P24 grows outside its home); C (double standard); B with only a debt line (a regression shipped).
+- **Where:** plan.md P27; P24's marked-invalid conformance case, which P27 turns valid.
+
+## P24 · With an expected type nothing fits, `??` reports the misfitting side at its own place
+
+- **Question (ruto, P24):** `fn f(a: Int?) -> String: a ?? true` now reports `a` and `true` (was `true` and the whole `a ?? true`); `x ?? [0.5]` expected `Array<Float>` for `x: Array<Int>?` reports only `x`. Five conformance marks move. Accept?
+- **Decided:** accept.
+- **Why:** it is how an `if` branch reports, the one rule P24 makes `??` follow.
+- **Alternatives:** keep the old places by a `??`-only report.
+- **Where:** `checkNullish` in `access/optionals.ts`; the five moved marks.

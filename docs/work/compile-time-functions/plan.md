@@ -573,3 +573,20 @@ Beside P23, P24, P25.
   `[if c: 0 else: 1, …]`, for bodies that are names (`[if c: a else: b, …]`), and for the nested shape
   (`if c: a else: b, f(if c: a else: b, f(…))` 16 deep). No syntax changes: the parser's and formatter's tests and
   conformance chapters 2 and 11 pass unchanged.
+
+## P27 · A branching value holding a written literal goes into a union with an open member
+
+Gap P24 found, old and on the task branch before it; decided on autopilot (decisions.md): its own phase, so that
+`??` agreeing as an `if` does costs no program that checked. Reviewer and QA each. After P24.
+
+- The gap: for `fn first<T>(value: T | Int | String, other: T)`, `first("s", true)` checks and so does
+  `first(if c: one() else: str(), true)`, but `first(if c: "s" else: "t", true)`, `first(if c: str() else: "t", true)`,
+  `first(if c: one() else: 2, true)` and `first(if c: one() else: "s", true)` are 5100 (cannot infer `T`); with
+  P24, `first(n ?? "s", true)` joins them.
+- One rule, in its home (`inference/system/relating`): a value still open because it holds a written literal
+  relates to a union holding variables as the lone literal does, by the members it fits; no second way for `??`,
+  `if`, `match` or arrays. Search for the lone literal's path first and widen it, adding no parallel one.
+- Each of the five forms above checks with `T` as `Bool`, as does the `match` twin and `first([1, 2][0], true)`;
+  `first(if c: "s" else: 2.5, true)` stays an error at the branch fitting no member. P24's marked-invalid
+  conformance case becomes a valid one and `optional-operators.test.ista`'s line returns to `first(n ?? "s", true)`.
+- Budget: at most +40 lines of non-test compiler source, counted by the lead; more comes back to the lead first.

@@ -106,3 +106,7 @@ phases:
   - id: p26
     title: "A statement's further targets are decided before they are parsed"
     worktree: own
+  - id: p27
+    title: "A branching value holding a written literal goes into a union with an open member"
+    needs: [p24]
+    worktree: own
