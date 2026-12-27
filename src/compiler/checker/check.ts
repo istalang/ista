@@ -8,7 +8,6 @@
  * phases read; the context interfaces in contexts/context.ts are the checker's own wiring.
  */
 
-import type { ComputedAliasQueries } from './surface/declared/computed-aliases.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type {
   LanguageModule,
@@ -39,6 +38,7 @@ import type {
   OpenSpread,
   VariantMember,
 } from './surface/declared/checked-layout.ts';
+import type { ComputedAliasQueries } from './surface/declared/computed-aliases.ts';
 import type { ConstantForm } from './surface/declared/constants/constant-form.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { ContextParameter, DeclaredContext } from './surface/declared/parameters.ts';

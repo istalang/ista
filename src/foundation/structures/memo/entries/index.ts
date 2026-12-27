@@ -57,7 +57,6 @@ import {
   isMember,
   isTakeable,
   type Read,
-  standInOf,
   type Table,
   type TableOptions,
 } from './entry.ts';
@@ -325,8 +324,7 @@ export class Entries<Note> {
     }
     this.#makingStandIns.push(this.#running.at(-1));
     try {
-      const { options } = named(this.#tables, entry.table);
-      return standInOf(entry, options, this.#cycles.cuts(entry));
+      return this.#cycles.answering(entry, named(this.#tables, entry.table).options);
     } finally {
       this.#makingStandIns.pop();
     }

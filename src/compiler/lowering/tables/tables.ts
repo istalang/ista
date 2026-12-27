@@ -13,7 +13,6 @@
  *   program is lowered, its own such entries are offered to the programs after it.
  */
 
-import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import { z } from 'zod';
 import { makesInstances } from '../../../definition/analysis/instance-makers.ts';
 import { encodeJson } from '../../../definition/formats/codec.ts';
@@ -37,6 +36,7 @@ import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';

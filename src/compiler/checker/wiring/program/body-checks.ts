@@ -6,11 +6,11 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotation } from '../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';

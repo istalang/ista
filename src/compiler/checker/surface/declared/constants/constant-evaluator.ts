@@ -73,10 +73,10 @@ export interface CleanQuestions {
  * closed type arguments of the declaration it stands on where its value names them; or the use of
  * an alias computed by a call (§4.6), at the use's type arguments.
  */
-export type ValueOwner = Extract<ConstantClosureOwner, { kind: 'constant' | 'annotation' | 'alias' }>;
-
-/** A value written where its failure is reported: a constant's or an annotation's. */
-export type WrittenValueOwner = Exclude<ValueOwner, { kind: 'alias' }>;
+export type ValueOwner = Extract<
+  ConstantClosureOwner,
+  { kind: 'constant' | 'annotation' | 'alias' }
+>;
 
 /**
  * The expression giving the value `owner` owns: a constant's initializer, an annotation's value,

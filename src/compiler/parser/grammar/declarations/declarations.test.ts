@@ -134,7 +134,10 @@ describe('type declarations', () => {
       'type Made = lib.make()',
       '(TypeAliasDeclaration Made [] _ (Call (MemberAccess lib make) []))',
     ],
-    ['type K<R> = keyof(R)', `(TypeAliasDeclaration K [${typeBinder('R')}] _ (KeyofType call ${named('R')}))`],
+    [
+      'type K<R> = keyof(R)',
+      `(TypeAliasDeclaration K [${typeBinder('R')}] _ (KeyofType call ${named('R')}))`,
+    ],
     [
       lines('shared struct Inbox<T>:', '    backlog: Array<T>', '    queued: Int = 0'),
       `(SharedStructDeclaration Inbox [${typeBinder('T')}] [${declaredField('backlog', `(NamedType [Array] [${named('T')}])`)} ${declaredField('queued', int, '0')}] [])`,

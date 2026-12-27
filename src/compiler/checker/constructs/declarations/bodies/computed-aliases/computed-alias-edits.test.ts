@@ -6,10 +6,10 @@
  */
 
 import { expect, it } from 'vitest';
-import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkerOf, diagnose } from '../../../../compile.ts';
-import type { Program } from '../../../../program/program.ts';
+import { testSideRunner } from '../../../../../../runtime/host/side-program.test-kit.ts';
+import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { checkerOf, diagnose } from '../../../../../compile.ts';
+import type { Program } from '../../../../../program/program.ts';
 
 /** One runner for every program: a checker takes over only from one whose values ran alike. */
 const runner = { run: testSideRunner.run };

@@ -126,40 +126,21 @@ export function isTakeable<Note>(entry: Entry<Note>): boolean {
 }
 
 /**
- * An entry reached again while it computed, its table with no stand-in, inside a cut
- * (index.ts `Entries.cutting`): the cut's entry stands for the cycle no table on it answers.
- */
-export class ReachedRunning extends Error {
-  readonly entry: Entry<unknown>;
-
-  constructor(entry: Entry<unknown>) {
-    super(`An entry of '${entry.table}' was reached again while it computed, inside a cut.`);
-    this.entry = entry;
-  }
-}
-
-/**
  * What `entry`, of a table made with `options`, answers while it computes or once found in a cycle:
- * its stand-in. One running with none can't answer: a bug, but for one reached `inCut`, which the
- * cut answers for (`ReachedRunning`).
+ * its stand-in.
  */
 export function standInOf<Note>(
   entry: Entry<Note>,
   { name, cyclic }: TableOptions<unknown, unknown, unknown>,
-  inCut: boolean,
 ): unknown {
   const standIn = cyclic?.standIn;
   if (standIn !== undefined) {
     entry.madeStandIn ??= { value: standIn(entry.key, entry.context) };
     return entry.madeStandIn.value;
   }
-  if (!entry.running) {
-    return entry.value;
-  }
-  if (inCut) {
-    throw new ReachedRunning(entry);
-  }
-  return unreachable(
-    `An entry of '${name}' was reached again while it computed, and the table has no stand-in.`,
-  );
+  return entry.running
+    ? unreachable(
+        `An entry of '${name}' was reached again while it computed, and the table has no stand-in.`,
+      )
+    : entry.value;
 }

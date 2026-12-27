@@ -656,12 +656,12 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   one home of a value as written or at an instance). The toolchain chooses its own by the struct head alone, so a
   body's check deriving a codec reads `@JsonName` and nothing beside it. A value whose run needs a body being checked
   is a cycle reported at the value (5961), never a crash.
-- **A type from a run** (§4.6, `constructs/declarations/computed-aliases/`) is the same request, its owner the use of
+- **A type from a run** (§4.6, `constructs/declarations/bodies/computed-aliases/`) is the same request, its owner the use of
   an alias computed by a call, closed at the use's type arguments (`ValueOwner`'s `alias`); no second entry into the
   evaluator, and no computed type kind of its own: a use not reduced yet is the `ReducibleUse` a type `match` alias's
   is, known by the alias's bound (`types/traits/conditions/known.ts`), and `TypeRules.reducedUse` reduces either. A
   `Type` is plain data the prelude declares, so the evaluator learns nothing of types: the checker reads the form
-  back through the algebra's constructors (`made-types.ts`). Each reduction is an entry, by the use's key, so an edit
+  back through the algebra's constructors (`bodies/computed-aliases/made-types.ts`). Each reduction is an entry, by the use's key, so an edit
   to what the run read computes it again. Its failure belongs to no module, a use being written anywhere: it is the
   error type carrying why (`ErrorType.unreduced`, cause `computed`), which the check of each instantiation reaching it
   reports where it is written (`noted-checks/reduction-requirements.ts`).
@@ -671,7 +671,7 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   stands for a cycle no table on it answers, the reduction a member of it, so it is the cycle error at each use
   whichever declaration is checked first; a member tells whose cycle it lies on (`EntryTable.onCycleNow`), so a
   function's inferred context on such a cycle reports nothing of its own; and the path a cycle was found by names
-  its links (`EntryTable.cycleOf`, `computed-aliases/links.ts`).
+  its links (`EntryTable.cycleOf`, `bodies/computed-aliases/links.ts`).
 
 - **The runner seam** (`SideProgramRunner`) sits in `definition/` because the compiler can't import the runtime; its one
   implementation, `runtime/host/side-program.ts`, starts each call in process as a host starts a program, on the one start

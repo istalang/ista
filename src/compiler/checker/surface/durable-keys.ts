@@ -4,13 +4,13 @@
  * keeps across builds, read by callers' keys (§6.1), lowering's entry keys and its table keys.
  */
 
-import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
   ContextConstantDeclaration,
   ExternConstantDeclaration,
 } from '../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections.ts';
 import type { Annotation } from '../../syntax/items.ts';

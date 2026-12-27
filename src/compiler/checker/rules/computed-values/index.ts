@@ -30,10 +30,12 @@ import {
   type ConstantFailure,
   type ValueOwner,
   valueRootOf,
-  type WrittenValueOwner,
 } from '../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
 import { literalValue } from './literal-value.ts';
+
+/** A value written where its failure is reported: a constant's or an annotation's. */
+type WrittenValueOwner = Exclude<ValueOwner, { kind: 'alias' }>;
 
 /** A value to compute: what owns it, of `module`, and the checking of its expression. */
 export interface ComputedValue {

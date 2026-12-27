@@ -20,7 +20,6 @@
  *   through program-inputs.ts so each entry records what its answer depends on.
  */
 
-import { ComputedAliases } from '../../constructs/declarations/computed-aliases/index.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { Entries } from '../../../../foundation/structures/memo/entries/index.ts';
@@ -37,6 +36,7 @@ import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedConstant, TraitObjects } from '../../check.ts';
+import { ComputedAliases } from '../../constructs/declarations/bodies/computed-aliases/index.ts';
 import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
@@ -261,11 +261,7 @@ export class ProgramChecker implements CheckerContext {
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
     const valued = { checker: this, bodies: this.#annotationBodies };
     this.annotations = new Annotations({ ...valued, cleanOf: checkedCleanOf });
-    this.computedAliases = new ComputedAliases({
-      checker: this,
-      calls: new BodyPasses(this, this.#bodyChecks.computingCalls),
-      cleanOf: checkedCleanOf,
-    });
+    this.computedAliases = new ComputedAliases(this, this.#bodyChecks.computingCalls);
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
@@ -377,13 +373,8 @@ export class ProgramChecker implements CheckerContext {
     this.#notedChecks.checkNoted(module);
   }
 
-  runNotedCheck(note: CheckNote): void {
-    this.#notedChecks.runNoted(note);
-  }
-
-  overloadSetsIn(module: ModuleId): DeclaredOverloadSets {
-    return this.#overloads.in(module);
-  }
+  readonly runNotedCheck = (note: CheckNote): void => this.#notedChecks.runNoted(note);
+  readonly overloadSetsIn = (module: ModuleId): DeclaredOverloadSets => this.#overloads.in(module);
 
   get typeMatches(): TypeMatchQueries {
     return this.#bodies;

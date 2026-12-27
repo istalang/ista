@@ -10,7 +10,8 @@
  *   what it reaches itself, whichever of them was entered first.
  */
 
-import { type Entry, ReachedRunning } from './entry.ts';
+import { type Entry, standInOf, type TableOptions } from './entry.ts';
+import { ReachedRunning } from './reached-running.ts';
 
 /** An entry on a cycle's path: its table, and the key and context it was asked by. */
 export interface CycleLink {
@@ -34,9 +35,17 @@ export class Cycles<Note> {
     }
   }
 
-  /** Whether reaching `entry`, running with no stand-in, is an open cut's to answer. */
-  cuts(entry: Entry<Note>): boolean {
-    return this.#cuts.some((cut) => entry.order < cut.order);
+  /**
+   * What `entry`, of a table made with `options`, answers while it computes or once found on a
+   * cycle (entry.ts `standInOf`); one running with no stand-in under a cut opened after it started
+   * throws what that cut catches.
+   */
+  answering(entry: Entry<Note>, options: TableOptions<unknown, unknown, unknown>): unknown {
+    const cut = this.#cuts.some((each) => entry.order < each.order);
+    if (entry.running && options.cyclic === undefined && cut) {
+      throw new ReachedRunning(entry);
+    }
+    return standInOf(entry, options);
   }
 
   /**

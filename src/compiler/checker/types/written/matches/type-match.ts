@@ -191,6 +191,9 @@ export function caseTypesOf(
  * The uses of type `match` aliases `type` is or is built from, outermost first, a use's arguments
  * read too: what a case's type reaches (§4.6).
  */
-export const reducibleUsesIn = partsOfKind((type): type is ReducibleUse => type.kind === 'reducible', {
-  inside: true,
-});
+export const reducibleUsesIn = partsOfKind(
+  (type): type is ReducibleUse => type.kind === 'reducible',
+  {
+    inside: true,
+  },
+);

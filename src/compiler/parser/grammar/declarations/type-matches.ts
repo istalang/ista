@@ -43,7 +43,6 @@ export function parseComputableBody(parser: Parser): AliasBody | Call {
   parser.speculate(() => {
     parser.type();
     calls = atPostfix(parser, '(');
-    return undefined;
   });
   if (!calls) {
     return parser.type();

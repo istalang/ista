@@ -164,12 +164,6 @@ export const wellKnown = {
   test: { role: 'testing', name: 'Test' },
 } as const satisfies Record<string, WellKnownDeclaration>;
 
-/**
- * What made a `Type` (§4.6), the variants of the prelude's private enum its one field holds, as the
- * checker reads a computed alias's result back.
- */
-export const typeMakers = { of: 'Of', literal: 'Literal', union: 'Union' } as const;
-
 /** A well-known declaration's module-qualified name: `/std/prelude.Future`. */
 export function wellKnownName({ role, name }: WellKnownDeclaration): string {
   return qualifiedName({ module: stdModulePath(role), name });

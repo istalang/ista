@@ -19,7 +19,6 @@
  *   value is one entry, owned by the constant, which has no type parameters to substitute.
  */
 
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { ConstantClosureOwner } from '../../../checker/surface/declared/constants/constant-form.ts';
 import { isMarkParameter, type MarkLookup } from '../../../checker/types/marks/marks.ts';
@@ -27,6 +26,7 @@ import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Annotation, TopConstant } from '../../../syntax/items.ts';

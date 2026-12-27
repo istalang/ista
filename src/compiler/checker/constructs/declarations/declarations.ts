@@ -21,7 +21,6 @@
  * - Imports declare nothing to check here.
  */
 
-import { writtenBodyOf } from '../../../syntax/declarations/type-declarations.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
@@ -37,6 +36,7 @@ import type {
   TraitDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
+import { typeBodyOf } from '../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkInferredWitnesses } from '../../resolution/conformance/witnesses/witness-contexts.ts';
@@ -204,7 +204,7 @@ function checkAlias(checker: CheckerContext, alias: AliasDeclaration, module: Mo
     checkFiniteBody(checker, alias);
     checker.computedAliases.check(alias);
   }
-  const written = writtenBodyOf(alias);
+  const written = typeBodyOf(alias);
   if (written !== undefined) {
     checker.resolveType(module, written);
   }

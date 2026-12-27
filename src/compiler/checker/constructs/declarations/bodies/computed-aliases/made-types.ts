@@ -8,12 +8,12 @@
  * - `Type.literal(v)` holds the value, and `Type.union(members)` the members' `Type`s.
  */
 
-import { typeMakers } from '../../../../../foundation/language/well-known/index.ts';
-import type { ConstantForm } from '../../../surface/declared/constants/constant-form.ts';
-import { unionOf } from '../../../types/algebra/index.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/literals.ts';
-import type { TypeRules } from '../../../types/type/type-rules.ts';
+import { typeMakers } from '../../../../../../foundation/language/well-known/type-makers.ts';
+import type { ConstantForm } from '../../../../surface/declared/constants/constant-form.ts';
+import { unionOf } from '../../../../types/algebra/index.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { literalType } from '../../../../types/type/literals.ts';
+import type { TypeRules } from '../../../../types/type/type-rules.ts';
 
 /**
  * The type `form`, a `Type`'s, stands for; undefined for a form no `Type` has, which only a

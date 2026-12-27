@@ -21,13 +21,11 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { type TypeParameters, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
-import {
-  type AliasDeclaration,
-  writtenBodyOf,
-} from '../../../../syntax/declarations/type-declarations.ts';
+import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
+import { typeBodyOf } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
@@ -159,7 +157,7 @@ export class Bodies implements TypeMatchQueries {
   }
 
   #aliasedType(alias: AliasDeclaration): Type {
-    const body = writtenBodyOf(alias);
+    const body = typeBodyOf(alias);
     if (body === undefined) {
       return this.useOf(alias, typeParametersOf(this.#parametersOf(alias)).map(parameterType));
     }

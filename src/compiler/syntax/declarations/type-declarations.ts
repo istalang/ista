@@ -79,23 +79,6 @@ export interface TypeAliasDeclaration extends NodeOf<'TypeAliasDeclaration'>, An
 export type AliasBody = TypeNode | TypeMatch;
 
 /**
- * The call computing `declaration` (§4.6), which only an alias's body may be; undefined for one
- * standing for a written type or a type `match`.
- */
-export function computingCallOf(declaration: AliasDeclaration): Call | undefined {
-  return declaration.type.kind === 'Call' ? declaration.type : undefined;
-}
-
-/**
- * The type `declaration`'s body writes, which its uses unfold to (§4.6); undefined for one a use
- * reduces, a type `match`'s or a call's.
- */
-export function writtenBodyOf(declaration: AliasDeclaration): TypeNode | undefined {
-  const { type } = declaration;
-  return type.kind === 'TypeMatch' || type.kind === 'Call' ? undefined : type;
-}
-
-/**
  * A declaration standing for a type written beside it: an alias, or an associated type (§4.6,
  * §5.2).
  */

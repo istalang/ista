@@ -4,8 +4,8 @@
  * operand and a difference only removes values from its left side. Fitting decides membership.
  */
 
-import { writtenBodyOf } from '../../../../syntax/declarations/type-declarations.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import { typeBodyOf } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { declaredFieldAtKey } from '../../../surface/fields/checked-field.ts';
 import {
@@ -153,7 +153,7 @@ function expandedAlias(
   const { declaration } = alias;
   const body = checker.aliasedType(declaration);
   // A recursive group closes into a value-layout graph. Its declaration still has the written operands.
-  const node = writtenBodyOf(declaration);
+  const node = typeBodyOf(declaration);
   const written =
     body.kind === 'recursive' && node !== undefined
       ? checker.resolveType(checker.moduleOf(declaration), node)

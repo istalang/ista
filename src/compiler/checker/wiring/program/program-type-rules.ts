@@ -20,7 +20,6 @@
  * and reports ask the first, inference the second, at every conversion into an `any` type.
  */
 
-import { computingCallOf } from '../../../syntax/declarations/type-declarations.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { withEmptied } from '../../../../foundation/structures/collections/stack.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
@@ -35,6 +34,7 @@ import {
 import { membership } from '../../resolution/conformance/trait-objects.ts';
 import { goalKey } from '../../resolution/conformance/witnesses/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
+import { computingCallOf } from '../../surface/declared/computed-aliases.ts';
 import { differenceOf, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
 import { alternativesOf, conditionOf } from '../../types/conditions/condition/index.ts';

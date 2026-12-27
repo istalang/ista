@@ -40,7 +40,10 @@ import type { ReducibleUse } from '../../../types/type/computed/computed-types.t
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
-import { reducibleUsesIn, type TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
+import {
+  reducibleUsesIn,
+  type TypeMatchQueries,
+} from '../../../types/written/matches/type-match.ts';
 import { type ArgumentEdge, endlessEdgesFrom } from './edges.ts';
 
 interface ReductionEdge extends ArgumentEdge {

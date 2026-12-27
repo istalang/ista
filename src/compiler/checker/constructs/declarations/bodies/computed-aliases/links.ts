@@ -5,12 +5,12 @@
  * table added later names its link with no word here.
  */
 
-import type { CycleLink } from '../../../../../foundation/structures/memo/entries/cycles.ts';
-import { targetNames } from '../../../../syntax/patterns/readings.ts';
-import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { typeText } from '../../../types/text/type-text.ts';
-import type { RecursiveUse } from '../../../types/type/index.ts';
+import type { CycleLink } from '../../../../../../foundation/structures/memo/entries/cycles.ts';
+import { targetNames } from '../../../../../syntax/patterns/readings.ts';
+import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
+import type { RecursiveUse } from '../../../../types/type/index.ts';
 
 /** The declarations whose entries a cycle may pass: what a reader would name as a link. */
 const linking: ReadonlySet<string> = new Set<SyntaxNode['kind']>([

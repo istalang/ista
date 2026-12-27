@@ -13,7 +13,6 @@
  *   awaiting it first when its host fills a future.
  */
 
-import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { CodeMode } from '../../../foundation/language/well-known/marks.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -28,6 +27,7 @@ import {
 import type { ValueOwner } from '../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';

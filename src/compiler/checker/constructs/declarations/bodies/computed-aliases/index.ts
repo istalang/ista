@@ -21,62 +21,56 @@
  *   (types/traits/derived/kind-bounds.ts): what a generic body knows of an open use.
  */
 
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
-import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
-import {
-  type AliasDeclaration,
-  computingCallOf,
-  type TypeAliasDeclaration,
-} from '../../../../syntax/declarations/type-declarations.ts';
-import type { Call } from '../../../../syntax/expressions/calls/index.ts';
-import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { searchSite } from '../../../contexts/use-site.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { shortfallWording } from '../../../resolution/conformance/shortfalls/wording.ts';
-import { computed } from '../../../rules/computed-values/index.ts';
-import type { CheckedBody } from '../../../surface/body/checked-body.ts';
-import type { ComputedAliasQueries } from '../../../surface/declared/computed-aliases.ts';
+import { wellKnown } from '../../../../../../foundation/language/well-known/index.ts';
+import type { EntryTable } from '../../../../../../foundation/structures/memo/entries/index.ts';
+import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
 import type {
-  CheckedClean,
-  ValueOwner,
-} from '../../../surface/declared/constants/constant-evaluator.ts';
-import { substituteCondition, unconstrained } from '../../../types/conditions/condition/index.ts';
-import { sameConditionSpelled } from '../../../types/conditions/condition/keys.ts';
-import { typeKeys } from '../../../types/identity/type-keys/index.ts';
-import { isKnown } from '../../../types/parts/knowing.ts';
-import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
-import { substitutionFor } from '../../../types/parts/substitution-building.ts';
-import { errorIn } from '../../../types/parts/type-parts.ts';
-import { conditionText } from '../../../types/text/condition-text.ts';
-import { withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
-import type { Condition } from '../../../types/type/conditions/conditions.ts';
-import type { ComputingFailure } from '../../../types/type/error-type.ts';
-import type { RecursiveUse, Type } from '../../../types/type/index.ts';
-import { errorType } from '../../../types/type/primitives.ts';
-import type { BodyPasses } from '../body-passes.ts';
-import { resolveCondition } from '../conditions/reading.ts';
-import { readingIn } from '../conditions/site-reading.ts';
+  AliasDeclaration,
+  TypeAliasDeclaration,
+} from '../../../../../syntax/declarations/type-declarations.ts';
+import type { Call } from '../../../../../syntax/expressions/calls/index.ts';
+import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
+import { searchSite } from '../../../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { shortfallWording } from '../../../../resolution/conformance/shortfalls/wording.ts';
+import { computed } from '../../../../rules/computed-values/index.ts';
+import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
+import type { ComputedAliasQueries } from '../../../../surface/declared/computed-aliases.ts';
+import { computingCallOf, useSubstitution } from '../../../../surface/declared/computed-aliases.ts';
+import {
+  substituteCondition,
+  unconstrained,
+} from '../../../../types/conditions/condition/index.ts';
+import { sameConditionSpelled } from '../../../../types/conditions/condition/keys.ts';
+import { typeKeys } from '../../../../types/identity/type-keys/index.ts';
+import { isKnown } from '../../../../types/parts/knowing.ts';
+import { sameNormalFormSpelled } from '../../../../types/parts/spellings.ts';
+import { errorIn } from '../../../../types/parts/type-parts.ts';
+import { conditionText } from '../../../../types/text/condition-text.ts';
+import { withKindBounds } from '../../../../types/traits/derived/kind-bounds.ts';
+import type { Condition } from '../../../../types/type/conditions/conditions.ts';
+import type { ComputingFailure } from '../../../../types/type/error-type.ts';
+import type { RecursiveUse, Type } from '../../../../types/type/index.ts';
+import { errorType } from '../../../../types/type/primitives.ts';
+import { BodyPasses, type PassedBodies } from '../../body-passes.ts';
+import { resolveCondition } from '../../conditions/reading.ts';
+import { readingIn } from '../../conditions/site-reading.ts';
+import { checkedCleanOf } from '../../constants/checked-clean.ts';
 import { linksOf } from './links.ts';
 import { typeMadeBy } from './made-types.ts';
 
-/** What ProgramChecker gives: each call checked as a value of its own, and a run's clean check. */
-export interface ComputedAliasSeams {
-  readonly checker: CheckerContext;
-  readonly calls: BodyPasses<Call, ModuleId>;
-  readonly cleanOf: (checker: CheckerContext, module: ModuleId, owner: ValueOwner) => CheckedClean;
-}
-
 export class ComputedAliases implements ComputedAliasQueries {
-  readonly #seams: ComputedAliasSeams;
+  readonly #checker: CheckerContext;
+  /** Each computing call, checked as a value of its own in two passes, as any body is. */
+  readonly #calls: BodyPasses<Call, ModuleId>;
   readonly #bounds: EntryTable<CheckerNote, TypeAliasDeclaration, Condition>;
   readonly #reductions: EntryTable<CheckerNote, string, Type, RecursiveUse>;
 
-  constructor(seams: ComputedAliasSeams) {
-    const { checker } = seams;
-    this.#seams = seams;
+  /** The computed aliases of `checker`'s program, each call checked as `calls` checks one. */
+  constructor(checker: CheckerContext, calls: PassedBodies<Call, ModuleId>) {
+    this.#checker = checker;
+    this.#calls = new BodyPasses(checker, calls);
     this.#bounds = checker.entries.table({
       name: 'computed alias bounds',
       compute: (alias) => this.#boundOf(alias),
@@ -97,7 +91,7 @@ export class ComputedAliases implements ComputedAliasQueries {
     if (failed !== undefined) {
       return failed;
     }
-    const use = this.#seams.checker.typeMatches.useOf(alias, typeArguments);
+    const use = this.#checker.typeMatches.useOf(alias, typeArguments);
     return typeArguments.every(isKnown)
       ? this.#reductions.get(typeKeys.typeKey(use), {
           declaration: alias,
@@ -113,7 +107,7 @@ export class ComputedAliases implements ComputedAliasQueries {
   bodyOf(alias: AliasDeclaration): CheckedBody | undefined {
     const call = computingCallOf(alias);
     return alias.kind === 'TypeAliasDeclaration' && call !== undefined
-      ? this.#seams.calls.final(call, this.#seams.checker.moduleOf(alias))
+      ? this.#calls.final(call, this.#checker.moduleOf(alias))
       : undefined;
   }
 
@@ -122,7 +116,7 @@ export class ComputedAliases implements ComputedAliasQueries {
   }
 
   check(alias: TypeAliasDeclaration): void {
-    const { checker } = this.#seams;
+    const checker = this.#checker;
     const call = computingCallOf(alias);
     if (call === undefined) {
       return;
@@ -139,7 +133,7 @@ export class ComputedAliases implements ComputedAliasQueries {
 
   /** The bound `alias` writes, with the kinds it implies of its subject, a use (the banner). */
   #boundOf(alias: TypeAliasDeclaration): Condition {
-    const { checker } = this.#seams;
+    const checker = this.#checker;
     const written = resolveCondition(readingIn(checker, checker.moduleOf(alias)), alias.bound);
     return withKindBounds(checker, written, { subject: 'requirement', kinds: 'implied' });
   }
@@ -151,19 +145,19 @@ export class ComputedAliases implements ComputedAliasQueries {
    */
   #reduced(key: string, use: RecursiveUse): Type {
     const cyclic = () => this.#cyclic(key, use);
-    return this.#seams.checker.entries.cutting(() => this.#ran(use) ?? cyclic(), cyclic);
+    return this.#checker.entries.cutting(() => this.#ran(use) ?? cyclic(), cyclic);
   }
 
   /** The error `use`, reduced under `key`, is on a cycle: it names what it reaches itself through. */
   #cyclic(key: string, use: RecursiveUse): Type {
     const path = this.#reductions.cycleOf(key);
-    const links = linksOf(this.#seams.checker, path, reductionsTable);
+    const links = linksOf(this.#checker, path, reductionsTable);
     return failing(use, { kind: 'cycle', links });
   }
 
   /** The type the run of `use`'s call gives; undefined where it needs code whose check waits on it. */
   #ran(use: RecursiveUse): Type | undefined {
-    const { checker, cleanOf } = this.#seams;
+    const checker = this.#checker;
     const { declaration, arguments: given } = use;
     const call = computingCallOf(declaration);
     const written = this.bodyOf(declaration);
@@ -176,10 +170,10 @@ export class ComputedAliases implements ComputedAliasQueries {
       return errorType;
     }
     const module = checker.moduleOf(declaration);
-    const substitution = substitutionFor(typeParametersOf(declaration.typeParameters), given);
+    const substitution = useSubstitution(declaration, given);
     const owner = { kind: 'alias', declaration, call, arguments: given } as const;
     const body = written.instantiated(substitution, checker);
-    const clean = cleanOf(checker, module, owner);
+    const clean = checkedCleanOf(checker, module, owner);
     const found = computed(checker, { owner, module, body }, clean);
     if (found === undefined) {
       // A mistake the run would reach is reported where it is.

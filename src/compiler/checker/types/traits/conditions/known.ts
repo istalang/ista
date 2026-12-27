@@ -23,10 +23,6 @@
  *   alike, and has the associated types every one of them has.
  */
 
-import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
-import { computingCallOf } from '../../../../syntax/declarations/type-declarations.ts';
-import { substitutionFor } from '../../parts/substitution-building.ts';
-import type { ReducibleUse } from '../../type/computed/computed-types.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type {
   AssociatedType,
@@ -34,6 +30,7 @@ import type {
 } from '../../../../syntax/declarations/associated-types.ts';
 import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { computingCallOf, useSubstitution } from '../../../surface/declared/computed-aliases.ts';
 import {
   alternativesOf,
   conditionChanged,
@@ -50,6 +47,7 @@ import {
   typeBoundOf,
 } from '../../conditions/reading/guarantees.ts';
 import { traitBoundOn } from '../../parts/substitution.ts';
+import type { ReducibleUse } from '../../type/computed/computed-types.ts';
 import { isOpaque, opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
@@ -359,11 +357,12 @@ function reducibleCondition({ checker }: Knowing, type: ReducibleUse, self: Type
   if (computingCallOf(declaration) === undefined || declaration.kind !== 'TypeAliasDeclaration') {
     return eitherOf(caseBoundsOf(checker, type), rules);
   }
-  const substitution = substitutionFor(
-    typeParametersOf(declaration.typeParameters),
-    type.arguments,
+  const substitution = useSubstitution(declaration, type.arguments);
+  const bound = substituteCondition(
+    checker.computedAliases.boundOf(declaration),
+    substitution,
+    rules,
   );
-  const bound = substituteCondition(checker.computedAliases.boundOf(declaration), substitution, rules);
   return onSubject(bound, self, rules);
 }
 

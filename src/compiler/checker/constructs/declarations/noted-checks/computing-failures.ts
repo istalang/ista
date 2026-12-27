@@ -5,14 +5,12 @@
  * own.
  */
 
-import {
-  type AliasDeclaration,
-  computingCallOf,
-} from '../../../../syntax/declarations/type-declarations.ts';
+import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { failureDiagnostic } from '../../../rules/computed-values/index.ts';
+import { computingCallOf } from '../../../surface/declared/computed-aliases.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { ComputingFailure } from '../../../types/type/error-type.ts';
 

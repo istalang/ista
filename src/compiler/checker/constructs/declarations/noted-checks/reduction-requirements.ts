@@ -33,7 +33,6 @@
  *   instantiation reaches, through a generic function's types as well as written, is checked so.
  */
 
-import { computingFailure } from '../computed-aliases/failures.ts';
 import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
@@ -73,6 +72,7 @@ import { aliasInstance, type TypeMatchQueries } from '../../../types/written/mat
 import { nominalEntityOf } from '../../../types/written/names/nominal-entities.ts';
 import { fieldNamesOfDeclaration } from '../layout/named-fields.ts';
 import { spreadOf } from '../layout/spreads.ts';
+import { computingFailure } from './computing-failures.ts';
 
 /**
  * The diagnostic reporting `failure` at `at`, where the instantiation reaching it is written, its

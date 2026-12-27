@@ -24,8 +24,6 @@
  * The checker's own readers keep the types as written, which hovers and messages show.
  */
 
-import { substitutionFor } from '../checker/types/parts/substitution-building.ts';
-import { typeParametersOf } from '../syntax/declarations/binders.ts';
 import { mappedItems } from '../../foundation/structures/equality.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -43,6 +41,7 @@ import {
   mapVariantFields,
   type VariantMember,
 } from '../checker/surface/declared/checked-layout.ts';
+import { useSubstitution } from '../checker/surface/declared/computed-aliases.ts';
 import type { ContextParameter } from '../checker/surface/declared/parameters.ts';
 import type { FlowFunction } from '../checker/surface/flow/flow-ir.ts';
 import { withoutDifferences } from '../checker/types/algebra/layout.ts';
@@ -242,7 +241,7 @@ function substitutionOfOwner(owner: BodyOwner): Substitution {
     return substitutionOf(owner.instance);
   }
   if (owner.kind === 'alias') {
-    return substitutionFor(typeParametersOf(owner.declaration.typeParameters), owner.arguments);
+    return useSubstitution(owner.declaration, owner.arguments);
   }
   const of = owner.kind === 'annotation' ? owner.of : undefined;
   return of === undefined ? noSubstitution : instanceSubstitution(of);

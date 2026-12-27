@@ -273,7 +273,8 @@ export function parseTypeAlias(parser: Parser): TypeAliasDeclaration {
     cursor.eat(':') === undefined
       ? undefined
       : cursor.beforeClause('=', () => parseCondition(parser));
-  const type = parser.expect('=') === undefined ? parser.placeholder() : parseComputableBody(parser);
+  const type =
+    parser.expect('=') === undefined ? parser.placeholder() : parseComputableBody(parser);
   if (bound !== undefined && type.kind !== 'Call' && type.kind !== 'Missing') {
     parser.report(parserDiagnostics.boundOnWrittenAlias(parser.textSpanOf(bound.span)));
   }
