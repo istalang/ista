@@ -102,3 +102,5 @@ A function that needs the type it is working out can't finish. If `internalKeys`
 
 `@CompileTime` above a function finds that mistake where the function is written. The compiler then checks that the function names no alias worked out by a call and reaches nothing a build never runs: the clock, random values, the log, or an extern of your host. It looks through the functions the function calls, so they need no annotation. The standard library's functions for strings, arrays, maps and math carry it.
 
+`@CompileTime{false}` above a function says the opposite: no build can use it. A constant, an annotation or a computed type whose code reaches such a function is an error, even in a branch it would not take. The standard library marks its clock, random values, log and `runtime.id` this way.
+

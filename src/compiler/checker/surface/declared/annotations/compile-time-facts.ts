@@ -9,7 +9,6 @@
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { ExternConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { TopConstant } from '../../../../syntax/items.ts';
-import type { NodeOf } from '../../../../syntax/tree/node.ts';
 
 /** A constant a module declares: one with an initializer, or an extern one. */
 export type DeclaredConstant = TopConstant | ExternConstantDeclaration;
@@ -34,20 +33,6 @@ export type Offence =
 export interface Reached {
   readonly offence: Offence;
   readonly through: readonly string[];
-}
-
-/** Code some code brings in at one of its nodes, judged as its own. */
-export interface Brought {
-  readonly at: NodeOf<string>;
-  readonly code: JudgedCode;
-  /** What a report names it by among the calls leading to a mistake; none for code with no name. */
-  readonly name: string | undefined;
-}
-
-/** What a piece of code does itself that the rule refuses, each at its node, and brings in. */
-export interface Facts {
-  readonly refused: readonly { readonly at: NodeOf<string>; readonly offence: Offence }[];
-  readonly brought: readonly Brought[];
 }
 
 /** What the rule keeps of `checker`'s code (the banner). */

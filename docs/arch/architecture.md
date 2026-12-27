@@ -237,7 +237,7 @@ src/
                                                                  (call-marks.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
                                                                  the places a call or an assignment changes and the writes of their parts (part-writes.ts)
-      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with compile-time.ts, `@CompileTime`: a function judged at its declaration by the names it writes and what it reaches the build never runs, the code of what it calls an entry each, looked through, and hints/: what
+      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with compile-time.ts, `@CompileTime`: a function judged at its declaration by the names it writes and what it reaches that no build can use, a set per function closed over the code it calls (`closedSets`), which each value the build computes is asked before its run, and hints/: what
                                                                  a declaration's annotations say about the diagnostics it causes, `@OnEmpty` on aliases,
                                                                  `@OnUnmet` on traits, `@MustUse` on structs and enums, `@Warn` on functions: a report site
                                                                  attaches what a diagnostic is about, contexts/diagnostic-about.ts, and the hint is read and

@@ -68,9 +68,7 @@ import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { ReachedCall } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type {
-  Brought,
   CompileTimeFacts,
-  Facts,
   JudgedCode,
   LeftDefault,
   Offence,
@@ -83,6 +81,20 @@ import { declaredOutsideBodies } from '../../types/written/names/declared-values
 import { namesWritten } from '../../types/written/names/layout-names.ts';
 import { codeBodiesOf, constantCodeOf, isTopConstant } from '../flow/function-code.ts';
 import { callsRunBy } from '../reach/run-calls.ts';
+
+/** Code some code brings in at one of its nodes, judged as its own. */
+interface Brought {
+  readonly at: NodeOf<string>;
+  readonly code: JudgedCode;
+  /** What a report names it by among the calls leading to a mistake; none for code with no name. */
+  readonly name: string | undefined;
+}
+
+/** What a piece of code does itself that the rule refuses, each at its node, and brings in. */
+interface Facts {
+  readonly refused: readonly { readonly at: NodeOf<string>; readonly offence: Offence }[];
+  readonly brought: readonly Brought[];
+}
 
 /** A piece of code: nodes of `module`'s, with the calls running them makes. */
 interface Code {
