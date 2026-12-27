@@ -104,4 +104,4 @@ npm run verify   # build, typecheck, lint, test
 
 ## License
 
-[Apache-2.0](LICENSE), with Swift's runtime library exception for the parts of Ista that a compiled program carries.
+[Apache-2.0](LICENSE), with the LLVM exception for the parts of Ista that a compiled program carries.
