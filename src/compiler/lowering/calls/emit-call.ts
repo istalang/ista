@@ -37,7 +37,7 @@ import type { CodeContext } from '../context.ts';
 import { handedArgument } from '../functions/owned-parameters.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { arrayOf } from '../values/array-values.ts';
-import { buildConstructed } from '../values/variant-values.ts';
+import { buildVariant, constructedOf } from '../values/variant-values.ts';
 import { emitCall, emitPrimitive } from './call-instructions.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
 import { type ContextGiven, withContext } from './contexts.ts';
@@ -132,7 +132,11 @@ function emitBoundCall(
   const own = ownEntryOf(context, instance);
   switch (own.kind) {
     case 'constructor':
-      return buildConstructed(context, { instance, fields: parameters.map(registerOf) }, span);
+      return buildVariant(
+        context,
+        constructedOf(context.tables.declared, { instance, fields: parameters.map(registerOf) }),
+        span,
+      );
     case 'clone':
       return context.code.cloned(
         registerOf(parameters[0] ?? unreachable('`clone` takes a value.')),

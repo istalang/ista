@@ -126,16 +126,6 @@ export function constructedOf<Field>(
   return { type, name, fields: laidOut(variant.fields, namedValues(variant.declared, fields)) };
 }
 
-/** The value `call` builds, in `dst` (`constructedOf`). */
-export function buildConstructed(
-  context: CodeContext,
-  call: ConstructorCall<Register>,
-  span: AnchoredSpan,
-  dst?: Register,
-): Register {
-  return buildVariant(context, constructedOf(context.tables.declared, call), span, dst);
-}
-
 /** Jumps to `matched` when the value holds one of the variants tested, else to `otherwise`. */
 export function branchOnVariants(
   context: CodeContext,
