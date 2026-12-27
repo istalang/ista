@@ -1,0 +1,32 @@
+# An annotation on an import, a re-export, an associated type (a struct's, an enum's, one a trait
+# requires) or an enum variant is refused, naming where it stands (spec §5.5): the
+# places no other declaration shares.
+
+struct Note { name: String }
+
+@Note{"import"}
+#~^ 5903 `@Note{"import"}`
+from '/std/json' import JsonSkip
+
+@Note{"re-export"}
+#~^ 5903 `@Note{"re-export"}`
+from '/std/json' export JsonBigInt
+
+struct Held:
+    @Note{"of a struct"}
+    #~^ 5903 `@Note{"of a struct"}`
+    type Item = Int
+
+enum Choice:
+    @Note{"variant"}
+    #~^ 5903 `@Note{"variant"}`
+    First
+    Second
+    @Note{"of an enum"}
+    #~^ 5903 `@Note{"of an enum"}`
+    type Item = Int
+
+trait Keeps:
+    @Note{"required"}
+    #~^ 5903 `@Note{"required"}`
+    type Kept

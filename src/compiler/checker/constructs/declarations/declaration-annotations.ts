@@ -12,124 +12,64 @@
  *   (`@HoldsAlive`), that it is a suite (`@Suite`).
  */
 
-import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
-import type { GenericDeclaration } from '../../../syntax/declarations/binders.ts';
+import { isGenericDeclaration } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
-import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
-import type { Annotatable } from '../../../syntax/items.ts';
 import { isStatementKind } from '../../../syntax/statements/index.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkHoldsAlive } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing/index.ts';
 import {
+  type AnnotationPlace,
   constantPlace,
   declarationPlace,
-  functionPlace,
   statementPlace,
 } from '../../surface/declared/annotations/checked-annotation.ts';
 
-/** A function's annotations, and what they claim of it: what it holds alive, that it is a suite. */
-function checkFunctionAnnotations(checker: CheckerContext, node: FunctionDeclaration): void {
-  const module = checker.moduleOf(node);
-  checker.annotations.check(module, node, functionPlace(node));
+/** What a function's annotations claim of it: what it holds alive, that it is a suite. */
+function checkClaims(checker: CheckerContext, module: ModuleId, node: FunctionDeclaration): void {
   checkHoldsAlive(checker, node);
   if (checker.annotations.suiteTitleOf(module, node) !== undefined) {
     checkSuite(checker, module, node);
   }
 }
 
-/** Checks the annotations on a declaration none may stand on, which `description` names. */
-function annotatedNowhere(description: string) {
-  return (checker: CheckerContext, node: Annotatable & NodeOf<string>, module: ModuleId): void => {
-    checker.annotations.check(module, node, { kind: 'other', description });
-  };
-}
-
-/** A struct's annotations: its declaration's, none on an associated type, and its fields'. */
-function checkStructAnnotations(
-  checker: CheckerContext,
-  node: DeclaredStruct,
-  module: ModuleId,
-): void {
-  checker.annotations.check(module, node, declarationPlace(node));
-  checkAssociatedAnnotations(checker, node, module);
-  checker.annotations.checkFields(checker.declaredFieldsOf(node));
-}
-
-/** An associated type takes no annotation. */
-function checkAssociatedAnnotations(
-  checker: CheckerContext,
-  node: NominalDeclaration,
-  module: ModuleId,
-): void {
-  for (const associated of node.associatedTypes) {
-    annotatedNowhere('an associated type')(checker, associated, module);
+/** Where a top-level item stands: every kind of declaration has a place. */
+function itemPlace(item: Declaration): AnnotationPlace {
+  if (isGenericDeclaration(item)) {
+    return declarationPlace(item);
+  }
+  switch (item.kind) {
+    case 'ImportDeclaration':
+      return { kind: 'other', description: 'an import' };
+    case 'ExportDeclaration':
+      return { kind: 'other', description: 'a re-export' };
+    case 'ExternConstantDeclaration':
+    case 'ContextConstantDeclaration':
+    case 'VariableDeclaration':
+      return constantPlace(item);
+    default:
+      return item satisfies never;
   }
 }
 
-// biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-/** Each kind's own annotations, checked where they stand (§5.5): the rest of its check. */
-const annotationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], void> = {
-  ImportDeclaration: annotatedNowhere('an import'),
-  ExportDeclaration: annotatedNowhere('a re-export'),
-  ExternStructDeclaration: (checker, node, module) => {
-    checker.annotations.check(module, node, declarationPlace(node));
-    checkAssociatedAnnotations(checker, node, module);
-  },
-  TraitDeclaration: (checker, node, module) => {
-    checker.annotations.check(module, node, declarationPlace(node));
-    for (const member of node.members) {
-      if (member.kind === 'FunctionDeclaration') {
-        checkFunctionAnnotations(checker, member);
-      } else if (member.kind === 'RequiredAssociatedType') {
-        annotatedNowhere('an associated type')(checker, member, module);
-      }
-    }
-  },
-  ShapeDeclaration: declarationAnnotations,
-  TypeAliasDeclaration: declarationAnnotations,
-  StructDeclaration: checkStructAnnotations,
-  SharedStructDeclaration: checkStructAnnotations,
-  EnumDeclaration: (checker, node, module) => {
-    checker.annotations.check(module, node, declarationPlace(node));
-    checkAssociatedAnnotations(checker, node, module);
-    for (const variant of node.variants) {
-      if (variant.kind === 'Variant') {
-        annotatedNowhere('an enum variant')(checker, variant, module);
-      }
-    }
-    for (const variant of checker.declaredVariantsOf(node)) {
-      checker.annotations.checkFields(variant.declared);
-    }
-  },
-  ExternConstantDeclaration: constantAnnotations,
-  FunctionDeclaration: (checker, node) => checkFunctionAnnotations(checker, node),
-  ContextConstantDeclaration: constantAnnotations,
-  VariableDeclaration: constantAnnotations,
-};
-// biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
-
-/** The annotations on a declaration taking type parameters, at the place its kind is. */
-function declarationAnnotations(
-  checker: CheckerContext,
-  node: GenericDeclaration,
-  module: ModuleId,
-): void {
-  checker.annotations.check(module, node, declarationPlace(node));
-}
-
-/** The annotations on a constant of any kind. */
-function constantAnnotations(
-  checker: CheckerContext,
-  node: Parameters<typeof constantPlace>[0],
-  module: ModuleId,
-): void {
-  checker.annotations.check(module, node, constantPlace(node));
+/**
+ * Where a node under an item stands: a member none may stand on, a function or a statement of a
+ * body. Undefined for a field, whose annotations are checked with its declared type (`checkFields`).
+ */
+function placeUnder(node: SyntaxNode): AnnotationPlace | undefined {
+  switch (node.kind) {
+    case 'AssociatedType':
+    case 'RequiredAssociatedType':
+      return { kind: 'other', description: 'an associated type' };
+    case 'Variant':
+      return { kind: 'other', description: 'an enum variant' };
+    default:
+      return isStatementKind(node) ? statementPlace(node) : undefined;
+  }
 }
 
 /**
@@ -143,10 +83,31 @@ export function checkDeclarationAnnotations(
   module: ModuleId,
   declaration: Declaration,
 ): void {
-  handlerOf(annotationHandlers, declaration)(checker, declaration, module);
   for (const node of nodesUnder(checker.inputs.treeOf(module), declaration)) {
-    if (node !== declaration && isStatementKind(node) && node.annotations !== undefined) {
-      checker.annotations.check(module, node, statementPlace(node));
+    // Asked first: a statement's place reads all it nests, wasted on one carrying nothing.
+    if ('annotations' in node && node.annotations !== undefined) {
+      const place = node === declaration ? itemPlace(declaration) : placeUnder(node);
+      if (place !== undefined) {
+        checker.annotations.check(module, node, place);
+      }
+    }
+  }
+  const members = declaration.kind === 'TraitDeclaration' ? declaration.members : [declaration];
+  for (const member of members) {
+    if (member.kind === 'FunctionDeclaration') {
+      checkClaims(checker, module, member);
+    }
+  }
+  checkFieldsOf(checker, declaration);
+}
+
+/** The annotations on the fields `declaration` declares, a struct's or its variants'. */
+function checkFieldsOf(checker: CheckerContext, declaration: Declaration): void {
+  if (declaration.kind === 'StructDeclaration' || declaration.kind === 'SharedStructDeclaration') {
+    checker.annotations.checkFields(checker.declaredFieldsOf(declaration));
+  } else if (declaration.kind === 'EnumDeclaration') {
+    for (const variant of checker.declaredVariantsOf(declaration)) {
+      checker.annotations.checkFields(variant.declared);
     }
   }
 }

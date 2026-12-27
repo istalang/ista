@@ -30,7 +30,6 @@ import type { CheckerContext, CheckerNote } from '../../../../contexts/context.t
 import { searchSite } from '../../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { shortfallWording } from '../../../../resolution/conformance/shortfalls/wording.ts';
-import { computed } from '../../../../rules/computed-values/index.ts';
 import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
 import { closedInside } from '../../../../surface/calls/witness-closing/index.ts';
@@ -59,7 +58,6 @@ import { errorType } from '../../../../types/type/primitives.ts';
 import { BodyPasses, type PassedBodies } from '../../body-passes.ts';
 import { resolveCondition } from '../../conditions/reading.ts';
 import { readingIn } from '../../conditions/site-reading.ts';
-import { checkedCleanOf } from '../../constants/checked-clean.ts';
 import { linksOf } from './links.ts';
 import { typeMadeBy } from './made-types.ts';
 
@@ -176,10 +174,8 @@ export class ComputedAliases implements ComputedAliasQueries {
     if (!isType(checker, written.result)) {
       return errorType;
     }
-    const module = checker.moduleOf(declaration);
     const substitution = useSubstitution(declaration, given);
-    const owner = { kind: 'alias', declaration, arguments: given } as const;
-    const found = computed(checker, owner, checkedCleanOf(checker, module, owner));
+    const found = checker.computed({ kind: 'alias', declaration, arguments: given });
     if (found === undefined) {
       // A mistake the run would reach is reported where it is.
       return errorType;

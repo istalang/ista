@@ -51,7 +51,7 @@ import type {
 } from '../surface/declared/annotations/checked-annotation.ts';
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { ComputedAliasQueries } from '../surface/declared/computed-aliases.ts';
-import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
+import type { Computed, ValueOwner } from '../surface/declared/constants/constant-evaluator.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { FunctionFlows } from '../surface/flow/function-flows.ts';
 import type { Fitting } from '../types/fitting/fit/index.ts';
@@ -226,10 +226,11 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly expansionRun: () => ExpansionRun;
   /**
-   * What computes a constant's or an annotation's value at build time, as the app making the checker gave
-   * it (surface/declared/constants/constant-evaluator.ts).
+   * The value `owner` owns, a constant's, an annotation's or a computed alias's use's, computed at
+   * build time by the evaluator the app making the checker gave it, nothing of it reported
+   * (constructs/declarations/constants/computed.ts).
    */
-  readonly constantEvaluator: ConstantEvaluator;
+  readonly computed: (owner: ValueOwner) => Computed;
   /**
    * The type of the top-level constant `name` denotes in `module`, what a body reading it checks
    * against, never its value: so checking a body runs no constant's value; undefined when it denotes
