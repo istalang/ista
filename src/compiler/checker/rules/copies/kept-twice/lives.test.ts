@@ -1,7 +1,8 @@
 /**
  * What the rule forgets of a value nothing reads again (lives.ts) is never a keep still to be
  * found: a holder alive keeps what it holds across the blocks between two keeps, a value dead on
- * one path only, and a name its variable was given before it died.
+ * one path only, a name its variable was given before it died, and what a closure captured, which
+ * its call keeps of where the flow itself reads it no more.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -65,6 +66,71 @@ fn f(row: Array<Int>) -> Int:
   box.rows.push(row)
   0`),
     ).toEqual(twice);
+  });
+});
+
+describe('a keep a closure makes of what it captured', () => {
+  const grid = (body: string) =>
+    demandsOf(
+      `${orders}fn f(row: Array<Int>, c: Bool) -> Array<Array<Int>>:
+  let grid: Array<Array<Int>> = []
+${body.replaceAll(/^/gmu, '  ')}\n`,
+    );
+  const atCall = { codes: [codes.twice], spanTexts: ['add()'] };
+
+  it('is found where the flow reads the value no more past the closure', () => {
+    expect(
+      grid('const kept = [1]\ngrid.push(kept)\nconst add = fn(): grid.push(kept)\nadd()\ngrid'),
+    ).toEqual(atCall);
+    expect(
+      grid('let kept = [1]\ngrid.push(kept)\nconst add = fn(): grid.push(kept)\nadd()\ngrid'),
+    ).toEqual(atCall);
+  });
+
+  it('is found past a block between the closure and its call', () => {
+    expect(
+      grid(
+        'const kept = [1]\ngrid.push(kept)\nconst add = fn(): grid.push(kept)\nif c: log(1)\nadd()\ngrid',
+      ),
+    ).toEqual(atCall);
+  });
+
+  it('is found of a variable named after the value', () => {
+    expect(
+      grid('const same = row\ngrid.push(row)\nconst add = fn(): grid.push(same)\nadd()\ngrid'),
+    ).toEqual(atCall);
+  });
+
+  it('is found of a part of a holder it captured', () => {
+    expect(
+      grid(
+        'const inner = [row]\ngrid.push(row)\nconst add = fn(): grid.push(inner[0])\nadd()\ngrid',
+      ),
+    ).toEqual(atCall);
+  });
+
+  it('is found at the second of two closures keeping holders of one value', () => {
+    expect(
+      grid(`const kept = [1]
+const inner = [kept]
+const other = [kept]
+const add = fn(): grid.push(inner[0])
+const more = fn(): grid.push(other[0])
+add()
+more()
+grid`),
+    ).toEqual({ codes: [codes.twice], spanTexts: ['more()'] });
+  });
+
+  it('is found in a holder the flow reads no more past the closure', () => {
+    expect(
+      demandsOf(`${orders}fn f(row: Array<Int>) -> Array<Int>:
+  let grid: Array<Array<Int>> = []
+  grid.push(row)
+  const add = fn(): { grid.push(row); log(grid.length()) }
+  add()
+  []`),
+    ).toEqual(atCall);
   });
 });
 

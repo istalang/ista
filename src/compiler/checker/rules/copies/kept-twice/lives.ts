@@ -7,6 +7,10 @@
  *
  * - **Alive** is the flow's liveness (surface/flow/liveness.ts), a temporary's and a variable's
  *   alike: read on some path on, before it is written whole.
+ * - **What a closure captured** is asked where the closure is called, which keeps of it as of what
+ *   it is passed (keeps.ts `valueCallKeeps`), and the flow's liveness ends at the closure's making:
+ *   it is asked to the flow's end. Rejected: while the closure lives, which follows the closure's
+ *   value through its copies for the few values a flow captures.
  * - **What a value names, and the write that gave it,** are asked only by an operation reading it.
  * - **What it holds** is asked through the values read out of it too, a keep into `made().rows`
  *   being one into what `made()` gave (flow-values.ts `rootOf`): while any of them is alive.
@@ -15,7 +19,7 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import { valuesReadBy } from '../../../surface/flow/flow-graph.ts';
+import { operationsOf, valuesReadBy } from '../../../surface/flow/flow-graph.ts';
 import type { BlockId, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
 import type { CopyFlow } from '../flow-facts.ts';
@@ -47,8 +51,16 @@ export function knownLivesOf(copy: CopyFlow): KnownLives {
     memo(readOutOf, holder, () => []).push(value);
     return holder;
   });
+  const captured = new Set(
+    operationsOf(flow).flatMap((operation) =>
+      operation.op === 'callValue' ? (copy.valueCallOf(operation)?.captured ?? []) : [],
+    ),
+  );
+  // The one answer every end reads: what is asked of `value` past `at` (the banner).
+  const asked = (value: ValueId, at: FlowPosition) =>
+    captured.has(value) || copy.liveAfter(value, at);
   const holdsAfter = (holder: ValueId, at: FlowPosition) =>
-    (readOutOf.get(holder) ?? [holder]).some((each) => copy.liveAfter(each, at));
+    (readOutOf.get(holder) ?? [holder]).some((each) => asked(each, at));
   const ends = new Map<Operation, KnownEnds>();
   return {
     endingAt: (operation) =>
@@ -61,11 +73,11 @@ export function knownLivesOf(copy: CopyFlow): KnownLives {
           ...valuesReadBy(operation),
           ...('into' in operation ? [operation.into] : []),
         ]);
-        const named = [...touched].filter((value) => !copy.liveAfter(value, at));
+        const named = [...touched].filter((value) => !asked(value, at));
         const holders = new Set(named.map((value) => holderOf[value] ?? value));
         return { named, holders: [...holders].filter((holder) => !holdsAfter(holder, at)) };
       }),
-    namedEntering: (value, block) => copy.liveAfter(value, entering(block)),
+    namedEntering: (value, block) => asked(value, entering(block)),
     holdsEntering: (holder, block) => holdsAfter(holder, entering(block)),
   };
 }

@@ -39,7 +39,7 @@
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { BlockId, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type { BlockId, FlowFunction, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { type ForwardRule, runForward } from '../../flow/solve.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 import { heldInResult, type KeptIn, type KeptValue, keptValuesOf } from '../keeps.ts';
@@ -75,11 +75,7 @@ export function keptTwiceSites(copy: CopyFlow): readonly NodeOf<string>[] {
       return known;
     },
   });
-  const reaching = runForward(flow, keeping(false), {
-    held: new Map(),
-    written: new Map(),
-    named: new Map(),
-  });
+  const reaching = runForward(flow, keeping(false), atEntry(flow));
   // Each block once more from what settled reaching it, reporting.
   const reported = keeping(true);
   flow.blocks.forEach(({ operations }, block) => {
@@ -104,7 +100,7 @@ type Holder = ValueId | 'state';
 interface Known {
   /** By holder (`holderKey`), the values it may hold, by `nameKey`. */
   readonly held: Map<Holder, Map<string, Named>>;
-  /** By variable, the writes that may have given the value it holds now. */
+  /** By variable, the writes that may have given the value it holds now, its entry's `entry`. */
   readonly written: Map<ValueId, Set<string>>;
   /**
    * By value, what it names beside itself, as read where it was given: a temporary the variable's
@@ -164,7 +160,7 @@ function namedBy(copy: CopyFlow, known: Known, value: ValueId): readonly Named[]
   const given = [...(known.named.get(value)?.values() ?? [])];
   return copy.flow.values[value]?.kind === 'variable'
     ? [
-        ...[...(known.written.get(value) ?? ['entry'])].map((written) => ({
+        ...[...writesOf(known, value)].map((written) => ({
           variable: value,
           written,
           path: [],
@@ -174,6 +170,29 @@ function namedBy(copy: CopyFlow, known: Known, value: ValueId): readonly Named[]
         ...given,
       ]
     : given;
+}
+
+/**
+ * The writes that may have given variable `value` the value it holds where it is read, `entry` the
+ * value it holds before any (`atEntry`). None known is the state having forgotten a value still
+ * asked (lives.ts), never a name of its own: a wrong name would hide the keep it stands for.
+ */
+function writesOf(known: Known, value: ValueId): ReadonlySet<string> {
+  return known.written.get(value) ?? unreachable('What a variable read holds is known.');
+}
+
+/**
+ * What is known where `flow` is entered: each variable holds what it does before any write, a
+ * parameter's or a capture's value, what a `select` case or a pattern binds with no write of the
+ * flow's, and what a mistaken program reads before it assigns.
+ */
+function atEntry(flow: FlowFunction): Known {
+  const variables = flow.values.flatMap(({ kind }, value) => (kind === 'variable' ? [value] : []));
+  return {
+    held: new Map(),
+    written: new Map(variables.map((value) => [value, new Set(['entry'])])),
+    named: new Map(),
+  };
 }
 
 const byKey = (names: readonly Named[]) => new Map(names.map((each) => [nameKey(each), each]));
@@ -352,10 +371,9 @@ function writtenWhole(copy: CopyFlow, known: Known, value: ValueId, operation: O
  * was the key of, once it is written whole or let go of. Only a variable is named or a key's
  * source (names.ts), so a temporary's write walks nothing.
  */
-function forget(copy: CopyFlow, { held, named, written }: Known, value: ValueId): void {
+function forget(copy: CopyFlow, { held, named }: Known, value: ValueId): void {
   held.delete(value);
   named.delete(value);
-  written.delete(value);
   if (copy.flow.values[value]?.kind !== 'variable') {
     return;
   }
