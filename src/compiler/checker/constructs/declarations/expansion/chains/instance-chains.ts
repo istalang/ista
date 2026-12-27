@@ -18,7 +18,7 @@
  *   led to it. Pooled over a program, two chains that never meet would close a cycle neither
  *   makes, and one's answer would depend on what else the program runs.
  * - **An endless chain ends at a cycle over declarations**, as the expansion rule finds one
- *   (../edges.ts, chain-edges.ts): a cycle of its edges holding an expanding one.
+ *   (../edges.ts, step-edges.ts): a cycle of its edges holding an expanding one.
  * - **The edges are learned from the instances the chain visits.** Whether an annotation converts
  *   into the `any` asked for is decided only at an instantiation: `Box<Grow<Array<S>>>` into
  *   `any(Counts)` is refused with `S` open where `counts` asks `S: Describe`, and holds for `Int`.
@@ -106,8 +106,9 @@ export class InstanceChains {
    * One walk's step (the banner), `stepsFrom`: the steps from a link, one for each instance its
    * value carries that `isNew` takes, with what the instance decides, unless the chain ends
    * there: the step closes a growing cycle of the chain's own edges, or the chain's budget is
-   * spent. The one place a chain is advanced and ended, whoever walks it. What an instance decides and a conversion carries is kept for the walk: one over
-   * what an `any` holds asks both again wherever a value carries the instance.
+   * spent. The one place a chain is advanced and ended, whoever walks it. What an instance decides
+   * and a conversion carries is kept for the walk: one over what an `any` holds asks both again
+   * wherever a value carries the instance.
    */
   walk(): (link: Link, isNew: (call: FunctionCall) => boolean) => readonly Step[] {
     const { typeKeys } = this.#checker;
