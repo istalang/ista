@@ -46,7 +46,7 @@ import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code/written-code.ts';
-import { HeldConstants, writtenConstant } from './constant-values.ts';
+import { HeldConstants, heldAsConstant } from './constant-values.ts';
 import { exitWriters } from './exits.ts';
 import { FieldLoops } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
@@ -202,7 +202,9 @@ export class FlowWriter {
     for (const [index, operation] of operations.entries()) {
       const { code } = this.context;
       const first = code.registerCount;
-      handlerBy('op', operationWriters, operation)(this, operation);
+      if (!heldAsConstant(this, operation)) {
+        handlerBy('op', operationWriters, operation)(this, operation);
+      }
       const registers = code.registersSince(first);
       const own = 'into' in operation ? operation.into : undefined;
       const value = own === undefined ? undefined : this.#knownRegister(own);
@@ -262,9 +264,7 @@ export class FlowWriter {
    * as, or the one its operation gave.
    */
   registerOf(value: ValueId): Register {
-    this.constants.written(value, (constant, span) =>
-      this.define(value, writtenConstant(this.context, constant, span), span),
-    );
+    this.constants.write(this, value);
     const known = this.#registers.get(value);
     if (known !== undefined) {
       return known;

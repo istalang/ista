@@ -8,9 +8,15 @@
  *   way; whatever else reads one asks for its register, which writes it there.
  * - **With its type.** A conversion's value is of the type it converts into, which its flow value
  *   need not record, so a held constant carries the type its register is of.
- * - **Its reader's own.** The pool's value is every instance's, pinned, where a value code made
- *   is its own to change in place: a composite is read `fresh`, a copy of the pool's built in one
- *   step, so a literal gives what its instructions gave, at their fuel.
+ * - **Its reader's own, where code built it.** The pool's value is every instance's, pinned, where
+ *   a value code made is its own to change in place: what a literal or a constructor made is read
+ *   `fresh`, a copy of the pool's built in one walk at the fuel its instructions spent; a constant
+ *   that was one before (a number, a `none` an optional holds) is the pool's own, as it was.
+ * - **On the flow, where a value has no register yet.** Folding what the code writer is handed
+ *   (`tuple`, `struct`, `variant` over registers) would decide nothing twice, but each part has a
+ *   register by then, which a table of thousands declares for nothing, and the writer's accounts
+ *   of what is taken, dropped and kept across a park would each learn of a register never
+ *   written; the optimizer runs per entry with no pool, and not on what a build runs itself.
  * - **Not folded:** what allocates (a struct behind a handle), a spread, a comprehension, a
  *   constructor leaving a default to its entry, a value an `any` type holds, whose variant grows,
  *   and a conversion that runs code.
@@ -27,38 +33,40 @@ import {
   numericType,
   unitForm,
 } from '../../checker/surface/declared/constants/literal-forms.ts';
-import type { OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
+import type { Operation, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { usesOf, writeCountOf } from '../../checker/surface/flow/uses.ts';
 import { laidOut } from '../../checker/types/type/fields/field-order.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { noneType } from '../../checker/types/type/primitives.ts';
 import { unfolded } from '../../checker/types/type/recursive-types.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
+import { defaultFloat, signedNumberOf } from '../../syntax/expressions/literals/numbers.ts';
+import type { Unary } from '../../syntax/expressions/operators/nodes.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { constantValue } from '../tables/constants.ts';
 import { holdingOf } from '../values/members/holdings.ts';
+import { isNoneOf } from '../values/optionals.ts';
 import { constructedOf } from '../values/variant-values.ts';
+import { entriesOf, namedParts } from './operations.ts';
 import type { FlowWriter } from './writer.ts';
 
-/** A constant no register holds yet: its form, and the type its register is of (the banner). */
+/** A constant no register holds yet: its form, the type its register is of, and whether code built it (the banner). */
 export interface HeldConstant {
   readonly form: ConstantForm;
   readonly type: Type;
+  readonly built: boolean;
 }
 
-/** The operations whose value a constant may be. */
-type ConstantGiving = OperationOf<'compute' | 'make' | 'copy' | 'call'>;
-
 /** `constant` in a fresh register owning it (the banner). */
-export function writtenConstant(
+function writtenConstant(
   context: CodeContext,
-  { form, type }: HeldConstant,
+  { form, type, built }: HeldConstant,
   span: AnchoredSpan,
 ): Register {
   const { code, tables } = context;
   const value = tables.constant(constantValue(context, form));
-  return code.constant(value, tables.types.reference(type), span, form.kind !== 'primitive');
+  return code.constant(value, tables.types.reference(type), span, built);
 }
 
 /** The constants a flow's writer holds unwritten, by their value (the banner). */
@@ -75,12 +83,12 @@ export class HeldConstants {
     this.#held.set(value, { ...constant, span });
   }
 
-  /** Has `write` write the constant `value` is held as, held no more: its register is asked for. */
-  written(value: ValueId, write: (constant: HeldConstant, span: AnchoredSpan) => void): void {
+  /** Writes the constant `value` is held as, held no more: `writer` is asked for its register. */
+  write(writer: FlowWriter, value: ValueId): void {
     const held = this.#held.get(value);
     if (held !== undefined) {
       this.#held.delete(value);
-      write(held, held.span);
+      writer.define(value, writtenConstant(writer.context, held, held.span), held.span);
     }
   }
 }
@@ -89,59 +97,71 @@ export class HeldConstants {
  * Whether `operation` gave its value as a constant held unwritten (the banner): only a temporary
  * one operation gives and at most one reads, which is written where that one reads it, if it asks.
  */
-export function heldAsConstant(writer: FlowWriter, operation: ConstantGiving): boolean {
+export function heldAsConstant(writer: FlowWriter, operation: Operation): boolean {
+  const constant = constantGiven(writer, operation);
+  if (constant === undefined) {
+    return false;
+  }
+  writer.constants.hold(constant.into, constant, operation.site.span);
+  return true;
+}
+
+function constantGiven(
+  writer: FlowWriter,
+  operation: Operation,
+): (HeldConstant & { readonly into: ValueId }) | undefined {
+  const { op } = operation;
+  if (op !== 'compute' && op !== 'make' && op !== 'copy' && op !== 'call') {
+    return undefined;
+  }
   const { flow } = writer;
-  const { into, site } = operation;
+  const { into } = operation;
   const once =
     writer.valueOf(into).kind === 'temporary' &&
     writeCountOf(flow, into) === 1 &&
     (usesOf(flow).reads.get(into)?.length ?? 0) <= 1;
-  const constant = once ? constantGiven(writer, operation) : undefined;
-  if (constant !== undefined) {
-    writer.constants.hold(into, constant, site.span);
-  }
-  return constant !== undefined;
+  const given = once ? givenBy[op](writer, operation as never) : undefined;
+  return given === undefined ? undefined : { ...given, into };
 }
 
-function constantGiven(writer: FlowWriter, operation: ConstantGiving): HeldConstant | undefined {
-  switch (operation.op) {
-    case 'compute': {
-      const { computation, into } = operation;
-      const type = writer.typeOf(into);
-      if (computation.kind !== 'constant') {
-        return undefined;
-      }
-      const { form } = computation;
-      // A `null` is `none` wherever `none` may be held: a layout never decides past a not yet.
-      return form.kind === 'primitive' && form.value === null
-        ? heldIn(writer.context, type, { form, type: noneType })
-        : { form, type };
+/** The constant each kind of operation that may give one gives; none where it computes. */
+const givenBy: {
+  readonly [Op in 'compute' | 'make' | 'copy' | 'call']: (
+    writer: FlowWriter,
+    operation: OperationOf<Op>,
+  ) => HeldConstant | undefined;
+} = {
+  compute: (writer, { computation, into }) => {
+    const type = writer.typeOf(into);
+    if (computation.kind !== 'constant') {
+      return;
     }
-    case 'make':
-      return constantMade(writer, operation);
-    case 'copy':
-      return constantCopied(writer, operation);
-    case 'call':
-      return constantConstructed(writer, operation);
-    default:
-      return operation satisfies never;
-  }
-}
+    const constant = { form: computation.form, type, built: false };
+    return isNoneOf(writer.context, computation.form, type)
+      ? heldIn(writer.context, type, { ...constant, type: noneType })
+      : constant;
+  },
+  make: constantMade,
+  copy: constantCopied,
+  call: (writer, operation) =>
+    signedNumber(writer, operation) ?? constantConstructed(writer, operation),
+};
 
 /** `constant` as a value of `holder`; none where only code puts it there (values/members/). */
 function heldIn(
   context: CodeContext,
   holder: Type,
-  { form, type }: HeldConstant,
+  { form, type, built }: HeldConstant,
 ): HeldConstant | undefined {
   const member = unfolded(type);
   const holding = member.kind === 'union' ? undefined : holdingOf(context, holder, member);
   switch (holding?.kind) {
     case 'itself':
-      return { form, type: holder };
+      return { form, type: holder, built };
     case 'variant': {
       const { union, variant } = holding;
-      return { form: { kind: 'member', holder: union, member: variant, value: form }, type: union };
+      const held = { kind: 'member', holder: union, member: variant, value: form } as const;
+      return { form: held, type: union, built };
     }
     default:
       return undefined;
@@ -162,7 +182,8 @@ function constantMade(
   const forms = formsOf(writer, parts);
   const type = writer.typeOf(into);
   const form = forms === undefined ? undefined : formMade(writer, { made, parts, type }, forms);
-  return form === undefined ? undefined : { form, type };
+  // `()` is the one value of `Unit`, a constant before any fold.
+  return form === undefined ? undefined : { form, type, built: form !== unitForm };
 }
 
 function formMade(
@@ -171,22 +192,26 @@ function formMade(
   forms: readonly ConstantForm[],
 ): ConstantForm | undefined {
   const { declared } = writer.context.tables;
-  const paired = <Part>(each: readonly Part[]) =>
-    each.flatMap((part, at) => (at % 2 === 0 ? [[part, each[at + 1] as Part] as const] : []));
   switch (made.kind) {
     case 'tuple':
       return forms.length === 0 ? unitForm : { kind: 'tuple', elements: forms };
     case 'array':
       return made.spreads.length === 0 ? { kind: 'array', elements: forms } : undefined;
-    case 'map':
-      return made.spreads.length === 0 ? formSemantics.mapOf(paired(forms)) : undefined;
+    case 'map': {
+      const entries = entriesOf(forms, made.spreads).flatMap((entry) =>
+        entry.kind === 'entry' ? [[entry.key, entry.value] as const] : [],
+      );
+      return made.spreads.length === 0 ? formSemantics.mapOf(entries) : undefined;
+    }
     case 'struct':
       return structForm(writer, { made, parts, type }, forms);
     case 'variant': {
       const name =
-        type.kind === 'nominal' ? declared.variantsOf(type)?.[made.variant]?.name : undefined;
-      return type.kind === 'nominal' && name !== undefined
-        ? { kind: 'variant', type, name, fields: [...forms] }
+        made.type.kind === 'nominal'
+          ? declared.variantsOf(made.type)?.[made.variant]?.name
+          : undefined;
+      return made.type.kind === 'nominal' && name !== undefined
+        ? { kind: 'variant', type: made.type, name, fields: [...forms] }
         : undefined;
     }
     default:
@@ -209,11 +234,7 @@ function structForm(
   forms: readonly ConstantForm[],
 ): ConstantForm | undefined {
   const { declared } = writer.context.tables;
-  const named = new Map(
-    made.fields.flatMap((name, at) =>
-      name === undefined ? [] : [[name, forms[at] as ConstantForm] as const],
-    ),
-  );
+  const named = new Map(namedParts(made.fields, forms));
   return made.kind === 'struct' &&
     (type.kind === 'nominal' || type.kind === 'anonymous') &&
     made.rest === undefined &&
@@ -239,10 +260,26 @@ function constantCopied(
     return undefined;
   }
   const converted =
-    numeric === undefined ? held : { form: numericForm(numeric), type: numericType(numeric) };
+    numeric === undefined
+      ? held
+      : { form: numericForm(numeric), type: numericType(numeric), built: false };
   return into === undefined
     ? converted
     : heldIn(writer.context, into.union, { ...converted, type: into.member ?? converted.type });
+}
+
+/** The number a literal written with its sign is (§4.3), where `call` negates one a constant holds. */
+function signedNumber(
+  writer: FlowWriter,
+  { into, arguments: given, site }: OperationOf<'call'>,
+): HeldConstant | undefined {
+  const [operand] = given;
+  const number = site.kind === 'Unary' ? signedNumberOf(site as Unary) : undefined;
+  if (number === undefined || operand?.kind !== 'value' || !writer.constants.of(operand.value)) {
+    return undefined;
+  }
+  const value = number.kind === 'integer' ? number.value : defaultFloat(number.spelling);
+  return { form: { kind: 'primitive', value }, type: writer.typeOf(into), built: false };
 }
 
 /** The variant a call of its constructor gives, every field a constant the call passes (§5.3). */
@@ -266,5 +303,5 @@ function constantConstructed(
     kind: 'variant',
     ...constructedOf(writer.context.tables.declared, { instance: closed.instance, fields }),
   } as const;
-  return { form, type: form.type };
+  return { form, type: form.type, built: true };
 }

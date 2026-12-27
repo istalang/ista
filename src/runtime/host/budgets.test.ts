@@ -68,6 +68,14 @@ const working = encodedLines(
   '    last = [Pair{first: n, second: [n]}]',
   '    n += 1',
   '  last.length()',
+  // `built`, of a literal with nothing to compute, which is one constant read anew each turn.
+  'live async fn written(turns: Int) -> Int:',
+  '  let last = [Pair{first: 0, second: []}]',
+  '  let n = 0',
+  '  while n < turns:',
+  '    last = [Pair{first: 7, second: [7]}]',
+  '    n += 1',
+  '  last.length()',
   'live async fn logged(text: String):',
   '  log.info("note", text)',
   // Fields whose parts are shared, a tree of 2^n leaves built in n steps.
@@ -163,6 +171,21 @@ describe('a budget', () => {
       });
     expect(await ending(within)).toMatchObject({ kind: 'finished' });
     expect(await ending(past)).toMatchObject({ kind: 'panicked', message: outOfFuelMessage });
+  });
+
+  it('charges a literal with nothing to compute what building it part by part costs', async () => {
+    const finishes = async (name: string, count: number) =>
+      (
+        await startToEnd(testRuntime({ budget: { fuel: 10_000 } }), working, {
+          function: `/pkg/main.${name}(Int)`,
+          arguments: [count],
+        })
+      ).kind === 'finished';
+    // A unit more a turn moves the turn the fuel runs out at by more than one of these steps.
+    const turns = Array.from({ length: 96 }, (_, at) => 100 + at * 20);
+    const finishing = async (name: string) =>
+      (await Promise.all(turns.map((each) => finishes(name, each)))).filter(Boolean).length;
+    expect(await finishing('written')).toBe(await finishing('built'));
   });
 
   it("charges a log record by its fields' size", async () => {

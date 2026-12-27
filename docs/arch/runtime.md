@@ -178,8 +178,9 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
   `run/holders/lifetimes/copy-causes.ts`; spec §18): `clone` (`Lifetimes.cloned`) gives its holder
   a copy of the value's nodes, handles still shared, so no node is shared through a `clone`, and a
   write copying an `Array` or `Map`, a pinned one's included, panics. A literal folded into one
-  constant is read as a copy of its reader's own (`Lifetimes.fresh`), built as its instructions
-  built it, so a write to it copies nothing in any build.
+  constant is read as a copy of its reader's own (`Lifetimes.fresh`): each node anew in one walk,
+  at the fuel building it costs, a node with no part left the pool's own. So a write to it copies
+  nothing in any build.
 - An async call holds what it was given for a parameter it borrows until it ends
   (`Execution.given`); one it owns, its call handed over, its frame's register holds.
 - A call hands an argument over to a `mut` or `esc` parameter its callee owns (proposal 25B,

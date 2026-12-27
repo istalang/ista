@@ -22,6 +22,10 @@ const tables: readonly (readonly [string, string])[] = [
     `const table: Array<(String, Array<Int>)> = [${items(20_000, (at) => `("k", [${at}, 2, 3])`)}]\n`,
   ],
   [
+    '20,000 rows of numbers written with their sign',
+    `const table: Array<(String, Array<Int>)> = [${items(20_000, (at) => `("k", [-${at}, -2, 3])`)}]\n`,
+  ],
+  [
     '16,000 structs',
     `struct P { a: Int }\nconst table: Array<P> = [${items(16_000, (at) => `P{a: ${at}}`)}]\n`,
   ],
