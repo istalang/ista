@@ -11,7 +11,6 @@
  *   `match`es it reaches, which must reduce, except in a pattern, which is matched, not used.
  */
 
-import { isReducedAlias } from '../type/computed/computed-types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { type GenericDeclaration, typeParametersOf } from '../../../syntax/declarations/binders.ts';
@@ -22,6 +21,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { substitutionFor } from '../parts/substitution-building.ts';
+import { isReducedAlias } from '../type/computed/computed-types.ts';
 import type { OpenKey, ParameterKey, Type } from '../type/index.ts';
 import type { TraitParameter } from '../type/traits/trait.ts';
 import { checkKeyArguments } from './keys/key-types.ts';

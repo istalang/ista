@@ -12,9 +12,11 @@ import type {
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { substitutionFor } from '../../types/parts/substitution-building.ts';
+import type { ReducibleUse } from '../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { CheckedBody } from '../body/checked-body.ts';
+import type { ResolvedCall } from '../calls/resolved-call.ts';
 
 export interface ComputedAliasQueries {
   /**
@@ -26,6 +28,12 @@ export interface ComputedAliasQueries {
   readonly boundOf: (alias: AliasDeclaration) => Condition;
   /** The checking of `alias`'s call, which a use's run instantiates; undefined for another alias. */
   readonly bodyOf: (alias: AliasDeclaration) => CheckedBody | undefined;
+  /**
+   * The call an unreduced `use` runs once an instantiation closes its arguments, as the use
+   * instantiates the alias's call: what code naming the use reaches (rules/reach/index.ts);
+   * undefined for a use no call computes.
+   */
+  readonly callOf: (use: ReducibleUse) => ResolvedCall | undefined;
   /**
    * Whether the entry computing now lies on a cycle holding a use's reduction: the cycle is that
    * use's, reported where it is written, so its other members report nothing of their own.

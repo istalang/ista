@@ -9,7 +9,7 @@ import type { AliasDeclaration } from '../../../../syntax/declarations/type-decl
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { failureDiagnostic } from '../../../rules/computed-values/index.ts';
+import { runFailureDiagnostic } from '../../../rules/computed-values/index.ts';
 import { computingCallOf } from '../../../surface/declared/computed-aliases.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { ComputingFailure } from '../../../types/type/error-type.ts';
@@ -43,7 +43,7 @@ export function computingFailure(
         why.links[0] === called ? why.links : [called, ...why.links],
       );
     default:
-      return failureDiagnostic(at, `'${use}' by ${called}`, why);
+      return runFailureDiagnostic(at, `'${use}' by ${called}`, why);
   }
 }
 

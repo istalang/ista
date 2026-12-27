@@ -14,7 +14,9 @@
  *   outcome (§17.4), for every value its code types, its signature's, and every type a call
  *   instantiates its callee at, at any depth of what such a value holds. Only a type naming the
  *   function's own type parameters is made anew per instantiation; any other is the same in all.
- *   One held type is one entry, however many values hold it.
+ *   One held type is one entry, however many values hold it. A use of an alias computed by a call
+ *   (§4.6) is such an entry: an instantiation closing it runs its call, at the build, so a function
+ *   computing `Grow<T>` from `Grow<Array<T>>` never stops instantiating, as one calling itself so.
  * - An instance a callee makes whose outcome no codec writes for the callee's own type parameters
  *   is encoded by the codec its instantiation finds, so the call giving the type arguments reaches
  *   it, as that call instantiates it: only a call whose type arguments name the function's own
@@ -69,6 +71,7 @@ type ReachSeams = Pick<
   | 'typeRules'
   | 'fitOf'
   | 'traitObjects'
+  | 'computedAliases'
 >;
 
 /** A type a function's code makes, and the node making it. */
@@ -261,9 +264,14 @@ export function ownParametersOf(declaration: FunctionDeclaration): ReadonlySet<O
 
 /**
  * The calls the type entries of a held `type` run: a `dispose` run as code (§16), and the codec
- * writing an instance's outcome for its host (§17.3).
+ * writing an instance's outcome for its host (§17.3); and the call computing a use of an alias
+ * not reduced yet (§4.6), which each instantiation closing it runs at the build.
  */
 function entryCallsOf(checker: ReachSeams, type: Type): readonly ResolvedCall[] {
+  if (type.kind === 'reducible') {
+    const computing = checker.computedAliases.callOf(type);
+    return computing === undefined ? [] : [computing];
+  }
   if (type.kind !== 'nominal') {
     return [];
   }

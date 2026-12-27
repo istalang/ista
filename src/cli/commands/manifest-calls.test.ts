@@ -117,9 +117,7 @@ describe('a package whose manifests compute through calls', () => {
     writeFileSync(join(root, 'dep/package.ista'), manifest(clocked));
     const check = await ista(root, 'check');
     expect(check.code).toBe(1);
-    expect(check.out).toContain(
-      "error 6026: The manifest of /lib/dep: A value the build computes can't",
-    );
+    expect(check.out).toContain("error 6026: The manifest of /lib/dep: Computing this value can't");
     const vendor = await ista(root, 'vendor');
     expect(vendor.code).toBe(1);
     expect(vendor.out + vendor.err).toContain('error 5971');

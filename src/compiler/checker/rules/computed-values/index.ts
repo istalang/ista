@@ -93,13 +93,17 @@ export function computedValue(
     module,
     'cycle' in found
       ? cycleOf(owner)
-      : failureDiagnostic(valueRootOf(owner).span, 'this value', found.failure),
+      : runFailureDiagnostic(valueRootOf(owner).span, 'this value', found.failure),
   );
   return undefined;
 }
 
 /** The diagnostic a run's `failure` computing `computing` is reported by, at `span`. */
-export function failureDiagnostic(span: AnchoredSpan, computing: string, failure: ConstantFailure) {
+export function runFailureDiagnostic(
+  span: AnchoredSpan,
+  computing: string,
+  failure: ConstantFailure,
+) {
   switch (failure.kind) {
     case 'panicked':
       return checkerDiagnostics.valuePanicked(span, computing, failure.message, failure.trace);

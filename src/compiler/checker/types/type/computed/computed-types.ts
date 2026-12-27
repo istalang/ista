@@ -9,9 +9,9 @@ import type { AssociatedType } from '../../../../syntax/declarations/associated-
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FieldSpread } from '../../../../syntax/declarations/fields.ts';
 import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import { typeBodyOf } from '../../../../syntax/types/type-matches.ts';
 import type { RestPattern } from '../../../../syntax/patterns/index.ts';
 import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
+import { typeBodyOf } from '../../../../syntax/types/type-matches.ts';
 import {
   type FieldMember,
   isBareOpen,

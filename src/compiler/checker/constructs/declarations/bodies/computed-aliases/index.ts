@@ -36,6 +36,8 @@ import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { shortfallWording } from '../../../../resolution/conformance/shortfalls/wording.ts';
 import { computed } from '../../../../rules/computed-values/index.ts';
 import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
+import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
+import { closedInside } from '../../../../surface/calls/witness-closing/index.ts';
 import type { ComputedAliasQueries } from '../../../../surface/declared/computed-aliases.ts';
 import { computingCallOf, useSubstitution } from '../../../../surface/declared/computed-aliases.ts';
 import {
@@ -49,6 +51,7 @@ import { sameNormalFormSpelled } from '../../../../types/parts/spellings.ts';
 import { errorIn } from '../../../../types/parts/type-parts.ts';
 import { conditionText } from '../../../../types/text/condition-text.ts';
 import { withKindBounds } from '../../../../types/traits/derived/kind-bounds.ts';
+import type { ReducibleUse } from '../../../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../../../types/type/conditions/conditions.ts';
 import type { ComputingFailure } from '../../../../types/type/error-type.ts';
 import type { RecursiveUse, Type } from '../../../../types/type/index.ts';
@@ -109,6 +112,16 @@ export class ComputedAliases implements ComputedAliasQueries {
     return alias.kind === 'TypeAliasDeclaration' && call !== undefined
       ? this.#calls.final(call, this.#checker.moduleOf(alias))
       : undefined;
+  }
+
+  callOf({ declaration, arguments: given }: ReducibleUse): ResolvedCall | undefined {
+    const call = computingCallOf(declaration);
+    const resolved = call && this.bodyOf(declaration)?.resolved.get(call);
+    if (declaration.kind !== 'TypeAliasDeclaration' || resolved === undefined) {
+      return undefined;
+    }
+    const within = { substitution: useSubstitution(declaration, given), witnesses: new Map() };
+    return closedInside(resolved, within, this.#checker);
   }
 
   onCycleNow(): boolean {
