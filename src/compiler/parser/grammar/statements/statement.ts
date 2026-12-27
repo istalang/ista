@@ -12,24 +12,23 @@
  *
  * Anything else is an expression, which becomes an assignment if an assignment operator follows.
  * Inside a one-line body within a call or a list, a comma belongs to the call, not to a list of
- * targets, so several targets (`a, b = (b, a)`) are tried only where the tokens ahead could be
- * targets before an assignment (`targetsAhead`): trying at every comma would read what follows a
- * second time, at each one-line body in a row and each level of nesting, doubling the work with
- * every one. A
- * target is parsed as the expression it looks like: a tuple or struct literal of targets
- * destructures (§4.5), which only `=` can do.
+ * targets, so several targets (`a, b = (b, a)`) are recognized speculatively, and only where an
+ * assignment stands ahead with no body before it (`targetsAhead`): a guess at every comma would
+ * read what follows a second time, at each one-line body in a row and each level of nesting,
+ * doubling the work with every one. A target is parsed as the expression it looks like: a tuple or
+ * struct literal of targets destructures (§4.5), which only `=` can do.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { isAssignmentOperator } from '../../../syntax/expressions/operators/assignments.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import { destructures, isTarget } from '../../../syntax/statements/targets.ts';
-import { isBracketOpener } from '../../../syntax/tokens/lexical/brackets.ts';
 import type { StatementWord } from '../../../syntax/tokens/words/grammar-words.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
+import { advanceTo } from '../layout/recovery.ts';
 import { headAhead } from '../parts/heads.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from '../word-parselets.ts';
 import { atLabel, parseFor, parseLabelled, parseWhile } from './loops.ts';
@@ -128,50 +127,22 @@ function parseExpressionStatement(parser: Parser): Statement | Invalid {
 }
 
 /**
- * What a target holds outside its brackets (§4.5, §7.3), and the comma between two: a name, a
- * struct literal's head and type arguments, and the reads of a place, the optional ones too, which
- * are reported as no place rather than left to whatever encloses the statement.
- */
-const targetKinds: ReadonlySet<CursorKind> = new Set<CursorKind>([
-  ',',
-  'identifier',
-  'integer',
-  'struct',
-  '<',
-  '>',
-  '*',
-  '.',
-  '->',
-  '?.',
-  '?->',
-]);
-
-/**
- * Whether `, b, c` and an assignment follow the first target, read off the tokens with nothing
- * parsed and the cursor left where it was: brackets are skipped whole, and the first token no
- * target holds outside them decides.
+ * Whether an assignment may follow `, b, c` after the first target, read off the tokens with
+ * nothing parsed and the cursor left where it was: brackets are passed whole, and outside them only
+ * a body's `:` or the region's end stands before the assignment of a statement that has targets.
+ * What a target is stays the grammar's to say: a body takes the rest of its line, an assignment
+ * after it too, so no guess past one succeeds, and every other one is made as it was.
  */
 function targetsAhead(parser: Parser): boolean {
   const { cursor } = parser;
   const mark = cursor.mark();
-  for (;;) {
-    if (isBracketOpener(cursor.kind)) {
-      cursor.skipGroup();
-    } else if (targetKinds.has(cursor.kind)) {
-      cursor.advance();
-    } else {
-      break;
-    }
-  }
+  advanceTo(parser, () => cursor.at(':') || isAssignmentOperator(cursor.kind));
   const follows = isAssignmentOperator(cursor.kind);
   cursor.reset(mark);
   return follows;
 }
 
-/**
- * `, b, c` after the first target, but only if an assignment follows: tokens that could be targets
- * may still read as none (`a, b c = 1`), and then the comma is left to what encloses the statement.
- */
+/** `, b, c` after the first target, but only if an assignment follows. */
 function parseMoreTargets(parser: Parser, first: Expression): Expression[] | undefined {
   const { cursor } = parser;
   const targets = [first];
