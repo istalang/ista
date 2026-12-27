@@ -6,7 +6,7 @@
  * ista gives it.
  */
 
-import { encodeJson } from 'ista/json';
+import { encodeJson } from '@istalang/ista/json';
 import { type ReactNode, useId } from 'react';
 import { toneColours } from '../../values/tone/tone.ts';
 import { toneIcons } from '../../values/tone/tone-icons.ts';

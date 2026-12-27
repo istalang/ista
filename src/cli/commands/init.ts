@@ -6,7 +6,11 @@
  * another package it still writes one, as asked, and warns that the folder leaves that package:
  * a folder holding its own manifest is a package of its own (project/package-root.ts).
  *
- * Exit codes: 0 when the manifest is written; 2 when there is one already, or it can't be written.
+ * Beside it goes a first program, `main.ista`, which the manifest declares, so `ista run` works at
+ * once. A `main.ista` already there is kept, and is the program declared.
+ *
+ * Exit codes: 0 when the package is written; 2 when there is a manifest already, or a file can't be
+ * written.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -29,7 +33,7 @@ import {
 export const defineInitCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   cli
     .command('init')
-    .description('make this directory a package by writing its package.ista')
+    .description('make this directory a package by writing its package.ista and a first main.ista')
     .action(() => {
       exitWith(init(environment));
     });
@@ -37,16 +41,19 @@ export const defineInitCommand: CommandDefinition = (cli, { environment, exitWit
 
 function init(environment: CliEnvironment): ExitCode {
   const { cwd } = environment;
-  const file = join(cwd, manifestFileName);
   const enclosing = packageRootOf(cwd);
+  const wrote: string[] = [];
   try {
-    writeFileSync(file, starterManifest(environment.cwd), { flag: 'wx' });
+    if (!writtenNew(join(cwd, manifestFileName), starterManifest(cwd))) {
+      environment.writeError(`ista: ${manifestFileName} is here already.\n`);
+      return exitCodes.couldNotRun;
+    }
+    wrote.push(manifestFileName);
+    if (writtenNew(join(cwd, starterProgramFile), starterProgram)) {
+      wrote.push(starterProgramFile);
+    }
   } catch (error) {
-    environment.writeError(
-      isSystemError(error) && error.code === 'EEXIST'
-        ? `ista: ${manifestFileName} is here already.\n`
-        : `ista: can't write ${file}: ${String(error)}\n`,
-    );
+    environment.writeError(`ista: can't write the package in ${cwd}: ${String(error)}\n`);
     return exitCodes.couldNotRun;
   }
   if (enclosing !== resolve(cwd)) {
@@ -54,9 +61,29 @@ function init(environment: CliEnvironment): ExitCode {
       `ista: warning: this folder lay in the package at ${enclosing}; it is a package of its own now, so that package leaves it out.\n`,
     );
   }
-  environment.write(`Wrote ${manifestFileName}.\n`);
+  environment.write(`Wrote ${wrote.join(' and ')}.\n`);
   return exitCodes.clean;
 }
+
+/** Writes `text` to a new `file`; false, leaving it alone, when there is one already. */
+function writtenNew(file: string, text: string): boolean {
+  try {
+    writeFileSync(file, text, { flag: 'wx' });
+    return true;
+  } catch (error) {
+    if (isSystemError(error) && error.code === 'EEXIST') {
+      return false;
+    }
+    throw error;
+  }
+}
+
+const starterProgramFile = 'main.ista';
+
+/** The program `ista init` writes, formatted. */
+const starterProgram = `# The program starts here. \`ista run\` runs it and prints what it returns.
+live async fn main() -> String: "Hello, world!"
+`;
 
 /** The manifest `ista init` writes for the package at `directory`, formatted. */
 function starterManifest(directory: string): string {
@@ -70,7 +97,7 @@ function starterManifest(directory: string): string {
     authors: [],
     keywords: [],
     homepage: undefined,
-    programs: new Map(),
+    programs: new Map([['main', { main: '/pkg/main', hosts: [] }]]),
     links: new Map(),
   });
 }

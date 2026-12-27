@@ -18,18 +18,16 @@ next:
 
 ## VS Code
 
-The extension isn't in the marketplace yet, so it is installed from the source:
+Install [Ista from the marketplace](https://marketplace.visualstudio.com/items?itemName=istalang.ista), or in a terminal:
 
 ```sh
-git clone https://github.com/istalang/ista
-cd ista
-npm install
-npm run build
+code --install-extension istalang.ista
 ```
 
-Then run **Developer: Install Extension from Location…** from VS Code's command palette, and choose the folder `.vscode/extensions/ista` in what you cloned.
+It needs the `@istalang/ista` package in your project (`npm i -D @istalang/ista`). Without it you get colors only.
 
-- **Which `ista` it uses:** the one in your project's `node_modules`, so the errors are those of the version you build with. Without one, it takes `ista` from your `PATH`. The setting `ista.server.path` names another, and takes effect when the window is reloaded.
+- **Which `ista` it uses:** the one your open file's package installed, so the errors are those of the version you build with. Without one, it takes the workspace's, then `ista` from your `PATH`. The setting `ista.server.path` names another.
+- **After you install or update Ista,** run **Ista: Restart Language Server** from the command palette.
 - **In a folder you haven't marked as trusted,** you get colors only. Starting the server would run the project's own code.
 
 ## Neovim

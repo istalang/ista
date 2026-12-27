@@ -18,8 +18,8 @@
  *   one set of mocks serves a demo's host and the app alike.
  */
 
-import { failureMessage } from 'ista/failure-messages';
-import type { LiveEnded, LiveProgram, LiveStart } from 'ista/live';
+import { failureMessage } from '@istalang/ista/failure-messages';
+import type { LiveEnded, LiveProgram, LiveStart } from '@istalang/ista/live';
 import type { FormEvent, FormNode } from './tree.ts';
 
 /** What a served form shows: the tree, until its run ends. */

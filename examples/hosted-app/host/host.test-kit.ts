@@ -6,8 +6,8 @@
 
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Clock } from 'ista/clock';
-import { memoryStore } from 'ista/store';
+import type { Clock } from '@istalang/ista/clock';
+import { memoryStore } from '@istalang/ista/store';
 import { afterAll, beforeAll } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { type BrowserOptions, connectBrowser } from './browser/browser.ts';

@@ -1,10 +1,13 @@
 {
-  "name": "ista",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@istalang/ista",
+  "version": "0.1.1",
   "description": "Toolchain for Ista, a strongly typed language for durable, long-running workflows",
-  "license": "Apache-2.0 WITH Swift-exception",
+  "license": "Apache-2.0 WITH LLVM-exception",
   "author": "Arash Shakery",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/istalang/ista.git"
+  },
   "type": "module",
   "engines": {
     "node": "^24.19.0 || >=26.4.0"
@@ -76,7 +79,7 @@
     }
   },
   "scripts": {
-    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild ista --ignore-scripts --silent",
+    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild @istalang/ista --ignore-scripts --silent",
     "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p website",
     "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples website",
     "fix": "biome check --write",
@@ -101,7 +104,8 @@
     "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
     "skill-std": "node --import ./scripts/ista-text-hook.ts scripts/skill-std.ts",
     "examples": "node scripts/own-install.ts --check && npm run dev --workspace examples",
-    "site": "node scripts/own-install.ts --check && npm run build --workspace website"
+    "site": "node scripts/own-install.ts --check && npm run build --workspace website",
+    "vscode-package": "npm run build && cd .vscode/extensions/ista && vsce package --no-dependencies --out ista.vsix"
   },
   "devDependencies": {
     "@arash16/tsm": "0.1.1",
@@ -109,6 +113,7 @@
     "@types/node": "24.19.5",
     "@types/semver": "7.8.0",
     "@types/vscode": "1.91.0",
+    "@vscode/vsce": "4.1.1",
     "covertable": "3.4.0",
     "decimal.js": "10.6.0",
     "dependency-cruiser": "18.7.0",
@@ -135,5 +140,8 @@
     "vscode-languageserver": "10.1.2",
     "vscode-languageserver-protocol": "3.18.4",
     "zod": "4.6.7"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

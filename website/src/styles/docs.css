@@ -31,14 +31,10 @@
   backdrop-filter: blur(14px);
 }
 
-.site-title,
-.site-title:hover {
-  color: var(--ink);
-  letter-spacing: -0.02em;
-}
-
 .site-title img {
-  height: 1.3rem;
+  height: 1.75rem;
+  /* The i's dot stands above the letters: this centers the letters, not the dot, on the text beside them. */
+  margin-bottom: 0.4rem;
 }
 
 /* Section labels, as small capitals in the code font. */

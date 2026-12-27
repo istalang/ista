@@ -1,15 +1,43 @@
 {
   "name": "ista",
   "displayName": "Ista",
-  "description": "Ista sources (.ista): highlighting, and the language server `ista lsp`",
-  "publisher": "local",
-  "version": "0.0.1",
+  "description": "Ista (.ista): colors, errors as you type, completion, hover, navigation, rename and formatting",
+  "publisher": "istalang",
+  "version": "0.1.3",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "homepage": "https://istalang.com/tools/editors/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/istalang/ista.git",
+    "directory": ".vscode/extensions/ista"
+  },
+  "bugs": {
+    "url": "https://github.com/istalang/ista/issues"
+  },
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#14161a",
+    "theme": "dark"
+  },
+  "keywords": [
+    "ista",
+    "workflow",
+    "durable execution"
+  ],
   "engines": {
     "vscode": "^1.91.0"
   },
   "categories": [
     "Programming Languages",
     "Formatters"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "dist",
+    "syntaxes",
+    "icon.png",
+    "language-configuration.json"
   ],
   "main": "./dist/extension.cjs",
   "capabilities": {
@@ -41,7 +69,7 @@
     ],
     "configurationDefaults": {
       "[ista]": {
-        "editor.defaultFormatter": "local.ista",
+        "editor.defaultFormatter": "istalang.ista",
         "editor.insertSpaces": true,
         "editor.tabSize": 2,
         "editor.detectIndentation": false,
@@ -60,9 +88,17 @@
           "type": "string",
           "default": "",
           "scope": "machine-overridable",
-          "markdownDescription": "The `ista` executable that runs the language server (`ista lsp --stdio`), from the workspace's first folder. Empty: the workspace's `node_modules/.bin/ista`, else `ista` from the PATH. Takes effect when the window reloads."
+          "markdownDescription": "The `ista` executable that runs the language server (`ista lsp --stdio`), from the workspace's first folder. Empty: the nearest `node_modules/.bin/ista` above the open Ista file, or above that folder, else `ista` from the PATH. A change restarts the server."
         }
       }
-    }
+    },
+    "commands": [
+      {
+        "command": "ista.restartServer",
+        "title": "Restart Language Server",
+        "category": "Ista",
+        "enablement": "isWorkspaceTrusted"
+      }
+    ]
   }
 }

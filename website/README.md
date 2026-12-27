@@ -12,7 +12,7 @@ tags: [website, docs, authoring]
 
 The landing page and the docs, built with Astro and Starlight to static files in `dist/`.
 
-- `npm run build` at the root first: the site loads the toolchain as the `ista` package, from its build.
+- `npm run build` at the root first: the site loads the toolchain as the `@istalang/ista` package, from its build.
 - `npm run dev --workspace website` serves it while you write. A changed page, setup or program reloads.
 - `npm run site` at the root builds it with every check: the programs, the templates, each page's examples, each link and anchor within the site. Links to other sites aren't opened: a build mustn't fail with somebody else's server.
 - `wrangler deploy` in this folder puts `dist/` on Cloudflare. It isn't deployed before the package is on npm.

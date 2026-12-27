@@ -60,7 +60,7 @@ and has Tailwind scan the renderer's components.
 - Dark mode is a `.dark` class on an ancestor, which the consumer sets (here, the app's toggle).
 - Fonts are the consumer's; reduced motion turns the renderer's animations off.
 
-A browser runs a built form through `ista/live`, which needs Node's `buffer` and `util`
+A browser runs a built form through `@istalang/ista/live`, which needs Node's `buffer` and `util`
 shimmed: `vite.config.ts` aliases their browser ports.
 
 The root's `test/examples/form-builder.slow.test.ts` runs the checks, suites, generation and typecheck, plus the

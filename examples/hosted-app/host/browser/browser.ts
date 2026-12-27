@@ -13,8 +13,8 @@
  *   its data as props, and moves nothing.
  */
 
+import { decodeJson, encodeJson } from '@istalang/ista/json';
 import { EventSourceParserStream } from 'eventsource-parser/stream';
-import { decodeJson, encodeJson } from 'ista/json';
 import { atom, readonlyType } from 'nanostores';
 import { createExecutor, type ExecutorOptions } from '../executor/executor.ts';
 import type { HostExterns } from '../executor/externs.ts';

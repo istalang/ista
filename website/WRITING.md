@@ -46,7 +46,7 @@ The same holds for the text: describe what things are and do. An instruction bel
 
 ## The language's name, and the word `ista`
 
-The language is called **Ista**. "Istalang" is short for "the Ista language", and appears only in two addresses: the site istalang.com, and the GitHub organisation in github.com/istalang/ista. Never write "Istalang" for the language. The npm package is `ista`: it holds the `ista` command, and a host imports from it, as in `ista/runtime`.
+The language is called **Ista**. "Istalang" is short for "the Ista language", and appears only in three addresses: the site istalang.com, the GitHub organisation in github.com/istalang/ista, and the npm package `@istalang/ista`. Never write "Istalang" for the language. The package holds the `ista` command, and a host imports from it, as in `@istalang/ista/runtime`.
 
 In the language, `ista` is also a word you write: the mark of durable code. The capital letter and the backticks keep the two apart, together with the noun that follows:
 
@@ -58,7 +58,7 @@ In the language, `ista` is also a word you write: the mark of durable code. The 
 | The command-line tool | the `ista` command; `ista check` | Ista check; the Ista CLI |
 | The type of what durable code waits for | the type `Ista`, as in `Future<String, Ista>` | Ista without backticks |
 | Files | an `.ista` file; `package.ista` | an Ista file, where the ending matters |
-| The package | the `ista` package | the Ista package |
+| The package | the `@istalang/ista` package | the Ista package |
 
 - "Ista function" is never right: every function in the language is one, and a reader would take it for an `ista` function.
 - Don't start a sentence with `ista`. Write "The mark `ista` says …".

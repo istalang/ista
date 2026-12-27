@@ -10,7 +10,7 @@
  * - All text is the source's own docstrings and comments. An example there is checked as a page's is.
  */
 
-import { describeStd } from 'ista/documentation';
+import { describeStd } from '@istalang/ista/documentation';
 import { stdFolders } from '../page-list.ts';
 import { readerText } from '../page-text.ts';
 import { typePages } from './type-pages.ts';

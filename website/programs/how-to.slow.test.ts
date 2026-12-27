@@ -5,7 +5,7 @@
 
 import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { examplesOf } from 'ista/documentation';
+import { examplesOf } from '@istalang/ista/documentation';
 import { describe, expect, it } from 'vitest';
 import { istaProcess } from '../../test/built-modules.test-kit.ts';
 import { tempProject } from '../../test/project.test-kit.ts';

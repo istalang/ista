@@ -122,7 +122,7 @@ enum Pinned:
 
 | Command | Does |
 | --- | --- |
-| `ista init` | writes a starter manifest: name from the Git remote, `0.1.0`, the running toolchain's caret range, and `license` to fill in |
+| `ista init` | writes a starter manifest: name from the Git remote, `0.1.0`, the running toolchain's caret range, `license` to fill in, and the program `main`; and that program, `main.ista`, unless there is one |
 | `ista add <mount> <url>[#ref]` | adds the link, then vendors and writes the sharing symlinks; without `#ref`, it writes the latest stable semver tag, or the default branch when there is none |
 | `ista remove <mount>` | removes the link and the symlinks to it, then vendors |
 | `ista update [mount]` | re-resolves the refs, all or the mount's, so a branch moves only then; then vendors and writes the sharing symlinks |

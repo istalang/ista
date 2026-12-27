@@ -12,7 +12,9 @@
  *
  * Starting the server runs the workspace's own `ista`, so in a workspace the user hasn't trusted
  * the server waits for that trust (package.json `untrustedWorkspaces`). A changed `ista.server.path`
- * restarts it, one restart after another, so a run of edits leaves one server running. Every client
+ * or the command `ista.restartServer`, for a toolchain just installed or updated, restarts it, one
+ * restart after another, so a run of edits leaves one server running. Where no `ista` is installed,
+ * a notification says how to install it, rather than the client's of a failed start. Every client
  * writes to one output channel, so restarts keep one log and a failed start or stop leaves nothing
  * behind: the client logs the failure there itself, and shows a failed start in a notification.
  */
@@ -20,6 +22,7 @@
 import {
   commands,
   type ExtensionContext,
+  env,
   type LogOutputChannel,
   Range,
   Uri,
@@ -37,6 +40,8 @@ import { serverExecutable } from './server-command.ts';
 
 const language = 'ista';
 const serverPathSetting = 'ista.server.path';
+const restartCommand = 'ista.restartServer';
+const installGuide = 'https://istalang.com/start/install/';
 
 /** The running client, which `deactivate` stops; VS Code awaits that stop, not a disposal. */
 let client: LanguageClient | undefined;
@@ -56,6 +61,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
         client?.sendRequest(stdSourceRequest, { uri: uri.toString() }),
     }),
     commands.registerCommand(openLocationCommand, openLocation),
+    commands.registerCommand(restartCommand, () => restart(log)),
     workspace.onDidChangeConfiguration((event) =>
       event.affectsConfiguration(serverPathSetting) ? restart(log) : undefined,
     ),
@@ -80,9 +86,18 @@ function restart(log: LogOutputChannel): Promise<void> {
   const started = async () => {
     // A stop that failed or timed out the client has already logged; the new one replaces it.
     await stopClient()?.catch(() => undefined);
-    const folder = workspace.workspaceFolders?.[0]?.uri.fsPath;
-    const setting = workspace.getConfiguration().get<string>(serverPathSetting, '');
-    client = new LanguageClient(language, 'Ista', serverExecutable(setting, folder), {
+    client = undefined;
+    const executable = serverExecutable({
+      setting: workspace.getConfiguration().get<string>(serverPathSetting, ''),
+      folder: workspace.workspaceFolders?.[0]?.uri.fsPath,
+      file: openIstaFile(),
+    });
+    if (executable === undefined) {
+      // Not awaited: the notification stays until it is answered, and restarts wait on this one.
+      offerInstall().catch((error: unknown) => log.error(String(error)));
+      return;
+    }
+    client = new LanguageClient(language, 'Ista', executable, {
       documentSelector: [
         { scheme: 'file', language },
         { scheme: 'untitled', language },
@@ -96,6 +111,31 @@ function restart(log: LogOutputChannel): Promise<void> {
   };
   restarted = restarted.then(started);
   return restarted;
+}
+
+/** The Ista file in the active editor, else any open one. */
+function openIstaFile(): string | undefined {
+  const active = window.activeTextEditor?.document;
+  const open =
+    active === undefined ? workspace.textDocuments : [active, ...workspace.textDocuments];
+  return open.find(({ languageId, uri }) => languageId === language && uri.scheme === 'file')?.uri
+    .fsPath;
+}
+
+/** Says that no `ista` is installed, and offers what to do about it. */
+async function offerInstall(): Promise<void> {
+  const guide = 'How to Install';
+  const retry = 'Restart Server';
+  const chosen = await window.showWarningMessage(
+    'Ista is not installed in this project, so you get colors only. Run "npm i -D @istalang/ista", then restart the server.',
+    guide,
+    retry,
+  );
+  if (chosen === guide) {
+    await env.openExternal(Uri.parse(installGuide));
+  } else if (chosen === retry) {
+    await commands.executeCommand(restartCommand);
+  }
 }
 
 async function openLocation(...[uri, line, character]: OpenLocationArguments): Promise<void> {

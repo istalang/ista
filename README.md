@@ -1,4 +1,10 @@
-# Ista
+<h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-on-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-on-light.png">
+  <img src="https://raw.githubusercontent.com/istalang/ista/main/.github/logo/wordmark-tile.png" alt="Ista" height="80">
+</picture>
+</h1>
 
 **A typed language for programs that wait.** A function can pause for days, survive a crash or a restart, and carry on from the same line. It is saved at every `await`.
 
@@ -37,9 +43,12 @@ Elsewhere this is a status column, a queue, a scheduled job that looks for overd
 You need Node.js 24 from 24.19, or 26.4 or later.
 
 ```sh
-npm i -D ista
-npx ista init
+npm i -D @istalang/ista
+npx ista init   # writes package.ista and main.ista
+npx ista run    # "Hello, world!"
 ```
+
+For VS Code, add the [Ista extension](https://marketplace.visualstudio.com/items?itemName=istalang.ista): it runs the language server of the package in your project.
 
 One package brings the compiler, the runtime, the test runner, the formatter and the language server. The [quickstart](https://istalang.com/start/quickstart/) has a program killed and carried on in a few minutes.
 
@@ -93,10 +102,7 @@ Models have seen little Ista. [The skill](skills/ista/SKILL.md) ships in the pac
 
 ## Work on Ista
 
-```sh
-npm install
-npm run verify   # build, typecheck, lint, test
-```
+[How to contribute](.github/CONTRIBUTING.md) has the setup, the checks and how to send a change.
 
 - [`docs/spec/`](docs/spec/README.md): the language's specification
 - [`docs/arch/architecture.md`](docs/arch/architecture.md): how the toolchain is organized
@@ -104,4 +110,4 @@ npm run verify   # build, typecheck, lint, test
 
 ## License
 
-[Apache-2.0](LICENSE), with Swift's runtime library exception for the parts of Ista that a compiled program carries.
+[Apache-2.0](LICENSE), with the LLVM exception for the parts of Ista that a compiled program carries.

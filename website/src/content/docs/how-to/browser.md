@@ -23,12 +23,12 @@ The program knows no HTML. It tells the page what to show, and waits until a but
 
 ## Set it up
 
-You need a folder with the `ista` package, Vite to serve the page, and two small packages:
+You need a folder with the `@istalang/ista` package, Vite to serve the page, and two small packages:
 
 ```sh
 mkdir tea && cd tea
 npm init -y
-npm install ista buffer util
+npm install @istalang/ista buffer util
 npm install -D vite
 npx ista init
 mkdir builds
@@ -69,7 +69,7 @@ Run `npx vite`, open the address it prints, and press **Start**.
 
 Everything `start` runs is in memory. That includes durable code the program calls, so closing the page or loading it again ends it.
 
-- **To keep a half-filled form,** run the program with `ista/runtime` and a [store of your own](/how-to/own-store/) over `localStorage`. It works in a browser too, but it is larger.
+- **To keep a half-filled form,** run the program with `@istalang/ista/runtime` and a [store of your own](/how-to/own-store/) over `localStorage`. It works in a browser too, but it is larger.
 - **Work that matters** belongs on the server, with only its screen in the page. [A form that drives a workflow](/tutorials/interactive-form/) is built that way.
 
 ## Another bundler

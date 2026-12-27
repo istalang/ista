@@ -10,7 +10,7 @@ next:
   - tools/editors
 ---
 
-Everything you need comes with one npm package, `ista`. There is no server to set up and no account to make.
+Everything you need comes with one npm package, `@istalang/ista`. There is no server to set up and no account to make.
 
 ## Add the package
 
@@ -18,7 +18,7 @@ You need Node.js 24 from 24.19, or 26.4 or later. Make a folder and install the 
 
 ```sh
 mkdir hello && cd hello
-npm i -D ista
+npm i -D @istalang/ista
 npx ista --help
 ```
 
@@ -32,12 +32,11 @@ In the same folder, run:
 npx ista init
 ```
 
-It writes `package.ista`, the package's manifest: a short file with the package's name, its version and the version of Ista it needs. A folder with this file is an Ista package.
-
-Next to it, make a file `main.ista` with one line:
+It writes two files. `package.ista` is the package's manifest: a short file with the package's name, its version, the version of Ista it needs and the programs in it. A folder with this file is an Ista package. `main.ista` is its first program:
 
 ```ista title="main.ista"
-live async fn main() -> String: "It works."
+# The program starts here. `ista run` runs it and prints what it returns.
+live async fn main() -> String: "Hello, world!"
 ```
 
 `main` is where a program starts, and what it returns is the program's outcome. The words `live async` say that it runs in this process and may wait for something. Run it:
@@ -46,7 +45,7 @@ live async fn main() -> String: "It works."
 npx ista run
 ```
 
-It prints `"It works."`.
+It prints `"Hello, world!"`.
 
 While you write, `npx ista check` reports every problem in the package without running anything. [The ista command](/tools/cli/) lists all the others.
 

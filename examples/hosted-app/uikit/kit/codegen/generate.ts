@@ -27,7 +27,7 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
-import { formatText } from 'ista/formatter';
+import { formatText } from '@istalang/ista/formatter';
 import { z } from 'zod';
 import { EXTERNS, GROUPS, TYPES } from '../../components.ts';
 import { istaNames } from '../ista-types.ts';

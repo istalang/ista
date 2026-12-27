@@ -13,8 +13,8 @@
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Host } from 'ista/host';
-import { memoryStore } from 'ista/store';
+import { Host } from '@istalang/ista/host';
+import { memoryStore } from '@istalang/ista/store';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { build, built, type HostExterns, shop } from './shop/shop.test-kit.ts';
