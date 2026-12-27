@@ -425,8 +425,10 @@ layer), since they matter in larger codebases; their implementation is made DRY.
   (`foundation/structures/memo/entries/`) where it already does the job; `SnapshotLowering`'s table of `true`s and
   `GoneRead` go if an entry can hold the value.
 - The same speed: 60 tables and `examples/orm/shop` within 2% in blocks; `orm-tables-kept.slow.test.ts` passes.
-- Net over all non-test source clearly negative beyond step 1; the report lists each pair unified with its lines,
-  and what was looked at and is not a repeat.
+- The report lists each pair looked at with its verdict and lines. As found: beyond step 1 the kept code holds
+  almost no repeat (each pair named above has different inputs or predates the task, `research/p20-spike.md`), so
+  the phase ends at step 1 and the two hand-overs unified, about 160 lines net under the task branch, and no pair
+  is built for the count's sake.
 
 ## P21 · The literal reader, measured
 
