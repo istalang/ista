@@ -23,7 +23,7 @@ mkdir prices && cd prices
 npx ista init
 ```
 
-`ista init` writes `package.ista`. Change the `name` in it to the package's Git address, such as `github.com/acme/prices`. The code goes in `prices.ista`:
+`ista init` writes `package.ista` and a first program, `main.ista`. Others only import this package, so delete `main.ista`, and `programs` in `package.ista`. Change the `name` there to the package's Git address, such as `github.com/acme/prices`. The code goes in `prices.ista`:
 
 ::program{file="prices/prices.ista"}
 

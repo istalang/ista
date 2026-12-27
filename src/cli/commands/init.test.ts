@@ -1,10 +1,11 @@
 /**
  * `ista init` makes a directory a package (proposal 18): it writes a manifest that checks clean,
- * named by the Git remote when there is one, and never overwrites one already there.
+ * named by the Git remote when there is one, and a first program that runs, and never overwrites a
+ * file already there.
  */
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempProject as project } from '../../../test/project.test-kit.ts';
@@ -19,11 +20,26 @@ function nameIn(root: string): string | undefined {
 }
 
 describe('ista init', () => {
-  it('writes a manifest that `ista check` finds clean', async () => {
-    const root = project({ 'main.ista': 'live async fn main() -> Int: 1\n' });
-    expect(await ista(root, 'init')).toEqual({ code: 0, out: 'Wrote package.ista.\n', err: '' });
+  it('writes a package that checks clean, is formatted, and runs', async () => {
+    const root = project({});
+    expect(await ista(root, 'init')).toEqual({
+      code: 0,
+      out: 'Wrote package.ista and main.ista.\n',
+      err: '',
+    });
     expect(await ista(root, 'check')).toEqual({ code: 0, out: '', err: '' });
+    expect((await ista(root, 'fmt', '--check')).code).toBe(0);
+    expect(await ista(root, 'run')).toMatchObject({ code: 0, out: '"Hello, world!"\n' });
     expect(nameIn(root)).toMatch(placeholder);
+    expect(readFileSync(join(root, 'package.ista'), 'utf8')).toContain('main: "/pkg/main"');
+  });
+
+  it('keeps a main.ista already there, and declares it as the program', async () => {
+    const main = 'live async fn main() -> Int: 1\n';
+    const root = project({ 'main.ista': main });
+    expect(await ista(root, 'init')).toEqual({ code: 0, out: 'Wrote package.ista.\n', err: '' });
+    expect(readFileSync(join(root, 'main.ista'), 'utf8')).toBe(main);
+    expect(await ista(root, 'run', 'main')).toMatchObject({ code: 0, out: '1\n' });
   });
 
   it('names the package by the Git remote origin', async () => {
@@ -53,5 +69,6 @@ describe('ista init', () => {
     const root = project({ 'package.ista': 'kept\n' });
     expect((await ista(root, 'init')).code).toBe(2);
     expect(readFileSync(join(root, 'package.ista'), 'utf8')).toBe('kept\n');
+    expect(existsSync(join(root, 'main.ista'))).toBe(false);
   });
 });

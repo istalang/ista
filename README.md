@@ -43,7 +43,8 @@ You need Node.js 24 from 24.19, or 26.4 or later.
 
 ```sh
 npm i -D @istalang/ista
-npx ista init
+npx ista init   # writes package.ista and main.ista
+npx ista run    # "Hello, world!"
 ```
 
 For VS Code, add the [Ista extension](https://marketplace.visualstudio.com/items?itemName=istalang.ista): it runs the language server of the package in your project.

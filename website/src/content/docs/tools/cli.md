@@ -45,7 +45,7 @@ Every command tells by its exit code how it went, so each fits a CI script as it
 ista init
 ```
 
-Writes a `package.ista`, the file that describes a package, and changes nothing else. The package is named after your Git remote `origin`. Without one, it gets a placeholder name for you to change.
+Writes a `package.ista`, the file that describes a package, and a first program, `main.ista`, which `ista run` starts. A `main.ista` that is there already stays as it is. The package is named after your Git remote `origin`. Without one, it gets a placeholder name for you to change.
 
 If there is a `package.ista` already, the command refuses and ends with 2. A folder inside another package becomes a package of its own, and a warning says so.
 
