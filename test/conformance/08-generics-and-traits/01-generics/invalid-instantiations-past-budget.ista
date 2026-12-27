@@ -210,3 +210,23 @@ fn called() -> Int:
     #~^ 5146 `twice0<Int>()`
 
 fn calledLittle() -> Int: twice6<Int>()
+
+# So do calls that leave nothing behind: the instantiations themselves are what is counted.
+fn plain0<S>(x: Array<S>) -> Int: plain1<(S, S)>([])
+fn plain1<S>(x: Array<S>) -> Int: plain2<(S, S)>([])
+fn plain2<S>(x: Array<S>) -> Int: plain3<(S, S)>([])
+fn plain3<S>(x: Array<S>) -> Int: plain4<(S, S)>([])
+fn plain4<S>(x: Array<S>) -> Int: plain5<(S, S)>([])
+fn plain5<S>(x: Array<S>) -> Int: plain6<(S, S)>([])
+fn plain6<S>(x: Array<S>) -> Int: plain7<(S, S)>([])
+fn plain7<S>(x: Array<S>) -> Int: plain8<(S, S)>([])
+fn plain8<S>(x: Array<S>) -> Int: plain9<(S, S)>([])
+fn plain9<S>(x: Array<S>) -> Int: plain10<(S, S)>([])
+fn plain10<S>(x: Array<S>) -> Int: plain11<(S, S)>([])
+fn plain11<S>(x: Array<S>) -> Int: x.length()
+
+fn plainly() -> Int:
+    plain0<Int>([])
+    #~^ 5146 `plain0<Int>([])`
+
+fn plainlyLittle() -> Int: plain6<Int>([])

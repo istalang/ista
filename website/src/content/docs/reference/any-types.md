@@ -82,7 +82,7 @@ fn target(person: any(Notifier)) -> String:
 
 `case _:` is always needed, because another file may add a type that you don't know of.
 
-You can also ask whether the value meets another trait, for a function that only some types have:
+You can't ask whether the value meets another trait: only the code that put it in knows which functions its type has. Ask for both traits where the value is given instead:
 
 ```ista
 trait Priced:
@@ -90,7 +90,7 @@ trait Priced:
 
 fn price(self: Sms) -> Int: 1
 
-fn cost(person: any(Notifier)) -> Int: if person is any(Priced) as paid: paid.price() else: 0
+fn cost(person: any(Notifier & Priced)) -> Int: person.price()
 ```
 
 A generic type such as `Page<T>` can't be tested for. The pattern can't say which `T`, and the value inside could have any.
