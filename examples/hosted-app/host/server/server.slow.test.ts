@@ -4,7 +4,7 @@
  * of a person told what its view's page sends.
  */
 
-import { encodeJson } from 'ista/json';
+import { encodeJson } from '@istalang/ista/json';
 import { describe, expect, it } from 'vitest';
 import {
   appBuild,

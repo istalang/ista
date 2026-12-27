@@ -12,9 +12,9 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { setupPathOf } from '@istalang/ista/documentation';
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { parseFrontmatter } from 'astro/markdown';
-import { setupPathOf } from 'ista/documentation';
 import { withDiagramsDrawn } from './diagrams.ts';
 import { nextPages, nextSection, type PageHead } from './next-pages.ts';
 import { sections } from './page-list.ts';

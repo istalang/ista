@@ -10,7 +10,7 @@ next:
   - tools/editors
 ---
 
-Everything you need comes with one npm package, `ista`. There is no server to set up and no account to make.
+Everything you need comes with one npm package, `@istalang/ista`. There is no server to set up and no account to make.
 
 ## Add the package
 
@@ -18,7 +18,7 @@ You need Node.js 24 from 24.19, or 26.4 or later. Make a folder and install the 
 
 ```sh
 mkdir hello && cd hello
-npm i -D ista
+npm i -D @istalang/ista
 npx ista --help
 ```
 

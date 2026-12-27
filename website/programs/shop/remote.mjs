@@ -4,8 +4,8 @@
  */
 
 // part: remote
-import { Host } from 'ista/host';
-import { memoryStore } from 'ista/store';
+import { Host } from '@istalang/ista/host';
+import { memoryStore } from '@istalang/ista/store';
 
 /** `rows` reads and writes saved instances inside one transaction, holding a lock on `name`. */
 export async function activateFrom(rows, name, { programs, externs, call }) {

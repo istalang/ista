@@ -4,5 +4,5 @@ export const site = {
   name: 'Ista',
   url: 'https://istalang.com',
   repository: 'https://github.com/istalang/ista',
-  install: 'npm i -D ista',
+  install: 'npm i -D @istalang/ista',
 } as const;

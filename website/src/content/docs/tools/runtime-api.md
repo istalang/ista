@@ -25,16 +25,16 @@ next:
 
 | Module | For |
 | --- | --- |
-| [`ista/host`](#istahost) | a host that activates, takes turns and wakes, over a store |
-| [`ista/runtime`](#createruntime) | running durable instances over a store, one activation at a time |
-| [`ista/live`](#istalive) | starting a built program with nothing kept |
-| [`ista/store`](#istastore) | the shape of a store, and one in memory |
-| [`ista/clock`](#istaclock) | real time, and a clock you set |
-| [`ista/stdlib`](#createruntime) | what the standard library needs from JavaScript |
-| [`ista/json`](#istajson) | JSON with exact whole numbers |
-| [`ista/externs`](#functions-of-a-package) | using the JavaScript that a package brings for its `extern` functions |
-| [`ista/refusal`](#refusals) | the error for a request that can't be done |
-| [`ista/failure-messages`](#istalive) | the text of a failure that `ista/live` reports |
+| [`@istalang/ista/host`](#istalangistahost) | a host that activates, takes turns and wakes, over a store |
+| [`@istalang/ista/runtime`](#createruntime) | running durable instances over a store, one activation at a time |
+| [`@istalang/ista/live`](#istalangistalive) | starting a built program with nothing kept |
+| [`@istalang/ista/store`](#istalangistastore) | the shape of a store, and one in memory |
+| [`@istalang/ista/clock`](#istalangistaclock) | real time, and a clock you set |
+| [`@istalang/ista/stdlib`](#createruntime) | what the standard library needs from JavaScript |
+| [`@istalang/ista/json`](#istalangistajson) | JSON with exact whole numbers |
+| [`@istalang/ista/externs`](#functions-of-a-package) | using the JavaScript that a package brings for its `extern` functions |
+| [`@istalang/ista/refusal`](#refusals) | the error for a request that can't be done |
+| [`@istalang/ista/failure-messages`](#istalangistalive) | the text of a failure that `@istalang/ista/live` reports |
 
 All have TypeScript types. A **built program** is the default export of the module that [`ista build`](/tools/cli/#build) writes. [Write a host in Node.js](/how-to/node-host/) puts the modules together.
 
@@ -44,9 +44,9 @@ A runtime runs the instances of one store:
 
 ```js
 import { randomBytes } from 'node:crypto';
-import { realTime } from 'ista/clock';
-import { createRuntime } from 'ista/runtime';
-import { stdNatives } from 'ista/stdlib';
+import { realTime } from '@istalang/ista/clock';
+import { createRuntime } from '@istalang/ista/runtime';
+import { stdNatives } from '@istalang/ista/stdlib';
 
 const runtime = createRuntime({
   natives: stdNatives,
@@ -61,7 +61,7 @@ const runtime = createRuntime({
 | `natives` | always `stdNatives` |
 | `clock` | `realTime`, or a `ManualClock` in tests |
 | `seed` | 32 secret random bytes, from which the programs' random values are drawn. New ones at each start are fine, because an instance keeps its own |
-| `store` | where instances are kept: see [below](#istastore) |
+| `store` | where instances are kept: see [below](#istalangistastore) |
 | `budget` | optional: `{ fuel, snapshotBytes }`, how much one step may do and how large a save may be. See [Limit what code can do](/how-to/limit-code/) |
 | `reports` | optional: `{ logs(records), panicked(instance, panic) }`, called for instances that live code runs, since no `activate` of yours tells you about them |
 
@@ -220,7 +220,7 @@ A [package](/reference/packages/) that declares `extern` functions may bring the
 
 ```js
 import { readFileSync } from 'node:fs';
-import { mountedExterns } from 'ista/externs';
+import { mountedExterns } from '@istalang/ista/externs';
 import files from '../shared/host/files.js';
 
 const { body } = JSON.parse(readFileSync('./builds/app.json', 'utf8'));
@@ -232,7 +232,7 @@ const externs = {
 
 `app.json` is the interface that [`ista build --interface`](/tools/cli/#build) writes. It says where each package's own links lead, which decides the names of the types they share.
 
-## ista/live
+## @istalang/ista/live
 
 A built program can start itself, without a runtime or a store:
 
@@ -257,14 +257,14 @@ It gives one of three outcomes, each with the `logs` too, and with `panics`: the
 | `kind` | Means | Also has |
 | --- | --- | --- |
 | `finished` | the function returned | `encoded`, which is `{ outcome, text }`: the outcome as a JSON value and as JSON text |
-| `failed` | it panicked, or used up its `fuel` | `failure`, with a `trace`. `failureMessage(failure)` from `ista/failure-messages` gives its text |
+| `failed` | it panicked, or used up its `fuel` | `failure`, with a `trace`. `failureMessage(failure)` from `@istalang/ista/failure-messages` gives its text |
 | `unsettled` | it waits for something that can't come | |
 
 If one of your functions throws when it is called directly, the promise rejects with that error.
 
 `program.starts` lists the keys it can start, and `program.compiled` is what `deploy` takes.
 
-## ista/host
+## @istalang/ista/host
 
 `new Host(options)` is a host's loop around a runtime of its own: it activates instances in turn and wakes them when they are due.
 
@@ -295,18 +295,18 @@ If one of your functions throws when it is called directly, the promise rejects 
 
 It keeps its turns and timers in memory, so one host runs over one store.
 
-## ista/store
+## @istalang/ista/store
 
 A store is an object with seven functions: `readSnapshot`, `writeSnapshots`, `instances`, `readDefinition`, `writeDefinition`, `readLegend` and `writeLegend`. [Keep instances in your database](/how-to/own-store/) says what each does.
 
 `memoryStore()` gives one in memory, which also has `remove(name)`.
 
-## ista/clock
+## @istalang/ista/clock
 
 - **`realTime`:** `now()` gives the time as a `bigint` of milliseconds since 1970. `until(time, signal)` gives a promise that resolves at that time, or when the `signal` aborts. It handles waits longer than the 24 days a JavaScript timer can take.
 - **`new ManualClock(start)`:** a clock for tests. `set(time)` moves it. Waiting on it takes no time, because `until` moves it to the time asked for.
 
-## ista/json
+## @istalang/ista/json
 
 - **`encodeJson(value)`** writes JSON text and accepts a `bigint`, which `JSON.stringify` doesn't.
 - **`decodeJson(text)`** reads it without rounding: a whole number too large for a `number` comes as a `bigint`.
@@ -335,7 +335,7 @@ A request that can't be done is refused with a `Refusal`, and nothing has run. T
 `reason` lets you handle one of them, here an order that isn't there:
 
 ```js
-import { Refusal } from 'ista/refusal';
+import { Refusal } from '@istalang/ista/refusal';
 
 try {
   await program.activate(name, { externs, call });

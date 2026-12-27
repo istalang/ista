@@ -21,7 +21,7 @@ Copy the skill from the installed package into your project:
 
 ```sh
 mkdir -p .claude/skills
-cp -R node_modules/ista/skills/ista .claude/skills/
+cp -R node_modules/@istalang/ista/skills/ista .claude/skills/
 ```
 
 Claude Code reads it by itself when a task has to do with Ista. After updating the package, copy it again, so that the skill matches the compiler.
@@ -32,7 +32,7 @@ An agent that reads skills from another folder takes the same copy. For one that
 
 ```md
 Ista code is in `.ista` files. Before writing any, read
-node_modules/ista/skills/ista/SKILL.md.
+node_modules/@istalang/ista/skills/ista/SKILL.md.
 
 After each change run `npx ista check`, and fix what it reports.
 Before you finish, run `npx ista fmt` and `npx ista test`.

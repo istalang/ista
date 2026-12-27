@@ -11,7 +11,7 @@ tags: [runtime, run, snapshot, durability, lifetimes, futures]
 # The run
 
 Compiled code (docs/arch/codegen.md) runs on one runtime, `src/runtime/run/`, whatever host starts it:
-`ista run`, `ista test`, a built module (`ista/live`) or an embedding host. There is no
+`ista run`, `ista test`, a built module (`@istalang/ista/live`) or an embedding host. There is no
 interpreter; a live run is a run that never commits.
 
 ## One run per instance
@@ -332,7 +332,7 @@ snapshot another program runs is `translated` into its terms.
 - `index.ts`: `createRuntime(binding)`, a binding without externs, gives `deploy`, `retry`,
   `terminate`, `inspect` and `programOf`. A program's identity is a Definition's or a built module's
   alike (definition.md, "Legend"); a Definition is read, validated and compiled in process
-  once per identity and written to the store under it, and a built module (`ista/live`'s
+  once per identity and written to the store under it, and a built module (`@istalang/ista/live`'s
   `compiled`) is taken as it is, known until the runtime ends. Either's legend is written too.
 - **A world per host call** (`entry-worlds.ts`): each call that runs code runs in a world of its own over
   the shared store, bound to the externs it gives, so nothing of it outlives the call but what it

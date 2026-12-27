@@ -1,6 +1,6 @@
 // The module generated from a form's JSON: its imports, translations, and one section per unit.
 
-import { formatText } from 'ista/formatter';
+import { formatText } from '@istalang/ista/formatter';
 import type { ValidatedForm } from './document.ts';
 import { Uses } from './emitter.ts';
 import { camel, declType, indent, istaString, pascal } from './ista-text.ts';

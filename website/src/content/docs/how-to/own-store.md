@@ -40,7 +40,7 @@ const store = sqliteStore(new DatabaseSync('shop.db'));
 const host = new Host({ store, … });
 ```
 
-For tests, `ista/store` has `memoryStore()`.
+For tests, `@istalang/ista/store` has `memoryStore()`.
 
 ## Over a network
 
@@ -103,5 +103,5 @@ The runtime never deletes, so rows of finished work are yours to remove. `runtim
 Keep a row while another instance waits for its end, or while a late request may come: a repeated order would start afresh. Keep the legends too: they are small, one for each build.
 
 :::caution[Watch out]
-The saved text belongs to the version of the `ista` package that can read it. An update may change it, and its release notes will say so.
+The saved text belongs to the version of the `@istalang/ista` package that can read it. An update may change it, and its release notes will say so.
 :::

@@ -20,7 +20,7 @@ examples' scripts call links only once its file exists.
 ## What examples share, and what they don't
 
 They share hosting only: the npm dependencies (one version each), `tsconfig.json`, the Vite config
-with the browser shims `ista/live` needs, and the root's typecheck, lint, cohesion, knip and test
+with the browser shims `@istalang/ista/live` needs, and the root's typecheck, lint, cohesion, knip and test
 wiring. Each keeps its own Ista packages, runtime glue, renderer, styling and design. An import
 from one example's folder into another's fails lint (`.dependency-cruiser.mjs`); each page is its
 own document, so no stylesheet or global state crosses either.

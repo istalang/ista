@@ -5,7 +5,7 @@
  * - Only a dark theme: the design has one, so the choice of theme is taken out
  *   (src/docs/components/).
  * - Code blocks are Expressive Code's, configured in ec.config.mjs.
- * - `ista` is the toolchain's build, loaded by Node as a site of its users' would load it, so it
+ * - `@istalang/ista` is the toolchain's build, loaded by Node as a site of its users' would load it, so it
  *   is left out of the bundle.
  */
 
@@ -20,7 +20,7 @@ const components = './src/docs/components';
 export default defineConfig({
   site: site.url,
   trailingSlash: 'always',
-  vite: { ssr: { external: ['ista'] } },
+  vite: { ssr: { external: ['@istalang/ista'] } },
   integrations: [
     preact(),
     starlight({

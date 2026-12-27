@@ -37,7 +37,7 @@ Elsewhere this is a status column, a queue, a scheduled job that looks for overd
 You need Node.js 24 from 24.19, or 26.4 or later.
 
 ```sh
-npm i -D ista
+npm i -D @istalang/ista
 npx ista init
 ```
 

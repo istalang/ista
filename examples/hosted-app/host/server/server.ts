@@ -11,9 +11,9 @@
  * - A message for a view no browser has open is dropped: the view asks again when opened.
  */
 
+import { decodeJson } from '@istalang/ista/json';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { decodeJson } from 'ista/json';
 import { z } from 'zod';
 import { createExecutor, type Executor, type ExecutorOptions } from '../executor/executor.ts';
 import { peopleOf } from './people.ts';

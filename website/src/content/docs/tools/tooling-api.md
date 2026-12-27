@@ -17,12 +17,12 @@ next:
   - tools/cli
 ---
 
-`ista/formatter` formats code, and `ista/documentation` does the rest. Both need Node.js, so they don't run in a page, and both have TypeScript types.
+`@istalang/ista/formatter` formats code, and `@istalang/ista/documentation` does the rest. Both need Node.js, so they don't run in a page, and both have TypeScript types.
 
-## ista/formatter
+## @istalang/ista/formatter
 
 ```js
-import { formatText } from 'ista/formatter';
+import { formatText } from '@istalang/ista/formatter';
 
 formatText('fn  double(x:Int)->Int:x*2');
 // 'fn double(x: Int) -> Int: x * 2\n'
@@ -38,7 +38,7 @@ formatText('fn  double(x:Int)->Int:x*2');
 Examples in a document go wrong unnoticed when the code around them changes. `checkDocument` compiles every fence marked `ista` in a file, and this script prints what is wrong with them:
 
 ```js
-import { checkDocument, reportOf } from 'ista/documentation';
+import { checkDocument, reportOf } from '@istalang/ista/documentation';
 
 for (const checked of checkDocument('docs/orders.md')) {
   if (checked.refusal !== undefined) {
@@ -82,7 +82,7 @@ This site is built with them, so its examples are compiled each time.
 `highlight` tells what each piece of a code is, for you to color:
 
 ```js
-import { highlight } from 'ista/documentation';
+import { highlight } from '@istalang/ista/documentation';
 
 for (const { span, type } of highlight('const total = 40')) {
   // { start: 0, end: 5 } 'keyword', { start: 6, end: 11 } 'variable', …
@@ -98,7 +98,7 @@ for (const { span, type } of highlight('const total = 40')) {
 These give what a module offers, for instance for a page that lists a package's functions:
 
 ```js
-import { describeModule, describeStd } from 'ista/documentation';
+import { describeModule, describeStd } from '@istalang/ista/documentation';
 
 describeModule('/std/time');
 describeModule('/pkg/prices', '/path/to/your/package');

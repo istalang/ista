@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { LiveProgram } from 'ista/live';
+import type { LiveProgram } from '@istalang/ista/live';
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { tempProject } from '../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';

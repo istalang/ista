@@ -21,7 +21,7 @@ The query function is captured by query(...), so the browser bundle sees that it
 
 ## A host runtime without the emitter
 
-A tab deploys only built programs, which bring their code, yet importing `ista/runtime` ships
+A tab deploys only built programs, which bring their code, yet importing `@istalang/ista/runtime` ships
 codegen's emitter to the browser too, since the same runtime deploys Definitions, compiled in-process
 (src/live/browser-bundle.test.ts). A host runtime taking how it compiles a Definition as a seam, or
 an entry deploying built programs only, would keep the emitter out of a tab's bundle.

@@ -1,6 +1,6 @@
 /** The std's pages show everything the std offers, each declaration once. */
 
-import { describeStd, examplesOf } from 'ista/documentation';
+import { describeStd, examplesOf } from '@istalang/ista/documentation';
 import { describe, expect, it } from 'vitest';
 import { sections } from '../page-list.ts';
 import { slugsOf } from '../sections.ts';

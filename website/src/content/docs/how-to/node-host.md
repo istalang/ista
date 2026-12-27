@@ -17,7 +17,7 @@ next:
   - how-to/deploy
 ---
 
-`ista run` is a host for development. In production your own application runs the program: it takes requests, provides the outside functions, and keeps the instances in a database. This is such a host for a small shop, in about fifteen minutes. The part that is the same for every program comes with the `ista` package.
+`ista run` is a host for development. In production your own application runs the program: it takes requests, provides the outside functions, and keeps the instances in a database. This is such a host for a small shop, in about fifteen minutes. The part that is the same for every program comes with the `@istalang/ista` package.
 
 ## 1. Set up a folder
 
@@ -26,7 +26,7 @@ You need Node.js 24 from 24.19, or 26.4 or later. These commands make a package 
 ```sh
 mkdir shop && cd shop
 npm init -y
-npm install ista
+npm install @istalang/ista
 npx ista init
 mkdir builds
 ```
@@ -82,7 +82,7 @@ After a crash, a call can come a second time, so two of them need a way to recog
 
 ## 6. Running the instances
 
-The runtime runs one instance when you ask it to, and does nothing in between. Such a run is an **activation**: it loads the instance, runs it until everything in it waits, does its jobs and saves it. The host decides when, and `Host` from `ista/host` is one that does. `server.mjs` begins by making it:
+The runtime runs one instance when you ask it to, and does nothing in between. Such a run is an **activation**: it loads the instance, runs it until everything in it waits, does its jobs and saves it. The host decides when, and `Host` from `@istalang/ista/host` is one that does. `server.mjs` begins by making it:
 
 ::program{file="shop/server.mjs" part="setup"}
 
@@ -91,7 +91,7 @@ The runtime runs one instance when you ask it to, and does nothing in between. S
 - **It wakes an instance** when its next timer is due, or when another instance that it waits for has ended. If that fails, perhaps because the database is down, it calls `report.failed` and tries again a minute later.
 - **`resume`** wakes everything in the store when the process starts, since the timers were lost with the old process.
 
-[The JavaScript API](/tools/runtime-api/#istahost) lists its options.
+[The JavaScript API](/tools/runtime-api/#istalangistahost) lists its options.
 
 :::caution[Watch out]
 Run **one** such process for each store. It takes turns in memory, so a second process wouldn't know of them. [Several servers](/how-to/own-store/#several-servers) need a lock in the database.

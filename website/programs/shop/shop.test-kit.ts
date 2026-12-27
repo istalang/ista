@@ -2,7 +2,7 @@
 
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { LiveProgram, LiveStart } from 'ista/live';
+import type { LiveProgram, LiveStart } from '@istalang/ista/live';
 import { istaProcess } from '../../../test/built-modules.test-kit.ts';
 
 export const shop = import.meta.dirname;

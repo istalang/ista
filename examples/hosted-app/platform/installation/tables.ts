@@ -4,8 +4,8 @@
  * twice inserts once.
  */
 
-import type { Clock } from 'ista/clock';
-import { encodeJson } from 'ista/json';
+import type { Clock } from '@istalang/ista/clock';
+import { encodeJson } from '@istalang/ista/json';
 import type { HostExterns } from '../../host/executor/externs.ts';
 
 interface Row {

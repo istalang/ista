@@ -3,7 +3,7 @@
  * (styles/theme.css), for the docs' code blocks and the landing's programs alike.
  */
 
-import type { highlight } from 'ista/documentation';
+import type { highlight } from '@istalang/ista/documentation';
 
 type TokenKind = ReturnType<typeof highlight>[number]['type'];
 
