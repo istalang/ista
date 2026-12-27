@@ -57,7 +57,8 @@ describe.each(buildsOf(definition))('a %s build started with a budget', (_name, 
     timeout: longTestTimeout,
   }, async () => {
     const waiting = '/pkg/main.waiting(Int, Int)';
-    expect(await ended(waiting, [5, 400], { fuel: 1000 })).toBe('2000');
+    // A stretch spends under 1500, its 400 turns and the values its wait builds; the run over 2000.
+    expect(await ended(waiting, [5, 400], { fuel: 2000 })).toBe('2000');
     expect(await ended(waiting, [5, 400], { fuel: 300 })).toBe('outOfFuel');
     expect(await ended(waiting, [5, 400])).toBe('2000');
   });

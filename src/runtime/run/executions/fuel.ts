@@ -7,12 +7,21 @@
  *   it declared its work costs in the elements it walks or makes (natives/costs.ts). The language's
  *   own walks spend too: joining strings (`concat`), `==` and a map key's hashing per step they walk
  *   (the run's `ValueSemantics.charging`), a copy per part.
+ * - **What a step builds spends by its size**: a unit stands for a bounded number of bytes
+ *   (foundation/language/fuel-units.ts, which names each weight once), so a step building values
+ *   without end runs out of fuel before its host runs out of memory. Compiled code spends for each
+ *   value it builds (codegen/control/built-units.ts); the run spends for what only it can count.
+ *   Two things stay unpriced, a string `+` joined and an `Int`'s size (§14): what a step keeps of
+ *   them is its host's to bound.
  * - **One check, budgeted or not.** Compiled code decrements `left` and calls `ranOut` once it falls
  *   below zero. Without a budget `ranOut` hands out another chunk, so a budgeted run executes the
  *   same check as an unbudgeted one, the same decrement and compare of a small integer. Measured
  *   against the code without fuel (`npm run bench`, 2026-12-15, interleaved runs on one machine): the
  *   Int loop 750–774 hz against 749–771, the holders' churn 6.5–6.7 against 6.4, a change of the
- *   supplier form 1117–1137 against 1101–1133, so within the benchmarks' noise.
+ *   supplier form 1117–1137 against 1101–1133, so within the benchmarks' noise. The check a built
+ *   value's line carries (2026-12-26, three interleaved rounds, best time a turn): the holders'
+ *   churn 135–143 ms against 141–143, the Int loop 0.94–1.01 against 0.93–1.02, the supplier form
+ *   1.14–1.21 against 1.14–1.29, within the noise as well.
  * - **Refilled per step** by the world driving the run (host/durable-world.ts), at a segment's start
  *   or a live run's drive, so a segment run again spends exactly what its first run spent.
  * - Out of fuel, the step panics where its code stands (§12): a panicked segment commits nothing.

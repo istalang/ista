@@ -22,7 +22,13 @@ import { exportSources } from './scripts/package-exports.ts';
 
 export default defineConfig([
   {
-    entry: ['src/cli/main.ts', ...exportSources().values()],
+    entry: [
+      'src/cli/main.ts',
+      // Each a worker thread's entry, started by its file (src/cli/commands/side-runs/worker-runner.ts).
+      'src/cli/commands/side-runs/supervisor.ts',
+      'src/cli/commands/side-runs/runner.ts',
+      ...exportSources().values(),
+    ],
     root: 'src',
     outDir: 'dist',
     format: 'esm',

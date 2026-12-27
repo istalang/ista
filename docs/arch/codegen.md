@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-14
-last_updated: 2026-12-18
+last_updated: 2026-12-26
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -18,6 +18,13 @@ no text; a host in process makes it with `new Function` (`run/compiled/in-proces
 library a browser loads (`ista/live`) reaches no emitter, only the calling convention. Lowering
 made every decision (ir-first design, target shape); codegen writes what each instruction says and
 nothing else.
+
+A program's code is written whole, one pass over the IR, and never cached. The side programs a check
+runs for its constants are the exception (`written-functions.ts`): they are many and share most of
+their entries, so a function they share is written once, every number it names in its program's
+tables spelled through one seam (`TableSpelling`, `instructions/entry-scope.ts`) and left open, and
+each program's code is that text with its own numbers. A number written past that seam would be
+another program's, which `test/written-functions.test.ts` holds against.
 
 The code holds every table only it reads, so the run reads the run tables alone
 (docs/arch/definition.md, Run tables): a constant is a literal where it is read, or `k<i>`, made and
@@ -69,7 +76,9 @@ type; and the instantiated code states each plain entry's arity beside its entri
   running, and every instruction a later one jumps back to spends one as control reaches it, the
   check written inline (`if (--fuel.left < 0) fuel.ranOut();`). Every cycle goes back in instruction
   order, so every loop pays per turn, irreducible or not, and the count is the IR's whichever form
-  prints the entry.
+  prints the entry. An instruction building a value spends what its kind is priced at
+  (`control/built-units.ts`), joined to the unit a jump target spends in one check
+  (`if ((fuel.left -= 8) < 0) fuel.ranOut();`); what only a run can count, the run spends.
 - **Recursion** has no depth counter: the host's stack decides, and the run maps a stack overflow
   to the one panic, `A call nests deeper than the runtime allows.` (`runtime/natives/panic.ts`,
   `panicOf`); the spec's floor is 1,000 calls. Its trace starts at the innermost frame standing

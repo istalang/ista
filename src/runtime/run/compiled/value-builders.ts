@@ -7,6 +7,11 @@
  * says, which a shared entry reads from its dictionary, and a literal union's value as its literal,
  * read off its type; and a new cell (§7.3, §6.4), held by the register it lands in when its value is
  * counted.
+ *
+ * **Fuel** (§14, *Budgets*; foundation/language/fuel-units.ts): a builder spends for what only a run
+ * knows, where the code spends for what its instruction names
+ * (codegen/control/built-units.ts): a unit per item a spread copies, and a value put into a
+ * union at a placement read as it runs. A map's entries are spent as the map takes them.
  */
 
 import type { Placement } from '../../../definition/tables/placement.ts';
@@ -21,6 +26,7 @@ import {
 } from '../../../definition/values/builders.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
+import { recordUnits } from '../../../foundation/language/fuel-units.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Cell } from '../objects/cell.ts';
@@ -79,6 +85,7 @@ export class ValueBuilders {
   /** The items of the array `value`, each held again when `counted`, as a spread copies them. */
   readonly items = (value: Value, counted: boolean): readonly Value[] => {
     const { elements } = value as { readonly elements: readonly Value[] };
+    this.#lifetimes.spend(elements.length);
     this.#keptAgain(elements, counted);
     return elements;
   };
@@ -130,10 +137,12 @@ export class ValueBuilders {
       case 'itself':
         return value;
       case 'member':
+        this.#lifetimes.spend(recordUnits + 1);
         return built(placement.variant, [value]);
       case 'members': {
         const { variant, fields } = value as VariantValue;
         const into = placement.variants[variant] ?? unreachable('A member ruled out goes nowhere.');
+        this.#lifetimes.spend(recordUnits + (typeof into === 'number' ? fields.length : 1));
         if (typeof into === 'number') {
           this.#keptAgain(fields, counted);
         }

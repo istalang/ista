@@ -353,7 +353,7 @@ src/
                                                                  fits, its code and labels (code/: code-writer.ts, written-code.ts, the entry assembled in
                                                                  code-entry.ts, a copy at a last use made a move in last-use-moves.ts), and the written body
                                                                  lowering compiles (bodies.ts)
-      tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the std's entries kept per process and taken over by key (std/: std-lowering.ts, kept-entries.ts, std-reuse.ts; what each entry asked of the tables in requests.ts); keys/, beneath instances/, type-table/ and std/: qualified names and table keys
+      tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the entries kept and taken over by key, the std's per process and a snapshot's constants' over them (kept/: kept-entries.ts, std-lowering.ts, snapshot-lowering.ts, kept-reuse.ts; what each entry asked of the tables and of the clean check in requests.ts); keys/, beneath instances/, type-table/ and kept/: qualified names and table keys
                                                                  (names.ts), extern and start keys (extern-keys.ts), the order keys number a Definition in (key-order.ts); compile-time constants,
                                                                  function instances (one entry per instantiation), and what each instance's
                                                                  own entry is made of, decided once (instances/own-entries.ts), and how an entry's and an instance's keys spell them
@@ -648,6 +648,10 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
 - **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
   (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails.
+- **Constants' programs share their code.** A check runs one side program per constant's call, most of whose functions
+  the others hold too, so a snapshot lowers each once (`lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
+  written once (`SideProgram.written`, a slot per kept entry the runner hands the code generator; definition.md, Names).
+  Both are kept by the snapshot's evaluator and go with it.
 - **Constants have no run-time initialization; calls run while checking.** The checker owns the `ConstantEvaluator`
   seam; lowering implements it (`side-programs/constant-evaluator.ts`: the call lowered, run, and its value read back as a
   form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes, so a later
@@ -656,10 +660,15 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
   `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator: the one place a checker is made
   (`checker/wiring/program/program-checking.ts`, held to compile.ts by `.dependency-cruiser.mjs`), so every app checks alike. No
   program is without a runner, so no rule asks whether a value can be computed.
-- **Composition roots**: the CLI loads the runner (`cli/commands/side-runner.ts` `loadedSideRunner`) once a command reads a project, a package's
+- **Composition roots**: the executable hands its commands the runner (`CliEnvironment.sideRunner`; `cli/main.ts`) and each takes it once it reads a project, a package's
   manifest and lockfile being modules whose constants may call (§13.2): `fmt` and the package commands as `build`, `run`,
   `check`, `test` and `lsp`, which take `--constant-fuel` alike; the language server's projects run their constants as a
-  build does; tests use `runtime/host/side-program.test-kit.ts`. Only the runtime compiles a Definition in process
+  build does; tests use `runtime/host/side-program.test-kit.ts`.
+  The executable's runner runs side programs in a worker thread of a fixed memory limit (`cli/commands/side-runs/`: the caller
+  blocked on a shared flag, a supervisor thread waking it when a runner dies), so a run keeping what fuel doesn't price
+  (§14) ends as a panic at a fixed limit, and the next program starts a fresh runner; the functions side programs
+  share are kept written in the runner, let go of as their slots are collected. Whoever runs the toolchain in a process
+  of its own making (the CLI's tests, the documents' checker, a browser) composes the in-process runner, bounded by fuel alone. Only the runtime compiles a Definition in process
   (`run/compiled/in-process.ts`, held by `.dependency-cruiser.mjs`).
 
 ## Registries

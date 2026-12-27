@@ -19,7 +19,7 @@ import { withReferencedConstants } from '../../definition/tables/referenced-cons
 import { checkedEntry } from '../compile.test-kit.ts';
 import { optimize } from '../optimizer/index.ts';
 import { lowerStarts } from './lower.ts';
-import { StdLowering } from './tables/std/std-lowering.ts';
+import { StdLowering } from './tables/kept/std-lowering.ts';
 
 const main = programRunning(
   'Int',

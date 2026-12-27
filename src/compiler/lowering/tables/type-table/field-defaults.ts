@@ -6,7 +6,7 @@
  *
  * - **Only in a program that makes instances** (definition/analysis/instance-makers.ts), as no
  *   other persists a value, and only for a program's own types: an entry only the std decides is
- *   lowered alike for every program (../std/), so a std type's fields are never completed, and a
+ *   lowered alike for every program (../kept/), so a std type's fields are never completed, and a
  *   toolchain adding one to a type an instance holds refuses its snapshots.
  * - **Rejected: a row whose fields read their context** (§6.1), which a value read back has no
  *   caller to give, and one whose defaults run live code, which no instance does.
@@ -25,7 +25,7 @@ import { type DeclaredField, hasDefault } from '../../../syntax/declarations/fie
 import { closeFunctionCall } from '../../calls/closed-calls.ts';
 import type { Lowering } from '../../context.ts';
 import { instanceKind } from '../../functions/modes.ts';
-import { namesOnlyStd } from '../std/std-types.ts';
+import { namesOnlyStd } from '../kept/std-types.ts';
 
 /** One row's completing function: its entry, and the fields it takes, by name. */
 interface RowDefaults {

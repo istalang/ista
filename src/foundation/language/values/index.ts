@@ -27,10 +27,13 @@
  *   it. A hash remembered costs what computing it did, its size kept beside it, so what a walk costs
  *   depends on the values alone, never on what a run happened to remember: a run read back from a
  *   snapshot, which remembers nothing, spends what the run that wrote it did. A map's key table
- *   costs nothing: building or copying the map paid for its keys. A run charges its fuel through
+ *   costs nothing: building or copying the map paid for its keys. **An entry a map takes** costs
+ *   its price (../fuel-units.ts), spent here alone, as `setEntryInPlace` adds one and as
+ *   `copiedMap` copies each: every way a map grows comes through the two. A run charges its fuel through
  *   `charging`, which shares the program's hashes and tables; compile time spends nothing.
  */
 
+import { entryUnits } from '../fuel-units.ts';
 import { type Hashed, hashText, mapHash, mix, rememberHash } from './hashes.ts';
 
 export type Primitive = null | boolean | string | bigint | number;
@@ -171,6 +174,7 @@ export class ValueSemantics<Value> {
       entries[position] = [stored, value];
       return [key, replaced];
     }
+    this.#spend(entryUnits);
     entries.push([key, value]);
     const table = this.#tables.get(map);
     if (table !== undefined) {
@@ -205,6 +209,7 @@ export class ValueSemantics<Value> {
    * and a copy of its table, so copying a map hashes no key again.
    */
   readonly copiedMap = (map: MapOf<Value>): MapOf<Value> => {
+    this.#spend(map.entries.length * entryUnits);
     const copy = this.#newMap([...map.entries]);
     const table = this.#tables.get(map);
     if (table !== undefined) {

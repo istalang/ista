@@ -2,7 +2,7 @@
  * How long a program of many tables takes to check: 60 of 15 columns, each with a query, beside a module of
  * one line, each by an `ista check` of its own. In functions the tables are checked alone, which fails past
  * five times the one line; in constants, as a program keeps them, each table and query is computed
- * too, by code compiled for it alone (docs/spec §5.1).
+ * too, by a program of its own (docs/spec §5.1; the modules are table-modules.ts's).
  *
  * Run by `npm run orm:check-speed` in examples/, which puts the package's `ista` on the path, as
  * the examples' other scripts find it: the toolchain's last build.
@@ -13,43 +13,8 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import process from 'node:process';
+import { inConstants, inFunctions } from './table-modules.ts';
 
-const tables = 60;
-/** The types of the fourteen columns beside a key. */
-const types = 'Int String Int? Float Time Int String Int? Float Time Int String Int? Float'.split(
-  ' ',
-);
-const columns = types.map((type, at) => `  c${at}: ${type}\n`).join('');
-
-const header = `
-from '/std/time' import Time
-from '/lib/orm/expressions/expr' import expr
-from '/lib/orm/schema/annotations' import PrimaryKey
-from '/lib/orm/schema/table' import tableOf, TableOf
-from '/lib/orm/statements/query' import Query, query
-`;
-
-/** The module whose struct of each name is a table, made and queried as `declared` says. */
-const moduleOf = (declared: (name: string) => string): string =>
-  header +
-  Array.from(
-    { length: tables },
-    (_, at) => `struct T${at}:\n  @PrimaryKey\n  id: Int\n${columns}${declared(`T${at}`)}`,
-  ).join('');
-
-const asked = (table: string) =>
-  `query(pick: ["id", "c1"], from: ${table}, where: expr { it.c0 == 3 and it.c2 > 4 })`;
-
-const inFunctions = moduleOf(
-  (name) => `fn all${name}() -> TableOf<${name}>: tableOf<${name}>()
-fn some${name}() -> Query<{ id: Int, c1: String }>: ${asked(`all${name}()`)}
-`,
-);
-const inConstants = moduleOf(
-  (name) => `const all${name} = tableOf<${name}>()
-const some${name} = ${asked(`all${name}`)}
-`,
-);
 /** How many times the one line the tables may take, checked alone. */
 const mostLines = 5;
 

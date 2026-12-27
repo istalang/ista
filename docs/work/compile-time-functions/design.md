@@ -94,8 +94,9 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
   function body may: operators, `if`, `match`, field and index reads, templates, calls. It is lowered whole as the body
   of a function of no parameters and run, as a call in it is today.
 - **Read without a run,** as a shortcut and never a second meaning: an annotation of a struct with no fields, which is
-  its type; and literal syntax (literals, a struct literal of them with its defaults, arrays, maps, tuples, a value
-  put into a union). Anything else goes to the run. Every program is made with a runner: there is no build that
+  its type; and literal syntax (literals, a struct literal of them with its defaults, an enum variant of them, fieldless or constructed, with its defaults, arrays, maps, tuples, a value
+  put into a union, a lambda capturing nothing: a function value of its own code, what a run reads back; one naming a
+  type parameter of its declaration runs, per instantiation). Anything else goes to the run. Every program is made with a runner: there is no build that
   can't compute.
 - **`package.ista` and a lockfile are ordinary modules:** their constants are computed as any are. §13.2's "its
   constants call no function" and §5.1's last sentence go; a run reaches no clock, host or log, and
@@ -115,7 +116,8 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
   is reported once and stops no run. An annotation reading itself stays the cycle it is (5961).
 - What a run may reach is unchanged (§5.1): the clock, random numbers, logs and the host are refused where reached; a
   panic, spent fuel or a value that can't be read back is an error at the constant.
-- 5026 stays for what no run can give: a value depending on an open type parameter.
+- 5026 is gone, no program meeting it: a constant has no type parameter in scope, and an annotation naming one is
+  computed per closed instantiation, or 5914 where nothing closes it. 5973 is the one code for an unreadable value.
 
 ### 2. A type alias may be what a call gives
 

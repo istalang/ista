@@ -32,6 +32,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { constantExpression, literal } from '../literal.ts';
 import type { RegisterSpelling } from '../registers/names.ts';
+import type { TableSpelling } from './entry-scope.ts';
 import { builtInto, type HolderScope, holdsCounted } from './holders.ts';
 
 /** The items of the dictionary the closure `closure` spells carries. */
@@ -90,6 +91,7 @@ export function dictionaryPrologue(entry: CodeFunction): readonly string[] {
 export interface InstanceScope extends RegisterSpelling {
   readonly index: number;
   readonly dictionaries: readonly Dictionary[];
+  readonly spell: Pick<TableSpelling, 'function' | 'dictionary'>;
 }
 
 /** The closure of a shared entry's instance, as code reads it, and the dictionary it carries. */
@@ -111,7 +113,7 @@ export function instanceRead(scope: InstanceScope, operand: InstanceOperand): In
     case 'entry':
       return { kind: 'entry', entry: operand.function, carried: undefined };
     case 'instance': {
-      const dictionary = String(operand.dictionary);
+      const dictionary = scope.spell.dictionary(operand.dictionary);
       const entry = instanceEntry(scope.dictionaries, operand);
       return { kind: 'entry', entry, carried: { closure: `I[${dictionary}]`, dictionary } };
     }
@@ -143,7 +145,8 @@ export function closureLiteral(
   dst: Register,
 ): string {
   const read = instanceRead(scope, operand);
-  const entry = read.kind === 'entry' ? String(read.entry) : `${read.carried.closure}.function`;
+  const entry =
+    read.kind === 'entry' ? scope.spell.function(read.entry) : `${read.carried.closure}.function`;
   return read.carried === undefined
     ? `closure(${entry}, [${captures}]${builtInto(scope, dst)})`
     : `closure(${entry}, [${captures}], ${holdsCounted(scope, dst)}, ${read.carried.dictionary})`;

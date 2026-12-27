@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { exampleFolders } from '../../examples/examples.ts';
 import { istaWith } from '../../src/cli/cli.test-kit.ts';
-import { loadedSideRunner } from '../../src/cli/commands/side-runner.ts';
+import { inProcessSideRunner } from '../../src/cli/commands/side-runs/in-process.ts';
 import { checkerOf, diagnose, suitesOf } from '../../src/compiler/compile.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
@@ -60,7 +60,7 @@ function packagesOf(name: string): readonly string[] {
       );
 }
 
-const sideRunner = await loadedSideRunner();
+const sideRunner = await inProcessSideRunner();
 const loaded = new Map<string, Project>();
 
 /**

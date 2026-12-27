@@ -13,12 +13,13 @@ import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Edges } from '../control/edges.ts';
 import { register } from '../registers/names.ts';
 import { unwindingOf } from '../registers/unwinding.ts';
-import type { EntryScope } from './entry-scope.ts';
+import { byNumber, type EntryScope } from './entry-scope.ts';
 import { emitInstruction } from './index.ts';
 
 /** A scope over `entry`, each register's class as its declaration says. */
 const scopeOf = (entry: CodeFunction = codeEntry([], [])): EntryScope => ({
   index: 0,
+  spell: byNumber,
   entry,
   functions: [],
   types: [],

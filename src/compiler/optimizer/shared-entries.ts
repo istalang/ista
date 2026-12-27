@@ -25,7 +25,7 @@
  * - Canonical JSON of the parts' encoded form (formats/codec.ts over `z.encode`): exact whatever
  *   order keys were built in, but it costs about as much as the optimizing it saves.
  * - Keeping the optimized form beside each kept std entry, in the kept-entries cache's numbering
- *   (lowering/tables/std/): folding, which runs after an entry is kept, may still change a
+ *   (lowering/tables/kept/): folding, which runs after an entry is kept, may still change a
  *   program's copy, and only std entries would be shared, never a recompiled program's own.
  */
 

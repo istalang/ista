@@ -46,7 +46,7 @@ function calleeCall(scope: CallScope & HolderScope, call: Call, passed: string):
   const instance = instanceRead(scope, callee);
   return instance.kind === 'closure'
     ? closureCall(instance.carried.closure, call, passed)
-    : entryCall(scope.functions, instance, passed);
+    : entryCall(scope, instance, passed);
 }
 
 /** The arguments of a call, an omitted one `undefined`, one handed over from its local in `handed`. */
@@ -88,14 +88,15 @@ function closureCall(callee: string, call: Call, passed: string): string {
 
 /** The expression calling the instance `callee`, of a known entry, with `passed`: as its kind is called. */
 function entryCall(
-  functions: readonly FunctionDefinition[],
+  { functions, spell }: CallScope,
   { entry: index, carried }: Extract<InstanceRead, { readonly kind: 'entry' }>,
   passed: string,
 ): string {
   const entry = functions[index];
   const given = [passed, carried?.closure ?? ''].filter((part) => part !== '').join(', ');
+  const called = spell.function(index);
   if (entry !== undefined && entry.kind === 'code' && startsExecution(entry)) {
-    return `start(${index}, [${passed}], ${carried?.closure ?? 'undefined'})`;
+    return `start(${called}, [${passed}], ${carried?.closure ?? 'undefined'})`;
   }
-  return `${entry?.kind === 'code' ? 'f' : 'x'}${index}(${given})`;
+  return `${entry?.kind === 'code' ? 'f' : 'x'}${called}(${given})`;
 }

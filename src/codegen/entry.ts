@@ -24,12 +24,13 @@
 import { controlFlowOf } from '../definition/analysis/cfg.ts';
 import { owningIn, registerClassesIn } from '../definition/analysis/forward.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
+import { builtUnits } from './control/built-units.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
-import { jumpedBackTo, spendingFuel } from './control/fuel.ts';
+import { jumpedBackTo, spending, spendingFuel } from './control/fuel.ts';
 import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './instructions/dictionaries.ts';
-import type { EntryScope } from './instructions/entry-scope.ts';
+import { byNumber, type EntryScope, type TableSpelling } from './instructions/entry-scope.ts';
 import { emitInstruction, parking, resumed } from './instructions/index.ts';
 import { type RegisterNaming, registerNamesOf } from './registers/names.ts';
 import { unwindingOf } from './registers/unwinding.ts';
@@ -42,22 +43,25 @@ export interface EmittedEntry {
 }
 
 /** What an entry's function is emitted from: its scope, and how its registers are named. */
-export type EntrySource = Omit<EntryScope, 'classOf' | 'unwinding' | 'nameOf'> & {
+export type EntrySource = Omit<EntryScope, 'classOf' | 'unwinding' | 'nameOf' | 'spell'> & {
   readonly naming: RegisterNaming;
+  /** How its table numbers are spelled: as they are, unless told. */
+  readonly spell?: TableSpelling;
 };
 
 /** The function of the entry `scope` describes, its registers named as `naming` says. */
-export function emitEntry({ naming, ...scope }: EntrySource): EmittedEntry {
+export function emitEntry({ naming, spell = byNumber, ...scope }: EntrySource): EmittedEntry {
   const { entry, onFrames } = scope;
   const classOf = registerClassesIn(entry, scope.types);
   const unwinding = unwindingOf(entry, owningIn(entry, scope.types));
   const { nameOf } = registerNamesOf(entry, naming, { onFrames, unwound: unwinding.unwound });
-  const full: EntryScope = { ...scope, classOf, unwinding, nameOf };
+  const full: EntryScope = { ...scope, spell, classOf, unwinding, nameOf };
   const revisited = jumpedBackTo(entry);
   const printer: LinePrinter = {
     line: (instruction, at, edges) => {
       const text = emitInstruction(full, instruction, at, edges);
-      return revisited.has(at) ? `${spendingFuel} ${text}` : text;
+      const units = (revisited.has(at) ? 1 : 0) + builtUnits(instruction);
+      return units > 0 ? `${spending(units)} ${text}` : text;
     },
     resumed: (park, edges) => resumed(full, park, edges),
     parking: () => parking(full),
@@ -107,18 +111,20 @@ function openingLines({
   index,
   onFrames,
   nameOf,
-}: Pick<EntryScope, 'entry' | 'index' | 'onFrames' | 'nameOf'>): string[] {
+  spell,
+}: Pick<EntryScope, 'entry' | 'index' | 'onFrames' | 'nameOf' | 'spell'>): string[] {
+  const self = spell.function(index);
   const registers = entry.registers.map((_, each) => nameOf(each));
   const parameters = entry.parameters.length;
   const lines: string[] = [];
   if (onFrames) {
-    lines.push(`function f${index}(frame) {`, `  ${spendingFuel}`, '  const cl = frame.closure;');
+    lines.push(`function f${self}(frame) {`, `  ${spendingFuel}`, '  const cl = frame.closure;');
     if (registers.length > 0) {
       lines.push(`  let [${registers.join(', ')}] = frame.registers;`);
     }
   } else {
     const arguments_ = registers.slice(0, parameters);
-    lines.push(`function f${index}(${[...arguments_, 'cl'].join(', ')}) {`, `  ${spendingFuel}`);
+    lines.push(`function f${self}(${[...arguments_, 'cl'].join(', ')}) {`, `  ${spendingFuel}`);
     const captured = Array.from(
       { length: entry.captures.length },
       (_, at) => `${nameOf(parameters + at)} = cl.captures[${at}]`,
@@ -136,7 +142,7 @@ function openingLines({
   lines.push(...dictionaryPrologue(entry));
   if (entry.instructions.some(({ kind }) => kind === 'rebound')) {
     lines.push(
-      `  const started = ${onFrames ? 'frame.parkedAt === undefined && ' : ''}startsHere(${index});`,
+      `  const started = ${onFrames ? 'frame.parkedAt === undefined && ' : ''}startsHere(${self});`,
     );
   }
   return lines;

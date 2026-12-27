@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { arrayValue, holdersOf, tupleValue } from '../../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
 import type { CompositeValue } from '../../../../definition/values/values.ts';
+import { recordUnits } from '../../../../foundation/language/fuel-units.ts';
 import { unlimitedFuel } from '../../executions/fuel.test-kit.ts';
 import { Instance } from '../../instances/instances.ts';
 import { Cell } from '../../objects/cell.ts';
@@ -138,7 +139,7 @@ describe('a write', () => {
 });
 
 describe('a write copying a node', () => {
-  it("spends a unit of the step's fuel per part it copies, and none where it changes in place", () => {
+  it("spends the step's fuel for its record and each part it copies, and none where it changes in place", () => {
     const spent: number[] = [];
     const spend = (units: number) => {
       spent.push(units);
@@ -149,6 +150,6 @@ describe('a write copying a node', () => {
     lifetimes.owned(node);
     lifetimes.hold(node);
     lifetimes.owned(node);
-    expect(spent).toEqual([3]);
+    expect(spent).toEqual([recordUnits + 3]);
   });
 });

@@ -21,6 +21,7 @@ import { initializedType } from '../../../constructs/statements/variables.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { type ContextRecords, readingOf } from '../../../contexts/body/pass-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
+import { eachTaken } from '../../../rules/flow/build/parameters.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { codeParameters } from '../../../surface/declared/parameters.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -72,7 +73,7 @@ export class BodyRoots {
       holding: parameters.map(({ type }) => type),
       failing: [],
     });
-    return this.#finished([{ root: body, parameters }], result);
+    return this.#finished([{ root: body, parameters: eachTaken(parameters) }], result);
   }
 
   /**

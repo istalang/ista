@@ -17,7 +17,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { TupleElement } from '../../../../syntax/expressions/literals/tuples.ts';
 import type { Pattern } from '../../../../syntax/patterns/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { NestedParameter } from '../../../check.ts';
 import type { ConstantForm } from '../../../surface/declared/constants/constant-form.ts';
 import { type VariantFieldAt, variantFieldsOf } from '../../../surface/fields/named-variants.ts';
 import type { BlockId, BranchTest, ValueId } from '../../../surface/flow/flow-ir.ts';
@@ -36,23 +35,6 @@ import { literalType } from '../../../types/type/literals.ts';
 import { boolType, intType } from '../../../types/type/primitives.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
 import { implicitCall } from './implicit-calls.ts';
-
-/**
- * The function's parameters, as checked: a named one is its variable; one written as a pattern is
- * an argument of its type, taken apart into the names it binds.
- */
-export function bindParameters(builder: FlowBuilder, parameters: readonly NestedParameter[]): void {
-  for (const { node, type } of parameters) {
-    const entity = node.name === undefined ? undefined : builder.entityOf(node.name);
-    const argument =
-      entity === undefined ? builder.temporary(node, type) : builder.variable(entity);
-    builder.parameters.push(argument);
-    builder.stopPastNoValue(argument);
-    if (node.pattern !== undefined) {
-      bindTargets(builder, node, argument);
-    }
-  }
-}
 
 /** The names `owner`'s targets bind, each its part of `value`. */
 export function bindTargets(builder: FlowBuilder, owner: TargetOwner, value: ValueId): void {

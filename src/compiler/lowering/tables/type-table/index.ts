@@ -55,6 +55,8 @@ import {
 } from '../../../checker/types/type/recursive-types.ts';
 import { LoweredMistake, type LoweringChecker } from '../../declared-types.ts';
 import { entryParametersOf } from '../entry-parameters.ts';
+import type { LoweringReads } from '../kept/lowering-reads.ts';
+import { readModulesNamed } from '../kept/named-modules.ts';
 import type { TableRequests } from '../requests.ts';
 import { type AnyEntry, anyEnum } from './any-entries.ts';
 import {
@@ -78,14 +80,41 @@ const placeholder: TypeDefinition = {
 /** Where the type table notes what the entry being written asks of it. */
 interface TypeTableNotes {
   readonly requests: TableRequests;
-  /** That the entry read an `any` type's variants, `count` of them, numbered as they are now. */
-  readonly variantsRead: (any: TypeId, count: number) => void;
+  /** Where what laying an entry out reads of the checker is logged (kept/lowering-reads.ts). */
+  readonly reads: LoweringReads;
+  /**
+   * That the entry read the variants of the `any` type of entry `any`, `count` of them, numbered as
+   * they are now: `read` is what it read of them.
+   */
+  readonly variantsRead: (any: TypeId, count: number, read: VariantRead) => void;
 }
+
+/**
+ * What an entry read of an `any` type's variants, which are its program's own: the place of the
+ * one holding `member`, which the read adds where the type lacks it, or all of them, by name.
+ * An entry is what it is lowered to in every program giving its reads these answers.
+ */
+export type VariantRead =
+  | {
+      readonly kind: 'variant';
+      readonly any: AnyType;
+      readonly member: Type;
+      readonly variant: number;
+    }
+  | { readonly kind: 'members'; readonly any: AnyType; readonly names: readonly string[] };
 
 /** The variant of a union's or an `any` type's enum holding a value, and that value's type. */
 export interface HeldVariant {
   readonly variant: number;
   readonly held: Type;
+}
+
+/** Whether `members` are named `names`, in order. */
+function sameNames(
+  members: readonly { readonly name: string }[],
+  names: readonly string[],
+): boolean {
+  return members.length === names.length && members.every(({ name }, at) => name === names[at]);
 }
 
 /** A type no instantiation leaves for lowering to refer to. */
@@ -109,10 +138,13 @@ export class TypeTable {
   readonly #indexes = new Map<string, TypeId>();
   /** The type each entry laid out here was made for; none for one taken over by key. */
   readonly #madeFor = new Map<TypeId, Type>();
+  /** The `any` type each enum standing for one was made for. */
+  readonly #anyTypes = new Map<TypeId, AnyType>();
   readonly #requests: TableRequests;
+  readonly #reads: LoweringReads;
   readonly #lifetimes = new Map<string, Lifetime>();
   /** Notes that the entry being written read an `any` type's variants, so many as it has now. */
-  readonly #variantsRead: (any: TypeId, count: number) => void;
+  readonly #variantsRead: TypeTableNotes['variantsRead'];
 
   readonly #layoutContext: LayoutContext;
 
@@ -120,10 +152,11 @@ export class TypeTable {
   constructor(
     checker: LoweringChecker,
     seams: TypeTableSeams,
-    { requests, variantsRead }: TypeTableNotes,
+    { requests, reads, variantsRead }: TypeTableNotes,
   ) {
     this.#checker = checker;
     this.#requests = requests;
+    this.#reads = reads;
     this.#variantsRead = variantsRead;
     this.#layoutContext = {
       checker,
@@ -147,6 +180,14 @@ export class TypeTable {
   /** Each entry laid out from a checker's type, by index, with that type. */
   get made(): ReadonlyMap<TypeId, Type> {
     return this.#madeFor;
+  }
+
+  /**
+   * The checker's type entry `index` was made for, an `any` type's enum included, which `reference`
+   * names by that entry again; none for an entry taken over by key.
+   */
+  typeAt(index: TypeId): Type | undefined {
+    return this.#madeFor.get(index) ?? this.#anyTypes.get(index);
   }
 
   /** How the Definition refers to a type of each kind (`reference`). */
@@ -225,7 +266,9 @@ export class TypeTable {
       const disposable = checker.reachesDisposable(type);
       const entry: AnyEntry = { kind: 'any', name, disposable, members: [] };
       this.#keys.push(name);
-      return this.#entries.push(entry) - 1;
+      const made = this.#entries.push(entry) - 1;
+      this.#anyTypes.set(made, type);
+      return made;
     });
     this.#requests.record('type', index);
     return index;
@@ -246,15 +289,33 @@ export class TypeTable {
     if (members[variant]?.name !== name) {
       members.splice(variant, 0, { type: held, name, reference: this.reference(held) });
     }
-    this.#variantsRead(index, members.length);
+    this.#variantsRead(index, members.length, {
+      kind: 'variant',
+      any: type,
+      member: held,
+      variant,
+    });
     return { variant, held };
   }
 
   /** The types `type`'s variants hold so far, in variant order. */
   anyMembers(type: AnyType): readonly Type[] {
     const { index, entry } = this.#anyEntry(type);
-    this.#variantsRead(index, entry.members.length);
+    const names = entry.members.map((member) => member.name);
+    this.#variantsRead(index, names.length, { kind: 'members', any: type, names });
     return entry.members.map((member) => member.type);
+  }
+
+  /**
+   * Whether `read`, another program's of its `any` type's variants, answers here what it answered
+   * there, read by the entry being written as that program's entry read it.
+   */
+  answersAlike(read: VariantRead): boolean {
+    if (read.kind === 'variant') {
+      return this.anyVariant(read.any, read.member).variant === read.variant;
+    }
+    this.anyMembers(read.any);
+    return sameNames(this.#anyEntry(read.any).entry.members, read.names);
   }
 
   /**
@@ -308,7 +369,15 @@ export class TypeTable {
     if (madeFor !== undefined) {
       this.#madeFor.set(index, madeFor);
     }
-    this.#entries[index] = this.#requests.during({ kind: 'type', index }, layout);
+    // An entry taken over by key reads again what laying it out read; one laid out here logs it.
+    this.#entries[index] = this.#requests.during({ kind: 'type', index }, () =>
+      madeFor === undefined
+        ? layout()
+        : this.#reads.during({ kind: 'type', key }, () => {
+            readModulesNamed(this.#checker, madeFor);
+            return layout();
+          }),
+    );
     return index;
   }
 

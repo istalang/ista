@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -119,8 +119,13 @@ follow (closures held in a resolver; a slot's queue read back through weak refer
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
 
 **Fuel** (`run/executions/fuel.ts`, §14 *Budgets*) is the run's: compiled code counts it down
-(docs/arch/codegen.md); each native's call spends a unit and the cost its table entry declares
-(`natives/costs.ts`), charged in `bindNatives`; a collection change spends what it adds and moves
+(docs/arch/codegen.md), for each turn of a loop and each value it builds, at the weights of
+`foundation/language/fuel-units.ts` (a unit stands for a bounded number of bytes of what code builds; a joined string and an `Int`'s size stay unpriced,
+its host's to bound);
+the run spends for what only it can count: a spread's items (`compiled/value-builders.ts`) and each entry a map takes
+(`foundation/language/values`); each native's call spends a unit and the cost its table entry declares
+(`natives/costs.ts`), charged in `bindNatives`, and what it built spends as it enters the run (`Lifetimes.adoptBuilt`),
+so no native prices its own result; a collection change spends what it adds and moves
 (`changesOf`); a copy-on-write the parts it copies; `==` and a map key's hashing the steps they
 walk, through the run's charging view of the program's `ValueSemantics` (`charging`), which shares
 its tables; and string `+` the shorter part (`Fuel.concat`). The world refills it where a step starts: a resident's

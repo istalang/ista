@@ -15,6 +15,7 @@ import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts'
 import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
+import { writtenParametersOf } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -152,5 +153,5 @@ export function defaultParameterOf(
   defaults: FunctionDeclaration | undefined,
   index: number,
 ): Parameter | undefined {
-  return defaults?.parameters.filter((node) => node.kind === 'Parameter')[index];
+  return defaults && writtenParametersOf(defaults.parameters)[index];
 }

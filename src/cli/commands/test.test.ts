@@ -11,7 +11,7 @@ import { specCode } from '../../../test/spec-examples.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { diagnose } from '../../compiler/compile.ts';
 import { ista, istaWith } from '../cli.test-kit.ts';
-import { loadedSideRunner } from './side-runner.ts';
+import { inProcessSideRunner } from './side-runs/in-process.ts';
 import { testProgramOf } from './test.ts';
 
 /** A line reporting one test: its mark, then its title. */
@@ -261,7 +261,7 @@ describe('ista test', () => {
       'fn uses() -> Int: big',
     ].join('\n');
     const root = project({ 'a.test.ista': source });
-    const { program } = testProgramOf(root, [], await loadedSideRunner());
+    const { program } = testProgramOf(root, [], await inProcessSideRunner());
     diagnose(program);
     const fromSnapshot = (...args: readonly string[]) =>
       istaWith({ localRepositories: true, snapshot: program }, root, 'test', ...args);

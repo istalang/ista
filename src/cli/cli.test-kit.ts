@@ -8,6 +8,7 @@ import { PassThrough, Readable } from 'node:stream';
 import type { Run } from '../../test/built-modules.test-kit.ts';
 import { runCli } from './cli.ts';
 import type { CliEnvironment } from './command.ts';
+import { inProcessSideRunner } from './commands/side-runs/in-process.ts';
 
 /**
  * Runs `ista` with `args` in `cwd`, in-process. What it runs is held to the static lifetimes by
@@ -20,7 +21,8 @@ export function ista(cwd: string, ...args: string[]): Promise<Run> {
 
 /** Runs `ista` as `ista` does, with the environment's package-manager trust as `options` say. */
 export async function istaWith(
-  options: Pick<CliEnvironment, 'localRepositories' | 'snapshot'>,
+  options: Pick<CliEnvironment, 'localRepositories' | 'snapshot'> &
+    Partial<Pick<CliEnvironment, 'sideRunner'>>,
   cwd: string,
   ...args: string[]
 ): Promise<Run> {
@@ -37,6 +39,7 @@ export async function istaWith(
     // A test's process always has work left, so its host's promises are never given up on.
     idle: new Promise(() => undefined),
     stdio: { input: Readable.from([]), output: new PassThrough() },
+    sideRunner: inProcessSideRunner,
     ...options,
   });
   return { code, out, err };
