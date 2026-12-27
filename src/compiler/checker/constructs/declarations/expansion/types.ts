@@ -8,6 +8,13 @@
  * and the layout reads its type as the error type (constructs/declarations/layout/index.ts), so
  * every walk over types meets finitely many instantiations.
  *
+ * Finitely many may still be more than a build makes: `W0`..`W24`, each naming the next at
+ * `(T, T)` and at `Array<T>`, is 2^24 types under one `W0<Int>`, which every walk over the type
+ * would visit. The types a declaration's fields name are counted with the calls reaching them
+ * (closed-over-calls.ts, `usesOf`), and a field of a type past that budget naming a type its
+ * own parameters are given to is cut as an endless one is (`isPast`), with no report here: each
+ * place naming the type is refused (5146, noted-checks/).
+ *
  * Fields are cut in two strata, so that whether a field is cut never depends on code that reads it:
  * - A field whose type is written is cut when it makes an expanding edge on a cycle of written
  *   fields: its type and its cut are known without checking any code, and a default may read it.
@@ -321,7 +328,9 @@ export class TypeExpansion {
 }
 
 /** A declared type with fields, named with type arguments: an instantiation of it. */
-export type TypeUse = NominalType & { readonly entity: { readonly declaration: FieldedDeclaration } };
+export type TypeUse = NominalType & {
+  readonly entity: { readonly declaration: FieldedDeclaration };
+};
 
 /** The declared types `type` names, at any depth; none of an extern's, which has no fields. */
 export function typeUsesIn(type: Type | undefined): readonly TypeUse[] {

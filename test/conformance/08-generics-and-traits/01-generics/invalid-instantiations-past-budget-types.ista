@@ -1,0 +1,33 @@
+# One budget counts the calls a function's code makes and the types it makes together (§8.1):
+# eight functions each calling the next at two types built from its own argument, the last making
+# a type whose fields double eight times, are within it apart and past it together, since each of
+# the 2^8 instantiations of the last makes 2^8 types.
+
+struct W0<T> { a: W1<(T, T)>?, b: W1<Array<T>>? }
+struct W1<T> { a: W2<(T, T)>?, b: W2<Array<T>>? }
+struct W2<T> { a: W3<(T, T)>?, b: W3<Array<T>>? }
+struct W3<T> { a: W4<(T, T)>?, b: W4<Array<T>>? }
+struct W4<T> { a: W5<(T, T)>?, b: W5<Array<T>>? }
+struct W5<T> { a: W6<(T, T)>?, b: W6<Array<T>>? }
+struct W6<T> { a: W7<(T, T)>?, b: W7<Array<T>>? }
+struct W7<T> { a: W8<(T, T)>?, b: W8<Array<T>>? }
+struct W8<T> { v: T? }
+
+fn f0<T>() -> Int: f1<(T, T)>() + f1<Array<T>>()
+fn f1<T>() -> Int: f2<(T, T)>() + f2<Array<T>>()
+fn f2<T>() -> Int: f3<(T, T)>() + f3<Array<T>>()
+fn f3<T>() -> Int: f4<(T, T)>() + f4<Array<T>>()
+fn f4<T>() -> Int: f5<(T, T)>() + f5<Array<T>>()
+fn f5<T>() -> Int: f6<(T, T)>() + f6<Array<T>>()
+fn f6<T>() -> Int: f7<(T, T)>() + f7<Array<T>>()
+fn f7<T>() -> Int: f8<(T, T)>() + f8<Array<T>>()
+fn f8<T>() -> Int:
+    const made: W0<T> = W0{a: none, b: none}
+    1
+
+fn called() -> Int:
+    f0<Int>()
+    #~^ 5146 `f0<Int>()`
+
+# Either half alone is within the budget.
+fn types(w: W0<Int>?) -> Int: 1

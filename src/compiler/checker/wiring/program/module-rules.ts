@@ -8,8 +8,8 @@
  * and carries with no call written: each judges those instances its own way, over one answer.
  */
 
-import type { ClosedCalls } from '../../constructs/declarations/expansion/closed-over-calls.ts';
 import { InstanceChains } from '../../constructs/declarations/expansion/chains/instance-chains.ts';
+import type { ClosedCalls } from '../../constructs/declarations/expansion/closed-over-calls.ts';
 import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import type { ModuleRules } from '../../constructs/declarations/module-checks.ts';
 import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
