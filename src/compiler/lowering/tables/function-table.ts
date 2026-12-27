@@ -214,12 +214,11 @@ export class FunctionTable {
    */
   #written(lowerEntry: LowerEntry, { index, entry }: Numbered): UnfoldedFunction | undefined {
     const key = this.#keys[index] ?? unreachable(`${String(index)} has no key.`);
-    if (identityOf(this.#seams.identities, entry).programLocal === true) {
-      this.#seams.observe?.(key);
+    this.#seams.observe?.(key);
+    const { identity, programLocal } = identityOf(this.#seams.identities, entry);
+    if (programLocal === true) {
       return lowerEntry(entry);
     }
-    this.#seams.observe?.(key);
-    const { identity } = identityOf(this.#seams.identities, entry);
     return this.#seams.reads.during({ kind: 'function', key, of: codeOfEntry(entry) }, () => {
       readModulesSpelled(this.#seams.checker, (keys) => identity(keys, entry));
       return lowerEntry(entry);
