@@ -16,6 +16,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerNote } from '../../../contexts/context.ts';
+import type { CheckedBody } from '../../body/checked-body.ts';
 import type { ConstantClosureOwner, ConstantForm } from './constant-form.ts';
 
 /**
@@ -97,6 +98,23 @@ export function valueRootOf(owner: ValueOwner): Expression {
       return owner.annotation.value;
     case 'alias':
       return owner.declaration.type;
+    default:
+      return owner satisfies never;
+  }
+}
+
+/** The checking of the expression giving the value `owner` owns, as written. */
+export function valueBodyOf(
+  checker: Pick<Checker, 'constantBodyOf' | 'annotations' | 'computedAliases'>,
+  owner: ValueOwner,
+): CheckedBody | undefined {
+  switch (owner.kind) {
+    case 'constant':
+      return checker.constantBodyOf(owner.declaration);
+    case 'annotation':
+      return checker.annotations.bodyOf(owner.module, owner.annotation);
+    case 'alias':
+      return checker.computedAliases.bodyOf(owner.declaration);
     default:
       return owner satisfies never;
   }

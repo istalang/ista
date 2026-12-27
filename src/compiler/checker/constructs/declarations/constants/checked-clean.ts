@@ -53,6 +53,7 @@ import {
   type Computed,
   type ConstantEvaluator,
   type ValueOwner,
+  valueBodyOf,
   valueModuleOf,
   valueRootOf,
 } from '../../../surface/declared/constants/constant-evaluator.ts';
@@ -69,6 +70,9 @@ export function computed(
   evaluator: ConstantEvaluator,
   owner: ValueOwner,
 ): Computed {
+  // The entry reads its value's own checking, so a mistake there is among what it reached
+  // (`ownSoFar`) and nothing of it is lowered.
+  valueBodyOf(checker, owner);
   const checkedClean = checkedCleanOf(checker, owner);
   return checker.entries.cutting(
     (): Computed => {
