@@ -179,7 +179,7 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
 - **A cycle is an error,** found as a constant's is (5027): a function whose signature or reach needs the type it is
   computing, named with each link, and the same error whichever declaration is checked first.
 - **Nothing is judged at a function's declaration** about what a build may run (the human's ruling, P17, deleting
-  P6's rule): a mistake is the cycle error at the use. `@CompileTime{false}` on a function or an extern makes a
+  P6's rule): a mistake is the cycle error at the use. `@NotCompileTime`, a marker on a function or an extern, makes a
   build-time run that calls it fail there, as a call of the clock does.
 
 ### 5. An annotation read by a trait it meets

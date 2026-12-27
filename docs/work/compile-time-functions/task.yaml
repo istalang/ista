@@ -74,5 +74,18 @@ phases:
     title: "Chains of instances: one home, and a walk that ends"
     worktree: own
   - id: p17
-    title: "No rule for compile-time functions; `@CompileTime{false}` fails the run"
+    title: "No rule for compile-time functions; `@NotCompileTime` fails the run"
+    worktree: own
+  - id: p18
+    title: One answer to "may this code run"
+    worktree: own
+  - id: p19
+    title: Small second solutions
+    needs: [p16, p17]
+    worktree: own
+  - id: p20
+    title: A lowered function is an entry by key (spike, then the human)
+    worktree: own
+  - id: p21
+    title: The literal reader, measured
     worktree: own
