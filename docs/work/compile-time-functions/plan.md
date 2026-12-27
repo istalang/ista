@@ -524,9 +524,9 @@ Debts of P12, the human's rulings; the plan review's findings 3 to 5. Reviewer a
   is joined): `checkNullish` (`access/optionals.ts`) gives the left as advice and no expected type, the two sides
   agreeing through the agreement `pick` uses, with no second check of the right side and less code in
   `nullishSides`. So, as `pick` answers today: `maybe() ?? (if c: "other" else: level())` is a `String`;
-  `maybe() ?? (if c: none else: level())` a `("low" | "high")?`; `xs() ?? []` an `Array<Int>`;
-  `xs() ?? (if c: [] else: [none])` an `Array<Int?>`; what joins nowhere reports as `pick` does
-  (`x ?? (if c: ["a"] else: [])` for `x: Array<Int>?`); a written expected type still wins. `??` nested 20 deep in
+  `maybe() ?? (if c: none else: level())` a `("low" | "high")?`; for `xs() -> Array<Int>?`, `xs() ?? []` an
+  `Array<Int>` and `xs() ?? (if c: [] else: [none])` an `Array<Int?>`; what joins nowhere keeps today's report, 5001 at the right side against the value
+  inside the left (`x ?? (if c: ["a"] else: [])` for `x: Array<Int>?`: expected `Int`, found `String` at `"a"`); a written expected type still wins. `??` nested 20 deep in
   its right side checks in work linear in the depth, counted.
 - §4.2 restated; conformance holds each form above. Net lines by the lead's count in the report.
 
@@ -541,7 +541,8 @@ each. Beside P23, P24, P26.
   counter, no budget per set.
 - **A type past the budget has its fields cut as an endless one's are** (`isEndlessField`, read as the error
   type), so every walk over a type is finite, and 5146 is reported at the use, open or closed.
-- Criteria, each in `check` and a build, bounded by a count of types walked or by memory, never by seconds:
+- Criteria, each in `check` and, but for the generic function never called (a build checks what it uses), in a
+  build from `main`, bounded by a count of types walked or by memory, never by seconds:
   `W0<T> { a: W1<(T, T)>?, b: W1<Array<T>>? }` to `W24` as a literal `W0<Int>`, as a parameter
   `fn f(w: W0<Int>?)`, and built in a generic `fn f<T>` never called; an enum's variants doubling; a field typed
   by its default; an endless type still reporting its own error alone; and the product, `f0<T>` to `f7<T>` each
