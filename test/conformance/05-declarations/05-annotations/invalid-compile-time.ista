@@ -158,8 +158,7 @@ fn readsListedFunction() -> Int: hookList.length()
 # it handles, made there or handed in, runs its `dispose` where the last holder lets go: both are
 # calls it resolves, in a local function too, whatever the function around it made first, and in
 # a default a literal leaves its field to, whatever the defaults before it made. An extern has no
-# code, and its signature is judged where it is called. An extern has no code, and its signature
-# is judged where it is called.
+# code, and its signature is judged where it is called.
 
 struct Carried { n: Int }
 fn size(self: Carried) -> Int: helper(self.n)
