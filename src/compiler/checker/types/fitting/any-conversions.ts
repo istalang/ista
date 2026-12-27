@@ -9,15 +9,13 @@
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Checker } from '../../check.ts';
-import type { CheckedBody, HeldRead } from '../../surface/body/checked-body.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { isKeyedFit, type WrittenFit } from '../../surface/body/checked-fit.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
-import { sameNormalForm } from '../identity/identity.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { isKnown } from '../parts/knowing.ts';
-import { meetsIn, mentionsError } from '../parts/type-parts.ts';
+import { mentionsError } from '../parts/type-parts.ts';
 import { type AnyType, anyOfTrait, membersOf, type TraitBound, type Type } from '../type/index.ts';
-import { unfolded } from '../type/recursive-types.ts';
 import { conversionParts, type PartRules, partPairs, splitProducts } from './conversion-parts.ts';
 import type { Fit } from './fit/index.ts';
 

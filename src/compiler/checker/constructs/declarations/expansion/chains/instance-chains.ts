@@ -34,20 +34,11 @@ import {
 } from '../../../../surface/declared/annotations/annotation-answers.ts';
 import { type Conversion, conversionsOf } from '../../../../types/fitting/any-conversions.ts';
 import { isKnown } from '../../../../types/parts/knowing.ts';
-import { isGeneric } from '../edges.ts';
 import { ClosedCalls, type Instance } from '../closed-over-calls.ts';
-import { ChainVisits, chainBudget, instanceCost } from './chain-budget.ts';
+import { isGeneric } from '../edges.ts';
+import { chainBudget, instanceCost } from './chain-budget.ts';
 import { DecidedReads } from './decided-reads.ts';
 import { type DecidedConversion, LeftConversions } from './left-conversions.ts';
-
-/** One step of a chain: an instance a value carries, and what it decides. */
-interface Step {
-  readonly call: FunctionCall;
-  /** Whether the walk is past its budget at this step, and so not followed past it. */
-  readonly isPast: boolean;
-  /** What the instance decides is put into an `any`; nothing where the walk ends here. */
-  readonly decided: readonly DecidedConversion[];
-}
 
 /** What following an instance gave (`InstanceChains.followed`). */
 export interface Followed {
@@ -65,9 +56,6 @@ export class InstanceChains {
   readonly #passed = new Set<string>();
   /** What each instance followed gave, by its key. */
   readonly #followed = new Map<string, Followed>();
-  /** What an instance decides and a conversion carries, asked again at every walk meeting it. */
-  readonly #decided = new Map<string, readonly DecidedConversion[]>();
-  readonly #carried = new Map<string, readonly FunctionCall[]>();
   /** What each generic function holds closed over its calls, and whether they pass the budget. */
   readonly closed: ClosedCalls;
   /** The reads each function reaches, and what an instantiation decides of them. */
@@ -88,49 +76,19 @@ export class InstanceChains {
     return [...this.#left.decidedBy(call), ...this.#taken(call)];
   }
 
-  /** The calls the witnesses `conversion` puts into its `any` make. */
-  carriedBy(conversion: Conversion): readonly FunctionCall[] {
-    return (witnessCallsPutIn(this.#checker, conversion) ?? []).flatMap(({ calls }) => calls);
-  }
-
-  /**
-   * One walk's step: the steps from a value put in, one for each instance it carries that
-   * `visits` didn't hold, with what the instance decides, unless the walk's budget is spent.
-   */
-  #steps(conversion: Conversion, visits: ChainVisits): readonly Step[] {
-    const { typeKeys } = this.#checker;
-    return this.#carriedBy(conversion).flatMap((call) => {
-      if (!(isGeneric(call.function) && call.typeArguments.every(isKnown))) {
-        return [];
-      }
-      // One past a whole budget is past any walk's, and never asked: its key is as long as the
-      // instance is large. So is one whose function's calls reach past it.
-      const cost = instanceCost(call.typeArguments);
-      if (cost > chainBudget || this.closed.isPast(call.function)) {
-        return [{ call, isPast: true, decided: [] }];
-      }
-      const key = instanceKey(typeKeys, call);
-      if (!visits.isNew(key)) {
-        return [];
-      }
-      const isPast = visits.isPastWith(cost);
-      return [{ call, isPast, decided: isPast ? [] : this.#decidedBy(key, call) }];
-    });
-  }
-
   /**
    * The calls the values `call` decides with no code writing them carry into an `any`, none where
    * the walk from all it decides passes its budget (the banner), which is asked before following
    * one, and reported by whoever checks `call`.
    */
   followed(call: Instance): Followed {
-    // One past a whole budget is told before its key is spelled.
+    // One past a whole budget is told before its key is spelled, as long as the instance is large.
     if (instanceCost(call.typeArguments) > chainBudget) {
       return past;
     }
     const key = instanceKey(this.#checker.typeKeys, call);
     return memo(this.#followed, key, () => {
-      const all = this.#decidedBy(key, call);
+      const all = this.decidedBy(call);
       if (!(this.#passed.has(key) || this.#passes(all))) {
         return past;
       }
@@ -142,35 +100,42 @@ export class InstanceChains {
   }
 
   /**
-   * Whether one walk from `first` stays within its budget: what any of the values reached is
-   * counted once, for them all. Every instance it visited passes then, its walk being part of
-   * this one.
+   * Whether one walk from `first` stays within its budget: each instance a value carries is
+   * counted once, whichever value reached it first, so the order values are written in decides
+   * nothing. Every instance it visited passes then, its walk being part of this one.
    */
   #passes(first: readonly DecidedConversion[]): boolean {
-    const visits = new ChainVisits();
+    const seen = new Set<string>();
+    let left = chainBudget;
     const pending = first.map(({ conversion }) => conversion);
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      for (const step of this.#steps(next, visits)) {
-        if (step.isPast) {
+      for (const call of this.#carriedBy(next)) {
+        const cost = instanceCost(call.typeArguments);
+        if (cost > chainBudget || this.closed.isPast(call.function)) {
           return false;
         }
-        pending.push(...step.decided.map(({ conversion }) => conversion));
+        const key = instanceKey(this.#checker.typeKeys, call);
+        if (!seen.has(key)) {
+          seen.add(key);
+          left -= cost;
+          if (left < 0) {
+            return false;
+          }
+          pending.push(...this.decidedBy(call).map(({ conversion }) => conversion));
+        }
       }
     }
-    for (const key of visits.seen) {
+    for (const key of seen) {
       this.#passed.add(key);
     }
     return true;
   }
 
-  #decidedBy(key: string, call: Instance): readonly DecidedConversion[] {
-    return memo(this.#decided, key, () => this.decidedBy(call));
-  }
-
+  /** The instances the witnesses `conversion` puts into its `any` make, their types known. */
   #carriedBy(conversion: Conversion): readonly FunctionCall[] {
-    const { typeKeys } = this.#checker;
-    const key = `${typeKeys.typeKey(conversion.member)} ${typeKeys.typeKey(conversion.to)}`;
-    return memo(this.#carried, key, () => this.carriedBy(conversion));
+    return (witnessCallsPutIn(this.#checker, conversion) ?? [])
+      .flatMap(({ calls }) => calls)
+      .filter((call) => isGeneric(call.function) && call.typeArguments.every(isKnown));
   }
 
   /** Each annotation the reads `reader` decides take, put into the `any` asked for. */
@@ -194,7 +159,7 @@ export class InstanceChains {
 }
 
 /** What tells one instance of a function from another: the function and its type arguments. */
-export function instanceKey(
+function instanceKey(
   typeKeys: CheckerContext['typeKeys'],
   { function: declaration, typeArguments }: Instance,
 ): string {

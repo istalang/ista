@@ -39,17 +39,11 @@ export function runCodeOf(items: readonly (Declaration | Invalid)[]): readonly R
   return [...functionsOf({ items }), ...items.filter(isTopConstant)];
 }
 
-/** A value code puts into an `any`. */
-export interface RunConversion extends SitedConversion {
-  /** What puts the value in (`DecidedConversion.by`). */
-  readonly by: DecidedConversion['by'];
-}
-
 /** What the code of one checker's program reaches, puts into an `any` and reads (the banner). */
 export class RunCodeReads {
   readonly #checker: CheckerContext;
   readonly #decidedBy: (call: FunctionCall) => readonly DecidedConversion[];
-  readonly #conversions: EntryTable<CheckerNote, RunCode, readonly RunConversion[]>;
+  readonly #conversions: EntryTable<CheckerNote, RunCode, readonly SitedConversion[]>;
   /** The witnesses each one's values carry into an `any`: read per edge, per report and per run. */
   readonly #puts: EntryTable<CheckerNote, RunCode, readonly PutRequirement[]>;
 
@@ -115,18 +109,17 @@ export class RunCodeReads {
    * callee left it, at the call making their types known, and each annotation a read by trait a
    * call decides takes (§5.5), at that call.
    */
-  conversions(code: RunCode): readonly RunConversion[] {
+  conversions(code: RunCode): readonly SitedConversion[] {
     return this.#conversions.get(code);
   }
 
-  #conversionsOf(code: RunCode): readonly RunConversion[] {
+  #conversionsOf(code: RunCode): readonly SitedConversion[] {
     const atCalls = this.#reached(code).flatMap(({ site, call }) =>
       call.kind === 'function' && isGeneric(call.function)
-        ? this.#decidedBy(call).map((decided) => ({ site, ...decided }))
+        ? this.#decidedBy(call).map(({ conversion }) => ({ site, conversion }))
         : [],
     );
-    const written = this.#written(code).map((each) => ({ ...each, by: 'code' as const }));
-    return [...written, ...atCalls];
+    return [...this.#written(code), ...atCalls];
   }
 
   #reached(code: RunCode): readonly ReachedCall[] {

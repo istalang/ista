@@ -7,13 +7,10 @@
  * - **Counted in types:** an instance costs the types its type arguments are built from
  *   (`typeSize`), which is what spelling its key and compiling it cost. Counted in instances, the
  *   second chain above passes at any length a build can't survive.
- * - **Counted per walk, with what the walk visited** (`ChainVisits`): each instance a walk
- *   reaches is counted once, whichever of its values reached it first, so what is refused never
- *   depends on the order values are written in. A walk is what its walker walks: all one
- *   instantiation decides (`InstanceChains.followed`), all at one place a value is
- *   (../held/held-closure.ts). Counted over a program, a large one would be refused for its
- *   size; counted per value beside a set of visits shared by several, a value reaching what
- *   another counted paid nothing for it.
+ * - **Counted per walk, each instance once,** whichever of its values reached it first, so what
+ *   is refused never depends on the order values are written in. A walk is all one instantiation
+ *   decides (`InstanceChains.followed`); counted over a program, a large one would be refused
+ *   for its size.
  * - **A fixed number**, as a run's fuel is (§14): the same error on every build and machine. Far
  *   past what code writes: a value whose witnesses instantiate a thousand types' worth of
  *   functions with no call written.
@@ -32,28 +29,6 @@ export const chainBudget = 1000;
 /** What an instance of `typeArguments` costs a chain (the banner). */
 export function instanceCost(typeArguments: readonly Type[]): number {
   return typeArguments.reduce((cost, argument) => cost + typeSize(argument), 0);
-}
-
-/** What one walk visited and may still visit: one owner for both, so they count alike. */
-export class ChainVisits {
-  readonly #seen = new Set<string>();
-  #left = chainBudget;
-
-  /** The instances visited, by their keys. */
-  get seen(): ReadonlySet<string> {
-    return this.#seen;
-  }
-
-  /** Whether the instance of `key` wasn't visited before; it is now. */
-  isNew(key: string): boolean {
-    return !this.#seen.has(key) && this.#seen.add(key) !== undefined;
-  }
-
-  /** Takes `cost`, an instance's, of what is left: whether that wasn't left. */
-  isPastWith(cost: number): boolean {
-    this.#left -= cost;
-    return this.#left < 0;
-  }
 }
 
 /** That the walk of what is instantiated at `at` passed its budget. */

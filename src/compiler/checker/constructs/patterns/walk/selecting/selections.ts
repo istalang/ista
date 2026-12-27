@@ -33,7 +33,12 @@ import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../../types/algebra/index.ts';
 import { coverJudged } from '../../../../types/algebra/patterns/coverage.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
-import { type AnyType, membersOf, type Type, type UnionType } from '../../../../types/type/index.ts';
+import {
+  type AnyType,
+  membersOf,
+  type Type,
+  type UnionType,
+} from '../../../../types/type/index.ts';
 import { isPrimitive } from '../../../../types/type/primitives.ts';
 import { outerLayoutOf, unfolded } from '../../../../types/type/recursive-types.ts';
 import { literalMembers, namesOwnType } from '../../../../types/written/patterns/pattern-types.ts';
@@ -113,7 +118,8 @@ export function selectionOf(
   }
   // An `any(…)` whose traits don't resolve was reported where they are written.
   if (node.kind === 'AnyPattern') {
-    const refusal = cover === undefined ? undefined : anyTestProblem(walk.context, node, own, cover);
+    const refusal =
+      cover === undefined ? undefined : anyTestProblem(walk.context, node, own, cover);
     if (refusal !== undefined) {
       walk.report(refusal);
     }

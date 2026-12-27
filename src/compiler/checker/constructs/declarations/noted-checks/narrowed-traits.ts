@@ -35,7 +35,6 @@ import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey } from '../../../types/type/index.ts';
 import { type AnyType, membersOf, soleTraitBound, type Type } from '../../../types/type/index.ts';
 import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
-import type { InstantiationCheck } from './instantiation-check.ts';
 
 /** A narrowed type, and the trait asked of it as `any` takes it. */
 interface NarrowedNeed {
@@ -43,7 +42,7 @@ interface NarrowedNeed {
   readonly through: AnyType;
 }
 
-export class NarrowedTraits implements InstantiationCheck {
+export class NarrowedTraits {
   readonly #checker: CheckerContext;
   readonly #needs: (declaration: FunctionDeclaration) => readonly NarrowedNeed[];
 

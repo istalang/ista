@@ -31,9 +31,8 @@ import { anyTypesIn, mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
-import type { InstantiationCheck } from './instantiation-check.ts';
 
-export class AnyEntries implements InstantiationCheck {
+export class AnyEntries {
   readonly #checker: CheckerContext;
   readonly #entries: (declaration: FunctionDeclaration) => readonly InstantiatedConversion[];
 

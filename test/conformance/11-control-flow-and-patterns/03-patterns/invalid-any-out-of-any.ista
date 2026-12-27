@@ -1,0 +1,87 @@
+# A test or a pattern takes no value out of an `any` type as another naming a trait the first
+# lacks, and asks an `any(X)` only of a value whose type is known where it is written (§11.3,
+# §8.3): the functions of a trait are instantiated where a value's type is known.
+
+trait Named { fn name(self: Self) -> Int }
+trait Goes { fn goes(self: Self) -> Int }
+trait Takes<T> { fn take(self: Self, given: T) -> Int }
+
+struct Car { v: Int }
+fn name(self: Car) -> Int: 1
+fn goes(self: Car) -> Int: 2
+struct Rock { v: Int }
+fn name(self: Rock) -> Int: 3
+fn take(self: Int, given: String) -> Int: self
+
+fn tested(x: any(Named)) -> Bool: x is any(Goes)
+#~^ 5439 `any(Goes)`
+
+fn matched(x: any(Named)) -> Int:
+    match x:
+        case any(Goes) as going: going.goes()
+        #~^ 5439 `any(Goes)`
+        case _: 0
+
+fn member(x: any(Named) | Int) -> Bool: x is any(Goes)
+#~^ 5439 `any(Goes)`
+
+fn refused(x: any(Named)) -> Bool: x is not any(Goes)
+#~^ 5439 `any(Goes)`
+
+# A value of a type not known yet is whatever an instantiation makes it, an `any` type too.
+fn open<T>(x: T) -> Bool: x is any(Goes)
+#~^ 5440 `any(Goes)`
+
+fn bound<T: Named>(x: T) -> Bool: x is any(Goes)
+#~^ 5440 `any(Goes)`
+
+fn besideOne<T>(x: T | Car) -> Bool: x is any(Goes)
+#~^ 5440 `any(Goes)`
+
+# So is a trait whose type arguments aren't known.
+fn taking<T>(x: Int, given: T) -> Int:
+    match x:
+        case any(Takes<T>) as taker: taker.take(given)
+        #~^ 5440 `any(Takes<T>)`
+        case _: 0
+
+# The way out: both traits named where the value is put in.
+fn both(x: any(Named & Goes)) -> Int: x.name() + x.goes()
+
+# A value whose type is known is asked: its members meeting the traits are selected.
+fn known(x: Car | Rock) -> Int:
+    match x:
+        case any(Goes) as going: going.goes()
+        case rest: rest.name()
+
+# An `any` type naming the traits already holds only values meeting them, and a member that is
+# the `any` type tested for is that member.
+fn itself(x: any(Goes) | Int) -> Int:
+    match x:
+        case any(Goes) as going: going.goes()
+        case _: 0
+
+# A downcast names a type, which the value holds or doesn't.
+fn cast(x: any(Named)) -> Int:
+    match x:
+        case Car as car: car.goes()
+        case _: 0
+
+# A pattern naming a type parameter downcasts to what an instantiation makes it: an `any` type
+# the value's own doesn't hold as it is refuses the instantiation.
+fn found<T>(x: any(Named), otherwise: T) -> T:
+    match x:
+        case T as found: found
+        case _: otherwise
+
+fn finding() -> Int: found(Car{1}, Car{2}).v + both(Car{3})
+fn findingItself(x: any(Named)) -> Int: found(Car{1}, x).name() + known(Rock{4}) + itself(5) + cast(Car{6})
+
+fn findingAnother(x: any(Goes)) -> Int: found(Car{1}, x).goes()
+#~^ 5158 `found(Car{1}, x)`
+
+# A generic caller leaves it to its own instantiations.
+fn through<U>(otherwise: U) -> U: found(Rock{1}, otherwise)
+fn throughInt() -> Int: through(1)
+fn throughAny(x: any(Goes)) -> Int: through(x).goes()
+#~^ 5158 `through(x)`

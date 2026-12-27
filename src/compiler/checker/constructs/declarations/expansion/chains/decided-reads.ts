@@ -48,8 +48,9 @@ export class DecidedReads {
     const { typeRules } = this.#checker;
     const given = substitutionFor(declaration.typeParameters, typeArguments);
     const concrete = (type: Type) => substitute(type, given, typeRules);
-    return this.#reads(declaration)
-      .flatMap((open) => perField(concreteQuery(open, concrete)).filter(isDecided));
+    return this.#reads(declaration).flatMap((open) =>
+      perField(concreteQuery(open, concrete)).filter(isDecided),
+    );
   }
 }
 

@@ -43,9 +43,9 @@ import {
 import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import { isKnown } from '../../../types/parts/knowing.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
+import { isKnown } from '../../../types/parts/knowing.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
@@ -227,12 +227,18 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
 };
 
 /** What an instantiation fails, as a diagnostic made at the site it is reported at. */
-export type InstantiationProblem = (at: AnchoredSpan) => Diagnostic<AnchoredSpan>;
+type InstantiationProblem = (at: AnchoredSpan) => Diagnostic<AnchoredSpan>;
 
 /** What judges an instantiation, each by what the code instantiated asks of it. */
 type Instantiating = Pick<
   Checking,
-  'checker' | 'closed' | 'requirements' | 'anyEntries' | 'anyReads' | 'annotationReads' | 'narrowedTraits'
+  | 'checker'
+  | 'closed'
+  | 'requirements'
+  | 'anyEntries'
+  | 'anyReads'
+  | 'annotationReads'
+  | 'narrowedTraits'
 >;
 
 /**
@@ -241,7 +247,15 @@ type Instantiating = Pick<
  * annotations make with no call written (annotation-reads.ts), instantiated there too.
  */
 function instantiated(
-  { checker, closed, requirements, anyEntries, anyReads, annotationReads, narrowedTraits }: Instantiating,
+  {
+    checker,
+    closed,
+    requirements,
+    anyEntries,
+    anyReads,
+    annotationReads,
+    narrowedTraits,
+  }: Instantiating,
   declaration: Instantiable,
   typeArguments: Substitution,
 ): {

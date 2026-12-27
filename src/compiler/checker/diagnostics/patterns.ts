@@ -122,7 +122,7 @@ export const patternTemplates = {
   anyOfUnknown: {
     code: 5440,
     message: (held: string, to: string) =>
-      `Whether a value of ${held} is ${to} isn't known until its type is: ask the trait of the type parameter, as in 'T: A', or take an 'any' type naming it (§8.3).`,
+      `Whether a value of ${held} is ${to} is known only once an instantiation gives the types, and the functions of a trait are instantiated where a value's type is known: ask the trait where the value is given, as in 'T: A' or 'any(A)' (§8.3).`,
   },
   heldNoValue: {
     code: 5422,

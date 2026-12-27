@@ -34,26 +34,17 @@ fn titleOf2<T: Titled & Shouts>(x: T?) -> String:
     case v: v.title + v.shout()
 
 # reads a field the struct constraint of a part names, into an untyped local
-fn titleOf3<T: { title: String }>(x: T) -> String:
-  match x:
-    case any(Marked) as m:
-      const t = m.title
-      t + "x"
-    case _: "plain"
+fn titleOf3<T: { title: String }>(m: T & any(Marked)) -> String:
+  const t = m.title
+  t + "x"
 
 # reads a field the struct constraint of a part names, into a `+`
-fn titleOf4<T: { title: String }>(x: T) -> String:
-  match x:
-    case any(Marked) as m:
-      m.title + "x"
-    case _: "plain"
+fn titleOf4<T: { title: String }>(m: T & any(Marked)) -> String:
+  m.title + "x"
 
 # reads a field the struct constraint of a part names, into a template
-fn titleOf5<T: { title: String }>(x: T) -> String:
-  match x:
-    case any(Marked) as m:
-      `${m.title}x`
-    case _: "plain"
+fn titleOf5<T: { title: String }>(m: T & any(Marked)) -> String:
+  `${m.title}x`
 
 # asks for the variable two values give types that do not join
 fn main3() -> String: first(1, "a")

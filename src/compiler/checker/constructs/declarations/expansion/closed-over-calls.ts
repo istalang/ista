@@ -73,7 +73,9 @@ export class ClosedCalls {
     this.#checker = checker;
     const { identityOf, typeKey } = checker.typeKeys;
     const keyOf = (item: Reached) =>
-      item === past ? 'past' : [identityOf(item.function), ...item.typeArguments.map(typeKey)].join(' ');
+      item === past
+        ? 'past'
+        : [identityOf(item.function), ...item.typeArguments.map(typeKey)].join(' ');
     const costOf = (items: readonly Reached[]) =>
       items.reduce((sum, item) => sum + (item === past ? 0 : instanceCost(item.typeArguments)), 0);
     this.#reached = this.#closed<Reached>(

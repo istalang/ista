@@ -25,12 +25,11 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { type AnyType, membersOf, type Type } from '../../../types/type/index.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
-import type { InstantiationCheck } from './instantiation-check.ts';
 
 /** A read of only some of what a value holds: the type holding it, and the type read out of it. */
 type Read = Pick<HeldRead, 'from' | 'member'>;
 
-export class AnyReads implements InstantiationCheck {
+export class AnyReads {
   readonly #checker: CheckerContext;
   readonly #reads: (declaration: FunctionDeclaration) => readonly Read[];
 
@@ -52,21 +51,23 @@ export class AnyReads implements InstantiationCheck {
 
   /** That a read `declaration` reaches takes a value out of an `any` type as another (the banner). */
   problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    const concrete = (type: Type) => substitute(type, typeArguments, this.#checker.typeRules);
-    for (const { from, member } of this.#reads(declaration)) {
-      const holding = concrete(from);
-      const [read] = anyTypesReadOutOf(holding, concrete(member));
-      if (read !== undefined) {
-        return (at: AnchoredSpan) =>
-          checkerDiagnostics.anyReadInstantiated(
-            at,
-            declaredFunctionName(declaration),
-            typeText(holding),
-            typeText(read),
-          );
-      }
-    }
-    return undefined;
+    const { typeRules } = this.#checker;
+    const read = this.#reads(declaration)
+      .map(({ from, member }) => ({
+        from: substitute(from, typeArguments, typeRules),
+        member: substitute(member, typeArguments, typeRules),
+      }))
+      .find(({ from, member }) => anyTypesReadOutOf(from, member).length > 0);
+    return (
+      read &&
+      ((at: AnchoredSpan) =>
+        checkerDiagnostics.anyReadInstantiated(
+          at,
+          declaredFunctionName(declaration),
+          typeText(read.from),
+          typeText(read.member),
+        ))
+    );
   }
 }
 
