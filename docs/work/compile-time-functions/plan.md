@@ -482,5 +482,8 @@ The human's ruling after P22 (tracker B967): both causes are fixed, in a phase o
 - `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 rows checks within twice its `const` (2.7 s), the
   same with one computed part per row (`("k", [n, 2, 3])`); a slow test holds both. No diagnostic changes: the
   lifetimes' and copies' tests and conformance chapters 7 and 16 pass unchanged.
-- B967 leaves the tracker. The report gives net lines by the lead's count, growth justified line by line, and what
+- What P22 left, the human's ruling, fixed here: 500,000 negative Ints check as fast as positive ones, a signed
+  number literal resolved as a literal and never as a call (tracker B968); and a loop building one small folded
+  literal is no slower than it was built part by part before P22 (the reviewer's debt, 60 to 120 ns).
+- B967 and B968 leave the tracker, the debt line is ticked. The report gives net lines by the lead's count, growth justified line by line, and what
   of P22's 270 lines the shared rule let go.
