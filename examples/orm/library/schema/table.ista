@@ -9,8 +9,8 @@ from './references' import unheld
 from './shapes' import columnNamed, IndexInfo, Reference, TableColumn, TableShape
 from './soundness' import clashing, repeated, unsound
 from './annotations' import (
-  Column, columnNameOf, DefaultValue, Index, Indexes, PrimaryKey
-  References, tableName, Target, Unique
+  Column, columnNameOf, DefaultValue, Generated, Index, Indexes
+  PrimaryKey, Referring, tableName, Unique
 )
 
 struct TableInfo:
@@ -18,6 +18,7 @@ struct TableInfo:
   shape: TableShape
   columnOf: Map<String, String>
 
+@CompileTime
 fn column(self: TableInfo, field: String) -> TableColumn:
   """The column of the field `field`."""
   match self.shape.columnNamed(self.columnOf[field]):
@@ -25,13 +26,13 @@ fn column(self: TableInfo, field: String) -> TableColumn:
       panic(`${self.shape.name} has no field '${field}'.`)
     case found: found
 
-struct TableOf<R: {}, G: keyof(R) = Never>:
-  """A table whose rows are `R`, the database filling the columns of `G`."""
+struct TableOf<R: {}>:
+  """A table whose rows are `R`."""
   info: TableInfo
 
 fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
   """
-  The table whose rows are `R`, a struct with a `@PrimaryKey`: `const users = tableOf<User>().generated("id")`. Kept in a
+  The table whose rows are `R`, a struct with a `@PrimaryKey`: `const users = tableOf<User>()`. Kept in a
   constant, a struct that makes no table is a compile error there.
   """
   const fields = [
@@ -42,9 +43,10 @@ fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
       isKey: annotation<PrimaryKey, R, K>() != none
       isUnique: annotation<Unique, R, K>() != none
       isRenamed: annotation<JsonName, R, K>() != none or annotation<JsonSkip, R, K>() != none
-      default: annotation<DefaultValue, R, K>()?.value
+      isGenerated: annotation<Generated, R, K>() != none
+      defaults: annotations<DefaultValue<any(Encodable)>, R, K>().map { it.value }
       takes: isOne<R[K]>
-      to: annotation<References, R, K>()?.to
+      to: annotations<any(Referring), R, K>().map { it.target() }
     }
   ]
   TableOf{
@@ -65,21 +67,7 @@ fn _tableNamed(name: String, fields: Array<Field>, over: Array<Index>) -> TableI
   for index in over: indexes.push(_indexed(name, index, columnOf))
   _made(TableShape{name, columns, primaryKey, indexes}, columnOf)
 
-fn generated<R: {}, G: keyof(R)>(self: TableOf<R>, ...fields: Array<G>) -> TableOf<R, G>:
-  """
-  Has the database fill `fields`, which an insert then leaves out: an `Int` that is the whole primary key is counted, and a
-  `Time` is the moment of the insertion.
-  """
-  const TableInfo{shape, columnOf} = self.info
-  const names = fields.map(fn field: columnOf[field])
-  const columns = shape.columns.map(
-    fn each: TableColumn{
-      ...each
-      generated: each.column.name in names
-    }
-  )
-  TableOf{info: _made(TableShape{...shape, columns}, columnOf)}
-
+@CompileTime
 fn _made(shape: TableShape, columnOf: Map<String, String>) -> TableInfo:
   if unsound(shape) is String as why: _refuse(shape.name, why)
   TableInfo{shape, columnOf}
@@ -92,6 +80,7 @@ struct Schema:
   """The tables of one database, by which they are created and migrated."""
   tables: Array<TableInfo>
 
+@CompileTime
 fn Schema.of(tables: Array<any(AnyTable)>) -> Schema:
   """A database's tables: `const schema = Schema.of([users, teams])`, each one another refers to among them."""
   const infos = tables.map { it.info }
@@ -110,6 +99,7 @@ fn Schema.of(tables: Array<any(AnyTable)>) -> Schema:
   Schema{tables: infos}
 
 # The tables of circles of references never none, and those that require one of them.
+@CompileTime
 fn _requiredCircle(shapes: Array<TableShape>) -> Array<String>:
   let left = shapes
   while true:
@@ -121,12 +111,14 @@ fn _requiredCircle(shapes: Array<TableShape>) -> Array<String>:
     if next.length() == left.length(): return names
     left = next
 
+@CompileTime
 fn _requires(each: TableColumn, table: String, names: Array<String>) -> Bool:
   match each.references:
     case None: false
     case to:
       not each.column.optional and to.table != table and to.table in names
 
+@CompileTime
 fn _checkReference(table: String, from: TableColumn, to: Reference, shapes: Array<TableShape>):
   const spelled = `'${from.column.name}' refers to ${to.table}.${to.column}`
   if unheld(from, to, shapes) is String as why:
@@ -153,13 +145,22 @@ fn _columnOf(table: String, field: Field) -> TableColumn:
   const column = columnOf(field)
   if unsendable(default, column.type) is String as why:
     _refuse(table, `the @DefaultValue of '${field.name}' can't be stored: ${why}`)
-  const references = match field.to:
-    case None: none
-    case known:
-      const Target{table, column} = known()
-      Reference{table, column}
-  TableColumn{column, default, references}
+  if field.to.length() > 1:
+    _refuse(table, `the field '${field.name}' refers to two columns, and a column refers to one`)
+  const references = if field.to.length() == 0: none
+  else:
+    Reference{
+      table: field.to[0].table
+      column: field.to[0].column
+    }
+  TableColumn{
+    column
+    generated: field.isGenerated
+    default
+    references
+  }
 
+@CompileTime
 fn _indexed(table: String, index: Index, columnOf: Map<String, String>) -> IndexInfo:
   if index.fields.length() == 0:
     _refuse(table, "an index names no field")
@@ -173,5 +174,6 @@ fn _indexed(table: String, index: Index, columnOf: Map<String, String>) -> Index
     unique: index.unique
   }
 
+@CompileTime
 fn _refuse(table: String, why: String) -> Never:
   panic(`${table} can't be a table: ${why}.`)

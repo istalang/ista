@@ -1,0 +1,53 @@
+# A lambda in a field loop is a function of its pass and of its function's instance: each keeps its own.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+@Suite{"lambdas in a field loop"}
+fn lambdasInAFieldLoop() -> Array<Test>: [
+  test("each instance and each pass reads its own", eachItsOwn)
+  test("a field a condition names, the others and a loop inside a loop", namedAndNested)
+]
+
+struct Pair:
+  a: Int
+  b: String
+
+struct Flipped:
+  b: Int
+  a: String
+
+fn described<R: { [_]: Stringable }>(row: R) -> Array<String>:
+  const reads = [
+    for K in keyof(R): fn(): [row].map(fn each: `${K}=${each[K]}`)[0]
+  ]
+  reads.map(fn read: read())
+
+fn eachItsOwn():
+  assertEq(described(Pair{a: 1, b: "x"}), ["a=1", "b=x"])
+  assertEq(described(Flipped{b: 2, a: "y"}), ["a=y", "b=2"])
+  assertEq(described(Pair{a: 3, b: "z"}), ["a=3", "b=z"])
+
+struct Keyed:
+  id: Int
+  size: Int
+  tag: String
+
+fn named<R: { id: Int, [_]: Stringable }>(row: R) -> Array<String>:
+  const reads = [
+    for K in keyof(R): fn(): `${K}=${row[K]}`
+  ]
+  reads.map(fn read: read())
+
+fn crossed<R: { [_]: Stringable }, S: { [_]: Stringable }>(row: R, other: S) -> Array<String>:
+  let reads: Array<fn() -> String> = []
+  for K in keyof(R):
+    for J in keyof(S):
+      reads.push(fn(): `${K}${row[K]} ${J}${other[J]}`)
+  reads.map(fn read: read())
+
+fn namedAndNested():
+  assertEq(named(Keyed{id: 1, size: 2, tag: "t"}), ["id=1", "size=2", "tag=t"])
+  assertEq(
+    crossed(Pair{a: 1, b: "x"}, Flipped{b: 2, a: "y"})
+    ["a1 ay", "a1 b2", "bx ay", "bx b2"]
+  )

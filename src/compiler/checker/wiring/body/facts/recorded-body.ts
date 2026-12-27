@@ -6,6 +6,7 @@
  * that checked the body, so a later revision takes the body over holding nothing of it.
  */
 
+import type { FieldLoopHeader } from '../../../../syntax/expressions/collections.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
 import type { BodyRecords } from '../../../contexts/body/body-records.ts';
@@ -45,4 +46,21 @@ export function throughCore<Written extends NodeOf<string>, Key extends Written,
     get: (site) => records.get(coreAt(recorded, pass, site)),
     has: (site) => records.has(coreAt(recorded, pass, site)),
   };
+}
+
+/**
+ * The pass of the field loop `header` heads that a field named `field` runs, as `pass` checked the
+ * loop: the one naming it, else the pass of the others; undefined where the loop has neither.
+ */
+export function passRunBy(
+  { records }: RecordedBody,
+  pass: Pass,
+  header: FieldLoopHeader,
+  field: string,
+) {
+  const passes = records.fieldPasses.get(header, pass) ?? [];
+  return (
+    passes.find(({ visits }) => visits.kind === 'field' && visits.name === field) ??
+    passes.find(({ visits }) => visits.kind === 'others')
+  );
 }

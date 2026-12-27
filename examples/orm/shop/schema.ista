@@ -4,23 +4,26 @@ from '/lib/orm/schema/table' import Schema, tableOf
 from '/std/decimal' import Decimal
 from '/std/time' import Time
 from '/lib/orm/schema/annotations' import (
-  DefaultValue, Index, Indexes, PrimaryKey, References, Table
-  target, Unique
+  DefaultValue, Generated, Index, Indexes, PrimaryKey, References
+  Table, Unique
 )
 
 @Table{"customers"}
 struct Customer:
   @PrimaryKey
+  @Generated
   id: Int
 
   @Unique
   email: String
 
+  @Generated
   since: Time
 
 @Table{"products"}
 struct Product:
   @PrimaryKey
+  @Generated
   id: Int
 
   @Unique
@@ -28,7 +31,7 @@ struct Product:
 
   price: Decimal
 
-  @DefaultValue{fn(): 0}
+  @DefaultValue{0}
   inStock: Int
 
 type OrderState = "placed" | "paid" | "cancelled"
@@ -38,29 +41,32 @@ type OrderState = "placed" | "paid" | "cancelled"
 @Indexes{[Index{fields: ["customerId", "placedAt"]}]}
 struct Order:
   @PrimaryKey
+  @Generated
   id: Int
 
-  @References{fn(): target<Customer, "id">()}
+  @References<Customer, "id">
   customerId: Int
 
   state: OrderState
+
+  @Generated
   placedAt: Time
 
 @Table{"order_lines"}
 struct OrderLine:
   @PrimaryKey
-  @References{fn(): target<Order, "id">()}
+  @References<Order, "id">
   orderId: Int
 
   @PrimaryKey
-  @References{fn(): target<Product, "id">()}
+  @References<Product, "id">
   productId: Int
 
   quantity: Int
 
-const customers = tableOf<Customer>().generated("id", "since")
-const products = tableOf<Product>().generated("id")
-const orders = tableOf<Order>().generated("id", "placedAt")
+const customers = tableOf<Customer>()
+const products = tableOf<Product>()
+const orders = tableOf<Order>()
 const orderLines = tableOf<OrderLine>()
 
 const schema = Schema.of([customers, products, orders, orderLines])

@@ -2,18 +2,19 @@
 
 from '/std/json' import Json
 from '/std/time' import Time
-from '../schema/annotations' import PrimaryKey, Table
-from '../schema/table' import generated, Schema, tableOf
+from '../schema/annotations' import Generated, PrimaryKey, Table
+from '../schema/table' import Schema, tableOf
 
 @Table{"_orm_done"}
 struct Done:
   @PrimaryKey
   key: String
 
+  @Generated
   at: Time
   result: Json
 
-const done = tableOf<Done>().generated("at")
+const done = tableOf<Done>()
 
 # The tables the library itself needs, beside a program's own.
 const librarySchema = Schema.of([done])

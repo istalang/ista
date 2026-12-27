@@ -1,8 +1,8 @@
 from '/std/decimal' import Decimal
 from '/std/testing' import assertEq, Suite, Test, test
 from '/std/time' import Time
-from '../schema/annotations' import DefaultValue, PrimaryKey, References, target, Unique
-from '../schema/table' import generated, Schema, tableOf
+from '../schema/annotations' import DefaultValue, Generated, PrimaryKey, References, Unique
+from '../schema/table' import Schema, tableOf
 from './creation' import createTables
 from './dialects' import Dialect
 
@@ -16,29 +16,32 @@ fn creationSuite() -> Array<Test>: [
 
 struct User:
   @PrimaryKey
+  @Generated
   id: Int
 
   @Unique
   email: String
 
-  @References{fn(): target<Team, "id">()}
+  @References<Team, "id">
   teamId: Int
 
-  @References{fn(): target<User, "id">()}
+  @References<User, "id">
   bossId: Int?
 
+  @Generated
   since: Time
 
 struct Team:
   @PrimaryKey
+  @Generated
   id: Int
 
   @Unique
-  @References{fn(): target<User, "id">()}
+  @References<User, "id">
   ownerId: Int?
 
-const users = tableOf<User>().generated("id", "since")
-const teams = tableOf<Team>().generated("id")
+const users = tableOf<User>()
+const teams = tableOf<Team>()
 const schema = Schema.of([users, teams])
 
 fn onSQLite():
@@ -62,26 +65,26 @@ fn onPostgres():
 
 struct Every:
   @PrimaryKey
-  @DefaultValue{fn(): -5}
+  @DefaultValue{-5}
   a: Int
 
   @PrimaryKey
-  @DefaultValue{fn(): false}
+  @DefaultValue{false}
   b: Bool
 
-  @DefaultValue{fn(): 1.5}
+  @DefaultValue{1.5}
   c: Float
 
-  @DefaultValue{fn(): -0.10 as Decimal}
+  @DefaultValue{-0.10 as Decimal}
   d: Decimal
 
-  @DefaultValue{fn(): "it's"}
+  @DefaultValue{"it's"}
   e: String
 
-  @DefaultValue{fn(): Time{value: -3_600_001}}
+  @DefaultValue{Time{value: -3_600_001}}
   f: Time
 
-  @DefaultValue{fn(): ["it's"]}
+  @DefaultValue{["it's"]}
   g: Array<String>
 
 fn everyDefault():
@@ -100,7 +103,7 @@ struct Node:
   @Unique
   code: String
 
-  @References{fn(): target<Node, "code">()}
+  @References<Node, "code">
   parent: String?
 
 fn toItself():

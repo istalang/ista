@@ -20,10 +20,13 @@ struct Field:
   isUnique: Bool
   # whether its JSON has another name for it, or none
   isRenamed: Bool
-  default: (inert fn() -> any(Encodable))?
+  isGenerated: Bool
+  # what its `@DefaultValue` gives, in an array so that a `none` given is told from none given
+  defaults: Array<any(Encodable)>
   # whether a value is one of the field's
   takes: inert fn(any(Encodable)) -> Bool
-  to: (inert fn() -> Target)?
+  # what its `@References` name
+  to: Array<Target>
 
 type _KindName = "none" | "any" | "boolean" | "integer" | "real" | "decimal" | "text" | "time" | "unit" | "json"
 
@@ -47,11 +50,13 @@ struct Stored:
   # whether any JSON is one, as of a `Json`
   isAnyJson: Bool
 
+@CompileTime
 fn storedOf<T>() -> Stored:
   """How a database keeps the values of `T`."""
   const kinds: Array<_KindName> = [for Kind in keyof({ [F in _KindOf<T>]: Unit }): Kind]
   _storedAs(kinds)
 
+@CompileTime
 fn _storedAs(kinds: Array<_KindName>) -> Stored:
   const present = kinds.filter { it != "none" }
   Stored{
@@ -61,12 +66,14 @@ fn _storedAs(kinds: Array<_KindName>) -> Stored:
     isAnyJson: kinds.some { it == "any" }
   }
 
+@CompileTime
 fn isOne<T>(value: any(Encodable)) -> Bool:
   """Whether `value` is a `T`."""
   match value:
     case T: true
     case _: false
 
+@CompileTime
 fn _typeOf(kind: _KindName) -> ColumnType:
   match kind:
     case "boolean": ColumnType.Boolean
@@ -77,6 +84,7 @@ fn _typeOf(kind: _KindName) -> ColumnType:
     case "time": ColumnType.Time
     case "none" | "unit" | "any" | "json": ColumnType.Json
 
+@CompileTime
 fn columnOf(field: Field) -> ColumnInfo:
   """The column of `field`."""
   ColumnInfo{
@@ -87,26 +95,26 @@ fn columnOf(field: Field) -> ColumnInfo:
 
 fn defaultOf(field: Field) -> Result<Json, String>:
   """What `@DefaultValue` gives `field`, as JSON; `none` where it has none, and why not where it isn't one of its values."""
+  if field.defaults.length() == 0: return Ok(none)
+  const value = field.defaults[0]
+  const written = json.encode(value)
+  # Its type, not its JSON, says whether a field takes it: a text would pass for a time.
+  if field.takes(value) or field.stored.isAnyJson:
+    return Ok(written)
   const type = field.stored.type
-  match field.default:
-    case None: Ok(none)
-    case given:
-      const value = given()
-      const written = json.encode(value)
-      # Its type, not its JSON, says whether a field takes it: a text would pass for a time.
-      if field.takes(value) or field.stored.isAnyJson:
-        return Ok(written)
-      const takes = _spelled(type)
-      Err(
-        `it takes ${takes}, and is given ${json.stringify(written)}, which isn't one of its values; write \`@DefaultValue{fn(): …}\` giving ${takes}${_hint(type)}`
-      )
+  const takes = _spelled(type)
+  Err(
+    `it takes ${takes}, and is given ${json.stringify(written)}, which isn't one of its values; write \`@DefaultValue{…}\` with ${takes}${_hint(type)}`
+  )
 
+@CompileTime
 fn _spelled(type: ColumnType) -> String:
   match type:
     case ColumnType.Json | Other(...): "a value of its own type"
     case Integer: `an ${spelledType(type)}`
     case _: `a ${spelledType(type)}`
 
+@CompileTime
 fn _hint(type: ColumnType) -> String:
   match type:
     case Real: ", as in `1.0`"

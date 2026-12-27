@@ -6,8 +6,8 @@ from '../running/connections' import Connection
 from '../running/database' import Database
 from '../running/queries' import all
 from '../running/transactions' import Tx
-from '../schema/annotations' import PrimaryKey, Table
-from '../schema/table' import generated, Schema, tableOf
+from '../schema/annotations' import Generated, PrimaryKey, Table
+from '../schema/table' import Schema, tableOf
 from '../sql/creation' import createTables
 from '../sql/errors' import DbError, spelled
 from '../sql/fragments' import sqlText
@@ -24,9 +24,10 @@ struct Applied:
   @PrimaryKey
   name: String
 
+  @Generated
   at: Time
 
-const _applied = tableOf<Applied>().generated("at")
+const _applied = tableOf<Applied>()
 
 live async fn appliedIn(on: Connection) -> Result<Array<String>?, DbError>:
   """The names of the migrations the database has; `none` where it was never migrated."""

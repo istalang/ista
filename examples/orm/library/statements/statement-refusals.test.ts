@@ -6,15 +6,15 @@ import { errorsOf } from '../library.test-kit.ts';
 const header = `
 from './expressions/aggregates' import average, count, greatest, sum
 from './expressions/expr' import expr
-from './schema/annotations' import PrimaryKey
-from './schema/table' import generated, tableOf
+from './schema/annotations' import Generated, PrimaryKey
+from './schema/table' import tableOf
 from './statements/join' import join, leftJoin
 from './statements/nested' import one
 from './statements/query' import query
 from './statements/update' import delete, update
-struct User { @PrimaryKey id: Int, name: String, age: Int?, teamId: Int }
+struct User { @PrimaryKey @Generated id: Int, name: String, age: Int?, teamId: Int }
 struct Team { @PrimaryKey id: Int, name: String, size: Int }
-const users = tableOf<User>().generated("id")
+const users = tableOf<User>()
 const teams = tableOf<Team>()
 `;
 

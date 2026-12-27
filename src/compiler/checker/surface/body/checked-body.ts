@@ -275,6 +275,13 @@ export interface BodyFacts {
    */
   readonly passesOf: (header: FieldLoopHeader) => readonly FieldPass[];
   /**
+   * The pass of the field loop `header` heads that a field named `field` runs: the one naming it,
+   * else the pass of the others, which an instantiation reads as that field's own; undefined where
+   * the loop has neither. One pass, where `passesOf` reads them all: what a function nested in a
+   * loop is lowered from, once for each pass.
+   */
+  readonly passOf: (header: FieldLoopHeader, field: string) => FieldPass | undefined;
+  /**
    * What checking decided of `node`: a test or condition, an optional operand's or an iterating
    * construct's test, or a branch or case body (surface/body/decisions.ts): a body decided false
    * never runs, so nothing of it was checked and nothing is lowered.

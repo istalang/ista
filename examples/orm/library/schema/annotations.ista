@@ -1,6 +1,7 @@
 # What a table's struct says of its table, beyond its fields' names and types. Each is an ordinary struct, read by
-# `tableOf` alone. What a reference names is a function of types, `target<Team, "id">()`, so a misspelled column doesn't
-# compile, and it is called only when the table is read, so two tables may refer to each other.
+# `tableOf`, and `@Generated` by the types of an insert and an update too. What a reference names it names by types,
+# `@References<Team, "id">`, so a misspelled column doesn't compile; its names are read only when the table is, so two
+# tables may refer to each other.
 #
 # What the database calls a table and its columns is read here too, so what reads a struct and what only names one agree.
 """The annotations of a table's struct: `@Table`, `@Column`, `@PrimaryKey`, `@Unique`, `@References` and the like."""
@@ -30,40 +31,63 @@ struct Indexes:
   """On a table's struct, the indexes over several columns: `@Indexes{[Index{fields: ["teamId", "email"]}]}`."""
   indexes: Array<Index>
 
-struct DefaultValue:
+struct Generated
   """
-  On a field, what the rows already there get when a migration adds its column: `@DefaultValue{fn(): 0}`. An insert still
+  On a field, the database fills its column, so an insert leaves it out and an update never writes it: an `Int` that is
+  the whole primary key is counted, and a `Time` is the moment of the insertion.
+  """
+
+@CompileTime
+fn _generatedKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Generated, R, K>() != none:
+      keys.push(Type.literal(K))
+  Type.union(keys)
+
+# The fields of `R` the database fills, those with `@Generated`.
+type GeneratedOf<R: {}>: keyof(R) = _generatedKeys<R>()
+
+struct DefaultValue<T: Encodable>:
+  """
+  On a field, what the rows already there get when a migration adds its column: `@DefaultValue{0}`. An insert still
   gives every field.
   """
-  # A function, since an annotation holds no `any` value; one typed by its value instead is found only by code that
-  # guesses its type, so one of a wrong type would be read as none.
-  value: inert fn() -> any(Encodable)
+  value: T
 
 struct Target:
-  """What a reference points at, by the database's names; `target` makes one."""
+  """What a reference points at, by the database's names."""
   table: String
   column: String
 
-struct References:
-  """On a field, its value is one of another table's column: `@References{fn(): target<Team, "id">()}`."""
-  to: inert fn() -> Target
+struct References<R: {}, K in keyof(R)>
+  """On a field, its value is one of another table's column: `@References<Team, "id">`."""
 
-fn target<R: {}, K in keyof(R)>() -> Target:
+trait Referring:
+  """An annotation saying which column a field refers to, whatever table it is of."""
+  fn target(self: Self) -> Target
+
+@CompileTime
+fn target<R: {}, K in keyof(R)>(self: References<R, K>) -> Target:
   """The column of the field `K` of the table whose rows are `R`."""
   Target{table: tableName<R>(), column: columnName<R, K>()}
 
+@CompileTime
 fn tableName<R: {}>() -> String:
   """What the database calls the table whose rows are `R`."""
   annotation<Table, R>()?.name ?? snakeCase(annotation<TypeName, R>()?.name ?? "")
 
+@CompileTime
 fn columnName<R: {}, K in keyof(R)>() -> String:
   """What the database calls the column of `R`'s field `K`."""
   columnNameOf(annotation<Column, R, K>(), K)
 
+@CompileTime
 fn columnNameOf(given: Column?, field: String) -> String:
   """What the database calls the column of `field`, whose `@Column` is `given`."""
   given?.name ?? snakeCase(field)
 
+@CompileTime
 fn snakeCase(name: String) -> String:
   """`name` in snake case: `teamId` is `team_id`, `userID` `user_id`, `HTTPServer` `http_server`, `address2` itself."""
   const letters = [for each in name: each]
@@ -76,8 +100,10 @@ fn snakeCase(name: String) -> String:
     ) + letters[i].toLowerCase()
   words
 
+@CompileTime
 fn _isCapital(letter: String) -> Bool:
   letter.toLowerCase() != letter
 
+@CompileTime
 fn _isSmall(letter: String) -> Bool:
   letter.toUpperCase() != letter

@@ -32,7 +32,7 @@ import {
   firstRecorded,
   typesJoined,
 } from './pass-joins.ts';
-import { coreAt, type RecordedBody, throughCore } from './recorded-body.ts';
+import { coreAt, passRunBy, type RecordedBody, throughCore } from './recorded-body.ts';
 
 /**
  * How a body answers one fact: read as `pass` checked it, from what it recorded (`bodyAt` reads
@@ -338,6 +338,16 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     instantiated: (passesOf, by) => {
       const passes = new WeakMap<FieldLoopHeader, readonly FieldPass[]>();
       return (header) => memo(passes, header, () => by.passes(passesOf(header)));
+    },
+  },
+  passOf: {
+    at: (recorded, pass, bodyAt) => (header, field) => {
+      const own = passRunBy(recorded, pass, header, field);
+      return own && { visits: own.visits, key: own.key, value: own.value, body: bodyAt(own.pass) };
+    },
+    instantiated: (passOf, by) => (header, field) => {
+      const pass = passOf(header, field);
+      return pass && by.pass(pass, field);
     },
   },
   decisionOf: {

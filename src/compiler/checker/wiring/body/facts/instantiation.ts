@@ -43,6 +43,11 @@ export interface Instantiation extends FactSlots {
    * per field, every pass then in field order (§5.2), as the loop runs them.
    */
   readonly passes: (passes: readonly FieldPass[]) => readonly FieldPass[];
+  /**
+   * The pass `field` runs (`CheckedBody.passOf`), read as `passes` reads it: the pass of the
+   * others as the field's own, its key the field's name.
+   */
+  readonly pass: (pass: FieldPass, field: string) => FieldPass;
   /** What a body's flows are built from: its roots' parameters and its calls' results substituted. */
   readonly flows: (source: FlowSource) => FlowSource;
 }
@@ -66,6 +71,13 @@ export function instantiationBy(
     memo(concreteTypes, type, () => unfolded(substituted.type(type)));
   // Read as an expression's type is, so a step's temporary is of the type its value is read as.
   const fits = (step: FitStep) => instantiatedFits(step, { concrete, fitOf: checker.fitOf });
+  // The pass of the others as the field `name`'s own: visiting it, its key the field's name.
+  const ofField = (pass: FieldPass, key: ParameterKey, name: string) =>
+    instantiatedPass(
+      { ...pass, visits: { kind: 'field', name } },
+      new Map([...substitution, [key, literalType(name)]]),
+      checker,
+    );
   return {
     substitution,
     checker,
@@ -84,18 +96,16 @@ export function instantiationBy(
         })),
       })),
     }),
+    pass: (pass, field) =>
+      pass.visits.kind === 'others' && pass.key.kind === 'parameter'
+        ? ofField(pass, pass.key.declaration, field)
+        : instantiatedPass(pass, substitution, checker),
     passes: (passes) => {
       const split = passes.flatMap((pass) => {
         const known = knownFields(pass, substituted);
         return known === undefined
           ? [instantiatedPass(pass, substitution, checker)]
-          : known.names.map((name) =>
-              instantiatedPass(
-                { ...pass, visits: { kind: 'field', name } },
-                new Map([...substitution, [known.key, literalType(name)]]),
-                checker,
-              ),
-            );
+          : known.names.map((name) => ofField(pass, known.key, name));
       });
       const named = split.flatMap((pass) =>
         pass.visits.kind === 'field' ? [{ name: pass.visits.name, pass }] : [],

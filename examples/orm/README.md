@@ -47,7 +47,7 @@ What each module gives, under `/lib/orm/`:
 | Module | Names |
 | --- | --- |
 | `schema/table` | `tableOf`, `Schema` |
-| `schema/annotations` | `Table`, `Column`, `PrimaryKey`, `Unique`, `References`, `target`, `Indexes`, `Index`, `DefaultValue` |
+| `schema/annotations` | `Table`, `Column`, `PrimaryKey`, `Unique`, `References`, `Generated`, `Indexes`, `Index`, `DefaultValue` |
 | `expressions/expr`, `expressions/aggregates`, `expressions/raw` | `expr`; `count`, `sum`, `average`, `greatest`, `least`; `sql` |
 | `statements/query`, `statements/join`, `statements/nested` | `query`, `exists`, `asc`, `desc`; `join`, `leftJoin`; `one`, `many`, `oneOf` |
 | `statements/insert`, `statements/update` | `insert`, `Conflict`; `update` and `delete` |
@@ -65,20 +65,24 @@ A table is a struct, its rows' type, and annotations say the rest (`shop/schema.
 @Table{"customers"}
 struct Customer:
   @PrimaryKey
+  @Generated
   id: Int
 
   @Unique
   email: String
 
+  @Generated
   since: Time
 
-const customers = tableOf<Customer>().generated("id", "since")
+const customers = tableOf<Customer>()
 const schema = Schema.of([customers, products, orders, orderLines])
 ```
 
 - **Names** are the type's and the fields' in snake case, `customerId` being `customer_id`; `@Table` and `@Column` give others.
-- **`generated`** names what the database fills: an `Int` key it counts, a `Time` of insertion. An insert leaves them out, and gives
+- **`@Generated`** marks what the database fills: an `Int` key it counts, a `Time` of insertion. An insert leaves them out, and gives
   every other field, one optional or with a `@DefaultValue` too: adding `nick: String?` makes each `insert` say `nick: none`.
+- **`@References<Customer, "id">`** on a field says its value is one of that table's column, named by types, so a misspelled one
+  doesn't compile. `@DefaultValue{0}` is what the rows already there get when a migration adds the column.
 - **A column's type** follows its field's: `Bool`, `Int`, `Float`, `Decimal`, `String` and unions of texts, `Time`; every other
   type that has a JSON form is kept as JSON. `T?` may be null.
 - **A table that can't be is a compile error** at its constant: no key, a reference to a table the schema lacks, a default that is
