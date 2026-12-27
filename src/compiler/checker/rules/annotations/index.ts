@@ -55,12 +55,13 @@ import {
   type ReadAt,
   statementPlace,
 } from '../../surface/declared/annotations/checked-annotation.ts';
+import type { CompileTimeFacts } from '../../surface/declared/annotations/compile-time-facts.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember, NominalType } from '../../types/type/index.ts';
 import { namesTypeParameterIn } from './closed-value.ts';
-import { type CompileTimeFacts, compileTimeFacts } from './compile-time.ts';
+import { compileTimeFacts } from './compile-time.ts';
 import { fieldPlaceOf } from './field-places.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';

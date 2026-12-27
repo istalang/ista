@@ -41,7 +41,6 @@ import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
-import type { CompileTimeFacts } from '../rules/annotations/compile-time.ts';
 import type { ValueSite } from '../surface/body/checked-fit.ts';
 import type { ReachedCall } from '../surface/calls/call-walks.ts';
 import type { ExpansionRun } from '../surface/calls/expansion-run.ts';
@@ -50,6 +49,7 @@ import type {
   CheckedAnnotation,
   Known,
 } from '../surface/declared/annotations/checked-annotation.ts';
+import type { CompileTimeFacts } from '../surface/declared/annotations/compile-time-facts.ts';
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { ComputedAliasQueries } from '../surface/declared/computed-aliases.ts';
 import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';

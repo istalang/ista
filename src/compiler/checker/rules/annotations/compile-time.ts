@@ -47,8 +47,6 @@ import {
   isFieldsFunction,
 } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
-import type { TopConstant } from '../../../syntax/items.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
@@ -58,6 +56,13 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { ReachedCall } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import type {
+  Brought,
+  CompileTimeFacts,
+  DeclaredConstant,
+  Facts,
+  Refused,
+} from '../../surface/declared/annotations/compile-time-facts.ts';
 import { isHostExtern } from '../../surface/declared/host-externs.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
@@ -65,40 +70,6 @@ import { declaredOutsideBodies } from '../../types/written/names/declared-values
 import { namesWritten } from '../../types/written/names/layout-names.ts';
 import { codeBodiesOf, constantCodeOf, isTopConstant } from '../flow/function-code.ts';
 import { callsRunBy } from '../reach/run-calls.ts';
-
-/** A constant a module declares: one with an initializer, or an extern one. */
-type DeclaredConstant = TopConstant | ExternConstantDeclaration;
-
-/** A mistake of some code, at the node of that code making it. */
-type Refused = { readonly at: NodeOf<string> } & (
-  | { readonly kind: 'names'; readonly named: string; readonly holding: string | undefined }
-  | { readonly kind: 'calls'; readonly callee: string; readonly why: 'marked' | 'host' }
-  | { readonly kind: 'reads'; readonly constant: string; readonly type: string }
-);
-
-/** Code some code brings in at one of its nodes, judged as its own. */
-interface Brought {
-  readonly at: NodeOf<string>;
-  /** What is brought in: a function's or a constant's code, an entry each, or code of one call. */
-  readonly code:
-    | { readonly kind: 'function'; readonly declaration: FunctionDeclaration }
-    | { readonly kind: 'constant'; readonly declaration: DeclaredConstant }
-    | { readonly kind: 'defaults'; readonly of: FunctionDeclaration; readonly facts: Facts };
-  /** What a report names it by among the calls leading to a mistake; none for code with no name. */
-  readonly name: string | undefined;
-}
-
-/** What a piece of code does that the rule refuses, and the code it brings in. */
-export interface Facts {
-  readonly refused: readonly Refused[];
-  readonly brought: readonly Brought[];
-}
-
-/** The facts of each function's and each constant's code, an entry each (the banner). */
-export interface CompileTimeFacts {
-  readonly ofFunction: (declaration: FunctionDeclaration) => Facts;
-  readonly ofConstant: (declaration: DeclaredConstant) => Facts;
-}
 
 /** A piece of code: nodes of `module`'s, with the calls running them makes. */
 interface Code {
