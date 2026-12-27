@@ -1,0 +1,57 @@
+# A mapped struct type's value given by an alias computed by a call (§5.2, §4.6), the key its
+# member parameter, and keys left out by a computed key set: reduced at a struct field by field;
+# with the struct open, a generic body reads and builds it key by key as it does any mapped struct
+# type; and a field computed `Never` stays a field, one no value fits, keys being left out one way.
+
+from '/std/json' import Encodable, stringify
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Counted
+struct Immutable
+
+fn patchValue<R: {}, K in keyof(R)>() -> Type:
+  if annotation<Counted, R, K>() != none: Type.of<Int?>() else: Type.of<R[K]?>()
+
+fn immutableKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Immutable, R, K>() != none: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type ImmutableOf<R: {}>: keyof(R) = immutableKeys<R>()
+type PatchValue<R: {}, K in keyof(R)> = patchValue<R, K>()
+type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
+
+struct User:
+  @Immutable
+  id: Int
+  name: String
+  @Counted
+  visits: String
+
+fn patch(change: Patch<User>) -> String: stringify(change)
+
+fn names<R: {}>(change: Patch<R>) -> Array<String>: [for name, _ in ...change: name]
+
+fn copied<R: {}>(change: Patch<R>) -> Patch<R>: struct{for K in keyof(Patch<R>): [K]: change[K]}
+
+fn refusedValue<R: {}, K in keyof(R)>() -> Type:
+  if annotation<Immutable, R, K>() != none: Type.of<Never>() else: Type.of<R[K]>()
+type Refusing<R: {}> = { [K in keyof(R)]: RefusedValue<R, K>? }
+type RefusedValue<R: {}, K in keyof(R)> = refusedValue<R, K>()
+
+fn refusing(change: Refusing<User>) -> String: stringify(change)
+
+@Suite{"computed mapped values"}
+fn suite() -> Array<Test>: [
+  test("each field takes the type its call gives", fn():
+    assertEq(patch(struct{name: "x", visits: 3}), `{"name":"x","visits":3}`))
+  test("a computed key set leaves its keys out", fn():
+    assertEq(patch(struct{name: none, visits: none}), `{"name":null,"visits":null}`))
+  test("a generic body reads it key by key", fn():
+    assertEq(names<User>(struct{name: "x", visits: 3}), ["name", "visits"]))
+  test("a generic body builds it key by key", fn():
+    assertEq(patch(copied<User>(struct{name: "x", visits: none})), `{"name":"x","visits":null}`))
+  test("a field computed Never stays a field", fn():
+    assertEq(refusing(struct{id: none, name: "x", visits: "3"}), `{"id":null,"name":"x","visits":"3"}`))
+]

@@ -47,7 +47,7 @@ const disposability: Handlers<CheckerContext, Guaranteed, [], boolean> = {
   union: neverDisposable,
   keys: neverDisposable,
   mapped: neverDisposable,
-  reducible: neverDisposable,
+  reducible: requiresDispose,
   recursive: neverDisposable,
   anonymous: neverDisposable,
   tuple: neverDisposable,
