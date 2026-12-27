@@ -194,11 +194,16 @@ export class ComputedAliases implements ComputedAliasQueries {
     const bound = substituteCondition(this.boundOf(declaration), substitution, rules);
     return checker.rootGoals.meets(searchSite(checker), type, bound)
       ? type
-      : failing(use, {
-          kind: 'outsideBound',
-          result: type,
-          bound: conditionText(bound, shortfallWording(checker, type)),
-        });
+      : failing(
+          use,
+          declaration.bound === undefined
+            ? { kind: 'notSimple', result: type }
+            : {
+                kind: 'outsideBound',
+                result: type,
+                bound: conditionText(bound, shortfallWording(checker, type)),
+              },
+        );
   }
 }
 

@@ -59,7 +59,7 @@ fn holds<T>(values: Array<Kept<T>>): ()
 fn wraps<T>(value: Holding<T>): ()
 #~^ 5609 `value: Holding<T>`
 fn livePlain(value: Plain<Future<Int, Live>>): ()
-#~^ 5974 `Plain<Future<Int, Live>>`
+#~^ 5979 `Plain<Future<Int, Live>>`
 
 # An alias taking no type parameter is computed once, and fails at each use alike.
 fn failing() -> Type: panic("never a type")

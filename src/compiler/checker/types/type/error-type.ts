@@ -30,12 +30,13 @@ export interface ComputedUse extends RecursiveUse {
 
 /**
  * Why the call computing an alias's use gave no type (§4.6): its run failed; what it gave is
- * outside the alias's bound, or the type of no value the alias may stand for; computing it needs
+ * outside the bound the alias states, or, where it states none, of a kind a use may not hold (`notSimple`); computing it needs
  * the use itself, through `links`, the declarations between the use and itself.
  */
 export type ComputingFailure =
   | ConstantFailure
   | { readonly kind: 'outsideBound'; readonly result: Type; readonly bound: string }
+  | { readonly kind: 'notSimple'; readonly result: Type }
   | { readonly kind: 'cycle'; readonly links: readonly string[] };
 
 /**

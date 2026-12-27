@@ -33,6 +33,8 @@ export function computingFailure(
         typeText(why.result),
         why.bound,
       );
+    case 'notSimple':
+      return checkerDiagnostics.computedNotSimple(at, use, called, typeText(why.result));
     case 'cycle':
       // The function's own entry is the path's first link wherever the run got to it.
       return checkerDiagnostics.computedCycle(
