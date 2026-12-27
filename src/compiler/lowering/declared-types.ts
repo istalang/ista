@@ -160,6 +160,9 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
     return type === parameter.type ? parameter : { ...parameter, type };
   };
   const concreteFields = concreteFieldsBy(concrete);
+  // Every function nested in a body reads it again, a field loop's passes with it: one lambda in a
+  // loop instantiated each pass once for each, work quadratic in the fields.
+  const instantiated = new WeakMap<CheckedBody, WeakMap<object, CheckedBody>>();
   const concreteConstant = (constant: CheckedConstant | undefined) => {
     if (constant?.type === undefined) {
       return constant;
@@ -196,8 +199,15 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
       concreteIn(substitution, checker.resultOf(declaration)),
     constantOf: (declaration) => concreteConstant(checker.constantOf(declaration)),
     constantNamed: (module, name) => concreteConstant(checker.constantNamed(module, name)),
-    bodyOf: (owner) =>
-      bodyOfOwner(checker, owner)?.instantiated(substitutionOfOwner(owner), checker),
+    bodyOf: (owner) => {
+      const checked = bodyOfOwner(checker, owner);
+      return (
+        checked &&
+        memo(memo(instantiated, checked, bodiesByInstance), instanceOf(owner), () =>
+          checked.instantiated(substitutionOfOwner(owner), checker),
+        )
+      );
+    },
     flowOf: (body, root) => body.flowOf(root, checker),
     nestedFlowOf: (body, node) => body.nestedFlowOf(node, checker),
     writtenSignatureOf: (declaration) => ({
@@ -209,6 +219,29 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
       checker.lookup.typeOfNode(checker.moduleOf(declaration), declaration.type) ??
       unreachable(`The extern constant '${declaration.name.text}' was never checked.`),
   };
+}
+
+const bodiesByInstance = () => new WeakMap<object, CheckedBody>();
+
+/**
+ * What tells `owner`'s instance of its body apart, by identity: the functions nested in one entry
+ * share their owner's, and another object of the same instance only instantiates again.
+ */
+function instanceOf(owner: BodyOwner): object {
+  switch (owner.kind) {
+    case 'function':
+    case 'defaults':
+      return owner.instance;
+    case 'annotation':
+      return owner.of ?? owner.annotation;
+    case 'alias':
+      return owner.arguments;
+    case 'constant':
+    case 'contextConstant':
+      return owner.declaration;
+    default:
+      return owner satisfies never;
+  }
 }
 
 /** The body `owner` is, as checked, before its instance reads it. */
