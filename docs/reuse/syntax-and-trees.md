@@ -12,7 +12,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 
 ## Units
 
-- Read the type name an annotation writes, including bare, applied and initialized forms, with `annotationPath` (`src/compiler/syntax/expressions/access/index.ts`). The parser and single-annotation queries share this reading.
+- Read the type name an annotation writes, including bare, applied and initialized forms, with `annotationPath` (`src/compiler/syntax/expressions/access/index.ts`). The parser and single-annotation queries share this reading. A struct named alone is already the literal giving no field (`StructLiteral.bare`, `grammar/layout/annotations.ts`), so nothing after the parser tells `@Name` from `@Name{}`; only a constant's name stays an `Identifier`.
 
 - traverse the written fields and defaults of a struct or each enum variant in declaration order → `writtenFieldGroups` in `src/compiler/syntax/declarations/field-defaults.ts`. A single row's defaults are resolved on demand. One row, a struct's or a variant's by name → `writtenFieldGroupOf`. Use `validFields` (`src/compiler/syntax/declarations/fields.ts`) to drop parser recovery entries.
 - identify the end of a lexical operand for a slash or editor completion → `endsOperand` (`src/compiler/syntax/tokens/operand-ends.ts`); the one rule for whether a slash opens a regex or divides, which the text alone decides → `startsRegex` (`src/compiler/scanner/regex.ts`): never ask the grammar; the VS Code grammar can't call it and holds a copy to change with it (`.vscode/extensions/ista/syntaxes/ista.tmLanguage.json`, `regex.match`, held by `test/vscode-grammar.test.ts`); classify a printed item for a separating comma → `needsLeadingComma` (`src/compiler/parser/parse.ts`) reads the actual prefix and infix grammar

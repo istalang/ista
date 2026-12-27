@@ -4,8 +4,9 @@
  * An annotation's value is parsed as a postfix expression, the same grammar as a struct literal,
  * and then held to the shape the spec allows: a possibly qualified struct name, with type arguments
  * or not, bare or followed by `{…}`. Anything else, such as a call, is reported but kept, so the
- * tree shows what was written. A struct named bare is its literal giving no field (`bare`), so
- * everything after the parser reads one form for `@Name` and `@Name{}`, each field its default;
+ * tree shows what was written. A struct named alone is its literal giving no field (`bare`), and
+ * so is one before empty braces, so everything after the parser reads one form for `@Name` and
+ * `@Name{}`, each field its default, and the formatter writes the first;
  * a name cased as a value's is a constant's, read as it is (§4.1 gives types and values their
  * cases). An annotation compares nothing, so a `<` after its name is always
  * type arguments, even where what follows on the line could go on with a comparison: its item,
@@ -19,8 +20,8 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { Span } from '../../../../foundation/text/span.ts';
 import { casedAsType } from '../../../../foundation/language/names/naming.ts';
+import type { Span } from '../../../../foundation/text/span.ts';
 import { annotationPath, qualifiedPath } from '../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
@@ -50,15 +51,24 @@ export function parseAnnotation(parser: Parser): Annotation | undefined {
   return { kind: 'Annotation', span: parser.spanFrom(at.span.start), value };
 }
 
-/** The literal `value` is where it names a struct bare (the banner); undefined for any other. */
+/**
+ * The literal giving no field `value` is, where it names a struct alone or before empty braces
+ * (the banner); undefined for any other.
+ */
 function bareLiteral(value: Expression): StructLiteral | undefined {
+  if (value.kind === 'StructLiteral') {
+    return value.type !== undefined && value.items.length === 0
+      ? { ...value, bare: true }
+      : undefined;
+  }
   const applied = value.kind === 'TypeApplication' ? value : undefined;
   const path = qualifiedPath(applied?.target ?? value);
   if (path === undefined || !casedAsType(lastName(path).text)) {
     return undefined;
   }
   const { span } = value;
-  const type = { kind: 'NamedType', span, path, typeArguments: applied?.typeArguments ?? [] } as const;
+  const typeArguments = applied?.typeArguments ?? [];
+  const type = { kind: 'NamedType', span, path, typeArguments } as const;
   return { kind: 'StructLiteral', span, type, items: [], bare: true };
 }
 

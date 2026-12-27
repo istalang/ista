@@ -60,6 +60,7 @@ import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember, NominalType } from '../../types/type/index.ts';
 import { namesTypeParameterIn } from './closed-value.ts';
+import { type CompileTimeFacts, compileTimeFacts } from './compile-time.ts';
 import { fieldPlaceOf } from './field-places.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
@@ -82,9 +83,11 @@ export class Annotations implements AnnotationChecks {
   readonly #typed: EntryTable<CheckerNote, Annotation, CheckedAnnotation | undefined, ModuleId>;
   /** Each annotation's value, entries apart from its type (value.ts). */
   readonly #values: AnnotationValues;
+  readonly compileTimeFacts: CompileTimeFacts;
 
   constructor(seams: AnnotationSeams) {
     this.#seams = seams;
+    this.compileTimeFacts = compileTimeFacts(seams.checker);
     this.#checked = seams.checker.entries.table({
       name: 'annotations',
       compute: (item, { module, place }) => this.#check(module, item, place),

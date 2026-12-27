@@ -209,14 +209,28 @@ function judge(
     const site = at ?? own;
     const declaration = code.kind === 'defaults' ? code.of : code.declaration;
     if (once(judged, site, `code ${checker.typeKeys.identityOf(declaration)}`)) {
-      const brought =
-        code.kind === 'defaults'
-          ? code.facts
-          : code.kind === 'function'
-            ? checker.compileTimeFacts.ofFunction(code.declaration)
-            : checker.compileTimeFacts.ofConstant(code.declaration);
-      judge(judged, brought, site, called === undefined ? through : [...through, called]);
+      judge(
+        judged,
+        factsBrought(checker, code),
+        site,
+        called === undefined ? through : [...through, called],
+      );
     }
+  }
+}
+
+/** The facts of `code`, which some code brings in. */
+function factsBrought(checker: CheckerContext, code: Brought['code']): Facts {
+  const { compileTimeFacts: facts } = checker.annotations;
+  switch (code.kind) {
+    case 'defaults':
+      return code.facts;
+    case 'function':
+      return facts.ofFunction(code.declaration);
+    case 'constant':
+      return facts.ofConstant(code.declaration);
+    default:
+      return code satisfies never;
   }
 }
 
@@ -249,7 +263,13 @@ function diagnosticOf(
         refused.holding,
       );
     case 'calls':
-      return checkerDiagnostics.compileTimeCalls(at.span, name, through, refused.callee, refused.why);
+      return checkerDiagnostics.compileTimeCalls(
+        at.span,
+        name,
+        through,
+        refused.callee,
+        refused.why,
+      );
     case 'reads':
       return checkerDiagnostics.compileTimeReads(
         at.span,
@@ -263,29 +283,33 @@ function diagnosticOf(
   }
 }
 
+/** The facts of a piece of code as they are collected. */
+interface Collecting {
+  readonly checker: CheckerContext;
+  readonly code: Code;
+  readonly refused: Refused[];
+  readonly brought: Brought[];
+}
+
 /** What `code` does that the rule refuses, and what it brings in. */
 function factsOf(checker: CheckerContext, code: Code): Facts {
   const tree = checker.inputs.treeOf(code.module);
-  const facts = { refused: [] as Refused[], brought: [] as Brought[] };
+  const facts: Collecting = { checker, code, refused: [], brought: [] };
   for (const name of namesWritten(tree, code.roots, 'code')) {
-    nameFacts(checker, code.module, name, facts);
+    nameFacts(facts, name);
   }
   for (const { site, call } of code.calls) {
     if (call.kind === 'function') {
-      callFacts(checker, code, call, site, facts);
+      callFacts(facts, call, site);
     }
   }
-  return facts;
+  return { refused: facts.refused, brought: facts.brought };
 }
 
-/** Adds what `name`, which code of `module` writes, does or brings in. */
-function nameFacts(
-  checker: CheckerContext,
-  module: ModuleId,
-  name: Identifier,
-  facts: { refused: Refused[]; brought: Brought[] },
-): void {
-  const entity = checker.bindings.entityOf(module, name);
+/** Adds what `name`, which the code writes, does or brings in. */
+function nameFacts(facts: Collecting, name: Identifier): void {
+  const { checker, code } = facts;
+  const entity = checker.bindings.entityOf(code.module, name);
   if (entity?.kind === 'type') {
     const [computed] = checker.computedAliases.namedBy(entity);
     if (computed !== undefined) {
@@ -293,18 +317,13 @@ function nameFacts(
       facts.refused.push({ kind: 'names', at: name, named: name.text, holding });
     }
   } else if (entity?.kind === 'variable' && localFunctionOf(entity) === undefined) {
-    constantFacts(checker, entity, name, facts);
+    constantFacts(facts, entity, name);
   }
 }
 
-/** Adds what `call`, made at `site` by `code`, does or brings in. */
-function callFacts(
-  checker: CheckerContext,
-  code: Code,
-  call: FunctionCall,
-  site: NodeOf<string>,
-  facts: { refused: Refused[]; brought: Brought[] },
-): void {
+/** Adds what `call`, which the code makes at `site`, does or brings in. */
+function callFacts(facts: Collecting, call: FunctionCall, site: NodeOf<string>): void {
+  const { checker, code } = facts;
   const callee = call.function;
   const module = checker.moduleOf(callee);
   const marked = checker.annotations.compileTimeOf(callee);
@@ -337,7 +356,11 @@ function callFacts(
       extents.some((extent) => encloses(extent, spanIn(tree, each.span))),
     );
     const leftFacts = factsOf(checker, { module, roots: left, calls });
-    facts.brought.push({ at: site, code: { kind: 'defaults', of: callee, facts: leftFacts }, name: undefined });
+    facts.brought.push({
+      at: site,
+      code: { kind: 'defaults', of: callee, facts: leftFacts },
+      name: undefined,
+    });
   } else {
     // An extern has no code: its facts are its signature's. Any other is looked through.
     const name = callee.isExtern ? undefined : declaredFunctionName(callee);
@@ -346,12 +369,8 @@ function callFacts(
 }
 
 /** Adds what a read `at` of `variable` does or brings in, where it is a constant a module declares. */
-function constantFacts(
-  checker: CheckerContext,
-  variable: VariableEntity,
-  at: Identifier,
-  facts: { refused: Refused[]; brought: Brought[] },
-): void {
+function constantFacts(facts: Collecting, variable: VariableEntity, at: Identifier): void {
+  const { checker } = facts;
   const { owner } = variable;
   const type = declaredOutsideBodies(checker, variable);
   if (type === undefined || !(isTopConstant(owner) || owner.kind === 'ExternConstantDeclaration')) {

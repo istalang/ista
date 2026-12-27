@@ -1,6 +1,6 @@
 # An annotation naming its struct alone is that struct with every field left to its default (§5.5,
 # §5.2): one with no fields, and one whose fields all have defaults, where braces giving no field
-# say the same. A generic one takes its type arguments after its name, and a default may compute.
+# say the same of either. A generic one takes its type arguments after its name, and a default may compute.
 
 from '/std/testing' import assertEq, Suite, Test, test
 
@@ -21,6 +21,7 @@ fn base() -> Int: 4
 struct Bare { n: Int }
 
 @Limit{}
+@Marker{}
 struct Braced { n: Int }
 
 @Limit{max: 3}

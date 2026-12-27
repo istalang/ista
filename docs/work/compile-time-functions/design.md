@@ -214,6 +214,32 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
     `strings` and `math`, every one with a body there but the wait and resolver machinery, found by annotating all
     and removing what the rule refused: none was refused.
 
+- **As built (P17), the human's correction of P6:** the annotation never spreads. P6 refused a callee for lacking
+  it, so it reached everything a function called, a constant's initializer among it (`tableOf` could not carry it
+  while std json did not).
+  - *Looked through:* what a piece of code does is an entry (`compileTimeFacts`, a function's and a constant's, in
+    `rules/annotations/compile-time.ts`): the names it writes that the rule refuses, the calls it makes of what the
+    build never runs, and the code it brings in (a callee without the annotation, a constant, the defaults a literal
+    leaves out). The entries hold nodes and names, no checker, so a later check takes them over. A judged function
+    walks them, each code once per node of its own text bringing it in, and reports there with the calls leading to
+    the code at fault. A callee carrying the annotation is still taken by its head.
+  - *What the build never runs* is what a build-time run already refused where a native reached a capability
+    (`runtime/run/executions/refused-capabilities.ts`): the clock, random values, the log, a host's externs. The
+    checker now knows them: `@CompileTime{false}` on the std's four externs (`time.now`, `random.integer`,
+    `random.uuid`, `log.write`), and every extern a host implements with no annotation. Reaching one is 5977. A run
+    meeting one was, and is, 5971 at the value.
+  - *`@CompileTime{false}` stands on an extern alone* (5981 on a function with code). A run refuses by capability,
+    never by a mark on code, and std entries are kept for builds and build-time runs alike, so a function with code
+    could not be refused where a run meets it without lowering it two ways. What such a function reaches is found
+    through it, statically and at run, so nothing is lost but the wish to forbid a pure function.
+  - *One annotation, two forms* needed a field (`runs: Bool = true`), and §5.2 wrote only a struct without fields
+    bare. The human chose the general rule: an annotation naming its struct alone is that struct with every field
+    its default. The parser makes it the literal giving no field (`StructLiteral.bare`), told from a constant's name
+    by its case, so the checker, the literal reader, the flow and lowering read the one form they read for
+    `Name{}`; the formatter writes an annotation giving no field bare.
+  - P6's five extensions are now only more code to look through; an extern is no longer judged by its signature: a
+    std one's names nothing computed, a host's is never run.
+
 ### 5. An annotation read by a trait it meets
 
 ```ista

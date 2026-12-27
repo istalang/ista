@@ -29,6 +29,7 @@ struct TableOf<R: {}>:
   """A table whose rows are `R`."""
   info: TableInfo
 
+@CompileTime
 fn tableOf<R: { [_]: Encodable & Decodable }>() -> TableOf<R>:
   """
   The table whose rows are `R`, a struct with a `@PrimaryKey`: `const users = tableOf<User>()`. Kept in a

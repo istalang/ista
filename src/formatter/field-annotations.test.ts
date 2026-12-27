@@ -77,6 +77,27 @@ describe('annotated fields', () => {
     expect(formattedTwice(text)).toEqual([expected, expected]);
   });
 
+  it('write an annotation giving no field as its struct alone, keeping braces a comment stands in', () => {
+    const text = lines(
+      '@MustUse{}',
+      '@Tag<Int>{}',
+      '@Kept{',
+      '  # why',
+      '}',
+      'struct P { x: Int }',
+    );
+    const expected = lines(
+      '@MustUse',
+      '@Tag<Int>',
+      '@Kept{',
+      '  # why',
+      '}',
+      'struct P:',
+      '  x: Int',
+    );
+    expect(formattedTwice(text)).toEqual([expected, expected]);
+  });
+
   it('keep fields without annotations as they were', () => {
     const text = 'struct P { x: Int, y: Int }\n';
     expect(formattedTwice(text)).toEqual([text, text]);
