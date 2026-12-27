@@ -18,6 +18,7 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
+import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import type { HandlersBy } from '../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
@@ -27,6 +28,7 @@ import { literalTypeForm } from '../../checker/surface/declared/constants/litera
 import type { Operation, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { entriesOf, namedParts } from '../../checker/surface/flow/made-parts.ts';
 import type { Type } from '../../checker/types/type/index.ts';
+import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
@@ -122,7 +124,14 @@ function constantOf(
     : context.constant(constantValue(context, form), type, span);
 }
 
-/** The constant `form` a literal made, of `type`: its reader's own, a copy of the pool's built in one walk. */
+/** How many plain items an array is built of where it stands, as one instruction (`madeConstant`). */
+const fewItems = 8;
+
+/**
+ * The constant `form` a literal made, of `type`: its reader's own, a copy of the pool's built in
+ * one walk; an array of a few numbers or texts is built of them where it stands, which a loop
+ * making one runs faster than the walk.
+ */
 function madeConstant(
   context: CodeContext,
   form: ConstantForm,
@@ -130,6 +139,19 @@ function madeConstant(
   span: AnchoredSpan,
 ): Register {
   const { code, tables } = context;
+  const [item] = wellKnownArguments(context.checker, wellKnown.array, type) ?? [];
+  if (
+    form.kind === 'array' &&
+    item !== undefined &&
+    form.elements.length <= fewItems &&
+    form.elements.every((element) => element.kind === 'primitive')
+  ) {
+    const items = form.elements.map((element) => ({
+      value: context.constant(constantValue(context, element), item, span),
+      spread: false,
+    }));
+    return arrayOf(context, items, type, span);
+  }
   const constant = tables.constant(constantValue(context, form));
   return code.constant(constant, tables.types.reference(type), span, true);
 }
