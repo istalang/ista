@@ -354,3 +354,23 @@ Debts of the merge review; ends tracker B965.
 - The report says whether the edge analysis (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`) still earns its
   place beside the budget, with what deleting it would cost in the errors reported; the human decides.
 - B965 leaves `docs/work/tracker.md`.
+
+## P17 · `@CompileTime` looks through unmarked code, and `@CompileTime{false}`
+
+The human's correction of P6: the mark was never meant to spread. `design.md` §4 is amended.
+
+- A marked function calling an unmarked one is no error by itself (5977 as "callee without the mark" is gone): the
+  callee's code is judged as the caller's own, through whatever it calls in turn, each function judged once (an
+  entry per function, not a walk per caller). A callee carrying the mark is still taken by its head. Only an
+  offender is reported, at the marked function, with the path of calls to it.
+  `const limit = load()` read by a marked `f`, `load` harmless and unmarked, checks.
+- P6's extensions stay only as more code to look through (a constant's initializer, a witness put into an `any`, a
+  shared struct's `dispose`, the defaults a literal leaves out); the rule text of §5.5 gets shorter, not longer.
+- `@CompileTime{false}` on a function or an extern: the build never runs it. A marked function reaching one is an
+  error with the path; a constant's, an annotation's or a computed alias's run that meets one is a compile error
+  naming it, not a crash or a value. Bare `@CompileTime` is `@CompileTime{true}`. The std marks its clocks, random
+  numbers and whatever else of the host a build has no answer for; the report lists what a build-time run did on
+  meeting each before.
+- `tableOf` and the ORM's schema functions carry the mark again where it holds, now that std json needs none.
+- §5.5, §19, the site and the skill say it; conformance tests for each sentence above; the cost on
+  `ista check` of `examples/orm/shop` measured, under 2%.

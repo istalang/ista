@@ -181,8 +181,13 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
 - **`@CompileTime` on a function** asks, at its declaration, for what can be known there. It changes nothing but where
   a mistake is reported, and the cycle error stays behind it for the rest:
   - its signature, and every type its body names, holds no alias computed by a call;
-  - every call its body resolves there is of a function carrying `@CompileTime` or a native: written calls and
-    implicit ones alike (an operator's function, `iterate`, `toString` in a template, a field's default);
+  - every call its body resolves there is looked through (P17, the human's correction: the mark only moves the
+    check near the use, and marks nothing as necessary): an unmarked callee's code is judged as the function's own,
+    and so on through what it calls; a callee carrying `@CompileTime` is taken by its head. Only an offender is an
+    error, reported at the marked function with the path to it: written calls and implicit ones alike (an operator's
+    function, `iterate`, `toString` in a template, a field's default);
+  - `@CompileTime{false}` on a function or an extern says the build may never run it (a clock, a random number):
+    reaching it is an offender for a marked function, and a build-time run meeting one is a compile error;
   - a lambda written in it is held to the same; it reads no constant whose type holds a function type;
   - a call through a function-typed parameter, through an `any`, or of a type parameter's witness isn't known at the
     declaration and isn't judged there.

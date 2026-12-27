@@ -73,3 +73,6 @@ phases:
   - id: p16
     title: "Chains of instances: one home, and a walk that ends"
     worktree: own
+  - id: p17
+    title: "`@CompileTime` looks through unmarked code, and `@CompileTime{false}`"
+    worktree: own
