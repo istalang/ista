@@ -13,10 +13,11 @@
  * Anything else is an expression, which becomes an assignment if an assignment operator follows.
  * Inside a one-line body within a call or a list, a comma belongs to the call, not to a list of
  * targets, so several targets (`a, b = (b, a)`) are recognized speculatively, and only where an
- * assignment stands ahead with no body before it (`targetsAhead`): a guess at every comma would
- * read what follows a second time, at each one-line body in a row and each level of nesting,
- * doubling the work with every one. A target is parsed as the expression it looks like: a tuple or
- * struct literal of targets destructures (§4.5), which only `=` can do.
+ * assignment stands ahead with no body before it (`targetsAhead`): a body takes the rest of its
+ * line, an assignment after it too, so no guess past one succeeds, and a guess at every comma would
+ * read what follows a second time, at each one-line body in a row and each level of nesting. What
+ * a target is stays the grammar's to say: it is parsed as the expression it looks like, and a
+ * tuple or struct literal of targets destructures (§4.5), which only `=` can do.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
@@ -127,16 +128,11 @@ function parseExpressionStatement(parser: Parser): Statement | Invalid {
 }
 
 /**
- * Whether an assignment may follow `, b, c` after the first target, read off the tokens with
- * nothing parsed and the cursor left where it was: brackets are passed whole, and outside them only
- * a body's `:` or the region's end stands before the assignment of a statement that has targets.
- * What a target is stays the grammar's to say: a body takes the rest of its line, an assignment
- * after it too, so no guess past one succeeds, and every other one is made as it was.
- *
- * A lambda's body is the one that takes no assignment, so a bare lambda after the comma
- * (`a, fn x: x = v`, no target either way) leaves the comma to what encloses the statement.
- * Telling its `:` from a body's by the `fn` before it would reopen the doubling through `fn`
- * types (`if x as fn(): …`).
+ * Whether an assignment stands ahead of `, b, c` with no body's `:` before it, brackets passed
+ * whole; nothing is parsed and the cursor is left where it was. A lambda's body takes no
+ * assignment, so a bare lambda after the comma (`a, fn x: x = v`, no target either way) leaves the
+ * comma to what encloses the statement: telling its `:` from a body's by the `fn` before it would
+ * reopen the doubling through `fn` types (`if x as fn(): …`).
  */
 function targetsAhead(parser: Parser): boolean {
   const { cursor } = parser;
