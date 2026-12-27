@@ -26,10 +26,10 @@
  *   joins the scope around it, so `id(b + b)` with an `op_add<R>` gives `R` what `id` is expected
  *   to give; its operands settle on their own (constructs/expressions/operators/operators.ts
  *   `operandType`), so which operator it calls can be chosen while a generic one among them would
- *   still be open (`add(twice(x), x)`, 5380). `??` joins the scope around it and opens none: its
- *   sides settle on their own, as a boundary's do, and only what they agree on, where neither
- *   holds the other, is left to the scope, as a `match`'s arms are (§10.4,
- *   constructs/expressions/access/optionals.ts). Any other, a comparison, `and`, `or` or `not`,
+ *   still be open (`add(twice(x), x)`, 5380). `??` stands as an `if` with
+ *   an `else` does, its two sides agreeing as branches do (§10.4,
+ *   constructs/expressions/access/optionals.ts); its left side settles on its own first, whether
+ *   it is an optional deciding what `??` does. Any other, a comparison, `and`, `or` or `not`,
  *   gives what its own kind says and stays a boundary.
  * - A sugar takes no place of its own: its core, checked in its place, stands as its own kind does
  *   (checker/constructs/desugaring/), so one in parentheses joins.
@@ -70,14 +70,11 @@ interface ScopeHolding {
 const opens = (): Standing => 'opens';
 
 /**
- * How an operator of `meaning` stands: as the call it makes (§10.2); `??` joins, for what its
- * sides agree on (§10.4); a boundary for any other.
+ * How an operator of `meaning` stands: as the call it makes (§10.2); `??` as the branching it is
+ * (§10.4); a boundary for any other.
  */
 function operatorStanding(meaning: { readonly kind: string }): Standing {
-  if (meaning.kind === 'coalesce') {
-    return 'joins';
-  }
-  return meaning.kind === 'call' ? 'opens' : 'boundary';
+  return meaning.kind === 'call' || meaning.kind === 'coalesce' ? 'opens' : 'boundary';
 }
 const boundary = (): Standing => 'boundary';
 

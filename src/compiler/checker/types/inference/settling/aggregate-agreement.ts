@@ -2,13 +2,21 @@
  * The parts of fresh aggregates still have producers when their aggregates join (§4.2).
  * Collect the lower bounds at corresponding positions before settling any one item. A
  * stored aggregate supplies its concrete parts and has no construction variable to guide.
+ *
+ * One agreement for whatever a part written in place decides by its siblings: a number's type, and
+ * a literal a typed sibling holds at the same position, which stays that literal (`holdsWritten`,
+ * by fillings.ts `heldLiterals`). A part is a value its aggregate holds or gives (`holdsValue`): a
+ * type argument, a tuple's item, an anonymous struct's field, a function's result; so the rule has
+ * no case per place, a struct literal, a generic call's result, a lambda and a collection each
+ * being a construction variable (`constructionVariable`) joined here.
  */
 
 import { eachReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import { pairedParts } from '../../fitting/fit/paired-parts.ts';
+import { pairedParts, type TypePair } from '../../fitting/fit/paired-parts.ts';
 import { numericEvidence } from '../../fitting/producer.ts';
 import { heldBesideNone } from '../../fitting/unwrapped.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { OpenKey, Type, Variable } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { typeChildren } from '../../type/type-children.ts';
@@ -17,7 +25,7 @@ import { producesValue, sitedVariable } from '../variables.ts';
 import type { SettlingView } from './settle.ts';
 
 /**
- * Joint numeric destinations for the fresh parts of aggregates and branches under the same join.
+ * Joint destinations for the fresh parts of aggregates and branches under the same join.
  */
 export function aggregateGuides(
   parameters: readonly OpenKey[],
@@ -54,11 +62,26 @@ function destinations(
   for (const [key, bounds] of evidence) {
     const lower = [...bounds];
     const joined = view.join(key, lower, []);
-    if (joined !== undefined && lower.some((bound) => needsNumericContext(bound, joined, view))) {
+    if (
+      joined !== undefined &&
+      (lower.some((bound) => needsNumericContext(bound, joined, view)) ||
+        holdsWritten(key, lower, view))
+    ) {
       guides.set(key, joined);
     }
   }
   return guides;
+}
+
+/** Whether a typed value at `key`'s position holds a literal written at it (fillings.ts). */
+function holdsWritten(key: OpenKey, lower: readonly LowerBound[], view: SettlingView): boolean {
+  const held = view.heldBy(key, lower);
+  return (
+    held !== undefined &&
+    lower.some(
+      ({ fresh, type }) => fresh && type.kind === 'literal' && held.has(typeKeys.typeKey(type)),
+    )
+  );
 }
 
 /** Ordinary literal-base joins keep the usual settling policy, including singleton expectations. */
@@ -100,6 +123,7 @@ export function constructionVariable(key: OpenKey | undefined): Variable | undef
     case 'MapLiteral':
     case 'StructLiteral':
     case 'NewStructLiteral':
+    case 'Call':
       return key;
     default:
       return undefined;
@@ -107,7 +131,17 @@ export function constructionVariable(key: OpenKey | undefined): Variable | undef
 }
 
 function isAggregate(type: Type): boolean {
-  return type.kind === 'nominal' || type.kind === 'tuple' || type.kind === 'anonymous';
+  return (
+    type.kind === 'nominal' ||
+    type.kind === 'tuple' ||
+    type.kind === 'anonymous' ||
+    type.kind === 'function'
+  );
+}
+
+/** A part that is a value its aggregate holds or gives: a function's result, of its positions. */
+function holdsValue({ role }: TypePair): boolean {
+  return role === 'argument' || role === 'item' || role === 'result';
 }
 
 function partVariable(type: Type): Variable | undefined {
@@ -158,7 +192,7 @@ function collectParts(
       if (pairs === undefined) {
         return;
       }
-      for (const [index, { second }] of pairs.entries()) {
+      for (const [index, { second }] of pairs.filter(holdsValue).entries()) {
         const group = parts[index] ?? [];
         group.push({ ...input, type: second, fresh: false, numeric: undefined });
         parts[index] = group;
@@ -210,7 +244,13 @@ function collectProducers(
   gathering: Gathering,
   seen: ReadonlySet<OpenKey>,
 ): void {
-  if (producers.some((bound) => numericEvidence(bound, gathering.view.rules) !== undefined)) {
+  if (
+    producers.some(
+      (bound) =>
+        numericEvidence(bound, gathering.view.rules) !== undefined ||
+        (bound.fresh && bound.type.kind === 'literal'),
+    )
+  ) {
     for (const key of fresh) {
       gathering.collect(key, producers);
     }

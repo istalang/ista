@@ -10,7 +10,8 @@
  *    typed value given beside an open one advises it the same way, where it is given
  *    (system/bounding/binding.ts `#guideSiblings`);
  * 3. the join of the lower bounds (types/fitting/join.ts), which every upper bound takes, a literal
- *    one of them holds kept (fillings.ts); a struct
+ *    one of them holds kept (fillings.ts), before it what the part's siblings agree on where it is
+ *    a part of a value written in place (aggregate-agreement.ts, its `guide`); a struct
  *    literal's shape joins only where no typed lower bound stands beside it (../shapes.ts), so
  *    `same(Params{…}, struct{…})` settles `Params` and the literal is built as one, or says which
  *    field it lacks;
@@ -171,7 +172,7 @@ export function settleAll(
     const read = closing.substitution;
     const settlement =
       taken === undefined
-        ? settleOne(parameter, read, view, { ...settling, numericGuide: guides.get(parameter) })
+        ? settleOne(parameter, read, view, { ...settling, guide: guides.get(parameter) })
         : { type: substitute(taken, read, view.rules) };
     if (settlement?.upperChoice !== undefined) {
       upperChoices.set(parameter, settlement.upperChoice);
@@ -222,9 +223,9 @@ export function settleOne(
   parameter: OpenKey,
   settled: Substitution,
   view: SettlingView,
-  settling: Settling & { readonly numericGuide?: Type | undefined },
+  settling: Settling & { readonly guide?: Type | undefined },
 ): Settlement | undefined {
-  const guide = settling.numericGuide;
+  const { guide } = settling;
   const related = discounted(
     withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
       settled,
@@ -239,7 +240,7 @@ export function settleOne(
   const bounds = isTaken
     ? { ...given, lower: given.lower.filter(({ isApart }) => isApart !== true) }
     : given;
-  // Rules 1 to 3, the numeric guide before the join.
+  // Rules 1 to 3, the guide of its aggregate's siblings before the join.
   const byFirstRules = (of: VariableBounds) =>
     (of.equal === undefined || isAdvice(of.equal) ? undefined : of.equal.type) ??
     (view.isAtTop(parameter) ? undefined : expectedChoice(parameter, of, view, settling)) ??

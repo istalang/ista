@@ -17,6 +17,7 @@ import type { Substitution } from '../../parts/substitution.ts';
 import { substitute } from '../../parts/substitution.ts';
 import { mentionsAnyOf, mentionsError, openKeysIn } from '../../parts/type-parts.ts';
 import { type OpenKey, openKeyType, type Type } from '../../type/index.ts';
+import { aggregateGuides } from '../settling/aggregate-agreement.ts';
 import {
   expectedChoiceOf,
   type Settling,
@@ -245,6 +246,11 @@ function fixingToward(
     told ??= tentativeSubstitution(reading, reading.variables());
     return told;
   };
+  let guides: ReadonlyMap<OpenKey, Type> | undefined;
+  const guideOf = (variable: OpenKey) => {
+    guides ??= aggregateGuides([...reading.variables()], view);
+    return guides.get(variable);
+  };
   const isStuck = (variable: OpenKey) =>
     !near.has(variable) &&
     (mentionedNear.has(variable) ||
@@ -252,7 +258,11 @@ function fixingToward(
     knownAs(variable, reading) === undefined;
   return foundBy(reading.variables(), (variable) => {
     const type = isStuck(variable)
-      ? settledByFree(variable, settlingOf(variable), { near, view, told: toldSoFar })
+      ? settledByFree(
+          variable,
+          { ...settlingOf(variable), guide: guideOf(variable) },
+          { near, view, told: toldSoFar },
+        )
       : undefined;
     return type === undefined || openKeysIn(type).some(reading.isVariable) ? undefined : type;
   });
@@ -264,7 +274,7 @@ function fixingToward(
  */
 function settledByFree(
   variable: OpenKey,
-  settling: Settling,
+  settling: Settling & { readonly guide?: Type | undefined },
   { near, view, told }: StuckFixing,
 ): Type | undefined {
   const isFree = ({ type }: Bound) => !mentionsAnyOf(type, near);

@@ -1,0 +1,110 @@
+# A literal a typed value beside it holds stays that literal in every part of a value written in
+# place that gives the part's values (§4.2): a type argument of a struct literal or of a generic
+# call's result, a tuple's item, an anonymous struct's field, a lambda's result and a collection's
+# item or value, at any depth, wherever values agree and in whichever order. Each position is
+# judged alone. No error is reported here.
+
+struct Box<T> { v: T }
+struct Two<A, B> { a: A, b: B }
+
+fn pick<R>(first: R, second: R) -> R: first
+fn arr<T>(item: T) -> Array<T>: [item]
+
+fn level() -> "low" | "high": "low"
+
+fn inAStruct(c: Bool) -> Box<"low" | "high">:
+  const picked = if c: Box{v: "high"} else: Box{v: level()}
+  picked
+
+fn inAStructAfter(c: Bool) -> Box<"low" | "high">:
+  const picked = if c: Box{v: level()} else: Box{v: "high"}
+  picked
+
+fn inAStructOfAMatch(n: Int) -> Box<"low" | "high">:
+  const picked = match n:
+    case 0: Box{v: "high"}
+    case 1: Box{v: level()}
+    case _: Box{v: "low"}
+  picked
+
+fn inAStructOfATypeParameter() -> Box<"low" | "high">:
+  const picked = pick(Box{v: "high"}, Box{v: level()})
+  picked
+
+fn inAStructOfAnArray() -> Array<Box<"low" | "high">>:
+  const picked = [Box{v: level()}, Box{v: "high"}]
+  picked
+
+fn inACallsResult(c: Bool) -> Array<"low" | "high">:
+  const picked = if c: arr("high") else: arr(level())
+  picked
+
+fn inACallsResultAfter() -> Array<"low" | "high">:
+  const picked = pick(arr(level()), arr("high"))
+  picked
+
+fn inAnArray(c: Bool) -> Array<"low" | "high">:
+  const picked = if c: ["high"] else: [level()]
+  picked
+
+fn inAnArrayAfter(c: Bool) -> Array<"low" | "high">:
+  const picked = if c: [level()] else: ["high"]
+  picked
+
+fn inAnArrayOfArrays() -> Array<Array<"low" | "high">>:
+  const picked = [["high"], [level()]]
+  picked
+
+fn inATuple(c: Bool) -> ("low" | "high", Int):
+  const picked = if c: ("high", 1) else: (level(), 2)
+  picked
+
+fn inATupleAfter(n: Int) -> ("low" | "high", Int):
+  const picked = match n:
+    case 0: (level(), 1)
+    case _: ("high", 2)
+  picked
+
+fn inATupleOfATypeParameter() -> ("low" | "high", Int):
+  const picked = pick(("high", 1), (level(), 2))
+  picked
+
+fn inAnAnonymousStruct(c: Bool) -> struct { v: "low" | "high" }:
+  const picked = if c: struct{v: "high"} else: struct{v: level()}
+  picked
+
+fn inAnAnonymousStructAfter() -> Array<struct { v: "low" | "high" }>:
+  const picked = [struct{v: level()}, struct{v: "high"}]
+  picked
+
+fn inALambda(c: Bool) -> fn() -> "low" | "high":
+  const picked = if c: fn(): "high" else: fn(): level()
+  picked
+
+fn inALambdaAfter() -> fn() -> "low" | "high":
+  const picked = pick(fn(): level(), fn(): "high")
+  picked
+
+fn inAMap(c: Bool) -> Map<String, "low" | "high">:
+  const picked = if c: ["a": "high"] else: ["a": level()]
+  picked
+
+fn inAMapAfter() -> Array<Map<String, "low" | "high">>:
+  const picked = [["a": level()], ["a": "high"]]
+  picked
+
+fn nestedStructs(c: Bool) -> Box<Box<"low" | "high">>:
+  const picked = if c: Box{v: Box{v: "high"}} else: Box{v: Box{v: level()}}
+  picked
+
+fn aTupleInAStruct(c: Bool) -> Box<("low" | "high", Int)>:
+  const picked = if c: Box{v: (level(), 1)} else: Box{v: ("high", 2)}
+  picked
+
+fn aStructInAnArray() -> Array<Array<Box<"low" | "high">>>:
+  const picked = [[Box{v: "high"}], [Box{v: level()}]]
+  picked
+
+fn eachPositionAlone(c: Bool) -> Two<"low" | "high", String>:
+  const picked = if c: Two{a: "high", b: "x"} else: Two{a: level(), b: level()}
+  picked

@@ -8,7 +8,8 @@
  * instead (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1).
  * Either keeps a literal a typed bound beside it already holds (`heldLiterals`), the join being
  * that bound: the one place the rule lives (§4.2), since a branch's value, a collection's items and
- * a type argument are each a variable joined here. For a member parameter, the one member they all
+ * a type argument are each a variable joined here, and a part of a value written in place is
+ * joined with its siblings' parts by the same reading (aggregate-agreement.ts). For a member parameter, the one member they all
  * are; a variable bounded by members alone fills it as it stands, its being one member judged once
  * it settles.
  */
@@ -31,7 +32,12 @@ import { membersOf, openKeyType, standingParameter } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import type { Bound, LowerBound, VariableBounds } from '../variable-bounds.ts';
+import {
+  type Bound,
+  freshLiteralsIn,
+  type LowerBound,
+  type VariableBounds,
+} from '../variable-bounds.ts';
 
 /** What `given` fills a parameter with: a type, nothing, or nothing for holding several members. */
 export type Filling =
@@ -179,6 +185,14 @@ function argumentGiven(
   return widened(type, fresh ? 'joined' : 'inferred', fitting);
 }
 
+/** Whether `type` holds no literal but those `bounds` were given written in place. */
+function isAsWritten(type: Type, bounds: VariableBounds): boolean {
+  const written = new Set(freshLiteralsIn(bounds).map(typeKeys.typeKey));
+  return membersOf(type).every(
+    (member) => member.kind !== 'literal' || written.has(typeKeys.typeKey(member)),
+  );
+}
+
 /** The type argument made by a composite holding written literals, where it holds any.
  * Only those open positions widen in a fresh composite (`(1, k)` keeps a declared `k`). */
 export function writtenJoinOf(
@@ -191,7 +205,8 @@ export function writtenJoinOf(
     const bounds = boundsOf(key);
     if (
       standingParameter(key) === undefined &&
-      bounds.lower.some((bound) => bound.fresh || bound.numeric !== undefined)
+      bounds.lower.some((bound) => bound.fresh || bound.numeric !== undefined) &&
+      isAsWritten(type, bounds)
     ) {
       written.set(key, widened(type, 'joined', rules));
     }
