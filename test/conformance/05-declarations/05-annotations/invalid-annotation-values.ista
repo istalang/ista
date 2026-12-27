@@ -38,6 +38,16 @@ struct Spelled:
   #~^ 5961 `@JsonName{name: sample()}`
   age: Int
 
+# The same with the struct declared first; the code's own cycle is then reported beside it.
+struct Worded:
+  @JsonName{name: worded()}
+  #~^ 5961 `@JsonName{name: worded()}`
+  age: Int
+
+fn worded() using{} -> String: json.stringify(json.encode(Worded{age: 3}))
+#~^ 5559 `worded`
+#~^^ 5114 `json.encode(Worded{age: 3})`
+
 # One computed at each instantiation, reading its own value there.
 struct Named<T> { name: String }
 

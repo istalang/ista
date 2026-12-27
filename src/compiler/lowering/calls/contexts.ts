@@ -24,6 +24,7 @@ import type { FieldMember, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { entryOrdered } from '../tables/entry-parameters.ts';
+import { mistakenInLowering } from '../tables/type-table/index.ts';
 import { noneOf } from '../values/optionals.ts';
 import { construct } from '../values/struct-values.ts';
 import { memberConstant } from '../values/variant-values.ts';
@@ -98,6 +99,10 @@ function contextOf(
   span: AnchoredSpan,
   provided: (field: FieldMember) => Register | undefined,
 ): Register {
+  if (type.kind === 'error') {
+    // A callee whose context a cycle or a mistake left untyped: read here before its body is asked.
+    return mistakenInLowering();
+  }
   if (type.kind !== 'anonymous') {
     return unreachable('A context is an anonymous struct once instantiated.');
   }

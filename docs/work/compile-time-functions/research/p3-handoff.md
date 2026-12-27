@@ -60,16 +60,12 @@ Branch `feat/compile-time-functions--p3`, worktree `.work/compile-time-functions
 
 ## Open
 
-1. **A crash found, not fixed.** `ista check` of
-   `struct Worded { @JsonName{name: worded()} age: Int }` then
-   `fn worded() using{} -> String: json.stringify(json.encode(Worded{age: 3}))` (struct first, an explicit
-   `using{}`) throws "A context is an anonymous struct once instantiated" in `lowering/calls/contexts.ts`
-   `contextOf`, while the value's ROOT flow is written, before any clean question is asked. Without `using{}`
-   (reviewer's `q2.ista`) it is 5961 + 5114, no crash. Probe: scratchpad `p3/probes/w1.ista`. Likely fix: ask the
-   clean check (or `untilStoodIn`) before the root is written, or make the root's own call go through `read`.
+1. Fixed: a callee whose context a cycle left as the error type crashed lowering (`calls/contexts.ts`
+   `contextOf`), read before its body is asked; it is now a `LoweredMistake` as the type table's is, so the value
+   reports 5961. Case `Worded` in `invalid-annotation-values.ista` (5559 and 5114 beside it in that order).
 2. Reviewer round 2, done in the working tree and committed with this file: its 1 (`#instances` reports,
    `cyclicAt`), 2 (5961 in both orders; 5559/5114 beside it remain), 3 (`cycles.ts` deleted), 4 (docs in
-   `context.ts`). Not yet sent back: run `herd recheck p3 --role reviewer` after fixing Open 1.
+   `context.ts`). Sent back by `herd recheck p3 --role reviewer`.
 3. Then QA (`herd qa p3`), then `reports/p3.md` from "Measured", then send it to the lead.
 4. Debt filed in debts.md: the code generator's shared register names are quadratic. Two debts ticked: the old
    `ista run` crash, the `Wide{}` literal.
