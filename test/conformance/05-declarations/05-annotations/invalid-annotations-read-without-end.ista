@@ -31,15 +31,15 @@ struct Same<S> { a: Int }
 
 fn grows() -> Int:
     Box<Grow<Int>>{1}.counts()
-    #~^ 5111 `Box<Grow<Int>>{1}.counts()`
+    #~^ 5146 `Box<Grow<Int>>{1}.counts()`
 
 fn pairs() -> Int:
     Box<Pair<Int>>{1}.counts()
-    #~^ 5111 `Box<Pair<Int>>{1}.counts()`
+    #~^ 5146 `Box<Pair<Int>>{1}.counts()`
 
 fn both() -> Int:
     Box<Both<Int>>{1}.counts()
-    #~^ 5111 `Box<Both<Int>>{1}.counts()`
+    #~^ 5146 `Box<Both<Int>>{1}.counts()`
 
 fn loops() -> Int: Box<Loop>{1}.counts()
 
@@ -57,7 +57,7 @@ struct Tagged { a: Int }
 
 fn asks() -> Int:
     annotations<any(Shows<Int>), Tagged>().length()
-    #~^ 5111 `annotations<any(Shows<Int>), Tagged>()`
+    #~^ 5146 `annotations<any(Shows<Int>), Tagged>()`
 
 # One asking for the trait at its own argument is one instance reading itself.
 trait Counted<X> { fn counted(self: Self, x: X?) -> Int }

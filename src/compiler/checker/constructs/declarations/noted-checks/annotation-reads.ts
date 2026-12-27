@@ -13,9 +13,9 @@
  * - A read converts each annotation it takes into the type asked for, as code converts a value,
  *   in no body: the witnesses one carries into an `any` are instantiated where the read is
  *   decided (`carried`), with those of every value the instantiation puts into an `any` with no
- *   code writing it, unless following them isn't done (../expansion/chains/instance-chains.ts):
- *   an endless instantiation reported there as a function calling itself so is (5111), one past
- *   a chain's budget as itself (5146).
+ *   code writing it, unless the walk of all the instantiation decides, the values its code
+ *   writes too, passes its budget (../expansion/chains/instance-chains.ts): reported there
+ *   (5146), an endless chain and one too long alike.
  * - **A value only the instantiation closes is computed here** (`computeValues`): an annotation
  *   naming its declaration's type parameters is computed per closed instantiation, so its
  *   failure is reported, at the annotation, where a read first decides its types, never while
@@ -41,7 +41,7 @@ import {
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { parameterType } from '../../../types/type/index.ts';
-import { chainEndDiagnostic } from '../expansion/chains/chain-budget.ts';
+import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
 import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
 import type { Instance } from '../expansion/chains/left-conversions.ts';
 import type { InstantiationCheck } from './instantiation-check.ts';
@@ -73,7 +73,7 @@ export class AnnotationReads implements InstantiationCheck {
    */
   computeValues(declaration: FunctionDeclaration, typeArguments: Substitution): void {
     const readers = writtenReaders(this.#checker);
-    for (const { decided } of this.#chains.reads.decided(instanceAt(declaration, typeArguments))) {
+    for (const decided of this.#chains.reads.decided(instanceAt(declaration, typeArguments))) {
       computeRead(readers, decided);
     }
   }
@@ -85,7 +85,7 @@ export class AnnotationReads implements InstantiationCheck {
   reading(call: Instance): Reading {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    const [unread] = this.#chains.reads.decided(call).flatMap(({ decided }) => {
+    const [unread] = this.#chains.reads.decided(call).flatMap((decided) => {
       const annotation = unreadType(readers, decided, checker);
       return annotation === undefined ? [] : [{ annotation, asked: decided.asked }];
     });
@@ -97,10 +97,8 @@ export class AnnotationReads implements InstantiationCheck {
         carried: [],
       };
     }
-    const { carried, end } = this.#chains.followed(call);
-    return end === undefined
-      ? { problem: undefined, carried }
-      : { problem: (at) => chainEndDiagnostic(end, at, name), carried: [] };
+    const { carried, isPast } = this.#chains.followed(call);
+    return isPast ? { problem: chainPastBudget, carried: [] } : { problem: undefined, carried };
   }
 }
 

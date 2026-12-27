@@ -29,4 +29,6 @@ fn testing<T>(x: T) -> Int:
         return x.grows()
     0
 
+# The call starting it is told too: what it instantiates with no call written never ends.
 fn sprouted() -> Int: testing(Sprout<Int>{1})
+#~^ 5146 `testing(Sprout<Int>{1})`

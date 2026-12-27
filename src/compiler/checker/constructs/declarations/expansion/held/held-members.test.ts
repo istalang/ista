@@ -33,10 +33,14 @@ fn ask(x: any(A)) -> Int:
   0
 `;
 
-const cases: readonly { readonly name: string; readonly code: number; readonly text: string }[] = [
+const cases: readonly {
+  readonly name: string;
+  readonly codes: readonly number[];
+  readonly text: string;
+}[] = [
   {
     name: 'a value read out of an `any` as another',
-    code: 5156,
+    codes: [5156],
     text: `${shared}
 live async fn main():
   const v: Int? = none
@@ -45,7 +49,7 @@ live async fn main():
   },
   {
     name: 'the value put in by generic code, at the call deciding its type',
-    code: 5156,
+    codes: [5156],
     text: `${shared}
 fn outer<T: D>(v: T) -> Int: ask(Q<T>{v})
 live async fn main():
@@ -55,7 +59,7 @@ live async fn main():
   },
   {
     name: 'a value read out as a type parameter a call makes an `any`',
-    code: 5156,
+    codes: [5156],
     text: `${declared}
 fn asked<T: B>(x: any(A)) -> Int:
   if x is T:
@@ -68,7 +72,7 @@ live async fn main():
   },
   {
     name: 'a value a pattern binds as a type parameter a call makes an `any`',
-    code: 5156,
+    codes: [5156],
     text: `${declared}
 fn bound<T: B>(x: any(A)) -> Int:
   match x:
@@ -81,7 +85,7 @@ live async fn main():
   },
   {
     name: 'a value read out through the name a pattern binds it to',
-    code: 5156,
+    codes: [5156],
     text: `${declared}
 fn named(x: any(A)) -> Int:
   if x is any(B) as g:
@@ -94,7 +98,7 @@ live async fn main():
   },
   {
     name: 'a value of a type parameter tested as an `any`, at the call deciding its type',
-    code: 5156,
+    codes: [5156],
     text: `${declared}
 fn tested<T>(x: T) -> Int:
   if x is any(B):
@@ -107,7 +111,7 @@ live async fn main():
   },
   {
     name: 'a value a witness puts in, its type parameter deciding the type',
-    code: 5156,
+    codes: [5156],
     text: `${shared}
 trait G { fn get(self: Self) -> any(A) }
 struct K<T: D> { v: T }
@@ -120,7 +124,7 @@ live async fn main():
   },
   {
     name: 'a read by trait whose annotation a type test reads out, growing its own argument',
-    code: 5111,
+    codes: [5146],
     text: `
 trait A { fn a(self: Self) -> Int }
 trait B { fn b(self: Self) -> Int }
@@ -140,7 +144,7 @@ live async fn main():
   },
   {
     name: 'an annotation a read by trait takes, read out as another `any`',
-    code: 5156,
+    codes: [5156],
     text: `${shared}
 @Q<Int?>{none}
 struct Marked { n: Int }
@@ -150,7 +154,9 @@ live async fn main():
   },
   {
     name: 'a witness a read out of an `any` finds growing its own argument',
-    code: 5111,
+    // Told as the function calling itself that it is (§8.1), not also as a place past its
+    // budget.
+    codes: [5111],
     text: `
 trait A { fn a(self: Self) -> Int }
 trait B { fn b(self: Self) -> Int }
@@ -167,7 +173,7 @@ live async fn main():
   },
   {
     name: 'a read by trait whose witness asks for a type built from its own',
-    code: 5111,
+    codes: [5146],
     text: `
 trait Shows<X> { fn shows(self: Self, x: X?) -> Int }
 struct Tag { n: Int }
@@ -343,8 +349,8 @@ function errorCodes(diagnostics: ProgramDiagnostics): readonly number[] {
 }
 
 describe('an instantiation no call writes', () => {
-  it.each(cases)('is refused by a check and by a build alike: $name', ({ code, text }) => {
-    expect(checkedAndBuilt(text)).toEqual({ checked: [code], built: [code] });
+  it.each(cases)('is refused by a check and by a build alike: $name', ({ codes, text }) => {
+    expect(checkedAndBuilt(text)).toEqual({ checked: codes, built: codes });
   });
 
   it('is judged by its own chain, whatever chain the program runs beside it', () => {
@@ -378,9 +384,12 @@ describe('an instantiation no call writes', () => {
     expect(checkedAndBuilt(witnessesDoubling(4, true))).toEqual(made);
   });
 
-  // A check follows the values code writes only where a read out of an `any` may find one
-  // (held-members.ts), as it lowers no written call either: the build is what refuses these.
-  it('is refused past its budget by the build where no read has the check follow it', () => {
-    expect(checkedAndBuilt(witnessesDoubling(14, false))).toEqual({ checked: [], built: [5146] });
+  // The check of the instantiation a value written makes counts the values its code writes
+  // too, so no read out of an `any` is needed for a check to refuse what a build would.
+  it('is refused past its budget where nothing reads an `any` out of another', () => {
+    expect(checkedAndBuilt(witnessesDoubling(14, false))).toEqual({
+      checked: [5146],
+      built: [5146],
+    });
   });
 });

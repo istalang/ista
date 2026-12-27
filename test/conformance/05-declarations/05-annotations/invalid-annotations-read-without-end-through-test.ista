@@ -18,4 +18,4 @@ struct Grow<S> { a: Int }
 
 fn grows() -> Int:
     Box<Grow<Int>>{1}.counts()
-    #~^ 5111 `Box<Grow<Int>>{1}.counts()`
+    #~^ 5146 `Box<Grow<Int>>{1}.counts()`

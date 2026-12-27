@@ -9,12 +9,8 @@
  *   whose types isn't known yet: only an instantiation says whether it reads an `any` out, or
  *   takes a value of a type known into the `any` it was tested as. The second no code writes, so
  *   the witnesses it carries are instantiated where the instantiation is (`DecidedConversion.by`).
- *
- * What an instantiation decides keeps its types as the function writes them (`Written`): whether a
- * chain of instantiations ends is read off them (instance-chains.ts).
  */
 
-import { typeParametersOf } from '../../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { codeBodiesOf } from '../../../../rules/flow/function-code.ts';
@@ -38,20 +34,9 @@ import { closedOverCalls, type TypeMapping, typeMappingOf } from '../closed-over
 /** A function at its type arguments, as a call instantiating it gives them. */
 export type Instance = Pick<FunctionCall, 'function' | 'typeArguments'>;
 
-/**
- * A conversion's types as the code an instantiation decided it in writes them: the type asked
- * for, the type put in, and the type parameters either may name.
- */
-export interface Written {
-  readonly asked: Type;
-  readonly member: Type;
-  readonly names: ReadonlySet<OpenKey>;
-}
-
-/** A value an instantiation puts into an `any`, with its types as written. */
+/** A value an instantiation puts into an `any`. */
 export interface DecidedConversion {
   readonly conversion: Conversion;
-  readonly written: Written;
   /**
    * What puts the value in: code writing it there; a read, of a value of a type known as the
    * `any` type it was tested as; or a read by trait, of an annotation it takes. Only code names
@@ -97,18 +82,14 @@ export class LeftConversions {
   /** What `call`'s function left, as its type arguments decide it. */
   decidedBy(call: Instance): readonly DecidedConversion[] {
     const checker = this.#checker;
-    const names = new Set<OpenKey>(typeParametersOf(call.function.typeParameters));
     const mapping = typeMappingOf(checker, call);
     return this.#left(call.function).flatMap((left): readonly DecidedConversion[] => {
       const decided = mappedLeft(left, mapping);
-      const member = left.kind === 'put' ? left.member : left.holder;
-      const written: Written = { asked: left.to, member, names };
       if (decided.kind === 'put') {
-        return [{ conversion: { to: decided.to, member: decided.member }, written, by: 'code' }];
+        return [{ conversion: { to: decided.to, member: decided.member }, by: 'code' }];
       }
       return heldConversions(checker, decided).map((conversion) => ({
         conversion,
-        written,
         by: conversion.member.kind === 'any' ? 'code' : 'read',
       }));
     });

@@ -9,23 +9,20 @@
  * the instance is. A conversion a read out of an `any` finds carries instances too, which no call
  * writes and no instantiation's own check follows.
  *
- * Every chain is advanced by the one step every walk takes (`InstanceChains.walk`), on the
- * chain's own edges, which each conversion made carries with it, and on the budget of the place
- * its value is at (`#visits`): a step ending its chain is never followed, and each chain ended
- * has one reporter (`#end`).
+ * Every chain is advanced by the one step every walk takes (`InstanceChains.steps`), and none
+ * is followed past a budget: its instance's own, or its place's (`#follow`).
  */
 
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { carriedBy } from '../../../../rules/reach/carried-witnesses.ts';
 import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
 import type { ReachedCall } from '../../../../surface/calls/call-walks.ts';
 import type { RunCode } from '../../../../surface/calls/expansion-run.ts';
-import { type ChainEnd, ChainVisits } from '../chains/chain-budget.ts';
-import { ChainEdges } from '../chains/chain-edges.ts';
-import type { InstanceChains, Link } from '../chains/instance-chains.ts';
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
+import { ChainVisits } from '../chains/chain-budget.ts';
+import type { InstanceChains } from '../chains/instance-chains.ts';
 import type { RunConversion } from '../run-code.ts';
 
 /** What the code of a program gives this rule, apart from what it finds (../run-code.ts). */
@@ -46,12 +43,6 @@ export interface CodeRun {
 /** A conversion a module's code makes, in the code and at the site making it. */
 export interface MadeConversion extends RunConversion {
   readonly code: RunCode;
-  /** The edges of the chain of instances that led to it (`Link.edges`); none for one code wrote. */
-  readonly edges: ChainEdges;
-  /** Whether a value no code writes is on that chain, itself among them. */
-  readonly isUnwritten: boolean;
-  /** The conversion found on that chain, by its `foundId`: an instance one carries decided it. */
-  readonly via: string | undefined;
 }
 
 /** A conversion found: a type an `any` holds, put into the `any` a read takes it out into. */
@@ -60,20 +51,12 @@ export interface Found extends MadeConversion {
   readonly key: string;
   /** The values of the type put into an `any` as written, which the moves led on from. */
   readonly puts: ReadonlySet<MadeConversion>;
-  /** How the chain it starts ends, where that chain isn't followed to its end. */
-  readonly end?: Ended;
+  /** Whether a chain past the budget of the place it lands at came in by it (`#entersPast`). */
+  readonly isPast?: true;
 }
 
-/** How a chain not followed to its end ends, and the function it was instantiating there. */
-export interface Ended {
-  readonly kind: ChainEnd;
-  readonly function: FunctionDeclaration;
-}
-
-/** A place past its budget with no conversion found on the chain passing it: where its values are. */
-export interface Overrun extends Pick<MadeConversion, 'site' | 'code'> {
-  readonly end: Ended;
-}
+/** A place a value is at: a site in some code. */
+export type Place = Pick<MadeConversion, 'site' | 'code'>;
 
 /** The types an `any` holds among the conversions made, and what they find (held-types.ts). */
 export interface Finder {
@@ -91,34 +74,54 @@ export class HeldClosure {
   readonly run = new Set<RunCode>();
   readonly made: MadeConversion[] = [];
   found: readonly Found[] = [];
-  /** The chains past their budget that this closure alone reports (`#end`). */
-  readonly overrun: Overrun[] = [];
   readonly #checker: CheckerContext;
   readonly #code: CodeRun;
-  readonly #stepsFrom: ReturnType<InstanceChains['walk']>;
+  readonly #chains: InstanceChains;
   readonly #finder: Finder;
   /** Each conversion made, by its place and its types. */
   readonly #places = new Set<string>();
   /** How many of `made` the finder took and had the instances they carry followed. */
   #taken = 0;
-  /** The values put in that each conversion found was followed for, by its `foundId`. */
-  readonly #foundFollowed = new Map<string, Set<MadeConversion>>();
+  /** The conversions found whose instances were followed, each by its `foundId`. */
+  readonly #foundFollowed = new Set<string>();
   /**
-   * The instances followed at each place a value is, and what may still be there: what an
-   * instance decides is put in there once. A chain reaching it there again adds nothing, and one
-   * that grows makes instances never seen. A place is this walk's unit, so its budget is too.
+   * The instances followed at each place a value is, and what may still be: what an instance
+   * decides is put in there once, so a chain reaching it there again adds nothing.
    */
   readonly #visits = new Map<string, ChainVisits>();
-  /** The places past their budget, told once each. */
-  readonly #overBudget = new WeakSet<ChainVisits>();
-  /** How the chain a conversion found is on ends, by the conversion's `foundId`. */
-  readonly #ends = new Map<string, Ended>();
+  /** The places past their budget, each by its key. */
+  readonly #pastPlaces = new Map<string, Place>();
 
   constructor(checker: CheckerContext, code: CodeRun, chains: InstanceChains, finder: Finder) {
     this.#checker = checker;
     this.#code = code;
-    this.#stepsFrom = chains.walk();
+    this.#chains = chains;
     this.#finder = finder;
+  }
+
+  /** The places past their budget that no conversion found enters (`#entersPast`). */
+  get past(): readonly Place[] {
+    const entered = new Set(
+      this.#finder
+        .found()
+        .flatMap((each) => (this.#entersPast(each) ? [this.#placeKey(each)] : [])),
+    );
+    return [...this.#pastPlaces].flatMap(([key, place]) => (entered.has(key) ? [] : [place]));
+  }
+
+  /**
+   * Whether `found` lands at a place past its budget with a value put in elsewhere: where a
+   * chain going on through that place came in, so where the place is reported. One led to only
+   * by values the place's own instances decided is further along the same chain.
+   */
+  #entersPast(found: Found): boolean {
+    const at = this.#placeKey(found);
+    return this.#pastPlaces.has(at) && [...found.puts].some((put) => this.#placeKey(put) !== at);
+  }
+
+  #placeKey({ site, code }: Place): string {
+    const { typeKeys } = this.#checker;
+    return `${typeKeys.identityOf(site)} ${typeKeys.identityOf(code)}`;
   }
 
   /** Adds `codes` and all they run; the code that wasn't run before. */
@@ -130,15 +133,7 @@ export class HeldClosure {
           const code = next;
           this.run.add(code);
           added.push(code);
-          this.#make(
-            this.#code.conversions(code).map((each) => ({
-              ...each,
-              code,
-              edges: ChainEdges.none,
-              isUnwritten: each.by !== 'code',
-              via: undefined,
-            })),
-          );
+          this.#make(this.#code.conversions(code).map((each) => ({ ...each, code })));
           pending.push(...this.#code.run(code));
         }
       }
@@ -180,103 +175,53 @@ export class HeldClosure {
       this.#taken = this.made.length;
       this.#finder.add(fresh);
       for (const made of fresh) {
-        const members = made.written === undefined ? [] : [made.written];
-        run.push(...this.#follow(made, { ...made, asking: made.written, members }));
+        run.push(...this.#follow(made));
       }
       for (const found of this.#finder.found()) {
         run.push(...this.#followFound(found));
       }
     }
-    this.found = this.#finder.found().map((each) => {
-      const end = this.#ends.get(foundId(this.#checker, each));
-      return end === undefined ? each : { ...each, end };
-    });
+    this.found = this.#finder
+      .found()
+      .map((each) => (this.#entersPast(each) ? { ...each, isPast: true } : each));
     return run;
   }
 
   /**
-   * Follows `found` once for each value put in that led to it, as the next link of that value's
-   * chain: its edges, and its type as written there. The code the instances followed run, and,
-   * the first time, the code the witnesses `found` carries run.
+   * Follows `found` once: the code the instances it carries run, and the code its witnesses run.
    */
   #followFound(found: Found): readonly RunCode[] {
     const id = foundId(this.#checker, found);
-    const followed = this.#foundFollowed.get(id);
-    const puts = followed ?? new Set<MadeConversion>();
-    this.#foundFollowed.set(id, puts);
-    const first = followed === undefined ? this.#code.runBy(carriedBy(this.#checker, found)) : [];
-    return [
-      ...first,
-      ...[...found.puts]
-        .filter((put) => !puts.has(put) && puts.add(put) !== undefined)
-        .flatMap((put) =>
-          this.#follow(
-            { ...found, isUnwritten: found.isUnwritten || put.isUnwritten, via: id },
-            {
-              conversion: found.conversion,
-              asking: found.written,
-              members: put.written === undefined ? [] : [put.written],
-              edges: found.edges.joined(put.edges.all),
-            },
-          ),
-        ),
-    ];
+    if (this.#foundFollowed.has(id)) {
+      return [];
+    }
+    this.#foundFollowed.add(id);
+    return [...this.#code.runBy(carriedBy(this.#checker, found)), ...this.#follow(found)];
   }
 
   /**
    * Adds what each instance `carrier` carries decides, where the value is, as one step of its
-   * chain `link` (`InstanceChains.walk`); the code the instances run. A step ending the chain
-   * is never followed, and whoever knows the chain reports it (`#end`).
-   */
-  #follow(carrier: MadeConversion, link: Link): readonly RunCode[] {
-    const { typeKeys } = this.#checker;
-    const { site, code, via } = carrier;
-    const at = `${typeKeys.identityOf(site)} ${typeKeys.identityOf(code)}`;
-    const visits = memo(this.#visits, at, () => new ChainVisits());
-    return this.#stepsFrom(link, visits).flatMap(({ call, edges, end, decided }) => {
-      if (end !== undefined) {
-        this.#end(carrier, visits, { kind: end, function: call.function });
-      }
-      this.#make(
-        decided.map((each) => ({
-          site,
-          code,
-          ...each,
-          edges,
-          isUnwritten: carrier.isUnwritten || each.by !== 'code',
-          via,
-        })),
-      );
-      return end === undefined ? this.#code.runBy([{ site, call }]) : [];
-    });
-  }
-
-  /**
-   * Keeps how the chain through `carrier` ends, where that is this closure's to report (the
-   * banner). Every other chain ended has another reporter, which sees all of it:
+   * chain (`InstanceChains.steps`); the code the instances run.
    *
-   * - an endless one a conversion found is on, of values code writes alone: the expansion graph,
-   *   whose edges those values and the conversions found among them are (../functions.ts);
-   * - no conversion found on it, endless: the check of the instantiation deciding its first
-   *   value (`InstanceChains.followed`) where a value no code writes is on it, the expansion
-   *   graph where none is.
+   * - An instance whose own walk is past its budget is never followed, nor counted: the check
+   *   every instance has reports it (`InstanceChains.followed`).
+   * - A place has a budget too, for what no one instance's walk sees: a chain going on through
+   *   the conversions found, each landing where its read is. Past it, the place is reported:
+   *   as the conversions found there are (`Found.isPast`), or itself where none is (`past`).
    */
-  #end(carrier: MadeConversion, visits: ChainVisits, ended: Ended): void {
-    const { site, code, via } = carrier;
-    if (ended.kind === 'overrun') {
-      // Told once for its place: every step there after its budget is past it.
-      if (this.#overBudget.has(visits)) {
-        return;
+  #follow(carrier: MadeConversion): readonly RunCode[] {
+    const { site, code, conversion } = carrier;
+    const at = this.#placeKey(carrier);
+    const visits = memo(this.#visits, at, () => new ChainVisits());
+    const follows = (call: FunctionCall) => !this.#chains.followed(call).isPast;
+    return this.#chains.steps(conversion, visits, follows).flatMap(({ call, isPast, decided }) => {
+      if (isPast) {
+        memo(this.#pastPlaces, at, () => ({ site, code }));
+        return [];
       }
-      this.#overBudget.add(visits);
-    }
-    if (via !== undefined) {
-      if (ended.kind === 'overrun' || carrier.isUnwritten) {
-        this.#ends.set(via, this.#ends.get(via) ?? ended);
-      }
-    } else if (ended.kind === 'overrun') {
-      this.overrun.push({ site, code, end: ended });
-    }
+      this.#make(decided.map((each) => ({ site, code, ...each })));
+      return this.#code.runBy([{ site, call }]);
+    });
   }
 }
 

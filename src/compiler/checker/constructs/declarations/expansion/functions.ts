@@ -52,10 +52,7 @@ import { edgesReachedFrom } from '../../../../../foundation/structures/graphs/re
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import {
-  declaredFunctionName,
-  functionsOf,
-} from '../../../../syntax/declarations/field-defaults.ts';
+import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { Invalid, NodeOf } from '../../../../syntax/tree/node.ts';
@@ -82,7 +79,7 @@ import {
 import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { chainEndDiagnostic } from './chains/chain-budget.ts';
+import { chainPastBudget } from './chains/chain-budget.ts';
 import type { InstanceChains } from './chains/instance-chains.ts';
 import { growingAmong, isGeneric } from './edges.ts';
 import {
@@ -97,7 +94,7 @@ import {
   unsited,
   usedBy,
 } from './function-edges.ts';
-import type { Ended, Found, Overrun } from './held/held-closure.ts';
+import type { Found, Place } from './held/held-closure.ts';
 import { HeldMembers } from './held/held-members.ts';
 import { type OpenCall, openRequirementCalls } from './open-requirement-calls.ts';
 import { type FoundIn, noneFound, RunCodeReads, runCodeOf } from './run-code.ts';
@@ -179,8 +176,11 @@ export class Expansion {
   check(module: ModuleId): void {
     for (const maker of this.#own(module)) {
       this.#reports.get(maker, module);
-      for (const found of this.#held.endedIn(maker)) {
-        this.#checker.report(module, endedDiagnostic(found.site, found.end));
+      // Beside an endless cycle the module's code makes, a place past its budget is that cycle
+      // going on through the conversions found: told once, as the cycle (5111).
+      const places = this.#endless.get(module).length === 0 ? this.#held.pastIn(maker) : [];
+      for (const { site } of places) {
+        this.#checker.report(module, chainPastBudget(site.span));
       }
       // A conversion a read out of an `any` finds instantiates its witnesses with no call written.
       for (const found of this.#held.foundIn(maker)) {
@@ -206,7 +206,7 @@ export class Expansion {
     const foundIn: FoundIn = (code) => foundByCode.get(code) ?? [];
     let endless = false;
     let fails = false;
-    let overrun = 0;
+    const told = new Set<Place>();
     return {
       functions,
       isEndless: () => endless,
@@ -222,25 +222,26 @@ export class Expansion {
           grown.add(module);
         }
         found = placed();
-        foundByCode = Map.groupBy(
-          found.filter((each) => each.end === undefined),
-          (each) => each.code,
-        );
+        foundByCode = Map.groupBy(found, (each) => each.code);
         const unjudged = found.filter((each) => {
           const key = `${each.key} ${typeKeys.identityOf(each.site)}`;
           return !judged.has(key) && judged.add(key) !== undefined;
         });
-        // A chain past its budget is told once: the closure keeps those it told before.
-        const mistaken = this.#mistakenAmong(unjudged, closure.overrun.slice(overrun));
-        overrun = closure.overrun.length;
         for (const { code } of unjudged) {
           grown.add(this.#checker.moduleOf(code));
         }
-        fails ||= mistaken.size > 0;
         const reported = [...grown].flatMap((module) =>
           this.#endlessAmong(byModule.get(module) ?? new Set(), foundIn),
         );
-        endless ||= reported.length > 0 || unjudged.some((each) => each.end !== undefined);
+        endless ||= reported.length > 0;
+        // A place past its budget is told once, whenever a run comes to know of it; never
+        // beside an endless cycle, which it then is (`check`).
+        const places = [...closure.past, ...found.filter(({ isPast }) => isPast === true)];
+        const untold = places.filter(
+          (each) => !(endless || told.has(each)) && told.add(each) !== undefined,
+        );
+        const mistaken = this.#mistakenAmong(unjudged, untold);
+        fails ||= mistaken.size > 0;
         for (const [maker, each] of Map.groupBy(reported, ({ edge }) => edge.maker)) {
           memo(mistaken, maker, (): CheckerDiagnostic[] => []).push(
             ...this.#expanding(maker, each, foundIn),
@@ -252,17 +253,17 @@ export class Expansion {
   }
 
   /**
-   * The diagnostics of the conversions among `found` whose witnesses fail, and of the chains
-   * `overrun`, past their budget, by their code.
+   * The diagnostics of the conversions among `found` whose witnesses fail, and of the places
+   * `past` their budget, by their code.
    */
   #mistakenAmong(
     found: readonly Found[],
-    overrun: readonly Overrun[],
+    past: readonly Place[],
   ): Map<RunCode, CheckerDiagnostic[]> {
     const mistaken = new Map<RunCode, CheckerDiagnostic[]>();
     const told = [
-      ...found.map((each) => ({ ...each, problem: this.#problemOf(each) })),
-      ...overrun.map((each) => ({ ...each, problem: endedDiagnostic(each.site, each.end) })),
+      ...found.map((each) => ({ code: each.code, problem: this.#problemOf(each) })),
+      ...past.map(({ code, site }) => ({ code, problem: chainPastBudget(site.span) })),
     ];
     for (const { code, problem } of told) {
       if (problem !== undefined) {
@@ -273,13 +274,9 @@ export class Expansion {
   }
 
   /**
-   * The first thing a witness `found` carries fails of what its function asks, at its site; how
-   * its chain ends, where that isn't followed to its end.
+   * The first thing a witness `found` carries fails of what its function asks, at its site.
    */
   #problemOf(found: Found): CheckerDiagnostic | undefined {
-    if (found.end !== undefined) {
-      return endedDiagnostic(found.site, found.end);
-    }
     for (const { site, call } of carriedBy(this.#checker, found)) {
       const problem = call.kind === 'function' ? this.#problemInstantiated(call) : undefined;
       if (problem !== undefined) {
@@ -466,14 +463,3 @@ export class Expansion {
  * where it is reported; else undefined.
  */
 type Instantiations = (call: FunctionCall) => ((at: AnchoredSpan) => CheckerDiagnostic) | undefined;
-
-/**
- * That a chain of instantiations isn't followed to its end (held/held-closure.ts), where it is
- * reported.
- */
-function endedDiagnostic(
-  site: NodeOf<string>,
-  { kind, function: reached }: Ended,
-): CheckerDiagnostic {
-  return chainEndDiagnostic(kind, site.span, declaredFunctionName(reached));
-}

@@ -31,7 +31,7 @@ import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { conversionsPutBy, type SitedConversion } from '../../../types/fitting/any-conversions.ts';
 import { type PutRequirement, putRequirements } from '../../../types/traits/met-requirements.ts';
 import { namesReadUnder } from '../used-code/names-read.ts';
-import type { DecidedConversion, Written } from './chains/left-conversions.ts';
+import type { DecidedConversion } from './chains/left-conversions.ts';
 import { isGeneric } from './edges.ts';
 
 /** The code a module of `items` runs: its functions, those its fields read as, and its constants. */
@@ -48,10 +48,8 @@ export type FoundIn = (code: RunCode) => readonly SitedConversion[];
 /** No conversion found: what a code's own text makes. */
 export const noneFound: FoundIn = () => [];
 
-/** A value code puts into an `any`, with its types as written where an instantiation decided it. */
+/** A value code puts into an `any`. */
 export interface RunConversion extends SitedConversion {
-  /** Absent for a value the code's own text puts in. */
-  readonly written?: Written;
   /** What puts the value in (`DecidedConversion.by`). */
   readonly by: DecidedConversion['by'];
 }

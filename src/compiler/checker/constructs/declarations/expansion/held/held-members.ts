@@ -59,7 +59,7 @@ import {
 } from '../../../../types/fitting/any-conversions.ts';
 import type { InstanceChains } from '../chains/instance-chains.ts';
 import { awaitsReading } from '../chains/left-conversions.ts';
-import { type CodeRun, type Ended, type Found, HeldClosure, type Overrun } from './held-closure.ts';
+import { type CodeRun, type Found, HeldClosure, type Place } from './held-closure.ts';
 import { HeldTypes } from './held-types.ts';
 
 /** What a module's code brings together. */
@@ -68,11 +68,11 @@ interface Brought {
   readonly reported: readonly Found[];
   /** Every conversion found among the code it runs, keyed. */
   readonly keys: ReadonlySet<string>;
-  /** The places of its own code past their budget (`HeldClosure.overrun`). */
-  readonly overrun: readonly Overrun[];
+  /** The places of its own code past their budget (`HeldClosure.past`). */
+  readonly past: readonly Place[];
 }
 
-const none: Brought = { reported: [], keys: new Set(), overrun: [] };
+const none: Brought = { reported: [], keys: new Set(), past: [] };
 
 export class HeldMembers {
   readonly #checker: CheckerContext;
@@ -104,21 +104,20 @@ export class HeldMembers {
 
   /**
    * The conversions found that `code`'s module reports in `code` (the banner), each instantiating
-   * the witnesses it carries; none whose chain of instantiations isn't followed to its end
-   * (`endedIn`).
+   * the witnesses it carries.
    */
   foundIn(code: RunCode): readonly SitedConversion[] {
-    return this.#reportedIn(code).filter(({ end }) => end === undefined);
+    return this.#reportedIn(code);
   }
 
   /**
-   * The chains of instantiations `code`'s module reports in `code` as not followed to their end:
-   * those the conversions found there start, and those past their budget with none found on them.
+   * The places past their budget that `code`'s module reports in `code`: where it reports the
+   * conversions found that a chain came in by, and those none did.
    */
-  endedIn(code: RunCode): readonly Overrun[] {
-    const { overrun } = this.#brought.get(this.#checker.moduleOf(code));
-    const found = this.#reportedIn(code).filter(isEnded);
-    return [...found, ...overrun.filter((each) => each.code === code)];
+  pastIn(code: RunCode): readonly Place[] {
+    const { past } = this.#brought.get(this.#checker.moduleOf(code));
+    const found = this.#reportedIn(code).filter(({ isPast }) => isPast === true);
+    return [...found, ...past.filter((each) => each.code === code)];
   }
 
   #reportedIn(code: RunCode): readonly Found[] {
@@ -192,7 +191,7 @@ export class HeldMembers {
     return {
       reported: this.reportedAmong(closure, own, elsewhere),
       keys: new Set(closure.found.map(({ key }) => key)),
-      overrun: closure.overrun.filter(({ code }) => own.has(code)),
+      past: closure.past.filter(({ code }) => own.has(code)),
     };
   }
 
@@ -220,7 +219,7 @@ export class HeldMembers {
     const placed = new Map<string, readonly Found[]>();
     return () =>
       closure.found.flatMap((each) => {
-        const id = [each.key, typeKeys.identityOf(each.site), each.puts.size, each.end?.kind];
+        const id = [each.key, typeKeys.identityOf(each.site), each.puts.size, each.isPast];
         return memo(placed, id.join(' '), () => this.#reportedByRun(closure, each));
       });
   }
@@ -359,11 +358,3 @@ function mayNameAny(entity: Entity | undefined): boolean {
       return false;
   }
 }
-
-/** Whether the chain of instantiations `found` starts isn't followed to its end (held-closure.ts). */
-function isEnded(found: Found): found is EndedFound {
-  return found.end !== undefined;
-}
-
-/** A conversion found whose chain of instantiations isn't followed to its end. */
-type EndedFound = Found & { readonly end: Ended };
