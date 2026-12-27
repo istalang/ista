@@ -1,10 +1,10 @@
 /**
  * The std's externs no build can use (§5.5) against the capabilities a build-time run refuses
  * (§5.1, runtime/run/executions/refused-capabilities.ts): each capability a std native reaches is
- * listed here with the externs whose natives reach it, and exactly those carry
- * `@CompileTime{false}`. The checker refuses code reaching one before a run; the run refuses the
- * capability itself, for what no text names. A capability added to the one without the other
- * fails here: by its type, a new capability must say which externs reach it.
+ * listed here with the externs known to reach it, and the std marks those and no other
+ * `@CompileTime{false}`. By its type, a capability added to the run must name its externs here.
+ * A native reaching one without being listed passes this test: the run still refuses it, where
+ * the checker would have said so sooner.
  */
 
 import { expect, it } from 'vitest';

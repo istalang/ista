@@ -168,12 +168,12 @@ function keyOf(offence: Offence): string {
 }
 
 /** The node numbering `code`: its declaration, or the default's own expression. */
-function identified(checker: CheckerContext, code: JudgedCode): object {
-  return code.kind === 'LeftDefault' ? defaultOf(checker, code) : code;
+function identified(_checker: CheckerContext, code: JudgedCode): object {
+  return code.kind === 'LeftDefault' ? defaultOf(code) : code;
 }
 
 /** The expression of the default `left` is. */
-function defaultOf(_checker: CheckerContext, { of, index }: LeftDefault): SyntaxNode {
+function defaultOf({ of, index }: LeftDefault): SyntaxNode {
   const parameter = of.parameters[index];
   return parameter?.kind === 'Parameter' && parameter.defaultValue !== undefined
     ? parameter.defaultValue
@@ -186,7 +186,7 @@ function codeOf(checker: CheckerContext, judged: JudgedCode): Code {
     // Its field's type is judged where the type is named: the default alone runs where left to.
     const module = checker.moduleOf(judged.of);
     const tree = checker.inputs.treeOf(module);
-    const root = defaultOf(checker, judged);
+    const root = defaultOf(judged);
     const extent = extentIn(tree, root);
     const defaults = checker.defaultsOf(judged.of);
     const calls = callsRunBy(checker, defaults === undefined ? [] : [defaults], (site) =>
@@ -216,7 +216,7 @@ export function checkCompileTime(
 ): void {
   const tree = checker.inputs.treeOf(module);
   const marked = nodesUnder(tree, declaration).filter(
-    (node) =>
+    (node): node is FunctionDeclaration =>
       node.kind === 'FunctionDeclaration' && checker.annotations.compileTimeOf(node) === true,
   );
   if (marked.length === 0) {
@@ -234,11 +234,7 @@ export function checkCompileTime(
       facts,
       checker.annotations.compileTimeFacts.reachedBy,
     )) {
-      report(
-        { checker, module, name: declaredFunctionName(each as FunctionDeclaration), seen },
-        at,
-        reached,
-      );
+      report({ checker, module, name: declaredFunctionName(each), seen }, at, reached);
     }
   }
 }
