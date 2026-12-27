@@ -68,6 +68,8 @@ export interface RunSeams {
   readonly fuel?: number | undefined;
   /** The capabilities it refuses (executions/refused-capabilities.ts); none without. */
   readonly refusing?: Refusing | undefined;
+  /** Called as it prints a trace (compiled/traces.ts); nobody asks, without. */
+  readonly traced?: (() => void) | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
   readonly holderTestMode?: HolderTestMode | undefined;
 }

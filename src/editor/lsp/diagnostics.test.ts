@@ -129,7 +129,7 @@ describe('the diagnostics an open document gets', () => {
       run: (program) => {
         const ends = testSideRunner.run(program);
         runs += ends.length;
-        for (const end of ends) {
+        for (const { end } of ends) {
           registry.register(end, undefined);
         }
         return ends;

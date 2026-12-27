@@ -649,7 +649,7 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   (`rules/annotations/value.ts`), where a read first decides its types (`noted-checks/annotation-reads.ts`).
 - **A run needs code, never annotations.** An item's check is two entries, its code and its own annotations
   (`constructs/declarations/declarations.ts`, `declaration-annotations.ts`); a run asks only the first of what it
-  reaches (`constants/checked-clean.ts`), and a body's check asks for none of its statements' annotations, which are
+  reaches (`constants/checked-clean.ts`; whether an item's code holds, by the item alone, is an entry too, `holdsCleanCode`), and a body's check asks for none of its statements' annotations, which are
   its item's own. So `@Hook{fn(): f()}` on `f` is no cycle, and a mistaken annotation nothing reads stops no run.
 - **An annotation's type and its value are entries apart,** as a constant's are (`rules/annotations/`): asking which
   annotations stand on an item computes none, and a reader computes the one it chose (`AnnotationQueries.valueAt`, the
@@ -692,7 +692,7 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   Both are kept by the snapshot's evaluator and go with it.
 - **Constants have no run-time initialization; values run while checking.** The checker owns the `ConstantEvaluator`
   seam, one request, a body's owner at closed type arguments; lowering implements it
-  (`side-programs/constant-evaluator.ts`: the body lowered, run, and its value read back as a form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes, each location read as the line and column a trace prints, so an edit moving neither runs nothing again, a later
+  (`side-programs/constant-evaluator.ts`: the body lowered, run, and its value read back as a form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes with no location in them, so an edit that only moves its code runs nothing again, and a run that printed a trace (`SideEnd.traced`: an `Error` it made, its failure), which names lines, kept by the lines its code cited too, a later
   snapshot takes over those it asks for again and the rest go with their snapshot; a value is read in process, so no codec of
   its result runs. A `Program` names its runner (`Program.sideRunner`, an app seam like its loaders, required of every program and of every reader of a package's manifest, `project/packages/manifests.ts` `PackageReading`), and
   `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator: the one place a checker is made

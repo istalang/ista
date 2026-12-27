@@ -181,8 +181,13 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
 - **`@CompileTime` on a function** asks, at its declaration, for what can be known there. It changes nothing but where
   a mistake is reported, and the cycle error stays behind it for the rest:
   - its signature, and every type its body names, holds no alias computed by a call;
-  - every call its body resolves there is of a function carrying `@CompileTime` or a native: written calls and
-    implicit ones alike (an operator's function, `iterate`, `toString` in a template, a field's default);
+  - every call its body resolves there is looked through (P17, the human's correction: the mark only moves the
+    check near the use, and marks nothing as necessary): an unmarked callee's code is judged as the function's own,
+    and so on through what it calls; a callee carrying `@CompileTime` is taken by its head. Only an offender is an
+    error, reported at the marked function with the path to it: written calls and implicit ones alike (an operator's
+    function, `iterate`, `toString` in a template, a field's default);
+  - `@CompileTime{false}` on a function or an extern says the build may never run it (a clock, a random number):
+    reaching it is an offender for a marked function, and a build-time run meeting one is a compile error;
   - a lambda written in it is held to the same; it reads no constant whose type holds a function type;
   - a call through a function-typed parameter, through an `any`, or of a type parameter's witness isn't known at the
     declaration and isn't judged there.
@@ -437,6 +442,15 @@ reference pages. Each phase changes the spec with its code.
   (`settle-order.ts`).
   Rejected: a type parameter of `mock` for the target's whole type (four type arguments, a lambda of another mark
   refused), a named function deciding its type parameters exactly (results are covariant), packs exact again.
+
+- **As built (P13):** a run's key holds no location of its code, so a line added above a constant, in its module or
+  one it reads, runs nothing again. A trace is all a run gives of where its code is, and it names lines: a run says
+  whether it printed one (`SideEnd.traced`: an `Error` it made, whose `trace` fills itself in, or its failure), and
+  such a run alone is kept by the lines its code cited too, so its trace names the source as it is. A constant
+  whose run failed, or made an `Error`, therefore still runs again when a line is added above its code. Rejected:
+  a failure's frames carried to be printed where read (a second printer of traces, and a value's `Error` holds its
+  trace as text all the same). Not done, the language's to decide: an `Error` made by the build's code holding an
+  empty trace, as a release build's does (§12), which would leave failures alone to run again.
 
 ## Left for later
 

@@ -22,8 +22,18 @@
  *   struct's each reading the field before it, a variant's and a function's parameters, in one
  *   module, so a part quadratic in any of the four shows. The analyses of a flow (its lifetimes,
  *   its liveness) are held apart from the declaration's own work.
+ * - **The notes a table's lowering reads of the checker** are walked once for all the entries its
+ *   constant shares with others, never by each for itself, which grew with the entries shared
+ *   times all they reach (constants/checked-clean.ts).
  * - **A literal leaving every such field out** is a constant's value read from its syntax, or run
  *   where it is no literal's alone.
+ * - **A field loop over a struct named as written** is checked pass by pass, each pass code of the
+ *   function's own, where a generic one (`tableOf<R>()`) is checked once: a function of as many
+ *   blocks as fields, so what a rule over its flow keeps per block (the copy demands' keeps, the
+ *   lifetime analysis's names), and what the checker asks of the struct at each index (its keys,
+ *   whether it holds a value), show where they grow with the fields. Under five times, not four
+ *   and a half: a variable each pass may write (`n` here) is named by every write reaching a read
+ *   of it, one more each pass (docs/work/compile-time-functions/debts.md).
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -42,6 +52,10 @@ const parts = {
   equality: ['definition/values/', 'foundation/language/values/'],
   /** What reads a flow's values and inputs: the lifetime analysis, and liveness with the graph. */
   flowAnalyses: ['compiler/checker/rules/lifetimes/', 'compiler/checker/surface/flow/'],
+  /** The set questions, asked of the struct at each index. */
+  algebra: ['compiler/checker/types/algebra/'],
+  /** The walk of what entries read for their notes. */
+  notes: ['foundation/structures/memo/entries/notes.js'],
 } as const;
 
 const types = ['Int', 'String', 'Int?', 'Float', 'Bool'];
@@ -102,13 +116,33 @@ fn parameters(${defaulted(fields, literal, inList)}) -> Int:
 `;
 }
 
+/** A function over a struct of `fields` fields, named as written, reading each in a field loop. */
+function namedFieldLoop(fields: number): string {
+  return `struct Wide:
+${Array.from({ length: fields }, (_, at) => `  c${at}: Int\n`).join('')}fn total(row: Wide) -> Int:
+  let n = 0
+  for K in keyof(Wide):
+    if row[K] > 0:
+      n += row[K]
+  n
+`;
+}
+
 const sizes = [2, 60, 240] as const;
 
+/** What the work of the build's parts says of the modules checked, each at every size. */
+interface Growths {
+  /** How many times its work at 60 fields a part's work at 240 is, past what two take. */
+  readonly growth: (part: keyof typeof parts) => number;
+  /** How much of the work 240 fields take past 60 is a part's. */
+  readonly share: (part: keyof typeof parts) => number;
+}
+
 /**
- * How many times the work of each part at 60 fields its work at 240 is, past what two take, for
- * the modules `moduleOf` writes: each checked once the suite starts, in a process of its own.
+ * The growths of the modules `moduleOf` writes: each checked once the suite starts, in a process
+ * of its own.
  */
-function growthsOf(moduleOf: (fields: number) => string): (part: keyof typeof parts) => number {
+function growthsOf(moduleOf: (fields: number) => string): Growths {
   let ran: readonly BlocksRun[] = [];
   // A hook's limit is its own, whatever its suite's: three checks run without a JIT.
   beforeAll(() => {
@@ -117,17 +151,29 @@ function growthsOf(moduleOf: (fields: number) => string): (part: keyof typeof pa
     );
     ran = sizes.map((fields) => blocksRunBy(project, 'check', `wide${fields}.ista`));
   }, longTestTimeout);
-  return (part) => {
-    const [fixed = 0, narrow = 0, wide = 0] = ran.map((each) => blocksIn(each, parts[part]));
-    return (wide - fixed) / (narrow - fixed);
+  const blocksOf = (part: keyof typeof parts) => ran.map((each) => blocksIn(each, parts[part]));
+  const added = (part: keyof typeof parts) => {
+    const [, narrow = 0, wide = 0] = blocksOf(part);
+    return wide - narrow;
+  };
+  return {
+    growth: (part) => {
+      const [fixed = 0, narrow = 0, wide = 0] = blocksOf(part);
+      return (wide - fixed) / (narrow - fixed);
+    },
+    share: (part) => added(part) / added('whole'),
   };
 }
 
 describe('a table of four times the fields', { timeout: longTestTimeout }, () => {
-  const growthOf = growthsOf(tableOfFields);
+  const { growth: growthOf, share } = growthsOf(tableOfFields);
 
   it('is lowered in under six times the work', () => {
     expect(growthOf('lowering')).toBeLessThan(6);
+  });
+
+  it('adds under three hundredths of its work in walks for notes', () => {
+    expect(share('notes')).toBeLessThan(0.03);
   });
 
   it.each(['whole', 'declaration', 'releases', 'equality'] as const)(
@@ -139,7 +185,7 @@ describe('a table of four times the fields', { timeout: longTestTimeout }, () =>
 });
 
 describe('four times the fields typed by their defaults', { timeout: longTestTimeout }, () => {
-  const growthOf = growthsOf(defaultedFields);
+  const { growth: growthOf } = growthsOf(defaultedFields);
 
   it.each(['whole', 'declaration', 'flowAnalyses'] as const)(
     'take under four and a half times the work: %s',
@@ -152,8 +198,8 @@ describe('four times the fields typed by their defaults', { timeout: longTestTim
 describe('a literal leaving four times the fields to their defaults', {
   timeout: longTestTimeout,
 }, () => {
-  const read = growthsOf((fields) => defaultedLiteral(fields, false));
-  const run = growthsOf((fields) => defaultedLiteral(fields, true));
+  const { growth: read } = growthsOf((fields) => defaultedLiteral(fields, false));
+  const { growth: run } = growthsOf((fields) => defaultedLiteral(fields, true));
 
   it('is read in under four and a half times the work', () => {
     expect(read('whole')).toBeLessThan(4.5);
@@ -163,5 +209,19 @@ describe('a literal leaving four times the fields to their defaults', {
   // in the registers an entry holds at once (docs/work/done/compile-time-functions/debts.md).
   it('is lowered for a run in under four and a half times the work', () => {
     expect(run('lowering')).toBeLessThan(4.5);
+  });
+});
+
+describe('a field loop over four times the fields of a struct named as written', {
+  timeout: longTestTimeout,
+}, () => {
+  const { growth: growthOf } = growthsOf(namedFieldLoop);
+
+  it('is checked in under five times the work', () => {
+    expect(growthOf('whole')).toBeLessThan(5);
+  });
+
+  it('asks its set questions in under four and a half times the work', () => {
+    expect(growthOf('algebra')).toBeLessThan(4.5);
   });
 });

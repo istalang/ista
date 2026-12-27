@@ -322,7 +322,8 @@ Found by the merge review: §4.2 and §8.1 disagree. The human chose one rule fo
 ## P13 · A line added above a constant runs nothing again
 
 - An edit that only moves a constant's code (a line added or removed above it, in its module or one it reads) reruns
-  no constant: the run's key holds no position of the file. What a run reports by position (a panic's trace, a
+  no constant: the run's key holds no position of the file. The one exception, the human's choice: a run that
+  printed a trace (it failed, or it made an `Error`) is keyed by the lines it cites too, since its result names them. What a run reports by position (a panic's trace, a
   diagnostic's span) is still right after the move. A test of each, beside `constant-call-reaches.test.ts`.
 
 ## P14 · A shared entry's notes read once
@@ -353,4 +354,38 @@ Debts of the merge review; ends tracker B965.
   (`D0`..`D24`) reports it under 2 s where it ran out of memory. §8 says it; a conformance test.
 - The report says whether the edge analysis (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`) still earns its
   place beside the budget, with what deleting it would cost in the errors reported; the human decides.
+- The human's rulings: the budget, 1,000 types, is one rule for every way instances multiply. What a function
+  leaves its instantiations (`closedOverCalls`) is bounded by it, so branching written in code (`Q0<S>`'s witness
+  putting `Q1<Array<S>>` and `Q1<(S, S)>` into an `any`, 16 deep; plain calls doubling a type 40 deep) is the error
+  under 2 s, in `check` as in a build: `check` never passes what a build refuses for the budget. A chain is walked
+  once, its result kept for the instances it visited.
+- The edge analysis is deleted (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`, step edges): an endless chain
+  and one past its budget are one error with one message; 5111 goes where nothing else reports it.
 - B965 leaves `docs/work/tracker.md`.
+
+## P17 · `@CompileTime` looks through unmarked code, and `@CompileTime{false}`
+
+The human's correction of P6: the mark was never meant to spread. `design.md` §4 is amended.
+
+- A marked function calling an unmarked one is no error by itself (5977 as "callee without the mark" is gone): the
+  callee's code is judged as the caller's own, through whatever it calls in turn, each function judged once (an
+  entry per function, not a walk per caller). A callee carrying the mark is still taken by its head. Only an
+  offender is reported, at the marked function, with the path of calls to it.
+  `const limit = load()` read by a marked `f`, `load` harmless and unmarked, checks.
+- P6's extensions stay only as more code to look through (a constant's initializer, a witness put into an `any`, a
+  shared struct's `dispose`, the defaults a literal leaves out); the rule text of §5.5 gets shorter, not longer.
+- `@CompileTime{false}` on a function or an extern: the build never runs it. A marked function reaching one is an
+  error with the path; a constant's, an annotation's or a computed alias's run that meets one is a compile error
+  naming it, not a crash or a value. Bare `@CompileTime` is `@CompileTime{true}`. The std marks its clocks, random
+  numbers and whatever else of the host a build has no answer for; the report lists what a build-time run did on
+  meeting each before.
+- The human's choice (C): a struct whose fields all have defaults is written bare as an annotation too (§5.2), so
+  `@CompileTime` stays bare beside `@CompileTime{false}`, and `@MustUse{}` is written `@MustUse` everywhere (std,
+  docs, examples; the formatter writes the bare form). One rule in the parser, checker, literal readers and
+  formatter, no case for these two names; conformance tests under §5.2.
+- The human's rulings: `@CompileTime{false}` stands on any function, with code or not, enforced statically: a
+  constant's, an annotation's or a computed alias's code reaching one is a compile error with the path, in a branch
+  never taken too. `runtime.id()` in a build-time run is refused as the clock is (§5.1).
+- `tableOf` and the ORM's schema functions carry the mark again where it holds, now that std json needs none.
+- §5.5, §19, the site and the skill say it; conformance tests for each sentence above; the cost on
+  `ista check` of `examples/orm/shop` measured, under 2%.
