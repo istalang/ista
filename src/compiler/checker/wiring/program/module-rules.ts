@@ -8,6 +8,7 @@
  * and carries with no call written: each judges those instances its own way, over one answer.
  */
 
+import type { ClosedCalls } from '../../constructs/declarations/expansion/closed-over-calls.ts';
 import { InstanceChains } from '../../constructs/declarations/expansion/chains/instance-chains.ts';
 import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import type { ModuleRules } from '../../constructs/declarations/module-checks.ts';
@@ -19,9 +20,13 @@ import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { MockFits } from '../../rules/testing/mock-fits.ts';
 import { Words } from '../../rules/words/words.ts';
 
-/** The rules of `checker`'s module checks, over its `lifetimes`. */
-export function moduleRulesOf(checker: CheckerContext, lifetimes: Lifetimes): ModuleRules {
-  const chains = new InstanceChains(checker);
+/** The rules of `checker`'s module checks, over its `lifetimes` and its `closed` sets. */
+export function moduleRulesOf(
+  checker: CheckerContext,
+  lifetimes: Lifetimes,
+  closed: ClosedCalls,
+): ModuleRules {
+  const chains = new InstanceChains(checker, closed);
   const notedChecks = new NotedChecks(checker, chains);
   return {
     expansion: new Expansion(checker, chains),

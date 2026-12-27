@@ -224,12 +224,16 @@ function instantiated(
   typeArguments: Substitution,
 ): Reading {
   const { checker, closed, requirements, anyEntries, anyReads, narrowedTraits } = checks;
-  // Asked first: what a function past the budget holds was never closed (5146).
-  if (
-    declaration.kind === 'FunctionDeclaration' &&
-    closed.isPast(declaration) &&
-    [...typeArguments.values()].every(isKnown)
-  ) {
+  // Asked first: what a function past the budget holds was never closed (5146). A function is
+  // refused where its type arguments are known, its generic caller being past too; a type
+  // wherever it is named, every walk over it reading its fields.
+  const isPast =
+    declaration.kind === 'FunctionDeclaration'
+      ? closed.isPast(declaration) && [...typeArguments.values()].every(isKnown)
+      : declaration.kind !== 'TypeAliasDeclaration' &&
+        declaration.kind !== 'ExternStructDeclaration' &&
+        closed.isPast(declaration);
+  if (isPast) {
     return { problem: chainPastBudget, carried: [] };
   }
   const failure = requirements.failure(declaration, typeArguments);

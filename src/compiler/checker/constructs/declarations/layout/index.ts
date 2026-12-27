@@ -405,6 +405,11 @@ export class Layouts {
     return this.#expansion.isEndless(declaration, field);
   }
 
+  /** The declared types the fields of `declaration` name, each an instantiation (§8.1). */
+  typeUsesOf(declaration: FieldedDeclaration): readonly NominalType[] {
+    return this.#expansion.usesOf(declaration);
+  }
+
   /**
    * `field` of `declaration`, typed as declared, before the expansion rule may cut it; standing, a
    * field its default types reads as an error.

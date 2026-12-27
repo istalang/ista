@@ -264,6 +264,11 @@ function unencodedBy(
     });
 }
 
+/** The types `declaration`'s code makes: its values', its parameters' and its result's. */
+export function madeTypesOf(checker: ReachSeams, declaration: FunctionDeclaration): readonly Type[] {
+  return typesMadeBy(checker, declaration).map(({ type }) => type);
+}
+
 /** The type parameters `declaration` declares. */
 export function ownParametersOf(declaration: FunctionDeclaration): ReadonlySet<OpenKey> {
   return new Set<OpenKey>(typeParametersOf(declaration.typeParameters));

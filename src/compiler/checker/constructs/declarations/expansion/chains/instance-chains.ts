@@ -33,7 +33,7 @@ import {
 } from '../../../../surface/declared/annotations/annotation-answers.ts';
 import { type Conversion, conversionsOf } from '../../../../types/fitting/any-conversions.ts';
 import { isKnown } from '../../../../types/parts/knowing.ts';
-import { ClosedCalls, type Instance } from '../closed-over-calls.ts';
+import type { ClosedCalls, Instance } from '../closed-over-calls.ts';
 import { isGeneric } from '../edges.ts';
 import { chainBudget, instanceCost } from './chain-budget.ts';
 import { DecidedReads } from './decided-reads.ts';
@@ -58,9 +58,9 @@ export class InstanceChains {
   /** The reads each function reaches, and what an instantiation decides of them. */
   readonly reads: DecidedReads;
 
-  constructor(checker: CheckerContext) {
+  constructor(checker: CheckerContext, closed: ClosedCalls) {
     this.#checker = checker;
-    this.closed = new ClosedCalls(checker);
+    this.closed = closed;
     this.#left = new LeftConversions(checker, this.closed);
     this.reads = new DecidedReads(checker, this.closed);
   }

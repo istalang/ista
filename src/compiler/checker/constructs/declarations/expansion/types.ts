@@ -40,7 +40,7 @@ import {
 import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { FieldMember, ParameterKey, Type } from '../../../types/type/index.ts';
+import type { FieldMember, NominalType, ParameterKey, Type } from '../../../types/type/index.ts';
 import { nominalsIn } from '../../../types/type/type-children.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom, growingEdgesFrom } from './edges.ts';
 
@@ -53,7 +53,7 @@ interface FieldEdge extends ArgumentEdge {
 
 type ExpansionSeams = Pick<
   CheckerContext,
-  'entries' | 'resolveType' | 'moduleOf' | 'report' | 'typingDefaults'
+  'entries' | 'resolveType' | 'moduleOf' | 'report' | 'typingDefaults' | 'isPastBudget'
 >;
 
 /**
@@ -147,6 +147,9 @@ export class TypeExpansion {
     if (field.kind !== 'DeclaredField') {
       return false;
     }
+    if (this.isPast(declaration) && this.#cutPast(declaration, field)) {
+      return true;
+    }
     if (!isTypedByDefault(field)) {
       return this.endlessWritten(declaration).has(field);
     }
@@ -168,6 +171,46 @@ export class TypeExpansion {
     }
     const cut = this.#cutDefaulted.get(declaration);
     return cut.size > 0 && fields.some((field) => cut.has(field));
+  }
+
+  /**
+   * The declared types the fields of `declaration` name once the cuts above are decided, each an
+   * instantiation the budget counts (closed-over-calls.ts); a cut field names none.
+   */
+  usesOf(declaration: FieldedDeclaration): readonly TypeUse[] {
+    const endless = this.#endless.get(declaration);
+    const written = writtenFieldsOf(declaration).filter((field) => !endless.has(field));
+    const defaulted = defaultedFieldsOf(declaration).filter(
+      (field) => !this.#cut.get(field, declaration),
+    );
+    return [
+      ...this.#usesOf(declaration, written, (field, module) =>
+        field.type === undefined ? undefined : this.#checker.resolveType(module, field.type),
+      ),
+      ...this.#usesOf(
+        declaration,
+        defaulted,
+        (field) => this.#fieldTypes.get(field, declaration).type,
+      ),
+    ].map(({ use }) => use);
+  }
+
+  /**
+   * Whether the types the fields of `declaration` reach are past the budget (§8.1), so each field
+   * naming one is cut as an endless one is, and every use of the type is refused where it is
+   * written (noted-checks/). While the second stratum is decided it reads as within: counting
+   * checks the defaults, which read this layout.
+   */
+  isPast(declaration: FieldedDeclaration): boolean {
+    return !this.#deciding() && this.#checker.isPastBudget(declaration);
+  }
+
+  /** Whether `field` of `declaration`, a type past the budget, names a type its own are given to. */
+  #cutPast(declaration: FieldedDeclaration, field: DeclaredField): boolean {
+    const edges = isTypedByDefault(field)
+      ? this.#defaultedEdges.get(field, declaration)
+      : this.#writtenEdges.get(declaration);
+    return edges.some((edge) => edge.field === field);
   }
 
   /** Whether the second stratum is being decided: a default typing its field, or a cut walking. */
@@ -253,25 +296,40 @@ export class TypeExpansion {
     typeOf: (field: DeclaredField, module: ModuleId) => Type | undefined,
   ): readonly FieldEdge[] {
     const own = new Set<ParameterKey>(typeParametersOf(declaration.typeParameters));
-    const module = this.#checker.moduleOf(declaration);
-    return fields.flatMap((field) => {
-      const type = typeOf(field, module);
-      return type === undefined
-        ? []
-        : nominalsIn(type).flatMap(({ entity, arguments: typeArguments }) => {
-            const reached = entity.declaration;
-            if (reached.kind === 'ExternStructDeclaration') {
-              return [];
-            }
-            return argumentEdges(own, reached.typeParameters, typeArguments).map((edge) => ({
-              ...edge,
-              declaration,
-              field,
-              reached,
-            }));
-          });
+    return this.#usesOf(declaration, fields, typeOf).flatMap(({ field, use }) => {
+      const reached = use.entity.declaration;
+      return argumentEdges(own, reached.typeParameters, use.arguments).map((edge) => ({
+        ...edge,
+        declaration,
+        field,
+        reached,
+      }));
     });
   }
+
+  /** The declared types `fields` of `declaration` name, at any depth, each typed by `typeOf`. */
+  #usesOf(
+    declaration: FieldedDeclaration,
+    fields: readonly DeclaredField[],
+    typeOf: (field: DeclaredField, module: ModuleId) => Type | undefined,
+  ): readonly { readonly field: DeclaredField; readonly use: TypeUse }[] {
+    const module = this.#checker.moduleOf(declaration);
+    return fields.flatMap((field) =>
+      typeUsesIn(typeOf(field, module)).map((use) => ({ field, use })),
+    );
+  }
+}
+
+/** A declared type with fields, named with type arguments: an instantiation of it. */
+export type TypeUse = NominalType & { readonly entity: { readonly declaration: FieldedDeclaration } };
+
+/** The declared types `type` names, at any depth; none of an extern's, which has no fields. */
+export function typeUsesIn(type: Type | undefined): readonly TypeUse[] {
+  return type === undefined
+    ? []
+    : nominalsIn(type).filter(
+        (use): use is TypeUse => use.entity.declaration.kind !== 'ExternStructDeclaration',
+      );
 }
 
 function reachedBy(edge: FieldEdge): FieldedDeclaration {
