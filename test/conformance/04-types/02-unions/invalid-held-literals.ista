@@ -71,3 +71,8 @@ fn brokenBetween(c: Bool, d: Bool):
   const picked = Held{v: if c: (if d: 1 else: "high") else: level()}
   #~^ 5005 `"high"`
   _ = picked
+
+fn brokenBetweenAfter(c: Bool, d: Bool):
+  const picked = Held{v: if c: (if d: "high" else: 2.5) else: level()}
+  #~^ 5005 `2.5`
+  _ = picked

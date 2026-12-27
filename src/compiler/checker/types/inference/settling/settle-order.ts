@@ -13,8 +13,8 @@
  * `if c: level() else: if d: "high" else: none`, read what the outer `if` settles to. Settled
  * first, each would hand it a `String`, and the join would be one. What takes it only advises
  * (settle.ts): refused, the variable settles as written. Every other variable keeps its place, and
- * so does one whose written values agree on nothing, first, to report its own mistake before what
- * takes it reads an error: `pick(1, pick("a", 1))` reports the inner call alone, and
+ * so does one where it or a variable above it joins nothing, so a mistake is reported as it was,
+ * by what settled first: `pick(1, pick("a", 1))` reports the inner call alone, and
  * `[1, if c: "a" else: "b"]` a `String` among `Int`s.
  * Rejected: settling them first still, joined as the parameter above joins. What an agreement then
  * widens (`Settling.widenJoin`), and what a declared literal gives a member parameter, would each
@@ -23,6 +23,7 @@
  */
 
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
@@ -125,41 +126,37 @@ function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
 }
 
 /**
- * Whether `key` settles after all it is given to, which then advise it (the banner). The whole
- * condition, for the order and for settling alike.
+ * Whether `key` settles after all it is given to, which then advise it (the banner): it ranges over
+ * no literals, was given no typed value of its own (../variable-bounds.ts `isOnlyWritten`), a
+ * typed value above holds one of its literals, and it and every variable above join what they were
+ * given. One above that joins nothing reports its mistake reading `key` settled, so `key` keeps
+ * its place: `if c: (if d: 1 else: "high") else: level()` reports its inner `if` as ever. The
+ * whole condition, for the order and for settling alike.
  */
 export function settlesAsTaken(key: OpenKey, view: OrderView): boolean {
-  return waitsToBeTaken(key, view, new Set());
-}
-
-/**
- * `settlesAsTaken`, `asked` the variables it is being asked of: `key` ranges over no literals, was
- * given no typed value of its own (../variable-bounds.ts `isOnlyWritten`), a typed value above
- * holds one of its literals, every variable above only written waits as it does, and what was
- * written agrees on a type, the costly part, asked last. One above that doesn't wait, agreeing on
- * nothing, settles first and reads `key` settled, so `key` keeps its place too:
- * `if c: (if d: 1 else: "high") else: level()` reports its inner `if` as ever.
- */
-function waitsToBeTaken(key: OpenKey, view: OrderView, asked: Set<OpenKey>): boolean {
   const bounds = view.boundsOf(key);
   if (view.rangesOverLiterals(key) || !isOnlyWritten(bounds)) {
     return false;
   }
-  asked.add(key);
-  const above = [...reachedOver([key], 'above', view)].filter((each) => !asked.has(each));
+  const above = [...reachedOver([key], 'above', view)].filter((each) => each !== key);
   const literals = freshLiteralsIn(bounds).map(typeKeys.typeKey);
   const holds = (each: OpenKey) => {
     const held = view.heldBy(each, view.boundsOf(each).lower);
     return held !== undefined && literals.some((literal) => held.has(literal));
   };
-  return (
-    above.some(holds) &&
-    above.every(
-      (each) => !isOnlyWritten(view.boundsOf(each)) || waitsToBeTaken(each, view, asked),
-    ) &&
-    view.join(key, bounds.lower, []) !== undefined
-  );
+  return above.some(holds) && [key, ...above].every((each) => joins(each, view));
 }
+
+/**
+ * Whether `key`'s lower bounds join under its upper ones, as its bounds stand; they are its own, so
+ * they key the answer.
+ */
+function joins(key: OpenKey, view: OrderView): boolean {
+  const bounds = view.boundsOf(key);
+  return memo(joined, bounds, () => view.join(key, bounds.lower, bounds.upper) !== undefined);
+}
+
+const joined = new WeakMap<VariableBounds, boolean>();
 
 /** `from` and every variable reached from them through their relations on `side`. */
 function reachedOver(
