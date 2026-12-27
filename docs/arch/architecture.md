@@ -688,7 +688,7 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   (`runtime/run/executions/refused-calls.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails.
 - **Constants' programs share their code.** A check runs one side program per value it computes, most of whose functions
-  the others hold too, so a snapshot lowers each once (`lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
+  the others hold too, so a snapshot lowers each once, but for what no layer keeps (definition.md, Names: `lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
   written once (`SideProgram.written`, a slot per kept entry the runner hands the code generator; definition.md, Names).
   Both are kept by the snapshot's evaluator and go with it.
 - **Constants have no run-time initialization; values run while checking.** The checker owns the `ConstantEvaluator`

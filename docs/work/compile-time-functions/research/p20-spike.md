@@ -90,7 +90,7 @@ kept code to be made DRY instead, with no new mechanism. What that found is belo
 | Pair | Verdict | Why |
 |---|---|---|
 | The written text names a function, type or dictionary by key and a constant by its place among the entry's references | **Not a repeat; tried and reverted** | Naming all four by place (61 lines fewer) fails `test/written-functions.test.ts` on `["floats", "sums"]`: one kept entry holds a different number of references in two programs, since `body` is set only where another member of its family is in the program (`FunctionTable.#bodies`). Keys are what every program agrees on; a constant has none. |
-| `KeptEntries.#toKeys`/`#fromKeys` against the written text's `ProgramNumbers` | Not a repeat | One renumbers IR through numbers of the cache's own (a reference field is a number, and a constant's value nests references); the other fills text by the Definition's key numbers, in another thread, with only the Definition. Neither side has what the other reads. Both predate nothing: the first is the std's layer, from before the task. |
+| `KeptEntries.#toKeys`/`#fromKeys` against the written text's `ProgramNumbers` | Not a repeat | One renumbers IR through numbers of the cache's own (a reference field is a number, and a constant's value nests references); the other fills text by the Definition's key numbers, in another thread, with only the Definition. Neither side has what the other reads. The first is the std's layer, from before the task. |
 | `side-runs/slot-numbers.ts` | Not a renumbering | It names a mutable object of the caller's thread across a message, and tells the worker when it is collected. A key can't stand for it: two snapshots keep different code under one key. Writing the text on the caller's thread would remove it (about −45), by a second hand-off of emitted code beside the Definition: a new mechanism, not built. |
 | `tables/requests.ts` against the entries layer's logged reads | Not a repeat | A request is an effect on one program's tables (number this key here), not a read of the revision; the entries layer replays reads by comparing answers and has nothing to compare. From before the task, for the std's layer. The questions half is P18's (`RecordedClean`). |
 | `SnapshotLowering`'s table of `true`s, `GoneRead` | Stays | An entry can't hold the value: what is kept of a lowering is decided once its whole program is lowered (`keptOwners`: closed under what each asked), after the entry computed; and an entry outlives its snapshot, so holding the lowered code there would keep every snapshot's (the module's banner). |
@@ -99,5 +99,5 @@ kept code to be made DRY instead, with no new mechanism. What that found is belo
 So beyond step 1 the kept code holds one small repeat. Its size is what two caches with different lifetimes, in two
 threads, over tables each program numbers its own way, take; the reviews' −600 assumed F.
 
-Not done: no build or count of A or B on real code (the plan gives the human the decision first); the estimates
-come from the files and symbols listed. Wall time was not usable at this load.
+Not done: no build or count of A or B on real code, the human having ruled them out; the estimates come from the
+files and symbols listed. Wall time was not usable at this load.
