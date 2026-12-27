@@ -25,10 +25,21 @@ export interface SideProgram {
 }
 
 /**
+ * How a start of a side program ended, and whether its run printed a trace (§12): an `Error` it
+ * made, whose `trace` fills itself in, or its failure's. A trace names lines of the program's
+ * source, so such an end stands for the program where its code is; any other stands for it wherever
+ * its code moves.
+ */
+export interface SideEnd {
+  readonly end: LiveEnd;
+  readonly traced: boolean;
+}
+
+/**
  * What runs side programs: each start of one, each ending on its own, now. A side call is simple
  * code (the checker refuses a marked callee), so it returns at once, and the checker runs it while
  * it checks, which is synchronous.
  */
 export interface SideProgramRunner {
-  readonly run: (program: SideProgram) => readonly LiveEnd[];
+  readonly run: (program: SideProgram) => readonly SideEnd[];
 }

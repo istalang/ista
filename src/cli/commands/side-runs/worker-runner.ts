@@ -32,8 +32,11 @@ import {
   receiveMessageOnPort,
   Worker,
 } from 'node:worker_threads';
-import type { LiveEnd } from '../../../definition/run/live-ends.ts';
-import type { SideProgram, SideProgramRunner } from '../../../definition/run/side-programs.ts';
+import type {
+  SideEnd,
+  SideProgram,
+  SideProgramRunner,
+} from '../../../definition/run/side-programs.ts';
 import { heapOverrunMessage } from '../../../foundation/language/failure-messages.ts';
 import {
   type RunAnswer,
@@ -61,9 +64,9 @@ interface LiveRunner {
 }
 
 /** How every start of `program` ends where its run passed the runner's memory. */
-function endsOutOfMemory({ keys }: SideProgram): readonly LiveEnd[] {
+function endsOutOfMemory({ keys }: SideProgram): readonly SideEnd[] {
   const failure = { kind: 'panicked', message: heapOverrunMessage, trace: '' } as const;
-  return keys.map(() => ({ kind: 'failed', failure }));
+  return keys.map(() => ({ end: { kind: 'failed', failure }, traced: false }));
 }
 
 /** The thread starting runners of at most `runnerMemoryMb`, and the caller's port to it. */
@@ -90,7 +93,7 @@ class WorkerSideRunner implements SideProgramRunner {
     this.#fuel = fuel;
   }
 
-  readonly run = (program: SideProgram): readonly LiveEnd[] => {
+  readonly run = (program: SideProgram): readonly SideEnd[] => {
     // A runner that died since its last answer left its signal with nobody waiting: it is no
     // answer to this program, which goes to a fresh one.
     if (Atomics.exchange(this.#woken, 0, signals.waiting) !== signals.waiting) {

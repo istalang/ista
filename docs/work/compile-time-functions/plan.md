@@ -322,7 +322,8 @@ Found by the merge review: §4.2 and §8.1 disagree. The human chose one rule fo
 ## P13 · A line added above a constant runs nothing again
 
 - An edit that only moves a constant's code (a line added or removed above it, in its module or one it reads) reruns
-  no constant: the run's key holds no position of the file. What a run reports by position (a panic's trace, a
+  no constant: the run's key holds no position of the file. The one exception, the human's choice: a run that
+  printed a trace (it failed, or it made an `Error`) is keyed by the lines it cites too, since its result names them. What a run reports by position (a panic's trace, a
   diagnostic's span) is still right after the move. A test of each, beside `constant-call-reaches.test.ts`.
 
 ## P14 · A shared entry's notes read once
@@ -371,6 +372,10 @@ The human's correction of P6: the mark was never meant to spread. `design.md` §
   naming it, not a crash or a value. Bare `@CompileTime` is `@CompileTime{true}`. The std marks its clocks, random
   numbers and whatever else of the host a build has no answer for; the report lists what a build-time run did on
   meeting each before.
+- The human's choice (C): a struct whose fields all have defaults is written bare as an annotation too (§5.2), so
+  `@CompileTime` stays bare beside `@CompileTime{false}`, and `@MustUse{}` is written `@MustUse` everywhere (std,
+  docs, examples; the formatter writes the bare form). One rule in the parser, checker, literal readers and
+  formatter, no case for these two names; conformance tests under §5.2.
 - `tableOf` and the ORM's schema functions carry the mark again where it holds, now that std json needs none.
 - §5.5, §19, the site and the skill say it; conformance tests for each sentence above; the cost on
   `ista check` of `examples/orm/shop` measured, under 2%.

@@ -40,7 +40,7 @@ function watchingRunner() {
         }
       });
       const ends = testSideRunner.run(program);
-      gave.push(...ends.map((end) => (end.kind === 'finished' ? end.value : end.kind)));
+      gave.push(...ends.map(({ end }) => (end.kind === 'finished' ? end.value : end.kind)));
       return ends;
     },
   };
