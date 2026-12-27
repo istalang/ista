@@ -165,6 +165,7 @@ export class Run {
       { tables, debug: program.debug },
       (unwinding) => this.executions.awaitChain(unwinding),
       site,
+      seams.traced,
     );
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }

@@ -11,8 +11,7 @@
  */
 
 import type { MessagePort } from 'node:worker_threads';
-import type { LiveEnd } from '../../../definition/run/live-ends.ts';
-import type { SideProgram } from '../../../definition/run/side-programs.ts';
+import type { SideEnd, SideProgram } from '../../../definition/run/side-programs.ts';
 
 /**
  * The file of the worker thread `name`, a neighbour of this module: `.ts` run from the sources,
@@ -48,4 +47,4 @@ export interface RunRequest {
 }
 
 /** How each start of the program asked for ended, or what running it threw, a bug of the toolchain's. */
-export type RunAnswer = { readonly ends: readonly LiveEnd[] } | { readonly threw: unknown };
+export type RunAnswer = { readonly ends: readonly SideEnd[] } | { readonly threw: unknown };

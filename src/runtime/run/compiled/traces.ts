@@ -30,6 +30,10 @@
  *   which frame each line shows, names, offsets and line starts. A release build keeps none, so its
  *   traces are empty (§12), and the stack is never read for one; a location it still names is its
  *   module's.
+ * - A run says when it prints one (`RunSeams.traced`): a trace is the one thing a run gives that
+ *   names lines of its source, so the build keeps a run that printed none wherever its code moves
+ *   (definition/run/side-programs.ts `SideEnd`). A panic raised again with its trace was printed
+ *   when that was made.
  */
 
 import type { ProgramDebug } from '../../../codegen/program-debug.ts';
@@ -76,10 +80,12 @@ export class Traces {
   readonly #awaitChain: AwaitChain;
   readonly #where: string | undefined;
   readonly #shift: number;
+  readonly #printed: (() => void) | undefined;
 
-  constructor(program: Traced, awaitChain: AwaitChain, site: Error) {
+  constructor(program: Traced, awaitChain: AwaitChain, site: Error, printed?: () => void) {
     this.#program = program;
     this.#awaitChain = awaitChain;
+    this.#printed = printed;
     const [located] = locations(site.stack);
     this.#where = located?.where;
     this.#shift = located === undefined ? 0 : located.line - siteLine;
@@ -108,11 +114,13 @@ export class Traces {
 
   /** Where every running frame is, innermost first, as an `Error`'s `trace` reads (§12). */
   here(): string {
+    this.#printed?.();
     return traceText(this.#program, this.#running());
   }
 
   /** The trace of the code a default gives its value to: `here` without a frame in its prologue. */
   callerHere(): string {
+    this.#printed?.();
     return callerTraceText(this.#program, this.#running());
   }
 
@@ -148,6 +156,7 @@ export class Traces {
     const located = this.#located(cause.stack);
     const call = exhaustsStack(cause) ? located.findIndex(({ calling }) => calling) : -1;
     const frames = (call < 0 ? located : located.slice(call)).map(({ frame }) => frame);
+    this.#printed?.();
     return traceText(this.#program, [...frames, ...this.#awaiting(error)]);
   }
 

@@ -30,7 +30,6 @@
  *   checking a module at once does.
  */
 
-import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/notes.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
@@ -48,7 +47,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { type AnchoredSpan, type Segment, spanIn } from '../../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
+import { type CheckerContext, type CheckerNote, isErrorNote } from '../../../contexts/context.ts';
 import { itemAt, itemHolding } from '../../../contexts/passes/holding-item.ts';
 import type { Hints } from '../../../rules/annotations/hints/index.ts';
 import type { ExpansionRun } from '../../../surface/calls/expansion-run.ts';
@@ -278,7 +277,7 @@ export class UsedCode implements UsedCodeQueries {
     item: Declaration | undefined,
   ): void {
     this.#found.push(note);
-    if (note.kind === 'diagnostic' && isError(note.diagnostic)) {
+    if (isErrorNote(note)) {
       this.#mistake(item);
     }
   }

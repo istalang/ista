@@ -6,12 +6,7 @@
 
 import type { Position } from './line-map.ts';
 
-/** `position` written one-based, `line:column`. */
-export function positionText({ line, column }: Position): string {
-  return `${line + 1}:${column + 1}`;
-}
-
 /** `position` in `module` written one-based, `module:line:column`. */
-export function locationText(module: string, position: Position): string {
-  return `${module}:${positionText(position)}`;
+export function locationText(module: string, { line, column }: Position): string {
+  return `${module}:${line + 1}:${column + 1}`;
 }
