@@ -328,8 +328,8 @@ struct OnEmpty { message: String }
 struct OnUnmet { message: String, note: String = "" }
 # On a struct or an enum, a compile error wherever a value of it is left unused.
 struct MustUse { message: String = "" }
-# On a function, what the build may do with it.
-struct CompileTime { runs: Bool = true }
+# On a function or an extern: no build runs it.
+struct NotCompileTime
 # On a statement that waits, a name for that wait, which tests and operators see: `@Waypoint{"approval"}`.
 struct Waypoint { label: String }
 # The annotation of type `A` on a struct's field, or `none`: `annotation<Column, User, "email">()`.

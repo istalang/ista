@@ -147,11 +147,9 @@ struct Account:
 fn shown(account: Omit<Account, HiddenOf<Account>>) -> String: account.name
 ```
 
-Such a function can't need the type it computes: that is an error at each use. `@CompileTime` above a function reports the
-cause where the function is written instead: it may name no alias computed by a call and reach nothing a build never
-runs (the clock, random values, the log, a host's extern), through whatever functions it calls: those need no annotation.
-`@CompileTime{false}` above a function says no build can use it: a constant, an annotation or a computed type whose code
-reaches it is an error, even in a branch it would not take, as it is for the std's clock, random values and log.
+Such a function can't need the type it computes: that is an error at each use. Code a build runs can't call the clock,
+random values, the log, `runtime.id` or a host's extern: an error at the value, naming the function. `@NotCompileTime`
+above a function of your own refuses it the same way.
 What its caller passes it isn't judged. The std's string, array, map and math functions carry it.
 
 A field loop, `for name, value in ...form:`, runs once for each field, `value` at that field's own type. A library that takes `pages: { … }`, a

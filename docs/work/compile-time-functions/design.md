@@ -182,30 +182,21 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
   P6's rule): a mistake is the cycle error at the use. `@CompileTime{false}` on a function or an extern makes a
   build-time run that calls it fail there, as a call of the clock does.
 
-- **As built (P17), the human's correction of P6:** the annotation never spreads. P6 refused a callee for lacking
-  it, so it reached everything a function called, a constant's initializer among it (`tableOf` could not carry it
-  while std json did not).
-  - *Looked through:* what a piece of code does is an entry (`compileTimeFacts`, a function's and a constant's, in
-    `rules/annotations/compile-time.ts`): the names it writes that the rule refuses, the calls it makes of what the
-    build never runs, and the code it brings in (a callee without the annotation, a constant, the defaults a literal
-    leaves out). The entries hold nodes and names, no checker, so a later check takes them over. A judged function
-    walks them, each code once per node of its own text bringing it in, and reports there with the calls leading to
-    the code at fault. A callee carrying the annotation is still taken by its head.
-  - *What no build can use* has one definition, asked statically: a function carrying `@CompileTime{false}`, with
-    code or none, and every extern a host implements, a function or a constant. A `@CompileTime` function reaching
-    one is 5977; a value the build computes whose code reaches one is 5981 before anything runs, in a branch never
-    taken too (the human's ruling), a constant it reads left to that constant's own error. The std marks
-    `time.now`, `random.integer`, `random.uuid`, `log.write` and `runtime.id`. A build-time run still refuses the
-    capability where a native reaches it (`runtime/run/executions/refused-capabilities.ts`, 5971), the instance's
-    name now among them: the backstop for what no text names, and `stdlib/compile-time-marks.test.ts` holds the two
-    together.
-  - *One annotation, two forms* needed a field (`runs: Bool = true`), and §5.2 wrote only a struct without fields
-    bare. The human chose the general rule: an annotation naming its struct alone is that struct with every field
-    its default. The parser makes it the literal giving no field (`StructLiteral.bare`), told from a constant's name
-    by its case, so the checker, the literal reader, the flow and lowering read the one form they read for
-    `Name{}`; the formatter writes an annotation giving no field bare.
-  - P6's five extensions are now only more code to look through; an extern is no longer judged by its signature: a
-    std one's names nothing computed, a host's is never run.
+- **As built (P17):** P6's rule and everything only it read are deleted (`rules/annotations/compile-time.ts`,
+  `rules/reach/run-calls.ts`, `namesWritten`, `computedAliases.namedBy`, 5976, 5977, 5980, every `@CompileTime`).
+  - *One refusal, by the function called.* `@NotCompileTime` is a fieldless marker of the prelude. Lowering says it
+    on every entry lowered from a declaration carrying it (`notCompileTime`, `lowering/tables/instances/entry-marks.ts`); a
+    build's side run (`HostBinding.buildTime`) refuses the call there: a function with code as it is entered
+    (`notAtBuild`, which codegen writes at the start of such an entry alone), an extern where it is bound, as a
+    host's extern, which has no native in such a run (`runtime/run/executions/refused-calls.ts`). The failure names
+    the function (`RunFailure`'s `refused`), reported at the value (5971).
+  - *No list in the toolchain.* The runtime refused the clock, random values, the log and the host by capability,
+    each at the accessor a native reads; the std's externs reaching them (`time.now`, `random.integer`,
+    `random.uuid`, `log.write`, and `runtime.id`, which gave a build its own run's name) carry the marker instead.
+  - *Annotations named alone.* An annotation naming its struct alone is that struct with every field its default
+    (the human's choice): the parser makes it the literal giving no field (`StructLiteral.bare`), told from a
+    constant's name by its case, so the checker, the literal reader, the flow and lowering read the one form they
+    read for `Name{}`; the formatter writes an annotation giving no field as the name alone.
 
 ### 5. An annotation read by a trait it meets
 

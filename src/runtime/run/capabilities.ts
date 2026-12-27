@@ -38,7 +38,7 @@ import type { Run } from './run.ts';
 import { runPrimitivesOf } from './run-primitives.ts';
 import { startKeyOf } from './start-keys.ts';
 
-/** What the run's capabilities read of the host: its clock, where logs go, and what it refuses. */
+/** What the run's capabilities read of the host: its clock and where logs go. */
 interface CapabilitySeams {
   readonly clock: Clock;
   readonly log: (record: LogRecord) => void;

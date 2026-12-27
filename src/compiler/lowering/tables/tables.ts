@@ -48,7 +48,6 @@ import {
   type LoweredEntry,
   startDeclarationOf,
 } from './entries.ts';
-import { entryMarks } from './entry-marks.ts';
 import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
 import {
@@ -59,6 +58,7 @@ import {
 } from './function-table.ts';
 import { refuseEndless } from './instances/endless-instances.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
+import { entryMarks } from './instances/entry-marks.ts';
 import { type NestedInstance, ownerInstance } from './instances/index.ts';
 import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
 import { ownEntryOf } from './instances/own-entries.ts';

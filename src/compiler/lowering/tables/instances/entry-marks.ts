@@ -6,12 +6,12 @@
  * build's side run refuses the call by.
  */
 
-import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
-import { isPrivate } from '../../../foundation/language/names/naming.ts';
-import { disposeFunction } from '../../../foundation/language/well-known/implicit-calls.ts';
-import type { Checker } from '../../checker/check.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { FunctionDefinition } from '../../../../definition/tables/functions.ts';
+import { isPrivate } from '../../../../foundation/language/names/naming.ts';
+import { disposeFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import type { Checker } from '../../../checker/check.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 
 /** The marks of an entry lowered from `declaration`, of `module`; none for one of no declaration. */
 export function entryMarks(
