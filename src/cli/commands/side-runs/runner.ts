@@ -8,6 +8,7 @@
 
 import { workerData } from 'node:worker_threads';
 import type { WrittenSlot } from '../../../definition/run/written-functions.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { sideProgramRunner } from '../../../runtime/host/side-program.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';
 import { type RunAnswer, type RunnerStart, type RunRequest, signals } from './protocol.ts';
@@ -19,12 +20,7 @@ const slots = new Map<number, WrittenSlot>();
 
 /** The slot kept under `number`, made the first time a program names it. */
 function slotOf(number: number): WrittenSlot {
-  let slot = slots.get(number);
-  if (slot === undefined) {
-    slot = { written: undefined };
-    slots.set(number, slot);
-  }
-  return slot;
+  return memo(slots, number, (): WrittenSlot => ({ written: undefined }));
 }
 
 /** How running what `request` asks ended; what it threw, where a bug of the toolchain's met it. */

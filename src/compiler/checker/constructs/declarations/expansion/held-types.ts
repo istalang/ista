@@ -8,6 +8,8 @@
  * witnesses each putting in the next costs n rounds over n² conversions.
  */
 
+import { addToGroup } from '../../../../../foundation/structures/collections/groups.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { witnessesPutIn } from '../../../types/fitting/any-conversions.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
@@ -43,7 +45,7 @@ export class HeldTypes {
       const { to, member } = each.conversion;
       if (member.kind === 'any') {
         const from = typeKeys.typeKey(member);
-        this.#moves.set(from, [...(this.#moves.get(from) ?? []), each]);
+        addToGroup(this.#moves, from, each);
         // Snapshot: the move may read the `any` it moves into.
         for (const held of [...this.#holding(member).values()]) {
           for (const put of [...held.puts]) {
@@ -58,10 +60,13 @@ export class HeldTypes {
   }
 
   #holding(any: AnyType): Map<string, Held> {
-    const key = this.#checker.typeKeys.typeKey(any);
-    const members = this.#held.get(key) ?? new Map<string, Held>();
-    this.#held.set(key, members);
-    return members;
+    return memo(this.#held, this.#checker.typeKeys.typeKey(any), () => new Map<string, Held>());
+  }
+
+  /** The values of `member` that `any` holds: none yet, where it held none of the type. */
+  #heldIn(any: AnyType, member: Type): Held {
+    const made = (): Held => ({ member, puts: new Set<MadeConversion>() });
+    return memo(this.#holding(any), this.#checker.typeKeys.typeKey(member), made);
   }
 
   /**
@@ -71,12 +76,9 @@ export class HeldTypes {
    */
   #put(to: AnyType, member: Type, put: MadeConversion): void {
     const { typeKeys } = this.#checker;
-    const memberKey = typeKeys.typeKey(member);
     const pending = [to];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      const into = this.#holding(next);
-      const held = into.get(memberKey) ?? { member, puts: new Set<MadeConversion>() };
-      into.set(memberKey, held);
+      const held = this.#heldIn(next, member);
       if (!held.puts.has(put)) {
         held.puts.add(put);
         const moves = this.#moves.get(typeKeys.typeKey(next)) ?? [];
@@ -101,12 +103,11 @@ export class HeldTypes {
     const { typeKeys, traitObjects } = this.#checker;
     const { to, member: from } = move.conversion;
     const memberKey = typeKeys.typeKey(member);
-    const into = this.#holding(to);
-    if (from.kind !== 'any' || !(into.has(memberKey) || traitObjects.canHold(member, to))) {
+    const isHeld = this.#holding(to).has(memberKey);
+    if (from.kind !== 'any' || !(isHeld || traitObjects.canHold(member, to))) {
       return [];
     }
-    const held = into.get(memberKey) ?? { member, puts: new Set<MadeConversion>() };
-    into.set(memberKey, held);
+    const held = this.#heldIn(to, member);
     const key = `${memberKey} ${typeKeys.typeKey(to)}`;
     // An `any` of traits among the first's carries nothing the value didn't carry in.
     if (!(this.#found.has(key) || traitObjects.holds(from, to))) {
