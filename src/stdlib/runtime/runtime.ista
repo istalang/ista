@@ -57,7 +57,7 @@ from '/std/_endings' import resultOfEnding
 from '/std/inbox' import Inbox
 from '/std/lifetimes' import Sends
 
-@CompileTime{false}
+@NotCompileTime
 extern fn id() -> String
   """
   This instance's name: the key of a context, `<parent>/<n>` for one that `spawn` started, or the

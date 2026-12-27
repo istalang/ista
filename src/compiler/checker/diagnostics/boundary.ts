@@ -5,11 +5,7 @@
  * not met (generics.ts).
  */
 
-import {
-  capabilityNames,
-  outOfFuelMessage,
-} from '../../../foundation/language/failure-messages.ts';
-import type { RefusedCapability } from '../../../foundation/language/run-failure.ts';
+import { outOfFuelMessage } from '../../../foundation/language/failure-messages.ts';
 
 /** `text`, then the trace of where the run stood, where it has one. */
 function traced(text: string, trace: string): string {
@@ -158,9 +154,9 @@ export const boundaryTemplates = {
   },
   valueRefused: {
     code: 5971,
-    message: (computing: string, capability: RefusedCapability, trace: string) =>
+    message: (computing: string, called: string, trace: string) =>
       traced(
-        `Computing ${computing} can't use ${capabilityNames[capability]}: every build must compute the same value.`,
+        `Computing ${computing} can't call '${called}': the build runs no function marked @NotCompileTime and no host's extern, so that every build computes the same value.`,
         trace,
       ),
   },
@@ -189,49 +185,9 @@ export const boundaryTemplates = {
     message: (use: string, links: readonly string[]) =>
       `'${use}' is computed through itself: by ${[...links, `'${use}'`].join(', which needs ')} (§4.6).`,
   },
-  // `@CompileTime` (§5.5), 5976, 5977 and 5980: what the build could not know where the function
-  // is declared, each at the node doing it.
-  compileTimeNames: {
-    code: 5976,
-    message: (
-      name: string,
-      through: readonly string[],
-      named: string,
-      holding: string | undefined,
-    ) =>
-      `'${name}' is @CompileTime and${throughText(through)} names '${named}', ${holding === undefined ? 'an alias computed by a call' : `which holds '${holding}', an alias computed by a call`}: its type would need a function run before this one is known (§5.5).`,
-  },
-  compileTimeReaches: {
-    code: 5977,
-    message: (name: string, through: readonly string[], reached: string, why: 'marked' | 'host') =>
-      `'${name}' is @CompileTime and${throughText(through)} reaches '${reached}', which no build can use: it is ${neverRun[why]} (§5.5).`,
-  },
-  compileTimeReads: {
-    code: 5980,
-    message: (name: string, through: readonly string[], constant: string, type: string) =>
-      `'${name}' is @CompileTime and${throughText(through)} reads the constant '${constant}', whose type ${type} holds a function: what it calls isn't known here (§5.5).`,
-  },
-  valueReachesNeverRun: {
-    code: 5981,
-    message: (
-      computing: string,
-      through: readonly string[],
-      reached: string,
-      why: 'marked' | 'host',
-    ) =>
-      `Computing ${computing}${throughText(through)} reaches '${reached}', which no build can use: it is ${neverRun[why]} (§5.5).`,
-  },
   computingCall: {
     code: 5978,
     message: (found: string) =>
       `An alias is computed by a call of a named function taking type arguments alone and giving a Type; this ${found} (§4.6).`,
   },
 } as const;
-
-/** Why no build can use a function or a constant: what its annotation says, or whose it is. */
-const neverRun = { marked: 'marked @CompileTime{false}', host: "a host's extern" } as const;
-
-/** The calls leading from a `@CompileTime` function's own text to code at fault, as a message says them. */
-function throughText(through: readonly string[]): string {
-  return through.length === 0 ? '' : `, through ${through.map((each) => `'${each}'`).join(', ')},`;
-}

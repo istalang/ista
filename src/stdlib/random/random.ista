@@ -20,14 +20,14 @@ ista async fn enroll() -> String:
 The values are unpredictable enough to serve as tokens.
 """
 
-@CompileTime{false}
+@NotCompileTime
 extern fn integer(range: Range) -> Int
   """
   A random whole number from `range`, each equally likely: `integer(1..=6)` rolls a die, and
   `integer(0..100 by 5)` gives a multiple of 5. Panics on a range that is empty or has no end.
   """
 
-@CompileTime{false}
+@NotCompileTime
 extern fn uuid() -> String
   """A random UUID, version 4, in lowercase."""
 

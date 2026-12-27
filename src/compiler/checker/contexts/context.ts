@@ -49,7 +49,6 @@ import type {
   CheckedAnnotation,
   Known,
 } from '../surface/declared/annotations/checked-annotation.ts';
-import type { CompileTimeFacts } from '../surface/declared/annotations/compile-time-facts.ts';
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { ComputedAliasQueries } from '../surface/declared/computed-aliases.ts';
 import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
@@ -409,8 +408,6 @@ export interface AnnotationChecks extends AnnotationQueries {
    * from its struct head alone, never its value.
    */
   readonly carries: (declaration: GenericDeclaration, name: Known) => boolean;
-  /** What each function's and constant's code does that `@CompileTime` refuses (§5.5). */
-  readonly compileTimeFacts: CompileTimeFacts;
   /** The String fields of `annotation`, by name. */
   readonly textsOf: (annotation: CheckedAnnotation) => ReadonlyMap<string, string>;
   /** Checks the annotations on an item, at its place, and computes each value every instance shares. */

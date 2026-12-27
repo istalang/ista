@@ -16,7 +16,7 @@
  *   (`FunctionDefinition.untraced`): none shows (codegen/program-debug.ts `lineFrameOf`).
  * - A panic is a thrown `Panic`, or a host limit `panicOf` names (a stack overflow is the recursion
  *   panic); anything else thrown is a bug. A run's failure says which panic it was (`failureOf`):
- *   one out of fuel (`OutOfFuel`) or refusing a capability (`CapabilityRefused`) is its own variant.
+ *   one out of fuel (`OutOfFuel`) or refusing a call (`CallRefused`) is its own variant.
  * - The recursion panic's trace starts at the call that nested too deep, the innermost frame
  *   standing at a `call`: the host's stack runs out anywhere in the cycle, a runtime helper an
  *   instruction calls included, so its innermost frame alone would depend on the stack's depth when
@@ -46,7 +46,7 @@ import { positionIn } from '../../../foundation/text/line-map.ts';
 import { locationText } from '../../../foundation/text/locations.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
 import { OutOfFuel } from '../executions/out-of-fuel.ts';
-import { CapabilityRefused } from '../executions/refused-capabilities.ts';
+import { CallRefused } from '../executions/refused-calls.ts';
 
 /**
  * A stack frame's location: where it is, then its line and column. It starts where a word does:
@@ -101,8 +101,8 @@ export class Traces {
     if (panic instanceof OutOfFuel) {
       return { kind: 'outOfFuel', trace };
     }
-    return panic instanceof CapabilityRefused
-      ? { kind: 'refused', capability: panic.capability, trace }
+    return panic instanceof CallRefused
+      ? { kind: 'refused', called: panic.called, trace }
       : { kind: 'panicked', message: panic.message, trace };
   }
 

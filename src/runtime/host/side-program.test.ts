@@ -101,18 +101,28 @@ describe('a side run refuses', () => {
   };
 
   it.each([
-    ['clock', ["from '/std/time' import * as time", 'fn read() -> Int: time.now().value']],
+    ['/std/time.now', ["from '/std/time' import * as time", 'fn read() -> Int: time.now().value']],
     [
-      'random',
+      '/std/random.integer',
       ["from '/std/random' import * as random", 'fn read() -> Int: random.integer(0..10)'],
     ],
-    ['log', ["from '/std/log' import * as log", 'fn read() -> Int:', '  log.info("hi")', '  1']],
-    ['instance', ["from '/std/runtime' import id", 'fn read() -> Int: if id() == "": 0 else: 1']],
-    ['host', ['extern fn ask() -> Int', 'fn read() -> Int: ask()']],
-  ])('%s, as its own failure where reached', (capability, body) => {
+    [
+      '/std/log.write',
+      ["from '/std/log' import * as log", 'fn read() -> Int:', '  log.info("hi")', '  1'],
+    ],
+    [
+      '/std/runtime.id',
+      ["from '/std/runtime' import id", 'fn read() -> Int: if id() == "": 0 else: 1'],
+    ],
+    ['/pkg/main.ask', ['extern fn ask() -> Int', 'fn read() -> Int: ask()']],
+    [
+      '/pkg/main.perRun',
+      ['@NotCompileTime', 'fn perRun() -> Int: 1', 'fn read() -> Int: perRun()'],
+    ],
+  ])('a call of %s, as its own failure where it is made', (called, body) => {
     expect(sideEnded(body, 'read')).toMatchObject({
       kind: 'failed',
-      failure: { kind: 'refused', capability },
+      failure: { kind: 'refused', called },
     });
   });
 

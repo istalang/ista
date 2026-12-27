@@ -1,6 +1,6 @@
 # A constant's call runs while the program is built (§5.1), on what every build in one environment
-# gives alike: code reaching the clock, random values, the log or a host's extern is an error at
-# the call naming what it reaches, before anything runs (5981); reading time-zone data isn't. A
+# gives alike: calling the clock, random values, the log or a host's extern is an error at the
+# call naming the function the run refused (5971); reading time-zone data isn't. A
 # panic is an error at the call with its message (5970), as is a call running past its fuel (5972)
 # and a value no constant can hold, a lambda the call made (5973). A constant reading a failed one
 # reports nothing more. A call keeping ever more runs past its fuel as one spinning does (§14,
@@ -15,21 +15,21 @@ extern fn ask() -> Int
 
 fn clocked() -> Int: time.now().value
 const atNow = clocked()
-#~^ 5981 `clocked()`
+#~^ 5971 `clocked()`
 
 fn drawn() -> Int: random.integer(0..10)
 const lucky = drawn()
-#~^ 5981 `drawn()`
+#~^ 5971 `drawn()`
 
 fn logged() -> Int:
   log.info("built")
   1
 const noted = logged()
-#~^ 5981 `logged()`
+#~^ 5971 `logged()`
 
 fn asked() -> Int: ask()
 const answer = asked()
-#~^ 5981 `asked()`
+#~^ 5971 `asked()`
 
 fn berlin() -> String:
   match Zone.parse("Europe/Berlin"):

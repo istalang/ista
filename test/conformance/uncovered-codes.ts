@@ -29,10 +29,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   // 04-types
   // 05-declarations
   [5752, 'not covered yet (p3b)'],
-  [
-    5971,
-    'a run refusing a capability its code was not seen to reach, which 5981 reports first of all code a program can write (runtime/host/side-program.test.ts)',
-  ],
   // 06-functions
   // 07-variables-and-references
   // 08-generics-and-traits

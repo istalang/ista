@@ -27,7 +27,7 @@ enum Level:
   Warn
   Error
 
-@CompileTime{false}
+@NotCompileTime
 extern fn write(level: Level, message: String, fields: json.Json)
   """
   Writes one record. `debug`, `info`, `warn` and `error` all go through it, so a test that mocks

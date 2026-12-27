@@ -28,7 +28,6 @@ import type { LogRecord } from '../instance-state.ts';
 import type { NativeCapabilities } from '../natives/index.ts';
 import type { NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
 import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
-import { type Refusing, requireAllowed } from './executions/refused-capabilities.ts';
 import { referentOf } from './holders/weak-references.ts';
 import type { TestingWorld } from './instances/world.ts';
 import { Future } from './objects/future.ts';
@@ -43,7 +42,6 @@ import { startKeyOf } from './start-keys.ts';
 interface CapabilitySeams {
   readonly clock: Clock;
   readonly log: (record: LogRecord) => void;
-  readonly refusing?: Refusing | undefined;
 }
 
 /** The capabilities of `run`. */
@@ -56,15 +54,11 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
       payloadOf: (handle) => (handle as unknown as Resource).payload,
     },
     random: {
-      draw: () => {
-        requireAllowed(seams.refusing, 'random');
-        return run.draw();
-      },
+      draw: () => run.draw(),
     },
     effects: { key: () => effectKeyOf(run) },
     logs: {
       write: (record) => {
-        requireAllowed(seams.refusing, 'log');
         seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record });
       },
     },

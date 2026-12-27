@@ -983,7 +983,6 @@ ista fn dispose<T>(self: Slot<T>):
 # `is`.
 type Optional<T> = T?
 
-@CompileTime
 fn Optional.default<T>() -> T?:
   """`none`."""
   none
@@ -1056,24 +1055,20 @@ extern fn panic(message: String) -> Never
 # value of any other type comes into the optional overload, which the sugar warns of as redundant;
 # a `Result` whose error can't be written as text comes there too, which the sugar refuses. An
 # operand of no value, a `Never`, decides no type argument, each of which is then `Never` too (§4.1).
-@CompileTime
 fn _unwrap<T = Never>(value: T?) -> T:
   value ?? panic("Force-unwrapped none.")
 
-@CompileTime
 fn _unwrap<T = Never, E: Stringable = Never>(value: Result<T, E>) -> T:
   match value:
     case Ok(ok): ok
     case Err(error): panic(error.toString())
 
-@CompileTime
 fn toString(self: Error) -> String:
   """The error's message, which is also what `!` panics with on an `Err`."""
   self.message
 
 @Warn{"not implemented yet"}
 @BlocksRelease
-@CompileTime
 fn todo() -> Never:
   """
   Stands for code you haven't written yet, in a function of any type. It panics when reached, each
@@ -1087,7 +1082,6 @@ fn todo() -> Never:
 extern fn length<T>(self: Array<T>) -> Int
   """How many items the array has."""
 
-@CompileTime
 fn at<T>(self: Array<T>, index: Int) -> T?:
   """The item at `index`, or `none` outside the array."""
   const position = _positionOf(index, self.length())
@@ -1096,7 +1090,6 @@ fn at<T>(self: Array<T>, index: Int) -> T?:
 confined extern fn push<T>(self: &Array<T>, esc item: T)
   """Adds an item at the end, changing the array."""
 
-@CompileTime
 fn pop<T>(self: &Array<T>) -> T?:
   """Takes the last item off and gives it, or `none` when the array is empty."""
   if self.length() == 0: none else: self._popLast()
@@ -1137,14 +1130,12 @@ extern fn Array.default<T>() -> Array<T>
 # starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
 # `self[0..from]` applies, clamped to the array's ends, as strings' searches do; a last search from
 # before the start finds nothing.
-@CompileTime
 fn indexOf<T>(self: Array<T>, item: T, from: Int = 0) -> Int:
   """Where `item` first stands at or after `from`, or `-1`."""
   for position in self[0..from].length()..self.length():
     if self[position] == item: return position
   -1
 
-@CompileTime
 fn lastIndexOf<T>(self: Array<T>, item: T, from: Int? = none) -> Int:
   """
   Where `item` last stands at or before `from`, or `-1`. Without `from` it searches the whole array.
@@ -1156,7 +1147,6 @@ fn lastIndexOf<T>(self: Array<T>, item: T, from: Int? = none) -> Int:
   while position >= 0 and self[position] != item: position -= 1
   position
 
-@CompileTime
 fn unique<T>(self: Array<T>) -> Array<T>:
   """A new array without repeats, each value where it first stood."""
   let seen: Map<T, Unit> = [:]
@@ -1164,23 +1154,19 @@ fn unique<T>(self: Array<T>) -> Array<T>:
     if item not in seen: seen[item] = ()
   seen.keys()
 
-@CompileTime
 fn contains<T>(self: Array<T>, item: T) -> Bool:
   """As `includes`."""
   self.includes(item)
 
-@CompileTime
 fn includes<T>(self: Array<T>, item: T) -> Bool:
   """Whether an item is equal to this one. `item in items` asks the same."""
   self.indexOf(item) >= 0
 
-@CompileTime
 fn reverse<T>(self: &Array<T>):
   """Reverses the array in place, giving nothing. For a reversed copy, write `items[.. by -1]`."""
   const last = self.length() - 1
   self = [for position in 0..=last: self[last - position]]
 
-@CompileTime
 fn flat<T>(self: Array<Array<T>>) -> Array<T>:
   """One array of the items of all the arrays in this one, one level deep."""
   let items: Array<T> = []
@@ -1188,7 +1174,6 @@ fn flat<T>(self: Array<Array<T>>) -> Array<T>:
     for item in inner: items.push(item)
   items
 
-@CompileTime
 fn join(self: Array<String>, separator: String) -> String:
   """
   The strings as one, with `separator` between them. Turn other values into strings first:
@@ -1209,7 +1194,6 @@ extern fn _patternRest<T>(self: Array<T>, before: Int, after: Int) -> Array<T>
 extern fn size<K, V>(self: Map<K, V>) -> Int
   """How many entries the map has."""
 
-@CompileTime
 fn get<K, V>(self: Map<K, V>, key: K) -> V?:
   """
   The value for `key`, or `none`. When the map's values can be `none`, only `has` tells the two
@@ -1240,37 +1224,30 @@ extern fn Map.default<K, V>() -> Map<K, V>
   """An empty map."""
 
 @Warn{"write m[k] = v"}
-@CompileTime
 fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V):
   """Sets the value for `k`. Write `map[k] = v` instead."""
   self[k] = v
 
-@CompileTime
 fn includes<K, V>(self: Map<K, V>, key: K) -> Bool:
   """As `has`."""
   self.has(key)
 
-@CompileTime
 fn contains<K, V>(self: Map<K, V>, key: K) -> Bool:
   """As `has`."""
   self.has(key)
 
-@CompileTime
 fn containsKey<K, V>(self: Map<K, V>, key: K) -> Bool:
   """As `has`."""
   self.has(key)
 
-@CompileTime
 fn keys<K, V>(self: Map<K, V>) -> Array<K>:
   """The keys, in the order they were first set."""
   [for key, _ in self: key]
 
-@CompileTime
 fn values<K, V>(self: Map<K, V>) -> Array<V>:
   """The values, in the order of their keys."""
   [for _, value in self: value]
 
-@CompileTime
 fn entries<K, V>(self: Map<K, V>) -> Array<(K, V)>:
   """The key and value of each entry, as tuples, in order."""
   [for entry in self: entry]
@@ -1281,7 +1258,6 @@ extern fn _positionOf(index: Int, length: Int) -> Int
 
 # Methods taking a function (§19.3), with JavaScript's names. Each calls its function on the items in
 # order, a search only until it finds one.
-@CompileTime
 M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>:
   """
   A new array of what `f` gives for each item, in order. `f` can't wait: to call an async function
@@ -1289,61 +1265,50 @@ M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>:
   """
   [for item in self: f(item)]
 
-@CompileTime
 M fn filter<T, M: Persistence>(self: Array<T>, keep: Fn<(T,), Bool, M>) -> Array<T>:
   """A new array of the items that `keep` gives `true` for."""
   [for item in self if keep(item): item]
 
-@CompileTime
 M fn flatMap<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), Array<U>, M>) -> Array<U>:
   """As `map`, for an `f` that gives an array each time, all joined into one."""
   self.map(f).flat()
 
-@CompileTime
 M fn find<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
   """The first item that `test` gives `true` for, or `none`."""
   self._itemAt(self.findIndex(test))
 
-@CompileTime
 M fn findLast<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
   """The last item that `test` gives `true` for, or `none`."""
   self._itemAt(self.findLastIndex(test))
 
-@CompileTime
 M fn findIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
   """Where the first item that `test` gives `true` for stands, or `-1`."""
   for position in 0..self.length():
     if test(self[position]): return position
   -1
 
-@CompileTime
 M fn findLastIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
   """Where the last item that `test` gives `true` for stands, or `-1`."""
   let position = self.length() - 1
   while position >= 0 and not test(self[position]): position -= 1
   position
 
-@CompileTime
 M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool:
   """As `some`."""
   self.some(predicate)
 
-@CompileTime
 M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool:
   """As `every`."""
   self.every(predicate)
 
-@CompileTime
 M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   """Whether `test` gives `true` for any item. It is `false` for an empty array."""
   self.findIndex(test) >= 0
 
-@CompileTime
 M fn every<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   """Whether `test` gives `true` for every item. It is `true` for an empty array."""
   not self.some(fn item: not test(item))
 
-@CompileTime
 M fn reduce<T, A, M: Persistence>(self: Array<T>, mut initial: A, f: Fn<(mut A, T), A, M>) -> A:
   """
   Combines the items into one value, from `initial` on: `prices.reduce(0, fn(sum, price): sum +
@@ -1352,7 +1317,6 @@ M fn reduce<T, A, M: Persistence>(self: Array<T>, mut initial: A, f: Fn<(mut A, 
   for item in self: initial = f(initial, item)
   initial
 
-@CompileTime
 fn sort<T: Comparable>(self: &Array<T>):
   """
   Sorts the array in place, smallest first, giving nothing. Numbers sort as numbers. Equal items
@@ -1361,7 +1325,6 @@ fn sort<T: Comparable>(self: &Array<T>):
   # A merge sort, which is stable.
   self.sort(fn(left, right): op_compare(left, right))
 
-@CompileTime
 M fn sort<T, M: Persistence>(self: &Array<T>, order: Fn<(T, T), Int, M>):
   """
   Sorts the array in place by `order`, which gives a negative number when `left` goes first:
@@ -1369,7 +1332,6 @@ M fn sort<T, M: Persistence>(self: &Array<T>, order: Fn<(T, T), Int, M>):
   """
   self = _sorted(self, order)
 
-@CompileTime
 M fn Map.groupBy<K, T, M: Persistence>(items: Array<T>, key: Fn<(T,), K, M>) -> Map<K, Array<T>>:
   """
   Puts the items into arrays by what `key` gives for each: `Map.groupBy(orders, fn order:
@@ -1382,25 +1344,21 @@ M fn Map.groupBy<K, T, M: Persistence>(items: Array<T>, key: Fn<(T,), K, M>) -> 
   groups
 
 # A map converted part by part (§8.1): each value made what `f` makes of it, its key kept.
-@CompileTime
 M fn _mapValues<K, V, W, M: Persistence>(self: Map<K, V>, f: Fn<(V,), W, M>) -> Map<K, W>:
   let mapped: Map<K, W> = [:]
   for (key, value) in self: mapped[key] = f(value)
   mapped
 
 # The item at `position`, which a search found, or none for the -1 of a search that found none.
-@CompileTime
 fn _itemAt<T>(self: Array<T>, position: Int) -> T?:
   if position < 0: none else: self[position]
 
-@CompileTime
 M fn _sorted<T, M: Persistence>(items: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
   if items.length() <= 1: return items
   const middle = div(items.length(), 2)
   _merged(_sorted(items[..middle], order), _sorted(items[middle..], order), order)
 
 # `left` and `right`, each sorted, merged into one sorted array; `left`'s items go first on a tie.
-@CompileTime
 M fn _merged<T, M: Persistence>(
   left: Array<T>
   right: Array<T>
@@ -1423,7 +1381,6 @@ M fn _merged<T, M: Persistence>(
 # changing the original meanwhile changes nothing, and it persists as any closure does: a range's
 # holds its progress, never its items. An item shares its node with what the collection still
 # holds, so a loop writing its variable asks for a `clone` there (proposal 25B, rule 2).
-@CompileTime
 fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
   """
   Goes over the items. `for item in items` calls this. Changing the array inside the loop doesn't
@@ -1431,7 +1388,6 @@ fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
   """
   _cursor(self.length(), fn position: self[position])
 
-@CompileTime
 fn iterate<K, V>(self: Map<K, V>) -> fn() -> Step<(K, V)>:
   """
   Goes over the entries. `for key, value in map` calls this. Changing the map inside the loop
@@ -1439,7 +1395,6 @@ fn iterate<K, V>(self: Map<K, V>) -> fn() -> Step<(K, V)>:
   """
   _cursor(self.size(), fn position: self._entryAt(position))
 
-@CompileTime
 fn iterate(self: Range) -> fn() -> Step<Int>:
   """
   Goes over the numbers. `for i in range` calls this. A range with no end goes on until the loop is
@@ -1461,7 +1416,6 @@ extern fn _first(self: Range) -> Int
 extern fn _boundedSteps(self: Range) -> (Int, Int)
 
 # The cursor reads the item at each position; an open count keeps advancing.
-@CompileTime
 fn _cursor<T>(count: Int?, esc item: fn(Int) -> T) -> fn() -> Step<T>:
   let position = 0
   fn next() -> Step<T>:
@@ -1478,24 +1432,20 @@ extern fn _entryAt<K, V>(self: Map<K, V>, position: Int) -> (K, V)
 # default of an `Error`'s `trace`, which runs in an entry of its own (§5.2, §12).
 extern fn _trace() -> String
 
-@CompileTime
 fn toString(self: None) -> String:
   """`none`."""
   "none"
 
-@CompileTime
 fn toString(self: Bool) -> String:
   """`true` or `false`."""
   if self: "true" else: "false"
 
-@CompileTime
 fn Bool.parse(text: String) -> Result<Bool>:
   """Reads `true` or `false`, and nothing else."""
   if text == "true": Ok(true)
   elif text == "false": Ok(false)
   else: Err(Error.unparsed(text, "a Bool"))
 
-@CompileTime
 fn Error.unparsed(text: String, what: String) -> Error:
   """
   The error for text that doesn't read as `what`, for a `parse` of your own:
@@ -1653,18 +1603,13 @@ struct MustUse:
   """
   message: String = ""
 
-struct CompileTime:
+struct NotCompileTime
   """
-  On a function, what the build may do with it. `@CompileTime` says the build may run it, and asks
-  at its declaration for what could keep a build from that while it computes a type: naming an
-  alias computed by a call, reaching a function no build can use, or reading a constant holding a
-  function. The functions it calls need no annotation: their code is judged as its own.
-  `@CompileTime{false}` says no build can use the function, as none reads a clock: a constant, an
-  annotation or a type computed by a call whose code reaches it is a compile error, in a branch
-  never taken too, and so is a `@CompileTime` function reaching it. A host's externs are no
-  build's either, with or without it. Other code calls either freely.
+  On a function or an extern: no build runs it. A constant, an annotation or a type computed by a
+  call fails where its run calls the function, an error at the value naming it, as a call of a
+  host's extern does. The std's clock, random values, log and `runtime.id` carry it, so every build
+  computes the same values. Any other code calls the function as any other.
   """
-  runs: Bool = true
 
 struct Waypoint:
   """
@@ -1673,7 +1618,6 @@ struct Waypoint:
   """
   label: String
 
-@CompileTime
 fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?:
   """
   The annotation of type `A` on a struct's field, or `none`: `annotation<Column, User, "email">()`.
@@ -1684,7 +1628,6 @@ fn annotation<A: {}, S: {}, K in keyof(S)>() -> A?:
   # value.
   annotation<A, S, K>()
 
-@CompileTime
 fn annotation<A: {}, S>() -> A?:
   """
   The annotation of type `A` on a struct or an enum itself, or `none`: `annotation<Table, User>()`.
@@ -1692,7 +1635,6 @@ fn annotation<A: {}, S>() -> A?:
   """
   annotation<A, S>()
 
-@CompileTime
 fn annotations<X, S: {}, K in keyof(S)>() -> Array<X>:
   """
   Every annotation on a struct's field that converts into `X`, in the order written:
@@ -1702,7 +1644,6 @@ fn annotations<X, S: {}, K in keyof(S)>() -> Array<X>:
   # The compiler's, as `annotation` is.
   annotations<X, S, K>()
 
-@CompileTime
 fn annotations<X, S>() -> Array<X>:
   """
   Every annotation on a struct or an enum itself that converts into `X`, in the order written:
@@ -1734,7 +1675,6 @@ struct _Token<T>
 # `==` on a `Type` would compare how it was made, never the type it is (`Int?` unequal to the union
 # of `Int` and `None`), so none is written: the operator is declared for an operand no value is
 # (§10.2, a recording type).
-@CompileTime
 fn op_equal(self: Type, other: Never) -> Type:
   """
   No `==` compares two `Type`s: no value fits `other`. Types are compared by taking them as type
@@ -1742,17 +1682,14 @@ fn op_equal(self: Type, other: Never) -> Type:
   """
   self
 
-@CompileTime
 fn Type.of<T>() -> Type:
   """The type `T`: `Type.of<Int?>()`, `Type.of<Array<R[K]>>()` with the caller's `R` and `K`."""
   Type{_made: _Made.Of(_Token<T>)}
 
-@CompileTime
 fn Type.literal(value: String | Int | Bool) -> Type:
   """The type of one value: `Type.literal("id")` is the type `"id"`."""
   Type{_made: _Made.Literal(value)}
 
-@CompileTime
 fn Type.union(members: Array<Type>) -> Type:
   """The union of `members`, `Never` for none: `Type.union([Type.of<Int>(), Type.of<None>()])` is `Int?`."""
   Type{_made: _Made.Union(members)}
@@ -1764,7 +1701,6 @@ struct TypeName:
   """
   name: String
 
-@CompileTime
 fn clone<T>(value: T) -> T:
   """
   A second copy of a value you go on using, made in no time. The compiler asks for it where a copy

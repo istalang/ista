@@ -55,13 +55,11 @@ import {
   type ReadAt,
   statementPlace,
 } from '../../surface/declared/annotations/checked-annotation.ts';
-import type { CompileTimeFacts } from '../../surface/declared/annotations/compile-time-facts.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember, NominalType } from '../../types/type/index.ts';
 import { namesTypeParameterIn } from './closed-value.ts';
-import { compileTimeFacts } from './compile-time.ts';
 import { fieldPlaceOf } from './field-places.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
@@ -84,11 +82,9 @@ export class Annotations implements AnnotationChecks {
   readonly #typed: EntryTable<CheckerNote, Annotation, CheckedAnnotation | undefined, ModuleId>;
   /** Each annotation's value, entries apart from its type (value.ts). */
   readonly #values: AnnotationValues;
-  readonly compileTimeFacts: CompileTimeFacts;
 
   constructor(seams: AnnotationSeams) {
     this.#seams = seams;
-    this.compileTimeFacts = compileTimeFacts(seams.checker);
     this.#checked = seams.checker.entries.table({
       name: 'annotations',
       compute: (item, { module, place }) => this.#check(module, item, place),
@@ -181,37 +177,24 @@ export class Annotations implements AnnotationChecks {
     return suite === undefined ? undefined : this.textsOf(suite).get('title');
   }
 
-  /**
-   * Its head first, as `carries` reads it, so a function without the annotation computes no
-   * value; one whose value has a mistake, reported there, reads as the bare annotation.
-   */
-  compileTimeOf(declaration: FunctionDeclaration): boolean | undefined {
-    const mark = this.carries(declaration, 'compileTime')
-      ? this.namedOn(declaration, known.compileTime)
-      : undefined;
-    if (mark === undefined) {
-      return undefined;
-    }
-    const runs = this.#fieldValuesOf(mark).get('runs');
-    return !(runs?.kind === 'primitive' && runs.value === false);
+  notCompileTime(declaration: FunctionDeclaration): boolean {
+    return this.carries(declaration, 'notCompileTime');
   }
 
   /** The String fields of `annotation`, by name. */
   textsOf(annotation: CheckedAnnotation): ReadonlyMap<string, string> {
+    const { type } = annotation;
+    const form = this.valueAt(annotation);
+    if (form?.kind !== 'struct') {
+      return new Map();
+    }
+    const named = namedValues(this.#seams.checker.fieldsOf(type) ?? [], form.fields);
     return new Map(
-      [...this.#fieldValuesOf(annotation)].flatMap(([name, value]) => {
+      [...named].flatMap(([name, value]) => {
         const text = textOf(value);
         return text === undefined ? [] : [[name, text] as const];
       }),
     );
-  }
-
-  /** The values `annotation` gives its struct's fields, by name; none for a value with a mistake. */
-  #fieldValuesOf(annotation: CheckedAnnotation): ReadonlyMap<string, ConstantForm> {
-    const form = this.valueAt(annotation);
-    return form?.kind === 'struct'
-      ? namedValues(this.#seams.checker.fieldsOf(annotation.type) ?? [], form.fields)
-      : new Map();
   }
 
   /**
