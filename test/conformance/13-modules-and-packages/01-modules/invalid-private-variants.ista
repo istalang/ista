@@ -2,7 +2,7 @@
 # enum's value reaches this module, through a field and through a result, and the type expected
 # gives no variant of it, in a pattern, a test, a value or a call.
 
-from './private-variants-lib' import first, step, Walk
+from './private-variants-lib' import first, Ruling, step, Walk
 
 fn matched(walk: Walk) -> Int:
   match walk.step:
@@ -22,3 +22,11 @@ fn called() -> Walk: Walk{step: Go(2)}
 
 # The value itself is held, passed and compared as any is.
 fn same(walk: Walk) -> Bool: walk.step == first().step
+
+# Another enum's variant of that name doesn't stand in for it.
+fn shared(ruling: Ruling) -> Int:
+  match ruling.verdict:
+    case Ok(n): n
+    #~^ 5028 `Ok`
+    case _: 0
+    #~^ 5401 `_`

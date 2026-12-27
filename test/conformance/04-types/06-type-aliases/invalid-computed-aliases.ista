@@ -45,6 +45,22 @@ fn open<R: {}>(k: Wrong<R>): ()
 fn closes(): open<User>("id")
 #~^ 5974 `open<User>("id")`
 
+# A use holds simple data unless a trait of the bound says otherwise, as an associated type a
+# trait requires does: code judged simple holds no use whose bound allows live data, open or
+# inside another type, and a result of a kind the bound doesn't allow is outside it.
+fn same<T>() -> Type: Type.of<T>()
+type Kept<T>: DataKind<Live> = same<T>()
+type Plain<T> = same<T>()
+struct Holding<T> { kept: Kept<T> }
+fn passes<T>(value: Kept<T>): ()
+#~^ 5609 `value: Kept<T>`
+fn holds<T>(values: Array<Kept<T>>): ()
+#~^ 5609 `values: Array<Kept<T>>`
+fn wraps<T>(value: Holding<T>): ()
+#~^ 5609 `value: Holding<T>`
+fn livePlain(value: Plain<Future<Int, Live>>): ()
+#~^ 5974 `Plain<Future<Int, Live>>`
+
 # An alias taking no type parameter is computed once, and fails at each use alike.
 fn failing() -> Type: panic("never a type")
 type Failing = failing()
