@@ -15,5 +15,8 @@ coverage/
 .vitest/
 .env
 
+# Images uploaded to GitHub by hand (npm run brand).
+brand/uploads/
+
 # The VS Code extension, packaged (npm run vscode-package).
 *.vsix

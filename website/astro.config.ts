@@ -25,7 +25,7 @@ export default defineConfig({
     preact(),
     starlight({
       title: site.name,
-      logo: { src: './src/assets/wordmark.svg', alt: '', replacesTitle: true },
+      logo: { src: '../brand/wordmark-on-dark.svg', alt: '', replacesTitle: true },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: site.repository }],
       sidebar,

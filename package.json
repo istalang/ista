@@ -1,6 +1,6 @@
 {
   "name": "@istalang/ista",
-  "version": "0.1.1",
+  "version": "0.1.4",
   "description": "Toolchain for Ista, a strongly typed language for durable, long-running workflows",
   "license": "Apache-2.0 WITH LLVM-exception",
   "author": "Arash Shakery",
@@ -103,6 +103,7 @@
     "sweep:comments": "node --import ./scripts/ista-text-hook.ts scripts/formatter-comment-sweep.ts",
     "skill-bench": "node --import ./scripts/ista-text-hook.ts scripts/skill-bench/main.ts",
     "skill-std": "node --import ./scripts/ista-text-hook.ts scripts/skill-std.ts",
+    "brand": "node brand/export.ts",
     "examples": "node scripts/own-install.ts --check && npm run dev --workspace examples",
     "site": "node scripts/own-install.ts --check && npm run build --workspace website",
     "vscode-package": "npm run build && cd .vscode/extensions/ista && vsce package --no-dependencies --out ista.vsix"
@@ -120,6 +121,7 @@
     "fast-check": "4.10.2",
     "gpt-tokenizer": "4.1.2",
     "knip": "^6.43.0",
+    "sharp": "0.35.6",
     "tsdown": "0.23.2",
     "typescript": "7.0.2",
     "vitest": "5.0.5",
