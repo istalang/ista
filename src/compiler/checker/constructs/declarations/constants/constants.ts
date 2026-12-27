@@ -258,8 +258,7 @@ export class ConstantChecks {
       return undefined;
     }
     const owner = { kind: 'constant', declaration } as const;
-    const body = this.#bodies.final(declaration, module);
-    return computedValue(checker, { owner, module, body }, checkedCleanOf(checker, module, owner));
+    return computedValue(checker, { owner, module }, checkedCleanOf(checker, module, owner));
   }
 }
 

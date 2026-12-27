@@ -1,8 +1,8 @@
 /**
  * A top-level constant's value computes through the program's evaluator (§5.1), asked once for
- * the constant's whole initializer, its answer the constant's value everywhere a value is read;
- * literal syntax is read with no evaluator; a failure is reported at the value, and nothing more
- * where the failed constant is read. What a run reaches, read as lowering reaches it, is
+ * the constant's whole initializer, literal syntax too, its answer the constant's value everywhere
+ * a value is read; a failure is reported at the value, and nothing more where the failed constant
+ * is read. What a run reaches, read as lowering reaches it, is
  * constant-call-reaches.test.ts's, and values a real evaluator runs are conformance tests
  * (test/conformance/05-declarations/01-top-level-declarations/).
  */
@@ -21,7 +21,7 @@ const anotherEvaluator = /another constant evaluator/u;
 const answering = (evaluation: ConstantEvaluation) => () => evaluation;
 
 describe('a constant computed by a run', () => {
-  it('asks the evaluator once for each value that is no literal syntax', () => {
+  it('asks the evaluator once for each value', () => {
     const { codes, asked, constantValue } = checkedWithEvaluator(
       [
         'fn wrap<T>(item: T, times: Int = 2) -> Array<T>: [item]',
@@ -32,7 +32,7 @@ describe('a constant computed by a run', () => {
       answering({ form: { kind: 'array', elements: [intForm(3), intForm(3)] } }),
     );
     expect(codes).toEqual([]);
-    expect(asked).toEqual(['xs']);
+    expect(asked).toEqual(['xs', 'literal']);
     const both = { kind: 'array', elements: [intData(3), intData(3)] };
     expect(constantValue('xs')).toEqual(both);
     expect(constantValue('literal')).toEqual(both);
