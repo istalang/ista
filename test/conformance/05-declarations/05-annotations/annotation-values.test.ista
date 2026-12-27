@@ -68,6 +68,17 @@ struct Sold:
   @JsonName{name: "years"}
   age: Int
 
+struct Teller<T> { tell: fn() -> String }
+
+@Teller<T>{fn(): nameOf<T>()}
+struct Told<T> { n: Int }
+
+fn told<V>() -> String: annotation<Teller<V>, Told<V>>()?.tell() ?? "-"
+
+@Count{n: annotations<Table, Beside>().length()}
+@Table{"beside"}
+struct Beside { n: Int }
+
 @Suite{"annotation values"}
 fn suite() -> Array<Test>: [
   test(
@@ -111,5 +122,13 @@ fn suite() -> Array<Test>: [
       (json.stringify(json.encode(Box{value: 1})), json.stringify(json.encode(Box{value: "s"})))
       (`{"item":1}`, `{"item":"s"}`)
     )
+  )
+  test(
+    "a lambda naming a type parameter runs as each instance's code"
+    fn(): assertEq((told<User>(), told<Int>()), ("User", "none"))
+  )
+  test(
+    "one reading by conversion the others of its item, itself not among them"
+    fn(): assertEq(annotation<Count, Beside>()?.n, 1)
   )
 ]

@@ -87,3 +87,16 @@ fn generic<T>() -> Int:
 fn misplaced() -> Int: 4
 
 const stillComputed = misplaced() + 1
+
+# A constant and an annotation reading each other: each is on the cycle, each reports it once.
+const looped = annotation<Tag, Looped>()?.n ?? 0
+#~^ 5027 `looped`
+
+@Tag{n: looped}
+#~^ 5961 `@Tag{n: looped}`
+struct Looped { a: Int }
+
+# Reading every annotation of its item by conversion reads itself.
+@Tag{n: annotations<Tag, Counting>().length()}
+#~^ 5961 `@Tag{n: annotations<Tag, Counting>().length()}`
+struct Counting { a: Int }
