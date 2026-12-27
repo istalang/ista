@@ -50,9 +50,6 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
-      // What running code calls has one home, rules/reach/: `callsRunBy` lists the sources index.ts
-      // lists for an instantiation, with none left out, whoever judges them (`@CompileTime` today).
-      "src/compiler/checker/rules/reach/run-calls.ts",
       // What a `ResultSource`'s relation means, each question beside the type though one reader
       // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
@@ -706,7 +703,7 @@
       // keys a type is).
       "src/compiler/checker/types/type/computed/computed-types.ts=15",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
-      "src/compiler/checker/types/inference/variable-bounds.ts=25",
+      "src/compiler/checker/types/inference/variable-bounds.ts=26",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.
       "src/compiler/checker/types/type/conditions/conditions.ts=12",
       // The algebra's surface: constructors (a union of each one's answer among them), the normal

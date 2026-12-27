@@ -29,20 +29,20 @@ ista fn discardsAFuture(x: Future<Int, Ista>): _ = x
 #~^ 5903 `@OnEmpty{"x"}`
 struct OnEmptyOnAStruct
 
-@MustUse{}
-#~^ 5903 `@MustUse{}`
+@MustUse
+#~^ 5903 `@MustUse`
 trait MustUseOnATrait { fn t(self: Self) -> Int }
 
-@MustUse{}
-#~^ 5903 `@MustUse{}`
+@MustUse
+#~^ 5903 `@MustUse`
 extern struct MustUseOnAnExtern
 
-@MustUse{}
-#~^ 5903 `@MustUse{}`
+@MustUse
+#~^ 5903 `@MustUse`
 type MustUseOnAnAlias = Int
 
-@MustUse{}
-#~^ 5903 `@MustUse{}`
+@MustUse
+#~^ 5903 `@MustUse`
 fn mustUseOnAFunction(): ()
 
 @OnEmpty{"{Self}"}

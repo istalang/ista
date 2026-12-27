@@ -23,7 +23,7 @@ struct Tag<P: Loads>:
 const app = Page<Home>{title: "t"}
 const site = Site<Home>{}
 
-@Tag<Home>{}
+@Tag<Home>
 fn annotated() -> Int: 1
 
 fn sameAsRun() -> Bool:

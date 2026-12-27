@@ -237,7 +237,7 @@ src/
                                                                  (call-marks.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
                                                                  the places a call or an assignment changes and the writes of their parts (part-writes.ts)
-      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with compile-time.ts, `@CompileTime`: a function judged at its declaration by the names it writes and the heads of what it calls, and hints/: what
+      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with hints/: what
                                                                  a declaration's annotations say about the diagnostics it causes, `@OnEmpty` on aliases,
                                                                  `@OnUnmet` on traits, `@MustUse` on structs and enums, `@Warn` on functions: a report site
                                                                  attaches what a diagnostic is about, contexts/diagnostic-about.ts, and the hint is read and
@@ -683,8 +683,9 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   (`definition/run/live-ends.ts`): the value its function returned, its JSON only where a codec writes it (a start lists
   no encoder only for such a call), or a typed `RunFailure` (`foundation/language/run-failure.ts`, beneath every layer, as
   the language's outcomes: panics §12, fuel and refusals §14), never told apart by a message's text.
-- **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
-  (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
+- **One policy**: every side run refuses a call of a function whose entry says so (`notCompileTime`, set by lowering
+  from `@NotCompileTime`, §5.5: the std's clock, random values, log and `runtime.id`) and of a host's extern
+  (`runtime/run/executions/refused-calls.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails.
 - **Constants' programs share their code.** A check runs one side program per value it computes, most of whose functions
   the others hold too, so a snapshot lowers each once (`lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is

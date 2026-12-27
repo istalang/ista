@@ -29,7 +29,7 @@ fn example() -> Array<String>: columns<OrderRow>()   # ["customer_name", "id", "
 
 ## A value attached to a declaration
 
-An annotation is a struct value with `@` before it. It stands on the line above what it describes, or before it on the same line. The short forms of [structs](/reference/structs/) hold here too: `@Column{"customer_name"}` for a struct of one field, and `@JsonSkip`, without braces, for one that has none.
+An annotation is a struct value with `@` before it. It stands on the line above what it describes, or before it on the same line. The short forms of [structs](/reference/structs/) hold here too: `@Column{"customer_name"}` for a struct of one field, and `@JsonSkip`, without braces, for one that has none. A struct whose fields all have defaults is written without braces too, each field at its default: `@MustUse`.
 
 The compiler checks it like any value, so a misspelled field is an error. The value is worked out while the program is built, as a [constant of a file](/reference/variables-and-constants/) is, so it is written as any value is.
 
@@ -51,7 +51,7 @@ The field's name is written here, because `@Column{buyerColumn}` would mean a fi
 | `@Suite{"…"}` | a function | makes it a [test suite](/reference/testing/). From `/std/testing` |
 | `@Waypoint{"…"}` | a line that waits | [names the place](/reference/testing-instances/) |
 | `@Warn{"…"}`, `@BlocksRelease` | a function | [warns](/reference/own-messages/) wherever it is used |
-| `@CompileTime` | a function | makes the compiler check, where the function is written, that it can run it while [computing a type](/reference/type-aliases/): it calls only functions carrying it too |
+| `@NotCompileTime` | a function | makes a build-time run fail where it calls the function, as a call of the clock does: a constant, an annotation or a computed type is then an error naming it |
 | `@MustUse{"…"}` | a struct or an enum | makes [ignoring a value](/reference/own-messages/) an error |
 | `@OnUnmet{message: "…"}` | a trait | [words the message](/reference/own-messages/) for a type that doesn't meet it |
 | `@OnEmpty{"…"}` | a type alias | words the message for a [type `match`](/reference/type-matches/) without a fitting case |

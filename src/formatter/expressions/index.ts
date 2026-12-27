@@ -264,10 +264,14 @@ export const expressionPrinters: Printers<ExpressionKind> = {
   ],
   Tuple: (printer, node) => tupleList(printer, node, node.elements),
   Parenthesized: (printer, node) => enclosed(printer, node, ['(', ')'], node.expression),
-  StructLiteral: (printer, node) => [
-    node.type === undefined ? 'struct' : printer.print(node.type),
-    asCompact(bracketed(printer, node, ['{', '}'], node.items)),
-  ],
+  StructLiteral: (printer, node) =>
+    // An annotation's struct giving no field is written alone (§5.5), unless a comment needs its braces.
+    node.bare === true && node.type !== undefined && !printer.hasDangling(node)
+      ? printer.print(node.type)
+      : [
+          node.type === undefined ? 'struct' : printer.print(node.type),
+          asCompact(bracketed(printer, node, ['{', '}'], node.items)),
+        ],
   NewStructLiteral: (printer, node) => [
     'new ',
     printer.print(node.type),

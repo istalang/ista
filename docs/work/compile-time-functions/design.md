@@ -182,6 +182,22 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
   P6's rule): a mistake is the cycle error at the use. `@NotCompileTime`, a marker on a function or an extern, makes a
   build-time run that calls it fail there, as a call of the clock does.
 
+- **As built (P17):** P6's rule and everything only it read are deleted (`rules/annotations/compile-time.ts`,
+  `rules/reach/run-calls.ts`, `namesWritten`, `computedAliases.namedBy`, 5976, 5977, 5980, every `@CompileTime`).
+  - *One refusal, by the function called.* `@NotCompileTime` is a fieldless marker of the prelude. Lowering says it
+    on every entry lowered from a declaration carrying it (`notCompileTime`, `lowering/tables/instances/entry-marks.ts`); a
+    build's side run (`HostBinding.buildTime`) refuses the call there: a function with code as it is entered
+    (`notAtBuild`, which codegen writes at the start of such an entry alone), an extern where it is bound, as a
+    host's extern, which has no native in such a run (`runtime/run/executions/refused-calls.ts`). The failure names
+    the function (`RunFailure`'s `refused`), reported at the value (5971).
+  - *No list in the toolchain.* The runtime refused the clock, random values, the log and the host by capability,
+    each at the accessor a native reads; the std's externs reaching them (`time.now`, `random.integer`,
+    `random.uuid`, `log.write`, and `runtime.id`, which gave a build its own run's name) carry the marker instead.
+  - *Annotations named alone.* An annotation naming its struct alone is that struct with every field its default
+    (the human's choice): the parser makes it the literal giving no field (`StructLiteral.bare`), told from a
+    constant's name by its case, so the checker, the literal reader, the flow and lowering read the one form they
+    read for `Name{}`; the formatter writes an annotation giving no field as the name alone.
+
 ### 5. An annotation read by a trait it meets
 
 ```ista

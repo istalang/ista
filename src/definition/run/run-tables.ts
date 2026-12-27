@@ -55,7 +55,15 @@ const runCode = z.strictObject({
   owns: z.array(z.int().nonnegative()).min(1).optional(),
 });
 
-const runExtern = z.strictObject({ kind: z.literal('extern'), ...common, key: z.string() });
+const runExtern = z.strictObject({
+  kind: z.literal('extern'),
+  ...common,
+  key: z.string(),
+  /** Set on one a build's side run refuses to call (tables/functions.ts `notCompileTime`). */
+  notCompileTime: z.literal(true).optional(),
+});
+
+export type RunExtern = z.output<typeof runExtern>;
 
 const runFunction = z.discriminatedUnion('kind', [runCode, runExtern]);
 
@@ -129,7 +137,8 @@ function runTypeOf({ name: _entryName, ...entry }: TypeDefinition): RunType {
 function runFunctionOf(entry: FunctionDefinition): RunFunction {
   const body = entry.body === undefined ? {} : { body: entry.body };
   if (entry.kind === 'extern') {
-    return { kind: 'extern', ...body, key: entry.key };
+    const refused = entry.notCompileTime === undefined ? {} : { notCompileTime: true as const };
+    return { kind: 'extern', ...body, key: entry.key, ...refused };
   }
   const owns = ownsParameters(entry).flatMap((owned, at) => (owned ? [at] : []));
   return {

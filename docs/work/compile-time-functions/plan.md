@@ -361,14 +361,16 @@ Debts of the merge review; ends tracker B965.
   once, its result kept for the instances it visited.
 - The edge analysis is deleted (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`, step edges): an endless chain
   and one past its budget are one error with one message; 5111 goes where nothing else reports it.
-- The human's ruling on the simplification reviews (`research/simplification-review-fable.md` finding 2, 2a to 2c;
-  `research/simplification-review.md` H1's list of what serves it): a value read out of an `any` as another `any`
-  stays in the language, and is judged at the instance under the budget, not predicted in the checker beside it:
-  `expansion/held-*.ts`, `placingRun`/`#reportedByRun`, the `#readsAnywhere`/`stdReads`/`patterned` pre-filter and
-  the `read` half of `left-conversions.ts` go, with whatever the edge analysis's deletion leaves unused
-  (`Written`, `asking`, `members`, `isUnwritten`, `via`, `endless`). The same programs are refused, by `check` as by
-  a build. Line budget: the phase ends at least 900 lines of non-test source under P11's merge in `noted-checks/`
-  and `expansion/` together; the report gives the count.
+- The human's final ruling on the simplification reviews (`research/simplification-review.md` H1): a test or a
+  pattern taking a value out of an `any` as another `any` naming a trait the first doesn't (`x is any(Goes)` on an
+  `any(Named)`), or testing a type parameter so, is a compile error at the test, in `check` as in a build; the way
+  out is to ask for both traits where the value is put in. §8 and §11.3 say it; conformance tests. Everything
+  serving such a read goes: `expansion/held-*.ts`, `FoundIn`, `placingRun`/`#reportedByRun`, the
+  `#readsAnywhere`/`stdReads`/`patterned` pre-filter, `heldPairs`/`heldConversions`, the `read` half of
+  `left-conversions.ts`, lowering's instances for such a read, and whatever the edge analysis's deletion leaves
+  unused. Tracker B-item of the crash on a value held in one `any` member and tested as another closes with it if
+  the rule refuses its program. Line budget: at least 1,000 lines of non-test source under P11's merge in
+  `noted-checks/` and `expansion/` together; the report gives the count.
 - B965 leaves `docs/work/tracker.md`.
 
 ## P17 · No rule for compile-time functions; `@NotCompileTime` fails the run
@@ -411,17 +413,20 @@ Simplification reviews: Opus 6 to 9, Fable 6 and 8. After P16 and P17, whose cod
   values are one each.
 - Line budget: at least 300 lines of non-test source removed net, no behaviour changed.
 
-## P20 · A lowered function is an entry by key (spike, then the human)
+## P20 · A library's kept functions, said once
 
-Simplification reviews, finding 1 of each: `lowering/tables/kept/`, `tables/requests.ts`,
-`codegen/written-functions.ts`, `side-runs/slot-numbers.ts` are translations between numberings of one function.
+The spike is done (`research/p20-spike.md`). The human's ruling: both caches stay (the written text and the snapshot
+layer), since they matter in larger codebases; their implementation is made DRY.
 
-- A spike, in `research/p20-spike.md`, on the branch: the lowered function as the value of its revision entry, its
-  references written as keys, a program a link step numbering once. Step 1 of the Opus review (drop the versions of
-  entries reading an `any` type's variants) is measured alone first with `orm-tables-kept.slow.test.ts`.
-- It answers: the lines removed by each step as measured on real code, the cost on `ista check` of 60 tables and of
-  `examples/orm/shop`, and what design.md's reasons against (per-run fuel and failure, a snapshot's lifetime) still
-  hold. The human decides on the report before the phase lands more than the spike's first step.
+- Step 1 stays: no versions of entries reading an `any` type's variants.
+- What the kept code says twice is said once, with no new mechanism: one renumbering between a program's and the
+  cache's tables for `#toKeys`/`#fromKeys`, the written text's cut-and-fill and the worker's slot numbers, where one
+  serves; the record-and-replay of `tables/requests.ts` and the snapshot's reads reuse the entries layer's
+  (`foundation/structures/memo/entries/`) where it already does the job; `SnapshotLowering`'s table of `true`s and
+  `GoneRead` go if an entry can hold the value.
+- The same speed: 60 tables and `examples/orm/shop` within 2% in blocks; `orm-tables-kept.slow.test.ts` passes.
+- Net over all non-test source clearly negative beyond step 1; the report lists each pair unified with its lines,
+  and what was looked at and is not a repeat.
 
 ## P21 · The literal reader, measured
 

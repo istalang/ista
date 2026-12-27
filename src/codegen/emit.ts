@@ -49,6 +49,7 @@ const helpers = [
       'callValue',
       'start',
       'unreachableHere',
+      'notAtBuild',
       'fuel',
     ],
   ],
