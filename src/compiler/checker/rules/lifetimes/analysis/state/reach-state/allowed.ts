@@ -1,6 +1,6 @@
 /** What the reach state (index.ts) may relate, as the nodes' types allow: of a pair, and of a row. */
 
-import { TypedFastBitSet } from 'typedfastbitset';
+import { NumberSet } from '../../../../../../../foundation/structures/collections/number-set.ts';
 import { memo } from '../../../../../../../foundation/structures/memo/index.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { NodeNumbering } from './node-numbering.ts';
@@ -34,11 +34,11 @@ type TypedRelation = 'reach' | 'alias' | 'share';
 
 /** Nodes asked something, and those it holds of. */
 interface Asked {
-  readonly asked: TypedFastBitSet;
-  readonly holds: TypedFastBitSet;
+  readonly asked: NumberSet;
+  readonly holds: NumberSet;
 }
 
-const noneAsked = (): Asked => ({ asked: new TypedFastBitSet(), holds: new TypedFastBitSet() });
+const noneAsked = (): Asked => ({ asked: new NumberSet(), holds: new NumberSet() });
 
 /** What `Allowed` answers, of whole rows: each question asked of a pair or a node once an analysis. */
 export class AllowedRows {
@@ -62,7 +62,7 @@ export class AllowedRows {
   }
 
   /** Which of `bits` `node` may be in `relation` with. */
-  within(relation: TypedRelation, node: NodeId, bits: TypedFastBitSet): TypedFastBitSet {
+  within(relation: TypedRelation, node: NodeId, bits: NumberSet): NumberSet {
     const pairs = memo(this.#pairs[relation], node, noneAsked);
     return this.#holding(pairs, bits, (each) => this.allowed[relation](node, each));
   }
@@ -73,12 +73,12 @@ export class AllowedRows {
     if (cells.isEmpty()) {
       return row;
     }
-    const others = rowWithin(row, row.all.new_difference(cells));
+    const others = rowWithin(row, row.all.without(cells));
     return cells
-      .array()
+      .values()
       .map((number) =>
         rowThrough(
-          rowWithin(row, new TypedFastBitSet([number])),
+          rowWithin(row, new NumberSet([number])),
           tracedThrough('cell', this.#numbering.nodeAt(number)),
         ),
       )
@@ -86,17 +86,13 @@ export class AllowedRows {
   }
 
   /** Which of `bits` `ask` holds of, asking only of those not asked before. */
-  #holding(
-    { asked, holds }: Asked,
-    bits: TypedFastBitSet,
-    ask: (node: NodeId) => boolean,
-  ): TypedFastBitSet {
-    for (const number of bits.new_difference(asked).array()) {
+  #holding({ asked, holds }: Asked, bits: NumberSet, ask: (node: NodeId) => boolean): NumberSet {
+    for (const number of bits.without(asked).values()) {
       asked.add(number);
       if (ask(this.#numbering.nodeAt(number))) {
         holds.add(number);
       }
     }
-    return bits.new_intersection(holds);
+    return bits.within(holds);
   }
 }

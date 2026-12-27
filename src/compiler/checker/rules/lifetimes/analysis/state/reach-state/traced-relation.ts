@@ -7,7 +7,7 @@
  * joins.
  */
 
-import { TypedFastBitSet } from 'typedfastbitset';
+import { NumberSet } from '../../../../../../../foundation/structures/collections/number-set.ts';
 import { memo } from '../../../../../../../foundation/structures/memo/index.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { NodeNumbering } from './node-numbering.ts';
@@ -44,7 +44,7 @@ export class TracedRelation {
 
   /** What `from` relates to. */
   row(from: NodeId): TracedRow {
-    const traced = new Map<TraceSource, TypedFastBitSet>();
+    const traced = new Map<TraceSource, NumberSet>();
     for (const [source, relation] of this.#through) {
       const on = relation.row(from);
       if (on !== undefined) {
@@ -52,8 +52,8 @@ export class TracedRelation {
       }
     }
     return {
-      all: this.#all.row(from) ?? new TypedFastBitSet(),
-      plain: this.#plain.row(from) ?? new TypedFastBitSet(),
+      all: this.#all.row(from) ?? new NumberSet(),
+      plain: this.#plain.row(from) ?? new NumberSet(),
       through: traced,
     };
   }
@@ -78,7 +78,7 @@ export class TracedRelation {
     this.#plain.addRow(from, row.plain);
     const plain = this.#plain.row(from);
     for (const [source, on] of row.through) {
-      const traced = plain === undefined ? on : on.new_difference(plain);
+      const traced = plain === undefined ? on : on.without(plain);
       if (!traced.isEmpty()) {
         this.#on(source).addRow(from, traced);
       }

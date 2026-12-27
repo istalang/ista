@@ -1,12 +1,13 @@
 /**
- * A relation between an analysis's nodes (index.ts), as rows of bits: one
- * row per node related to any, one bit per node it relates to, by the analysis's numbering
+ * A relation between an analysis's nodes (index.ts), as rows of numbers: one row per node related
+ * to any, holding the number of each node it relates to, by the analysis's numbering
  * (node-numbering.ts).
  *
- * - **Bits, not sets.** The analysis's relations run dense, most live values reaching most others,
- *   and every write adds a row's worth of pairs that mostly hold already, at each pass over a loop:
- *   a bit set again, or a row joined into another, costs a word, where a set pays a hash per pair.
- * - **A row stays as wide as its highest bit needs** (structures/collections/bits.ts).
+ * - **Bits, not sets,** once a row holds more than a few (structures/collections/number-set.ts).
+ *   The analysis's relations run dense in a loop, most live values reaching most others, and every
+ *   write adds a row's worth of pairs that mostly hold already, at each pass: a bit set again, or
+ *   a row joined into another, costs a word, where a set pays a hash per pair. A row of a few
+ *   costs those few, so a body making thousands of values, each related to a couple, stays linear.
  * - A row lists its nodes in the order they were numbered.
  * - **What relates to a node is a row too,** written by the same `add` as the pair, so forgetting a
  *   node costs what it relates to and what relates to it, never a pass over every row: a body
@@ -14,13 +15,12 @@
  *   reads its own rows for that, and adds the other way itself.
  */
 
-import { TypedFastBitSet } from 'typedfastbitset';
-import { joinBits } from '../../../../../../../foundation/structures/collections/bits.ts';
+import { NumberSet } from '../../../../../../../foundation/structures/collections/number-set.ts';
 import { memo } from '../../../../../../../foundation/structures/memo/index.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { NodeNumbering } from './node-numbering.ts';
 
-type Rows = Map<NodeId, TypedFastBitSet>;
+type Rows = Map<NodeId, NumberSet>;
 
 export class NodeRelation {
   readonly #rows: Rows = new Map();
@@ -53,8 +53,8 @@ export class NodeRelation {
     return this.#nodesOf(this.#sources.get(to));
   }
 
-  #nodesOf(row: TypedFastBitSet | undefined): readonly NodeId[] {
-    return (row?.array() ?? []).map((number) => this.#numbering.nodeAt(number));
+  #nodesOf(row: NumberSet | undefined): readonly NodeId[] {
+    return (row?.values() ?? []).map((number) => this.#numbering.nodeAt(number));
   }
 
   /** Relates `into` to what `from` relates to, but to `into` itself. */
@@ -65,8 +65,8 @@ export class NodeRelation {
     }
     const added = this.#missing(into, source);
     const own = this.#numbering.numberOf(into);
-    if (own !== undefined && added.has(own)) {
-      added.remove(own);
+    if (own !== undefined) {
+      added.delete(own);
     }
     this.#relate(into, added);
   }
@@ -84,8 +84,8 @@ export class NodeRelation {
   #forget(own: Rows, others: Rows, node: NodeId, number: number): void {
     const row = own.get(node);
     own.delete(node);
-    for (const other of row?.array() ?? []) {
-      others.get(this.#numbering.nodeAt(other))?.remove(number);
+    for (const other of row?.values() ?? []) {
+      others.get(this.#numbering.nodeAt(other))?.delete(number);
     }
   }
 
@@ -98,29 +98,29 @@ export class NodeRelation {
   }
 
   /** What `from` relates to, as bits by the numbering, its own: a reader changes none. */
-  row(from: NodeId): TypedFastBitSet | undefined {
+  row(from: NodeId): NumberSet | undefined {
     return this.#rows.get(from);
   }
 
   /** Relates `from` to each of `bits`, by the numbering. */
-  addRow(from: NodeId, bits: TypedFastBitSet): void {
+  addRow(from: NodeId, bits: NumberSet): void {
     this.#relate(from, this.#missing(from, bits));
   }
 
   /** What of `bits` `from` doesn't relate to yet, a set of its own. */
-  #missing(from: NodeId, bits: TypedFastBitSet): TypedFastBitSet {
+  #missing(from: NodeId, bits: NumberSet): NumberSet {
     const known = this.#rows.get(from);
-    return known === undefined ? bits.clone() : bits.new_difference(known);
+    return known === undefined ? bits.clone() : bits.without(known);
   }
 
   /** Relates `from` to each of `added`, none of which it relates to yet. */
-  #relate(from: NodeId, added: TypedFastBitSet): void {
+  #relate(from: NodeId, added: NumberSet): void {
     if (added.isEmpty()) {
       return;
     }
-    joinBits(rowIn(this.#rows, from), added);
+    rowIn(this.#rows, from).addAll(added);
     const number = this.#numbering.number(from);
-    for (const to of added.array()) {
+    for (const to of added.values()) {
       rowIn(this.#sources, this.#numbering.nodeAt(to)).add(number);
     }
   }
@@ -135,12 +135,12 @@ export class NodeRelation {
   }
 }
 
-function rowIn(rows: Rows, node: NodeId): TypedFastBitSet {
-  return memo(rows, node, () => new TypedFastBitSet());
+function rowIn(rows: Rows, node: NodeId): NumberSet {
+  return memo(rows, node, () => new NumberSet());
 }
 
 function joinRows(into: Rows, from: Rows): void {
   for (const [node, source] of from) {
-    joinBits(rowIn(into, node), source);
+    rowIn(into, node).addAll(source);
   }
 }
