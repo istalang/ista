@@ -97,3 +97,7 @@ phases:
     title: "A large literal in a function's body is checked in linear work"
     needs: [p22]
     worktree: own
+  - id: p24
+    title: A literal with nothing to compute is one value of the flow
+    needs: [p23]
+    worktree: own

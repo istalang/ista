@@ -467,23 +467,34 @@ is fixed here.
 
 ## P23 · A large literal in a function's body is checked in linear work
 
-The human's ruling after P22 (tracker B967): both causes are fixed, in a phase of their own.
+The human's ruling after P22 (tracker B967), and after the phase's measurement: the lifetimes' state is fixed here,
+and the fold moves into the flow in P24.
 
-- What exists and is reused first: P22's rule for a literal with nothing to compute
-  (`lowering/flow/constant-values.ts`: which constructs fold, at any depth, and what is left out). The phase first
-  tries to say "this literal computes nothing" once, for the checker's body analyses and for lowering alike (the
-  rule moved to where both read it, lowering asking it), so such a literal is one value to the copy facts and to
-  the lifetimes, with no temporaries of its parts; a second rule beside P22's is refused.
-- Where a literal does compute a part, the analyses themselves are linear: the copy facts' `siteIn`
-  (`rules/copies/flow-facts.ts`) no longer scans every value per temporary, and the lifetimes'
-  `NodeRelation.delete` (`rules/lifetimes/analysis/state/reach-state/node-relation.ts`) no longer walks every row
-  to forget a node, with no mirrored reverse relation (forgetting recorded once and masked where rows are read, or
-  better as measured).
-- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 rows checks within twice its `const` (2.7 s), the
-  same with one computed part per row (`("k", [n, 2, 3])`); a slow test holds both. No diagnostic changes: the
-  lifetimes' and copies' tests and conformance chapters 7 and 16 pass unchanged.
+- Done first: the copy facts' `siteIn` (`rules/copies/flow-facts.ts`) is one set lookup per flow.
+- The lifetimes' state is linear in live tracked temporaries (`rules/lifetimes/analysis/state/reach-state/`): rows
+  are sparse; `NodeRelation.delete` costs what the node relates to, reading its own row and, for the directed
+  relations, a reverse row kept inside `NodeRelation` by the same `add` (an index of the one class, with one
+  writer; no other module holds or syncs it); `ReachState.#contained` asks the relation and scans no live set.
+  Lazy forgetting was measured 3.5 times slower and is not built.
+- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 rows with one computed part per row
+  (`("k", [n, 2, 3])`) checks within twice its `const` (2.7 s) and under 1 GB; a slow test holds it. No diagnostic
+  changes: the lifetimes' and copies' tests and conformance chapters 7 and 16 pass unchanged.
 - What P22 left, the human's ruling, fixed here: 500,000 negative Ints check as fast as positive ones, a signed
   number literal resolved as a literal and never as a call (tracker B968); and a loop building one small folded
   literal is no slower than it was built part by part before P22 (the reviewer's debt, 60 to 120 ns).
-- B967 and B968 leave the tracker, the debt line is ticked. The report gives net lines by the lead's count, growth justified line by line, and what
-  of P22's 270 lines the shared rule let go.
+- B967 and B968 leave the tracker, the debt line is ticked. The report gives net lines by the lead's count, growth
+  justified line by line.
+
+## P24 · A literal with nothing to compute is one value of the flow
+
+The human's ruling: the cleaner final state, one home for the rule.
+
+- P22's rule moves from lowering (`lowering/flow/constant-values.ts`) into the flow's builder: the flow gives one
+  value "made of constants" for such a literal, which the copy facts, the lifetimes and every other rule of a body
+  read as one value with no temporaries of its parts, and lowering only writes the constant the flow gives. The
+  held-unwritten machinery in lowering's writer goes.
+- Every flow rule reading `make` is checked against the new value, each named in the report; what a union or an
+  optional holds of a literal is said once, for open types in a generic body and closed ones alike.
+- No diagnostic and no run value changes: conformance, the copies', lifetimes' and lowering's tests pass
+  unchanged, P22's and P23's slow tests within their bounds.
+- Net lines by the lead's count are zero or below; the report says what left lowering and what the flow gained.
