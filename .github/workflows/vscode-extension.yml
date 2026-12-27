@@ -1,0 +1,50 @@
+# Publishes the VS Code extension when a tag `vscode-v<version>` is pushed, <version> being the one in
+# .vscode/extensions/ista/package.json. It signs in by the Marketplace's Trusted Publishing, whose
+# policy names this file, so there is no token to keep.
+name: VS Code extension
+
+on:
+  push:
+    tags: ["vscode-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The tag names the manifest's version
+        run: test "$GITHUB_REF_NAME" = "vscode-v$(jq -r .version .vscode/extensions/ista/package.json)"
+      - run: npm ci
+      - run: npm run vscode-package
+      - run: npx vitest run --project slow src/editor/vscode-client
+      - run: npx vitest run --project quick test/vscode-grammar.test.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: .vscode/extensions/ista/ista.vsix
+          if-no-files-found: error
+
+  # Apart from the build, so that no dependency's code runs where the sign-in can be asked for but
+  # the publisher's own.
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension
+      - run: npx vsce publish --oidc --packagePath ista.vsix
