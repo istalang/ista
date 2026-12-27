@@ -16,7 +16,7 @@ import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { callsMadeWith, type ReachedCall } from '../../surface/calls/call-walks.ts';
 import { conversionsPutBy } from '../../types/fitting/any-conversions.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
-import { callsPutIn } from './carried-witnesses.ts';
+import { carriedBy } from './carried-witnesses.ts';
 import { entryCallsOf, type ReachSeams, writtenCallsIn } from './index.ts';
 
 /**
@@ -32,9 +32,7 @@ export function callsRunBy(
   const carried = bodies
     .flatMap((body) => conversionsPutBy(checker, body))
     .filter(({ site }) => within(site))
-    .flatMap(({ site, conversion }) =>
-      (callsPutIn(checker, conversion) ?? []).map((call) => ({ site, call })),
-    );
+    .flatMap((put) => carriedBy(checker, put));
   const held = new Set<string>();
   const entries = bodies
     .flatMap((body) => body.madeTypes())

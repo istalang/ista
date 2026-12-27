@@ -64,6 +64,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../../contexts/diagnostic-about.ts';
 import { instantiatesCall, useSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { carriedBy } from '../../../rules/reach/carried-witnesses.ts';
 import type { ReachedCall } from '../../../surface/calls/call-walks.ts';
 import type { ExpansionRun, RunCode } from '../../../surface/calls/expansion-run.ts';
 import type {
@@ -94,7 +95,7 @@ import {
   sameReported,
   usedBy,
 } from './function-edges.ts';
-import { carriedBy, type Found } from './held-closure.ts';
+import type { Found } from './held-closure.ts';
 import { HeldMembers } from './held-members.ts';
 import { type OpenCall, openRequirementCalls } from './open-requirement-calls.ts';
 import { type FoundIn, noneFound, RunCodeReads, runCodeOf } from './run-code.ts';

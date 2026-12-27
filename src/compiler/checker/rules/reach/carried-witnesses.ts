@@ -7,9 +7,13 @@
  */
 
 import type { Checker } from '../../check.ts';
-import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
+import { functionCallsWithin, type ReachedCall } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import { type Conversion, witnessesPutIn } from '../../types/fitting/any-conversions.ts';
+import {
+  type Conversion,
+  type SitedConversion,
+  witnessesPutIn,
+} from '../../types/fitting/any-conversions.ts';
 
 /** A witness a value carries into an `any`, and every call it makes of its own witnesses. */
 export interface CarriedWitness {
@@ -43,4 +47,18 @@ export function callsPutIn(
   conversion: Conversion,
 ): readonly FunctionCall[] | undefined {
   return witnessCallsPutIn(rules, conversion)?.flatMap(({ calls }) => calls);
+}
+
+/** A call a witness makes, at the site its value is put into an `any`. */
+type CarriedAt = ReachedCall & { readonly call: FunctionCall };
+
+/**
+ * The calls the witnesses a conversion carries make, at its site: none where some can't be named
+ * here, which the function's callers name (`witnessesPutIn`).
+ */
+export function carriedBy(
+  rules: Pick<Checker, 'traitObjects'>,
+  { site, conversion }: SitedConversion,
+): readonly CarriedAt[] {
+  return (callsPutIn(rules, conversion) ?? []).map((call) => ({ site, call }));
 }

@@ -10,7 +10,7 @@
  *
  * A resolved call notes its own instantiation where it is resolved (contexts/use-site.ts); these
  * two have no resolution to note them, only the completed body's records. A value of a type not
- * known yet carries witnesses its function's callers name (`callsPutIn`), and they note them.
+ * known yet carries witnesses its function's callers name (`carriedBy`), and they note them.
  */
 
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
@@ -18,7 +18,7 @@ import type { CheckedModule } from '../../contexts/context.ts';
 import { instantiatesCall, useSite } from '../../contexts/use-site.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { conversionsPutBy } from '../../types/fitting/any-conversions.ts';
-import { callsPutIn } from './carried-witnesses.ts';
+import { carriedBy } from './carried-witnesses.ts';
 
 /** Notes the instantiations `body`, complete, makes without a call resolving them (the banner). */
 export function noteUnwrittenInstantiations(
@@ -30,9 +30,7 @@ export function noteUnwrittenInstantiations(
     .flatMap(({ site, call }) =>
       call.kind === 'function' && isFieldsFunction(call.function) ? [{ site, call }] : [],
     );
-  const carried = conversionsPutBy(checker, body).flatMap(({ site, conversion }) =>
-    (callsPutIn(checker, conversion) ?? []).map((call) => ({ site, call })),
-  );
+  const carried = conversionsPutBy(checker, body).flatMap((put) => carriedBy(checker, put));
   for (const { site, call } of [...defaults, ...carried]) {
     instantiatesCall(useSite(checker, module, site.span), call);
   }

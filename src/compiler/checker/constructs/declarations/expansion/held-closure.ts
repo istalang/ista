@@ -17,12 +17,11 @@
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { callsPutIn } from '../../../rules/reach/carried-witnesses.ts';
+import { carriedBy } from '../../../rules/reach/carried-witnesses.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import type { ReachedCall } from '../../../surface/calls/call-walks.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import type { SitedConversion } from '../../../types/fitting/any-conversions.ts';
 import { ChainEdges } from '../noted-checks/chains/chain-edges.ts';
 import {
   type InstanceChains,
@@ -65,14 +64,6 @@ export interface Found extends MadeConversion {
   readonly puts: ReadonlySet<MadeConversion>;
   /** The function whose instantiations the chain it starts never ends, where it has no end. */
   readonly endless?: FunctionDeclaration;
-}
-
-/** The calls the witnesses `found` carries make, at its site. */
-export function carriedBy(
-  checker: Pick<CheckerContext, 'traitObjects'>,
-  { site, conversion }: SitedConversion,
-): readonly ReachedCall[] {
-  return (callsPutIn(checker, conversion) ?? []).map((call) => ({ site, call }));
 }
 
 /** The types an `any` holds among the conversions made, and what they find (held-types.ts). */
