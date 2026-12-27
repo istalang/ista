@@ -116,3 +116,97 @@ fn bothFirst() -> Int:
 fn bothLast() -> Int:
     Box<BothLast<Bool>>{1}.counts()
     #~^ 5146 `Box<BothLast<Bool>>{1}.counts()`
+
+# The values a witness's own code puts in count as the annotations a read takes do: each of
+# `W0`..`W11` putting in the next at two types built from its own argument is as many instances
+# again at each step, known before any is made.
+struct W0<S> { a: Int }
+fn counts<S>(self: W0<S>) -> Int:
+    const x: any(Counts) = W1<Array<S>>{1}
+    const y: any(Counts) = W1<(S, S)>{2}
+    x.counts() + y.counts()
+struct W1<S> { a: Int }
+fn counts<S>(self: W1<S>) -> Int:
+    const x: any(Counts) = W2<Array<S>>{1}
+    const y: any(Counts) = W2<(S, S)>{2}
+    x.counts() + y.counts()
+struct W2<S> { a: Int }
+fn counts<S>(self: W2<S>) -> Int:
+    const x: any(Counts) = W3<Array<S>>{1}
+    const y: any(Counts) = W3<(S, S)>{2}
+    x.counts() + y.counts()
+struct W3<S> { a: Int }
+fn counts<S>(self: W3<S>) -> Int:
+    const x: any(Counts) = W4<Array<S>>{1}
+    const y: any(Counts) = W4<(S, S)>{2}
+    x.counts() + y.counts()
+struct W4<S> { a: Int }
+fn counts<S>(self: W4<S>) -> Int:
+    const x: any(Counts) = W5<Array<S>>{1}
+    const y: any(Counts) = W5<(S, S)>{2}
+    x.counts() + y.counts()
+struct W5<S> { a: Int }
+fn counts<S>(self: W5<S>) -> Int:
+    const x: any(Counts) = W6<Array<S>>{1}
+    const y: any(Counts) = W6<(S, S)>{2}
+    x.counts() + y.counts()
+struct W6<S> { a: Int }
+fn counts<S>(self: W6<S>) -> Int:
+    const x: any(Counts) = W7<Array<S>>{1}
+    const y: any(Counts) = W7<(S, S)>{2}
+    x.counts() + y.counts()
+struct W7<S> { a: Int }
+fn counts<S>(self: W7<S>) -> Int:
+    const x: any(Counts) = W8<Array<S>>{1}
+    const y: any(Counts) = W8<(S, S)>{2}
+    x.counts() + y.counts()
+struct W8<S> { a: Int }
+fn counts<S>(self: W8<S>) -> Int:
+    const x: any(Counts) = W9<Array<S>>{1}
+    const y: any(Counts) = W9<(S, S)>{2}
+    x.counts() + y.counts()
+struct W9<S> { a: Int }
+fn counts<S>(self: W9<S>) -> Int:
+    const x: any(Counts) = W10<Array<S>>{1}
+    const y: any(Counts) = W10<(S, S)>{2}
+    x.counts() + y.counts()
+struct W10<S> { a: Int }
+fn counts<S>(self: W10<S>) -> Int:
+    const x: any(Counts) = W11<Array<S>>{1}
+    const y: any(Counts) = W11<(S, S)>{2}
+    x.counts() + y.counts()
+struct W11<S> { a: Int }
+fn counts<S>(self: W11<S>) -> Int: 1
+
+fn written() -> Int:
+    const a: any(Counts) = W0<Int>{1}
+    #~^ 5146 `W0<Int>{1}`
+    a.counts()
+
+fn writtenLittle() -> Int:
+    const a: any(Counts) = W8<Int>{1}
+    a.counts()
+
+# Calls written count too, where a type argument is built from the caller's own: each of
+# `twice0`..`twice11` calling the next at a type twice its own asks of its instantiation a value
+# of a type no build spells.
+fn twice0<S>() -> Int: twice1<(S, S)>()
+fn twice1<S>() -> Int: twice2<(S, S)>()
+fn twice2<S>() -> Int: twice3<(S, S)>()
+fn twice3<S>() -> Int: twice4<(S, S)>()
+fn twice4<S>() -> Int: twice5<(S, S)>()
+fn twice5<S>() -> Int: twice6<(S, S)>()
+fn twice6<S>() -> Int: twice7<(S, S)>()
+fn twice7<S>() -> Int: twice8<(S, S)>()
+fn twice8<S>() -> Int: twice9<(S, S)>()
+fn twice9<S>() -> Int: twice10<(S, S)>()
+fn twice10<S>() -> Int: twice11<(S, S)>()
+fn twice11<S>() -> Int:
+    const a: any(Counts) = Box<S>{1}
+    a.counts()
+
+fn called() -> Int:
+    twice0<Int>()
+    #~^ 5146 `twice0<Int>()`
+
+fn calledLittle() -> Int: twice6<Int>()
