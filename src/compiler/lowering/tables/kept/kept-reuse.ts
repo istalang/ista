@@ -14,13 +14,9 @@
  *   tables nothing a request doesn't say (`TableRequests.repeats`: a start listed for
  *   `runtime.keyOf`, flow/key-of-starts.ts, which std code never does). A program taking one over
  *   also puts the clean check its questions again (requests.ts).
- * - **An entry reading an `any` type's variants** (`LoweredHere.variantReads`) names each by its
- *   place among them, which are its program's own, so a snapshot keeps a version of it for each
- *   set of answers its reads got, and a program takes over the one its own `any` types answer
- *   alike for as the entry is written (`taken`), and again where they grew since. Asking adds the
- *   variants the entry's own lowering would add, in every version the same: its code names them.
  * - **No layer decides** an `any` type's entry, whose variants its program's conversions make, nor
- *   one whose key names it only within its program (`EntryIdentity.programLocal`): a side
+ *   an entry reading them (`LoweredHere.readsVariants`), which names each by its place among
+ *   them, nor one whose key names it only within its program (`EntryIdentity.programLocal`): a side
  *   program's call, even of a std function. The std's layer keeps no entry asking for an `any`
  *   type at all, no program having it by its key alone.
  */
@@ -36,7 +32,7 @@ import type { RecordedClean } from '../../checked-reading.ts';
 import { LoweredMistake, type LoweringChecker } from '../../declared-types.ts';
 import { type EntryIdentities, identityOf, type LoweredEntry } from '../entries.ts';
 import type { UnfoldedFunction } from '../folding/unfolded.ts';
-import { type FunctionTable, type LoweredHere, unsettled } from '../function-table.ts';
+import type { FunctionTable, LoweredHere } from '../function-table.ts';
 import type { RequestOwner, TableRequests } from '../requests.ts';
 import type { TypeTable } from '../type-table/index.ts';
 import type {
@@ -135,24 +131,6 @@ export class KeptReuse {
   }
 
   /**
-   * The entry keyed `key` as a program of the snapshot kept it, reading of its `any` types' variants
-   * what these tables answer alike, which asking them notes as read here; none where none was kept
-   * so, `unsettled` where one was, but for other variants.
-   */
-  taken(key: string): UnfoldedFunction | typeof unsettled | undefined {
-    const { types } = this.#seams;
-    const versions = this.#kept.versions(key);
-    const [first] = versions;
-    if (first === undefined) {
-      return undefined;
-    }
-    // Written anew, the entry is no longer the version it was taken over as before.
-    this.#slots.delete(first.written.number);
-    const kept = versions.find(({ reads }) => reads.every((read) => types.answersAlike(read)));
-    return kept === undefined ? unsettled : this.#functionTaken(key, kept);
-  }
-
-  /**
    * `kept`'s entry, numbered here, once this program read what lowering it read and asked what it
    * asked: of the clean check, which may refuse it (`LoweredMistake`), then of the tables.
    */
@@ -209,7 +187,6 @@ export class KeptReuse {
           definition: here.definition,
           family: here.family,
           entry: layer === 'std' ? undefined : here.entry,
-          variants: this.#variantsOf(here),
           ...asked({ kind: 'function', index: here.index }),
         });
       }
@@ -250,11 +227,10 @@ export class KeptReuse {
   ): Layer | undefined {
     const { entry, definition } = here;
     const identity = identityOf(this.#seams.identities, entry);
-    if (identity.programLocal === true) {
+    if (identity.programLocal === true || here.readsVariants) {
       return undefined;
     }
     const byStd =
-      here.variantReads.length === 0 &&
       isStdModule(definition.module) &&
       spellsOnlyStd(this.#seams.checker, (keys) => identity.identity(keys, entry));
     if (byStd) {
@@ -263,17 +239,6 @@ export class KeptReuse {
     return this.#snapshotKeeps({ kind: 'function', index: here.index }, key)
       ? 'snapshot'
       : undefined;
-  }
-
-  /** What `here` read of `any` types' variants, and what tells its version apart; none for no read. */
-  #variantsOf({ variantReads: reads }: LoweredHere): LoweredFunction['variants'] {
-    const { keys } = this.#seams.checker;
-    const answers = reads.map((read) =>
-      read.kind === 'variant'
-        ? [keys.type(read.any), keys.type(read.member), read.variant]
-        : [keys.type(read.any), read.names],
-    );
-    return reads.length === 0 ? undefined : { reads, version: JSON.stringify(answers) };
   }
 
   /** Whether a snapshot's layer may keep the entry `owner`, keyed `key`, as lowered here. */

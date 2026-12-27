@@ -161,7 +161,7 @@ export class DefinitionTables {
       {
         requests,
         reads,
-        variantsRead: (any, count, read) => this.#functions.variantsRead(any, count, read),
+        variantsRead: (any, count) => this.#functions.variantsRead(any, count),
       },
     );
     this.#functions = new FunctionTable({
@@ -173,7 +173,6 @@ export class DefinitionTables {
       reads,
       order,
       observe,
-      taken: (key) => this.#reuse.taken(key),
     });
     this.#reuse = new KeptReuse(kept, {
       checker,

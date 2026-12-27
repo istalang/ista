@@ -15,9 +15,6 @@
  *   never depends on which lowering reached first.
  * - An entry another program lowered (kept/std-lowering.ts) is numbered and queued as one asked for
  *   anew is, and taken over in place of being lowered.
- * - An entry another program kept for other variants than its `any` types have yet (`unsettled`)
- *   is **put off** until nothing else is left to write, when they have most of what they will:
- *   written in its turn it would be lowered for variants still to grow, and lowered again after.
  * - What each entry's lowering asks of the tables is recorded as its own (requests.ts).
  */
 
@@ -35,16 +32,13 @@ import type { NameParts } from './instances/instance-keys.ts';
 import type { LoweringReads } from './kept/lowering-reads.ts';
 import { readModulesSpelled } from './kept/named-modules.ts';
 import type { TableRequests } from './requests.ts';
-import type { TypeTable, VariantRead } from './type-table/index.ts';
+import type { TypeTable } from './type-table/index.ts';
 
 /** An entry with the index it was numbered. */
 interface Numbered {
   readonly index: FunctionId;
   readonly entry: LoweredEntry;
 }
-
-/** What `FunctionTableSeams.taken` answers of an entry kept only for other variants than these. */
-export const unsettled = Symbol('unsettled');
 
 /** An entry still to be written: one to lower, or one another program lowered to take over. */
 type Pending = Numbered | { readonly index: FunctionId; readonly adopted: () => UnfoldedFunction };
@@ -60,15 +54,8 @@ export interface LoweredHere extends Numbered {
   readonly definition: UnfoldedFunction;
   /** Its family; none for a body of its own. */
   readonly family: FamilyMember | undefined;
-  /** What its lowering read of `any` types' variants, which are each program's own. */
-  readonly variantReads: readonly VariantRead[];
-}
-
-/** What an entry read of `any` types' variants as it was last written. */
-interface VariantsRead {
-  /** How many variants each `any` type had when the entry first read them, by its entry. */
-  readonly counts: Map<TypeId, number>;
-  readonly reads: VariantRead[];
+  /** Whether its lowering read `any` types' variants, which are each program's own. */
+  readonly readsVariants: boolean;
 }
 
 /** Which of `count` pending entries, the first asked for first, is lowered next. */
@@ -91,12 +78,6 @@ interface FunctionTableSeams {
   readonly order: PendingOrder;
   /** Called with each entry's key as it is lowered here, never for one taken over. */
   readonly observe: ((key: string) => void) | undefined;
-  /**
-   * The entry keyed `key` as another program kept it for the variants its `any` types have now
-   * (kept/kept-reuse.ts), asked as the entry is written, and again each time it is written anew;
-   * `unsettled` where one is kept, but for other variants; none where none is.
-   */
-  readonly taken: (key: string) => UnfoldedFunction | typeof unsettled | undefined;
 }
 
 export class FunctionTable {
@@ -108,16 +89,17 @@ export class FunctionTable {
   readonly #pending: Pending[] = [];
   /** Closing entries not written yet, written once nothing is pending. */
   readonly #closing: Numbered[] = [];
-  /** Entries put off (the banner), each written, taken over or lowered, once nothing else is left. */
-  readonly #putOff: Numbered[] = [];
   /** The family of each entry of one (`EntryIdentity.body`). */
   readonly #families = new Map<FunctionId, FamilyMember>();
   /** Each entry lowered here from its kind, by index. */
   readonly #lowered = new Map<FunctionId, LoweredEntry>();
   /** The entry being written, which reads of an `any` type's variants are noted for. */
   #writing: FunctionId | undefined;
-  /** What each entry read of `any` types' variants as it was last written, by entry. */
-  readonly #variantReads = new Map<FunctionId, VariantsRead>();
+  /**
+   * How many variants each `any` type had when an entry first read them as it was last written, by
+   * the type's entry, for each entry reading any.
+   */
+  readonly #variantReads = new Map<FunctionId, Map<TypeId, number>>();
 
   constructor(seams: FunctionTableSeams) {
     this.#seams = seams;
@@ -210,23 +192,15 @@ export class FunctionTable {
    * `any` type has.
    */
   lowerReached(lowerEntry: LowerEntry): void {
-    for (let next = this.#nextPending(); next !== undefined; next = this.#nextPending()) {
-      const { pending, last } = next;
-      this.#variantReads.delete(pending.index);
-      this.#writing = pending.index;
+    for (let pending = this.#nextPending(); pending !== undefined; pending = this.#nextPending()) {
+      const writing = pending;
+      this.#variantReads.delete(writing.index);
+      this.#writing = writing.index;
       try {
-        const written = this.#seams.requests.during(
-          { kind: 'function', index: pending.index },
-          () =>
-            'adopted' in pending ? pending.adopted() : this.#written(lowerEntry, pending, last),
+        this.#definitions[writing.index] = this.#seams.requests.during(
+          { kind: 'function', index: writing.index },
+          () => ('adopted' in writing ? writing.adopted() : this.#written(lowerEntry, writing)),
         );
-        if (written === unsettled) {
-          // What asking read of the variants is no read of the entry's: it isn't written yet.
-          this.#variantReads.delete(pending.index);
-          this.#putOff.push(pending as Numbered);
-        } else {
-          this.#definitions[pending.index] = written;
-        }
       } finally {
         this.#writing = undefined;
       }
@@ -234,23 +208,15 @@ export class FunctionTable {
   }
 
   /**
-   * What `pending` is written as: taken over as its `any` types stand, or what `lowerEntry` lowers it
-   * to, what that reads logged as its key's (kept/lowering-reads.ts) unless the key names it only
-   * within its program, where another program's reads would pass for its own.
+   * What `lowerEntry` lowers `pending` to, what that reads logged as its key's
+   * (kept/lowering-reads.ts) unless the key names it only within its program, where another
+   * program's reads would pass for its own.
    */
-  #written(
-    lowerEntry: LowerEntry,
-    { index, entry }: Numbered,
-    last: boolean,
-  ): UnfoldedFunction | typeof unsettled | undefined {
+  #written(lowerEntry: LowerEntry, { index, entry }: Numbered): UnfoldedFunction | undefined {
     const key = this.#keys[index] ?? unreachable(`${String(index)} has no key.`);
     if (identityOf(this.#seams.identities, entry).programLocal === true) {
       this.#seams.observe?.(key);
       return lowerEntry(entry);
-    }
-    const taken = this.#seams.taken(key);
-    if (taken !== undefined && (taken !== unsettled || !last)) {
-      return taken;
     }
     this.#seams.observe?.(key);
     const { identity } = identityOf(this.#seams.identities, entry);
@@ -260,19 +226,15 @@ export class FunctionTable {
     });
   }
 
-  /**
-   * Notes that the entry being written read the variants of the `any` type `any`, `count` so far,
-   * and what it read of them.
-   */
-  variantsRead(any: TypeId, count: number, read: VariantRead): void {
+  /** Notes that the entry being written read the variants of the `any` type `any`, `count` so far. */
+  variantsRead(any: TypeId, count: number): void {
     const writing =
       this.#writing ?? unreachable("Only an entry being written reads an any type's variants.");
-    const { counts, reads } = memo(this.#variantReads, writing, () => ({
-      counts: new Map<TypeId, number>(),
-      reads: [],
-    }));
-    memo(counts, any, () => count);
-    reads.push(read);
+    memo(
+      memo(this.#variantReads, writing, () => new Map<TypeId, number>()),
+      any,
+      () => count,
+    );
   }
 
   /** What entry `index` was lowered from, or taken over for; none for one a kept entry alone names. */
@@ -288,26 +250,20 @@ export class FunctionTable {
       if (definition === undefined) {
         unreachable(`Function ${String(index)} was referenced but never lowered.`);
       }
-      const variantReads = this.#variantReads.get(index)?.reads ?? [];
-      yield { index, entry, definition, family, variantReads };
+      yield { index, entry, definition, family, readsVariants: this.#variantReads.has(index) };
     }
   }
 
-  /** The entry written next, and whether nothing else is left to write, so it isn't put off. */
-  #nextPending(): { readonly pending: Pending; readonly last: boolean } | undefined {
+  /** The entry written next. */
+  #nextPending(): Pending | undefined {
     const [next] = this.#pending.splice(this.#seams.order(this.#pending.length), 1);
-    const first = next ?? this.#closing.shift() ?? this.#nextStale();
-    if (first !== undefined) {
-      return { pending: first, last: false };
-    }
-    const putOff = this.#putOff.shift();
-    return putOff && { pending: putOff, last: true };
+    return next ?? this.#closing.shift() ?? this.#nextStale();
   }
 
   /** An entry that read an `any` type's variants since grown, to be written again. */
   #nextStale(): Numbered | undefined {
     const { types } = this.#seams;
-    for (const [index, { counts }] of this.#variantReads) {
+    for (const [index, counts] of this.#variantReads) {
       if ([...counts].some(([any, count]) => types.variantCount(any) !== count)) {
         return {
           index,
