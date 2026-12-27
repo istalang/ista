@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  block,
   bodyOf,
   dumpClean,
   dumpOf,
@@ -81,6 +82,27 @@ describe('assignments', () => {
     expect(dumpClean('statement', 'f(if a: x, y)')).toBe(
       expressionStatement(`(Call f [${ifThen('a', bodyOf('x'))} y])`),
     );
+  });
+
+  it('takes the targets after a one-line body within a call when an assignment follows', () => {
+    expect(dumpClean('statement', 'g(if c: a, b = (b, a))')).toBe(
+      expressionStatement(`(Call g [${ifThen('c', block('(Assignment [a b] = (Tuple [b a]))'))}])`),
+    );
+  });
+
+  it.each([
+    ['an optional read', 'a, x?.b = (1, 2)', 'x?.b'],
+    ['a call', 'a, f(1).x = (1, 2)', 'f(1).x'],
+  ])('reports a further target that is no place, %s', (_, text, target) => {
+    const { diagnostics, source } = parseAs('statement', text);
+    expect(
+      diagnostics.map(({ code, span }) => [code, source.text.slice(span.start, span.end)]),
+    ).toEqual([[2018, target]]);
+  });
+
+  it('leaves the comma where the tokens after it read as no targets', () => {
+    const { node, rest } = parseAs('statement', 'a, b c = 1');
+    expect({ kind: node.kind, rest }).toEqual({ kind: 'ExpressionStatement', rest: 5 });
   });
 });
 
