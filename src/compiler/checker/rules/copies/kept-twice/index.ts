@@ -160,7 +160,7 @@ function namedBy(copy: CopyFlow, known: Known, value: ValueId): readonly Named[]
   const given = [...(known.named.get(value)?.values() ?? [])];
   return copy.flow.values[value]?.kind === 'variable'
     ? [
-        ...[...writesOf(known, value)].map((written) => ({
+        ...[...knownWritesOf(known, value)].map((written) => ({
           variable: value,
           written,
           path: [],
@@ -177,7 +177,7 @@ function namedBy(copy: CopyFlow, known: Known, value: ValueId): readonly Named[]
  * value it holds before any (`atEntry`). None known is the state having forgotten a value still
  * asked (lives.ts), never a name of its own: a wrong name would hide the keep it stands for.
  */
-function writesOf(known: Known, value: ValueId): ReadonlySet<string> {
+function knownWritesOf(known: Known, value: ValueId): ReadonlySet<string> {
   return known.written.get(value) ?? unreachable('What a variable read holds is known.');
 }
 
