@@ -361,14 +361,16 @@ Debts of the merge review; ends tracker B965.
   once, its result kept for the instances it visited.
 - The edge analysis is deleted (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`, step edges): an endless chain
   and one past its budget are one error with one message; 5111 goes where nothing else reports it.
-- The human's ruling on the simplification reviews (`research/simplification-review-fable.md` finding 2, 2a to 2c;
-  `research/simplification-review.md` H1's list of what serves it): a value read out of an `any` as another `any`
-  stays in the language, and is judged at the instance under the budget, not predicted in the checker beside it:
-  `expansion/held-*.ts`, `placingRun`/`#reportedByRun`, the `#readsAnywhere`/`stdReads`/`patterned` pre-filter and
-  the `read` half of `left-conversions.ts` go, with whatever the edge analysis's deletion leaves unused
-  (`Written`, `asking`, `members`, `isUnwritten`, `via`, `endless`). The same programs are refused, by `check` as by
-  a build. Line budget: the phase ends at least 900 lines of non-test source under P11's merge in `noted-checks/`
-  and `expansion/` together; the report gives the count.
+- The human's final ruling on the simplification reviews (`research/simplification-review.md` H1): a test or a
+  pattern taking a value out of an `any` as another `any` naming a trait the first doesn't (`x is any(Goes)` on an
+  `any(Named)`), or testing a type parameter so, is a compile error at the test, in `check` as in a build; the way
+  out is to ask for both traits where the value is put in. §8 and §11.3 say it; conformance tests. Everything
+  serving such a read goes: `expansion/held-*.ts`, `FoundIn`, `placingRun`/`#reportedByRun`, the
+  `#readsAnywhere`/`stdReads`/`patterned` pre-filter, `heldPairs`/`heldConversions`, the `read` half of
+  `left-conversions.ts`, lowering's instances for such a read, and whatever the edge analysis's deletion leaves
+  unused. Tracker B-item of the crash on a value held in one `any` member and tested as another closes with it if
+  the rule refuses its program. Line budget: at least 1,000 lines of non-test source under P11's merge in
+  `noted-checks/` and `expansion/` together; the report gives the count.
 - B965 leaves `docs/work/tracker.md`.
 
 ## P17 · No rule for compile-time functions; `@NotCompileTime` fails the run
