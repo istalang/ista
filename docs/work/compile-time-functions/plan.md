@@ -411,7 +411,10 @@ Simplification reviews: Opus 6 to 9, Fable 6 and 8. After P16 and P17, whose cod
   duplicate; an annotation's check walks declarations by the generic walk statements use, its hand-kept table of
   kinds deleted; reach is assembled once; `reachedChecking` beside the cut and the shared/per-instance annotation
   values are one each.
-- Line budget: at least 300 lines of non-test source removed net, no behaviour changed.
+- Line budget: at least 100 lines of non-test source removed net, no behaviour changed. The human's ruling: the
+  first 300 counted two items other phases deleted first (the reach with P17, the shared/per-instance annotation
+  values with P21), and the runner's slot numbers stay, since sharing them needs a heuristic for what to forget.
+  Further duplicates found in one bounded pass are reported, not done.
 
 ## P20 · A library's kept functions, said once
 
