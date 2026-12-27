@@ -32,8 +32,9 @@
  *   (`CheckedClean.shared`): hundreds of results reach the same checked code, and none walks what
  *   it reached for it. **Whether the value reached a mistake** is its own entry's: all it reached
  *   is read before anything is lowered (`ownSoFar`, the checks noted for what it instantiates run
- *   first) and once more when everything is, before the run (`holdsWhole`), for what lowering reads that is no function's code, an annotation's value
- *   among it; between the two, only what its entry notes itself. What its call ran is noted there
+ *   first) and once more when everything is, before the run (`holdsWhole`), for what lowering
+ *   reads that is no function's code, an annotation's value among it; between the two, only what
+ *   its entry notes itself. What its call ran is noted there
  *   too, and the instantiating of all it ran must end, so the questions a shared result asked are
  *   put again in the constant's entry once the result is read. Rejected: the constant asking
  *   after everything its entry reached at each question, each read's notes taken once: a cursor
