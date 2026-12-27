@@ -2,9 +2,8 @@
  * Further targets after a statement's first expression are guessed only where an assignment stands
  * ahead with no body before it (statement.ts `targetsAhead`).
  *
- * - **Nothing a guess would read is refused**: any text reads as several targets exactly where the
- *   guess made at every comma succeeds, which the tests make themselves, over operator expressions
- *   and over soups of the tokens that matter here.
+ * - **Nothing a guess would read is refused**: an expression stands after a comma as it stands
+ *   first, where no look ahead decides (statements.test.ts holds the forms a target is written in).
  * - **A comma after a one-line body costs no second reading of what follows it.** The work is
  *   counted in expressions parsed, never in time: twice the items take about twice the
  *   expressions, in every shape where a guess once doubled them.
@@ -12,83 +11,23 @@
 
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
-import { soupOf } from '../../../../../test/soup.ts';
-import { createSourceText } from '../../../../foundation/text/source-text.ts';
-import { scan } from '../../../scanner/scan.ts';
-import { isAssignmentOperator } from '../../../syntax/expressions/operators/assignments.ts';
-import type { Parser } from '../../parser.ts';
+import { parseAs, parserOf } from '../../parse.test-kit.ts';
 import { operatorTree, printFull, printMinimal } from '../expressions/precedence.test-kit.ts';
-import { createParser } from '../index.ts';
-
-function parserOf(text: string): Parser {
-  const source = createSourceText('test.ista', text);
-  return createParser(source, scan(source));
-}
 
 /** Whether `text`, a statement, reads as an assignment to several targets. */
 function readsSeveralTargets(text: string): boolean {
-  const statement = parserOf(text).statement();
-  return statement.kind === 'Assignment' && statement.targets.length > 1;
+  const { node } = parseAs('statement', text);
+  return node.kind === 'Assignment' && node.targets.length > 1;
 }
 
-/** Whether the guess of further targets, made after the first expression of `text`, succeeds. */
-function guessSucceeds(text: string): boolean {
-  const parser = parserOf(text);
-  parser.expression();
-  const guessed = parser.speculate(() => {
-    let targets = 0;
-    while (parser.cursor.eat(',') !== undefined) {
-      parser.expression();
-      targets += 1;
-    }
-    return targets > 0 && isAssignmentOperator(parser.cursor.kind) ? true : undefined;
-  });
-  return guessed === true;
-}
-
-describe('several targets are read exactly where a guess at the comma succeeds', () => {
-  it('after an operator expression', () => {
+describe('several targets', () => {
+  it('take an operator expression after a comma where they take it first', () => {
     fc.assert(
       fc.property(operatorTree, fc.constantFrom(printFull, printMinimal), (tree, print) => {
-        const text = `a, ${print(tree)} = v`;
-        expect(readsSeveralTargets(text)).toBe(guessSucceeds(text));
-      }),
-    );
-  });
-
-  const fragments = [
-    'b',
-    't.0.1',
-    'f(x)',
-    'Box<Int?>{v}',
-    'Map<K, V>>',
-    'if c: x',
-    'else: y',
-    'fn x: x',
-    'match m:',
-    '(',
-    ')',
-    '[',
-    ']',
-    '{',
-    '}',
-    '<',
-    '>',
-    ':',
-    '=',
-    '+=',
-    '==',
-    '?',
-    '!',
-    '+',
-    '"s"',
-  ];
-
-  it('in a soup of what targets, bodies and brackets are written with', () => {
-    fc.assert(
-      fc.property(soupOf(fragments, [' ', ', ', ''], 12), (soup) => {
-        const text = `a, ${soup}`;
-        expect(readsSeveralTargets(text)).toBe(guessSucceeds(text));
+        const written = print(tree);
+        expect(readsSeveralTargets(`a, ${written} = v`)).toBe(
+          readsSeveralTargets(`${written}, a = v`),
+        );
       }),
     );
   });

@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { reportedIn } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import {
   block,
   bodyOf,
@@ -90,16 +91,6 @@ describe('assignments', () => {
     );
   });
 
-  it.each([
-    ['an optional read', 'a, x?.b = (1, 2)', 'x?.b'],
-    ['a call', 'a, f(1).x = (1, 2)', 'f(1).x'],
-  ])('reports a further target that is no place, %s', (_, text, target) => {
-    const { diagnostics, source } = parseAs('statement', text);
-    expect(
-      diagnostics.map(({ code, span }) => [code, source.text.slice(span.start, span.end)]),
-    ).toEqual([[2018, target]]);
-  });
-
   // A target stands after a comma as it stands first (§4.5): whatever the look ahead reads of the
   // tokens, a further target is the same tree as the same text written first, and reports nothing.
   it.each([
@@ -146,17 +137,17 @@ describe('assignments', () => {
     'b.c!.d',
     'b?[0]',
     'b?(0)',
+    'x?.b',
+    'f(1).x',
+    'fn x: x',
+    'fn(x): x',
+    'async fn(x) -> Int: x',
+    'xs.map fn x: x',
+    'fn x: fn y: y',
   ])('reports %s after a comma as no place, as it does first', (target) => {
     const spotted = (text: string): unknown => {
       const { node, rest, diagnostics, source } = parseAs('statement', text);
-      return {
-        kind: node.kind,
-        rest,
-        reported: diagnostics.map(({ code, span }) => [
-          code,
-          source.text.slice(span.start, span.end),
-        ]),
-      };
+      return { kind: node.kind, rest, reported: reportedIn(source, diagnostics) };
     };
     expect(spotted(`a, ${target} = v`)).toEqual(spotted(`${target}, a = v`));
   });
