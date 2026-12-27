@@ -42,19 +42,17 @@ import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { checkedCleanOf } from '../../constructs/declarations/constants/checked-clean.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
-import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import { FunctionContexts } from '../../constructs/declarations/functions/contexts/contexts.ts';
 import { DeclaredOverloads } from '../../constructs/declarations/functions/declared-overloads.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
 import { Parameters } from '../../constructs/declarations/functions/parameters.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
-import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
+import type { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
 import type { ContextRecords } from '../../contexts/body/pass-records.ts';
 import {
   type CheckerContext,
   type CheckerNote,
-  type CheckNote,
   isErrorNote,
   type NotedCheck,
   type ProgramInputs,
@@ -249,15 +247,12 @@ export class ProgramChecker implements CheckerContext {
     this.#contexts = new FunctionContexts(this, this.#contextRecords);
     this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
-    this.#notedChecks = new NotedChecks(this);
     this.startInstance = startInstancesOf(this);
     this.lifetimes = new Lifetimes(this);
-    const expansion = new Expansion(this, this.#notedChecks);
-    this.expansionRun = () => expansion.run();
-    this.#moduleChecks = new ModuleChecks(
-      this,
-      moduleRulesOf(this, { expansion, notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
-    );
+    const rules = moduleRulesOf(this, this.lifetimes);
+    this.#notedChecks = rules.notedChecks;
+    this.expansionRun = () => rules.expansion.run();
+    this.#moduleChecks = new ModuleChecks(this, rules);
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
     const valued = { checker: this, bodies: this.#annotationBodies };
     this.annotations = new Annotations({ ...valued, cleanOf: checkedCleanOf });
@@ -298,7 +293,6 @@ export class ProgramChecker implements CheckerContext {
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
   readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
-  readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
   readonly holdsCleanCode: CheckerContext['holdsCleanCode'] = (m, i) =>
     this.#moduleChecks.holdsCleanCode(m, i);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
@@ -368,10 +362,6 @@ export class ProgramChecker implements CheckerContext {
 
   checkNoted(module: ModuleId): void {
     this.#notedChecks.checkNoted(module);
-  }
-
-  runNotedCheck(note: CheckNote): void {
-    this.#notedChecks.runNoted(note);
   }
 
   overloadSetsIn(module: ModuleId): DeclaredOverloadSets {

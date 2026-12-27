@@ -10,8 +10,8 @@
  *   for a literal. Whether an `any` type, alone or a union's member, holds a type is the checker's
  *   one rule (`TraitObjects.canHold`, variance included, §8.2), which a type test asks too, so a
  *   test never names a variant for a type the `any` type can't hold: it jumps past it. An `any`
- *   type whose values it holds all of (`any(A & B)` in `any(A)`, an `any(X)` pattern's) is the
- *   variants it may hold, read converted into it (`anyConverted`).
+ *   type whose values it holds all of (`any(A & B)` in `any(A)`) goes in converted
+ *   (`anyConverted`).
  * - A member's variant holds its value as its one field; a member with one value, a literal or
  *   `none`, holds nothing there.
  * - A recursive type is laid out as what it unfolds to (§4.6), one type, and a recursive union in
@@ -76,8 +76,8 @@ export function holdingOf(context: CodeContext, given: Type, member: Type): Hold
 /**
  * The variants of the `any` type `from` holding values of `member`: a type's own, its base's for a
  * literal; for an `any` type, every one so far whose type it may hold, so code naming them is
- * written again once the enum gains one (tables/type-table/index.ts). A test and a conversion of an
- * `any(X)` pattern's value both read it, so they pick out the same variants.
+ * written again once the enum gains one (tables/type-table/index.ts): what a test for a type
+ * parameter an instantiation made an `any` type asks.
  */
 export function heldVariants(context: CodeContext, from: AnyType, member: Type): readonly number[] {
   const { tables, checker } = context;
@@ -142,9 +142,9 @@ export function heldIn(
 }
 
 /**
- * `value`, of the `any` type `from`, as a value of the `any` type `to`: itself where they are one
- * type, else through the entry converting it variant by variant (synthesized/trait-objects.ts),
- * which takes only the variants `to` holds, so a test made sure it is one where `to` holds fewer.
+ * `value`, of the `any` type `from`, as a value of the `any` type `to`, whose traits are among
+ * `from`'s: itself where they are one type, else through the entry converting it variant by
+ * variant (synthesized/trait-objects.ts).
  */
 export function anyConverted(
   context: CodeContext,

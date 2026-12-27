@@ -237,7 +237,7 @@ src/
                                                                  (call-marks.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
                                                                  the places a call or an assignment changes and the writes of their parts (part-writes.ts)
-      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with compile-time.ts, `@CompileTime`: a function judged at its declaration by the names it writes and the heads of what it calls, and hints/: what
+      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with hints/: what
                                                                  a declaration's annotations say about the diagnostics it causes, `@OnEmpty` on aliases,
                                                                  `@OnUnmet` on traits, `@MustUse` on structs and enums, `@Warn` on functions: a report site
                                                                  attaches what a diagnostic is about, contexts/diagnostic-about.ts, and the hint is read and
@@ -310,10 +310,10 @@ src/
                                                                  every reader of a condition sees them; checks/ what is refused or warned of a condition as written,
                                                                  shapes/ a struct type read as a shape and a shape's traits), type-parameters/ (stated type
                                                                  parameters, defaults, traits for `any`, variance markers), noted-checks/ (what a use notes for its module, run per site once it is checked: the arguments
-                                                                 given for conditions, and what a generic declaration asks of each instantiation: its reductions, its entries into `any`, the traits of narrowed types and its reads of annotations, closed over its calls, a read by trait's chain of witnesses ended by a cycle over declarations; the witnesses a module passes over), functions/ (signatures, parameters, statics, overload clashes,
+                                                                 given for conditions, and what a generic declaration asks of each instantiation: its reductions, its entries into `any`, the traits of narrowed types and its reads of annotations, closed over its calls; the witnesses a module passes over; it reads expansion/, never the other way), functions/ (signatures, parameters, statics, overload clashes,
                                                                  what `fn get` asks of a function: getters.ts), bodies/ (aliases, associated types and type parameters' defaults, their
                                                                  recursion), layout/ (declared types' fields and variants, the rules structs keep), expansion/
-                                                                 (generics needing endlessly many instantiations; held-members.ts what an `any` holds where a read takes it out into another, per module over the code it runs)
+                                                                 (generics needing endlessly many instantiations; closed-over-calls.ts what a generic function leaves its instantiations, closed over its callees, and the budget of the instantiations its calls reach; chains/ what an instantiation decides and carries with no call written, a chain of such instances walked within that budget, for the noted checks and the expansion alike)
         closures/                                                the functions a body nests (§6.4), their scopes, returns and captures, lambdas and local fns
         expressions/                                             the handler table and what stops an operation at its root, then by family: calls/ (written
                                                                  calls, value calls, callable structs, their arguments and receivers), structs/ (struct and variant
@@ -682,11 +682,12 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   (`definition/run/live-ends.ts`): the value its function returned, its JSON only where a codec writes it (a start lists
   no encoder only for such a call), or a typed `RunFailure` (`foundation/language/run-failure.ts`, beneath every layer, as
   the language's outcomes: panics §12, fuel and refusals §14), never told apart by a message's text.
-- **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
-  (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
+- **One policy**: every side run refuses a call of a function whose entry says so (`notCompileTime`, set by lowering
+  from `@NotCompileTime`, §5.5: the std's clock, random values, log and `runtime.id`) and of a host's extern
+  (`runtime/run/executions/refused-calls.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails.
 - **Constants' programs share their code.** A check runs one side program per value it computes, most of whose functions
-  the others hold too, so a snapshot lowers each once (`lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
+  the others hold too, so a snapshot lowers each once, but for what no layer keeps (definition.md, Names: `lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
   written once (`SideProgram.written`, a slot per kept entry the runner hands the code generator; definition.md, Names).
   Both are kept by the snapshot's evaluator and go with it.
 - **Constants have no run-time initialization; values run while checking.** The checker owns the `ConstantEvaluator`

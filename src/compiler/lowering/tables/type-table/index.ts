@@ -84,37 +84,15 @@ interface TypeTableNotes {
   readonly reads: LoweringReads;
   /**
    * That the entry read the variants of the `any` type of entry `any`, `count` of them, numbered as
-   * they are now: `read` is what it read of them.
+   * they are now.
    */
-  readonly variantsRead: (any: TypeId, count: number, read: VariantRead) => void;
+  readonly variantsRead: (any: TypeId, count: number) => void;
 }
-
-/**
- * What an entry read of an `any` type's variants, which are its program's own: the place of the
- * one holding `member`, which the read adds where the type lacks it, or all of them, by name.
- * An entry is what it is lowered to in every program giving its reads these answers.
- */
-export type VariantRead =
-  | {
-      readonly kind: 'variant';
-      readonly any: AnyType;
-      readonly member: Type;
-      readonly variant: number;
-    }
-  | { readonly kind: 'members'; readonly any: AnyType; readonly names: readonly string[] };
 
 /** The variant of a union's or an `any` type's enum holding a value, and that value's type. */
 export interface HeldVariant {
   readonly variant: number;
   readonly held: Type;
-}
-
-/** Whether `members` are named `names`, in order. */
-function sameNames(
-  members: readonly { readonly name: string }[],
-  names: readonly string[],
-): boolean {
-  return members.length === names.length && members.every(({ name }, at) => name === names[at]);
 }
 
 /** A type no instantiation leaves for lowering to refer to. */
@@ -289,33 +267,15 @@ export class TypeTable {
     if (members[variant]?.name !== name) {
       members.splice(variant, 0, { type: held, name, reference: this.reference(held) });
     }
-    this.#variantsRead(index, members.length, {
-      kind: 'variant',
-      any: type,
-      member: held,
-      variant,
-    });
+    this.#variantsRead(index, members.length);
     return { variant, held };
   }
 
   /** The types `type`'s variants hold so far, in variant order. */
   anyMembers(type: AnyType): readonly Type[] {
     const { index, entry } = this.#anyEntry(type);
-    const names = entry.members.map((member) => member.name);
-    this.#variantsRead(index, names.length, { kind: 'members', any: type, names });
+    this.#variantsRead(index, entry.members.length);
     return entry.members.map((member) => member.type);
-  }
-
-  /**
-   * Whether `read`, another program's of its `any` type's variants, answers here what it answered
-   * there, read by the entry being written as that program's entry read it.
-   */
-  answersAlike(read: VariantRead): boolean {
-    if (read.kind === 'variant') {
-      return this.anyVariant(read.any, read.member).variant === read.variant;
-    }
-    this.anyMembers(read.any);
-    return sameNames(this.#anyEntry(read.any).entry.members, read.names);
   }
 
   /**

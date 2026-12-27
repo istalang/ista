@@ -1,0 +1,33 @@
+# A value the build computes runs nothing where what its run reaches holds a mistake, and the
+# mistake is reported once, where it is (§5.5, §5.1): one in a default its call leaves out, of a
+# variant as of a struct, and one in an annotation its run reads, which is no function's code. The
+# value says nothing more, and neither does code using it.
+
+enum End:
+  Inclusive(n: Int, again: Int = at)
+  #~^ 5503 `at`
+
+struct Bound { end: End }
+
+fn limit() -> Int: 3
+
+@Bound{end: End.Inclusive(limit())}
+struct Row { value: Int }
+
+struct Generated
+
+fn keys<R: { [_]: _ }>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Generated, R, K>() != none:
+      keys.push(Type.literal(K))
+  Type.union(keys)
+
+type Keys<R: { [_]: _ }>: keyof(R) = keys<R>()
+
+struct User:
+  @Bool
+  #~^ 5012 `Bool`
+  id: Int
+
+fn give() -> Keys<User>: "id"

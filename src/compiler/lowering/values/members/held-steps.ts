@@ -8,7 +8,7 @@ import type { AnyType, Type, UnionType } from '../../../checker/types/type/index
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { eachVariant } from '../variant-values.ts';
-import { anyConverted, heldAt, heldStep, holdingOf } from './holdings.ts';
+import { heldAt, heldStep, holdingOf } from './holdings.ts';
 
 /**
  * Borrows the value of `member` that `value` holds where `holdingOf` says, which a test made sure
@@ -31,10 +31,9 @@ export function readHeld(
       { variant: tables.types.unionVariant(union, variant), held: variant },
       span,
     );
+  // Never as another `any` type: a test takes no value out of one so (§11.3).
   const inAny = (register: Register, any: AnyType) =>
-    member.kind === 'any'
-      ? anyConverted(context, { value: register, from: any, to: member }, span)
-      : heldAt(context, register, tables.types.anyVariant(any, member), span);
+    heldAt(context, register, tables.types.anyVariant(any, member), span);
   switch (holding?.kind) {
     case undefined:
     case 'itself':

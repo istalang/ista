@@ -50,9 +50,6 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
-      // What running code calls has one home, rules/reach/: `callsRunBy` lists the sources index.ts
-      // lists for an instantiation, with none left out, whoever judges them (`@CompileTime` today).
-      "src/compiler/checker/rules/reach/run-calls.ts",
       // What a `ResultSource`'s relation means, each question beside the type though one reader
       // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
@@ -253,6 +250,9 @@
       "src/compiler/checker/constructs/patterns/matching.ts"
     ],
     "unit": [
+      // The measures of a type (its parts, depth and size) are one module's, whoever asks: `typeSize`
+      // has one user yet, the budget of a chain of instances, and belongs with `nestsTooDeep`.
+      "src/compiler/checker/types/type/type-children.ts",
       // What a flow's operations let go of, one rule for lowering and the checker's rules: lowering
       // reads where a named read ends, the rules also what a release and a frame's end let go of.
       "src/compiler/checker/surface/flow/releases.ts",
@@ -670,7 +670,7 @@
       "src/compiler/checker/types/conditions/condition/index.ts=12",
       // The one walk over a type's parts, its rebuilding, and the questions asked by walking it,
       // the two that make a new list or question of a walk among them (`partsOfKind`, `holdsPart`).
-      "src/compiler/checker/types/type/type-children.ts=14",
+      "src/compiler/checker/types/type/type-children.ts=15",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=12",
       // Lines of a text by offset: where one starts, ends, is indented to, and what a map of them answers.
@@ -704,7 +704,7 @@
       // keys a type is).
       "src/compiler/checker/types/type/computed/computed-types.ts=15",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
-      "src/compiler/checker/types/inference/variable-bounds.ts=25",
+      "src/compiler/checker/types/inference/variable-bounds.ts=26",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.
       "src/compiler/checker/types/type/conditions/conditions.ts=12",
       // The algebra's surface: constructors (a union of each one's answer among them), the normal

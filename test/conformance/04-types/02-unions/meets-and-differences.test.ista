@@ -32,32 +32,23 @@ ista async fn readsFieldTraitConstraintsRequires() -> String:
   titleOf2(Named { title: "a" })
 
 # reads a field the struct constraint of a part names, into an untyped local
-fn titleOf3<T: { title: String }>(x: T) -> String:
-  match x:
-    case any(Marked) as m:
-      const t = m.title
-      t + "x"
-    case _: "plain"
+fn titleOf3<T: { title: String }>(m: T & any(Marked)) -> String:
+  const t = m.title
+  t + "x"
 ista async fn readsFieldStructConstraintPart() -> String:
-  titleOf3(Named { title: "a" }) + titleOf3(Plain { title: "b" })
+  titleOf3(Named { title: "a" })
 
 # reads a field the struct constraint of a part names, into a `+`
-fn titleOf4<T: { title: String }>(x: T) -> String:
-  match x:
-    case any(Marked) as m:
-      m.title + "x"
-    case _: "plain"
+fn titleOf4<T: { title: String }>(m: T & any(Marked)) -> String:
+  m.title + "x"
 ista async fn readsFieldStructConstraintPart2() -> String:
-  titleOf4(Named { title: "a" }) + titleOf4(Plain { title: "b" })
+  titleOf4(Named { title: "a" })
 
 # reads a field the struct constraint of a part names, into a template
-fn titleOf5<T: { title: String }>(x: T) -> String:
-  match x:
-    case any(Marked) as m:
-      `${m.title}x`
-    case _: "plain"
+fn titleOf5<T: { title: String }>(m: T & any(Marked)) -> String:
+  `${m.title}x`
 ista async fn readsFieldStructConstraintPart3() -> String:
-  titleOf5(Named { title: "a" }) + titleOf5(Plain { title: "b" })
+  titleOf5(Named { title: "a" })
 
 # takes a value once another argument has given its variable (bug 5)
 fn first<T>(x: T & Int, y: T) -> T: y
@@ -112,15 +103,15 @@ fn suite() -> Array<Test>: [
   )
   test(
     "reads a field the struct constraint of a part names, into an untyped local"
-    async fn(): assertEq(await readsFieldStructConstraintPart(), "axplain")
+    async fn(): assertEq(await readsFieldStructConstraintPart(), "ax")
   )
   test(
     "reads a field the struct constraint of a part names, into a `+`"
-    async fn(): assertEq(await readsFieldStructConstraintPart2(), "axplain")
+    async fn(): assertEq(await readsFieldStructConstraintPart2(), "ax")
   )
   test(
     "reads a field the struct constraint of a part names, into a template"
-    async fn(): assertEq(await readsFieldStructConstraintPart3(), "axplain")
+    async fn(): assertEq(await readsFieldStructConstraintPart3(), "ax")
   )
   test(
     "takes a value once another argument has given its variable (bug 5)"

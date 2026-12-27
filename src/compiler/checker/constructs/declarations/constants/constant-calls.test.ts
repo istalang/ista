@@ -79,7 +79,7 @@ describe('a value not run', () => {
 describe("a run's failure", () => {
   it.each([
     [5970, { kind: 'panicked', message: 'not yet', trace: 'at f' }],
-    [5971, { kind: 'refused', capability: 'clock', trace: '' }],
+    [5971, { kind: 'refused', called: '/std/time.now', trace: '' }],
     [5972, { kind: 'outOfFuel', trace: '' }],
     [5973, { kind: 'unconvertible', what: 'a lambda its run made' }],
   ] as const)(
@@ -97,8 +97,8 @@ describe("a run's failure", () => {
 
   it.each([
     [
-      { kind: 'refused', capability: 'random', trace: '' },
-      "Computing this value can't use random values: every build must compute the same value.",
+      { kind: 'refused', called: '/std/random.uuid', trace: '' },
+      "Computing this value can't call '/std/random.uuid': the build runs no function marked @NotCompileTime and no host's extern, so that every build computes the same value.",
     ],
     [
       { kind: 'outOfFuel', trace: 'at f (main.ista:1)' },

@@ -17,7 +17,7 @@
  *   extern as it loads, and calls few of them.
  */
 
-import type { RunTables } from '../../definition/run/run-tables.ts';
+import type { RunExtern, RunTables } from '../../definition/run/run-tables.ts';
 import {
   type ExternSignature,
   externSignatureOf,
@@ -41,11 +41,7 @@ import type {
 } from '../natives/index.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
-import {
-  CapabilityRefused,
-  type Refusing,
-  requireAllowed,
-} from './executions/refused-capabilities.ts';
+import { CallRefused } from './executions/refused-calls.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
 import type { World } from './instances/world.ts';
@@ -66,8 +62,8 @@ export interface RunSeams {
   readonly version: string;
   /** The fuel units each step may spend (§14, *Budgets*); unlimited without. */
   readonly fuel?: number | undefined;
-  /** The capabilities it refuses (executions/refused-capabilities.ts); none without. */
-  readonly refusing?: Refusing | undefined;
+  /** Set for a build's side run, which refuses some calls (executions/refused-calls.ts). */
+  readonly buildTime?: true | undefined;
   /** Called as it prints a trace (compiled/traces.ts); nobody asks, without. */
   readonly traced?: (() => void) | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
@@ -98,15 +94,16 @@ export function bindNatives(
 ): (index: number, signature: ExternSignature) => Entry {
   const { tables } = run;
   const { functions } = tables;
-  const { refusing } = binding;
-  // A run refusing a host's externs runs with none, each refused where it is called.
-  if (refusing?.has('host') !== true) {
+  const { buildTime = false } = binding;
+  // A build's side run has no native of a host's extern, each refused where it is called.
+  if (!buildTime) {
     requireImplemented(tables, binding.natives);
   }
   const capabilities = capabilitiesOf(run, binding);
   return (index, signature) => {
-    const { key } = functions[index] as { readonly key: string };
-    const native = (binding.natives[key] ?? refusedHostExtern) as Native;
+    const { key, notCompileTime = false } = functions[index] as RunExtern;
+    const bound = buildTime && notCompileTime ? undefined : binding.natives[key];
+    const native = (bound ?? refusedCallOf(() => run.traces.nameOf(index, key))) as Native;
     const { walks = [], makes = false } = costOf(native) ?? {};
     let current: Call = { passed: [], removed: [] };
     let context: FullNativeContext | undefined;
@@ -153,10 +150,12 @@ export function bindNatives(
   };
 }
 
-/** What a host's extern is bound to in a run refusing a host (`RunSeams.refusing`). */
-const refusedHostExtern: Native = () => {
-  throw new CapabilityRefused('host');
-};
+/** What an extern a build's side run refuses is bound to there: one marked so, or a host's. */
+function refusedCallOf(nameOf: () => string): Native {
+  return () => {
+    throw new CallRefused(nameOf());
+  };
+}
 
 /** A native's call in progress: what it was passed, and what it removed from a collection so far. */
 interface Call {
@@ -174,7 +173,7 @@ function contextOf(
     capabilities,
     call,
   }: {
-    readonly binding: Pick<RunSeams, 'clock' | 'version' | 'refusing'>;
+    readonly binding: Pick<RunSeams, 'clock' | 'version'>;
     readonly capabilities: NativeCapabilities;
     readonly call: () => Call;
   },
@@ -190,10 +189,7 @@ function contextOf(
       return run.instance.name;
     },
     version: binding.version,
-    now: () => {
-      requireAllowed(binding.refusing, 'clock');
-      return binding.clock.now();
-    },
+    now: () => binding.clock.now(),
     changes: (position) => {
       if (signature.parameters[position]?.kind !== 'reference') {
         return unreachable(`${name} changes parameter ${position}, which is no reference.`);

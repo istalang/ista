@@ -15,6 +15,9 @@
  *   instantiation and a question growing as it is asked both reach it in a few steps. One measure
  *   and one limit, for whoever must stop before a walk over such a type costs the stack
  *   (algebra/emptiness/measures.ts, lowering's tables/instances/endless-instances.ts).
+ * - How large a type is is counted here as well (`typeSize`): depth doesn't tell a type of two
+ *   levels and a thousand parts from one of two parts. One measure, for whoever budgets work by
+ *   what a type costs to spell (constructs/declarations/expansion/chains/chain-budget.ts).
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
@@ -226,6 +229,19 @@ function depthOf(type: Type): number {
 /** Whether `type` nests deeper than any type code writes (the banner). */
 export function nestsTooDeep(type: Type): boolean {
   return depthOf(type) > deepestNesting;
+}
+
+const sizes = new WeakMap<Type, number>();
+
+/**
+ * How many types `type` is built from, itself among them, each counted wherever it is written:
+ * what spelling it costs, however much of it is one object named twice. Kept per type, so a type
+ * built from one counted before costs nothing more to count.
+ */
+export function typeSize(type: Type): number {
+  return memo(sizes, type, () =>
+    typeChildren(type).reduce((size, child) => size + typeSize(child), 1),
+  );
 }
 
 /**

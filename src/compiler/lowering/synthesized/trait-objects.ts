@@ -61,7 +61,7 @@ import type { EntryOf } from '../tables/entries.ts';
 import { entryOrdered, entryTakenApart, parameterTypeOf } from '../tables/entry-parameters.ts';
 import type { TypeTable } from '../tables/type-table/index.ts';
 import { convertedIntoAny } from '../values/into-any.ts';
-import { heldAt, heldStep, heldVariants } from '../values/members/holdings.ts';
+import { heldAt, heldStep } from '../values/members/holdings.ts';
 import { outOfUnion } from '../values/members/index.ts';
 import { readMetField } from '../values/required-fields.ts';
 import { SynthesizedCode } from './index.ts';
@@ -214,9 +214,8 @@ function dispatchWitness(lowering: Lowering, dispatch: Dispatch, type: Type): Re
 }
 
 /**
- * The entry converting a value of the `any` type `from` into `to`, variant by variant: each type
- * `to` may hold, all of them where `to`'s trait bounds are among `from`'s; any other is never
- * passed, a test having made sure (an `any(X)` pattern's, members/tests.ts).
+ * The entry converting a value of the `any` type `from` into `to`, variant by variant: `to`'s
+ * traits are among `from`'s (§8.3), so it holds each type `from` does.
  */
 export function anyConversionEntry(
   lowering: Lowering,
@@ -236,12 +235,7 @@ export function anyConversionEntry(
     mode: 'simple',
   });
   const value = code.parameter(0);
-  const kept = heldVariants(code, from, to);
   switchOverMembers(code, from, value, (type, variant) => {
-    if (!kept.includes(variant)) {
-      code.code.emit({ kind: 'unreachable', span: code.span });
-      return;
-    }
     const held = heldAt(code, value, { variant, held: type }, code.span);
     code.return(convertedIntoAny(code, { value: held, from: type, to }, span));
   });

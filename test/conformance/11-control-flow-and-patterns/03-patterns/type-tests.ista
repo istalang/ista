@@ -172,36 +172,12 @@ fn coversOnlyOwnValuesTakingNone2<T>(x: T | Int) -> Int:
     #~^ 5212 `T{a}`
     case _: 2
 
-# heads an any(X) pattern whose traits name it, tested per instantiation (B172)
-fn headsAnyPatternWhoseTraitsName<T>(x: Int) -> Int:
-  match x:
-  #~^ 5400 `x`
-    case any(Takes<T>): 1
-
 # rules out an any(X) pattern whose traits name it where the subject meets no instantiation of them
 fn rulesOutAnyNoInstantiationMeets<T>(x: Bool) -> Int:
   match x:
     case any(Takes<T>): 1
     #~^ 5422 `any(Takes<T>)`
     case _: 2
-
-fn rulesOutAnyNoMemberInstantiationMeets<T>(x: Int | Bool) -> Int:
-  match x:
-    case any(Takes<T>) as v: 1
-    case _: 2
-
-fn kind<T>(x: Int | Bool, t: T) -> String:
-  match x:
-    case any(Takes<T>) as v: `${v.take(t)}`
-    case Int: "int"
-    case Bool: "bool"
-
-fn either<T>(x: Int | String, t: T) -> String:
-  match x:
-    case any(Takes<T>) as v: `t${v.take(t)}`
-    case _: "n"
-
-fn held<T>(x: Int) -> Bool: x is any(Takes<T>)
 
 # rules out a concrete any(X) the subject does not meet
 fn rulesOutConcreteAnySubjectDoes(x: Int) -> Int:

@@ -5,7 +5,7 @@
 
 import { pushAll } from '../../collections/stack.ts';
 import { unreachable } from '../../unreachable.ts';
-import type { Entry, NotesGiven, Table } from './entry.ts';
+import type { Entry, Table } from './entry.ts';
 
 /** The entry of `key` in `table`, which some entry or caller asked for before. */
 export function askedFor<Note>(table: Table<Note>, key: unknown): Entry<Note> {
@@ -36,33 +36,6 @@ export function unwalkedNotes<Note>(entry: Entry<Note>, walked: WalkedEntries): 
 
 /** The entries walks sharing it have reached (`unwalkedNotes`). */
 export type WalkedEntries = Set<object>;
-
-/**
- * The notes of every entry `entry` read, transitively, but for those an earlier call gave: `given`
- * says how far that went, and is moved on. One still open may make notes yet, so it is given each
- * time.
- */
-function newNotesOfReads<Note>(entry: Entry<Note>, given: NotesGiven<Note>): readonly Note[] {
-  const { walked } = given;
-  const reached = new Set<Entry<Note>>([entry]);
-  const pending = [...given.open];
-  for (const read of entry.log.slice(given.read)) {
-    if (read.kind === 'entry') {
-      pending.push(read.entry);
-    }
-  }
-  given.read = entry.log.length;
-  const notes: Note[] = [];
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    if (!(walked.has(next) || reached.has(next))) {
-      (next.open ? reached : walked).add(next);
-      notes.push(...next.notes);
-      pushAll(pending, next.reads);
-    }
-  }
-  given.open = [...reached].filter((each) => each !== entry);
-  return notes;
-}
 
 /** How many walks of notes have started, each one's number stamped on the entries it reaches. */
 let walks = 0;
@@ -97,14 +70,6 @@ function notesOfReads<Note>(entry: Entry<Note>): readonly Note[] {
 export function loggedNotes<Note>(running: Entry<Note>): readonly Note[] {
   const notes = notesOfReads(running);
   running.log.push({ kind: 'notes', notes });
-  return notes;
-}
-
-/** `newNotesOfReads` of `running`, computing now, from where its last ask left, logged as its read. */
-export function loggedNewNotes<Note>(running: Entry<Note>): readonly Note[] {
-  running.notesGiven ??= { read: 0, walked: new Set(), open: [] };
-  const notes = newNotesOfReads(running, running.notesGiven);
-  running.log.push({ kind: 'newNotes', notes });
   return notes;
 }
 

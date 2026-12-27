@@ -138,7 +138,7 @@ describe('annotations', () => {
   it('apply to the next item from a line of their own, and to the item after them on their line', () => {
     const text = lines('struct S:', '    @A', '    @B x: Int', '    y: Int');
     expect(dumpClean('module', text)).toBe(
-      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation A) (Annotation B)]) (DeclaredField y (NamedType [Int] []) _)] [])])',
+      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation (StructLiteral (NamedType [A] []) [] bare)) (Annotation (StructLiteral (NamedType [B] []) [] bare))]) (DeclaredField y (NamedType [Int] []) _)] [])])',
     );
   });
 
@@ -146,14 +146,14 @@ describe('annotations', () => {
     const parsed = parseAs('module', lines('struct S:', '    @A x: Int @B @C', '    y: Int'));
     expect(parsed.diagnostics.map(({ code }) => code)).toEqual([2147]);
     expect(dump(parsed, parsed.node)).toBe(
-      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation A)]) ! (DeclaredField y (NamedType [Int] []) _)] [])])',
+      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation (StructLiteral (NamedType [A] []) [] bare))]) ! (DeclaredField y (NamedType [Int] []) _)] [])])',
     );
   });
 
   it('wait on their own line for the next entry in braces, as in an indented block', () => {
     const text = lines('struct S {', '    @A', '    x: Int', '}');
     expect(dumpClean('module', text)).toBe(
-      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation A)])] [])])',
+      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation (StructLiteral (NamedType [A] []) [] bare))])] [])])',
     );
   });
 
@@ -169,13 +169,19 @@ describe('annotations', () => {
   it('name a struct with type arguments, bare or before braces, and nothing else', () => {
     const text = lines('@Holds<T>', '@Keeps<(A, B)>{x: 1}', 'extern struct S<T>');
     expect(dumpClean('module', text)).toBe(
-      '(Module [(ExternStructDeclaration _ S [(TypeBinder _ T _ _)] [] [] [(Annotation (TypeApplication Holds [(NamedType [T] [])])) (Annotation (StructLiteral (NamedType [Keeps] [(TupleType [(NamedType [A] []) (NamedType [B] [])])]) [(FieldInitializer x 1)]))])])',
+      '(Module [(ExternStructDeclaration _ S [(TypeBinder _ T _ _)] [] [] [(Annotation (StructLiteral (NamedType [Holds] [(NamedType [T] [])]) [] bare)) (Annotation (StructLiteral (NamedType [Keeps] [(TupleType [(NamedType [A] []) (NamedType [B] [])])]) [(FieldInitializer x 1)]))])])',
+    );
+  });
+
+  it('read a struct named bare as its literal giving no field, and a constant named as written', () => {
+    expect(dumpClean('module', lines('@m.Skip', '@skip', 'struct S'))).toBe(
+      '(Module [(StructDeclaration S [] [] [] [(Annotation (StructLiteral (NamedType [m Skip] []) [] bare)) (Annotation skip)])])',
     );
   });
 
   it('read type arguments before their item on its line, which no comparison goes on with', () => {
     expect(dumpClean('module', 'struct S<T> { @Tag<T> a: T }')).toBe(
-      '(Module [(StructDeclaration S [(TypeBinder _ T _ _)] [(DeclaredField a (NamedType [T] []) _ [(Annotation (TypeApplication Tag [(NamedType [T] [])]))])] [])])',
+      '(Module [(StructDeclaration S [(TypeBinder _ T _ _)] [(DeclaredField a (NamedType [T] []) _ [(Annotation (StructLiteral (NamedType [Tag] [(NamedType [T] [])]) [] bare))])] [])])',
     );
   });
 

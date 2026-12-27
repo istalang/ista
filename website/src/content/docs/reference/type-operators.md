@@ -82,13 +82,12 @@ A sum such as `count + 1` is an `Int` again, since the compiler doesn't calculat
 `A & B` is every value that is an `A` and also a `B`. It is mostly for generic code, which can add a promise to a `T` that it knows nothing about:
 
 ```ista
-fn described<T>(value: T) -> String:
-  if value is any(Stringable): labelled(value) else: "something"
-
 fn labelled<T>(value: T & any(Stringable)) -> String: `it is ${value}`
+
+fn five() -> String: labelled(5)
 ```
 
-The test makes `value` a `T & any(Stringable)`: still the caller's own type, and now also one that can be written as text.
+Here `value` is a `T & any(Stringable)`: still the caller's own type, and also one that can be written as text.
 
 With sets of words it gives those in both: `Status & ("paid" | "late")` is `"paid"`. The fields of such a value can be read but not changed, because one of the two sides may allow less than the other.
 
@@ -109,7 +108,7 @@ fn number(count: Int):
   if count != 0: write(count)
 
 fn anything<T>(value: T):
-  if value is any(Stringable): write(value)
+  if value is Int: write(value)
 ```
 
-The first message says "a `String` was expected, and here is an `Int` that isn't 0". The second says "here is a `T` that can be written as text". In both, the part after the sign only tells what an earlier test found out. The mistake is in the part before it: neither an `Int` nor a `T` is a `String`.
+The first message says "a `String` was expected, and here is an `Int` that isn't 0". The second says "here is a `T` that is also an `Int`". In both, the part after the sign only tells what an earlier test found out. The mistake is in the part before it: neither an `Int` nor a `T` is a `String`.

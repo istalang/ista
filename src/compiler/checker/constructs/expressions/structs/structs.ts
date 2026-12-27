@@ -10,7 +10,8 @@
  *   (variants.ts), so braces after a variant's name, or a block below it, are refused, naming the
  *   call.
  * - A struct without fields is written bare (../access/names.ts), so braces after one are an error,
- *   whatever they hold.
+ *   whatever they hold. An annotation naming its struct bare is a literal giving no field (§5.5),
+ *   checked as any other, so a struct whose fields all have defaults is written so too.
  * - A shared struct is built with `new` and only one is (§5.4): its literal checks as any other,
  *   braces and all, and its type is the shared struct, while a spread gives it the value behind
  *   another (`new Inbox{...*box}`).
@@ -121,7 +122,8 @@ export function checkNamedLiteral(
   if (
     shape.fields.length === 0 &&
     shape.spread === undefined &&
-    built.struct.kind === 'StructDeclaration'
+    built.struct.kind === 'StructDeclaration' &&
+    !(node.kind === 'StructLiteral' && node.bare === true)
   ) {
     context.report(checkerDiagnostics.bareStruct(node.span, name.text));
     checkValuesAlone(context, node);

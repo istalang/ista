@@ -107,7 +107,7 @@ export function runFailureDiagnostic(
     case 'panicked':
       return checkerDiagnostics.valuePanicked(span, computing, failure.message, failure.trace);
     case 'refused':
-      return checkerDiagnostics.valueRefused(span, computing, failure.capability, failure.trace);
+      return checkerDiagnostics.valueRefused(span, computing, failure.called, failure.trace);
     case 'outOfFuel':
       return checkerDiagnostics.valueOutOfFuel(span, computing, failure.trace);
     case 'unconvertible':

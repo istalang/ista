@@ -1,0 +1,88 @@
+# `@NotCompileTime` on a function or an extern (§5.5): a value the build computes fails where its
+# run calls the function, an error at the value naming it (5971), whether the call is written,
+# made through other functions, or chosen by an instantiation of generic code: a field's bound, a
+# field loop, a derived `toJson`. The std's instance name carries it as its clock does. It stands
+# on a function alone (5903).
+
+from '/std/json' import * as json, Json
+from '/std/runtime' import id
+
+@NotCompileTime
+fn perRun(n: Int) -> Int: n + 1
+
+@NotCompileTime
+extern fn stays(n: Int) -> Int
+
+fn viaPerRun(n: Int) -> Int: perRun(n)
+
+const direct = perRun(1)
+#~^ 5971 `perRun(1)`
+
+const through = viaPerRun(1)
+#~^ 5971 `viaPerRun(1)`
+
+const byExtern = stays(1)
+#~^ 5971 `stays(1)`
+
+const named = id()
+#~^ 5971 `id()`
+
+struct Tagged { n: Int }
+
+@Tagged{viaPerRun(1)}
+#~^ 5971 `Tagged{viaPerRun(1)}`
+struct Carrying:
+  n: Int
+
+struct Probe { n: Int = 0 }
+
+@NotCompileTime
+fn toString(self: Probe) -> String: "ran"
+
+@NotCompileTime
+fn toJson(self: Probe) -> Json: json.encode("ran")
+
+struct Row { p: Probe }
+
+fn byBound<R: { p: Stringable }>(row: R) -> String:
+  row.p.toString()
+
+fn byFieldLoop<R: { [_]: Stringable }>(row: R) -> String:
+  let out = ""
+  for K in keyof(R): out += row[K].toString()
+  out
+
+const bound = byBound(Row{p: Probe{}})
+#~^ 5971 `byBound(Row{p: Probe{}})`
+
+const looped = byFieldLoop(Row{p: Probe{}})
+#~^ 5971 `byFieldLoop(Row{p: Probe{}})`
+
+const encoded = json.stringify(Row{p: Probe{}})
+#~^ 5971 `json.stringify(Row{p: Probe{}})`
+
+@NotCompileTime
+#~^ 5903 `@NotCompileTime`
+struct Misplaced:
+  n: Int
+
+# A local function carrying it is refused as any other, one capturing a variable too.
+
+fn viaLocal() -> Int:
+  @NotCompileTime
+  fn local() -> Int: 1
+
+  local()
+
+fn viaCapture() -> Int:
+  const x = 5
+  @NotCompileTime
+  fn captured() -> Int: x
+
+  captured()
+
+const fromLocal = viaLocal()
+#~^ 5971 `viaLocal()`
+
+const fromCapture = viaCapture()
+#~^ 5971 `viaCapture()`

@@ -36,13 +36,13 @@ it('writes a program from kept functions as it writes it alone', {
 
 it('writes only the call itself where another program wrote all it reaches', () => {
   const snapshot = snapshotOf();
-  const first = callProgram('ints', snapshot);
+  const first = callProgram('sums', snapshot);
   emitProgram(first.definition, { written: first.written });
-  const { definition, written } = callProgram('ints', snapshot);
+  const { definition, written } = callProgram('sums', snapshot);
   const unwritten = definition.functions.filter(
     (entry, index) =>
       entry.kind === 'code' &&
       written?.get(definition.functionKeys[index] ?? 0n)?.written === undefined,
   );
-  expect(unwritten.map(({ name }) => name)).toEqual([expect.stringContaining('ints')]);
+  expect(unwritten.map(({ name }) => name)).toEqual([expect.stringContaining('sums')]);
 });

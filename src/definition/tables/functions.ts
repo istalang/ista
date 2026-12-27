@@ -56,6 +56,11 @@ const common = {
    * stands where the code calling it does (§12).
    */
   untraced: z.literal(true).optional(),
+  /**
+   * Set on a function carrying `@NotCompileTime` (§5.5): a build's side run calling it fails
+   * there (§5.1), where any other run calls it as any function.
+   */
+  notCompileTime: z.literal(true).optional(),
 };
 
 const codeMode = z.enum(codeModes);
