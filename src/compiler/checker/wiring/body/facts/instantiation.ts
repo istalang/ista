@@ -43,6 +43,11 @@ export interface Instantiation extends FactSlots {
    * per field, every pass then in field order (§5.2), as the loop runs them.
    */
   readonly passes: (passes: readonly FieldPass[]) => readonly FieldPass[];
+  /**
+   * The pass `field` runs (`CheckedBody.passOf`), read as `passes` reads it: the pass of the
+   * others as the field's own, its key the field's name.
+   */
+  readonly pass: (pass: FieldPass, field: string) => FieldPass;
   /** What a body's flows are built from: its roots' parameters and its calls' results substituted. */
   readonly flows: (source: FlowSource) => FlowSource;
 }
@@ -84,6 +89,14 @@ export function instantiationBy(
         })),
       })),
     }),
+    pass: (pass, field) =>
+      pass.visits.kind === 'others' && pass.key.kind === 'parameter'
+        ? instantiatedPass(
+            { ...pass, visits: { kind: 'field', name: field } },
+            new Map([...substitution, [pass.key.declaration, literalType(field)]]),
+            checker,
+          )
+        : instantiatedPass(pass, substitution, checker),
     passes: (passes) => {
       const split = passes.flatMap((pass) => {
         const known = knownFields(pass, substituted);

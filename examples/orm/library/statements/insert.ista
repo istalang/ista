@@ -15,26 +15,24 @@ enum Conflict<K: String = Never>:
   # Gives the row there the new one's values, where the fields `on`, a key or a `@Unique`, are what they share.
   Replace(on: Array<K>)
 
-fn insert<R: { [_]: Encodable }, K: keyof(R) = Never>(
-  into: TableOf<R>
-  row: Omit<R, GeneratedOf<R>>
-  onConflict: Conflict<K> = Conflict.Fail
-) -> Write<R>:
-  """Inserts a row, given every field but those the database fills: `insert(into: users, row: struct{email: "a@x"})`."""
-  _inserted(into.info, _fieldsOf<Omit<R, GeneratedOf<R>>>(), [_values(into.info, row)], onConflict)
+# The row an insert takes: every field of `R` but those the database fills.
+type New<R: {}> = Omit<R, GeneratedOf<R>>
 
 fn insert<R: { [_]: Encodable }, K: keyof(R) = Never>(
   into: TableOf<R>
-  rows: Array<Omit<R, GeneratedOf<R>>>
+  row: New<R>
+  onConflict: Conflict<K> = Conflict.Fail
+) -> Write<R>:
+  """Inserts a row, given every field but those the database fills: `insert(into: users, row: struct{email: "a@x"})`."""
+  _inserted(into.info, _fieldsOf<New<R>>(), [_values(into.info, row)], onConflict)
+
+fn insert<R: { [_]: Encodable }, K: keyof(R) = Never>(
+  into: TableOf<R>
+  rows: Array<New<R>>
   onConflict: Conflict<K> = Conflict.Fail
 ) -> Write<R>:
   """Inserts several rows in one statement; with none, it changes nothing."""
-  _inserted(
-    into.info
-    _fieldsOf<Omit<R, GeneratedOf<R>>>()
-    rows.map(fn row: _values(into.info, row))
-    onConflict
-  )
+  _inserted(into.info, _fieldsOf<New<R>>(), rows.map(fn row: _values(into.info, row)), onConflict)
 
 fn _fieldsOf<R: {}>() -> Array<String>: [for K in keyof(R): K]
 

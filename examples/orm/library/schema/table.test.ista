@@ -329,7 +329,7 @@ ista async fn refusals():
     "the @DefaultValue of 'home' isn't one of its values: it takes a value of its own type"
   )
   assertRefused(await expectPanic(fn(): tableOf<HugeDefault>()), "doesn't fit in 64 bits")
-  assertRefused(await expectPanic(fn(): tableOf<TwoTargets>()), "'bossId' has two @References")
+  assertRefused(await expectPanic(fn(): tableOf<TwoTargets>()), "'bossId' refers to two columns")
   assertRefused(await expectPanic(fn(): tableOf<FilledText>()), "only an Int or a Time can")
   assertRefused(await expectPanic(fn(): tableOf<FilledOptional>()), "so it is never none")
   assertRefused(

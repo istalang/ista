@@ -68,34 +68,53 @@ describe('an insert', () => {
   });
 
   it.each([
-    { of: 'missing a field', row: 'struct{email: "a"}' },
-    { of: 'giving a generated one', row: 'struct{id: 1, email: "a", age: none}' },
-    { of: 'giving one of another type', row: 'struct{email: 3, age: none}' },
-    { of: 'giving one the table lacks', row: 'struct{email: "a", age: none, nme: "b"}' },
-  ])('$of does not', ({ row }) => {
-    expect(at(row)).not.toEqual([]);
+    { of: 'missing a field', row: 'struct{email: "a"}', says: "New<User> needs a value for 'age'" },
+    {
+      of: 'giving a generated one',
+      row: 'struct{id: 1, email: "a", age: none}',
+      says: "struct has no field 'id'",
+    },
+    {
+      of: 'giving one of another type',
+      row: 'struct{email: 3, age: none}',
+      says: 'Expected String, found Int',
+    },
+    {
+      of: 'giving one the table lacks',
+      row: 'struct{email: "a", age: none, nme: "b"}',
+      says: "struct has no field 'nme'",
+    },
+  ])('$of does not', ({ row, says }) => {
+    expect(at(row)).toEqual([expect.objectContaining({ message: expect.stringContaining(says) })]);
   });
 
   it.each([
     {
       of: 'a generated one among several rows',
       made: 'insert(into: users, rows: [struct{id: 1, email: "a", age: none}])',
+      says: "struct has no field 'id'",
     },
     {
       of: 'a whole row read back, its generated field with it',
       made: 'insert(into: users, row: User{id: 1, email: "a", age: none})',
+      says: 'Expected New<User>, found User',
     },
     {
       of: 'a spread of a whole row',
       made: 'insert(into: users, row: struct{...User{id: 1, email: "a", age: none}})',
+      says: 'Expected New<User>, found User',
     },
-  ])('$of does not', ({ made }) => {
-    expect(refused(`fn write() -> Write<User>: ${made}`)).not.toEqual([]);
+  ])('$of does not', ({ made, says }) => {
+    expect(refused(`fn write() -> Write<User>: ${made}`)).toEqual([
+      expect.objectContaining({ message: expect.stringContaining(says) }),
+    ]);
   });
 
   it('naming a field that is none on a conflict does not', () => {
-    expect(
-      at('struct{email: "a", age: none}', ', onConflict: Conflict.Replace(["nme"])'),
-    ).not.toEqual([]);
+    expect(at('struct{email: "a", age: none}', ', onConflict: Conflict.Replace(["nme"])')).toEqual([
+      expect.objectContaining({
+        message: expect.stringContaining('"nme" doesn\'t meet keyof(User)'),
+      }),
+    ]);
   });
 });

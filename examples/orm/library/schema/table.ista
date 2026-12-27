@@ -140,7 +140,7 @@ fn _columnOf(table: String, field: Field) -> TableColumn:
   if unsendable(default, column.type) is String as why:
     _refuse(table, `the @DefaultValue of '${field.name}' can't be stored: ${why}`)
   if field.to.length() > 1:
-    _refuse(table, `the field '${field.name}' has two @References, and a column refers to one`)
+    _refuse(table, `the field '${field.name}' refers to two columns, and a column refers to one`)
   const references = if field.to.length() == 0: none
   else:
     Reference{
