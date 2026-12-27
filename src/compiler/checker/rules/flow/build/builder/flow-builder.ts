@@ -17,7 +17,6 @@ import type { Block, Statement } from '../../../../../syntax/statements/index.ts
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../../../../syntax/tree/node.ts';
 import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
-import type { FitStep, ValueSite, WrittenFit } from '../../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../../surface/body/chosen-names.ts';
 import type { DecidedNode } from '../../../../surface/body/decisions.ts';
 import type { ConstantForm } from '../../../../surface/declared/constants/constant-form.ts';
@@ -30,14 +29,20 @@ import type {
   FlowFunction,
   FlowParameter,
   FlowValue,
+  Made,
   Operation,
   ValueId,
 } from '../../../../surface/flow/flow-ir.ts';
 import { holdsNoValue } from '../../../../types/algebra/questions.ts';
-import { isExact } from '../../../../types/fitting/fit/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { type Constant, constantMade, givingConstant, trailingConstants } from '../constants.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';
-import { type Made, Scopes } from './scopes.ts';
+import { type Made as MadeSince, Scopes } from './scopes.ts';
+
+/** Where an operation gives its value: a value made already, or a temporary of `type` to make. */
+export type Target = { readonly into: ValueId } | { readonly type: Type | undefined };
+
+type TemporaryValue = FlowValue & { readonly kind: 'temporary' };
 
 interface OpenBlock {
   readonly operations: Operation[];
@@ -132,57 +137,53 @@ export class FlowBuilder {
   }
 
   /**
-   * `value`, converted to the type expected at `site`, as checking fitted it there; as it is where
-   * it doesn't fit, a mistake reported there.
+   * The value `made` of `parts` at `site`, given in `target`: one constant where its parts are
+   * constants (../constants.ts), else a `make` of them.
    */
-  fit(site: ValueSite, value: ValueId): ValueId {
-    const fitted = this.#body.fitsAt(site);
-    return fitted === 'misfit' ? value : this.converted(site, value, fitted);
-  }
-
-  /**
-   * `value` converted into `type` at `site`, as checking fits a value of its type there, in the
-   * view the body is read through; `value` itself where either type isn't known.
-   */
-  fittedTo(site: NodeOf<string>, value: ValueId, type: Type | undefined): ValueId {
-    const from = this.valueOf(value).type;
-    if (from === undefined || type === undefined) {
-      return value;
-    }
-    const fit = this.inputs.checker.fitOf(from, type);
-    return fit === undefined || isExact(fit)
-      ? value
-      : this.converted(site, value, [{ from, to: type, fit }]);
-  }
-
-  /**
-   * `value` converted by each of `steps` at `site`, one copy each into a temporary of the type it
-   * converts into, as lowering's `fittedValue` converts each; `value` itself for none. The last is of
-   * `last` where given: an assignment's part, which static lifetimes relates as the part of the value
-   * it was taken from (rules/lifetimes/).
-   */
-  converted(
-    site: NodeOf<string>,
-    value: ValueId,
-    steps: readonly FitStep[],
-    last?: Type | undefined,
-  ): ValueId {
-    return steps.reduce(
-      (from, { to, fit }, index) =>
-        this.copied(site, from, { to: index === steps.length - 1 ? (last ?? to) : to, fit }),
-      value,
+  make(site: NodeOf<string>, made: Made, parts: readonly ValueId[], target: Target): ValueId {
+    const given = 'into' in target ? target.into : undefined;
+    const type = 'into' in target ? this.valueOf(target.into).type : target.type;
+    const constant = this.folded(site, parts, given, (constants) =>
+      constantMade(this.inputs.checker, made, type, constants),
     );
+    if (constant !== undefined) {
+      return constant;
+    }
+    const into = given ?? this.temporary(site, type);
+    this.emit({ op: 'make', site, into, made, parts });
+    return into;
   }
 
-  /** `value` copied into a temporary of `to` at `site`, converted as `fit` says. */
-  copied(
+  /**
+   * The constant `of` makes of the constants `parts` are, given at `site` in `into`, or in a
+   * temporary of its type, with the parts taken back; undefined, and nothing changed, where `of`
+   * makes none of them, or they are not constants and the last things built, which nothing read
+   * or claimed yet and no value follows.
+   */
+  folded(
     site: NodeOf<string>,
-    value: ValueId,
-    { to, fit }: { readonly to: Type | undefined; readonly fit: WrittenFit },
-  ): ValueId {
-    const converted = this.temporary(site, to);
-    this.emit({ op: 'copy', site, into: converted, from: value, fit });
-    return converted;
+    parts: readonly ValueId[],
+    into: ValueId | undefined,
+    of: (parts: readonly Constant[]) => Constant | undefined,
+  ): ValueId | undefined {
+    const { operations } = this.#open(this.#live());
+    const first = this.#values.length - parts.length;
+    const given = this.scopes.claimedNoneSince(first, parts)
+      ? trailingConstants(this.inputs.checker, operations, parts, (value) =>
+          value < first ? undefined : this.#values[value],
+        )
+      : undefined;
+    const constant = given && of(given);
+    if (constant === undefined) {
+      return undefined;
+    }
+    operations.length -= parts.length;
+    for (const { site: made } of this.#values.splice(first) as TemporaryValue[]) {
+      this.#temporaries.set(made, (this.#temporaries.get(made) ?? 1) - 1);
+    }
+    const result = into ?? this.temporary(site, constant.type);
+    this.emit(givingConstant(site, result, constant));
+    return result;
   }
 
   /** The flow built: every block ended, the last one returning what reaches it. */
@@ -209,7 +210,12 @@ export class FlowBuilder {
    * optional chain's, of what its own step gives, which only the chain wraps (§10.4).
    */
   temporaryOf(node: Expression): ValueId {
-    return this.temporary(node, this.#body.chainOf(node)?.carried ?? this.#body.typeOf(node));
+    return this.temporary(node, this.typeAt(node));
+  }
+
+  /** The type of the value `node` computes, as `temporaryOf` holds it. */
+  typeAt(node: Expression): Type | undefined {
+    return this.#body.chainOf(node)?.carried ?? this.#body.typeOf(node);
   }
 
   /**
@@ -246,7 +252,7 @@ export class FlowBuilder {
   }
 
   /** The temporaries computed since value `first`, the reads of variables at a name apart. */
-  #madeSince(first: number): Made {
+  #madeSince(first: number): MadeSince {
     const made = this.#values
       .slice(first)
       .flatMap((value, offset) => (value.kind === 'temporary' ? [first + offset] : []));

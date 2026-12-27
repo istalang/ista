@@ -38,6 +38,7 @@ import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import { numberForm, unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
 import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
+import { convertedBy } from '../conversions.ts';
 import { implicitCall, resolvedCall } from '../implicit-calls.ts';
 import { matchPattern } from '../parts.ts';
 import { presentOr } from './chains.ts';
@@ -305,7 +306,7 @@ function nullishFlow(builder: FlowBuilder, node: Binary): ValueId {
     builder.end({ kind: 'goto', to: join });
   });
   if (first !== undefined) {
-    const value = builder.converted(node.left, inside, steps);
+    const value = convertedBy(builder, node.left, inside, { steps });
     builder.emit({ op: 'copy', site: node, into: result, from: value, fit: undefined });
   }
   builder.continueIn(join);

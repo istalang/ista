@@ -49,11 +49,12 @@ export function madeOfParts(
   } else {
     state.madeOf.delete(into);
   }
-  const collection = made.kind === 'array' || made.kind === 'map';
+  // A collection's items are nodes of their own, and a constant is made of nothing at all.
+  const ofNothingGiven = made.kind === 'array' || made.kind === 'map' || made.kind === 'constant';
   markMadeHere(
     state,
     into,
-    collection || (holdsParts && parts.every((part) => state.madeHere.has(part))),
+    ofNothingGiven || (holdsParts && parts.every((part) => state.madeHere.has(part))),
   );
 }
 

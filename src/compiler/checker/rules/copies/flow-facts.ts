@@ -22,6 +22,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import { type ConstantForm, formsIn } from '../../surface/declared/constants/constant-form.ts';
 import { isCloneFunction, isLanguageFunction } from '../../surface/declared/language-functions.ts';
 import { ownsParameter } from '../../surface/declared/parameters.ts';
 import { operationAt, referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
@@ -37,7 +38,7 @@ import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { type FlowOwnership, holderKindOf } from '../../surface/flow/holder-kinds.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import { usesOf, writesOf } from '../../surface/flow/uses.ts';
+import { onlyWriteOf, usesOf, writesOf } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
 import { elementSlotOf, wellKnownArguments } from '../../types/type/well-known.ts';
 import { clonesOf } from '../flow/given-values.ts';
@@ -221,9 +222,30 @@ function typeFactsOf(
     mayHoldNodes: (value) => unknownOr(typeOf(value), relations.holdsUnbounded),
     itemsMayHoldNodes: (value) => itemsMayHold(checker, relations, typeOf(value)),
     mayShare: (first, second) => relations.mayShare(first, second),
-    mayReachDisposable: (value) =>
-      unknownOr(typeOf(value), (type) => checker.reachesDisposable(type)),
+    mayReachDisposable: (value) => {
+      const written = onlyWriteOf(flow, value);
+      return written?.op === 'make' && written.made.kind === 'constant'
+        ? constantReaches(checker, written.made.form)
+        : unknownOr(typeOf(value), (type) => checker.reachesDisposable(type));
+    },
   };
+}
+
+/**
+ * Whether a literal the flow gives as one constant may reach a disposable: by the types of the
+ * structs and variants it holds, as each made apart is judged; a collection or a tuple holds
+ * nothing but those, so an empty one reaches none (holders/disposals.ts).
+ */
+function constantReaches(checker: CheckerContext, constant: ConstantForm): boolean {
+  for (const form of formsIn(constant)) {
+    if (
+      (form.kind === 'struct' || form.kind === 'variant') &&
+      checker.reachesDisposable(form.type)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Whether an item of a collection of `type` may hold an unbounded node (`itemsMayHoldNodes`). */

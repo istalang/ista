@@ -25,6 +25,7 @@ import type { Type } from '../../../types/type/index.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../types/type/well-known.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
+import { constantConstructed } from './constants.ts';
 
 /** Where a call is made, what it passes, and the value its result goes into, if not a new one. */
 interface CallSite {
@@ -51,19 +52,32 @@ function emitCall(
   builder: FlowBuilder,
   call: ResolvedCall | undefined,
   role: ImplicitRole | undefined,
-  { site, passed, into = builder.temporary(site, call && resultOf(builder, call)) }: CallSite,
+  { site, passed, into }: CallSite,
 ): ValueId {
   const arguments_ = passed.map(asArgument);
+  const type = call && resultOf(builder, call);
+  const values = arguments_.flatMap((each) => (each.kind === 'value' ? [each.value] : []));
+  // A variant its constructor is given constants for is one constant (constants.ts).
+  const constant =
+    call === undefined || type === undefined || values.length < arguments_.length
+      ? undefined
+      : builder.folded(site, values, into, (given) =>
+          constantConstructed(builder.inputs.checker, call, type, given),
+        );
+  if (constant !== undefined) {
+    return constant;
+  }
+  const result = into ?? builder.temporary(site, type);
   if (call === undefined) {
     const operands = arguments_.map((each) =>
       each.kind === 'value' ? each.value : valueAt(builder, each.place),
     );
-    builder.emit({ op: 'unknown', site, into, operands });
+    builder.emit({ op: 'unknown', site, into: result, operands });
   } else {
     const context = contextFill(builder, { site, binding: call.binding, passed: arguments_ });
-    builder.emit({ op: 'call', site, into, call, role, arguments: arguments_, context });
+    builder.emit({ op: 'call', site, into: result, call, role, arguments: arguments_, context });
   }
-  return into;
+  return result;
 }
 
 /** A call filling no context of its own: a cursor's, or one whose callee takes none. */

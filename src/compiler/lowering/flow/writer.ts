@@ -46,7 +46,6 @@ import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code/written-code.ts';
-import { HeldConstants, heldAsConstant } from './constant-values.ts';
 import { exitWriters } from './exits.ts';
 import { FieldLoops } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
@@ -99,8 +98,6 @@ export class FlowWriter {
   readonly end: FlowEnd;
   readonly #layout: FlowLayout;
   readonly #registers = new Map<ValueId, Register>();
-  /** The constants held unwritten, each until its register is asked for (constant-values.ts). */
-  readonly constants = new HeldConstants();
   /** The registers of `#registers`: a value is given one once, a pass's temporaries being its own. */
   readonly #given = new Set<Register>();
   /** The values whose register is another's, a variable's read at a name: nothing releases them. */
@@ -202,9 +199,7 @@ export class FlowWriter {
     for (const [index, operation] of operations.entries()) {
       const { code } = this.context;
       const first = code.registerCount;
-      if (!heldAsConstant(this, operation)) {
-        handlerBy('op', operationWriters, operation)(this, operation);
-      }
+      handlerBy('op', operationWriters, operation)(this, operation);
       const registers = code.registersSince(first);
       const own = 'into' in operation ? operation.into : undefined;
       const value = own === undefined ? undefined : this.#knownRegister(own);
@@ -264,7 +259,6 @@ export class FlowWriter {
    * as, or the one its operation gave.
    */
   registerOf(value: ValueId): Register {
-    this.constants.write(this, value);
     const known = this.#registers.get(value);
     if (known !== undefined) {
       return known;

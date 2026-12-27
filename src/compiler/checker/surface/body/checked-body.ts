@@ -319,6 +319,7 @@ export type FlowChecker = Pick<
   | 'resultOf'
   | 'fieldsOf'
   | 'variantsOf'
+  | 'sharedValueOf'
   | 'fitOf'
   | 'typeRules'
   | 'wellKnownType'

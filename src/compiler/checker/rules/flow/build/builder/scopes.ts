@@ -86,6 +86,16 @@ export class Scopes {
     }
   }
 
+  /**
+   * Whether `values`, the flow's from value `first` on, are no scope's yet, so taking them back
+   * leaves none naming them: no open scope began past `first`, and none claimed one of them.
+   */
+  claimedNoneSince(first: number, values: readonly ValueId[]): boolean {
+    return (
+      (this.#scopes.at(-1)?.made ?? 0) <= first && !values.some((value) => this.#owned.has(value))
+    );
+  }
+
   /** The loop's exits leave every block opened within it. */
   withExits<Result>(
     scope: Loop,
