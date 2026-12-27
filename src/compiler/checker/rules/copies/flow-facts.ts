@@ -60,7 +60,7 @@ export interface CopyFlow {
   readonly producerOf: (value: ValueId) => Operation | undefined;
   /** The operations writing variable `value`, at their positions. */
   readonly writersOf: (value: ValueId) => readonly Positioned[];
-  /** Whether `value`, a variable, is alive right after `at`. */
+  /** Whether `value`, a variable or a temporary, is alive right after `at` (liveness.ts). */
   readonly liveAfter: (value: ValueId, at: FlowPosition) => boolean;
   /**
    * Whether `value` may hold a node a write opens: its type may hold an unbounded node by value; a

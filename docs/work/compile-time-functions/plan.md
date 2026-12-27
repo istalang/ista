@@ -354,6 +354,13 @@ Debts of the merge review; ends tracker B965.
   (`D0`..`D24`) reports it under 2 s where it ran out of memory. §8 says it; a conformance test.
 - The report says whether the edge analysis (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`) still earns its
   place beside the budget, with what deleting it would cost in the errors reported; the human decides.
+- The human's rulings: the budget, 1,000 types, is one rule for every way instances multiply. What a function
+  leaves its instantiations (`closedOverCalls`) is bounded by it, so branching written in code (`Q0<S>`'s witness
+  putting `Q1<Array<S>>` and `Q1<(S, S)>` into an `any`, 16 deep; plain calls doubling a type 40 deep) is the error
+  under 2 s, in `check` as in a build: `check` never passes what a build refuses for the budget. A chain is walked
+  once, its result kept for the instances it visited.
+- The edge analysis is deleted (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`, step edges): an endless chain
+  and one past its budget are one error with one message; 5111 goes where nothing else reports it.
 - B965 leaves `docs/work/tracker.md`.
 
 ## P17 · `@CompileTime` looks through unmarked code, and `@CompileTime{false}`
