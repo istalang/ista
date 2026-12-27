@@ -27,10 +27,12 @@
  * - **A run that printed a trace stands where its code stood**: a trace is all a run gives of
  *   where its code is (`SideEnd.traced`), in an `Error` it made or in its failure, and it names
  *   lines and columns. Such a run is kept with those its code cited (`KeptRun.cited`), and a
- *   program citing others runs again, keyed by them too (`tracedRuns`), so a trace always names the
- *   source as it is; few runs print one. Carrying a failure's frames to print them where they are
- *   read was rejected: an `Error` a value holds has its trace as text already, so the second key
- *   would stay, beside a second printer of traces.
+ *   program citing others runs again, under a key holding them too, so a trace always names the
+ *   source as it is; few runs print one. The entry under the code alone thus answers for the
+ *   locations of whoever asked first, which its key doesn't hold: it is read only by comparing
+ *   them. Carrying a failure's frames to print them where they are read was rejected: an `Error` a
+ *   value holds has its trace as text already, so the second key would stay, beside a second
+ *   printer of traces.
  * - **Kept as checking's results are**: the runs are a table of the checker's entries, so the
  *   constant asking for one reads it, the next snapshot takes it over where a constant of its asks
  *   for it again, and one nothing asks for goes with its snapshot. A memo of the evaluator's own,
@@ -54,11 +56,7 @@
 import { definitionBytes } from '../../../../definition/definition.ts';
 import { contentHash } from '../../../../definition/formats/binary-format.ts';
 import type { LiveEnd } from '../../../../definition/run/live-ends.ts';
-import type {
-  SideEnd,
-  SideProgram,
-  SideProgramRunner,
-} from '../../../../definition/run/side-programs.ts';
+import type { SideProgram, SideProgramRunner } from '../../../../definition/run/side-programs.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
@@ -84,24 +82,14 @@ export function constantEvaluatorOf(
   observe?: (key: string) => void,
 ): ConstantEvaluatorOf {
   return (checker, entries) => {
-    const ran = ({ program }: AskedRun): SideEnd => {
-      const [end] = runner.run(program ?? unreachable('A run is computed once, as it is asked.'));
-      return end ?? unreachable('A side program of one start has one end.');
-    };
     const runs = entries.table({
       name: 'constant runs',
-      compute: (_code: string, asked: AskedRun): KeptRun => {
-        const { end, traced } = ran(asked);
+      compute: (_request: string, asked: AskedRun): KeptRun => {
+        const program = asked.program ?? unreachable('A run is computed once, as it is asked.');
         asked.program = undefined;
+        const [ran] = runner.run(program);
+        const { end, traced } = ran ?? unreachable('A side program of one start has one end.');
         return { end, cited: traced ? asked.cited : undefined };
-      },
-    });
-    const tracedRuns = entries.table({
-      name: 'constant runs traced',
-      compute: (_request: string, asked: AskedRun): LiveEnd => {
-        const { end } = ran(asked);
-        asked.program = undefined;
-        return end;
       },
     });
     const snapshot = new SnapshotLowering(entries);
@@ -117,10 +105,10 @@ export function constantEvaluatorOf(
       const { program, lowering } = lowered;
       const { code, cited } = requestKey(program.definition);
       const first = runs.get(code, { program, cited });
-      const end =
+      const { end } =
         first.cited === undefined || first.cited === cited
-          ? first.end
-          : tracedRuns.get(`${code}:${cited}`, { program, cited });
+          ? first
+          : runs.get(`${code}:${cited}`, { program, cited });
       return evaluation(end, (value) =>
         resultForm(lowering, program.definition.functionKeys, value, result),
       );
@@ -160,9 +148,10 @@ function loweredUnlessMistaken(lower: () => LoweredSide): LoweredSide | undefine
 const nowhere = { start: 0, end: 0 };
 
 /**
- * What a run of `definition` is memoized by: its `code`, the bytes with no location, and the
- * locations its functions cite, each a line and a column of its module, as a trace prints one (the
- * banner).
+ * What a run of `definition` is memoized by: its `code`, the bytes with no location (a span and a
+ * module's line starts are all of one a Definition holds: no name spells a place,
+ * tables/instances/instance-keys.ts), and the locations its functions cite, each a line and a
+ * column of its module, as a trace prints one (the banner).
  */
 function requestKey(definition: Definition): { readonly code: string; readonly cited: string } {
   const cited = definition.functions.map((each) => {
