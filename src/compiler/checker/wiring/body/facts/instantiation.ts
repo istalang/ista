@@ -71,6 +71,13 @@ export function instantiationBy(
     memo(concreteTypes, type, () => unfolded(substituted.type(type)));
   // Read as an expression's type is, so a step's temporary is of the type its value is read as.
   const fits = (step: FitStep) => instantiatedFits(step, { concrete, fitOf: checker.fitOf });
+  // The pass of the others as the field `name`'s own: visiting it, its key the field's name.
+  const ofField = (pass: FieldPass, key: ParameterKey, name: string) =>
+    instantiatedPass(
+      { ...pass, visits: { kind: 'field', name } },
+      new Map([...substitution, [key, literalType(name)]]),
+      checker,
+    );
   return {
     substitution,
     checker,
@@ -91,24 +98,14 @@ export function instantiationBy(
     }),
     pass: (pass, field) =>
       pass.visits.kind === 'others' && pass.key.kind === 'parameter'
-        ? instantiatedPass(
-            { ...pass, visits: { kind: 'field', name: field } },
-            new Map([...substitution, [pass.key.declaration, literalType(field)]]),
-            checker,
-          )
+        ? ofField(pass, pass.key.declaration, field)
         : instantiatedPass(pass, substitution, checker),
     passes: (passes) => {
       const split = passes.flatMap((pass) => {
         const known = knownFields(pass, substituted);
         return known === undefined
           ? [instantiatedPass(pass, substitution, checker)]
-          : known.names.map((name) =>
-              instantiatedPass(
-                { ...pass, visits: { kind: 'field', name } },
-                new Map([...substitution, [known.key, literalType(name)]]),
-                checker,
-              ),
-            );
+          : known.names.map((name) => ofField(pass, known.key, name));
       });
       const named = split.flatMap((pass) =>
         pass.visits.kind === 'field' ? [{ name: pass.visits.name, pass }] : [],
