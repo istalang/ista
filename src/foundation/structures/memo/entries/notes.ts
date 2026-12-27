@@ -27,7 +27,7 @@ export function unwalkedNotes<Note>(entry: Entry<Note>, walked: WalkedEntries): 
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     if (!walked.has(next)) {
       walked.add(next);
-      notes.push(...next.notes);
+      pushAll(notes, next.notes);
       pushAll(pending, next.reads);
     }
   }
@@ -55,7 +55,7 @@ function notesOfReads<Note>(entry: Entry<Note>): readonly Note[] {
     read.walk = walk;
   }
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    notes.push(...next.notes);
+    pushAll(notes, next.notes);
     for (const read of next.reads) {
       if (read.walk !== walk) {
         read.walk = walk;

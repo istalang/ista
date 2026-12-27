@@ -57,7 +57,7 @@ const helpers = [
     'rt.closureCalls',
     Array.from({ length: directCallArities + 1 }, (_, count) => closureCallHelper(count)),
   ],
-  ['rt.lifetimes', ['hold', 'cloned', 'pin', 'letGo', 'unwound']],
+  ['rt.lifetimes', ['hold', 'cloned', 'fresh', 'pin', 'letGo', 'unwound']],
   [
     'rt.builders',
     [

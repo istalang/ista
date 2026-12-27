@@ -606,8 +606,9 @@
       // lists (key-of-starts.ts, whose one caller is call-operations.ts), the annotation a call of
       // `annotation` reads (annotation-values.ts, whose one caller is operations.ts), beside a
       // folder per family of places, waits and field loops, and what a park keeping a value's
-      // register names it by (value-keys.ts).
-      "src/compiler/lowering/flow=14"
+      // register names it by (value-keys.ts), and the constant a value with nothing to compute is
+      // held as (constant-values.ts, which the writer asks of every operation).
+      "src/compiler/lowering/flow=15"
     ],
     "max-exports-for": [
       // The names and modules the language knows by role, one constant each, every phase's one home.

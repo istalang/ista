@@ -47,6 +47,7 @@
  *   entry read; a note made outside every entry is a broken invariant.
  */
 
+import { pushAll } from '../../collections/stack.ts';
 import { type Equality, sameItems } from '../../equality.ts';
 import { unreachable } from '../../unreachable.ts';
 import { SequenceMemo, strongly } from '../index.ts';
@@ -400,7 +401,7 @@ export class Entries<Note> {
     }
     if (before.log.every((read) => this.#replays(read)) && !isMember(entry)) {
       entry.value = before.value;
-      entry.notes.push(...before.notes);
+      pushAll(entry.notes, before.notes);
       return true;
     }
     entry.reads.clear();

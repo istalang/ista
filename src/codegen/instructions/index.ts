@@ -75,8 +75,12 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     assigned(
       scope,
       i.dst,
-      operandRead(scope, i.constant, (constant) =>
-        constantExpression(scope.constants, constant, scope.spell.constant),
+      freshRead(
+        scope,
+        i,
+        operandRead(scope, i.constant, (constant) =>
+          constantExpression(scope.constants, constant, scope.spell.constant),
+        ),
       ),
       '',
     ),
@@ -224,6 +228,18 @@ export function parking(scope: EntryScope): string {
 export function resumed(scope: EntryScope, park: InstructionOf<'park'>, edges: Edges): string {
   const decision = scope.nameOf(park.dst);
   return `${decision} = frame.decision; frame.decision = undefined; ${when(`${decision} === STOP`, edges.to(park.stop))}`;
+}
+
+/**
+ * What a `constant` reads of the pool's `pooled`: itself, or for a `fresh` one in a counted
+ * register a copy of its own; any other register's value is copied by every write.
+ */
+function freshRead(
+  scope: HolderScope,
+  { dst, fresh }: { readonly dst: Register; readonly fresh?: true | undefined },
+  pooled: string,
+): string {
+  return fresh === true && holdsCounted(scope, dst) ? `fresh(${pooled})` : pooled;
 }
 
 /**

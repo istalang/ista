@@ -21,10 +21,15 @@ import { placement } from '../tables/placement.ts';
 import { defineInstruction } from './define-instruction.ts';
 import { primitiveOp } from './primitive-ops.ts';
 
-/** A constant of the Definition's table, or of the running entry's dictionary, owned by `dst`. */
+/**
+ * A constant of the Definition's table, or of the running entry's dictionary, owned by `dst`: the
+ * pool's own value, which nothing changes in place; or, `fresh`, a copy of it of `dst`'s own, as a
+ * literal with nothing to compute gives a new value each time it runs.
+ */
 const constant = defineInstruction('constant', {
   dst: register,
   constant: orSlot(constantId),
+  fresh: z.literal(true).optional(),
 });
 
 /** Hands `src`'s value on to `dst`, emptying `src`. */

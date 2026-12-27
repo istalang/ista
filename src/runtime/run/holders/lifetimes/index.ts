@@ -71,6 +71,21 @@ function builtUnitsOf(node: CompositeValue): number {
   );
 }
 
+/** `value` anew (`Lifetimes.fresh`), adding to `built` what its nodes cost in fuel. */
+function anew(value: Value, built: { units: number }): Value {
+  const parts = isNode(value) ? childValues(value) : [];
+  if (!isNode(value) || (parts.length === 0 && value.kind !== 'array' && value.kind !== 'map')) {
+    return value;
+  }
+  const node = withChildValues(
+    value,
+    parts.map((part) => anew(part, built)),
+  );
+  heldOnce(node);
+  built.units += builtUnitsOf(node);
+  return node;
+}
+
 /** What disposing an object that lost its last holder does: its `dispose`, its stop, its contents. */
 export type Disposer = (object: RunObject) => readonly Value[];
 
@@ -148,6 +163,19 @@ export class Lifetimes {
     }
     holdOnce(value);
     return value;
+  };
+
+  /**
+   * A copy of the constant `value` of its reader's own, as the literal it was written as built it
+   * (lowering/flow/constant-values.ts): each node anew, held once by what holds it, at the fuel
+   * building it costs; a node with no part, which no write changes, is the pool's own, as a `none`
+   * was before. One walk, on the host's stack: a literal nests no deeper than it is written.
+   */
+  readonly fresh = (value: Value): Value => {
+    const built = { units: 0 };
+    const made = anew(value, built);
+    this.spend(built.units);
+    return made;
   };
 
   /**
