@@ -255,6 +255,9 @@
       "src/compiler/checker/constructs/patterns/matching.ts"
     ],
     "unit": [
+      // The measures of a type (its parts, depth and size) are one module's, whoever asks: `typeSize`
+      // has one user yet, the budget of a chain of instances, and belongs with `nestsTooDeep`.
+      "src/compiler/checker/types/type/type-children.ts",
       // What a flow's operations let go of, one rule for lowering and the checker's rules: lowering
       // reads where a named read ends, the rules also what a release and a frame's end let go of.
       "src/compiler/checker/surface/flow/releases.ts",
@@ -672,7 +675,7 @@
       "src/compiler/checker/types/conditions/condition/index.ts=12",
       // The one walk over a type's parts, its rebuilding, and the questions asked by walking it,
       // the two that make a new list or question of a walk among them (`partsOfKind`, `holdsPart`).
-      "src/compiler/checker/types/type/type-children.ts=14",
+      "src/compiler/checker/types/type/type-children.ts=15",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=12",
       // Lines of a text by offset: where one starts, ends, is indented to, and what a map of them answers.

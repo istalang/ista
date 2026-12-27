@@ -10,10 +10,12 @@
  * writes and no instantiation's own check follows.
  *
  * Every chain is advanced by the one step every walk takes (`InstanceChains.walk`), on the
- * chain's own edges and budget, which each conversion made carries with it: a step ending its
- * chain is never followed, and each chain ended has one reporter (`#end`).
+ * chain's own edges, which each conversion made carries with it, and on the budget of the place
+ * its value is at (`#visits`): a step ending its chain is never followed, and each chain ended
+ * has one reporter (`#end`).
  */
 
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
@@ -21,10 +23,9 @@ import { carriedBy } from '../../../../rules/reach/carried-witnesses.ts';
 import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
 import type { ReachedCall } from '../../../../surface/calls/call-walks.ts';
 import type { RunCode } from '../../../../surface/calls/expansion-run.ts';
-import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
-import { ChainBudget, type ChainEnd } from '../chains/chain-budget.ts';
+import { type ChainEnd, ChainVisits } from '../chains/chain-budget.ts';
 import { ChainEdges } from '../chains/chain-edges.ts';
-import { type InstanceChains, instanceKey, type Link } from '../chains/instance-chains.ts';
+import type { InstanceChains, Link } from '../chains/instance-chains.ts';
 import type { RunConversion } from '../run-code.ts';
 
 /** What the code of a program gives this rule, apart from what it finds (../run-code.ts). */
@@ -47,10 +48,6 @@ export interface MadeConversion extends RunConversion {
   readonly code: RunCode;
   /** The edges of the chain of instances that led to it (`Link.edges`); none for one code wrote. */
   readonly edges: ChainEdges;
-  /** What that chain may still visit (`Link.budget`): its own, for one code wrote. */
-  readonly budget: ChainBudget;
-  /** What put in the value its chain starts from (`DecidedConversion.by`): its own, for one code wrote. */
-  readonly startedBy: RunConversion['by'];
   /** Whether a value no code writes is on that chain, itself among them. */
   readonly isUnwritten: boolean;
   /** The conversion found on that chain, by its `foundId`: an instance one carries decided it. */
@@ -73,7 +70,7 @@ export interface Ended {
   readonly function: FunctionDeclaration;
 }
 
-/** A chain past its budget that no conversion found is on, where the value starting it is. */
+/** A place past its budget with no conversion found on the chain passing it: where its values are. */
 export interface Overrun extends Pick<MadeConversion, 'site' | 'code'> {
   readonly end: Ended;
 }
@@ -107,13 +104,13 @@ export class HeldClosure {
   /** The values put in that each conversion found was followed for, by its `foundId`. */
   readonly #foundFollowed = new Map<string, Set<MadeConversion>>();
   /**
-   * Each instance followed, with the place of the value carrying it: what it decides is put in
-   * there once. A chain reaching it there again adds nothing, and one that grows makes instances
-   * never seen.
+   * The instances followed at each place a value is, and what may still be there: what an
+   * instance decides is put in there once. A chain reaching it there again adds nothing, and one
+   * that grows makes instances never seen. A place is this walk's unit, so its budget is too.
    */
-  readonly #instances = new Set<string>();
-  /** The chains past their budget, each by its budget. */
-  readonly #overBudget = new WeakSet<ChainBudget>();
+  readonly #visits = new Map<string, ChainVisits>();
+  /** The places past their budget, told once each. */
+  readonly #overBudget = new WeakSet<ChainVisits>();
   /** How the chain a conversion found is on ends, by the conversion's `foundId`. */
   readonly #ends = new Map<string, Ended>();
 
@@ -138,8 +135,6 @@ export class HeldClosure {
               ...each,
               code,
               edges: ChainEdges.none,
-              budget: new ChainBudget(),
-              startedBy: each.by,
               isUnwritten: each.by !== 'code',
               via: undefined,
             })),
@@ -222,7 +217,6 @@ export class HeldClosure {
               asking: found.written,
               members: put.written === undefined ? [] : [put.written],
               edges: found.edges.joined(put.edges.all),
-              budget: put.budget,
             },
           ),
         ),
@@ -238,13 +232,10 @@ export class HeldClosure {
     const { typeKeys } = this.#checker;
     const { site, code, via } = carrier;
     const at = `${typeKeys.identityOf(site)} ${typeKeys.identityOf(code)}`;
-    const isNew = (call: FunctionCall) => {
-      const key = `${instanceKey(typeKeys, call)} ${at}`;
-      return !this.#instances.has(key) && this.#instances.add(key) !== undefined;
-    };
-    return this.#stepsFrom(link, isNew).flatMap(({ call, edges, end, decided }) => {
+    const visits = memo(this.#visits, at, () => new ChainVisits());
+    return this.#stepsFrom(link, visits).flatMap(({ call, edges, end, decided }) => {
       if (end !== undefined) {
-        this.#end(carrier, link.budget, { kind: end, function: call.function });
+        this.#end(carrier, visits, { kind: end, function: call.function });
       }
       this.#make(
         decided.map((each) => ({
@@ -252,8 +243,6 @@ export class HeldClosure {
           code,
           ...each,
           edges,
-          budget: link.budget,
-          startedBy: carrier.startedBy,
           isUnwritten: carrier.isUnwritten || each.by !== 'code',
           via,
         })),
@@ -268,26 +257,23 @@ export class HeldClosure {
    *
    * - an endless one a conversion found is on, of values code writes alone: the expansion graph,
    *   whose edges those values and the conversions found among them are (../functions.ts);
-   * - no conversion found on it, started by a value no code writes: the check of the
-   *   instantiation deciding that value, which walks the same steps on a budget of its own
-   *   (`InstanceChains.followed`);
    * - no conversion found on it, endless: that check where a value no code writes is on it, the
    *   expansion graph where none is.
    */
-  #end(carrier: MadeConversion, budget: ChainBudget, ended: Ended): void {
+  #end(carrier: MadeConversion, visits: ChainVisits, ended: Ended): void {
     const { site, code, via } = carrier;
     if (ended.kind === 'overrun') {
-      // Told once for its chain, by whoever tells it: every step after its budget is past it.
-      if (this.#overBudget.has(budget)) {
+      // Told once for its place: every step there after its budget is past it.
+      if (this.#overBudget.has(visits)) {
         return;
       }
-      this.#overBudget.add(budget);
+      this.#overBudget.add(visits);
     }
     if (via !== undefined) {
       if (ended.kind === 'overrun' || carrier.isUnwritten) {
         this.#ends.set(via, this.#ends.get(via) ?? ended);
       }
-    } else if (ended.kind === 'overrun' && carrier.startedBy === 'code') {
+    } else if (ended.kind === 'overrun') {
       this.overrun.push({ site, code, end: ended });
     }
   }

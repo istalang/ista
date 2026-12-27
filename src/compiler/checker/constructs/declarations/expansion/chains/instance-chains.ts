@@ -26,8 +26,9 @@
  *   until its declarations close a growing cycle: at the first step for the one above.
  * - **It ends:** a chain of distinct instances without end grows an argument, through edges that
  *   close a cycle among the finitely many declarations, one of them expanding.
- * - **A chain that ends has a budget** (chain-budget.ts), asked once a step is known not to
- *   close a growing cycle: an endless chain is one however much of its budget is left.
+ * - **A walk has a budget** (chain-budget.ts), counted with what it visited, by the walker,
+ *   and asked once a step is known not to close a growing cycle: an endless chain is one
+ *   however much of the budget is left.
  *
  * Rejected: edges asked with the declaration's parameters open, as a function's calls give them.
  * Conformance refuses there what an instance meets (above), and the chain it then misses never
@@ -47,7 +48,7 @@ import { type Conversion, conversionsOf } from '../../../../types/fitting/any-co
 import { isKnown } from '../../../../types/parts/knowing.ts';
 import type { OpenKey } from '../../../../types/type/index.ts';
 import { growingAmong, isGeneric } from '../edges.ts';
-import { ChainBudget, type ChainEnd, chainBudget, instanceCost } from './chain-budget.ts';
+import { type ChainEnd, ChainVisits, chainBudget, instanceCost } from './chain-budget.ts';
 import { ChainEdges } from './chain-edges.ts';
 import { DecidedReads } from './decided-reads.ts';
 import { type DecidedConversion, type Instance, LeftConversions } from './left-conversions.ts';
@@ -58,8 +59,6 @@ export interface Link extends Stepped {
   readonly conversion: Conversion;
   /** The edges of the steps that led to it: its chain's alone, never another's. */
   readonly edges: ChainEdges;
-  /** Its chain's, the one every value on it shares. */
-  readonly budget: ChainBudget;
 }
 
 /** One step of a chain: an instance a link's value carries, and what it decides. */
@@ -104,13 +103,13 @@ export class InstanceChains {
 
   /**
    * One walk's step (the banner), `stepsFrom`: the steps from a link, one for each instance its
-   * value carries that `isNew` takes, with what the instance decides, unless the chain ends
-   * there: the step closes a growing cycle of the chain's own edges, or the chain's budget is
+   * value carries that `visits` didn't hold, with what the instance decides, unless the chain ends
+   * there: the step closes a growing cycle of the chain's own edges, or the walk's budget is
    * spent. The one place a chain is advanced and ended, whoever walks it. What an instance decides
    * and a conversion carries is kept for the walk: one over what an `any` holds asks both again
    * wherever a value carries the instance.
    */
-  walk(): (link: Link, isNew: (call: FunctionCall) => boolean) => readonly Step[] {
+  walk(): (link: Link, visits: ChainVisits) => readonly Step[] {
     const { typeKeys } = this.#checker;
     const decided = new Map<string, readonly DecidedConversion[]>();
     const carried = new Map<string, readonly CarriedCall[]>();
@@ -120,7 +119,7 @@ export class InstanceChains {
         `${typeKeys.typeKey(conversion.member)} ${typeKeys.typeKey(conversion.to)}`,
         () => this.carriedBy(conversion),
       );
-    return (link, isNew) =>
+    return (link, visits) =>
       carriedBy(link.conversion).flatMap((each) => {
         const { call } = each;
         if (!(isGeneric(call.function) && call.typeArguments.every(isKnown))) {
@@ -128,7 +127,7 @@ export class InstanceChains {
         }
         const cost = instanceCost(call.typeArguments);
         // One past a whole budget is never asked: its key is as long as the instance is large.
-        if (cost <= chainBudget && !isNew(call)) {
+        if (cost <= chainBudget && !visits.isNew(instanceKey(typeKeys, call))) {
           return [];
         }
         const edges = link.edges.joined(this.#edges.of(each, link));
@@ -136,7 +135,7 @@ export class InstanceChains {
         // (a value's and the read's that found it) may grow though neither did.
         const grows = growingAmong(edges.all).growing.length > 0;
         // An endless chain is told first: it is one however much of its budget is left.
-        const end = grows ? 'endless' : link.budget.spent(cost);
+        const end = grows ? 'endless' : visits.spent(cost);
         const decides = () =>
           memo(decided, instanceKey(typeKeys, call), () => this.decidedBy(call));
         return [{ call, edges, end, decided: end === undefined ? decides() : [] }];
@@ -154,34 +153,23 @@ export class InstanceChains {
     readonly carried: readonly FunctionCall[];
     readonly end: ChainEnd | undefined;
   } {
-    const { typeKeys } = this.#checker;
     const first = this.decidedBy(call).filter(({ by }) => by !== 'code');
-    const visited = new Set<string>();
-    const isNew = (carried: FunctionCall) => {
-      const key = instanceKey(typeKeys, carried);
-      return !visited.has(key) && visited.add(key) !== undefined;
-    };
-    const linked = (
-      decided: DecidedConversion,
-      from: Pick<Link, 'edges' | 'budget'>,
-      isTaken: boolean,
-    ) => ({
-      ...linkOf(decided, from.edges, from.budget),
+    // One walk: what any of the call's values reached is counted once, for them all.
+    const visits = new ChainVisits();
+    const linked = (decided: DecidedConversion, edges: ChainEdges, isTaken: boolean) => ({
+      ...linkOf(decided, edges),
       isTaken: isTaken || decided.by === 'annotation',
     });
-    // Each value the call decides starts a chain of its own.
-    const pending = first.map((each) =>
-      linked(each, { edges: ChainEdges.none, budget: new ChainBudget() }, false),
-    );
+    // Each value the call decides starts a chain of its own edges.
+    const pending = first.map((each) => linked(each, ChainEdges.none, false));
     const stepsFrom = this.walk();
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       const { isTaken } = next;
-      for (const step of stepsFrom(next, isNew)) {
+      for (const step of stepsFrom(next, visits)) {
         if (step.end !== undefined) {
           return { carried: [], end: step.end === 'endless' && !isTaken ? undefined : step.end };
         }
-        const from = { edges: step.edges, budget: next.budget };
-        pending.push(...step.decided.map((each) => linked(each, from, isTaken)));
+        pending.push(...step.decided.map((each) => linked(each, step.edges, isTaken)));
       }
     }
     return {
@@ -223,13 +211,9 @@ export class InstanceChains {
   }
 }
 
-/** `decided` as a link of the chain of `budget` whose edges so far are `edges`. */
-function linkOf(
-  { conversion, written }: DecidedConversion,
-  edges: ChainEdges,
-  budget: ChainBudget,
-): Link {
-  return { conversion, asking: written, members: [written], edges, budget };
+/** `decided` as a link of the chain whose edges so far are `edges`. */
+function linkOf({ conversion, written }: DecidedConversion, edges: ChainEdges): Link {
+  return { conversion, asking: written, members: [written], edges };
 }
 
 /** What tells one instance of a function from another: the function and its type arguments. */

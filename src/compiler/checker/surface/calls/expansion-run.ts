@@ -33,6 +33,9 @@ export interface ExpansionRun {
    * in.
    */
   readonly failsCarried: () => boolean;
-  /** Whether what was added so far holds a call that never stops instantiating, or does past a chain's budget. */
+  /**
+   * Whether what was added so far holds a call that never stops instantiating, or instantiates
+   * past a chain's budget.
+   */
   readonly isEndless: () => boolean;
 }

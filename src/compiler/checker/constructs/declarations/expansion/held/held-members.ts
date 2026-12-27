@@ -68,7 +68,7 @@ interface Brought {
   readonly reported: readonly Found[];
   /** Every conversion found among the code it runs, keyed. */
   readonly keys: ReadonlySet<string>;
-  /** The chains past their budget that start in its own code (`HeldClosure.overrun`). */
+  /** The places of its own code past their budget (`HeldClosure.overrun`). */
   readonly overrun: readonly Overrun[];
 }
 

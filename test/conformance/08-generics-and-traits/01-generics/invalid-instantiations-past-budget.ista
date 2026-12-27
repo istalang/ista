@@ -1,6 +1,6 @@
 # A value put into an `any` type carries its witnesses in, each an instantiation no call writes,
 # and a witness may put in more (§8.1, §8.3). A chain of them that ends may still be more than a
-# build makes: past its budget it is a compile error where the first is written, never a check
+# build makes: past the budget it is a compile error where the first is written, never a check
 # that runs out of memory.
 
 trait Counts { fn counts(self: Self) -> Int }
@@ -89,3 +89,30 @@ struct Same2<S> { a: Int }
 struct Same3<S> { a: Int }
 
 fn same() -> Int: Box<Same0<Int>>{1}.counts()
+
+# The budget is one for all an instantiation makes: each of two chains within it, both together
+# past it, whichever order they are written in and whatever else reaches one of them first.
+@Box<L3<S>>{1}
+@Bag<L3<Array<S>>>{2}
+struct Both<S> { a: Int }
+@Box<Both<S>>{1}
+@Bag<L3<S>>{2}
+struct BothFirst<S> { a: Int }
+@Bag<L3<S>>{2}
+@Box<Both<S>>{1}
+struct BothLast<S> { a: Int }
+
+fn one() -> Int: Box<L3<Bool>>{1}.counts()
+fn other() -> Int: Box<L3<Array<Bool>>>{1}.counts()
+
+fn both() -> Int:
+    Box<Both<Bool>>{1}.counts()
+    #~^ 5146 `Box<Both<Bool>>{1}.counts()`
+
+fn bothFirst() -> Int:
+    Box<BothFirst<Bool>>{1}.counts()
+    #~^ 5146 `Box<BothFirst<Bool>>{1}.counts()`
+
+fn bothLast() -> Int:
+    Box<BothLast<Bool>>{1}.counts()
+    #~^ 5146 `Box<BothLast<Bool>>{1}.counts()`

@@ -340,13 +340,16 @@ in, each witness carried reads again. Its end is a cycle over declarations, foun
 
 **A chain that ends has a budget (P16).** Ending isn't enough: `D0`..`Dn`, each annotated twice with the next at two
 types built from its own argument, is 2^n instances and no cycle, and one annotation reading the next at `(S, S)` is n
-instances, the last of a type of 2^n parts. So the chain of one value, every value it leads to counted, may visit
-instances of 1,000 types in all, an instance counted by the types its type arguments are built from, and one past it
-is a compile error where the value is put in or its instantiation decided (5146), a fixed number as a run's fuel is.
+instances, the last of a type of 2^n parts. So one walk may visit instances of 1,000 types in all, each counted once and by the types its type arguments are
+built from, and past it is a compile error where the value is put in or the instantiation made (5146), a fixed
+number as a run's fuel is.
 - Counted in types, not instances: the doubling chain is few instances a build can't spell.
 - One step still advances and ends every chain (`expansion/chains/instance-chains.ts` `walk`): growth is told first,
-  then the budget, each chain carrying its own. An instantiation's check walks on one budget per value it decides; the
-  closure of what an `any` holds on one per value code writes, telling each chain past it once.
+  then the budget.
+- The budget and the instances counted have one owner and one scope (`ChainVisits`), the unit its walker walks: all
+  an instantiation decides, for its check; all at one place, for the closure of what an `any` holds. A budget per
+  value beside visits shared by several let a value reaching what another counted pay nothing, and reordering two
+  annotations changed the answer (the review).
 - The chains live under `expansion/chains/`, built once where the noted checks and the expansion are composed
   (`wiring/program/module-rules.ts`): `noted-checks/` reads `expansion/`, never the other way.
 - Not bounded here: instances code writes by calls, or by values code writes where no read out of an `any` has the
