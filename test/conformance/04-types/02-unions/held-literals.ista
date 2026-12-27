@@ -1,0 +1,81 @@
+# A literal a typed value beside it already holds as a member stays that literal wherever values
+# agree (§4.2): the join is that value's type, and no value converts. So it is in an `if`'s and a
+# `match`'s branches, nested or not, a collection's items, `??`'s two sides, a lambda's results and
+# a type parameter's arguments (§8.1), in whichever order they are written, beside `none` too. No
+# error is reported here.
+
+fn pick<R>(first: R, second: R) -> R: first
+
+fn level() -> "low" | "high": "low"
+fn maybe() -> ("low" | "high")?: none
+
+fn ofAnIf(c: Bool) -> "low" | "high":
+  const picked = if c: level() else: "high"
+  picked
+
+fn ofAnIfBefore(c: Bool) -> "low" | "high":
+  const picked = if c: "high" else: level()
+  picked
+
+fn ofANestedIf(c: Bool, n: Int) -> "low" | "high":
+  const picked = if c: "high" else: if n > 2: "low" else: level()
+  picked
+
+fn ofAnIfOfLiteralsBeside(c: Bool, n: Int) -> "low" | "high":
+  const picked = if c: level() else: if n > 2: "low" else: "high"
+  picked
+
+fn ofAMatch(n: Int) -> "low" | "high":
+  const picked = match n:
+    case 0: level()
+    case 1: "low"
+    case _: "high"
+  picked
+
+fn ofAMatchWithNone(n: Int) -> ("low" | "high")?:
+  const picked = match n:
+    case 0: level()
+    case 1: "high"
+    case _: none
+  picked
+
+fn ofAnArray() -> Array<"low" | "high">:
+  const picked = [level(), "high"]
+  picked
+
+fn ofAnArrayOfAnIf(c: Bool) -> Array<"low" | "high">:
+  const picked = [if c: "high" else: "low", level()]
+  picked
+
+fn ofASpread() -> Array<"low" | "high">:
+  const picked = ["high", ...["low", level()]]
+  picked
+
+fn ofAFallback() -> "low" | "high":
+  const picked = maybe() ?? "high"
+  picked
+
+fn ofALambda(c: Bool) -> fn() -> "low" | "high":
+  const picked = fn(): if c: level() else: "high"
+  picked
+
+fn ofReturns(c: Bool) -> fn() -> "low" | "high":
+  const picked = fn(): {
+    if c:
+      return "high"
+    level()
+  }
+  picked
+
+fn ofATypeParameter(c: Bool) -> "low" | "high":
+  const picked = pick(if c: level() else: "high", "low")
+  picked
+
+fn ofAConstant(c: Bool) -> "low" | "high":
+  const high: "high" = "high"
+  const picked = if c: level() else: high
+  picked
+
+fn besideAnOptional(c: Bool) -> ("low" | "high")?:
+  const picked = if c: maybe() else: "high"
+  picked

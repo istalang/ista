@@ -5,7 +5,11 @@
  * the order declared. A literal of a collection given to a parameter within a union of literals
  * settles the other way, after it (`givesLiteralsTo`): which literals to keep is the parameter's to
  * say (§8.1 rule 3), so in `pick(row, ["id", "name"])` the items are the `K` they are given to.
- * Settled first, they would agree on `String`, no longer telling which keys were written.
+ * Settled first, they would agree on `String`, no longer telling which keys were written. A literal
+ * written in place and bounded by nothing else settles after everything above it alike
+ * (`isWrittenAlone`): whether it stays a literal is for what takes it to say (§4.2), so the `"high"`
+ * of `if c: "high" else: if d: "low" else: level()` is the `"low" | "high"` its `if` settles to.
+ * Settled first, it would hand that `if` a `String`, and the join would be one.
  * Rejected: settling them first still, joined as the parameter above joins. What an agreement then
  * widens (`Settling.widenJoin`), and what a declared literal gives a member parameter, would each
  * need to know that parameter too: `[if c: "id" else: "id"]` gives a `String`, and `pair(x, 2)` for
@@ -90,8 +94,9 @@ function ownBoundedBelow(parameter: OpenKey, view: OrderView): readonly OpenKey[
 }
 
 /**
- * What `key`, ranging over no literals itself, settles after: the variables ranging over some
- * (`SettlingView.rangesOverLiterals`) it is below, and those between, as an array's item is between
+ * What `key`, ranging over no literals itself, settles after: every variable above a literal
+ * written alone; else the variables ranging over some (`SettlingView.rangesOverLiterals`) it is
+ * below, and those between, as an array's item is between
  * an `if` in it and the parameter the array is given to, each settling from the one above.
  */
 function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
@@ -99,9 +104,23 @@ function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
     return [];
   }
   const above = reachedOver([key], 'above', view);
+  // A literal written alone waits on all it is given to, whatever they range over.
+  if (isWrittenAlone(view.boundsOf(key))) {
+    return [...above].filter((each) => each !== key);
+  }
   const ranging = [...above].filter(view.rangesOverLiterals);
   const leading = ranging.length === 0 ? ranging : [...reachedOver(ranging, 'below', view)];
   return leading.filter((each) => each !== key && above.has(each));
+}
+
+/** Whether `bounds` are literals written in place and nothing else: a written literal's own variable. */
+function isWrittenAlone({ equal, lower, upper }: VariableBounds): boolean {
+  return (
+    equal === undefined &&
+    upper.length === 0 &&
+    lower.length > 0 &&
+    lower.every(({ fresh, type }) => fresh && type.kind === 'literal')
+  );
 }
 
 /** `from` and every variable reached from them through their relations on `side`. */
