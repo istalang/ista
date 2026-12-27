@@ -36,6 +36,7 @@ import type {
   TraitDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { typeBodyOf } from '../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -110,7 +111,7 @@ function checkFunction(checker: CheckerContext, node: FunctionDeclaration): void
   checker.defaultsOf(node);
   checker.resultOf(node);
   checker.bodyOf(node);
-  checkMadeCalls(checker, module, codeBodiesOf(checker, node));
+  checkMadeCalls(checker, module, node, codeBodiesOf(checker, node));
   checkStatedTypeParameters(checker, module, node);
   hintTraitsForAny(checker, module, node);
   checkMemberName(checker, module, node);
@@ -125,7 +126,6 @@ function checkFunction(checker: CheckerContext, node: FunctionDeclaration): void
     checkGetter(checker, module, node);
   }
   checkRecording(checker, module, node);
-  checkCompileTime(checker, module, node);
 }
 
 /**
@@ -156,7 +156,7 @@ function checkFieldDefaults(
   if (fieldsFunction !== undefined) {
     const module = checker.moduleOf(fieldsFunction);
     checker.parametersOf(fieldsFunction);
-    checkMadeCalls(checker, module, [checker.defaultsOf(fieldsFunction)]);
+    checkMadeCalls(checker, module, fieldsFunction, [checker.defaultsOf(fieldsFunction)]);
     checkDataKinds(checker, module, fieldsFunction);
   }
 }
@@ -298,7 +298,7 @@ const codeHandlers: Handlers<CheckerContext, Declaration, [ModuleId], void> = {
   },
   VariableDeclaration: (checker, node, module) => {
     checker.constantOf(node);
-    checkMadeCalls(checker, module, [checker.constantBodyOf(node)]);
+    checkMadeCalls(checker, module, node, [checker.constantBodyOf(node)]);
     checkConstantKinds(checker, module, node);
   },
 };
@@ -306,16 +306,18 @@ const codeHandlers: Handlers<CheckerContext, Declaration, [ModuleId], void> = {
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
 /**
- * Every rule over the calls `bodies`, the bodies of one declaration in `module`, make: each body
- * kind's checks call it alone, so a new rule reaches every kind at once.
+ * Every rule over the calls `bodies`, the bodies of one declaration in `module`, `declaration`,
+ * make: each body kind's checks call it alone, so a new rule reaches every kind at once.
  */
 function checkMadeCalls(
   checker: CheckerContext,
   module: ModuleId,
+  declaration: SyntaxNode,
   bodies: readonly (CheckedBody | undefined)[],
 ): void {
   checkKeylessCalls(checker, module, bodies);
   checkInferredWitnesses(checker, module, bodies);
+  checkCompileTime(checker, module, declaration, bodies);
 }
 
 /** A getter requirement is written once per name: a second is the same requirement again (5810). */

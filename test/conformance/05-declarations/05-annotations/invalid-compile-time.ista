@@ -1,9 +1,9 @@
 # `@CompileTime` on a function (§5.5) refuses, at the declaration, what the build could not know
 # there: a name of an alias computed by a call, or of a type holding one (5976); a call of a
 # function without the annotation that is no native, written, implicit, named as a value, in a
-# lambda, passed as a witness or run as a default (5977); a read of a constant whose type holds a
+# lambda, passed as a witness or run as a default, a field's or a parameter's (5977); a read of a constant whose type holds a
 # function (5980). What its caller hands it isn't judged, so a cycle through a witness is still the
-# cycle error at the use (5975, §4.6).
+# cycle error at the use (5975, §4.6). A local function carrying it is judged as any other.
 
 struct User:
   id: Int
@@ -79,6 +79,32 @@ fn byIteration(bag: Bag) -> Int:
 fn byDefault() -> User: User{id: 1}
 #~^ 5977 `User{id: 1}`
 
+enum Shape:
+  Circle(r: Int = helper(1))
+  Dot
+
+@CompileTime
+fn byVariantDefault() -> Shape: Shape.Circle()
+#~^ 5977 `Shape.Circle()`
+
+@CompileTime
+fn byOwnDefault(n: Int = helper(1)) -> Int: n
+#~^ 5977 `helper(1)`
+
+@CompileTime
+fn inTypeArgument() -> Type: Type.of<Gen<User>>()
+#~^ 5976 `Gen`
+
+@CompileTime
+fn openUse<R: {}>(key: Gen<R>) -> Int: 1
+#~^ 5976 `Gen`
+
+fn around() -> Int:
+  @CompileTime
+  fn local(n: Int) -> Int: helper(n)
+  #~^ 5977 `helper(n)`
+  local(1)
+
 @CompileTime
 fn readsFunction() -> Int: hook(2)
 #~^ 5980 `hook`
@@ -91,8 +117,8 @@ trait Sized:
   fn size(self: Self) -> Int
 
 struct Probe { n: Int }
-fn size(self: Probe) -> Int: around(none)
-fn around(key: Around<Row>?) -> Int: 1
+fn size(self: Probe) -> Int: needs(none)
+fn needs(key: Around<Row>?) -> Int: 1
 #~^ 5975 `Around<Row>`
 
 @CompileTime

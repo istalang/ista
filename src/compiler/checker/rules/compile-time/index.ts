@@ -24,6 +24,7 @@
  * heads of what it calls, so an edit to a callee's body never moves the error.
  */
 
+import { encloses } from '../../../../foundation/text/span.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
 import { localFunctionOf } from '../../../binder/entities/variables.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
@@ -32,17 +33,19 @@ import {
   isFieldsFunction,
 } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
+import { spanIn } from '../../../syntax/tree/positions.ts';
+import { extentIn, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { MadeCall } from '../../surface/calls/call-walks.ts';
 import { allWitnessCalls, type ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isComputedAlias } from '../../types/type/computed/computed-aliases.ts';
 import { declaredOutsideBodies } from '../../types/written/names/declared-values.ts';
-import { codeBodiesOf } from '../flow/function-code.ts';
 
 type TypeEntity = Extract<Entity, { readonly kind: 'type' }>;
 
@@ -56,25 +59,44 @@ interface Judged {
   readonly built: Set<FunctionDeclaration>;
 }
 
-/** Reports what `declaration`, carrying `@CompileTime` in `module`, does that the rule refuses. */
+/**
+ * Reports what each function carrying `@CompileTime` under `declaration`, of `module`, does that
+ * the rule refuses: the declaration itself, a function's, and the local functions its code, a
+ * constant's initializer or a field's default declares, whose calls `bodies` hold with its own.
+ */
 export function checkCompileTime(
   checker: CheckerContext,
   module: ModuleId,
-  declaration: FunctionDeclaration,
+  declaration: SyntaxNode,
+  bodies: readonly (CheckedBody | undefined)[],
 ): void {
-  if (!checker.annotations.carries(declaration, 'compileTime')) {
+  const tree = checker.inputs.treeOf(module);
+  const marked = nodesUnder(tree, declaration).filter(
+    (node): node is FunctionDeclaration =>
+      node.kind === 'FunctionDeclaration' &&
+      checker.annotations.carries(node as FunctionDeclaration, 'compileTime'),
+  );
+  if (marked.length === 0) {
     return;
   }
-  const name = declaredFunctionName(declaration);
-  const own = new Set(nodesUnder(checker.inputs.treeOf(module), declaration));
-  for (const node of own) {
-    if (node.kind === 'Identifier') {
-      checkName(checker, module, name, node as Identifier);
+  const made = bodies.flatMap((body) => body?.madeCalls() ?? []);
+  for (const each of marked) {
+    const name = declaredFunctionName(each);
+    const own = new Set<unknown>(nodesUnder(tree, each));
+    for (const node of own as ReadonlySet<SyntaxNode>) {
+      if (node.kind === 'Identifier') {
+        checkName(checker, module, name, node as Identifier);
+      }
     }
-  }
-  const judged: Judged = { checker, module, name, own, built: new Set() };
-  for (const made of codeBodiesOf(checker, declaration).flatMap((body) => body.madeCalls())) {
-    judgeCall(judged, made.call, made.site, howMade(made));
+    const judged: Judged = { checker, module, name, own, built: new Set() };
+    // Its own are the calls made where it is written, a parameter's default's among them, and the
+    // language's for a construct of it, made at a node standing for the one written.
+    // A function's own span leaves its body out: its extent is all it writes.
+    const whole = extentIn(tree, each);
+    const within = ({ site }: MadeCall) => encloses(whole, spanIn(tree, site.span));
+    for (const call of made.filter(within)) {
+      judgeCall(judged, call.call, call.site, howMade(call));
+    }
   }
 }
 
