@@ -322,7 +322,8 @@ Found by the merge review: §4.2 and §8.1 disagree. The human chose one rule fo
 ## P13 · A line added above a constant runs nothing again
 
 - An edit that only moves a constant's code (a line added or removed above it, in its module or one it reads) reruns
-  no constant: the run's key holds no position of the file. What a run reports by position (a panic's trace, a
+  no constant: the run's key holds no position of the file. The one exception, the human's choice: a run that
+  printed a trace (it failed, or it made an `Error`) is keyed by the lines it cites too, since its result names them. What a run reports by position (a panic's trace, a
   diagnostic's span) is still right after the move. A test of each, beside `constant-call-reaches.test.ts`.
 
 ## P14 · A shared entry's notes read once
