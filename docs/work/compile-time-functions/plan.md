@@ -372,6 +372,10 @@ The human's correction of P6: the mark was never meant to spread. `design.md` §
   naming it, not a crash or a value. Bare `@CompileTime` is `@CompileTime{true}`. The std marks its clocks, random
   numbers and whatever else of the host a build has no answer for; the report lists what a build-time run did on
   meeting each before.
+- The human's choice (C): a struct whose fields all have defaults is written bare as an annotation too (§5.2), so
+  `@CompileTime` stays bare beside `@CompileTime{false}`, and `@MustUse{}` is written `@MustUse` everywhere (std,
+  docs, examples; the formatter writes the bare form). One rule in the parser, checker, literal readers and
+  formatter, no case for these two names; conformance tests under §5.2.
 - `tableOf` and the ORM's schema functions carry the mark again where it holds, now that std json needs none.
 - §5.5, §19, the site and the skill say it; conformance tests for each sentence above; the cost on
   `ista check` of `examples/orm/shop` measured, under 2%.
