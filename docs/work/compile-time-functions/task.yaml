@@ -98,11 +98,11 @@ phases:
     needs: [p22]
     worktree: own
   - id: p24
-    title: "A held literal in a generic value, and `??` over a branch"
+    title: "A held literal in every part written in place, and `??` agreeing as values beside each other do"
     worktree: own
   - id: p25
-    title: "The budget counts the types a type's fields reach, and no crash on a mistaken requirement"
+    title: "One budget over calls and types, and no clean code over a stopped operation"
     worktree: own
   - id: p26
-    title: "The parser reads inline `if`s on one line in one pass"
+    title: "A statement's further targets are decided before they are parsed"
     worktree: own
