@@ -371,7 +371,7 @@ export class Annotations implements AnnotationChecks {
     if (place.kind !== 'struct' && place.kind !== 'enum') {
       return refused(text);
     }
-    // Naming a type parameter, its value is read from its syntax or left to each instance: no run.
+    // Naming a type parameter with fields to compute, its value is each instance's.
     const perInstance = this.#values.of(annotation)?.kind === 'perInstance';
     return perInstance && toolchains
       ? refused(`${text}, which the toolchain reads as declared,`)

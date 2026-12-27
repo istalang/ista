@@ -103,9 +103,7 @@
       // Models later phases read, split from the surface files above by subject.
       "src/compiler/checker/surface/patterns/checked-tests.ts",
       "src/compiler/checker/surface/declared/constants/literal-forms.ts",
-      // What types a constant form names, and the form with them made concrete, read by lowering and
-      // the checker's rules alike; what a call reading annotations asks, likewise.
-      "src/compiler/checker/surface/declared/constants/form-types.ts",
+      // What a call reading annotations asks, read by lowering and the checker's rules alike.
       "src/compiler/checker/surface/declared/annotations/annotation-queries.ts",
       // What such a call reads, decided in one home for lowering, which writes it into code, and
       // for the check of a read's instantiation, each reading types its own way.

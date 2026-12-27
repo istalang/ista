@@ -4,8 +4,6 @@
  * evaluator (`ConstantEvaluator`), and what the run gave is read back as a form; the checker builds
  * no value of its own, so compile time and run time can't disagree on what an expression gives.
  *
- * - **Literal syntax is read with no run** (literal-value.ts): a shortcut giving the value the run
- *   would, which most annotations and many constants are.
  * - **Nothing runs over a mistake**: the value's own checking must hold none, and lowering asks of
  *   each declaration it reaches (`CheckedClean`). The mistake is reported where it is, so the value
  *   reports nothing more.
@@ -16,7 +14,9 @@
  *
  * Rejected: a walk of the checker's own over the checked syntax (rules/computation/, deleted). It
  * computed literals, constructors and names, refused every operator and `if`, and mirrored five of
- * lowering's conversions to do it.
+ * lowering's conversions to do it. And a reader of literal syntax alone before the run (deleted):
+ * it mirrored three, to save the 4 ms a value's run takes and the start of the runner's thread,
+ * which starts with the command now (docs/work/compile-time-functions/research/p21-measurement.md).
  */
 
 import type { ConstantFailure } from '../../../../foundation/language/run-failure.ts';
@@ -32,7 +32,6 @@ import {
   valueRootOf,
 } from '../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
-import { literalValue } from './literal-value.ts';
 
 /** A value written where its failure is reported: a constant's or an annotation's. */
 type WrittenValueOwner = Exclude<ValueOwner, { kind: 'alias' }>;
@@ -45,7 +44,7 @@ export interface ComputedValue {
 }
 
 /**
- * What computing `value` gave: its form, read or run (the banner); why its run gave none; that the
+ * What computing `value` gave: its run's form; why its run gave none; that the
  * run needs code whose check waits on the value, a cycle; or nothing, a mistake it holds or
  * reaches being reported where it is.
  */
@@ -62,13 +61,9 @@ export type Computed =
  */
 export function computed(
   checker: CheckerContext,
-  { owner, module, body }: ComputedValue,
+  { owner }: ComputedValue,
   checkedClean: CheckedClean,
 ): Computed {
-  const literal = literalValue(checker, valueRootOf(owner), { module, body, owner });
-  if (literal !== undefined) {
-    return { form: literal };
-  }
   return checker.entries.cutting(
     (): Computed => {
       if (!checkedClean.ownSoFar()) {
@@ -85,7 +80,7 @@ export function computed(
 }
 
 /**
- * The value of `value`, read or run (the banner); undefined once a mistake it holds or reaches, or
+ * The value of `value`; undefined once a mistake it holds or reaches, or
  * its run's failure, is reported.
  */
 export function computedValue(

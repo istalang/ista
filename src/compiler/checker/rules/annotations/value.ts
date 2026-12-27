@@ -7,10 +7,8 @@
  *   (`@Holds<T>`), so the std's own annotations cost no run.
  * - **A value is closed** (closed-value.ts): it is computed where it is declared, so it names no
  *   variable of a function it stands in (5909).
- * - **One naming a type parameter of the declaration it stands on** is one value for every
- *   instance where it is literal data, the types it names made each instance's at a read; else it
- *   is computed once per closed instantiation (`annotationValueAt`), the request at the owner's
- *   closed type arguments. Where no instantiation closes it, on a field or a function, it is
+ * - **One naming a type parameter of the declaration it stands on** is computed once per closed
+ *   instantiation (`annotationValueAt`), the request at the owner's closed type arguments. Where no instantiation closes it, on a field or a function, it is
  *   refused (5914, index.ts).
  * - **It holds no value of an `any` type at any depth** (5919).
  */
@@ -40,7 +38,6 @@ import { withTypesMapped } from '../../surface/declared/constants/form-types.ts'
 import { typeText } from '../../types/text/type-text.ts';
 import type { NominalType } from '../../types/type/index.ts';
 import { computedValue } from '../computed-values/index.ts';
-import { literalValue } from '../computed-values/literal-value.ts';
 import { localsNamedIn, namesTypeParameterIn } from './closed-value.ts';
 
 /** What the run of the value `owner` owns, of `module`, asks `checker` of the code it reaches. */
@@ -97,7 +94,7 @@ function annotationValue(
   type: NominalType,
 ): AnnotationValue | undefined {
   const { checker } = computing;
-  const { module, node, checked } = valued;
+  const { module, node } = valued;
   if (checker.fieldsOf(type)?.length === 0) {
     return { kind: 'shared', form: { kind: 'struct', type, fields: [] } };
   }
@@ -112,10 +109,8 @@ function annotationValue(
     const form = formOf(computing, valued, undefined);
     return form && { kind: 'shared', form };
   }
-  // Naming a type parameter, it is literal data, whose types each instance makes its own, or a
-  // value only a closed instantiation computes: a lambda among it, code an instance owns.
-  const literal = literalValue(checker, node.value, { module, body: checked, owner: undefined });
-  return literal === undefined ? { kind: 'perInstance' } : { kind: 'shared', form: literal };
+  // Naming a type parameter, only a closed instantiation computes it.
+  return { kind: 'perInstance' };
 }
 
 /**

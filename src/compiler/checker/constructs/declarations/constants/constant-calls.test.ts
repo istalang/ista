@@ -21,7 +21,7 @@ const anotherEvaluator = /another constant evaluator/u;
 const answering = (evaluation: ConstantEvaluation) => () => evaluation;
 
 describe('a constant computed by a run', () => {
-  it('asks the evaluator once for each value that is no literal syntax', () => {
+  it('asks the evaluator once for each value', () => {
     const { codes, asked, constantValue } = checkedWithEvaluator(
       [
         'fn wrap<T>(item: T, times: Int = 2) -> Array<T>: [item]',
@@ -32,7 +32,7 @@ describe('a constant computed by a run', () => {
       answering({ form: { kind: 'array', elements: [intForm(3), intForm(3)] } }),
     );
     expect(codes).toEqual([]);
-    expect(asked).toEqual(['xs']);
+    expect(asked).toEqual(['xs', 'literal']);
     const both = { kind: 'array', elements: [intData(3), intData(3)] };
     expect(constantValue('xs')).toEqual(both);
     expect(constantValue('literal')).toEqual(both);

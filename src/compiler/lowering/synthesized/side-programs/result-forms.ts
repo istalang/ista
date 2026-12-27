@@ -1,7 +1,7 @@
 /**
  * What a value's run gave, read back as the form the checker keeps (§5.1; orm-foundations design
  * §2): the inverse of lowering a form into a persisted value (tables/constants.ts
- * `constantValue`), one home, so a value a run made is a form like one read from literal syntax.
+ * `constantValue`), one home.
  *
  * - **Read by its type.** A run's value names its types and functions by the side program's
  *   numbers, so each part is read as the type the value is checked to, laid out (`concrete`,

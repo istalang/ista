@@ -25,8 +25,7 @@
  * - **The notes a table's lowering reads of the checker** are walked once for all the entries its
  *   constant shares with others, never by each for itself, which grew with the entries shared
  *   times all they reach (constants/checked-clean.ts).
- * - **A literal leaving every such field out** is a constant's value read from its syntax, or run
- *   where it is no literal's alone.
+ * - **A literal leaving every such field out** is a constant's value, run as any is.
  * - **A field loop over a struct named as written** is checked pass by pass, each pass code of the
  *   function's own, where a generic one (`tableOf<R>()`) is checked once: a function of as many
  *   blocks as fields, so what a rule over its flow keeps per block (the copy demands' keeps, the
@@ -89,14 +88,10 @@ function defaulted(
 const literal = (at: number) => defaults[at % defaults.length] ?? '1';
 const onLine = (field: string) => `  ${field}\n`;
 
-/**
- * A struct of `fields` fields, each typed by its default, and a constant leaving every one to it:
- * read from its literal syntax, each default read where it is declared, or `run`, in a block.
- */
-function defaultedLiteral(fields: number, run: boolean): string {
-  const constant = run ? 'const wide = { const made = Wide{}; made }' : 'const wide = Wide{}';
+/** A struct of `fields` fields, each typed by its default, and a constant leaving every one to it. */
+function defaultedLiteral(fields: number): string {
   return `struct Wide:
-${defaulted(fields, literal, onLine)}${constant}
+${defaulted(fields, literal, onLine)}const wide = Wide{}
 `;
 }
 
@@ -198,15 +193,11 @@ describe('four times the fields typed by their defaults', { timeout: longTestTim
 describe('a literal leaving four times the fields to their defaults', {
   timeout: longTestTimeout,
 }, () => {
-  const { growth: read } = growthsOf((fields) => defaultedLiteral(fields, false));
-  const { growth: run } = growthsOf((fields) => defaultedLiteral(fields, true));
-
-  it('is read in under four and a half times the work', () => {
-    expect(read('whole')).toBeLessThan(4.5);
-  });
+  const { growth: run } = growthsOf(defaultedLiteral);
 
   // Its build past lowering isn't held: the code generator's shared register names are quadratic
-  // in the registers an entry holds at once (docs/work/done/compile-time-functions/debts.md).
+  // in the registers an entry holds at once (docs/work/tracker.md, B966), 5.8 times over the whole
+  // check here.
   it('is lowered for a run in under four and a half times the work', () => {
     expect(run('lowering')).toBeLessThan(4.5);
   });

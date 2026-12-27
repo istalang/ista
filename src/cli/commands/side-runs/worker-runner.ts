@@ -18,6 +18,10 @@
  *   program, waits on a shared flag (`Atomics.wait`) and takes the answer off the port
  *   (`receiveMessageOnPort`). A blocked thread hears no event, so a third thread, the supervisor,
  *   starts each runner and wakes the caller when one dies (supervisor.ts).
+ * - **The first runner starts with the command**, when its runner is made, and loads while the
+ *   command reads and parses: started at the first program it cost that program 140 ms, a manifest's
+ *   one value 172 ms where the caller's thread takes 33 (docs/work/compile-time-functions/research/
+ *   p21-measurement.md). A command running nothing pays a thread it never waits on.
  * - **One runner for as long as it lives**, the program and its answer crossing straight between it
  *   and the caller. The functions the build's side programs share are written once and kept in the
  *   runner; the caller names each kept slot by a number and tells the runner once the slot is
@@ -91,6 +95,7 @@ class WorkerSideRunner implements SideProgramRunner {
 
   constructor(fuel: number | undefined) {
     this.#fuel = fuel;
+    this.#live = this.#started();
   }
 
   readonly run = (program: SideProgram): readonly SideEnd[] => {
