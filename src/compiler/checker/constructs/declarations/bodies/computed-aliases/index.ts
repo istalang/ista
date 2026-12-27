@@ -182,9 +182,7 @@ export class ComputedAliases implements ComputedAliasQueries {
     const module = checker.moduleOf(declaration);
     const substitution = useSubstitution(declaration, given);
     const owner = { kind: 'alias', declaration, arguments: given } as const;
-    const body = written.instantiated(substitution, checker);
-    const clean = checkedCleanOf(checker, module, owner);
-    const found = computed(checker, { owner, module, body }, clean);
+    const found = computed(checker, owner, checkedCleanOf(checker, module, owner));
     if (found === undefined) {
       // A mistake the run would reach is reported where it is.
       return errorType;

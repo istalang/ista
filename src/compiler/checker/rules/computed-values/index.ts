@@ -25,7 +25,6 @@ import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   type CheckedClean,
   type ValueOwner,
@@ -36,17 +35,16 @@ import type { ConstantForm } from '../../surface/declared/constants/constant-for
 /** A value written where its failure is reported: a constant's or an annotation's. */
 type WrittenValueOwner = Exclude<ValueOwner, { kind: 'alias' }>;
 
-/** A value to compute: what owns it, of `module`, and the checking of its expression. */
-export interface ComputedValue {
-  readonly owner: ValueOwner;
+/** A value whose failure is reported where it is written: what owns it, of `module`. */
+export interface WrittenValue {
+  readonly owner: WrittenValueOwner;
   readonly module: ModuleId;
-  readonly body: CheckedBody;
 }
 
 /**
- * What computing `value` gave: its run's form; why its run gave none; that the
- * run needs code whose check waits on the value, a cycle; or nothing, a mistake it holds or
- * reaches being reported where it is.
+ * What computing a value gave: its run's form; why its run gave none; that the run needs code
+ * whose check waits on the value, a cycle; or nothing, a mistake it holds or reaches being
+ * reported where it is.
  */
 export type Computed =
   | { readonly form: ConstantForm }
@@ -55,13 +53,13 @@ export type Computed =
   | undefined;
 
 /**
- * `value` computed (`Computed`), nothing of it reported. Its run may reach an entry still computing
- * beneath its own, a body being checked or a struct being laid out: it is cut there
- * (`Entries.cutting`), a member of that cycle whichever table the entry is of.
+ * The value `owner` owns computed (`Computed`), nothing of it reported. Its run may reach an entry
+ * still computing beneath its own, a body being checked or a struct being laid out: it is cut
+ * there (`Entries.cutting`), a member of that cycle whichever table the entry is of.
  */
 export function computed(
   checker: CheckerContext,
-  { owner }: ComputedValue,
+  owner: ValueOwner,
   checkedClean: CheckedClean,
 ): Computed {
   return checker.entries.cutting(
@@ -79,17 +77,13 @@ export function computed(
   );
 }
 
-/**
- * The value of `value`; undefined once a mistake it holds or reaches, or
- * its run's failure, is reported.
- */
+/** The value written; undefined once a mistake it holds or reaches, or its run's failure, is reported. */
 export function computedValue(
   checker: CheckerContext,
-  value: ComputedValue & { readonly owner: WrittenValueOwner },
+  { owner, module }: WrittenValue,
   checkedClean: CheckedClean,
 ): ConstantForm | undefined {
-  const { owner, module } = value;
-  const found = computed(checker, value, checkedClean);
+  const found = computed(checker, owner, checkedClean);
   if (found === undefined || 'form' in found) {
     return found?.form;
   }

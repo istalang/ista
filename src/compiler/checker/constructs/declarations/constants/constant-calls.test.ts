@@ -1,8 +1,8 @@
 /**
  * A top-level constant's value computes through the program's evaluator (§5.1), asked once for
- * the constant's whole initializer, its answer the constant's value everywhere a value is read;
- * literal syntax is read with no evaluator; a failure is reported at the value, and nothing more
- * where the failed constant is read. What a run reaches, read as lowering reaches it, is
+ * the constant's whole initializer, literal syntax too, its answer the constant's value everywhere
+ * a value is read; a failure is reported at the value, and nothing more where the failed constant
+ * is read. What a run reaches, read as lowering reaches it, is
  * constant-call-reaches.test.ts's, and values a real evaluator runs are conformance tests
  * (test/conformance/05-declarations/01-top-level-declarations/).
  */
