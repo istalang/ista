@@ -134,6 +134,23 @@ grid`),
   });
 });
 
+describe('a closure writing what it captured on one path', () => {
+  it('asks for a clone where the value captured may still be the one kept before', () => {
+    expect(
+      rows(`let grid: Array<Array<Int>> = []
+let made = [1]
+const add = fn(): {
+  grid.push(made)
+  if c:
+    made = [2]
+  grid.push(made)
+}
+add()
+grid`),
+    ).toEqual({ codes: [codes.twice], spanTexts: ['made'] });
+  });
+});
+
 describe('a value dead before a second holder keeps it', () => {
   it('is no error in two holders, each written once', () => {
     expect(
