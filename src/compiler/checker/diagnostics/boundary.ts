@@ -201,10 +201,10 @@ export const boundaryTemplates = {
     ) =>
       `'${name}' is @CompileTime and${throughText(through)} names '${named}', ${holding === undefined ? 'an alias computed by a call' : `which holds '${holding}', an alias computed by a call`}: its type would need a function run before this one is known (§5.5).`,
   },
-  compileTimeCalls: {
+  compileTimeReaches: {
     code: 5977,
-    message: (name: string, through: readonly string[], callee: string, why: 'marked' | 'host') =>
-      `'${name}' is @CompileTime and${throughText(through)} reaches '${callee}', which the build never runs: it is ${why === 'marked' ? 'marked @CompileTime{false}' : "a host's extern"} (§5.5).`,
+    message: (name: string, through: readonly string[], reached: string, why: 'marked' | 'host') =>
+      `'${name}' is @CompileTime and${throughText(through)} reaches '${reached}', which no build can use: it is ${why === 'marked' ? 'marked @CompileTime{false}' : "a host's extern"} (§5.5).`,
   },
   compileTimeReads: {
     code: 5980,

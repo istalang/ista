@@ -45,7 +45,7 @@ it('words each refusal, and follows an edit to the module it reads', () => {
   const reads =
     "'reads' is @CompileTime and reads the constant 'hook', whose type fn(Int) -> Int holds a function: what it calls isn't known here (§5.5).";
   const reaches =
-    "'reaches' is @CompileTime and, through 'far', reaches 'never', which the build never runs: it is marked @CompileTime{false} (§5.5).";
+    "'reaches' is @CompileTime and, through 'far', reaches 'never', which no build can use: it is marked @CompileTime{false} (§5.5).";
   expect(messages()).toEqual([names, reaches, reads]);
   const edited = lib
     .replace('fn inner(n: Int) -> Int: n', 'fn inner(n: Int) -> Int: hook(n)')
@@ -59,4 +59,16 @@ it('words each refusal, and follows an edit to the module it reads', () => {
     reaches,
     reads,
   ]);
+});
+
+it('judges a chain of calls as long as a program writes, no deeper on the stack', () => {
+  const links = Array.from({ length: 6000 }, (_, index) =>
+    index === 0 ? 'fn f0() -> Int: never()' : `fn f${index}() -> Int: f${index - 1}()`,
+  );
+  const chain = ['@CompileTime{false}', 'extern fn never() -> Int', ...links].join('\n');
+  const top = "from '/pkg/lib' import f5999\n@CompileTime\nfn top() -> Int: f5999()";
+  const checker = checkedApart(stdProgramOf({ main: top, lib: chain }));
+  const [message, ...others] = checker.diagnosticsOf(idOf('main')).map((each) => each.message);
+  expect(others).toEqual([]);
+  expect(message).toMatch(/^'top' is @CompileTime and, through 'f5999', .*'f0', reaches 'never'/u);
 });

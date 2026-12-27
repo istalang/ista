@@ -18,8 +18,8 @@
  *   or a variant, with the defaults of the fields the call leaves out, which run where it is
  *   built. Any other's code is judged as the function's own, through what it calls in turn, so
  *   the annotation never spreads to what a function calls. Only a function the build never runs
- *   is refused (5977): an extern carrying `@CompileTime{false}`, or a host's, which every
- *   build-time run refuses (runtime/run/executions/refused-capabilities.ts). A run refuses where
+ *   is refused (5977): an extern carrying `@CompileTime{false}`, or a host's, a function or a
+ *   constant, which every build-time run refuses (runtime/run/executions/refused-capabilities.ts). A run refuses where
  *   a native reaches a capability, never by a mark on code, so the annotation saying it stands on
  *   an extern alone (5981): on a function with code it would promise what no run holds it to.
  * - A constant read is its declaration run before the function: a type holding a function is
@@ -29,17 +29,23 @@
  * A call through a function-typed parameter, on a value of an `any` type or of a requirement of
  * a type parameter is whatever its caller gave, so nothing here judges it.
  *
- * What a function's or a constant's code does is an entry (`compileTimeFacts`), read once
- * whichever functions reach it, and holding nodes and names alone, no checker: a judged function
- * walks the entries, reporting each mistake at the node of its own text bringing the code in,
- * with the calls from there to the code at fault.
+ * What a piece of code does itself is an entry, and what it reaches a set closed over the code
+ * it brings in (`closedSets`): a function's, a constant's, and each default a literal leaves its
+ * field to, a node of its own, since two literals of one struct leave different ones. A cycle of
+ * calls is closed together, so no answer depends on which function was asked first, and a chain
+ * of calls as long as a program writes is no deeper on the stack. A judged function reports its
+ * own code's mistakes at their nodes, and what the code it brings in reaches at the node of its
+ * own text bringing it in, with the calls from there to the code at fault.
  *
  * Rejected: refusing a callee for lacking the annotation, the rule's first shape. The annotation
  * then spread to everything a function reached, a constant's initializer among it, where it is
  * meant only to move a mistake to the declaration.
  */
 
-import { encloses, type Span } from '../../../../foundation/text/span.ts';
+import { closedSets } from '../../../../foundation/structures/graphs/closed-sets.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { encloses } from '../../../../foundation/text/span.ts';
 import { localFunctionOf, type VariableEntity } from '../../../binder/entities/variables.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import {
@@ -59,9 +65,11 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type {
   Brought,
   CompileTimeFacts,
-  DeclaredConstant,
   Facts,
-  Refused,
+  JudgedCode,
+  LeftDefault,
+  Offence,
+  Reached,
 } from '../../surface/declared/annotations/compile-time-facts.ts';
 import { isHostExtern } from '../../surface/declared/host-externs.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
@@ -76,43 +84,100 @@ interface Code {
   readonly module: ModuleId;
   readonly roots: readonly SyntaxNode[];
   readonly calls: readonly ReachedCall[];
-  /** The text a function written inside is the code's own in; none where no function is. */
-  readonly extent?: Span;
 }
 
-const none: Facts = { refused: [], brought: [] };
-
-/** The facts of `checker`'s code, over its entries. */
+/** What the rule keeps of `checker`'s code, over its entries (the banner). */
 export function compileTimeFacts(checker: CheckerContext): CompileTimeFacts {
-  // A function reaching itself has its facts running: it brings nothing more in than it holds.
-  const functions = checker.entries.table({
-    name: 'compile-time facts of functions',
-    compute: (declaration: FunctionDeclaration) => {
-      const module = checker.moduleOf(declaration);
-      const extent = extentIn(checker.inputs.treeOf(module), declaration);
-      const calls = callsRunBy(checker, codeBodiesOf(checker, declaration));
-      return factsOf(checker, { module, roots: [declaration], calls, extent });
-    },
-    cyclic: { standIn: () => none },
+  const defaults = new WeakMap<FunctionDeclaration, Map<number, LeftDefault>>();
+  const own = checker.entries.table({
+    name: 'compile-time facts',
+    compute: (code: JudgedCode) => factsOf(checker, codeOf(checker, code)),
   });
-  const constants = checker.entries.table({
-    name: 'compile-time facts of constants',
-    compute: (declaration: DeclaredConstant) => {
-      const module = checker.moduleOf(declaration);
-      // An extern constant has no code: its written type alone is judged.
-      const body = isTopConstant(declaration) ? constantCodeOf(checker, declaration) : undefined;
-      const calls = callsRunBy(checker, body === undefined ? [] : [body]);
-      return factsOf(checker, { module, roots: [declaration], calls });
-    },
-    cyclic: { standIn: () => none },
+  const reachedBy = closedSets(checker.entries, {
+    name: 'compile-time reach',
+    identityOf: (code: JudgedCode) => checker.typeKeys.identityOf(identified(checker, code)),
+    own: (code) => own.get(code).refused.map(({ offence }) => ({ offence, through: [] })),
+    edgesOf: (code) => own.get(code).brought,
+    targetOf: (brought: Brought) => brought.code,
+    through: (_code, brought, reached: readonly Reached[]) => reachedThrough(brought, reached),
+    keyOf: ({ offence }) => keyOf(offence),
+    equal: (first, second) =>
+      keyOf(first.offence) === keyOf(second.offence) &&
+      first.through.join(' ') === second.through.join(' '),
   });
-  return { ofFunction: (d) => functions.get(d), ofConstant: (d) => constants.get(d) };
+  return {
+    leftDefault: (of, index) =>
+      memo(
+        memo(defaults, of, () => new Map<number, LeftDefault>()),
+        index,
+        () => ({ kind: 'LeftDefault', of, index }),
+      ),
+    reachedBy,
+  };
+}
+
+/** `reached`, the offences `brought`'s code reaches, as the code bringing it in reaches them. */
+function reachedThrough(brought: Brought, reached: readonly Reached[]): readonly Reached[] {
+  const { name } = brought;
+  return name === undefined
+    ? reached
+    : reached.map(({ offence, through }) => ({ offence, through: [name, ...through] }));
+}
+
+/** What tells one offence from another, whichever calls lead to it. */
+function keyOf(offence: Offence): string {
+  switch (offence.kind) {
+    case 'names':
+      return `names ${offence.named}`;
+    case 'reaches':
+      return `reaches ${offence.reached}`;
+    case 'reads':
+      return `reads ${offence.constant}`;
+    default:
+      return offence satisfies never;
+  }
+}
+
+/** The node numbering `code`: its declaration, or the default's own expression. */
+function identified(checker: CheckerContext, code: JudgedCode): object {
+  return code.kind === 'LeftDefault' ? defaultOf(checker, code) : code;
+}
+
+/** The expression of the default `left` is. */
+function defaultOf(_checker: CheckerContext, { of, index }: LeftDefault): SyntaxNode {
+  const parameter = of.parameters[index];
+  return parameter?.kind === 'Parameter' && parameter.defaultValue !== undefined
+    ? parameter.defaultValue
+    : unreachable('A default left to is a declared field’s.');
+}
+
+/** The code `judged` is: a function's with its defaults, a constant's, or one default's. */
+function codeOf(checker: CheckerContext, judged: JudgedCode): Code {
+  if (judged.kind === 'LeftDefault') {
+    // Its field's type is judged where the type is named: the default alone runs where it is left to.
+    const module = checker.moduleOf(judged.of);
+    const tree = checker.inputs.treeOf(module);
+    const root = defaultOf(checker, judged);
+    const extent = extentIn(tree, root);
+    const defaults = checker.defaultsOf(judged.of);
+    const calls = callsRunBy(checker, defaults === undefined ? [] : [defaults], (site) =>
+      encloses(extent, spanIn(tree, site.span)),
+    );
+    return { module, roots: [root], calls };
+  }
+  const module = checker.moduleOf(judged);
+  if (judged.kind === 'FunctionDeclaration') {
+    // An extern has no code: its signature's names alone are judged.
+    return { module, roots: [judged], calls: callsRunBy(checker, codeBodiesOf(checker, judged)) };
+  }
+  // An extern constant has no code either: its written type alone is judged.
+  const body = isTopConstant(judged) ? constantCodeOf(checker, judged) : undefined;
+  return { module, roots: [judged], calls: callsRunBy(checker, body === undefined ? [] : [body]) };
 }
 
 /**
  * Reports `@CompileTime{false}` on a function with code, and what each function carrying
- * `@CompileTime` under `declaration`, of `module`, does that the rule refuses: the declaration itself, a function's, and the local functions its code, a
- * constant's initializer or a field's default declares, whose calls `bodies` hold with its own.
+ * `@CompileTime` under `declaration` does that the rule refuses; `bodies` hold their calls.
  */
 export function checkCompileTime(
   checker: CheckerContext,
@@ -144,7 +209,7 @@ export function checkCompileTime(
     // A function's own span leaves its body out: its extent is all it writes.
     const extent = extentIn(tree, each);
     const calls = callsRunBy(checker, checked, (site) => encloses(extent, spanIn(tree, site.span)));
-    const facts = factsOf(checker, { module, roots: [each], calls, extent });
+    const facts = factsOf(checker, { module, roots: [each], calls });
     judge({ checker, module, name: declaredFunctionName(each), seen }, facts);
   }
 }
@@ -155,102 +220,69 @@ interface Judged {
   /** The module declaring it, where every report of it stands. */
   readonly module: ModuleId;
   readonly name: string;
-  /** What was judged at a site of its own text, each once: code brought in, a report. */
+  /** What was reported at a site of its own text, each once. */
   readonly seen: Set<string>;
 }
 
-/**
- * Reports what `facts` refuse of `judged`: its own code's at each node, and code brought in at
- * the node `at` of its own bringing it, reached `through` these calls from there.
- */
-function judge(
-  judged: Judged,
-  facts: Facts,
-  at?: NodeOf<string>,
-  through: readonly string[] = [],
-): void {
-  const { checker, name } = judged;
-  for (const refused of facts.refused) {
-    const site = at ?? refused.at;
-    if (once(judged, site, `report ${refused.kind} ${subjectOf(refused)}`)) {
-      checker.report(judged.module, diagnosticOf(refused, site, name, through));
-    }
+/** Reports what `facts`, `judged`'s own code's, refuse: its own, and what the code it brings in reaches. */
+function judge(judged: Judged, facts: Facts): void {
+  const { compileTimeFacts: kept } = judged.checker.annotations;
+  for (const { at, offence } of facts.refused) {
+    report(judged, at, { offence, through: [] });
   }
-  for (const { at: own, code, name: called } of facts.brought) {
-    const site = at ?? own;
-    const declaration = code.kind === 'defaults' ? code.of : code.declaration;
-    if (once(judged, site, `code ${checker.typeKeys.identityOf(declaration)}`)) {
-      judge(
-        judged,
-        factsBrought(checker, code),
-        site,
-        called === undefined ? through : [...through, called],
-      );
+  for (const brought of facts.brought) {
+    for (const reached of reachedThrough(brought, kept.reachedBy(brought.code))) {
+      report(judged, brought.at, reached);
     }
   }
 }
 
-/** The facts of `code`, which some code brings in. */
-function factsBrought(checker: CheckerContext, code: Brought['code']): Facts {
-  const { compileTimeFacts: facts } = checker.annotations;
-  switch (code.kind) {
-    case 'defaults':
-      return code.facts;
-    case 'function':
-      return facts.ofFunction(code.declaration);
-    case 'constant':
-      return facts.ofConstant(code.declaration);
-    default:
-      return code satisfies never;
+/** Reports `reached` at `at`, a node of `judged`'s own text, once. */
+function report(judged: Judged, at: NodeOf<string>, { offence, through }: Reached): void {
+  const { checker, module, name, seen } = judged;
+  const { start, end } = spanIn(checker.inputs.treeOf(module), at.span);
+  const key = `${start}:${end}:${keyOf(offence)}`;
+  if (seen.has(key)) {
+    return;
   }
-}
-
-function subjectOf(refused: Refused): string {
-  switch (refused.kind) {
-    case 'names':
-      return refused.named;
-    case 'calls':
-      return refused.callee;
-    case 'reads':
-      return refused.constant;
-    default:
-      return refused satisfies never;
-  }
+  seen.add(key);
+  checker.report(module, diagnosticOf(offence, at, name, through));
 }
 
 function diagnosticOf(
-  refused: Refused,
+  offence: Offence,
   at: NodeOf<string>,
   name: string,
   through: readonly string[],
 ): Parameters<CheckerContext['report']>[1] {
-  switch (refused.kind) {
+  const { span } = at;
+  switch (offence.kind) {
     case 'names':
       return checkerDiagnostics.compileTimeNames(
-        at.span,
+        span,
         name,
         through,
-        refused.named,
-        refused.holding,
+        offence.named,
+        offence.holding,
       );
-    case 'calls':
-      return checkerDiagnostics.compileTimeCalls(
-        at.span,
+    case 'reaches':
+      return checkerDiagnostics.compileTimeReaches(
+        span,
         name,
         through,
-        refused.callee,
-        refused.why,
+        offence.reached,
+        offence.why,
       );
     case 'reads':
       return checkerDiagnostics.compileTimeReads(
-        at.span,
+        span,
         name,
         through,
-        refused.constant,
-        refused.type,
+        offence.constant,
+        offence.type,
       );
     default:
-      return refused satisfies never;
+      return offence satisfies never;
   }
 }
 
@@ -258,11 +290,11 @@ function diagnosticOf(
 interface Collecting {
   readonly checker: CheckerContext;
   readonly code: Code;
-  readonly refused: Refused[];
+  readonly refused: { at: NodeOf<string>; offence: Offence }[];
   readonly brought: Brought[];
 }
 
-/** What `code` does that the rule refuses, and what it brings in. */
+/** What `code` does itself that the rule refuses, and what it brings in. */
 function factsOf(checker: CheckerContext, code: Code): Facts {
   const tree = checker.inputs.treeOf(code.module);
   const facts: Collecting = { checker, code, refused: [], brought: [] };
@@ -285,7 +317,7 @@ function nameFacts(facts: Collecting, name: Identifier): void {
     const [computed] = checker.computedAliases.namedBy(entity);
     if (computed !== undefined) {
       const holding = computed === entity.declaration ? undefined : computed.name.text;
-      facts.refused.push({ kind: 'names', at: name, named: name.text, holding });
+      facts.refused.push({ at: name, offence: { kind: 'names', named: name.text, holding } });
     }
   } else if (entity?.kind === 'variable' && localFunctionOf(entity) === undefined) {
     constantFacts(facts, entity, name);
@@ -294,49 +326,46 @@ function nameFacts(facts: Collecting, name: Identifier): void {
 
 /** Adds what `call`, which the code makes at `site`, does or brings in. */
 function callFacts(facts: Collecting, call: FunctionCall, site: NodeOf<string>): void {
-  const { checker, code } = facts;
+  const { checker } = facts;
   const callee = call.function;
-  const module = checker.moduleOf(callee);
   const marked = checker.annotations.compileTimeOf(callee);
   if (marked === false || isHostExtern(checker, callee)) {
     const why = marked === false ? 'marked' : 'host';
-    facts.refused.push({ kind: 'calls', at: site, callee: declaredFunctionName(callee), why });
-    return;
-  }
-  const written =
-    code.extent !== undefined &&
-    module === code.module &&
-    encloses(code.extent, extentIn(checker.inputs.treeOf(module), callee));
-  if (written || marked === true) {
-    return;
-  }
-  if (isFieldsFunction(callee)) {
-    // Its fields' types are judged where the type is named; the defaults the call leaves fields
-    // to run where it is made.
-    const tree = checker.inputs.treeOf(module);
-    const left = callee.parameters.flatMap((parameter, index) =>
-      call.binding[index]?.kind === 'default' &&
-      parameter.kind === 'Parameter' &&
-      parameter.defaultValue !== undefined
-        ? [parameter.defaultValue]
-        : [],
-    );
-    const extents = left.map((node) => extentIn(tree, node));
-    const defaults = checker.defaultsOf(callee);
-    const calls = callsRunBy(checker, defaults === undefined ? [] : [defaults], (each) =>
-      extents.some((extent) => encloses(extent, spanIn(tree, each.span))),
-    );
-    const leftFacts = factsOf(checker, { module, roots: left, calls });
-    facts.brought.push({
-      at: site,
-      code: { kind: 'defaults', of: callee, facts: leftFacts },
-      name: undefined,
-    });
-  } else {
-    // An extern has no code: its facts are its signature's. Any other is looked through.
+    const reached = declaredFunctionName(callee);
+    facts.refused.push({ at: site, offence: { kind: 'reaches', reached, why } });
+  } else if (isFieldsFunction(callee)) {
+    facts.brought.push(...defaultsLeft(checker, call, site));
+  } else if (!(marked === true || isWrittenIn(facts, callee))) {
+    // An extern is judged by its signature's names, and brings no call into a report's path.
     const name = callee.isExtern ? undefined : declaredFunctionName(callee);
-    facts.brought.push({ at: site, code: { kind: 'function', declaration: callee }, name });
+    facts.brought.push({ at: site, code: callee, name });
   }
+}
+
+/** The defaults `call`, a literal's or a variant's at `site`, leaves its fields to, a node each. */
+function defaultsLeft(
+  checker: CheckerContext,
+  call: FunctionCall,
+  site: NodeOf<string>,
+): readonly Brought[] {
+  const { leftDefault } = checker.annotations.compileTimeFacts;
+  const fields = call.function;
+  return fields.parameters.flatMap((parameter, index) => {
+    const left = call.binding[index]?.kind === 'default' && parameter.kind === 'Parameter';
+    return left && parameter.defaultValue !== undefined
+      ? [{ at: site, code: leftDefault(fields, index), name: undefined }]
+      : [];
+  });
+}
+
+/** Whether `callee` is written inside the code: a local function, judged with it. */
+function isWrittenIn({ checker, code }: Collecting, callee: FunctionDeclaration): boolean {
+  if (checker.moduleOf(callee) !== code.module) {
+    return false;
+  }
+  const tree = checker.inputs.treeOf(code.module);
+  const extent = extentIn(tree, callee);
+  return code.roots.some((root) => root !== callee && encloses(extentIn(tree, root), extent));
 }
 
 /** Adds what a read `at` of `variable` does or brings in, where it is a constant a module declares. */
@@ -348,20 +377,12 @@ function constantFacts(facts: Collecting, variable: VariableEntity, at: Identifi
     return;
   }
   const constant = variable.name.text;
-  if (heldTypes(checker, type).some((held) => held.kind === 'function')) {
-    facts.refused.push({ kind: 'reads', at, constant, type: typeText(type) });
+  if (owner.kind === 'ExternConstantDeclaration' && isHostExtern(checker, owner)) {
+    facts.refused.push({ at, offence: { kind: 'reaches', reached: constant, why: 'host' } });
+  } else if (heldTypes(checker, type).some((held) => held.kind === 'function')) {
+    const offence = { kind: 'reads', constant, type: typeText(type) } as const;
+    facts.refused.push({ at, offence });
   } else {
-    facts.brought.push({ at, code: { kind: 'constant', declaration: owner }, name: constant });
+    facts.brought.push({ at, code: owner, name: constant });
   }
-}
-
-/** Whether `what` is met `at` this node for the first time, among every function judged with it. */
-function once(judged: Judged, at: NodeOf<string>, what: string): boolean {
-  const { start, end } = spanIn(judged.checker.inputs.treeOf(judged.module), at.span);
-  const key = `${start}:${end}:${what}`;
-  if (judged.seen.has(key)) {
-    return false;
-  }
-  judged.seen.add(key);
-  return true;
 }
