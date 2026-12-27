@@ -154,6 +154,7 @@ export function copyFlowOf(
   },
 ): CopyFlow {
   const positions = positionsOf(flow);
+  const siteIn = sitesIn(flow);
   // A temporary several paths write is produced by the last of them, as the demands read it.
   const producerOf = (value: ValueId) => writesOf(flow, value).at(-1);
   const runsBefore = runsBeforeIn(flow);
@@ -202,7 +203,7 @@ export function copyFlowOf(
     sourceOf: (value) => sourceVariable(flow, value),
     elementReadBy: (call) => elementRead(checker, flow, call),
     valueCallOf: valueCall,
-    siteOf: (value) => siteIn(flow, convertedFrom(producerOf(value)) ?? value),
+    siteOf: (value) => siteIn(convertedFrom(producerOf(value)) ?? value),
   };
   return copy;
 }
@@ -305,16 +306,16 @@ function runsBeforeIn(flow: FlowFunction): (from: FlowPosition, to: FlowPosition
     (from.block === to.block && from.index < to.index) || reachedFrom(from.block).has(to.block);
 }
 
-/** The expression computing temporary `value`; none where a pattern binds it at its name. */
-function siteIn(flow: FlowFunction, value: ValueId): NodeOf<string> | undefined {
-  const found = flow.values[value];
-  if (found?.kind !== 'temporary') {
-    return undefined;
-  }
-  const binds = flow.values.some(
-    (each) => each.kind === 'variable' && each.entity.name === found.site,
-  );
-  return binds ? undefined : found.site;
+/** The expression computing each temporary of `flow`; none where a pattern binds it at its name. */
+function sitesIn(flow: FlowFunction): (value: ValueId) => NodeOf<string> | undefined {
+  let names: ReadonlySet<NodeOf<string>> | undefined;
+  return (value) => {
+    const found = flow.values[value];
+    names ??= new Set(
+      flow.values.flatMap((each) => (each.kind === 'variable' ? [each.entity.name] : [])),
+    );
+    return found?.kind !== 'temporary' || names.has(found.site) ? undefined : found.site;
+  };
 }
 
 /** What `producer` converts to fit a place, where it is such a conversion. */
