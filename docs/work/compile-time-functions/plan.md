@@ -495,4 +495,6 @@ then the lifetimes' state fixed, in that order, in this phase.
   number literal resolved as a literal and never as a call (tracker B968); and a loop building one small folded
   literal is no slower than it was built part by part before P22 (the reviewer's debt, 60 to 120 ns).
 - B967 and B968 leave the tracker, the debt line is ticked. The report gives net lines by the lead's count for
-  each of the two parts: the move at zero or below, the lifetimes' growth justified line by line.
+  each of the two parts, growth justified line by line. The human's ruling: the move's growth (about 190 lines:
+  the builder taking parts back, conversions in a file of their own, holding said once in the checker) is
+  accepted, since the fold moved and did not shrink.
