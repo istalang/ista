@@ -667,7 +667,7 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
 - **A run may reach what is still computed,** a body being checked or a struct being laid out, of any table: a type
   is asked for from inside both. The entries layer answers it in one place
   (`foundation/structures/memo/entries/cycles.ts`): every build-time value is computed inside a cut
-  (`Entries.cutting`, `rules/computed-values/` `computed`), which stands for a cycle no table on it answers, the value
+  (`Entries.cutting`, `constants/checked-clean.ts` `computed`, behind `CheckerContext.computed`), which stands for a cycle no table on it answers, the value
   a member of it. A table may own the cycles its entries lie on (the `owns` of its `cyclic` options), as a computed alias's reductions do:
   the cycle is reported once, at each use, whichever declaration is checked first, and no other member reports its
   own. The path a cycle was found by names its links (`EntryTable.cycleOf`, `bodies/computed-aliases/links.ts`).
