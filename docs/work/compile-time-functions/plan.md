@@ -439,3 +439,7 @@ Simplification reviews, finding 3 of each.
   worker's start, or the runs).
 - The report proposes one of: delete the reader (about 370 lines and its property test), or cut it to what its
   design named (literals alone, about 130 lines); the human decides, then the phase does it.
+- The human's rulings: the reader is deleted and the worker starts when the runner is made. An annotation with
+  fields naming a type parameter of its declaration (`@Tag<T>{name: "x"}` on `Box<T>`) is computed for each closed
+  instance like any value naming one, with no exception for literal data: `ista build --interface` refuses it on a
+  described type as it refuses the others (§5.5 says it, shorter). Net at least 350 lines under the task branch.
