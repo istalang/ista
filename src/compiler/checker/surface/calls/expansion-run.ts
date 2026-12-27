@@ -22,10 +22,16 @@ export interface ExpansionRun {
   /**
    * Adds `code` and every function it runs, at any depth, the witnesses its calls choose and its
    * values carry into an `any` among them; the calls that never stop instantiating a module's check
-   * would report among the code run of each module that gained some, by the declaration each
-   * stands in.
+   * would report among the code run of each module that gained some, and the instantiations no
+   * call writes that fail (`failsCarried`), by the declaration each stands in.
    */
   readonly add: (code: Iterable<RunCode>) => ReadonlyMap<RunCode, readonly CheckerDiagnostic[]>;
+  /**
+   * Whether an instantiation the code added makes with no call written fails what its function
+   * asks of it: a witness carried by what a read out of an `any` finds among it
+   * (constructs/declarations/expansion/held-members.ts), reported by `add` at the value put in.
+   */
+  readonly failsCarried: () => boolean;
   /** Whether what was added so far holds a call that never stops instantiating. */
   readonly isEndless: () => boolean;
   /**

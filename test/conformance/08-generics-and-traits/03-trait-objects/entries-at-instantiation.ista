@@ -66,3 +66,10 @@ struct Defaulted<T: Describe>:
 fn use8(v: Int?) -> String:
   Defaulted<Int?>{v}.said
   #~^ 5156 `Defaulted<Int?>{v}`
+
+# refuses it in a witness an annotation carries into the `any` a read by trait asks for
+@Carrier<Int?>{none}
+struct Marked { a: Int }
+fn use9() -> String:
+  annotations<any(Goes), Marked>()[0].goes()
+  #~^ 5156 `annotations<any(Goes), Marked>()`

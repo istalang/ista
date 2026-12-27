@@ -122,15 +122,27 @@ function isTypeNameRead(
 }
 
 /** The annotations written that `query` reads: by fit for `every`, by identity for `one`. */
-function chosenOn(readers: AnswerReaders, query: AnnotationQuery): readonly Written[] {
-  const { asked } = query;
-  const written = writtenOn(readers, query);
+function chosenOn(readers: AnswerReaders, query: AnnotationQuery): readonly WrittenAnnotation[] {
   if (query.read === 'every') {
-    // One converting into several members of a union fits none: the error `unreadType` finds.
-    return written.filter(({ type }) => readers.checker.fitOf(type, asked) !== undefined);
+    return annotationsTaken(readers, query);
   }
-  const found = written.find(({ type }) => sameNormalForm(type, asked));
+  const { asked } = query;
+  const found = writtenOn(readers, query).find(({ type }) => sameNormalForm(type, asked));
   return found === undefined ? [] : [found];
+}
+
+/**
+ * The annotations `query`, an `annotations` read concrete already, takes, as written, each with its
+ * type made concrete: those converting into the type asked for. One converting into several members
+ * of a union fits none: the error `unreadType` finds.
+ */
+export function annotationsTaken(
+  readers: AnswerReaders,
+  query: AnnotationQuery,
+): readonly WrittenAnnotation[] {
+  return writtenOn(readers, query).filter(
+    ({ type }) => readers.checker.fitOf(type, query.asked) !== undefined,
+  );
 }
 
 /**
@@ -165,7 +177,7 @@ export function writtenReaders(
  * An annotation as written, its type concrete, what makes the types its form names so, and the
  * closed instance of the declaration it stands on; none for a field's, which no instance closes.
  */
-interface Written {
+export interface WrittenAnnotation {
   readonly annotation: CheckedAnnotation;
   readonly type: Type;
   readonly substitution: Substitution;
@@ -176,7 +188,7 @@ interface Written {
 function writtenOn(
   readers: AnswerReaders,
   { subject, target }: AnnotationQuery,
-): readonly Written[] {
+): readonly WrittenAnnotation[] {
   if (target.kind === 'field') {
     return typed(readers, onField(readers, subject, target.key), noSubstitution, undefined);
   }
@@ -209,7 +221,7 @@ function typed(
   annotations: readonly CheckedAnnotation[],
   substitution: Substitution,
   of: NominalType | undefined,
-): readonly Written[] {
+): readonly WrittenAnnotation[] {
   return annotations.map((annotation) => ({
     annotation,
     type: readers.concreteIn(substitution, annotation.type),
@@ -222,14 +234,14 @@ function typed(
  * What reading `written` gives. One with no value, its run failed or on a cycle, is an error
  * reported at it, so code reading it is never written (`AnswerReaders.unread`).
  */
-function readOf(readers: AnswerReaders, written: Written): AnnotationRead {
+function readOf(readers: AnswerReaders, written: WrittenAnnotation): AnnotationRead {
   return { form: formOf(readers, written) ?? readers.unread(), type: written.type };
 }
 
 /** The value of `written` as its reader's instance has it (`AnnotationQueries.valueAt`). */
 function formOf(
   readers: AnswerReaders,
-  { annotation, substitution, of }: Written,
+  { annotation, substitution, of }: WrittenAnnotation,
 ): ConstantForm | undefined {
   const concrete = (each: Type) => readers.concreteIn(substitution, each);
   // A field's is read as written: no instance closes it, and it names no type to make concrete.

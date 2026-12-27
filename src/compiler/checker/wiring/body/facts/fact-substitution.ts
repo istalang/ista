@@ -206,7 +206,7 @@ function mappedStep(step: PartStep, substituted: FactSubstitution): PartStep {
     case 'variantField':
       return { ...step, type: substituted.type(step.type) };
     case 'downcast':
-      return { ...step, to: substituted.type(step.to) };
+      return { ...step, from: substituted.any(step.from), to: substituted.type(step.to) };
     case 'length':
     case 'item':
     case 'rest':

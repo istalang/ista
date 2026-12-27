@@ -1,0 +1,67 @@
+# A read by trait instantiates the witnesses its annotations carry (§5.5, §8.3). Where one reads
+# the annotations of a type built from the one read, each instantiation needs another: a compile
+# error where the first is written (§8.1), never a check that doesn't end.
+
+trait Counts { fn counts(self: Self) -> Int }
+
+struct Box<S> { n: Int }
+fn counts<S>(self: Box<S>) -> Int:
+    annotations<any(Counts), S>().map(fn(each): each.counts()).length()
+
+struct Bag<S> { n: Int }
+fn counts<S>(self: Bag<S>) -> Int:
+    annotations<any(Counts), S>().map(fn(each): each.counts()).length()
+
+@Box<Grow<Array<S>>>{1}
+struct Grow<S> { a: Int }
+
+@Box<Pair<(S, S)>>{1}
+struct Pair<S> { a: Int }
+
+@Box<Both<Array<S>>>{1}
+@Bag<Both<(S, Int)>>{2}
+struct Both<S> { a: Int }
+
+# One naming only itself is read once, generic or not.
+@Box<Loop>{1}
+struct Loop { a: Int }
+
+@Box<Same<S>>{1}
+struct Same<S> { a: Int }
+
+fn grows() -> Int:
+    Box<Grow<Int>>{1}.counts()
+    #~^ 5111 `Box<Grow<Int>>{1}.counts()`
+
+fn pairs() -> Int:
+    Box<Pair<Int>>{1}.counts()
+    #~^ 5111 `Box<Pair<Int>>{1}.counts()`
+
+fn both() -> Int:
+    Box<Both<Int>>{1}.counts()
+    #~^ 5111 `Box<Both<Int>>{1}.counts()`
+
+fn loops() -> Int: Box<Loop>{1}.counts()
+
+fn same() -> Int: Box<Same<Int>>{1}.counts()
+
+# The type asked for grows a chain as the declaration read does: each read asks for a trait at a
+# type built from the last.
+trait Shows<X> { fn shows(self: Self, x: X?) -> Int }
+struct Tag { n: Int }
+fn shows<X>(self: Tag, x: X?) -> Int:
+    annotations<any(Shows<Array<X>>), Tagged>().length()
+
+@Tag{1}
+struct Tagged { a: Int }
+
+fn asks() -> Int:
+    annotations<any(Shows<Int>), Tagged>().length()
+    #~^ 5111 `annotations<any(Shows<Int>), Tagged>()`
+
+# One asking for the trait at its own argument is one instance reading itself.
+trait Counted<X> { fn counted(self: Self, x: X?) -> Int }
+fn counted<X>(self: Tag, x: X?) -> Int:
+    annotations<any(Counted<X>), Tagged>().length()
+
+fn asksSame() -> Int: annotations<any(Counted<Int>), Tagged>().length()

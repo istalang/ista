@@ -72,3 +72,13 @@ export function namesBound(pattern: CheckedPattern): readonly PartBinding[] {
     }),
   ];
 }
+
+/** Every name `pattern` binds, in each alternative of its or-patterns. */
+export function everyNameBound(pattern: CheckedPattern): readonly PartBinding[] {
+  return [
+    ...pattern.bindings,
+    ...pattern.tests.flatMap((test) =>
+      test.kind === 'or' ? test.alternatives.flatMap(everyNameBound) : [],
+    ),
+  ];
+}
