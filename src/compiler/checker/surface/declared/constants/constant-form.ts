@@ -10,14 +10,13 @@ import { type MapOf, ValueSemantics } from '../../../../../foundation/language/v
 import { sameEntries, sameItems } from '../../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { Annotation } from '../../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import type { ComputedAlias } from '../../../types/type/computed/computed-aliases.ts';
 import { laidOut, namedValues } from '../../../types/type/fields/field-order.ts';
 import type {
   AnyType,
@@ -48,9 +47,8 @@ export type ConstantClosureOwner =
     }
   | {
       readonly kind: 'alias';
-      readonly declaration: TypeAliasDeclaration;
-      /** The call computing it (§4.6), its body. */
-      readonly call: Call;
+      /** The alias, whose body is the call run (§4.6). */
+      readonly declaration: ComputedAlias;
       /** The use's type arguments, closed, its call is run at. */
       readonly arguments: readonly Type[];
     }

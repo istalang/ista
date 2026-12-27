@@ -6,6 +6,7 @@
 
 import type { RunFailure } from '../../../../foundation/language/run-failure.ts';
 import type { AssociatedUse } from './alias-uses.ts';
+import type { ComputedAlias } from './computed/computed-aliases.ts';
 import type { RecursiveUse, Type, WrittenThrough } from './index.ts';
 
 /**
@@ -19,14 +20,18 @@ import type { RecursiveUse, Type, WrittenThrough } from './index.ts';
 export type UnreducedUse =
   | { readonly use: RecursiveUse; readonly cause: 'itself' | 'budget' }
   | { readonly use: RecursiveUse; readonly cause: 'holdsItself'; readonly field: string }
-  | { readonly use: RecursiveUse; readonly cause: 'computed'; readonly why: ComputingFailure }
+  | { readonly use: ComputedUse; readonly cause: 'computed'; readonly why: ComputingFailure }
   | { readonly use: AssociatedUse; readonly cause: 'expandsItself' };
+
+/** A use of an alias computed by a call, by its declaration and arguments (§4.6). */
+export interface ComputedUse extends RecursiveUse {
+  readonly declaration: ComputedAlias;
+}
 
 /**
  * Why the call computing an alias's use gave no type (§4.6): its run failed; what it gave is
  * outside the alias's bound, or the type of no value the alias may stand for; computing it needs
- * the use itself, through `links`, the declarations between the use and itself; or this build
- * computes nothing (`unevaluated`).
+ * the use itself, through `links`, the declarations between the use and itself.
  */
 export type ComputingFailure =
   | RunFailure

@@ -170,7 +170,9 @@ export function caseHolding(
 
 /**
  * The type each case of `use`'s `match` gives, as `use`'s arguments instantiate it (§4.6), its
- * `infer` variables open; none for a `match` whose reductions never end.
+ * `infer` variables open; none for a `match` whose reductions never end, and none for a use an
+ * alias's call computes (§4.6), which has no case: a reader meaning "what it may be" asks such a
+ * use's bound instead (types/traits/conditions/known.ts), never takes none as nothing to say.
  */
 export function caseTypesOf(
   checker: Pick<CheckerContext, 'typeMatches' | 'typeRules'>,

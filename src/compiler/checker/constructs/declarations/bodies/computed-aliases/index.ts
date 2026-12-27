@@ -25,10 +25,6 @@ import { wellKnown } from '../../../../../../foundation/language/well-known/inde
 import type { EntryTable } from '../../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../../program/module-ids.ts';
-import type {
-  AliasDeclaration,
-  TypeAliasDeclaration,
-} from '../../../../../syntax/declarations/type-declarations.ts';
 import type { Call } from '../../../../../syntax/expressions/calls/index.ts';
 import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
 import { searchSite } from '../../../../contexts/use-site.ts';
@@ -39,7 +35,7 @@ import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
 import { closedInside } from '../../../../surface/calls/witness-closing/index.ts';
 import type { ComputedAliasQueries } from '../../../../surface/declared/computed-aliases.ts';
-import { computingCallOf, useSubstitution } from '../../../../surface/declared/computed-aliases.ts';
+import { useSubstitution } from '../../../../surface/declared/computed-aliases.ts';
 import {
   substituteCondition,
   unconstrained,
@@ -51,10 +47,14 @@ import { sameNormalFormSpelled } from '../../../../types/parts/spellings.ts';
 import { errorIn } from '../../../../types/parts/type-parts.ts';
 import { conditionText } from '../../../../types/text/condition-text.ts';
 import { withKindBounds } from '../../../../types/traits/derived/kind-bounds.ts';
+import {
+  type ComputedAlias,
+  isComputedAlias,
+} from '../../../../types/type/computed/computed-aliases.ts';
 import type { ReducibleUse } from '../../../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../../../types/type/conditions/conditions.ts';
-import type { ComputingFailure } from '../../../../types/type/error-type.ts';
-import type { RecursiveUse, Type } from '../../../../types/type/index.ts';
+import type { ComputedUse, ComputingFailure } from '../../../../types/type/error-type.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { BodyPasses, type PassedBodies } from '../../body-passes.ts';
 import { resolveCondition } from '../../conditions/reading.ts';
@@ -67,8 +67,8 @@ export class ComputedAliases implements ComputedAliasQueries {
   readonly #checker: CheckerContext;
   /** Each computing call, checked as a value of its own in two passes, as any body is. */
   readonly #calls: BodyPasses<Call, ModuleId>;
-  readonly #bounds: EntryTable<CheckerNote, TypeAliasDeclaration, Condition>;
-  readonly #reductions: EntryTable<CheckerNote, string, Type, RecursiveUse>;
+  readonly #bounds: EntryTable<CheckerNote, ComputedAlias, Condition>;
+  readonly #reductions: EntryTable<CheckerNote, string, Type, ComputedUse>;
 
   /** The computed aliases of `checker`'s program, each call checked as `calls` checks one. */
   constructor(checker: CheckerContext, calls: PassedBodies<Call, ModuleId>) {
@@ -82,14 +82,14 @@ export class ComputedAliases implements ComputedAliasQueries {
     });
     this.#reductions = checker.entries.table({
       name: reductionsTable,
-      compute: (key, use: RecursiveUse) => this.#reduced(key, use),
+      compute: (key, use: ComputedUse) => this.#reduced(key, use),
       equal: sameNormalFormSpelled,
       // A run needing its own use: every use on the cycle is the error, reported where written.
       cyclic: { standIn: (key, use) => this.#cyclic(key, use) },
     });
   }
 
-  reduce(alias: AliasDeclaration, typeArguments: readonly Type[]): Type {
+  reduce(alias: ComputedAlias, typeArguments: readonly Type[]): Type {
     const failed = typeArguments.map((each) => errorIn(each)).find((each) => each !== undefined);
     if (failed !== undefined) {
       return failed;
@@ -103,21 +103,19 @@ export class ComputedAliases implements ComputedAliasQueries {
       : use;
   }
 
-  boundOf(alias: AliasDeclaration): Condition {
-    return alias.kind === 'TypeAliasDeclaration' ? this.#bounds.get(alias) : unconstrained;
+  boundOf(alias: ComputedAlias): Condition {
+    return this.#bounds.get(alias);
   }
 
-  bodyOf(alias: AliasDeclaration): CheckedBody | undefined {
-    const call = computingCallOf(alias);
-    return alias.kind === 'TypeAliasDeclaration' && call !== undefined
-      ? this.#calls.final(call, this.#checker.moduleOf(alias))
-      : undefined;
+  bodyOf(alias: ComputedAlias): CheckedBody {
+    return this.#calls.final(alias.type, this.#checker.moduleOf(alias));
   }
 
   callOf({ declaration, arguments: given }: ReducibleUse): ResolvedCall | undefined {
-    const call = computingCallOf(declaration);
-    const resolved = call && this.bodyOf(declaration)?.resolved.get(call);
-    if (declaration.kind !== 'TypeAliasDeclaration' || resolved === undefined) {
+    const resolved = isComputedAlias(declaration)
+      ? this.bodyOf(declaration).resolved.get(declaration.type)
+      : undefined;
+    if (!isComputedAlias(declaration) || resolved === undefined) {
       return undefined;
     }
     const within = { substitution: useSubstitution(declaration, given), witnesses: new Map() };
@@ -128,24 +126,21 @@ export class ComputedAliases implements ComputedAliasQueries {
     return this.#reductions.onCycleNow();
   }
 
-  check(alias: TypeAliasDeclaration): void {
+  check(alias: ComputedAlias): void {
     const checker = this.#checker;
-    const call = computingCallOf(alias);
-    if (call === undefined) {
-      return;
-    }
+    const call = alias.type;
     this.boundOf(alias);
     const body = this.bodyOf(alias);
     const takesValues = call.arguments.length > 0 || call.trailing !== undefined || call.isOptional;
-    const named = body?.resolved.get(call)?.kind === 'function';
-    if (body !== undefined && body.result.kind !== 'error' && (takesValues || !named)) {
+    const named = body.resolved.get(call)?.kind === 'function';
+    if (body.result.kind !== 'error' && (takesValues || !named)) {
       const found = takesValues ? 'call takes values' : 'calls no named function';
       checker.report(checker.moduleOf(alias), checkerDiagnostics.computingCall(call.span, found));
     }
   }
 
   /** The bound `alias` writes, with the kinds it implies of its subject, a use (the banner). */
-  #boundOf(alias: TypeAliasDeclaration): Condition {
+  #boundOf(alias: ComputedAlias): Condition {
     const checker = this.#checker;
     const written = resolveCondition(readingIn(checker, checker.moduleOf(alias)), alias.bound);
     return withKindBounds(checker, written, { subject: 'requirement', kinds: 'implied' });
@@ -156,35 +151,29 @@ export class ComputedAliases implements ComputedAliasQueries {
    * something its run reads is still computed, a body being checked or a struct being laid out,
    * it is on a cycle with it, whichever table that is (`Entries.cutting`).
    */
-  #reduced(key: string, use: RecursiveUse): Type {
+  #reduced(key: string, use: ComputedUse): Type {
     const cyclic = () => this.#cyclic(key, use);
     return this.#checker.entries.cutting(() => this.#ran(use) ?? cyclic(), cyclic);
   }
 
   /** The error `use`, reduced under `key`, is on a cycle: it names what it reaches itself through. */
-  #cyclic(key: string, use: RecursiveUse): Type {
+  #cyclic(key: string, use: ComputedUse): Type {
     const path = this.#reductions.cycleOf(key);
     const links = linksOf(this.#checker, path, reductionsTable);
     return failing(use, { kind: 'cycle', links });
   }
 
   /** The type the run of `use`'s call gives; undefined where it needs code whose check waits on it. */
-  #ran(use: RecursiveUse): Type | undefined {
+  #ran(use: ComputedUse): Type | undefined {
     const checker = this.#checker;
     const { declaration, arguments: given } = use;
-    const call = computingCallOf(declaration);
     const written = this.bodyOf(declaration);
-    if (
-      declaration.kind !== 'TypeAliasDeclaration' ||
-      call === undefined ||
-      written === undefined ||
-      !isType(checker, written.result)
-    ) {
+    if (!isType(checker, written.result)) {
       return errorType;
     }
     const module = checker.moduleOf(declaration);
     const substitution = useSubstitution(declaration, given);
-    const owner = { kind: 'alias', declaration, call, arguments: given } as const;
+    const owner = { kind: 'alias', declaration, arguments: given } as const;
     const body = written.instantiated(substitution, checker);
     const clean = checkedCleanOf(checker, module, owner);
     const found = computed(checker, { owner, module, body }, clean);
@@ -225,6 +214,6 @@ function isType(checker: CheckerContext, type: Type): boolean {
 }
 
 /** The error type `use` is where computing it gave no type, carrying `why` to where it is written. */
-function failing(use: RecursiveUse, why: ComputingFailure): Type {
+function failing(use: ComputedUse, why: ComputingFailure): Type {
   return { kind: 'error', unreduced: { use, cause: 'computed', why } };
 }

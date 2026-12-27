@@ -89,7 +89,7 @@ export function valueRootOf(owner: ValueOwner): Expression {
     case 'annotation':
       return owner.annotation.value;
     case 'alias':
-      return owner.call;
+      return owner.declaration.type;
     default:
       return owner satisfies never;
   }

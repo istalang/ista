@@ -52,6 +52,7 @@ import {
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { requirementsOf } from '../../types/traits/trait-record.ts';
+import { isComputedAlias } from '../../types/type/computed/computed-aliases.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
 import { checkImplementsClause } from './conditions/head-clauses/implements-clauses.ts';
@@ -202,6 +203,8 @@ function checkAlias(checker: CheckerContext, alias: AliasDeclaration, module: Mo
   checker.aliasedType(alias);
   if (alias.kind === 'TypeAliasDeclaration') {
     checkFiniteBody(checker, alias);
+  }
+  if (isComputedAlias(alias)) {
     checker.computedAliases.check(alias);
   }
   const written = typeBodyOf(alias);

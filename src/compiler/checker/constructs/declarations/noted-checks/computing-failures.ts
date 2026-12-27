@@ -5,13 +5,12 @@
  * own.
  */
 
-import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { runFailureDiagnostic } from '../../../rules/computed-values/index.ts';
-import { computingCallOf } from '../../../surface/declared/computed-aliases.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import type { ComputedAlias } from '../../../types/type/computed/computed-aliases.ts';
 import type { ComputingFailure } from '../../../types/type/error-type.ts';
 
 /**
@@ -21,11 +20,10 @@ import type { ComputingFailure } from '../../../types/type/error-type.ts';
 export function computingFailure(
   at: AnchoredSpan,
   use: string,
-  alias: AliasDeclaration,
+  alias: ComputedAlias,
   why: ComputingFailure,
 ) {
-  const call = computingCallOf(alias);
-  const called = `'${call === undefined ? '' : calleeText(call.callee)}'`;
+  const called = `'${calleeText(alias.type.callee)}'`;
   switch (why.kind) {
     case 'outsideBound':
       return checkerDiagnostics.computedOutsideBound(

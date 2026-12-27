@@ -5,13 +5,9 @@
  */
 
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import type {
-  AliasDeclaration,
-  TypeAliasDeclaration,
-} from '../../../syntax/declarations/type-declarations.ts';
-import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { substitutionFor } from '../../types/parts/substitution-building.ts';
+import type { ComputedAlias } from '../../types/type/computed/computed-aliases.ts';
 import type { ReducibleUse } from '../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -23,11 +19,11 @@ export interface ComputedAliasQueries {
    * The use of `alias` with `typeArguments`: the type its call gives there, where they are all
    * known; else the opaque use.
    */
-  readonly reduce: (alias: AliasDeclaration, typeArguments: readonly Type[]) => Type;
+  readonly reduce: (alias: ComputedAlias, typeArguments: readonly Type[]) => Type;
   /** What `alias` states its uses meet, its own type parameters open; nothing where it states none. */
-  readonly boundOf: (alias: AliasDeclaration) => Condition;
-  /** The checking of `alias`'s call, which a use's run instantiates; undefined for another alias. */
-  readonly bodyOf: (alias: AliasDeclaration) => CheckedBody | undefined;
+  readonly boundOf: (alias: ComputedAlias) => Condition;
+  /** The checking of `alias`'s call, which a use's run instantiates. */
+  readonly bodyOf: (alias: ComputedAlias) => CheckedBody;
   /**
    * The call an unreduced `use` runs once an instantiation closes its arguments, as the use
    * instantiates the alias's call: what code naming the use reaches (rules/reach/index.ts);
@@ -40,7 +36,7 @@ export interface ComputedAliasQueries {
    */
   readonly onCycleNow: () => boolean;
   /** Checks `alias`'s own declaration: its call, and its bound. */
-  readonly check: (alias: TypeAliasDeclaration) => void;
+  readonly check: (alias: ComputedAlias) => void;
 }
 
 /**
@@ -48,16 +44,8 @@ export interface ComputedAliasQueries {
  * and its call are read at that use.
  */
 export function useSubstitution(
-  alias: TypeAliasDeclaration,
+  alias: ComputedAlias,
   typeArguments: readonly Type[],
 ): Substitution {
   return substitutionFor(typeParametersOf(alias.typeParameters), typeArguments);
-}
-
-/**
- * The call computing `declaration` (§4.6), which only an alias's body may be; undefined for one
- * standing for a written type or a type `match`.
- */
-export function computingCallOf(declaration: AliasDeclaration): Call | undefined {
-  return declaration.type.kind === 'Call' ? declaration.type : undefined;
 }

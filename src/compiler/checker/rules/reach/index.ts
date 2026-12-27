@@ -14,8 +14,9 @@
  *   outcome (§17.4), for every value its code types, its signature's, and every type a call
  *   instantiates its callee at, at any depth of what such a value holds. Only a type naming the
  *   function's own type parameters is made anew per instantiation; any other is the same in all.
- *   One held type is one entry, however many values hold it. A use of an alias computed by a call
- *   (§4.6) is such an entry: an instantiation closing it runs its call, at the build, so a function
+ *   One held type is one entry, however many values hold it.
+ * - The calls computing the uses of aliases its types name (§4.6), wherever a type names one, held
+ *   by a value or not: an instantiation closing the use runs its call, at the build, so a function
  *   computing `Grow<T>` from `Grow<Array<T>>` never stops instantiating, as one calling itself so.
  * - An instance a callee makes whose outcome no codec writes for the callee's own type parameters
  *   is encoded by the codec its instantiation finds, so the call giving the type arguments reaches
@@ -25,6 +26,7 @@
  *   callees closed together (foundation/structures/graphs/closed-sets.ts).
  */
 
+import { caseTypesOf, reducibleUsesIn } from '../../types/written/matches/type-match.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { closedSets } from '../../../../foundation/structures/graphs/closed-sets.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
@@ -45,7 +47,7 @@ import { conversionsPutBy } from '../../types/fitting/any-conversions.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
-import { heldTypes } from '../../types/properties/value-walk.ts';
+import { handledView, heldTypes, typesHeld } from '../../types/properties/value-walk.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 import { codeBodiesOf } from '../flow/function-code.ts';
@@ -72,7 +74,8 @@ type ReachSeams = Pick<
   | 'fitOf'
   | 'traitObjects'
   | 'computedAliases'
->;
+> &
+  Pick<CheckerContext, 'typeMatches' | 'moduleOf' | 'resolveType' | 'isEndlessField'>;
 
 /** A type a function's code makes, and the node making it. */
 interface MadeType {
@@ -127,7 +130,11 @@ function reachedCalls(
   // a call instantiating it before a value typed by it.
   const first = new Map<string, MadeType>();
   // A type naming none of the parameters holds none that does, so it is never walked.
-  for (const { site, type } of made.filter((each) => mentionsAnyOf(each.type, own))) {
+  const anew = made.filter((each) => mentionsAnyOf(each.type, own));
+  const computing = anew.flatMap(({ site, type }) =>
+    computingCallsNamedIn(checker, type).map((call) => ({ site, call })),
+  );
+  for (const { site, type } of anew) {
     for (const held of heldTypes(checker, type)) {
       const key = checker.typeKeys.typeKey(held);
       if (!first.has(key) && mentionsAnyOf(held, own)) {
@@ -140,7 +147,7 @@ function reachedCalls(
       callsMadeWith(call).map((each) => ({ site, call: each })),
     ),
   );
-  return [...written, ...entries];
+  return [...written, ...entries, ...computing];
 }
 
 /** The types `declaration`'s code makes: each expression's its bodies type, and its signature's. */
@@ -263,15 +270,44 @@ export function ownParametersOf(declaration: FunctionDeclaration): ReadonlySet<O
 }
 
 /**
+ * The calls computing the uses `type` names that no call has reduced yet (§4.6), each as its use
+ * instantiates it: an instantiation closing `type` runs them at the build, wherever the use
+ * stands, in a type argument, a function type or another use's arguments, in a field of a declared
+ * type it names, and in a case of a type `match` use, any of which it may come to pick. Each use
+ * once.
+ */
+function computingCallsNamedIn(checker: ReachSeams, type: Type): readonly ResolvedCall[] {
+  const calls: ResolvedCall[] = [];
+  const seen = new Set<string>();
+  const view = handledView(checker);
+  for (let pending = [type]; pending.length > 0; ) {
+    // What code handling a value of it may come to hold, a declared type's fields as written
+    // among it, each naming its uses wherever it writes one.
+    const uses = pending
+      .flatMap((each) => typesHeld(view, each))
+      .flatMap((each) => reducibleUsesIn(each));
+    pending = [];
+    for (const use of uses) {
+      const key = checker.typeKeys.typeKey(use);
+      if (!seen.has(key)) {
+        seen.add(key);
+        const computing = checker.computedAliases.callOf(use);
+        if (computing === undefined) {
+          pending.push(...caseTypesOf(checker, use));
+        } else {
+          calls.push(computing);
+        }
+      }
+    }
+  }
+  return calls;
+}
+
+/**
  * The calls the type entries of a held `type` run: a `dispose` run as code (§16), and the codec
- * writing an instance's outcome for its host (§17.3); and the call computing a use of an alias
- * not reduced yet (§4.6), which each instantiation closing it runs at the build.
+ * writing an instance's outcome for its host (§17.3).
  */
 function entryCallsOf(checker: ReachSeams, type: Type): readonly ResolvedCall[] {
-  if (type.kind === 'reducible') {
-    const computing = checker.computedAliases.callOf(type);
-    return computing === undefined ? [] : [computing];
-  }
   if (type.kind !== 'nominal') {
     return [];
   }

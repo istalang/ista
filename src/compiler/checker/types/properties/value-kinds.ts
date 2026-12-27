@@ -29,6 +29,7 @@
  *   mark).
  */
 
+import { isComputedAlias } from '../type/computed/computed-aliases.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -109,11 +110,14 @@ function mayOwnKind(part: Type): part is NominalType {
 }
 
 /**
- * The kinds a value of `part` is of itself, by what it is, not what it holds: an associated type or
- * an entry of a type not known yet those its bounds allow.
+ * The kinds a value of `part` is of itself, by what it is, not what it holds: an associated type,
+ * an entry of a type not known yet or a use of an alias computed by a call (§4.6) those its bounds
+ * allow. A type `match` use has none of its own: the walk reads its cases' types
+ * (value-walk.ts `handledView`), which a computed use has none of.
  */
 function ownValueKindsOf(checker: CheckerContext, part: Type): Type {
-  if (part.kind === 'associated' || part.kind === 'field') {
+  const bounded = part.kind === 'reducible' && isComputedAlias(part.declaration);
+  if (part.kind === 'associated' || part.kind === 'field' || bounded) {
     return checker.boundKindsOf(part);
   }
   if (!mayOwnKind(part)) {

@@ -34,7 +34,6 @@ import {
 import { membership } from '../../resolution/conformance/trait-objects.ts';
 import { goalKey } from '../../resolution/conformance/witnesses/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
-import { computingCallOf } from '../../surface/declared/computed-aliases.ts';
 import { differenceOf, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
 import { alternativesOf, conditionOf } from '../../types/conditions/condition/index.ts';
@@ -60,6 +59,7 @@ import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.t
 import { requirementType } from '../../types/traits/trait-bounds/index.ts';
 import { traitsImply } from '../../types/traits/trait-implication.ts';
 import { getterResultOf, writtenTypesOf } from '../../types/traits/trait-record.ts';
+import { isComputedAlias } from '../../types/type/computed/computed-aliases.ts';
 import { opaqueKeysOf } from '../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalPartsOf, structuralProjection } from '../../types/type/fields/field-projections.ts';
@@ -132,9 +132,9 @@ export function programTypeRules(
     // associated type expanded around it, reached inside, is no cycle of expansions.
     // A use is reduced by its alias's cases, or by a run of the call computing it.
     reducedUse: (declaration, typeArguments) =>
-      computingCallOf(declaration) === undefined
-        ? withEmptied(associating, () => reductions.reduce(declaration, typeArguments))
-        : checker.computedAliases.reduce(declaration, typeArguments),
+      isComputedAlias(declaration)
+        ? checker.computedAliases.reduce(declaration, typeArguments)
+        : withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
     isKeyOf: (key, of) => isKeyOf(checker, key, of),
     wellKnownBareType: (declaration) => wellKnownBareType(checker, declaration),
     awaitedOf: futures.awaitedOf,

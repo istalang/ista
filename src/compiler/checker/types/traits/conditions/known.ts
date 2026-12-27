@@ -30,7 +30,7 @@ import type {
 } from '../../../../syntax/declarations/associated-types.ts';
 import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { computingCallOf, useSubstitution } from '../../../surface/declared/computed-aliases.ts';
+import { useSubstitution } from '../../../surface/declared/computed-aliases.ts';
 import {
   alternativesOf,
   conditionChanged,
@@ -47,6 +47,7 @@ import {
   typeBoundOf,
 } from '../../conditions/reading/guarantees.ts';
 import { traitBoundOn } from '../../parts/substitution.ts';
+import { isComputedAlias } from '../../type/computed/computed-aliases.ts';
 import type { ReducibleUse } from '../../type/computed/computed-types.ts';
 import { isOpaque, opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
@@ -354,7 +355,7 @@ function traitBoundsDeclaring(checker: CheckerContext, of: Type): readonly Trait
 function reducibleCondition({ checker }: Knowing, type: ReducibleUse, self: Type): Condition {
   const rules = checker.typeRules;
   const { declaration } = type;
-  if (computingCallOf(declaration) === undefined || declaration.kind !== 'TypeAliasDeclaration') {
+  if (!isComputedAlias(declaration)) {
     return eitherOf(caseBoundsOf(checker, type), rules);
   }
   const substitution = useSubstitution(declaration, type.arguments);
