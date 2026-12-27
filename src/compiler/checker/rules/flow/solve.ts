@@ -27,10 +27,10 @@ export interface ForwardRule<State> {
   /** The state after `operation`, run from `state`. */
   readonly operation: (operation: Operation, state: State) => State;
   /**
-   * The state a block's operations start from, given what reaches it: a copy, for a rule whose
-   * operations update their state in place rather than make a new one.
+   * The state the operations of `block` start from, given what reaches it: a copy, for a rule
+   * whose operations update their state in place rather than make a new one.
    */
-  readonly enter?: (state: State) => State;
+  readonly enter?: (state: State, block: BlockId) => State;
 }
 
 /**
@@ -45,7 +45,7 @@ export function runForward<State>(
   return runToSettled(flow, rule, {
     order: runOrder(flow),
     entry,
-    run: (block, reached) => ranThrough(block, rule, reached),
+    run: (block, reached, id) => ranThrough(block, rule, reached, id),
   });
 }
 
@@ -76,7 +76,7 @@ export function runRecorded<State>(
   const reaching = runToSettled(flow, rule, {
     order,
     entry,
-    run: (block, reached) => ranThrough(block, rule, reached),
+    run: (block, reached, id) => ranThrough(block, rule, reached, id),
   });
   begin();
   for (const block of order) {
@@ -111,14 +111,14 @@ function runToSettled<State>(
   }: {
     readonly order: readonly BlockId[];
     readonly entry: State;
-    readonly run: (block: FlowBlock, reached: State) => State;
+    readonly run: (block: FlowBlock, reached: State, id: BlockId) => State;
   },
 ): readonly (State | undefined)[] {
   const reaching: (State | undefined)[] = flow.blocks.map(() => undefined);
   reaching[0] = entry;
   visitUntilSettled(order, [0], (block, wait) => {
     const ran = blockAt(flow, block);
-    const state = run(ran, reaching[block] as State);
+    const state = run(ran, reaching[block] as State, block);
     for (const next of successorsOf(ran.exit)) {
       if (reachesAnew(rule, reaching, next, state)) {
         wait(next);
@@ -133,8 +133,9 @@ function ranThrough<State>(
   { operations }: FlowBlock,
   rule: ForwardRule<State>,
   reached: State,
+  id: BlockId,
 ): State {
-  const start = rule.enter === undefined ? reached : rule.enter(reached);
+  const start = rule.enter === undefined ? reached : rule.enter(reached, id);
   return operations.reduce((before, operation) => rule.operation(operation, before), start);
 }
 
