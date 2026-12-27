@@ -131,18 +131,17 @@ function parseExpressionStatement(parser: Parser): Statement | Invalid {
  * nothing parsed and the cursor left where it was: brackets are passed whole, and outside them only
  * a body's `:` or the region's end stands before the assignment of a statement that has targets.
  * What a target is stays the grammar's to say: a body takes the rest of its line, an assignment
- * after it too, so no guess past one succeeds, and every other one is made as it was. A lambda's
- * body is an expression, ending before an assignment, so its `:` stops nothing.
+ * after it too, so no guess past one succeeds, and every other one is made as it was.
+ *
+ * A lambda's body is the one that takes no assignment, so a bare lambda after the comma
+ * (`a, fn x: x = v`, no target either way) leaves the comma to what encloses the statement.
+ * Telling its `:` from a body's by the `fn` before it would reopen the doubling through `fn`
+ * types (`if x as fn(): …`).
  */
 function targetsAhead(parser: Parser): boolean {
   const { cursor } = parser;
   const mark = cursor.mark();
-  let inLambdaHead = false;
-  advanceTo(parser, () => {
-    const endsHead = cursor.at(':') && inLambdaHead;
-    inLambdaHead = cursor.at('fn') || (inLambdaHead && !endsHead);
-    return (cursor.at(':') && !endsHead) || isAssignmentOperator(cursor.kind);
-  });
+  advanceTo(parser, () => cursor.at(':') || isAssignmentOperator(cursor.kind));
   const follows = isAssignmentOperator(cursor.kind);
   cursor.reset(mark);
   return follows;

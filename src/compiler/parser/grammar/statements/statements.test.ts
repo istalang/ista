@@ -139,11 +139,6 @@ describe('assignments', () => {
     'b?(0)',
     'x?.b',
     'f(1).x',
-    'fn x: x',
-    'fn(x): x',
-    'async fn(x) -> Int: x',
-    'xs.map fn x: x',
-    'fn x: fn y: y',
   ])('reports %s after a comma as no place, as it does first', (target) => {
     const spotted = (text: string): unknown => {
       const { node, rest, diagnostics, source } = parseAs('statement', text);
@@ -151,6 +146,19 @@ describe('assignments', () => {
     };
     expect(spotted(`a, ${target} = v`)).toEqual(spotted(`${target}, a = v`));
   });
+
+  // A lambda is no target, and a bare one after the comma is not tried as one: the `:` of its head
+  // reads as a body's to the look ahead (statement.ts `targetsAhead`).
+  it.each(['fn x: x', 'fn(x): x', 'async fn(x) -> Int: x', 'xs.map fn x: x'])(
+    'leaves the comma before the bare lambda %s',
+    (lambda) => {
+      const { node, rest } = parseAs('statement', `a, ${lambda} = v`);
+      expect({ kind: node.kind, isLeft: rest > 0 }).toEqual({
+        kind: 'ExpressionStatement',
+        isLeft: true,
+      });
+    },
+  );
 
   it('leaves the comma where the tokens after it read as no targets', () => {
     const { node, rest } = parseAs('statement', 'a, b c = 1');
