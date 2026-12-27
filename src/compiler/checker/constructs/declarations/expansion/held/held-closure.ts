@@ -257,8 +257,9 @@ export class HeldClosure {
    *
    * - an endless one a conversion found is on, of values code writes alone: the expansion graph,
    *   whose edges those values and the conversions found among them are (../functions.ts);
-   * - no conversion found on it, endless: that check where a value no code writes is on it, the
-   *   expansion graph where none is.
+   * - no conversion found on it, endless: the check of the instantiation deciding its first
+   *   value (`InstanceChains.followed`) where a value no code writes is on it, the expansion
+   *   graph where none is.
    */
   #end(carrier: MadeConversion, visits: ChainVisits, ended: Ended): void {
     const { site, code, via } = carrier;
