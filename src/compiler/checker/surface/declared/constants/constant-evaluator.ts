@@ -28,6 +28,17 @@ export type ConstantEvaluation =
   | { readonly reachesMistake: true };
 
 /**
+ * What computing a value gave: its run's form; why its run gave none; that the run needs code
+ * whose check waits on the value, a cycle; or nothing, a mistake it holds or reaches being
+ * reported where it is.
+ */
+export type Computed =
+  | { readonly form: ConstantForm }
+  | { readonly failure: ConstantFailure }
+  | { readonly cycle: true }
+  | undefined;
+
+/**
  * Whether the code a value's run reaches may run, as lowering asks of all it reaches, since only it
  * knows every function the call reaches: of each item, by the item alone (`CleanQuestions`), and
  * of the value, by all its entry reached, before lowering and after it.
@@ -89,6 +100,11 @@ export function valueRootOf(owner: ValueOwner): Expression {
     default:
       return owner satisfies never;
   }
+}
+
+/** The module the value `owner` owns is written in. */
+export function valueModuleOf(checker: Pick<Checker, 'moduleOf'>, owner: ValueOwner): ModuleId {
+  return owner.kind === 'annotation' ? owner.module : checker.moduleOf(owner.declaration);
 }
 
 /** The one request: the whole body `owner` owns, closed, run as a function of no parameters. */

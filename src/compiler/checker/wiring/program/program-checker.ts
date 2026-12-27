@@ -39,7 +39,7 @@ import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
-import { checkedCleanOf } from '../../constructs/declarations/constants/checked-clean.ts';
+import { computed } from '../../constructs/declarations/constants/checked-clean.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
 import { FunctionContexts } from '../../constructs/declarations/functions/contexts/contexts.ts';
@@ -78,10 +78,7 @@ import { externHeldOf, heldAliveOf } from '../../rules/lifetimes/type-facts/exte
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { StartInstance, StartName } from '../../surface/calls/start-names.ts';
-import type {
-  ConstantEvaluator,
-  ConstantEvaluatorOf,
-} from '../../surface/declared/constants/constant-evaluator.ts';
+import type { ConstantEvaluatorOf } from '../../surface/declared/constants/constant-evaluator.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
@@ -202,8 +199,7 @@ export class ProgramChecker implements CheckerContext {
   readonly rootGoals: RootGoals;
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
-  /** Made with the checker: a constant taken over replays its reads of the evaluator's tables. */
-  readonly constantEvaluator: ConstantEvaluator;
+  readonly computed: CheckerContext['computed'];
 
   /** What each body's provisional pass recorded. */
   readonly #contextRecords: HeldBodies<ContextRecords> = {
@@ -255,13 +251,15 @@ export class ProgramChecker implements CheckerContext {
     this.#moduleChecks = new ModuleChecks(this, rules);
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
     const valued = { checker: this, bodies: this.#annotationBodies };
-    this.annotations = new Annotations({ ...valued, cleanOf: checkedCleanOf });
+    this.annotations = new Annotations(valued);
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
-    this.constantEvaluator = options.evaluatorOf(this, this.entries);
+    // Made with the checker: a constant taken over replays its reads of the evaluator's tables.
+    const evaluator = options.evaluatorOf(this, this.entries);
+    this.computed = (owner) => computed(this, evaluator, owner);
   }
 
   /** The declaration checkers, each checking its bodies through `#bodyChecks`. */

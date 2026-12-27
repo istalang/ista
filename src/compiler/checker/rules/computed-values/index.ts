@@ -1,7 +1,7 @@
 /**
  * A value the build computes (§5.1): a top-level constant's and an annotation's, one way. Its
  * whole expression is the body of a function of no parameters, lowered and run by the program's
- * evaluator (`ConstantEvaluator`), and what the run gave is read back as a form; the checker builds
+ * evaluator (`CheckerContext.computed`), and what the run gave is read back as a form; the checker builds
  * no value of its own, so compile time and run time can't disagree on what an expression gives.
  *
  * - **Nothing runs over a mistake**: the value's own checking must hold none, and lowering asks of
@@ -20,14 +20,13 @@
  */
 
 import type { ConstantFailure } from '../../../../foundation/language/run-failure.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
 import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {
-  type CheckedClean,
   type ValueOwner,
+  valueModuleOf,
   valueRootOf,
 } from '../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
@@ -35,59 +34,16 @@ import type { ConstantForm } from '../../surface/declared/constants/constant-for
 /** A value written where its failure is reported: a constant's or an annotation's. */
 type WrittenValueOwner = Exclude<ValueOwner, { kind: 'alias' }>;
 
-/** A value whose failure is reported where it is written: what owns it, of `module`. */
-export interface WrittenValue {
-  readonly owner: WrittenValueOwner;
-  readonly module: ModuleId;
-}
-
-/**
- * What computing a value gave: its run's form; why its run gave none; that the run needs code
- * whose check waits on the value, a cycle; or nothing, a mistake it holds or reaches being
- * reported where it is.
- */
-export type Computed =
-  | { readonly form: ConstantForm }
-  | { readonly failure: ConstantFailure }
-  | { readonly cycle: true }
-  | undefined;
-
-/**
- * The value `owner` owns computed (`Computed`), nothing of it reported. Its run may reach an entry
- * still computing beneath its own, a body being checked or a struct being laid out: it is cut
- * there (`Entries.cutting`), a member of that cycle whichever table the entry is of.
- */
-export function computed(
-  checker: CheckerContext,
-  owner: ValueOwner,
-  checkedClean: CheckedClean,
-): Computed {
-  return checker.entries.cutting(
-    (): Computed => {
-      if (!checkedClean.ownSoFar()) {
-        return undefined;
-      }
-      const evaluation = checker.constantEvaluator.evaluate({ owner, checkedClean });
-      if ('reachesMistake' in evaluation) {
-        // A body the run would read was being checked, its check waiting on this value.
-        return checker.entries.onCycle() ? { cycle: true } : undefined;
-      }
-      return evaluation;
-    },
-    () => ({ cycle: true }),
-  );
-}
-
-/** The value written; undefined once a mistake it holds or reaches, or its run's failure, is reported. */
+/** The value `owner` owns; undefined once a mistake it holds or reaches, or its run's failure, is reported. */
 export function computedValue(
   checker: CheckerContext,
-  { owner, module }: WrittenValue,
-  checkedClean: CheckedClean,
+  owner: WrittenValueOwner,
 ): ConstantForm | undefined {
-  const found = computed(checker, owner, checkedClean);
+  const found = checker.computed(owner);
   if (found === undefined || 'form' in found) {
     return found?.form;
   }
+  const module = valueModuleOf(checker, owner);
   if ('failure' in found) {
     const { span } = valueRootOf(owner);
     checker.report(module, runFailureDiagnostic(span, 'this value', found.failure));

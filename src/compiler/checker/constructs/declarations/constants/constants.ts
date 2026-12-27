@@ -38,14 +38,13 @@ import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import {
   type ConstantForm,
   formAt,
-  sameForm,
+  sameComputedForm,
 } from '../../../surface/declared/constants/constant-form.ts';
 import type { TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type ReadBody } from '../body-passes.ts';
-import { checkedCleanOf } from './checked-clean.ts';
 
 /** What ProgramChecker gives the unit: how to find a constant's module, and to check a value. */
 interface ConstantSeams {
@@ -87,13 +86,6 @@ const sameBindings = sameItems<TargetBinding>(
     sameNormalFormSpelled(first.type, second.type) &&
     sameItems()(first.path, second.path),
 );
-
-/** Whether two computations of a constant give the same value, or both none. */
-function sameValue(first: ConstantForm | undefined, second: ConstantForm | undefined): boolean {
-  return (
-    first === second || (first !== undefined && second !== undefined && sameForm(first, second))
-  );
-}
 
 export class ConstantChecks {
   readonly #seams: ConstantSeams;
@@ -138,7 +130,7 @@ export class ConstantChecks {
     this.#values = checker.entries.table({
       name: 'constant values',
       compute: (declaration, module) => this.#computed(module, declaration),
-      equal: sameValue,
+      equal: sameComputedForm,
       cyclic: cyclic(undefined),
     });
     this.#bodies = new BodyPasses(checker, {
@@ -257,8 +249,7 @@ export class ConstantChecks {
     if (type.kind === 'error') {
       return undefined;
     }
-    const owner = { kind: 'constant', declaration } as const;
-    return computedValue(checker, { owner, module }, checkedCleanOf(checker, module, owner));
+    return computedValue(checker, { kind: 'constant', declaration });
   }
 }
 
