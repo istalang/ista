@@ -33,13 +33,25 @@ describe('a table', () => {
       says: 'only as the whole primary key',
     },
     {
+      of: 'with two defaults of different types on a field',
+      body: 'struct Bad { @PrimaryKey id: Int, @DefaultValue{1} @DefaultValue{"a"} n: Int }',
+      at: 'struct Bad',
+      says: "'@DefaultValue' is already on this item",
+    },
+    {
+      of: 'referring to a column its target lacks',
+      body: 'struct Bad { @PrimaryKey id: Int, @References<User, "nope"> userId: Int }',
+      at: 'struct Bad',
+      says: '"nope" isn\'t',
+    },
+    {
       of: 'referring to one its schema lacks',
       body: 'struct Bad { @PrimaryKey id: Int, @References<User, "id"> userId: Int }\nconst bad = Schema.of([tableOf<Bad>()])',
       says: "a table that isn't there",
     },
-  ])('$of is an error at its constant', ({ body, says }) => {
+  ])('$of is an error', ({ body, says, at = 'const bad' }) => {
     expect(refused(body)).toEqual([
-      { at: expect.stringContaining('const bad'), message: expect.stringContaining(says) },
+      { at: expect.stringContaining(at), message: expect.stringContaining(says) },
     ]);
   });
 });
@@ -62,6 +74,23 @@ describe('an insert', () => {
     { of: 'giving one the table lacks', row: 'struct{email: "a", age: none, nme: "b"}' },
   ])('$of does not', ({ row }) => {
     expect(at(row)).not.toEqual([]);
+  });
+
+  it.each([
+    {
+      of: 'a generated one among several rows',
+      made: 'insert(into: users, rows: [struct{id: 1, email: "a", age: none}])',
+    },
+    {
+      of: 'a whole row read back, its generated field with it',
+      made: 'insert(into: users, row: User{id: 1, email: "a", age: none})',
+    },
+    {
+      of: 'a spread of a whole row',
+      made: 'insert(into: users, row: struct{...User{id: 1, email: "a", age: none}})',
+    },
+  ])('$of does not', ({ made }) => {
+    expect(refused(`fn write() -> Write<User>: ${made}`)).not.toEqual([]);
   });
 
   it('naming a field that is none on a conflict does not', () => {
