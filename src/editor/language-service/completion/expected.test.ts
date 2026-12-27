@@ -124,6 +124,14 @@ describe('the variants written bare', () => {
     );
   });
 
+  it('are, of an enum a union expects several instances of, those whose arguments tell which', () => {
+    const several = '  let v: Verdict<Int> | Verdict<String> = ‸';
+    expect(variants(several)).toEqual(['Approved', 'Rejected']);
+    expect(variants('  let v: (Verdict<Int> | Verdict<String>)? = Approve‸d(1)')).toContain(
+      'Approved',
+    );
+  });
+
   it('are none where no enum is expected', () => {
     expect(variants('  let x = ‸')).toEqual([]);
     expect(variants('  paint(Color.Red, ‸')).toEqual([]);

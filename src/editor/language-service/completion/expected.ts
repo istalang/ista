@@ -14,6 +14,7 @@
  */
 
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
+import { boundTypeEntity } from '../../../compiler/binder/entities/types.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { VariantMember } from '../../../compiler/checker/surface/declared/checked-layout.ts';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../../../compiler/checker/types/fitting/expected/index.ts';
 import { futuresOf } from '../../../compiler/checker/types/type/functions/futures.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
-import { membersOf } from '../../../compiler/checker/types/type/index.ts';
+import { membersOf, ownInstanceOf } from '../../../compiler/checker/types/type/index.ts';
 import { literalText } from '../../../compiler/checker/types/type/literals.ts';
 import { unfolded } from '../../../compiler/checker/types/type/recursive-types.ts';
 import { enumsExpected } from '../../../compiler/checker/types/written/names/named-types.ts';
@@ -73,22 +74,28 @@ export function expectedVariants(cursor: Cursor, place: Place): readonly Candida
   );
 }
 
-/** The variants `expected`'s enums have that `admits` lets stand, as bare names. */
+/**
+ * The variants `expected`'s enums have that `admits` lets stand, as bare names. Of an enum a union
+ * expects several instances of (`Opt<Int> | Opt<String>`), a variant is its declaration's, and only
+ * one with fields stands: its arguments tell which instance it builds, where one with none leaves
+ * the type arguments to be written (§8.1).
+ */
 function variantsOf(
   checker: Checker,
   expected: Type | undefined,
   admits: (variant: VariantMember) => boolean,
 ): readonly Candidate[] {
-  return enumsExpected(expected).flatMap((declaration) => {
-    const enumType = sameNominal(expected, declaration);
-    return enumType === undefined
-      ? []
-      : (checker.variantsOf(enumType) ?? []).filter(admits).map(
-          (variant): Candidate => ({
-            name: variant.name,
-            subject: { kind: 'variant', variant, enum: enumType },
-          }),
-        );
+  return [...new Set(enumsExpected(expected))].flatMap((declaration) => {
+    const instance = sameNominal(expected, declaration);
+    const enumType = instance ?? ownInstanceOf(boundTypeEntity(declaration));
+    return (checker.variantsOf(enumType) ?? [])
+      .filter((variant) => admits(variant) && (instance !== undefined || variant.fields.length > 0))
+      .map(
+        (variant): Candidate => ({
+          name: variant.name,
+          subject: { kind: 'variant', variant, enum: enumType },
+        }),
+      );
   });
 }
 
