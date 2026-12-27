@@ -1,6 +1,6 @@
 {
   "name": "@istalang/ista",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Toolchain for Ista, a strongly typed language for durable, long-running workflows",
   "license": "Apache-2.0 WITH LLVM-exception",
   "author": "Arash Shakery",
