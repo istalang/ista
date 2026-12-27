@@ -43,7 +43,6 @@ export function runCodeOf(items: readonly (Declaration | Invalid)[]): readonly R
 export class RunCodeReads {
   readonly #checker: CheckerContext;
   readonly #decidedBy: (call: FunctionCall) => readonly DecidedConversion[];
-  readonly #conversions: EntryTable<CheckerNote, RunCode, readonly SitedConversion[]>;
   /** The witnesses each one's values carry into an `any`: read per edge, per report and per run. */
   readonly #puts: EntryTable<CheckerNote, RunCode, readonly PutRequirement[]>;
 
@@ -57,13 +56,9 @@ export class RunCodeReads {
   ) {
     this.#checker = checker;
     this.#decidedBy = decidedBy;
-    this.#conversions = checker.entries.table({
-      name: 'expansion conversions',
-      compute: (code) => this.#conversionsOf(code),
-    });
     this.#puts = checker.entries.table({
       name: 'expansion puts',
-      compute: (code) => putRequirements(checker, this.conversions(code)),
+      compute: (code) => putRequirements(checker, this.#conversions(code)),
     });
   }
 
@@ -109,30 +104,23 @@ export class RunCodeReads {
    * callee left it, at the call making their types known, and each annotation a read by trait a
    * call decides takes (§5.5), at that call.
    */
-  conversions(code: RunCode): readonly SitedConversion[] {
-    return this.#conversions.get(code);
-  }
-
-  #conversionsOf(code: RunCode): readonly SitedConversion[] {
+  #conversions(code: RunCode): readonly SitedConversion[] {
     const atCalls = this.#reached(code).flatMap(({ site, call }) =>
       call.kind === 'function' && isGeneric(call.function)
         ? this.#decidedBy(call).map(({ conversion }) => ({ site, conversion }))
         : [],
     );
-    return [...this.#written(code), ...atCalls];
+    const written = this.#bodies(code).flatMap((body) => conversionsPutBy(this.#checker, body));
+    return [...written, ...atCalls];
   }
 
   #reached(code: RunCode): readonly ReachedCall[] {
     return code.kind === 'FunctionDeclaration'
       ? this.#checker.reachedCalls(code)
-      : writtenCallsIn(this.#checker, this.bodies(code));
+      : writtenCallsIn(this.#checker, this.#bodies(code));
   }
 
-  #written(code: RunCode): readonly SitedConversion[] {
-    return this.bodies(code).flatMap((body) => conversionsPutBy(this.#checker, body));
-  }
-
-  bodies(code: RunCode): readonly CheckedBody[] {
+  #bodies(code: RunCode): readonly CheckedBody[] {
     if (code.kind === 'FunctionDeclaration') {
       return codeBodiesOf(this.#checker, code);
     }

@@ -18,7 +18,6 @@
  * running it again, whether the entry noting it was taken over or computed again alike.
  */
 
-import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/notes.ts';
@@ -26,7 +25,6 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type {
   CheckerContext,
   CheckerNote,
@@ -42,7 +40,6 @@ import {
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
-import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
@@ -57,7 +54,7 @@ import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
 import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
 import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
-import { AnnotationReads, instanceAt } from './annotation-reads.ts';
+import { AnnotationReads, instanceAt, type Reading } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
 import { AnyReads } from './any-reads.ts';
 import { NarrowedTraits } from './narrowed-traits.ts';
@@ -68,31 +65,22 @@ export class NotedChecks {
   readonly #checker: CheckerContext;
   /** Each check by `checkKey`, run with the note that asked for it. */
   readonly #checks: EntryTable<CheckerNote, string, void, CheckNote>;
-  readonly #requirements: ReductionRequirements;
-  readonly #anyEntries: AnyEntries;
-  readonly #anyReads: AnyReads;
-  readonly #annotationReads: AnnotationReads;
-  readonly #narrowedTraits: NarrowedTraits;
   readonly #unownedWitnesses: UnownedWitnesses;
   readonly #instantiating: Instantiating;
 
   /** `chains` gives what an instantiation decides and carries (../expansion/chains/). */
   constructor(checker: CheckerContext, chains: InstanceChains) {
     this.#checker = checker;
-    this.#requirements = new ReductionRequirements(checker);
-    this.#anyEntries = new AnyEntries(checker, chains.closed);
-    this.#anyReads = new AnyReads(checker, chains.closed);
-    this.#annotationReads = new AnnotationReads(checker, chains);
-    this.#narrowedTraits = new NarrowedTraits(checker, chains.closed);
+    const { closed } = chains;
     this.#unownedWitnesses = new UnownedWitnesses(checker);
     this.#instantiating = {
       checker,
-      closed: chains.closed,
-      requirements: this.#requirements,
-      anyEntries: this.#anyEntries,
-      anyReads: this.#anyReads,
-      annotationReads: this.#annotationReads,
-      narrowedTraits: this.#narrowedTraits,
+      closed,
+      requirements: new ReductionRequirements(checker),
+      anyEntries: new AnyEntries(checker, closed),
+      anyReads: new AnyReads(checker, closed),
+      annotationReads: new AnnotationReads(checker, chains),
+      narrowedTraits: new NarrowedTraits(checker, closed),
     };
     this.#checks = checker.entries.table({
       name: 'noted checks',
@@ -165,17 +153,21 @@ export class NotedChecks {
   }
 }
 
-/** What a check runs with: its module, its site, and what checks each kind. */
-interface Checking {
+/** What judges an instantiation, each by what the code instantiated asks of it. */
+interface Instantiating {
   readonly checker: CheckerContext;
-  readonly module: ModuleId;
-  readonly site: UseSite;
   readonly closed: ClosedCalls;
   readonly requirements: ReductionRequirements;
   readonly anyEntries: AnyEntries;
   readonly anyReads: AnyReads;
   readonly annotationReads: AnnotationReads;
   readonly narrowedTraits: NarrowedTraits;
+}
+
+/** What a check runs with: its module, its site, and what checks each kind. */
+interface Checking extends Instantiating {
+  readonly module: ModuleId;
+  readonly site: UseSite;
   readonly unownedWitnesses: UnownedWitnesses;
 }
 
@@ -226,42 +218,17 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
   },
 };
 
-/** What an instantiation fails, as a diagnostic made at the site it is reported at. */
-type InstantiationProblem = (at: AnchoredSpan) => Diagnostic<AnchoredSpan>;
-
-/** What judges an instantiation, each by what the code instantiated asks of it. */
-type Instantiating = Pick<
-  Checking,
-  | 'checker'
-  | 'closed'
-  | 'requirements'
-  | 'anyEntries'
-  | 'anyReads'
-  | 'annotationReads'
-  | 'narrowedTraits'
->;
-
 /**
  * What `declaration` makes of being instantiated by `typeArguments`: the diagnostic of the first
  * thing it fails, made at the site instantiating it; or, failing nothing, the calls its reads of
  * annotations make with no call written (annotation-reads.ts), instantiated there too.
  */
 function instantiated(
-  {
-    checker,
-    closed,
-    requirements,
-    anyEntries,
-    anyReads,
-    annotationReads,
-    narrowedTraits,
-  }: Instantiating,
+  checks: Instantiating,
   declaration: Instantiable,
   typeArguments: Substitution,
-): {
-  readonly problem: InstantiationProblem | undefined;
-  readonly carried: readonly FunctionCall[];
-} {
+): Reading {
+  const { checker, closed, requirements, anyEntries, anyReads, narrowedTraits } = checks;
   // Asked first: what a function past the budget holds was never closed (5146).
   if (
     declaration.kind === 'FunctionDeclaration' &&
@@ -282,7 +249,7 @@ function instantiated(
     anyReads.problem(declaration, typeArguments) ??
     narrowedTraits.problem(declaration, typeArguments);
   return problem === undefined
-    ? annotationReads.reading(instanceAt(declaration, typeArguments))
+    ? checks.annotationReads.reading(instanceAt(declaration, typeArguments))
     : { problem, carried: [] };
 }
 

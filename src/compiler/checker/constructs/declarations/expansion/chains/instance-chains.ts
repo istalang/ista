@@ -24,7 +24,6 @@
  * some chains that end.
  */
 
-import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { witnessCallsPutIn } from '../../../../rules/reach/carried-witnesses.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
@@ -54,8 +53,6 @@ export class InstanceChains {
   readonly #left: LeftConversions;
   /** The instances a walk that passed visited, by their keys (`followed`). */
   readonly #passed = new Set<string>();
-  /** What each instance followed gave, by its key. */
-  readonly #followed = new Map<string, Followed>();
   /** What each generic function holds closed over its calls, and whether they pass the budget. */
   readonly closed: ClosedCalls;
   /** The reads each function reaches, and what an instantiation decides of them. */
@@ -87,16 +84,14 @@ export class InstanceChains {
       return past;
     }
     const key = instanceKey(this.#checker.typeKeys, call);
-    return memo(this.#followed, key, () => {
-      const all = this.decidedBy(call);
-      if (!(this.#passed.has(key) || this.#passes(all))) {
-        return past;
-      }
-      const carried = all
-        .filter(({ by }) => by !== 'code')
-        .flatMap(({ conversion }) => this.#carriedBy(conversion));
-      return { carried, isPast: false };
-    });
+    const all = this.decidedBy(call);
+    if (!(this.#passed.has(key) || this.#passes(all))) {
+      return past;
+    }
+    const carried = all
+      .filter(({ by }) => by !== 'code')
+      .flatMap(({ conversion }) => this.#carriedBy(conversion));
+    return { carried, isPast: false };
   }
 
   /**

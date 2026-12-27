@@ -26,25 +26,21 @@ import { type AnyType, membersOf, type Type } from '../../../types/type/index.ts
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
 
-/** A read of only some of what a value holds: the type holding it, and the type read out of it. */
-type Read = Pick<HeldRead, 'from' | 'member'>;
-
 export class AnyReads {
   readonly #checker: CheckerContext;
-  readonly #reads: (declaration: FunctionDeclaration) => readonly Read[];
+  readonly #reads: (declaration: FunctionDeclaration) => readonly HeldRead[];
 
   constructor(checker: CheckerContext, closed: ClosedCalls) {
     this.#checker = checker;
-    const typesOf = ({ from, member }: Read) => [from, member];
-    this.#reads = closed.over<Read>({
+    const typesOf = ({ from, member }: HeldRead) => [from, member];
+    this.#reads = closed.over<HeldRead>({
       name: 'reads left',
       own: (declaration) =>
         codeBodiesOf(checker, declaration)
           .flatMap((body) => body.heldReads())
-          .filter(({ from, member }) => !(isKnown(from) && isKnown(member)))
-          .map(({ from, member }) => ({ from, member })),
+          .filter(({ from, member }) => !(isKnown(from) && isKnown(member))),
       typesOf,
-      mapped: ({ from, member }, { type }) => ({ from: type(from), member: type(member) }),
+      mapped: (read, { type }) => ({ ...read, from: type(read.from), member: type(read.member) }),
       keyedBy: typesOf,
     });
   }

@@ -45,8 +45,11 @@ import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
 import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
 import type { Instance } from '../expansion/closed-over-calls.ts';
 
-/** What a function's reads make of an instantiation: its first failure, or what they carry. */
-interface Reading {
+/**
+ * What an instantiation makes of what its function asks: the diagnostic of the first thing it
+ * fails, made at the site instantiating it, or the calls it makes with no call written.
+ */
+export interface Reading {
   readonly problem: ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined;
   readonly carried: readonly FunctionCall[];
 }
@@ -59,11 +62,6 @@ export class AnnotationReads {
   constructor(checker: CheckerContext, chains: InstanceChains) {
     this.#checker = checker;
     this.#chains = chains;
-  }
-
-  /** That a read `declaration` reaches can't read an annotation it finds (the banner). */
-  problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    return this.reading(instanceAt(declaration, typeArguments)).problem;
   }
 
   /**

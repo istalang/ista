@@ -14,8 +14,6 @@
  * - **A fixed number**, as a run's fuel is (§14): the same error on every build and machine. Far
  *   past what code writes: a value whose witnesses instantiate a thousand types' worth of
  *   functions with no call written.
- * - **An endless chain is one past its budget**, with the same error: nothing tells them apart
- *   (instance-chains.ts, Rejected).
  */
 
 import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
