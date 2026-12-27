@@ -1,0 +1,20 @@
+#@ spec: §18
+# A mock replaces its target as the function it is (§18): a replacement giving what the target's
+# result doesn't hold would have the target converted to fit, its result widened (§8.1), which is
+# another function (5123). One giving a type the target's result holds fits as it is.
+
+from '/std/testing' import mock, Suite, test, Test
+
+fn count(parcel: String) -> Int: parcel.length()
+
+fn found(parcel: String) -> Int?: parcel.length()
+
+@Suite{"s"}
+fn suite() -> Array<Test>: [
+  test("gives a wider type", async fn(): { const m = mock(count, fn parcel: none); drop m })
+  #~^ 5123 `mock(count, fn parcel: none)`
+  test("is typed wider", async fn(): { const m = mock<(String,), Int?>(count, fn parcel: 1); drop m })
+  #~^ 5123 `mock<(String,), Int?>(count, fn parcel: 1)`
+  test("gives the target's type", async fn(): { const m = mock(count, fn parcel: 1); drop m })
+  test("gives a type the target's holds", async fn(): { const m = mock(found, fn parcel: 1); drop m })
+]

@@ -4,7 +4,7 @@ from './order' import *
 
 const order = Order{id: "o1", items: ["lamp"], total: 129}
 
-fn refused<T>() -> Result<T>:
+fn refused() -> Result<String>:
   Err(Error{message: "no courier today", code: "courier"})
 
 @Suite{"order"}

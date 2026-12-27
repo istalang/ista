@@ -13,10 +13,12 @@
  *   body is; the runner checks each test's title at its position as it runs it.
  * - The testing module's calls whose arguments its signatures can't constrain: a mock's target must
  *   name a function, since a lambda or a variable has no identity to replace, nor a variant, built
- *   where it is called (§5.3), and is never made async to fit (§6.4), since the function made
- *   async would be another. It is named at a type taking every parameter: a mock replaces the
- *   function once its defaults are filled, so its replacement is given them all, and one written
- *   for a type leaving defaults out would take arguments it doesn't expect. The type `handle`
+ *   where it is called (§5.3), and is never converted to fit its replacement, made async (§6.4) or
+ *   given a wider result, which a pack lets through as any function type does (§8.1), since the
+ *   function converted would be another: the run binds the function the target names. It is named
+ *   at a type taking every parameter: a mock replaces the function once its defaults are filled, so
+ *   its replacement is given them all, and one written for a type leaving defaults out would take
+ *   arguments it doesn't expect. The type `handle`
  *   makes a value of must be a host type. Each is checked over the calls a body resolved. A mock's
  *   target is also the one place a `dispose` may be named (rules/disposal/disposal.ts), so the
  *   targets are what checking gives back.
@@ -49,6 +51,7 @@ import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-ca
 import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { isHostExtern, isHostType } from '../../surface/declared/host-externs.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
+import { isExact } from '../../types/fitting/fit/index.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
@@ -133,10 +136,17 @@ function checkTarget(
     taken === undefined
       ? undefined
       : substitute(taken.type, callSubstitution(mock), context.checker.typeRules);
-  const fit =
-    expected === undefined ? undefined : context.checker.fitOf(context.typeOf(target), expected);
-  if (fit?.conversion.kind === 'async') {
-    context.report(checkerDiagnostics.mockMadeAsync(site.span));
+  const found = context.typeOf(target);
+  const fit = expected === undefined ? undefined : context.checker.fitOf(found, expected);
+  if (expected !== undefined && fit !== undefined && !isExact(fit)) {
+    context.report(
+      checkerDiagnostics.mockConverted(
+        site.span,
+        named.function.name.text,
+        typeText(found),
+        typeText(expected),
+      ),
+    );
     return undefined;
   }
   return recorded;

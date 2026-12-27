@@ -189,10 +189,10 @@ export const callTemplates = {
     code: 5121,
     message: (name: string) => `'${name}' has no rest parameter for a spread to fill.`,
   },
-  mockMadeAsync: {
+  mockConverted: {
     code: 5123,
-    message: () =>
-      "An async replacement can't mock a plain function: the target would be made async, which is another function.",
+    message: (name: string, found: string, taken: string) =>
+      `A mock replaces '${name}' as the function it is, ${found}: to fit this replacement it would be converted into ${taken}, which is another function.`,
   },
   requiredDefault: {
     code: 5124,
