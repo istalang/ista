@@ -41,10 +41,7 @@ export type WalkedEntries = Set<object>;
  * says how far that went, and is moved on. One still open may make notes yet, so it is given each
  * time.
  */
-function newNotesOfReads<Note>(
-  entry: Entry<Note>,
-  given: NotesGiven<Note>,
-): readonly Note[] {
+function newNotesOfReads<Note>(entry: Entry<Note>, given: NotesGiven<Note>): readonly Note[] {
   const { walked } = given;
   const reached = new Set<Entry<Note>>([entry]);
   const pending = [...given.open];
