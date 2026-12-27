@@ -9,8 +9,8 @@
  * - **The instantiations a function's calls reach have a budget** (chains/chain-budget.ts),
  *   counted in the types their type arguments are built from: each of `f0`..`fn` calling the next
  *   at two types built from its own argument reaches 2^n, and calling it at `(S, S)` one of 2^n
- *   parts, before any is made. It is counted here once, of the calls themselves, whatever else
- *   they leave: a function past it (`isPast`) holds only that, as does every generic caller
+ *   parts, before any is made. It is counted here once, of the calls themselves, a function's
+ *   own and its callees' alike, whatever else they leave: a function past it (`isPast`) holds only that, as does every generic caller
  *   giving it type parameters of its own, and whoever instantiates one refuses it (5146).
  * - **Every other set is read within it** (`over`): of a function past the budget it is empty,
  *   so none grows past what the calls counted reach, and no reader asks the budget itself.
@@ -67,7 +67,7 @@ type Kept<Item> = (
 /** Each function's sets, closed over its callees (the banner). */
 export class ClosedCalls {
   readonly #checker: CheckerContext;
-  readonly #reached: (declaration: FunctionDeclaration) => readonly Reached[];
+  readonly #past: { readonly get: (declaration: FunctionDeclaration) => boolean };
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
@@ -78,7 +78,13 @@ export class ClosedCalls {
         : [identityOf(item.function), ...item.typeArguments.map(typeKey)].join(' ');
     const costOf = (items: readonly Reached[]) =>
       items.reduce((sum, item) => sum + (item === past ? 0 : instanceCost(item.typeArguments)), 0);
-    this.#reached = this.#closed<Reached>(
+    // Each is counted once: a key is spelled only of an item within the budget alone.
+    const isOver = (items: readonly Reached[]) =>
+      items.includes(past) ||
+      items.some((item) => costOf([item]) > chainBudget) ||
+      (costOf(items) > chainBudget &&
+        costOf(distinctItems(items, () => true, keyOf)) > chainBudget);
+    const reached = this.#closed<Reached>(
       {
         name: 'instantiations reached',
         own: (declaration) => passingCallsOf(checker, declaration),
@@ -88,27 +94,27 @@ export class ClosedCalls {
         keyedBy: () => [],
       },
       keyOf,
+      // A callee is judged by all it reaches, and what the call makes of that before it is kept.
       (_call, callees, kept) => {
-        if (callees.includes(past)) {
+        if (isOver(callees)) {
           return [past];
         }
         const items = kept();
-        // Each is counted once: a key is spelled only of an item within the budget alone.
-        const isPast =
-          items.some((item) => costOf([item]) > chainBudget) ||
-          (costOf(items) > chainBudget &&
-            costOf(distinctItems(items, () => true, keyOf)) > chainBudget);
-        return isPast ? [past] : items;
+        return isOver(items) ? [past] : items;
       },
     );
+    this.#past = checker.entries.table({
+      name: 'instantiations past the budget',
+      compute: (declaration: FunctionDeclaration) => isOver(reached(declaration)),
+    });
   }
 
   /**
-   * Whether the instantiations the calls of `declaration` reach passed the budget (the banner):
-   * true of every instantiation of it, each refused where it is made.
+   * Whether the instantiations the calls of `declaration` reach, its own and its callees', passed
+   * the budget (the banner): true of every instantiation of it, each refused where it is made.
    */
   isPast(declaration: FunctionDeclaration): boolean {
-    return this.#reached(declaration).includes(past);
+    return this.#past.get(declaration);
   }
 
   /**

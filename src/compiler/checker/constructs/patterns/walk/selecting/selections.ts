@@ -117,15 +117,14 @@ export function selectionOf(
     return 'refused';
   }
   // An `any(…)` whose traits don't resolve was reported where they are written.
-  if (node.kind === 'AnyPattern') {
-    const refusal =
-      cover === undefined ? undefined : anyTestProblem(walk.context, node, own, cover);
-    if (refusal !== undefined) {
-      walk.report(refusal);
-    }
-    if (cover === undefined || refusal !== undefined) {
-      return 'refused';
-    }
+  if (cover === undefined && node.kind === 'AnyPattern') {
+    return 'refused';
+  }
+  const refusal =
+    cover && testsAny(cover) ? anyTestProblem(walk.context, node, own, cover) : undefined;
+  if (refusal !== undefined) {
+    walk.report(refusal);
+    return 'refused';
   }
   const decided = cover === undefined ? undefined : judgedSelection(walk, node, part, cover);
   if (decided !== undefined) {
@@ -151,8 +150,8 @@ function selectionThroughAny(
   if (node.kind === 'LiteralPattern') {
     return literalThroughAny(context, cover?.covers, part, from);
   }
-  // An `any(X)` pattern reaching here matches every value of its part (`anyTestProblem`).
-  if (node.kind === 'AnyPattern') {
+  // A test for an `any` type reaching here matches every value of its part (`anyTestProblem`).
+  if (cover !== undefined && testsAny(cover)) {
     return undefined;
   }
   return isDowncasting(head, from) ? downcastSelection(walk, head, part, from) : undefined;
@@ -263,8 +262,13 @@ function downcastSelection(
   return castWithin(part, { from, to, decided: false }, walk.context.checker.typeRules);
 }
 
+/** Whether a pattern covering `covers` tests for an `any` type, however it is written (an alias). */
+function testsAny({ covers }: JudgedCover): boolean {
+  return membersOf(unfolded(covers)).some((member) => outerLayoutOf(member).kind === 'any');
+}
+
 /**
- * Why the `any(X)` pattern `node` can't test a part whose own type is `own` (§8.3, §11.3): the
+ * Why the pattern `node`, testing for an `any` type, can't test a part whose own type is `own` (§8.3, §11.3): the
  * functions of `X` are instantiated where a value's type is known, so the pattern asks only what
  * is known where it is written. A member of `own` that is an `any` type not naming `X`'s traits
  * holds types only the code putting them in knows, and one not known yet is whatever an

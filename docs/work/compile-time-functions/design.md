@@ -252,10 +252,12 @@ whole program, so the checker enumerated what lowering's type table enumerates, 
 is forbidden instead, since no program used it and the way out is one word:
 - An `any(X)` pattern against an `any(Y)` value whose traits lack `X`'s is a compile error at the pattern (5439);
   the value is given as `any(Y & X)`. So is one against a type parameter's value, or with a trait whose type
-  arguments name one (5440), which an instantiation could make the first.
+  arguments name one (5440), which an instantiation could make the first. The rule is of the type tested for,
+  however written: an alias of an `any` type is judged as the type.
 - A type pattern naming a type parameter still downcasts an `any` value (`case T as found`, the ORM's `isOne<T>`).
   An instantiation making `T` an `any` type the value's own doesn't hold as it is is refused where it is written
-  (5158, `noted-checks/any-reads.ts`, one set closed over calls as 5156's is).
+  (5158, `noted-checks/any-reads.ts`, one set closed over calls as 5156's is): asked of every type test a body's
+  patterns make (`CheckedBody.typeTests`), bound or not, since a test alone answers by what the value holds.
 - With no read to convert, lowering's conversions between `any` types are only into fewer traits.
 
 **A read by trait whose annotation's witness reads again** (`counts<S>` reading `annotations<any(Counts), S>()`,
@@ -269,13 +271,18 @@ instantiating it, so each finds the conversion again at the types it gives.
 (`@Box<Grow<Array<S>>>` on `Grow<S>`), or end only past what a build makes: `D0`..`Dn`, each annotated twice with the
 next at two types built from its own argument, is 2^n instances, and one annotation reading the next at `(S, S)` is n
 instances, the last of a type of 2^n parts. Calls written multiply the same way (`f0<S>` calling `f1<(S, S)>`). One
-rule for every way instances multiply: 1,000 types, an instance counted by the types its type arguments are built
+rule for every way instances multiply: 100,000 types, an instance counted by the types its type arguments are built
 from, and past it one error (5146), whether it would have ended or not, a fixed number as a run's fuel is.
 - **Counted in types, not instances:** the doubling chain is few instances a build can't spell.
+- **The number is measured on what must pass.** First ruled 1,000, calibrated only on the chains to refuse: the
+  ORM's `first` reaches 1,103 types over 216 instantiations, none growing, so a one-line generic wrapper of it was
+  refused (the review). Nothing but quantity tells library depth from a runaway chain. At 100,000 every refusal
+  still takes about a second, and a program near it (4,095 instantiations) checks in 1.3 s and builds in 3.6 s
+  with 0.45 GB.
 - **Counted of the thing that multiplies, the instantiation, in two places.** What a function's calls reach at
   types built from its own type parameters, the witnesses its values carry among them, is known of the function:
-  one set closed over its callees (`expansion/closed-over-calls.ts` `ClosedCalls`), asked once per instantiation
-  before anything else is. What an instance's reads of annotations bring is known only of the instance: the check
+  one set closed over its callees (`expansion/closed-over-calls.ts` `ClosedCalls`), its own calls counted as its
+  callees' are, asked once per instantiation before anything else is. What an instance's reads of annotations bring is known only of the instance: the check
   of an instantiation walks all it decides (`InstanceChains.followed`). So `check` never passes what a build
   refuses for it.
 - **Every other set closed over calls is read within it** (entries into an `any`, narrowed traits, reads, values
@@ -429,7 +436,7 @@ the skill, the site's reference pages. Each phase changes the spec with its code
   types it doesn't know.
 - `for K in keyof(R)` and the other type-position forms stay the one way to read a type; `Type` only makes one.
 
-- P16: one budget of 1,000 types for every way instances multiply, an endless chain and one past it one error; the
+- P16: one budget of 100,000 types (first 1,000) for every way instances multiply, an endless chain and one past it one error; the
   edge analysis of chains deleted; a test or pattern taking a value out of an `any` as another, or asking an `any`
   of a type parameter's value, forbidden at the test, and everything serving it deleted.
 

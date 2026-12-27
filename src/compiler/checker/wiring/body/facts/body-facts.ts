@@ -18,7 +18,7 @@ import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.
 import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { mappedPropagation } from '../../../surface/body/propagation.ts';
-import { everyNameBound } from '../../../surface/patterns/checked-pattern.ts';
+import { everyTypeTest } from '../../../surface/patterns/checked-pattern.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { instantiatedDecision } from './instantiated-decisions.ts';
 import type { Instantiation } from './instantiation.ts';
@@ -149,33 +149,20 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       ],
     instantiated: asChecked,
   },
-  heldReads: {
+  typeTests: {
     at:
-      ({ records, narrowedReads }) =>
-      () => [
-        ...narrowedReads.narrowed().flatMap(({ read, declared, pass }) => {
-          const member = records.types.get(read, pass);
-          return member === undefined ? [] : [{ site: read, from: declared, member }];
-        }),
-        ...records.patterns
-          .entries()
-          .flatMap(([, pattern]) => everyNameBound(pattern))
-          .flatMap(({ name, own, type, path }) => [
-            ...(own === undefined ? [] : [{ site: name, from: own, member: type }]),
-            // A part a test narrowed on the way to the name is read as what it narrowed to.
-            ...path.flatMap((step) => {
-              if (typeof step === 'number') {
-                return [];
-              }
-              if (step.kind === 'member') {
-                return [{ site: name, from: step.union, member: step.member }];
-              }
-              return step.kind === 'downcast'
-                ? [{ site: name, from: step.from, member: step.to }]
-                : [];
-            }),
-          ]),
-      ],
+      ({ records }) =>
+      () =>
+        [...records.patterns.entries()].flatMap(([site, pattern]) =>
+          everyTypeTest(pattern).flatMap((asked) => {
+            if (asked.kind === 'downcast') {
+              return [{ site, from: asked.from, member: asked.to }];
+            }
+            return asked.kind === 'member'
+              ? asked.members.map((member) => ({ site, from: asked.union, member }))
+              : [];
+          }),
+        ),
     instantiated: asChecked,
   },
   implicitCallOf: {

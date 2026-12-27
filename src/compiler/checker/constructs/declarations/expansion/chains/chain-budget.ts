@@ -11,9 +11,11 @@
  *   is refused never depends on the order values are written in. A walk is all one instantiation
  *   decides (`InstanceChains.followed`); counted over a program, a large one would be refused
  *   for its size.
- * - **A fixed number**, as a run's fuel is (§14): the same error on every build and machine. Far
- *   past what code writes: a value whose witnesses instantiate a thousand types' worth of
- *   functions with no call written.
+ * - **A fixed number**, as a run's fuel is (§14): the same error on every build and machine.
+ *   Measured on what must pass, not only on what must not: the heaviest generic function of the
+ *   examples, the ORM's `first`, reaches 1,103 types over 216 instantiations, and 1,000 refused
+ *   a one-line wrapper of it. At 100,000 a program near it (4,095 instantiations) checks in
+ *   1.3 s and builds in 3.6 s with 0.45 GB, and every refusal still takes about a second.
  */
 
 import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
@@ -22,7 +24,7 @@ import type { Type } from '../../../../types/type/index.ts';
 import { typeSize } from '../../../../types/type/type-children.ts';
 
 /** How many types the instances one walk visits may be built from (the banner). */
-export const chainBudget = 1000;
+export const chainBudget = 100_000;
 
 /** What an instance of `typeArguments` costs a chain (the banner). */
 export function instanceCost(typeArguments: readonly Type[]): number {

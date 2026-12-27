@@ -39,14 +39,26 @@ struct D6<S> { a: Int }
 @Box<D8<Array<S>>>{1}
 @Bag<D8<(S, S)>>{2}
 struct D7<S> { a: Int }
+@Box<D9<Array<S>>>{1}
+@Bag<D9<(S, S)>>{2}
 struct D8<S> { a: Int }
+@Box<D10<Array<S>>>{1}
+@Bag<D10<(S, S)>>{2}
+struct D9<S> { a: Int }
+@Box<D11<Array<S>>>{1}
+@Bag<D11<(S, S)>>{2}
+struct D10<S> { a: Int }
+@Box<D12<Array<S>>>{1}
+@Bag<D12<(S, S)>>{2}
+struct D11<S> { a: Int }
+struct D12<S> { a: Int }
 
 fn branches() -> Int:
     Box<D0<Int>>{1}.counts()
     #~^ 5146 `Box<D0<Int>>{1}.counts()`
 
 # Three steps of it are a few dozen instances.
-fn branchesLittle() -> Int: Box<D5<Int>>{1}.counts()
+fn branchesLittle() -> Int: Box<D9<Int>>{1}.counts()
 
 # Each reads the next at a type twice its own: one instance at each step, the last of a type no
 # build spells.
@@ -70,13 +82,27 @@ struct L7<S> { a: Int }
 struct L8<S> { a: Int }
 @Box<L10<(S, S)>>{1}
 struct L9<S> { a: Int }
+@Box<L11<(S, S)>>{1}
 struct L10<S> { a: Int }
+@Box<L12<(S, S)>>{1}
+struct L11<S> { a: Int }
+@Box<L13<(S, S)>>{1}
+struct L12<S> { a: Int }
+@Box<L14<(S, S)>>{1}
+struct L13<S> { a: Int }
+@Box<L15<(S, S)>>{1}
+struct L14<S> { a: Int }
+@Box<L16<(S, S)>>{1}
+struct L15<S> { a: Int }
+@Box<L17<(S, S)>>{1}
+struct L16<S> { a: Int }
+struct L17<S> { a: Int }
 
 fn doubles() -> Int:
     Box<L0<Int>>{1}.counts()
     #~^ 5146 `Box<L0<Int>>{1}.counts()`
 
-fn doublesLittle() -> Int: Box<L6<Int>>{1}.counts()
+fn doublesLittle() -> Int: Box<L11<Int>>{1}.counts()
 
 # Each reads the next at its own argument: as many instances as declarations, however many a
 # program writes.
@@ -93,7 +119,7 @@ fn same() -> Int: Box<Same0<Int>>{1}.counts()
 # The budget is one for all an instantiation makes: each of two chains within it, both together
 # past it, whichever order they are written in and whatever else reaches one of them first.
 @Box<L3<S>>{1}
-@Bag<L3<Array<S>>>{2}
+@Bag<L4<Array<S>>>{2}
 struct Both<S> { a: Int }
 @Box<Both<S>>{1}
 @Bag<L3<S>>{2}
@@ -103,7 +129,7 @@ struct BothFirst<S> { a: Int }
 struct BothLast<S> { a: Int }
 
 fn one() -> Int: Box<L3<Bool>>{1}.counts()
-fn other() -> Int: Box<L3<Array<Bool>>>{1}.counts()
+fn other() -> Int: Box<L4<Array<Bool>>>{1}.counts()
 
 fn both() -> Int:
     Box<Both<Bool>>{1}.counts()
@@ -118,7 +144,7 @@ fn bothLast() -> Int:
     #~^ 5146 `Box<BothLast<Bool>>{1}.counts()`
 
 # The values a witness's own code puts in count as the annotations a read takes do: each of
-# `W0`..`W11` putting in the next at two types built from its own argument is as many instances
+# `W0`..`W12` putting in the next at two types built from its own argument is as many instances
 # again at each step, known before any is made.
 struct W0<S> { a: Int }
 fn counts<S>(self: W0<S>) -> Int:
@@ -176,7 +202,12 @@ fn counts<S>(self: W10<S>) -> Int:
     const y: any(Counts) = W11<(S, S)>{2}
     x.counts() + y.counts()
 struct W11<S> { a: Int }
-fn counts<S>(self: W11<S>) -> Int: 1
+fn counts<S>(self: W11<S>) -> Int:
+    const x: any(Counts) = W12<Array<S>>{1}
+    const y: any(Counts) = W12<(S, S)>{2}
+    x.counts() + y.counts()
+struct W12<S> { a: Int }
+fn counts<S>(self: W12<S>) -> Int: 1
 
 fn written() -> Int:
     const a: any(Counts) = W0<Int>{1}
@@ -184,11 +215,11 @@ fn written() -> Int:
     a.counts()
 
 fn writtenLittle() -> Int:
-    const a: any(Counts) = W8<Int>{1}
+    const a: any(Counts) = W9<Int>{1}
     a.counts()
 
 # Calls written count too, where a type argument is built from the caller's own: each of
-# `twice0`..`twice11` calling the next at a type twice its own asks of its instantiation a value
+# `twice0`..`twice17` calling the next at a type twice its own asks of its instantiation a value
 # of a type no build spells.
 fn twice0<S>() -> Int: twice1<(S, S)>()
 fn twice1<S>() -> Int: twice2<(S, S)>()
@@ -201,7 +232,13 @@ fn twice7<S>() -> Int: twice8<(S, S)>()
 fn twice8<S>() -> Int: twice9<(S, S)>()
 fn twice9<S>() -> Int: twice10<(S, S)>()
 fn twice10<S>() -> Int: twice11<(S, S)>()
-fn twice11<S>() -> Int:
+fn twice11<S>() -> Int: twice12<(S, S)>()
+fn twice12<S>() -> Int: twice13<(S, S)>()
+fn twice13<S>() -> Int: twice14<(S, S)>()
+fn twice14<S>() -> Int: twice15<(S, S)>()
+fn twice15<S>() -> Int: twice16<(S, S)>()
+fn twice16<S>() -> Int: twice17<(S, S)>()
+fn twice17<S>() -> Int:
     const a: any(Counts) = Box<S>{1}
     a.counts()
 
@@ -209,7 +246,7 @@ fn called() -> Int:
     twice0<Int>()
     #~^ 5146 `twice0<Int>()`
 
-fn calledLittle() -> Int: twice6<Int>()
+fn calledLittle() -> Int: twice11<Int>()
 
 # So do calls that leave nothing behind: the instantiations themselves are what is counted.
 fn plain0<S>(x: Array<S>) -> Int: plain1<(S, S)>([])
@@ -223,10 +260,16 @@ fn plain7<S>(x: Array<S>) -> Int: plain8<(S, S)>([])
 fn plain8<S>(x: Array<S>) -> Int: plain9<(S, S)>([])
 fn plain9<S>(x: Array<S>) -> Int: plain10<(S, S)>([])
 fn plain10<S>(x: Array<S>) -> Int: plain11<(S, S)>([])
-fn plain11<S>(x: Array<S>) -> Int: x.length()
+fn plain11<S>(x: Array<S>) -> Int: plain12<(S, S)>([])
+fn plain12<S>(x: Array<S>) -> Int: plain13<(S, S)>([])
+fn plain13<S>(x: Array<S>) -> Int: plain14<(S, S)>([])
+fn plain14<S>(x: Array<S>) -> Int: plain15<(S, S)>([])
+fn plain15<S>(x: Array<S>) -> Int: plain16<(S, S)>([])
+fn plain16<S>(x: Array<S>) -> Int: plain17<(S, S)>([])
+fn plain17<S>(x: Array<S>) -> Int: x.length()
 
 fn plainly() -> Int:
     plain0<Int>([])
     #~^ 5146 `plain0<Int>([])`
 
-fn plainlyLittle() -> Int: plain6<Int>([])
+fn plainlyLittle() -> Int: plain11<Int>([])

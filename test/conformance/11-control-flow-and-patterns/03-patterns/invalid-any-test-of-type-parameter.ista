@@ -1,0 +1,31 @@
+# A type pattern naming a type parameter asks of an `any` value what an instantiation makes it,
+# whether or not the value is bound: an instantiation making it an `any` type the value's own
+# doesn't hold as it is is refused where it is written (§11.3, §8.3).
+
+trait Named { fn name(self: Self) -> Int }
+trait Goes { fn goes(self: Self) -> Int }
+
+struct Car { v: Int }
+fn name(self: Car) -> Int: 1
+fn goes(self: Car) -> Int: 2
+
+fn tested<T>(x: any(Named)) -> Bool: x is T
+
+fn refused<T>(x: any(Named)) -> Bool: x is not T
+
+fn matched<T>(x: any(Named)) -> Int:
+  match x:
+    case T: 1
+    case _: 0
+
+fn isTested(x: any(Named)) -> Bool: tested<any(Goes)>(x)
+#~^ 5158 `tested<any(Goes)>(x)`
+
+fn isRefused(x: any(Named)) -> Bool: refused<any(Goes)>(x)
+#~^ 5158 `refused<any(Goes)>(x)`
+
+fn isMatched(x: any(Named)) -> Int: matched<any(Goes)>(x)
+#~^ 5158 `matched<any(Goes)>(x)`
+
+fn allowed(x: any(Named)) -> Bool:
+  tested<Car>(x) and tested<any(Named)>(x)
