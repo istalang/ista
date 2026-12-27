@@ -62,6 +62,8 @@ type DataOf<D> = match D:                                # type match: its first
     case Field<infer T>: T
     case { id: infer K }: K                                # a struct with an id: its type
     case _: D
+type Wide<T>: T | None = widened<T>()                   # computed by a call, within its bound: what the function gives
+fn widened<T>() -> Type: Type.union([Type.of<T>(), Type.of<None>()])   # ordinary code, run at compile time
 
 enum Result<T, E = Error>:
     Ok(value: T)

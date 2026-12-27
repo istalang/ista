@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-28
-last_updated: 2026-12-25
+last_updated: 2026-12-27
 tags: [language, spec]
 ---
 
@@ -26,7 +26,7 @@ fn _normalize(id: String) -> String:     # private to this module
     …
 ```
 
-- **Exports.** Every top-level declaration is exported, except names starting with `_`, which only a test module (§18) of the same package may also name, from the modules it imports. A module can forward another module's public declarations with `from 'path' export a, b`, `from 'path' export a as b`, or `from 'path' export *`. A list may combine a bare star with named items, including renamed ones. Parentheses allow a multiline list as in an import. A re-export adds names to the public interface only. Code in that module imports any forwarded name it needs in its own scope. Multiple paths to the same declaration expose it once. Distinct functions with one public name form an overload set (§6.3). Conflicting overloads or non-function declarations are errors. Private names stay private across re-exports, including those written in test modules.
+- **Exports.** Every top-level declaration is exported, except names starting with `_`, which only a test module (§18) of the same package may also name, from the modules it imports. A module can forward another module's public declarations with `from 'path' export a, b`, `from 'path' export a as b`, or `from 'path' export *`. A list may combine a bare star with named items, including renamed ones. Parentheses allow a multiline list as in an import. A re-export adds names to the public interface only. Code in that module imports any forwarded name it needs in its own scope. Multiple paths to the same declaration expose it once. Distinct functions with one public name form an overload set (§6.3). Conflicting overloads or non-function declarations are errors. Private names stay private across re-exports, including those written in test modules. A variant of an enum a module can't name isn't named bare there either (§5.3): where a value of a private enum reaches another module, through a field or a result, the type expected gives no variant of it, in a pattern, a test, a value or a call (5028); the value itself is held, passed and compared as any is.
 - **Internal modules.** A module whose file, or a folder on its path within its package, starts with `_` is internal to its package: only that package's modules may name it in an import or re-export path, test modules included, so `/std/_endings` is the standard library's own. A public module may re-export an internal module's names, which are then public, and argument-dependent lookup and conformance reach an internal module as they reach any.
 - **Imports.** `from 'path' import a, b` brings named exports into scope, its items on the import's line. The path comes first, so an editor knows the module before the names are written. In parentheses, `from 'path' import (a, b)`, they are a list (§2.1), which may span lines, with no `,` at a line's end. In either form an item is one of:
   - `name`, or `name as alias`, which binds the export `name` as `alias`; only the alias is in scope, so one export may be bound under several names;

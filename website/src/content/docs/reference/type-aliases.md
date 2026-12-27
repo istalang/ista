@@ -65,3 +65,37 @@ type Chain = { name: String, next: Chain? }
 ```
 
 An alias can also [choose its type with a `match`](/reference/type-matches/).
+
+## A type that a function works out
+
+Some types depend on what a struct's fields carry, such as "the fields of a product that customers must not see". No type can say that by itself, because types don't read [annotations](/reference/annotations/). So the alias calls a function, which runs when the program is compiled, and the alias is the type the function returns:
+
+```ista
+struct Internal
+
+fn internalKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Internal, R, K>() != none: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type InternalOf<R: {}>: keyof(R) = internalKeys<R>()
+
+struct Product:
+  name: String
+  @Internal
+  cost: Int
+
+fn listed(product: Omit<Product, InternalOf<Product>>) -> String: product.name
+```
+
+`InternalOf<Product>` is `"cost"`, so `listed` takes a struct with a `name` and nothing else.
+
+- **The function is ordinary code.** It returns a `Type`, which three functions make: `Type.of<T>()` is the type `T`, `Type.literal("cost")` is the type of that one value, and `Type.union(members)` joins types. Nothing reads what is inside a `Type`. To read a type, a function takes it in angle brackets, as `internalKeys` takes `R`.
+- **`: keyof(R)` is the bound.** It says every result is one of `R`'s field names. Inside a function that takes any `R`, the compiler doesn't know the result yet, so it checks the code against the bound alone. A result outside the bound is an error where the alias is used.
+- **The call is the whole body,** with types in angle brackets and nothing in its parentheses.
+- **The same call gives the same type,** in every file and every build, because code that runs at compile time can't read the clock, random numbers or anything outside the program.
+
+:::caution[Watch out]
+A function that needs the type it is working out can't finish. If `internalKeys` called a function with a parameter of type `InternalOf<Product>`, each use of `InternalOf<Product>` would be an error that names the functions on the way.
+:::

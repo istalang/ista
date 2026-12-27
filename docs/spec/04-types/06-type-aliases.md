@@ -1,10 +1,10 @@
 ---
-description: type aliases, recursive (equi-recursive) aliases and type match; read before changing aliases or computed types
+description: type aliases, recursive (equi-recursive) aliases, type match and aliases computed by a call; read before changing aliases or computed types
 owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-21
-last_updated: 2026-12-21
+last_updated: 2026-12-27
 tags: [language, spec]
 ---
 
@@ -56,3 +56,31 @@ type IdOf<T> = match T:
 - **Kinds.** An unreduced use may be any of its cases' types, as its arguments instantiate them, so its kind (§9.1) is theirs: `type Choose<T> = match T: case Int: Socket; case _: Int` makes `Choose<T>` live in a generic body, which only live code holds. What a case takes from its subject, `case _: T` or an `infer` variable, passes through as a type parameter does (§8.1).
 - **Recursion.** An alias whose body is a type `match` may refer to itself, directly or through others. Its subject must be known before a case is chosen, as `keyof(A)`'s operand is (above): a subject reaching the alias again through another alias's body (`type P<T> = match Q<T>` with `type Q<U> = Array<P<U>>`) names no type, a compile error at the alias whose match is reached again, and at each other alias whose body resolving it passed through, `Q` here; one naming the alias itself, `match P<T>`, is a reduction reaching its own use, an error where the use is written (below). `DataOf<Tree>`, for a recursive `struct Tree`, is one type: a reduction reaching it again refers to it, as a recursive struct refers to itself, so it is a recursive struct type whose fields hold it, identified by its structure as a recursive alias is (above), and read as written wherever it is reached, `Group<Category>.Data` inside its own fields too. A type `match` a case gives the recursive use itself, `Wrap<A<D>>` in `case Node: { w: Array<Wrap<A<D>>> }`, reduces once that use is the recursive type, so it is what `Wrap`'s first case matching it gives, and a reduction reaching it again refers to it too. All this is under the finiteness rule of §5.2: a use whose values would hold another by value, such as `R<Int>` for `case _: { a: R<T> }`, is a compile error where it is written. A reduction reaching the same use again before any struct type holds it, `case _: A<T>` or `case _: A<T> | Int`, would make the use itself, which no type is, as an alias's unguarded reference to itself names none: a compile error where the use is written. One reducing to itself with a type built from its own type parameter, `W<T>` to `W<Array<T>>`, would need endlessly many reductions, the compile error of §8.1, reported at the alias by the uses its cases' types write, whichever case a subject picks.
 - **`infer`** stands only in a case's pattern, and a type `match` only as the whole body of an alias or an associated type.
+
+**Computed by a call.** The whole body of an alias may be a call of a named function, with type arguments and no value arguments, that gives a `Type` (§19.1): the alias is the type the function gives.
+
+```ista
+struct Generated
+
+fn generatedKeys<R: {}>() -> Type:
+    let keys: Array<Type> = []
+    for K in keyof(R):
+        if annotation<Generated, R, K>() != none: keys.push(Type.literal(K))
+    Type.union(keys)
+
+type GeneratedOf<R: {}>: keyof(R) = generatedKeys<R>()
+
+struct User:
+    @Generated
+    id: Int
+    name: String
+
+fn insert(row: Omit<User, GeneratedOf<User>>): ()
+```
+
+- **The function is ordinary code,** run when the program is compiled, as a constant's call is (§5.1). It reads types as generic code does, through its own type parameters: field loops, `keyof`, `S[K]`, type `match` aliases, `annotation` and `annotations` (§5.5). It makes a type with `Type.of<T>()`, the type `T`, whatever the type syntax spells with its type parameters, `Type.of<Array<R[K]>?>()`; `Type.literal(value)`, the type of one `String`, `Int` or `Bool` value; and `Type.union(members)`, `Never` for none. A type another computed alias gives goes in as `Type.of<Other<R>>()`, each reduced on its own. Nothing reads into a `Type` (§19.1): to read a computed type, code takes its alias as a type argument, as it takes any type.
+- **The bound.** `: C` after the alias's type parameters is a condition (§8.5) every use meets, read as a type parameter's is: `: keyof(R)`, `: String`, `: Encodable`, `: {}`. Without one a use is known by nothing. A use holds simple data unless a trait of its bound says otherwise, as an associated type a trait requires does (§9.2). Only an alias computed by a call states a bound: any other is the type written after its `=` (2036).
+- **Reduction.** A use whose type arguments are all known is the type the function gives there, by one run: `GeneratedOf<User>` is `"id"`, and `Omit<User, GeneratedOf<User>>` is `{ name: String }`. The same call is the same type, in every module and every build, since a run reaches no clock, random number, log or host. With a type argument not known yet a use is opaque: equal only to the same alias with the same arguments, and known by its bound alone, as an associated type is by its requirement (§8.1). So a generic body over `Omit<R, GeneratedOf<R>>` is checked as one over `Omit<R, G>` with `G: keyof(R)` is, and an instantiation reduces it. Inference doesn't look through it, as through no computed type (§8.1).
+- **Checked at each reduction.** What the function gave must meet the bound, the use's arguments in it. A result outside the bound (5974), a panic (5970), spent fuel (5972) and a capability a build refuses (5971) are compile errors where the use is written, in whichever module that is, naming the use and the function; a generic declaration's use, where an instantiation closes it. A function holding a mistake reports it where it is, and its uses nothing more.
+- **Cycles.** Nothing is ordered by module: a function is compiled when a type first needs its result, and may be declared in the module using it. One that needs the type it is computing, by its signature or its code, through a function it calls, a constant of that type, another computed alias or a field of a struct it reads, is a compile error at each use on the cycle, naming each link (5975), and the same whichever declaration is checked first.
+- **The call** is the whole body, of a function declared by name, never a function value (5978), given no value (5978), and nothing stands after it (2035). An associated type's body is a type or a type `match`.

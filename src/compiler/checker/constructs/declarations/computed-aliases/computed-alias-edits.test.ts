@@ -89,6 +89,8 @@ it("computes the type again when the function's body changes", () => {
 });
 
 it('keeps the type through an edit that changes nothing it read', () => {
-  const [commented] = afterEdits([['struct Generated', '# what a column carries\nstruct Generated']]);
+  const [commented] = afterEdits([
+    ['struct Generated', '# what a column carries\nstruct Generated'],
+  ]);
   expect(commented).toEqual({ kept: [refusedName], fresh: [refusedName] });
 });
