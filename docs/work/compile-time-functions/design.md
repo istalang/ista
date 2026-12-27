@@ -188,6 +188,23 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
     declaration and isn't judged there.
   Other code calls it freely. The std's functions that meet the rule carry it, strings, arrays, maps and math first.
 
+- **As built (P6):** the rule is `checker/rules/annotations/compile-time.ts`, one of the rules over a declaration's made calls
+  (`constructs/declarations/declarations.ts` `checkMadeCalls`), so it reaches a function's code, a constant's
+  initializer and a field's defaults alike, and a local function carrying the annotation is judged as a top-level one.
+  - *It reads the declaration and the heads of what it calls, never a callee's body:* a call is taken by its callee's
+    annotation, read from the annotation's struct head (`annotations.carries`), so an edit inside a callee never
+    moves the error, and judging computes no annotation value.
+  - *A name is judged as written:* a closed use of a computed alias is already the type it gave, so the rule reads
+    the names the declaration writes (the binder's entities), and "holds" follows the declared types they name
+    through what each declaration writes, each once.
+  - *A call it resolves includes what it hands on:* a function named as a value and a witness passed to a generic
+    callee are judged, as a lambda is; only what its own caller hands it is not. A struct or variant it builds has
+    no code but its fields' defaults, judged where it is built.
+  - Codes: 5976 (a name), 5977 (a call), 5980 (a constant holding a function).
+  - The std: 111 functions of the prelude (arrays, maps, optionals, `annotation`, `annotations`, `Type`'s),
+    `strings` and `math`, every one with a body there but the wait and resolver machinery, found by annotating all
+    and removing what the rule refused: none was refused.
+
 ### 5. An annotation read by a trait it meets
 
 ```ista
