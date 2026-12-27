@@ -30,9 +30,8 @@ fn notAStructSubject() -> Array<any(Refers)>:
 
 struct Found { of: Array<any(Refers)> }
 
-# Compile time computes no `annotations` its declaration's type parameters leave open.
+# An `annotations` its declaration's type parameters leave open is computed at each instantiation.
 @Found{annotations<any(Refers), T>()}
-#~^ 5909 `annotations<any(Refers), T>()`
 struct Open<T> { value: T }
 
 @Found{annotations<any(Refers), Order>()}
@@ -40,9 +39,11 @@ struct Closed<T> { value: T }
 
 struct Table { name: String }
 struct Mirror { of: Array<Table> }
+struct Counted { n: Int }
 
-# One reading the annotations it stands among needs its own value first.
+# One reads the others it stands among; one reading its own value needs it first.
 @Mirror{annotations<Table, Loop>()}
-#~^ 5961 `@Mirror{annotations<Table, Loop>()}`
 @Table{"x"}
+@Counted{n: annotations<Counted, Loop>().length()}
+#~^ 5961 `@Counted{n: annotations<Counted, Loop>().length()}`
 struct Loop { a: Int }

@@ -35,10 +35,8 @@ import { qualifiedNameOf } from '../../checker/surface/qualified-names.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type {
-  ConstantDeclaration,
-  ContextConstantDeclaration,
-} from '../../syntax/declarations/index.ts';
+import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
+import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
@@ -263,7 +261,7 @@ export class DefinitionTables {
     declaration:
       | HostExternDeclaration
       | FunctionDeclaration
-      | ConstantDeclaration
+      | VariableDeclaration
       | ContextConstantDeclaration,
   ): EntryHeader {
     const module = this.#checker.moduleOf(declaration);
@@ -451,7 +449,10 @@ export interface ListedStart {
   readonly row: Start;
 }
 
-/** What a start listed as `started` starts: a function's declaration, or where a side call stands. */
-export function declarationListed(started: StartedEntry) {
-  return started.kind === 'start' ? startDeclarationOf(started.target) : started.anchor;
+/**
+ * What a start listed as `started` starts, which tells two rows of one key apart: a function's
+ * declaration, or a side program's own call, keyed by its place in the program.
+ */
+function declarationListed(started: StartedEntry) {
+  return started.kind === 'start' ? startDeclarationOf(started.target) : started.call;
 }

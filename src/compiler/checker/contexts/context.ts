@@ -220,13 +220,13 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly expansionRun: () => ExpansionRun;
   /**
-   * What computes a top-level constant's calls at build time, as the app making the checker gave
+   * What computes a constant's or an annotation's value at build time, as the app making the checker gave
    * it (surface/declared/constants/constant-evaluator.ts).
    */
   readonly constantEvaluator: ConstantEvaluator;
   /**
    * The type of the top-level constant `name` denotes in `module`, what a body reading it checks
-   * against, never its value: so checking a body runs no constant's call; undefined when it denotes
+   * against, never its value: so checking a body runs no constant's value; undefined when it denotes
    * anything else.
    */
   readonly constantTypeNamed: (module: ModuleId, name: Identifier) => Type | undefined;
@@ -235,6 +235,16 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * it, and what a lookup reads before it reads what checking decided inside the item.
    */
   readonly checkItem: (module: ModuleId, item: Declaration) => void;
+  /**
+   * Checks the top-level item `item` of `module` but the annotations it carries itself, once: all
+   * that running its code needs right (constructs/declarations/declarations.ts).
+   */
+  readonly checkCode: (module: ModuleId, item: Declaration) => void;
+  /**
+   * Whether `declaration`'s body or its defaults are being checked now: code a value's run would
+   * read while its check waits on that value, a cycle (constants/checked-clean.ts).
+   */
+  readonly checkingBodyOf: (declaration: FunctionDeclaration) => boolean;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
   readonly report: (module: ModuleId, diagnostic: CheckerDiagnostic) => void;
   /**
@@ -392,6 +402,8 @@ export interface AnnotationChecks extends AnnotationQueries {
   readonly carries: (declaration: GenericDeclaration, name: Known) => boolean;
   /** The String fields of `annotation`, by name. */
   readonly textsOf: (annotation: CheckedAnnotation) => ReadonlyMap<string, string>;
+  /** Checks the annotations on an item, at its place, and computes each value every instance shares. */
+  readonly check: (...standing: Parameters<AnnotationQueries['of']>) => void;
   /**
    * Checks the annotations of each of `fields`, declared together, and reports each field whose
    * JSON name an earlier one already has.

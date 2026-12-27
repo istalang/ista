@@ -6,7 +6,7 @@
 # requirement gives, whichever body makes the call (5101); a spread into a function needing none
 # (5121); and one typed as a value by what its own body reads, its context needed while it is
 # inferred (5559, beside the cycle's own 5027); and a constant calling a function whose inferred
-# context nothing provides, which compile time doesn't compute either (5553, 5026). `main`'s is in
+# context nothing provides, so the build doesn't run it (5553). `main`'s is in
 # invalid-inferred-context-on-main.ista.
 
 fn reads() using{g: Int} -> Int: g
@@ -67,4 +67,4 @@ fn valuedInCycle() -> Int: reads() + held()
 
 fn readsThrough() -> Int: reads() + 1
 const lacksContext = readsThrough()
-#~^ 5553 `readsThrough()` #~^ 5026 `readsThrough()`
+#~^ 5553 `readsThrough()`

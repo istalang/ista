@@ -91,6 +91,7 @@ export class HeldClosure {
   readonly run = new Set<RunCode>();
   readonly made: MadeConversion[] = [];
   found: readonly Found[] = [];
+  #leftChecking = false;
   readonly #checker: CheckerContext;
   readonly #code: CodeRun;
   readonly #stepsFrom: ReturnType<InstanceChains['walk']>;
@@ -117,12 +118,15 @@ export class HeldClosure {
     this.#finder = finder;
   }
 
-  /** Adds `codes` and all they run; the code that wasn't run before. */
+  /**
+   * Adds `codes` and all they run; the code that wasn't run before. A function whose body is being
+   * checked is left out, its body unreadable till then, with what only it runs (`reachesChecking`).
+   */
   add(codes: Iterable<RunCode>): readonly RunCode[] {
     const added: RunCode[] = [];
     for (let pending = [...codes]; pending.length > 0; ) {
       for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-        if (!this.run.has(next)) {
+        if (!(this.run.has(next) || this.#isChecking(next))) {
           const code = next;
           this.run.add(code);
           added.push(code);
@@ -141,6 +145,20 @@ export class HeldClosure {
       pending = this.#decided().filter((code) => !this.run.has(code));
     }
     return added;
+  }
+
+  /**
+   * Whether code added was left out, its body being checked: its asker judges the run a cycle
+   * (`ExpansionRun.reachesChecking`), so nothing more is placed for it.
+   */
+  reachesChecking(): boolean {
+    return this.#leftChecking;
+  }
+
+  #isChecking(code: RunCode): boolean {
+    const is = code.kind === 'FunctionDeclaration' && this.#checker.checkingBodyOf(code);
+    this.#leftChecking ||= is;
+    return is;
   }
 
   /**

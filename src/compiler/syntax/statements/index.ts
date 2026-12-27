@@ -91,3 +91,22 @@ export type Statement =
   | FieldLoop
   | While
   | Drop;
+
+const statementKinds: ReadonlySet<string> = new Set<Statement['kind']>([
+  'ExpressionStatement',
+  'VariableDeclaration',
+  'FunctionDeclaration',
+  'Assignment',
+  'Return',
+  'Break',
+  'Continue',
+  'For',
+  'FieldLoop',
+  'While',
+  'Drop',
+]);
+
+/** Whether `node` is of a kind a block's statement is: a declaration among them, wherever it stands. */
+export function isStatementKind(node: { readonly kind: string }): node is Statement {
+  return statementKinds.has(node.kind);
+}

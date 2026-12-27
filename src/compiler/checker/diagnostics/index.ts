@@ -167,11 +167,6 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
     message: (type: string, use: string | undefined, mayDiscard: boolean) =>
       `A ${type} must be used: ${use === undefined ? '' : `${use}, `}keep it in a variable, or ${mayDiscard ? "discard it explicitly with '_ ='" : "release an owning variable with 'drop'"}.`,
   },
-  notConstant: {
-    code: 5026,
-    message: (computed: string) =>
-      `A top-level const needs a value compile time computes: ${computed}.`,
-  },
   typeofNoValue: {
     code: 5021,
     message: (name: string, values: string) =>

@@ -29,10 +29,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   // 04-types
   // 05-declarations
   [5752, 'not covered yet (p3b)'],
-  [
-    5977,
-    "a constant's call left open by its instantiation, which no written constant was found to make",
-  ],
   // 06-functions
   // 07-variables-and-references
   // 08-generics-and-traits

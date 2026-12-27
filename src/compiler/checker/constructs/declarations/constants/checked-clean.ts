@@ -1,12 +1,16 @@
 /**
- * Whether code a constant's call reaches may run (orm-foundations design §2): the one rule, which
+ * Whether code a value's run reaches may run (orm-foundations design §2): the one rule, which
  * lowering asks of each declaration before naming it by its key, and of each body before writing it
  * (`CheckedClean`), since only lowering knows every function the call reaches, those its arguments'
  * values hold among them.
  *
- * - A function is checked as its whole top-level item, so a mistake in its annotations or its
- *   signature stops the call as one in its body does. The item of a constant isn't: checking it
- *   computes its value, which lowering asks for itself where code reads it.
+ * - A function is checked as its top-level item but the item's own annotations
+ *   (`checkCode`), so a mistake in its signature stops the run as one in its body does. A run
+ *   needs no annotation but those its code reads, which lowering asks for itself; so an
+ *   annotation whose value runs what it stands on (`@Hook{fn(): f()}` on `f`) is no cycle, and a
+ *   mistaken annotation nothing reads is reported once and stops no run. The item of a constant
+ *   isn't checked: checking it computes its value, which lowering asks for itself where code
+ *   reads it.
  * - The item's text and names count too (mistaken-text.ts). A mistake elsewhere in its module stops
  *   nothing.
  * - What the code instantiates must hold there too (../noted-checks/index.ts), the constant's own
@@ -17,7 +21,10 @@
  * - Only what lowering or a run would break on is asked. The rules over a function's flow (its
  *   lifetimes, its lends) are left to whoever checks or uses the constant, to which the call's code
  *   is noted (`constantRun`): a build uses it with the constant, since it ran (used-code.ts).
- * - The mistake is reported where it is, so the constant calling into it reports nothing more.
+ * - The mistake is reported where it is, so the value running into it reports nothing more.
+ * - A body being checked now can't be read: its check waits on this value, as where a body's
+ *   derived codec reads a `@JsonName` whose value calls that body's function. Nothing runs, and
+ *   the value's owner is told (`reachedChecking`), which reports the cycle at the value.
  * - Every answer is of the entry computing now: the constant's, or one constants share
  *   (`CheckedClean.shared`), where nothing of one constant may be noted or read, since each
  *   sharing it reaches all it holds. There the item alone is asked of, and the constant's own
@@ -28,45 +35,55 @@ import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
-import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { CheckerContext, CheckerNote, CheckNote } from '../../../contexts/context.ts';
 import { itemHolding } from '../../../contexts/passes/holding-item.ts';
-import type {
-  CheckedClean,
-  CleanQuestions,
+import {
+  type CheckedClean,
+  type CleanQuestions,
+  type ValueOwner,
+  valueRootOf,
 } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { isMistakenText, textMistakesIn } from '../used-code/mistaken-text.ts';
 
-/** What `checker` answers lowering of the entry computing the value of `constant`, of `module`. */
+/** What `checker` answers lowering of the entry computing the value `owner` owns, of `module`. */
 export function checkedCleanOf(
   checker: CheckerContext,
   module: ModuleId,
-  constant: VariableDeclaration,
+  owner: ValueOwner,
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
   const instantiated = checker.expansionRun();
-  // The constant's own initializer runs too: what it puts into an `any`, a call through it runs.
-  instantiated.add([constant]);
+  // A constant's own initializer runs too: what it puts into an `any`, a call through it runs. An
+  // annotation's value holds none (5919), and what its code calls is added as lowering reads it.
+  if (owner.kind === 'constant') {
+    instantiated.add([owner.declaration]);
+  }
   const reached = new ReachedMistakes(checker);
+  let reachedChecking = false;
+  const cyclic = () => {
+    reachedChecking = true;
+  };
   const own = questions(checker, {
     instantiated,
     reached,
     // What the item's calls instantiate, and the constant's own, whose checks the modules run last.
     noted: (declaring) => [declaring, module],
+    cyclic,
     ran: (declaring, item) => {
       if (!run.has(item)) {
         run.add(item);
-        const at = constant.initializer.span;
+        const at = valueRootOf(owner).span;
         checker.entries.note({ kind: 'constantRun', module, at, ran: { module: declaring, item } });
       }
     },
   });
   return {
     ...own,
+    reachedChecking: () => reachedChecking || checker.entries.onCycle(),
     ownSoFar: () => {
       reached.checkNoted([module]);
-      return !(instantiated.isEndless() || reached.any());
+      return !(checker.entries.onCycle() || instantiated.isEndless() || reached.any());
     },
     shared: () =>
       questions(checker, {
@@ -74,6 +91,7 @@ export function checkedCleanOf(
         reached: new ReachedMistakes(checker),
         noted: (declaring) => [declaring],
         ran: () => undefined,
+        cyclic,
       }),
   };
 }
@@ -87,23 +105,39 @@ interface Asking {
   readonly noted: (declaring: ModuleId) => readonly ModuleId[];
   /** Told each item the call runs, of `declaring`. */
   readonly ran: (declaring: ModuleId, item: Declaration) => void;
+  /** Told that a body the run reads is being checked now, its check waiting on this value. */
+  readonly cyclic: () => void;
 }
 
 /** The questions of `asking`, answered by the entry computing now (the banner). */
 function questions(
   checker: CheckerContext,
-  { instantiated, reached, noted, ran }: Asking,
+  { instantiated, reached, noted, ran, cyclic }: Asking,
 ): CleanQuestions {
   const isClean = (declaring: ModuleId, node: SyntaxNode, isBody: boolean) => {
+    // The entries' own answer, for whichever entry asks: lowering's own among them, so the value's
+    // owner is told, its entry not yet known to be on the cycle.
+    if (checker.entries.onCycle()) {
+      cyclic();
+      return false;
+    }
     const item = itemHolding(checker, declaring, node);
     if (item === undefined) {
       return true;
     }
     ran(declaring, item);
     if (isBody && node.kind === 'FunctionDeclaration') {
-      checker.checkItem(declaring, item);
-      reached.checkNoted(noted(declaring));
       instantiated.add([node]);
+      if (instantiated.reachesChecking()) {
+        cyclic();
+        return false;
+      }
+      checker.checkCode(declaring, item);
+      reached.checkNoted(noted(declaring));
+      if (checker.entries.onCycle()) {
+        cyclic();
+        return false;
+      }
     }
     // A witness a read out of an `any` finds among the code run is instantiated by no call written:
     // asked here, where the constant's call would run it, and reported by the module bringing the

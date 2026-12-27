@@ -34,7 +34,16 @@ import type { TargetStep } from '../../patterns/checked-steps.ts';
 /** The checked body supplying a constant closure's code and specialization. */
 export type ConstantClosureOwner =
   | { readonly kind: 'constant'; readonly declaration: VariableDeclaration }
-  | { readonly kind: 'annotation'; readonly module: ModuleId; readonly annotation: Annotation }
+  | {
+      readonly kind: 'annotation';
+      readonly module: ModuleId;
+      readonly annotation: Annotation;
+      /**
+       * The closed instance of the declaration it stands on that its value is computed at; none
+       * for a value that is one for every instance (rules/annotations/value.ts).
+       */
+      readonly of?: NominalType;
+    }
   | { readonly kind: 'defaults'; readonly instance: FunctionInstance };
 
 /**
@@ -62,7 +71,7 @@ export type ConstantCode =
 /**
  * Struct and variant fields follow layout order, name order (§5.2). A union records
  * the selected member, and an `any` type the type of the value it holds (§8.3): never an `any`
- * type or a union, a literal's base (rules/computation/forms.ts builds it), so whatever reads it
+ * type or a union, a literal's base (as a run holds it, lowering/values/into-any.ts), so whatever reads it
  * adds no rule of its own. Both name their type `holder`, so what treats them alike reads one
  * shape. A function value records its code (`ConstantCode`).
  */
@@ -326,7 +335,9 @@ function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boo
       return (
         right.kind === 'annotation' &&
         left.module === right.module &&
-        left.annotation === right.annotation
+        left.annotation === right.annotation &&
+        (left.of === right.of ||
+          (left.of !== undefined && right.of !== undefined && sameNormalForm(left.of, right.of)))
       );
     case 'defaults':
       return (

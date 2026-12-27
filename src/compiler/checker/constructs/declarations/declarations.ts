@@ -1,7 +1,9 @@
 /**
  * Checking a module's top-level declarations, one handler per kind: what each declares is
  * resolved, and every function body is checked. A module's diagnostics are complete once each of
- * its declarations has been through here.
+ * its declarations has been through here and through its own annotations' check
+ * (declaration-annotations.ts): the two halves of an item's check, this one all that running the
+ * item's code needs right.
  *
  * - A declaration's type parameters have their constraints resolved, and so does every member of
  *   a trait: its functions' signatures and its fields' types. A variance written on one is held
@@ -16,10 +18,7 @@
  *   (rules/disposal/disposal.ts).
  * - A struct's or an enum's `implements` clause is judged
  *   (conditions/head-clauses/implements-clauses.ts).
- * - Every item's annotations are checked where it stands (rules/annotations/): a function's, a
- *   field's and, of the rest, each declaration's, which none may carry. A function marked
- *   `@Suite` is held to what a suite function may be (rules/testing/index.ts).
- * - Imports declare nothing else to check.
+ * - Imports declare nothing to check here.
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
@@ -37,8 +36,6 @@ import type {
   TraitDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
-import type { Annotatable } from '../../../syntax/items.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkInferredWitnesses } from '../../resolution/conformance/witnesses/witness-contexts.ts';
@@ -52,14 +49,7 @@ import {
   checkDeclaredKinds,
 } from '../../rules/kinds/data-kinds.ts';
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
-import { checkHoldsAlive } from '../../rules/lifetimes/type-facts/externs.ts';
-import { checkSuite } from '../../rules/testing/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import {
-  constantPlace,
-  declarationPlace,
-  functionPlace,
-} from '../../surface/declared/annotations/checked-annotation.ts';
 import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
@@ -113,7 +103,6 @@ function checkPack(
 function checkFunction(checker: CheckerContext, node: FunctionDeclaration): void {
   const module = checker.moduleOf(node);
   checkTypeParameters(checker, node);
-  checker.annotations.of(module, node, functionPlace(node));
   checker.parametersOf(node);
   checker.defaultsOf(node);
   checker.resultOf(node);
@@ -129,10 +118,6 @@ function checkFunction(checker: CheckerContext, node: FunctionDeclaration): void
     refusePatterns(checker, module, node, 'an extern function');
   }
   checkHostCalledClause(checker, module, node);
-  checkHoldsAlive(checker, node);
-  if (checker.annotations.suiteTitleOf(module, node) !== undefined) {
-    checkSuite(checker, module, node);
-  }
   if (node.isGetter) {
     checkGetter(checker, module, node);
   }
@@ -182,23 +167,14 @@ function checkOutcome(checker: CheckerContext, node: FunctionDeclaration, module
   crossesToHost(checker, { module, at: node.returnType ?? node.name }, outcome, 'write');
 }
 
-/** Checks the annotations on a declaration none may stand on, which `description` names. */
-function annotatedNowhere(description: string) {
-  return (checker: CheckerContext, node: Annotatable & NodeOf<string>, module: ModuleId): void => {
-    checker.annotations.of(module, node, { kind: 'other', description });
-  };
-}
-
 /**
  * What every struct declaration must keep, shared or not; a shared struct's values are handles, so
  * they are finite.
  */
 function checkStruct(checker: CheckerContext, node: DeclaredStruct, module: ModuleId): void {
-  checker.annotations.of(module, node, declarationPlace(node));
   checkTypeParameters(checker, node);
   checkAssociatedTypes(checker, node, module);
   checkImplementsClause(checker, module, node);
-  checker.annotations.checkFields(checker.declaredFieldsOf(node));
   checkFieldDefaults(checker, fieldsFunctionOf(node));
   checkDeclaredKinds(checker, module, node);
 }
@@ -212,7 +188,6 @@ function checkAssociatedTypes(
   module: ModuleId,
 ): void {
   for (const associated of node.associatedTypes) {
-    annotatedNowhere('an associated type')(checker, associated, module);
     checkAlias(checker, associated, module);
   }
 }
@@ -239,17 +214,19 @@ function checkAlias(checker: CheckerContext, alias: AliasDeclaration, module: Mo
 }
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
-const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], void> = {
-  ImportDeclaration: annotatedNowhere('an import'),
-  ExportDeclaration: annotatedNowhere('a re-export'),
+/**
+ * Each kind's check but its own annotations: all that running its code needs right, which is what
+ * a value the build computes asks of what it reaches (constants/checked-clean.ts).
+ */
+const codeHandlers: Handlers<CheckerContext, Declaration, [ModuleId], void> = {
+  ImportDeclaration: () => undefined,
+  ExportDeclaration: () => undefined,
   ExternStructDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     checkAssociatedTypes(checker, node, module);
     checkImplementsClause(checker, module, node);
   },
   TraitDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     // Reading what it extends reports what its clause misnames, and a cycle (§8.2).
     checker.extendedTraitsOf(node);
@@ -262,21 +239,18 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
           refuseGetterRequirementForm(checker, module, node, member);
         }
       } else if (member.kind === 'RequiredAssociatedType') {
-        annotatedNowhere('an associated type')(checker, member, module);
         // Resolving its bounds reports what they misname (§8.1).
         checker.conditionOf(member.binder);
       }
     }
     refuseGettersRequiredTwice(checker, module, node);
   },
-  ShapeDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, declarationPlace(node));
+  ShapeDeclaration: (checker, node) => {
     checkTypeParameters(checker, node);
     // Resolving its entries and what it extends reports what they misname (§8.1, §8.6).
     checker.declaredShapeOf(node);
   },
   TypeAliasDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     checkAlias(checker, node, module);
   },
@@ -290,23 +264,17 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     checkSpread(checker, node);
   },
   EnumDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     checkAssociatedTypes(checker, node, module);
     checkImplementsClause(checker, module, node);
     for (const variant of node.variants) {
       if (variant.kind === 'Variant') {
-        annotatedNowhere('an enum variant')(checker, variant, module);
         checkFieldDefaults(checker, fieldsFunctionOf(node, variant));
       }
-    }
-    for (const variant of checker.declaredVariantsOf(node)) {
-      checker.annotations.checkFields(variant.declared);
     }
     checkDeclaredKinds(checker, module, node);
   },
   ExternConstantDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, constantPlace(node));
     checker.resolveType(module, node.type);
     checkHostBoundary(checker, module, node);
   },
@@ -318,16 +286,15 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     }
   },
   ContextConstantDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, constantPlace(node));
     checkConstantKinds(checker, module, node);
   },
   VariableDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, constantPlace(node));
     checker.constantOf(node);
     checkMadeCalls(checker, module, [checker.constantBodyOf(node)]);
     checkConstantKinds(checker, module, node);
   },
 };
+
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
 /**
@@ -416,11 +383,14 @@ function refusePatterns(
   }
 }
 
-/** Checks `declaration`, a top-level item of `module`, reporting what it finds. */
-export function checkDeclaration(
+/**
+ * Checks `declaration`, a top-level item of `module`, but its own annotations (`codeHandlers`),
+ * reporting what it finds.
+ */
+export function checkDeclarationCode(
   checker: CheckerContext,
   module: ModuleId,
   declaration: Declaration,
 ): void {
-  handlerOf(declarationHandlers, declaration)(checker, declaration, module);
+  handlerOf(codeHandlers, declaration)(checker, declaration, module);
 }

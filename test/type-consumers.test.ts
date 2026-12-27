@@ -27,7 +27,6 @@ const consumers = [
   'src/editor/language-service/completion/places/member.ts',
   'src/compiler/checker/rules/flow/build',
   'src/compiler/checker/constructs/expressions/literals/tuples.ts',
-  'src/compiler/checker/rules/computation/forms.ts',
 ];
 
 /** What a guarded consumer never reads: a meet's or a difference's kind, or a raw layout helper. */

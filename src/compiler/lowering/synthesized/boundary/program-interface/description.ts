@@ -146,15 +146,14 @@ function exportedConstant(lowering: Lowering, declaration: ConstantDeclaration) 
     locationIn(lowering, module, writtenPart(declaration.initializer, path).span);
   const { form, type } = tables.declared.writtenConstantOf(declaration) ?? {};
   if (form === undefined || type === undefined) {
-    // A constant compile time can't compute fails the check (5026) before lowering describes it.
+    // A constant whose value failed is an error of the check, before lowering describes it.
     return unreachable('A constant a build exports has the value compile time computed.');
   }
   const value = exportedValue(lowering, { form, type, own: declaration });
-  const annotated = walkedAnnotations(
-    lowering,
+  const annotated = walkedAnnotations(lowering, {
     module,
-    checker.annotations.of(module, declaration, constantPlace(declaration)),
-  );
+    annotations: checker.annotations.of(module, declaration, constantPlace(declaration)),
+  });
   return {
     constant: {
       key: qualifiedNameOf(checker, declaration),
@@ -298,8 +297,7 @@ function hostExternOf(
   const place = item.kind === 'FunctionDeclaration' ? functionPlace(item) : constantPlace(item);
   const annotated = describedAnnotations(
     lowering,
-    module,
-    checker.annotations.of(module, item, place),
+    { module, annotations: checker.annotations.of(module, item, place) },
     typed,
   );
   const common = {

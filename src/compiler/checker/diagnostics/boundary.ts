@@ -54,10 +54,10 @@ export const boundaryTemplates = {
     message: () =>
       "'@Waypoint' names where a statement waits, and this one has no 'await' or 'select'.",
   },
-  annotationNotConstant: {
+  annotationNamesLocal: {
     code: 5909,
-    message: (computed: string) =>
-      `An annotation field needs a value compile time computes, as a top-level const does (§5.1): ${computed}.`,
+    message: (name: string) =>
+      `An annotation's value is computed by the build, where it is declared, so it names no variable of the function it stands in (§5.5); '${name}' is one.`,
   },
   untetheredDisposable: {
     code: 5910,
@@ -134,7 +134,7 @@ export const boundaryTemplates = {
   annotationCycle: {
     code: 5961,
     message: () =>
-      "This annotation reads, through 'annotation', the annotations it stands among, so computing it needs its own value first (§5.1, §5.5).",
+      "Computing this annotation's value needs the value itself first: its code reads it, through 'annotation' or through code whose check reads it (§5.1, §5.5).",
   },
   annotationIntoSeveral: {
     code: 5962,
@@ -147,38 +147,29 @@ export const boundaryTemplates = {
       `A mock replaces '${name}' once its defaults are filled, so its replacement takes every parameter: name '${name}' at a type taking them all, not one leaving its defaults out.`,
   },
 
-  // A constant's call, 5970–5979 (§5.1): the build runs it to compute the constant, so each
-  // is about that run, reported at the call.
-  constantCallPanicked: {
+  // A value the build computes, 5970–5979 (§5.1): a constant's or an annotation's, its expression
+  // run by the build, so each is about that run, reported at the value.
+  valuePanicked: {
     code: 5970,
     message: (message: string, trace: string) =>
-      traced(`This call panicked while the build computed the constant: ${message}`, trace),
+      traced(`The build panicked computing this value: ${message}`, trace),
   },
-  constantCallRefused: {
+  valueRefused: {
     code: 5971,
     message: (capability: RefusedCapability, trace: string) =>
       traced(
-        `A constant's call can't use ${capabilityNames[capability]}: the build runs it, and every build must compute the same value.`,
+        `A value the build computes can't use ${capabilityNames[capability]}: every build must compute the same value.`,
         trace,
       ),
   },
-  constantCallOutOfFuel: {
+  valueOutOfFuel: {
     code: 5972,
     message: (trace: string) =>
-      traced(`This call stopped while the build computed the constant: ${outOfFuelMessage}`, trace),
+      traced(`The build stopped computing this value: ${outOfFuelMessage}`, trace),
   },
-  constantCallUnconvertible: {
+  valueUnconvertible: {
     code: 5973,
-    message: (what: string) => `A constant can't hold ${what}, which this call gave.`,
-  },
-  constantCallOpen: {
-    code: 5977,
-    message: () =>
-      "This call's type arguments are known only per instantiation, so the build can't run it here.",
-  },
-  constantCallResult: {
-    code: 5976,
-    message: (type: string) =>
-      `A constant can't hold ${type}: a value made by a call at build time has no instance to live in.`,
+    message: (what: string) =>
+      `A value the build computes can't hold ${what}: it is kept as data, with no instance to live in.`,
   },
 } as const;

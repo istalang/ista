@@ -1,7 +1,7 @@
 /**
  * A program whose constants call functions, checked with an evaluator a test gives
- * (constant-evaluator.ts): each call it is asked for is recorded, the closed instance by its
- * function's name and its type arguments' text, so a test asserts what checking asked of it. The
+ * (constant-evaluator.ts): each value it is asked for is recorded, by its constant's names, so a
+ * test asserts what checking asked of it. The
  * checker is asked itself, never through compile.ts, which checks a program on its own runner's
  * evaluator alone.
  */
@@ -11,45 +11,35 @@ import type { ConstantData } from '../../../../../foundation/language/values/con
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
+import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import { topLevelConstant } from '../../../../syntax/statements/top-level-constants.ts';
 import type { Checker } from '../../../check.ts';
-import type { FunctionInstance } from '../../../surface/calls/witness-closing/index.ts';
 import { dataOf } from '../../../surface/declared/constants/constant-data.ts';
 import type {
   ConstantEvaluation,
   ConstantEvaluatorOf,
 } from '../../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../../surface/declared/constants/constant-form.ts';
-import { typeText } from '../../../types/text/type-text.ts';
 import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
-/** A call an evaluator was asked for: its function's name, type arguments and argument forms. */
-interface AskedCall {
-  readonly name: string;
-  readonly typeArguments: readonly string[];
-  readonly args: readonly ConstantForm[];
-}
+/** What an evaluator a test gives answers, asked for the value of the constant `name`. */
+export type Answer = (name: string, checker: Checker) => ConstantEvaluation;
 
-/** What an evaluator a test gives answers, for a call it is asked, with the program's checker. */
-export type Answer = (
-  asked: AskedCall,
-  instance: FunctionInstance,
-  checker: Checker,
-) => ConstantEvaluation;
-
-/** `main`'s program checked with an evaluator answering `answer`: diagnostics, calls asked, values. */
+/** `main`'s program checked with an evaluator answering `answer`: diagnostics, values asked, values. */
 export function checkedWithEvaluator(main: string, answer: Answer) {
   const checked = stdProgramOf({ 'main.ista': main });
-  const asked: AskedCall[] = [];
+  const asked: string[] = [];
   const evaluatorOf: ConstantEvaluatorOf = (asking) => ({
-    evaluate: (instance, args) => {
-      const call = {
-        name: instance.declaration.name.text,
-        typeArguments: instance.typeArguments.map(typeText),
-        args,
-      };
-      asked.push(call);
-      return answer(call, instance, asking);
+    evaluate: ({ owner }) => {
+      const name =
+        owner.kind === 'constant'
+          ? owner.declaration.targets
+              .flatMap(targetNames)
+              .map(({ text }) => text)
+              .join(', ')
+          : '@';
+      asked.push(name);
+      return answer(name, asking);
     },
   });
   const checker = checkProgram(checked, { evaluatorOf });

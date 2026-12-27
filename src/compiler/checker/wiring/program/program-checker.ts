@@ -40,6 +40,7 @@ import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
+import { checkedCleanOf } from '../../constructs/declarations/constants/checked-clean.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
 import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
@@ -151,8 +152,7 @@ export class ProgramChecker implements CheckerContext {
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
-  readonly heldAliveOf: CheckerContext['heldAliveOf'] = (declaration) =>
-    heldAliveOf(this, declaration);
+  readonly heldAliveOf: CheckerContext['heldAliveOf'] = (d) => heldAliveOf(this, d);
   readonly bodyFlowOf: CheckerContext['bodyFlowOf'];
   readonly defaultFlowsOf: CheckerContext['defaultFlowsOf'];
   readonly markOf: CheckerContext['markOf'];
@@ -166,8 +166,7 @@ export class ProgramChecker implements CheckerContext {
   readonly variantsOf: CheckerContext['variantsOf'] = (type) => this.#layouts.variantsOf(type);
   readonly fieldNamesOf: CheckerContext['fieldNamesOf'] = (t) => this.#layouts.fieldNamesOf(t);
 
-  readonly linkedValueOf: CheckerContext['linkedValueOf'] = (type) =>
-    this.#layouts.linkedValueOf(type);
+  readonly linkedValueOf: CheckerContext['linkedValueOf'] = (t) => this.#layouts.linkedValueOf(t);
 
   readonly sharedValueOf: CheckerContext['sharedValueOf'] = (type) =>
     this.#layouts.sharedValueOf(type);
@@ -258,7 +257,8 @@ export class ProgramChecker implements CheckerContext {
       moduleRulesOf(this, { expansion, notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
     );
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
-    this.annotations = new Annotations({ checker: this, bodies: this.#annotationBodies });
+    const valued = { checker: this, bodies: this.#annotationBodies };
+    this.annotations = new Annotations({ ...valued, cleanOf: checkedCleanOf });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
@@ -295,6 +295,10 @@ export class ProgramChecker implements CheckerContext {
   readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
+  readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
+  readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
+  readonly checkingBodyOf = (declaration: FunctionDeclaration) =>
+    this.#functions.checking(declaration) || this.#parameters.checking(declaration);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
@@ -412,10 +416,6 @@ export class ProgramChecker implements CheckerContext {
 
   overloadsOf(declaration: FunctionDeclaration): readonly FunctionDeclaration[] {
     return this.#overloads.overloadsOf(this.moduleOf(declaration), declaration);
-  }
-
-  checkItem(module: ModuleId, item: Declaration): void {
-    this.#moduleChecks.checkItem(module, item);
   }
 }
 

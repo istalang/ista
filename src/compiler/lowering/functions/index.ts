@@ -35,6 +35,7 @@ import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
 import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
 import { substitutionOf } from '../../checker/surface/calls/witness-closing/index.ts';
+import type { ValueOwner } from '../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { Fit } from '../../checker/types/fitting/fit/index.ts';
 import { noSubstitution, type Substitution } from '../../checker/types/parts/substitution.ts';
 import { kindType } from '../../checker/types/type/functions/code-marks.ts';
@@ -43,6 +44,7 @@ import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
@@ -85,6 +87,7 @@ import {
   loweredNested,
   nestedFrame,
   passedBody,
+  valueFrame,
 } from './frames.ts';
 
 /** The lowering of `instance`'s entry; undefined for an instance with no body, an extern. */
@@ -136,6 +139,18 @@ export function accessorLowering(
   return FunctionLowering.of(
     { ...lowering, owner, body },
     accessorFrame(lowering, declaration, body.result),
+  );
+}
+
+/**
+ * The lowering of the entry computing the value `owner` owns (§5.1), its whole body the code of a
+ * function of no parameters; undefined where the body was never checked, its type an error.
+ */
+export function valueLowering(lowering: Lowering, owner: ValueOwner): FunctionLowering | undefined {
+  const body = lowering.tables.declared.bodyOf(owner);
+  return (
+    body &&
+    FunctionLowering.of({ ...lowering, owner, body }, valueFrame(lowering, owner, body.result))
   );
 }
 
@@ -324,6 +339,14 @@ class FunctionLowering implements EntryContext {
     return this.#entry(listed, [this.body]);
   }
 
+  /** The code entry giving what `root`, the whole expression of the value it owns, gives (§5.1). */
+  lowerValue(root: Expression): CodeFunction {
+    const { listed } = declareFrame(this, this.#slots());
+    const flow = this.tables.declared.flowOf(this.body, root);
+    writeFlow(this, flow, { parameters: [], slots: [], end: { kind: 'return' } });
+    return this.#entry(listed, [this.body]);
+  }
+
   /** The code entry for a lambda or local function of the owner (§6.4). */
   lowerNested(node: Lambda | FunctionDeclaration): CodeFunction {
     const { listed, values } = declareFrame(this, this.#slots());
@@ -396,12 +419,18 @@ class FunctionLowering implements EntryContext {
   /** The fingerprint of the entry's code, checked in `bodies`; none but an ista entry's. */
   #fingerprint(bodies: readonly CheckedBody[]): { readonly fingerprint?: bigint } {
     const { module, owner } = this;
-    if (this.frame.mode !== 'ista') {
+    const node = this.frame.function;
+    // A value the build computes is simple code, which no instance resumes.
+    if (
+      this.frame.mode !== 'ista' ||
+      node.kind === 'Annotation' ||
+      node.kind === 'VariableDeclaration'
+    ) {
       return {};
     }
     const parts = this.checker.keys.fingerprinted({
       module,
-      node: this.frame.function,
+      node,
       bodies,
       typeArguments: ownerInstance(owner)?.typeArguments ?? [],
     });

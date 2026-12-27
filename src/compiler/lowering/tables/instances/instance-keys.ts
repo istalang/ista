@@ -42,8 +42,10 @@ function ownerKey(keys: EntryKeys, owner: BodyOwner): string {
 /** The key of the syntax and specialization a nested body reads. */
 function bodyKey(keys: EntryKeys, owner: BodyOwner): string {
   switch (owner.kind) {
-    case 'annotation':
-      return `annotation ${keys.annotation(owner.annotation, owner)}`;
+    case 'annotation': {
+      const at = owner.of === undefined ? '' : `<${keys.type(owner.of)}>`;
+      return `annotation ${keys.annotation(owner.annotation, owner)}${at}`;
+    }
     case 'constant':
     case 'contextConstant':
       return `${owner.kind} ${keys.declaration(owner.declaration)}`;

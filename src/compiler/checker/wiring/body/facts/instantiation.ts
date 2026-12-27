@@ -4,8 +4,9 @@
  * The body's facts table (index.ts) says which part each fact is made of; the parts are substituted
  * here. The calls a body records stay as checked: closing one takes the instantiation's witnesses
  * too, which its reader has, so the reader closes it (lowering, through
- * surface/calls/witness-closing/index.ts; rules/computation/ for a default's). Lowering reads a
- * function instance's body this way, and compile time a field's default for the literal running it.
+ * surface/calls/witness-closing/index.ts). Lowering reads a function instance's body this way, a
+ * field's default for the literal running it, and an annotation's value at a closed instance of
+ * the declaration it stands on.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';

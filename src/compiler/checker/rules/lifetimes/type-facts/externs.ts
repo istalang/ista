@@ -24,6 +24,7 @@ import type { Kept } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedAnnotation } from '../../../surface/declared/annotations/checked-annotation.ts';
+import type { ConstantForm } from '../../../surface/declared/constants/constant-form.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { argumentTaking } from '../../../types/type/functions/argument-taking.ts';
@@ -114,7 +115,7 @@ export function heldAliveOf(checker: Reader, declaration: FunctionDeclaration): 
     );
   }
   const positions = positionsOf(checker, declaration);
-  return namesClaimed(claim).flatMap(([holderName, kept]) => {
+  return namesClaimed(checker, claim).flatMap(([holderName, kept]) => {
     const holder = positions.get(holderName);
     const keptPositions = kept.flatMap((name) => positions.get(name) ?? []);
     return holder === undefined ? [] : [{ holder, kept: keptPositions }];
@@ -132,7 +133,7 @@ export function checkHoldsAlive(checker: Reader, declaration: FunctionDeclaratio
     return;
   }
   const positions = positionsOf(checker, declaration);
-  const named = namesClaimed(claim).flatMap(([holder, kept]) => [holder, ...kept]);
+  const named = namesClaimed(checker, claim).flatMap(([holder, kept]) => [holder, ...kept]);
   const module = checker.moduleOf(declaration);
   const spellings = nodesUnder(checker.inputs.treeOf(module), claim.node.value);
   for (const name of new Set(named.filter((each) => !positions.has(each)))) {
@@ -172,8 +173,12 @@ function positionsOf(checker: Reader, declaration: FunctionDeclaration): Map<str
 }
 
 /** The names a `@HoldsAlive` lists: each holder's, with the names of what it keeps. */
-function namesClaimed(claim: CheckedAnnotation): readonly (readonly [string, readonly string[]])[] {
-  const [into] = claim.form.kind === 'struct' ? claim.form.fields : [];
+function namesClaimed(
+  checker: Pick<Reader, 'annotations'>,
+  claim: CheckedAnnotation,
+): readonly (readonly [string, readonly string[]])[] {
+  const form = checker.annotations.valueAt(claim);
+  const [into] = form?.kind === 'struct' ? form.fields : [];
   if (into?.kind !== 'map') {
     return [];
   }
@@ -183,6 +188,6 @@ function namesClaimed(claim: CheckedAnnotation): readonly (readonly [string, rea
   });
 }
 
-function textOf(form: CheckedAnnotation['form']): readonly string[] {
+function textOf(form: ConstantForm): readonly string[] {
   return form.kind === 'primitive' && typeof form.value === 'string' ? [form.value] : [];
 }

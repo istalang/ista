@@ -1,6 +1,6 @@
 # A context constant (§7.1): its initializer runs as ista code that can't await, of its written type
 # where one is written; reading one is an ista call, which the call rule judges where it is read
-# (§9.1), in a lambda as anywhere; a constant computed while compiling refuses one; constants that
+# (§9.1), in a lambda as anywhere, and in a top-level constant, which is simple code the build runs; constants that
 # infer their types from each other are a cycle at each; and an initializer is in no function, so a
 # label may take the constant's name.
 
@@ -26,7 +26,7 @@ fn readInALambda() -> Int:
   f()
 
 const copied = count
-#~^ 5026 `count`
+#~^ 5606 `count`
 
 ista const a = b
 #~^ 5027 `a`

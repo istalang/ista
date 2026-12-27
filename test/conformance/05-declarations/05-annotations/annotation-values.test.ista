@@ -1,0 +1,150 @@
+# An annotation's value is a constant expression, computed as a top-level constant's is (§5.5,
+# §5.1): a call and an operator in it run while the program is built. A run needs the code of what
+# it reaches and never its annotations, so a lambda in an annotation may call the function it
+# stands on, a function making the struct whose field it stands on, or, on a local function, the
+# function around it; and an annotation may read a constant its own function computes, or another
+# annotation of the item it stands on. A reader takes the one annotation it asks for, so the code
+# of one beside a `@JsonName` may encode the struct both stand in. One naming
+# its declaration's type parameters has each instance's value: literal data as written, its types
+# the instance's, and anything else computed at each instantiation. A field's value is one for
+# every instance, computed once, a call in it too.
+
+from '/std/json' import * as json
+from '/std/json' import JsonName
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Hook { run: fn() -> Int }
+struct Count { n: Int }
+struct Label { text: String }
+
+fn word() -> String: "calc"
+
+@Label{text: `${word()} ${1 + 2}`}
+struct Computed { n: Int }
+
+@Hook{fn(): standsOn()}
+@Count{n: computed}
+fn standsOn() -> Int: 3
+
+const computed = standsOn()
+
+fn made() -> User: User{age: 3}
+
+struct User:
+  @Hook{fn(): made().age}
+  age: Int
+
+fn around() -> Int:
+  @Hook{fn(): around()}
+  fn local() -> Int: 9
+  local()
+
+struct Tag<T> { name: String }
+struct Named<T> { name: String }
+
+fn nameOf<T>() -> String: annotation<TypeName, T>()?.name ?? "none"
+
+@Tag<T>{name: "x"}
+@Named<T>{name: nameOf<T>() + "!"}
+struct Box<T>:
+  @JsonName{name: "it" + "em"}
+  value: T
+
+fn tagOf<V>() -> String: annotation<Tag<V>, Box<V>>()?.name ?? "-"
+fn nameIn<V>() -> String: annotation<Named<V>, Box<V>>()?.name ?? "-"
+
+struct Table { name: String }
+struct Mirror { of: Table? }
+
+@Mirror{annotation<Table, Mirrored>()}
+@Table{"mirrored"}
+struct Mirrored { n: Int }
+
+fn encoded() -> String: json.stringify(json.encode(Sold{age: 3}))
+
+struct Sold:
+  @Hook{fn(): encoded().length()}
+  @Label{text: encoded()}
+  @JsonName{name: "years"}
+  age: Int
+
+struct Teller<T> { tell: fn() -> String }
+
+@Teller<T>{fn(): nameOf<T>()}
+struct Told<T> { n: Int }
+
+fn told<V>() -> String: annotation<Teller<V>, Told<V>>()?.tell() ?? "-"
+
+@Count{n: annotations<Table, Beside>().length()}
+@Table{"beside"}
+struct Beside { n: Int }
+
+# One computed per instantiation, read by trait: its witness is instantiated where the read is
+# decided, and gives that instance's value.
+trait Tallies { fn tallied(self: Self) -> String }
+struct Marked<T> { name: String }
+fn tallied<T>(self: Marked<T>) -> String: self.name
+fn nameOf<T>(of: T?) -> String: annotation<TypeName, T>()?.name ?? "none"
+
+@Marked<T>{name: nameOf<T>(none)}
+struct Probed<T> { value: T }
+
+fn everyTally<S>() -> String: annotations<any(Tallies), S>().map(fn(c): c.tallied()).join(",")
+
+@Suite{"annotation values"}
+fn suite() -> Array<Test>: [
+  test(
+    "a template, a call and an operator compute"
+    fn(): assertEq(annotation<Label, Computed>()?.text, "calc 3")
+  )
+  test(
+    "a lambda calling the function it stands on"
+    fn(): assertEq((standsOn(), computed), (3, 3))
+  )
+  test(
+    "a lambda on a field calling a function that makes its struct"
+    fn(): assertEq(annotation<Hook, User, "age">()?.run(), 3)
+  )
+  test("a lambda on a local function calling the function around it", fn(): assertEq(around(), 9))
+  test(
+    "literal data naming a type parameter is each instance's, its types the instance's"
+    fn(): assertEq(
+      (tagOf<Int>(), tagOf<String>(), annotation<Tag<String>, Box<Int>>())
+      ("x", "x", none)
+    )
+  )
+  test(
+    "a value naming a type parameter is computed at each instantiation"
+    fn(): assertEq((nameIn<User>(), nameIn<Computed>(), nameIn<Int>()), ("User!", "Computed!", "none!"))
+  )
+  test(
+    "one reading another annotation of the item it stands on"
+    fn(): assertEq(annotation<Mirror, Mirrored>()?.of, Table{"mirrored"})
+  )
+  test(
+    "values beside a `@JsonName`, their code encoding the struct they stand in"
+    fn(): assertEq(
+      (annotation<Label, Sold, "age">()?.text, annotation<Hook, Sold, "age">()?.run())
+      (`{"years":3}`, 11)
+    )
+  )
+  test(
+    "a field's value is one for every instance, a call in it too"
+    fn(): assertEq(
+      (json.stringify(json.encode(Box{value: 1})), json.stringify(json.encode(Box{value: "s"})))
+      (`{"item":1}`, `{"item":"s"}`)
+    )
+  )
+  test(
+    "a lambda naming a type parameter runs as each instance's code"
+    fn(): assertEq((told<User>(), told<Int>()), ("User", "none"))
+  )
+  test(
+    "one reading by conversion the others of its item, itself not among them"
+    fn(): assertEq(annotation<Count, Beside>()?.n, 1)
+  )
+  test(
+    "one computed for each instance, read by trait"
+    fn(): assertEq((everyTally<Probed<User>>(), everyTally<Probed<Int>>()), ("User", "none"))
+  )
+]

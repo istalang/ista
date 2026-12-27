@@ -1,0 +1,116 @@
+# An annotation's value is run while the program is built (§5.5, §5.1), so what its run can't give
+# is an error at the value: a panic, with the trace naming the function (5970); a value kept as no
+# data, a shared struct (5973); and its own value (5961), read directly or through a function it
+# calls, or needed by the check of code it runs, as a `@JsonName` whose value encodes the struct it
+# names a field of. A value on a declaration nothing instantiates names no type parameter: a local
+# function's in a generic function (5914). A misplaced annotation is reported once, where it
+# stands, and stops no run of the function it stands on.
+
+from '/std/json' import * as json
+from '/std/json' import JsonName
+
+struct Tag { n: Int }
+
+fn boom() -> Int: panic("no value")
+
+@Tag{n: boom()}
+#~^ 5970 `Tag{n: boom()}`
+struct Panics { a: Int }
+
+shared struct Box { n: Int }
+struct Keeps { box: Box }
+
+@Keeps{box: new Box{n: 1}}
+#~^ 5973 `Keeps{box: new Box{n: 1}}`
+struct Shares { a: Int }
+
+fn readsBack() -> Int: annotation<Tag, ThroughAFunction>()?.n ?? 0
+
+@Tag{n: readsBack()}
+#~^ 5961 `@Tag{n: readsBack()}`
+struct ThroughAFunction { a: Int }
+
+fn spelled(user: Spelled) using{} -> String: json.stringify(json.encode(user))
+fn sample() using{} -> String: spelled(Spelled{age: 3})
+
+struct Spelled:
+  @JsonName{name: sample()}
+  #~^ 5961 `@JsonName{name: sample()}`
+  age: Int
+
+# The same with the struct declared first; the code's own cycle is then reported beside it.
+struct Worded:
+  @JsonName{name: worded()}
+  #~^ 5961 `@JsonName{name: worded()}`
+  age: Int
+
+fn worded() using{} -> String: json.stringify(json.encode(Worded{age: 3}))
+#~^ 5114 `json.encode(Worded{age: 3})`
+
+# An annotation reading one that reads itself is on no cycle, declared before it or after.
+struct Label { text: String }
+
+fn ownLabel() -> String: annotation<Label, SelfRead>()?.text ?? "-"
+fn itsLabel() -> String: annotation<Label, SelfRead>()?.text ?? "-"
+
+@Label{text: `r${itsLabel()}`}
+struct ReadBefore { a: Int }
+
+@Label{text: ownLabel()}
+#~^ 5961 `@Label{text: ownLabel()}`
+struct SelfRead { a: Int }
+
+@Label{text: `r${itsLabel()}`}
+struct ReadAfter { a: Int }
+
+# One computed at each instantiation, reading its own value there.
+struct Named<T> { name: String }
+
+fn own<T>(of: T?) -> String: annotation<Named<T>, Kept<T>>()?.name ?? "-"
+
+@Named<T>{name: own<T>(none)}
+#~^ 5961 `@Named<T>{name: own<T>(none)}`
+struct Kept<T> { value: T }
+
+fn slotName() -> String: annotation<Named<Int>, Kept<Int>>()?.name ?? "-"
+
+fn sized<V>() -> Int: { const v: V? = none; 1 }
+
+fn generic<T>() -> Int:
+  @Tag{n: sized<T>()}
+  #~^ 5914 `@Tag{n: sized<T>()}`
+  fn local() -> Int: 2
+  local()
+
+@BlocksRelease
+#~^ 5958 `@BlocksRelease`
+fn misplaced() -> Int: 4
+
+const stillComputed = misplaced() + 1
+
+# A constant and an annotation reading each other: each is on the cycle, each reports it once.
+const looped = annotation<Tag, Looped>()?.n ?? 0
+#~^ 5027 `looped`
+
+@Tag{n: looped}
+#~^ 5961 `@Tag{n: looped}`
+struct Looped { a: Int }
+
+# Reading every annotation of its item by conversion reads itself.
+@Tag{n: annotations<Tag, Counting>().length()}
+#~^ 5961 `@Tag{n: annotations<Tag, Counting>().length()}`
+struct Counting { a: Int }
+
+# One computed per instantiation whose value reads it back through a witness of its own type.
+trait Echoes { fn echoed(self: Self) -> String }
+struct Echo<T> { name: String }
+fn echoed<T>(self: Echo<T>) -> String: annotation<Echo<T>, Echoing<T>>()?.name ?? "-"
+
+fn ownEcho<T>(of: T?) -> String:
+  annotations<any(Echoes), Echoing<T>>().map(fn(c): c.echoed()).join(",")
+
+@Echo<T>{name: ownEcho<T>(none)}
+#~^ 5961 `@Echo<T>{name: ownEcho<T>(none)}`
+struct Echoing<T> { value: T }
+
+fn echoOfInt() -> String: ownEcho<Int>(none)

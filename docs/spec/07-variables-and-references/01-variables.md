@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-19
-last_updated: 2026-12-05
+last_updated: 2026-12-26
 tags: [language, spec]
 ---
 
@@ -51,7 +51,7 @@ fn paths(n: Int) -> Int:            # ways up n stairs, one or two at a time
 - **Written like a `let`:** assigned, changed, passed by `&` and captured by closures, which share its cell (§6.4). One its function never changes isn't warned about, since it still shares the outermost call's value.
 - **Lifetime.** The outermost call holds it, the calls nested in it share its cell, and it is released when the last of them ends (§16).
 
-**Context constants.** A top-level `ista const` holds one value per context (§17.1), of any type: a slot, an inbox, a `Shared<T>`. Its value is made the first time code in that context reads it, inside the reading segment, so a segment that is discarded made none, and is kept in the context's memory from then on. It is named as every declaration is, by its module and name, with one type, its written one or its initializer's. It is immutable as every `const` is, up to its handles. Its initializer runs as `ista` code that can't await, and reading one is an `ista` call (§9.1): a function that reads one is `ista`, so no live code reaches one. An instance that finishes or ends lets go of its context constants last, once everything else it held is disposed, the last made first (§16), so a disposal still reads them, but not one let go of before it.
+**Context constants.** A top-level `ista const` holds one value per context (§17.1), of any type: a slot, an inbox, a `Shared<T>`. Its value is made the first time code in that context reads it, inside the reading segment, so a segment that is discarded made none, and is kept in the context's memory from then on. It is named as every declaration is, by its module and name, with one type, its written one or its initializer's. It is immutable as every `const` is, up to its handles. Its initializer runs as `ista` code that can't await, and reading one is an `ista` call (§9.1): a function that reads one is `ista`, so no live code reaches one, nor does a top-level constant, simple code the build runs where no context is (§5.1). An instance that finishes or ends lets go of its context constants last, once everything else it held is disposed, the last made first (§16), so a disposal still reads them, but not one let go of before it.
 
 ```ista
 from '/std/inbox' import Inbox

@@ -113,10 +113,10 @@ describe('checking is total', () => {
       [2002, 2001, 5206],
     ],
     [
-      // A default reads the constant's type, never its value, so checking one is no cycle; compile
-      // time reads no field of a constant, so the default computes to nothing.
+      // A default reads the constant's type, never its value, so checking one is no cycle; the
+      // constant's value runs the default, which reads that value: a cycle.
       'struct Order { id: String, retries: Int = o.retries }\nconst o = Order{id: "o1"}',
-      [5026],
+      [5027],
     ],
     ['struct Order { id: String, retries: Int = o }\nconst o = Order{id: "o1"}', [5001]],
     // Computing the constant's value takes the default, which is that value: a cycle.

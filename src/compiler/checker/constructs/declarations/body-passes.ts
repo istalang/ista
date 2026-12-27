@@ -95,6 +95,11 @@ export class BodyPasses<Key, Context = void> {
     });
   }
 
+  /** Whether a pass of `key`'s body is being checked now: reading the body here would reach it. */
+  running(key: Key): boolean {
+    return this.#provisional.running(key) || this.#final.running(key);
+  }
+
   /** `key`'s provisional pass (the banner). */
   provisional(key: Key, context: Context): Provisional {
     return this.#provisional.get(key, context);

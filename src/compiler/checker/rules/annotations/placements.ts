@@ -4,19 +4,12 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { namesTypeParameter } from '../../../binder/entities/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type {
   AnnotationPlace,
-  CheckedAnnotation,
   Known,
 } from '../../surface/declared/annotations/checked-annotation.ts';
-import { typesIn } from '../../surface/declared/constants/form-types.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 
@@ -158,31 +151,4 @@ export function placeText(place: Placed): string {
     default:
       return place satisfies never;
   }
-}
-
-/**
- * A field or function annotation is shared by all its instances. A callback can mention a
- * declaration parameter only inside its code, even when its signature is already concrete.
- */
-export function instanceDependent(
-  checker: CheckerContext,
-  module: ModuleId,
-  annotation: CheckedAnnotation,
-): boolean {
-  if (typesIn(annotation.form).some((part) => openKeysIn(part).length > 0)) {
-    return true;
-  }
-  // A type test such as `1 is T` can read T without making any value or call of type T.
-  // Inspect bound references in the deferred code, ignoring parameters it declares itself.
-  const nodes = nodesUnder(checker.inputs.treeOf(module), annotation.node);
-  if (!nodes.some((node) => node.kind === 'Lambda')) {
-    return false;
-  }
-  const declaredHere = new Set(nodes.filter((node) => node.kind === 'TypeBinder'));
-  return nodes.some((node) => {
-    const bound = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
-    return (
-      bound?.kind === 'self' || (namesTypeParameter(bound) && !declaredHere.has(bound.declaration))
-    );
-  });
 }

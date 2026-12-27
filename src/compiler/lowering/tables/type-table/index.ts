@@ -122,7 +122,7 @@ const unreachableInLowering = (_: undefined, type: Type): never =>
   unreachable(`A ${type.kind} type can't reach lowering.`);
 
 /** The error type, which only a mistake checking reported leaves (`LoweredMistake`). */
-const mistakenInLowering = (): never => {
+export const mistakenInLowering = (): never => {
   throw new LoweredMistake('An error type reaches lowering.');
 };
 

@@ -1,38 +1,19 @@
 /**
- * Constant calls (§5.1) end to end over the real side runner, for what no conformance marker can
- * state: a call reaching a mistake or its own constant runs nothing, checking never throws whatever
- * a call reaches, and an edit elsewhere runs nothing again.
+ * Values the build computes (§5.1) end to end over the real side runner, for what no conformance
+ * marker can state: a run reaching a mistake or its own constant runs nothing, checking never
+ * throws whatever a run reaches, and an edit elsewhere runs nothing again.
  */
 
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../../../../test/broken.ts';
-import type { SideProgramRunner } from '../../../../../definition/run/side-programs.ts';
-import { codesIn } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkerOf, diagnose } from '../../../../compile.ts';
-
-/** The tests' runner, counting the side programs it runs. */
-function countingRunner() {
-  let runs = 0;
-  const runner: SideProgramRunner = {
-    run: (program) => {
-      runs += 1;
-      return testSideRunner.run(program);
-    },
-  };
-  return { runner, runs: () => runs };
-}
-
-/** The codes every module of `files` reports, and how many of its constants' calls ran. */
-function checkedAcross(files: Record<string, string>) {
-  const { runner, runs } = countingRunner();
-  const program = stdProgramOf(files, undefined, Object.keys(files), runner);
-  const codes = codesIn([...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics));
-  return { codes, runs: runs() };
-}
+import {
+  checkedAcross,
+  countingRunner,
+} from '../../../rules/computed-values/computed-values.test-kit.ts';
 
 /** The codes every module of `files` reports, its constants' calls run. */
 function codesAcross(files: Record<string, string>): readonly number[] {
@@ -122,7 +103,7 @@ const declaredTwice: Record<string, Record<string, string>> = {
   },
 };
 
-/** An annotation on code the call reaches, reading the constant the call computes. */
+/** An annotation on code the run reaches, reading the constant the run computes. */
 const annotationsReadingBack: Record<string, string> = {
   'on the callee': [
     'struct Tag { v: Int }',
@@ -157,12 +138,6 @@ describe("a constant's call", () => {
   it.each([
     ['in a body', ['fn f() -> Int: "no"'], 5001],
     ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001],
-    ["of the item's whole check", ['@BlocksRelease', 'fn f() -> Int: 1'], 5958],
-    [
-      "of a callee's item's whole check",
-      ['@BlocksRelease', 'fn g() -> Int: 1', 'fn f() -> Int: g()'],
-      5958,
-    ],
     [
       "of its module's names",
       [
@@ -194,6 +169,16 @@ describe("a constant's call", () => {
     },
   );
 
+  // A run needs the code of what it reaches, never its annotations: a mistaken one nothing reads
+  // is reported once, where it is, and both constants compute.
+  it.each([
+    ['the function called', ['@BlocksRelease', 'fn f() -> Int: 1']],
+    ['a function it calls', ['@BlocksRelease', 'fn g() -> Int: 1', 'fn f() -> Int: g()']],
+  ])('reaching a misplaced annotation on %s reports it alone, and runs', (_, callee) => {
+    const main = [...callee, 'const x = f()', 'const y = x'].join('\n');
+    expect(checkedAcross({ main })).toEqual({ codes: [5958], runs: 2 });
+  });
+
   it.each(Object.entries(declaredTwice))(
     'reports only the duplicate (4005) of a constant declared twice, %s, and runs the first alone',
     (_, files) => {
@@ -201,12 +186,11 @@ describe("a constant's call", () => {
     },
   );
 
-  // Lowering the callee writes its annotations' values, which read the constant computing: an
-  // annotation reading itself through a constant, reported at it (5961, rules/annotations/cycles.ts).
+  // The annotation reads the constant, and nothing computing the constant reads the annotation.
   it.each(Object.entries(annotationsReadingBack))(
-    'reports the cycle where an annotation %s reads it',
+    'is no cycle where an annotation %s reads it',
     (_, main) => {
-      expect(codesAcross({ main }).filter((code) => code !== 5027)).toEqual([5961]);
+      expect(checkedAcross({ main })).toEqual({ codes: [], runs: 2 });
     },
   );
 

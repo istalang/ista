@@ -205,6 +205,7 @@ export class Expansion {
       functions,
       isEndless: () => endless,
       failsCarried: () => fails,
+      reachesChecking: () => closure.reachesChecking(),
       add: (added) => {
         const grown = new Set<ModuleId>();
         for (const code of closure.add(added)) {
@@ -215,7 +216,7 @@ export class Expansion {
           memo(byModule, module, () => new Set<RunCode>()).add(code);
           grown.add(module);
         }
-        found = placed();
+        found = closure.reachesChecking() ? [] : placed();
         foundByCode = Map.groupBy(
           found.filter((each) => each.endless === undefined),
           (each) => each.code,

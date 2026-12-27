@@ -140,7 +140,7 @@ Compiles a program to one JavaScript module, for [a host in Node.js](/how-to/nod
 | `--release` | leaves out names and places in the code. The module is smaller, but a panic's trace is empty. It refuses a program that still has a [`todo()`](/reference/own-messages/) |
 | `--interface <file>` | also writes what the program offers and asks for, as JSON |
 | `--const <name>` | also writes the value of this constant to the interface, so it needs `--interface`. It is a constant at the top level of a file. Repeat it for more |
-| `--constant-fuel <units>` | how much work a constant at the top level of a file may spend on calling a function, since that happens while the program is compiled. 50,000,000 without it |
+| `--constant-fuel <units>` | how much work a constant at the top level of a file, or an annotation, may spend working out its value, since that happens while the program is compiled. 50,000,000 without it |
 
 `run`, `check`, `test` and `lsp` take `--constant-fuel` too, since they work out the same constants.
 

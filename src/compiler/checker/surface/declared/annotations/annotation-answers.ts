@@ -41,7 +41,6 @@ import { noneType } from '../../../types/type/primitives.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../types/type/well-known.ts';
 import type { ConstantForm } from '../constants/constant-form.ts';
-import { withTypesMapped } from '../constants/form-types.ts';
 import { unitForm } from '../constants/literal-forms.ts';
 import type { AnnotationQuery } from './annotation-queries.ts';
 import type { CheckedAnnotation } from './checked-annotation.ts';
@@ -51,6 +50,8 @@ export interface AnswerReaders {
   readonly checker: Pick<Checker, 'annotations' | 'wellKnownType' | 'fitOf' | 'fieldNamed'>;
   /** `type` made concrete by `substitution`. */
   readonly concreteIn: (substitution: Substitution, type: Type) => Type;
+  /** Stops a read of an annotation with no value, a mistake checking reported at it. */
+  readonly unread: () => never;
 }
 
 /** An annotation a query reads: its value, and the type it is a value of, both concrete. */
@@ -88,15 +89,46 @@ export function annotationsRead(
   query: AnnotationQuery,
 ): readonly AnnotationRead[] {
   const { asked, subject } = query;
+  if (!isTypeNameRead(readers, query, asked)) {
+    return chosenOn(readers, query).map((each) => readOf(readers, each));
+  }
+  return subject.kind === 'nominal' ? [typeNameOf(asked, subject)] : [];
+}
+
+/**
+ * Computes the value of each annotation `query`, concrete already, reads, where its types are
+ * what closes it: one computed per instantiation (rules/annotations/value.ts), whose
+ * failure is reported at the annotation. Asked where a read's types are decided, so code reading
+ * them never meets one that has none.
+ */
+export function computeRead(readers: AnswerReaders, query: AnnotationQuery): void {
+  if (!isTypeNameRead(readers, query, query.asked)) {
+    for (const each of chosenOn(readers, query)) {
+      formOf(readers, each);
+    }
+  }
+}
+
+/**
+ * Whether `query`, asking for `asked`, asks for the `TypeName` of a declaration, which no
+ * annotation written gives.
+ */
+function isTypeNameRead(
+  readers: AnswerReaders,
+  { read, target }: AnnotationQuery,
+  asked: Type,
+): asked is NominalType {
+  return read === 'one' && target.kind === 'declaration' && isTypeName(readers.checker, asked);
+}
+
+/** The annotations written that `query` reads: by fit for `every`, by identity for `one`. */
+function chosenOn(readers: AnswerReaders, query: AnnotationQuery): readonly WrittenAnnotation[] {
   if (query.read === 'every') {
-    return annotationsTaken(readers, query).map((each) => readOf(readers, each));
+    return annotationsTaken(readers, query);
   }
-  const written = writtenOn(readers, query);
-  if (query.target.kind === 'declaration' && isTypeName(readers.checker, asked)) {
-    return subject.kind === 'nominal' ? [typeNameOf(asked, subject)] : [];
-  }
-  const found = written.find(({ type }) => sameNormalForm(type, asked));
-  return found === undefined ? [] : [readOf(readers, found)];
+  const { asked } = query;
+  const found = writtenOn(readers, query).find(({ type }) => sameNormalForm(type, asked));
+  return found === undefined ? [] : [found];
 }
 
 /**
@@ -137,14 +169,19 @@ export function writtenReaders(
   return {
     checker,
     concreteIn: (substitution, type) => substitute(type, substitution, checker.typeRules),
+    unread: () => unreachable('The checker judges a read by its types, and reads no value.'),
   };
 }
 
-/** An annotation as written, its type concrete, and what makes the types its form names so. */
+/**
+ * An annotation as written, its type concrete, what makes the types its form names so, and the
+ * closed instance of the declaration it stands on; none for a field's, which no instance closes.
+ */
 export interface WrittenAnnotation {
   readonly annotation: CheckedAnnotation;
   readonly type: Type;
   readonly substitution: Substitution;
+  readonly of: NominalType | undefined;
 }
 
 /** Every annotation written on what `query` asks of, each with its type made concrete. */
@@ -153,15 +190,19 @@ function writtenOn(
   { subject, target }: AnnotationQuery,
 ): readonly WrittenAnnotation[] {
   if (target.kind === 'field') {
-    return typed(readers, onField(readers, subject, target.key), noSubstitution);
+    return typed(readers, onField(readers, subject, target.key), noSubstitution, undefined);
   }
   if (subject.kind !== 'nominal') {
     return [];
   }
   // A declaration's annotations name its type parameters, given the subject's arguments.
-  const { typeParameters } = subject.entity.declaration;
-  const substitution = substitutionFor(typeParameters, subject.arguments);
-  return typed(readers, readers.checker.annotations.ofDeclarationOf(subject), substitution);
+  const written = readers.checker.annotations.ofDeclarationOf(subject);
+  return typed(readers, written, instanceSubstitution(subject), subject);
+}
+
+/** What makes the type parameters of `instance`'s declaration its type arguments. */
+export function instanceSubstitution(instance: NominalType): Substitution {
+  return substitutionFor(instance.entity.declaration.typeParameters, instance.arguments);
 }
 
 /** The annotations on the field of `struct` that `key`, a literal, names. */
@@ -179,20 +220,32 @@ function typed(
   readers: AnswerReaders,
   annotations: readonly CheckedAnnotation[],
   substitution: Substitution,
+  of: NominalType | undefined,
 ): readonly WrittenAnnotation[] {
   return annotations.map((annotation) => ({
     annotation,
     type: readers.concreteIn(substitution, annotation.type),
     substitution,
+    of,
   }));
 }
 
-function readOf(
+/**
+ * What reading `written` gives. One with no value, its run failed or on a cycle, is an error
+ * reported at it, so code reading it is never written (`AnswerReaders.unread`).
+ */
+function readOf(readers: AnswerReaders, written: WrittenAnnotation): AnnotationRead {
+  return { form: formOf(readers, written) ?? readers.unread(), type: written.type };
+}
+
+/** The value of `written` as its reader's instance has it (`AnnotationQueries.valueAt`). */
+function formOf(
   readers: AnswerReaders,
-  { annotation, type, substitution }: WrittenAnnotation,
-): AnnotationRead {
+  { annotation, substitution, of }: WrittenAnnotation,
+): ConstantForm | undefined {
   const concrete = (each: Type) => readers.concreteIn(substitution, each);
-  return { form: withTypesMapped(annotation.form, concrete), type };
+  // A field's is read as written: no instance closes it, and it names no type to make concrete.
+  return readers.checker.annotations.valueAt(annotation, of && { of, concrete });
 }
 
 /** `subject`'s `TypeName`, the type `asked`: its declaration's own name. */
@@ -201,10 +254,7 @@ function typeNameOf(asked: NominalType, subject: NominalType): AnnotationRead {
   return { form: { kind: 'struct', type: asked, fields: [name] }, type: asked };
 }
 
-function isTypeName(
-  checker: AnswerReaders['checker'],
-  annotation: Type,
-): annotation is NominalType {
+function isTypeName(checker: AnswerReaders['checker'], annotation: Type): boolean {
   return (
     annotation.kind === 'nominal' &&
     wellKnownArguments(checker, wellKnown.typeName, annotation) !== undefined

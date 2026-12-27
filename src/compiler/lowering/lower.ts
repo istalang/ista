@@ -56,7 +56,7 @@ import { sharedReads, unlogged } from './tables/kept/lowering-reads.ts';
 import type { SnapshotLowering } from './tables/kept/snapshot-lowering.ts';
 import { type StdLowering, stdLoweringOf } from './tables/kept/std-lowering.ts';
 import { TableRequests } from './tables/requests.ts';
-import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
+import { DefinitionTables, type ListedStart } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the
@@ -251,7 +251,12 @@ function startableListed(
 function clashesIn(checker: Checker, listed: readonly ListedStart[]): readonly StartClash[] {
   const byKey = Map.groupBy(listed, ({ row }) => row.key);
   return [...byKey].flatMap(([key, each]) => {
-    const declarations = new Set(each.map(({ started }) => declarationListed(started)));
+    // A side program's calls are keyed by their place in it, so only a program's starts can clash.
+    const declarations = new Set(
+      each.flatMap(({ started }) =>
+        started.kind === 'start' ? [startDeclarationOf(started.target)] : [],
+      ),
+    );
     return declarations.size < 2
       ? []
       : [

@@ -1,15 +1,16 @@
 /**
  * The constant evaluator (checker surface/declared/constants/constant-evaluator.ts; §5.1,
- * orm-foundations design §2): a constant's call of a function, lowered into a side program of one
- * call (side-lowering.ts), run by the runner the app gives (definition/run/side-programs.ts), and
- * what it gave read back as a form (result-forms.ts), or the failure it ended with.
+ * orm-foundations design §2): a value's whole body, a top-level constant's initializer or an
+ * annotation's value, lowered into a side program as a function of no parameters
+ * (side-lowering.ts), run by the runner the app gives (definition/run/side-programs.ts), and what
+ * it gave read back as a form (result-forms.ts), or the failure it ended with.
  *
  * - **Lowered while the program is checked**: lowering asks the checker for each body as it reaches
- *   it, which checks it then, so a call reaching back to the constant computing is a cycle of the
+ *   it, which checks it then, so a value reaching back to the constant computing is a cycle of the
  *   checker's own (5027).
- * - **Not folded**: what the call gives is read back by the entries the side program numbered, so
+ * - **Not folded**: what the run gives is read back by the entries the side program numbered, so
  *   each instance keeps its own (tables/folding/).
- * - **Sharing what the snapshot's other calls lowered**: one snapshot's calls reach mostly the same
+ * - **Sharing what the snapshot's other values lowered**: one snapshot's values reach mostly the same
  *   functions, so the evaluator keeps what each program lowered for those after it
  *   (tables/kept/snapshot-lowering.ts), and with each kept entry its written JavaScript, which
  *   the runner is handed with the program (`SideProgram.written`). 60 tables with a query each
@@ -53,10 +54,10 @@ import type {
   ConstantEvaluator,
   ConstantEvaluatorOf,
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
-import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
 import { LoweredMistake } from '../../declared-types.ts';
 import { SnapshotLowering } from '../../tables/kept/snapshot-lowering.ts';
 import { resultForm } from './result-forms.ts';
+import { resultOfSideCall } from './side-calls.ts';
 import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 
 /**
@@ -79,47 +80,19 @@ export function constantEvaluatorOf(
       },
     });
     const snapshot = new SnapshotLowering(entries);
-    const evaluate: ConstantEvaluator['evaluate'] = (instance, args, checkedClean) => {
-      const callee: ClosedCall = {
-        kind: 'function',
-        instance,
-        binding: args.map((_, index) => ({ kind: 'argument', index })),
-      };
+    const evaluate: ConstantEvaluator['evaluate'] = ({ owner, checkedClean }) => {
+      const call = { kind: 'value', owner } as const;
       const lowered = loweredUnlessMistaken(() =>
-        lowerSideProgram(
-          checker,
-          (apart) => {
-            const { written } = calledParameters(apart, callee);
-            return {
-              anchor: instance.declaration,
-              calls: [
-                {
-                  callee,
-                  arguments: args.map((form, at) => ({
-                    form,
-                    type:
-                      written[at]?.type ?? unreachable('A constant call binds every parameter.'),
-                  })),
-                  reads: 'value',
-                },
-              ],
-            };
-          },
-          { fold: false, checkedClean, snapshot, observe },
-        ),
+        lowerSideProgram(checker, () => [call], { fold: false, checkedClean, snapshot, observe }),
       );
-      if (lowered === undefined) {
+      const result = lowered && resultOfSideCall(lowered.lowering, call);
+      if (lowered === undefined || result === undefined) {
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;
       const end = runs.get(requestKey(program.definition), { program });
       return evaluation(end, (value) =>
-        resultForm(
-          lowering,
-          program.definition.functionKeys,
-          value,
-          resultOfCall(lowering, callee),
-        ),
+        resultForm(lowering, program.definition.functionKeys, value, result),
       );
     };
     return { evaluate };
@@ -161,7 +134,7 @@ function requestKey(definition: Definition): string {
   return contentHash(definitionBytes({ ...definition, modules }));
 }
 
-/** What a call's `end` gives: its value read back by `read`, or its failure. */
+/** What a run's `end` gives: its value read back by `read`, or its failure. */
 function evaluation(
   end: LiveEnd | undefined,
   read: (value: Extract<LiveEnd, { kind: 'finished' }>['value']) => ConstantEvaluation,
@@ -172,6 +145,6 @@ function evaluation(
     case 'failed':
       return { failure: end.failure };
     default:
-      return unreachable("A constant's call is simple code, which ends as it returns.");
+      return unreachable('A value the build computes is simple code, which ends as it returns.');
   }
 }

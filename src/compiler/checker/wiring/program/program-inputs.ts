@@ -163,6 +163,9 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
     declarationModuleOf: entries.input({
       name: 'declaration module of',
       read: bindings.declarationModuleOf,
+      // A declaration of a tree an earlier program had: an entry replayed may ask of one before
+      // it reads anything else of its module, a struct's layout does.
+      isThere: (declaration) => bindings.declarationModuleOf(declaration) !== undefined,
     }),
     candidatesOf: entries.input({
       name: 'candidates of',

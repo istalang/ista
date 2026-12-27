@@ -72,7 +72,6 @@ import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import type { ValueSite } from '../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../surface/body/chosen-names.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
-import { statementPlace } from '../../../surface/declared/annotations/checked-annotation.ts';
 import { collectionTarget } from '../../../types/fitting/expected/index.ts';
 import type { Admits } from '../../../types/fitting/expected/member-taken.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
@@ -354,9 +353,6 @@ export class BodyChecker implements BodyContext {
   }
 
   statement(node: Statement | Invalid, expected?: Type): Type {
-    if (node.kind !== 'Invalid') {
-      this.checker.annotations.of(this.module, node, statementPlace(node));
-    }
     return this.scopes.suspended(() =>
       handlerOf(statementHandlers, node)(this, node, closed(expected)),
     );

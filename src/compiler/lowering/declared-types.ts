@@ -36,6 +36,7 @@ import type {
 import type { CheckedBody } from '../checker/surface/body/checked-body.ts';
 import type { NestedFunction } from '../checker/surface/body/checked-function.ts';
 import { substitutionOf } from '../checker/surface/calls/witness-closing/index.ts';
+import { instanceSubstitution } from '../checker/surface/declared/annotations/annotation-answers.ts';
 import {
   mapVariantFields,
   type VariantMember,
@@ -227,11 +228,16 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
   }
 }
 
-/** The substitution `owner`'s instance makes: a function's instance's, a constant's none. */
+/**
+ * The substitution `owner`'s instance makes: a function's instance's; an annotation's computed per
+ * instantiation, that of the instance of the declaration it stands on; a constant's none.
+ */
 function substitutionOfOwner(owner: BodyOwner): Substitution {
-  return owner.kind === 'function' || owner.kind === 'defaults'
-    ? substitutionOf(owner.instance)
-    : noSubstitution;
+  if (owner.kind === 'function' || owner.kind === 'defaults') {
+    return substitutionOf(owner.instance);
+  }
+  const of = owner.kind === 'annotation' ? owner.of : undefined;
+  return of === undefined ? noSubstitution : instanceSubstitution(of);
 }
 
 /** The same variant or shared anonymous struct, with all of its fields projected together. */

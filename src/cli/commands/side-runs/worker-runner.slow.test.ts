@@ -65,7 +65,7 @@ describe('a constant whose call keeps what fuel does not price', {
         ].join('\n'),
       });
       const { code, out } = istaProcess(root, 'check', 'main.ista');
-      expect(out).toContain('error 5970: This call panicked');
+      expect(out).toContain('error 5970: The build panicked computing this value');
       expect(out).toContain(heapOverrunMessage);
       // Nothing else: `after`'s call ran, on a runner started after the first one's death.
       expect(out).toContain('1 error, 0 warnings.');
@@ -129,7 +129,9 @@ describe('a constant whose call keeps what fuel does not price', {
     writeFileSync(join(root, 'dep/package.ista'), hoarding);
     const check = istaProcess(root, 'check');
     expect(check.code).toBe(1);
-    expect(check.out).toContain('The manifest of /lib/dep: This call panicked');
+    expect(check.out).toContain(
+      'The manifest of /lib/dep: The build panicked computing this value',
+    );
     expect(check.out).toContain(heapOverrunMessage);
     const vendor = istaProcess(root, 'vendor');
     expect(vendor.code).toBe(1);

@@ -37,7 +37,8 @@ import type { Lends } from '../../rules/lends/lends.ts';
 import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import type { MockFits } from '../../rules/testing/mock-fits.ts';
 import type { Words } from '../../rules/words/words.ts';
-import { checkDeclaration } from './declarations.ts';
+import { checkDeclarationAnnotations } from './declaration-annotations.ts';
+import { checkDeclarationCode } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
 import { checkClashes } from './functions/clashes/index.ts';
 import { WitnessOverlaps } from './functions/witness-overlaps.ts';
@@ -63,14 +64,33 @@ const rulesOverItems = ['lifetimes', 'lends', 'words', 'mockFits', 'copies'] as 
 type ReachedDiagnostics = ReadonlyMap<ModuleId, readonly Diagnostic<AnchoredSpan, ModuleId>[]>;
 
 /**
- * Each item's check. One reached again while it runs, through a constant's call reaching the item
+ * Each item's check. One reached again while it runs, through a value's run reaching the item
  * from its own annotation (§5.1), adds nothing: the check running finishes it, and the annotation
- * reports the cycle (rules/annotations/cycles.ts).
+ * reports the cycle (rules/annotations/value.ts `cyclicAt`).
  */
-function itemChecks(checker: CheckerContext) {
+function itemChecks(
+  checker: CheckerContext,
+  code: EntryTable<CheckerNote, Declaration, void, ModuleId>,
+) {
   return checker.entries.table({
     name: 'item checks',
-    compute: (item: Declaration, module: ModuleId) => checkDeclaration(checker, module, item),
+    compute: (item: Declaration, module: ModuleId) => {
+      code.get(item, module);
+      checkDeclarationAnnotations(checker, module, item);
+    },
+    cyclic: { standIn: () => undefined },
+  });
+}
+
+/**
+ * Each item's check but its own annotations, an entry apart: what a value the build computes asks
+ * of the code it reaches (constants/checked-clean.ts), so an annotation whose value runs the item
+ * it stands on, `@Hook{fn(): f()}` on `f`, is no cycle.
+ */
+function itemCodeChecks(checker: CheckerContext) {
+  return checker.entries.table({
+    name: 'item code checks',
+    compute: (item: Declaration, module: ModuleId) => checkDeclarationCode(checker, module, item),
     cyclic: { standIn: () => undefined },
   });
 }
@@ -79,6 +99,7 @@ export class ModuleChecks {
   readonly #program: Program;
   readonly #modules: EntryTable<CheckerNote, ModuleId, void>;
   readonly #items: EntryTable<CheckerNote, Declaration, void, ModuleId>;
+  readonly #itemCode: EntryTable<CheckerNote, Declaration, void, ModuleId>;
   readonly #clashes: EntryTable<CheckerNote, ModuleId, void>;
   readonly #witnessOverlaps: EntryTable<CheckerNote, ModuleId, void>;
   readonly #expansions: EntryTable<CheckerNote, ModuleId, void>;
@@ -106,7 +127,8 @@ export class ModuleChecks {
         }
       },
     });
-    this.#items = itemChecks(checker);
+    this.#itemCode = itemCodeChecks(checker);
+    this.#items = itemChecks(checker, this.#itemCode);
     this.#clashes = checker.entries.table({
       name: 'clashes',
       compute: (module) => checkClashes(checker, module),
@@ -175,6 +197,11 @@ export class ModuleChecks {
   /** Checks the top-level item `item` of `module` whole, once. */
   checkItem(module: ModuleId, item: Declaration): void {
     this.#items.get(item, module);
+  }
+
+  /** Checks `item` of `module` but its own annotations, once: all that running its code needs. */
+  checkCode(module: ModuleId, item: Declaration): void {
+    this.#itemCode.get(item, module);
   }
 }
 

@@ -55,39 +55,56 @@ export interface AnnotationSet<Value> {
   readonly problems: readonly DescribedProblem[];
 }
 
-/** `annotations`, written in `module`, each walked for its JSON. */
+/** Annotations as checked, written in `module`. */
+interface WrittenAnnotations {
+  readonly module: ModuleId;
+  readonly annotations: readonly CheckedAnnotation[];
+}
+
+/**
+ * `written`, each walked for its JSON, its value as written: an interface describes a declaration,
+ * so an annotation whose value only an instantiation computes has none to describe, a problem at
+ * it, as a function that is no start is.
+ */
 export function walkedAnnotations(
   lowering: Lowering,
-  module: ModuleId,
-  annotations: readonly CheckedAnnotation[],
+  { module, annotations }: WrittenAnnotations,
 ): AnnotationSet<WalkedValue> {
-  const walked = annotations.map(({ node, type, form }) => ({
-    type,
-    value: exportedValue(lowering, { form, type, own: undefined }),
-    location: locationIn(lowering, module, node.span),
-  }));
+  const walked = annotations.map((annotation) => {
+    const { node, type } = annotation;
+    const form = lowering.checker.annotations.valueAt(annotation);
+    const value = form && exportedValue(lowering, { form, type, own: undefined });
+    return { type, value, location: locationIn(lowering, module, node.span) };
+  });
   return {
-    annotations: walked.map(({ type, value }) => ({ type, json: value.json })),
+    annotations: walked.flatMap(({ type, value }) => (value ? [{ type, json: value.json }] : [])),
     functions: walked.flatMap(({ value, location }) =>
-      value.functions.map((target) => ({ target, location })),
+      (value?.functions ?? []).map((target) => ({ target, location })),
     ),
-    problems: walked.flatMap(({ value, location }) => located(value.problems, () => location)),
+    problems: walked.flatMap(({ value, location }) =>
+      value === undefined
+        ? [{ location, message: perInstanceMessage }]
+        : located(value.problems, () => location),
+    ),
   };
 }
+
+/** What an annotation with no value as written is refused by. */
+const perInstanceMessage =
+  'an annotation computed for each instance of its declaration has no value an interface describes';
 
 /** A walked value described as it is written, by `typed`. */
 export function describedBy(typed: Typed): (walked: WalkedValue) => DescribedValue {
   return ({ type, json }) => ({ ...typed(type, 'write'), json });
 }
 
-/** `annotations`, written in `module`, walked and described by `typed`. */
+/** `written`, walked (`walkedAnnotations`) and described by `typed`. */
 export function describedAnnotations(
   lowering: Lowering,
-  module: ModuleId,
-  annotations: readonly CheckedAnnotation[],
+  written: WrittenAnnotations,
   typed: Typed,
 ): AnnotationSet<DescribedValue> {
-  const walked = walkedAnnotations(lowering, module, annotations);
+  const walked = walkedAnnotations(lowering, written);
   return { ...walked, annotations: walked.annotations.map(describedBy(typed)) };
 }
 

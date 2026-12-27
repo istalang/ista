@@ -1,5 +1,5 @@
-# Checking accepts; checking reports; top-level constants hold only what compile time computes, a
-# call run while the program is built among it.
+# Checking accepts; checking reports; a top-level constant's initializer is any expression, run
+# while the program is built (§5.1).
 
 # a top-level constant computed by a call
 fn g(): 1
@@ -8,13 +8,11 @@ const xInTop = g()
 
 # a top-level constant computed by arithmetic
 const xInTop2 = 1 + 2
-#~^ 5026 `1 + 2`
 
 # a top-level constant computed by a branch, inside a struct
 struct PInTop { x: Int }
 
 const p = PInTop{x: if true: 1 else: 2}
-#~^ 5026 `if true: 1 else: 2`
 
 # a top-level constant not fitting its annotation
 const xInTop3: Int = "one"
@@ -34,14 +32,12 @@ fn one() -> Int: 1
 
 const xInRefuse = one()
 
-# refuse a tuple element, whatever else reports it
+# a tuple element read
 const t = (1, 2)
 
 const xInRefuse2 = t.0
-#~^ 5026 `t.0`
 
-# refuse a map literal of a type other than Map, which calls its functions, whatever else reports
-# it
+# a map literal of a type other than Map, which calls its functions
 struct Bag {}
 
 fn Bag.default() -> Bag: Bag
@@ -50,4 +46,3 @@ fn op_setIndex(self: &Bag, key: Int, value: Int):
   return
 
 const b: Bag = [1: 1]
-#~^ 5026 `[1: 1]`

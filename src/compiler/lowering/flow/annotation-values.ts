@@ -26,6 +26,7 @@ import {
 import type { Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
+import { LoweredMistake } from '../declared-types.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { arrayOf } from '../values/array-values.ts';
@@ -42,6 +43,9 @@ export function annotationValue(
   const readers: AnswerReaders = {
     checker: context.checker,
     concreteIn: declared.concreteIn,
+    unread: () => {
+      throw new LoweredMistake('An annotation read has no value: its failure is reported at it.');
+    },
   };
   const concrete = concreteQuery(query, (each) => concreteType(context, each));
   if (concrete.read === 'one') {

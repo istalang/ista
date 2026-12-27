@@ -1,32 +1,84 @@
 /**
- * An annotation's value (§5.5): a struct value of an annotation type, computed at compile time as
- * a top-level constant's is (§5.1), but holding no value of an `any` type at any depth: it is kept
- * with what it annotates, a type or function entry laid out before every type an `any` type holds
- * is known (lowering/tables/type-table/layouts.ts).
+ * An annotation's value (§5.5): a struct value of an annotation type, a constant expression
+ * computed as a top-level constant's is (rules/computed-values/), any expression a function body
+ * may hold.
+ *
+ * - **A struct with no fields is its type**: nothing to compute, with a type parameter open too
+ *   (`@Holds<T>`), so the std's own annotations cost no run.
+ * - **A value is closed** (closed-value.ts): it is computed where it is declared, so it names no
+ *   variable of a function it stands in (5909).
+ * - **One naming a type parameter of the declaration it stands on** is one value for every
+ *   instance where it is literal data, the types it names made each instance's at a read; else it
+ *   is computed once per closed instantiation (`annotationValueAt`), the request at the owner's
+ *   closed type arguments. Where no instantiation closes it, on a field or a function, it is
+ *   refused (5914, index.ts).
+ * - **It holds no value of an `any` type at any depth** (5919).
  */
 
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Annotation } from '../../../syntax/items.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import { instanceSubstitution } from '../../surface/declared/annotations/annotation-answers.ts';
 import {
   type CheckedAnnotation,
   canAnnotate,
+  type ReadAt,
 } from '../../surface/declared/annotations/checked-annotation.ts';
-import { formsIn } from '../../surface/declared/constants/constant-form.ts';
+import type {
+  CheckedClean,
+  ValueOwner,
+} from '../../surface/declared/constants/constant-evaluator.ts';
+import {
+  type ConstantForm,
+  formsIn,
+  sameForm,
+} from '../../surface/declared/constants/constant-form.ts';
+import { withTypesMapped } from '../../surface/declared/constants/form-types.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { computeConstant, computedValues } from '../computation/index.ts';
-import type { ConstantCalls } from '../computation/scope.ts';
+import type { NominalType } from '../../types/type/index.ts';
+import { computedValue } from '../computed-values/index.ts';
+import { literalValue } from '../computed-values/literal-value.ts';
+import { localsNamedIn, namesTypeParameterIn } from './closed-value.ts';
 
-/** An annotation calls no function (§5.5): its value is one for every instantiation it annotates. */
-const annotationCalls = { kind: 'refused' } as const satisfies ConstantCalls;
+/** What the run of the value `owner` owns, of `module`, asks `checker` of the code it reaches. */
+type CleanOf = (checker: CheckerContext, module: ModuleId, owner: ValueOwner) => CheckedClean;
 
-/** `node`'s value as an annotation, `checked` its body; undefined after reporting why it isn't one. */
-export function annotationValue(
+/** What computing a value reads: the checker, and the clean check its composition root gives. */
+interface Computing {
+  readonly checker: CheckerContext;
+  readonly cleanOf: CleanOf;
+}
+
+/** What ProgramChecker gives: `Computing`, and each annotation's value checked as a value of its own. */
+export interface ValueSeams extends Computing {
+  readonly bodies: { readonly final: (annotation: Annotation, module: ModuleId) => CheckedBody };
+}
+
+/** An annotation's value, of `module`, and the checking of it. */
+interface Valued {
+  readonly module: ModuleId;
+  readonly node: Annotation;
+  readonly checked: CheckedBody;
+}
+
+/**
+ * An annotation's value: one for every instance of what it stands on, the types it names its
+ * declaration's type parameters where it names them, each made the instance's at a read; or, where
+ * computing it needs those type parameters closed, one per closed instantiation of its
+ * declaration, computed there (`annotationValueAt`).
+ */
+type AnnotationValue =
+  | { readonly kind: 'shared'; readonly form: ConstantForm }
+  | { readonly kind: 'perInstance' };
+
+/** The struct type `valued` is an annotation of; undefined after reporting why it is none. */
+export function annotationType(
   checker: CheckerContext,
-  { module, node, checked }: { module: ModuleId; node: Annotation; checked: CheckedBody },
-): CheckedAnnotation | undefined {
+  { module, node, checked }: Valued,
+): NominalType | undefined {
   const type = checked.result;
   if (type.kind === 'error') {
     return undefined;
@@ -35,27 +87,161 @@ export function annotationValue(
     checker.report(module, checkerDiagnostics.notAnnotation(node.value.span, typeText(type)));
     return undefined;
   }
-  const outcome = computeConstant(node.value, {
-    checker,
-    owner: { kind: 'annotation', module, annotation: node },
-    body: checked,
-    module,
-    valueNamed: (name) => checker.constantNamed(module, name),
-    calls: annotationCalls,
-  });
-  if (outcome.kind === 'refused') {
-    const { span } = outcome.part;
-    checker.report(
-      module,
-      checkerDiagnostics.annotationNotConstant(span, computedValues(annotationCalls)),
-    );
+  return type;
+}
+
+/** The value of `valued`, an annotation of `type`; undefined once what it can't be is reported. */
+function annotationValue(
+  computing: Computing,
+  valued: Valued,
+  type: NominalType,
+): AnnotationValue | undefined {
+  const { checker } = computing;
+  const { module, node, checked } = valued;
+  if (checker.fieldsOf(type)?.length === 0) {
+    return { kind: 'shared', form: { kind: 'struct', type, fields: [] } };
   }
-  if (outcome.kind !== 'computed') {
+  const locals = localsNamedIn(checker, module, node);
+  for (const name of locals) {
+    checker.report(module, checkerDiagnostics.annotationNamesLocal(name.span, name.text));
+  }
+  if (locals.length > 0) {
     return undefined;
   }
-  if ([...formsIn(outcome.form)].some((part) => part.kind === 'any')) {
+  if (!namesTypeParameterIn(checker, module, node)) {
+    const form = formOf(computing, valued, undefined);
+    return form && { kind: 'shared', form };
+  }
+  // Naming a type parameter, it is literal data, whose types each instance makes its own, or a
+  // value only a closed instantiation computes: a lambda among it, code an instance owns.
+  const literal = literalValue(checker, node.value, { module, body: checked, owner: undefined });
+  return literal === undefined ? { kind: 'perInstance' } : { kind: 'shared', form: literal };
+}
+
+/**
+ * The value of `valued`, computed per instantiation, at `of`, the closed instance of the
+ * declaration it stands on; undefined once its failure is reported.
+ */
+function annotationValueAt(
+  computing: Computing,
+  valued: Valued,
+  of: NominalType,
+): ConstantForm | undefined {
+  const checked = valued.checked.instantiated(instanceSubstitution(of), computing.checker);
+  return formOf(computing, { ...valued, checked }, of);
+}
+
+/** `valued`'s value, closed at `of` where it is computed per instantiation, holding no `any`. */
+function formOf(
+  { checker, cleanOf }: Computing,
+  { module, node, checked }: Valued,
+  of: NominalType | undefined,
+): ConstantForm | undefined {
+  const owner = { kind: 'annotation', module, annotation: node, ...(of && { of }) } as const;
+  const clean = cleanOf(checker, module, owner);
+  const form = computedValue(checker, { owner, module, body: checked }, clean);
+  if (form !== undefined && [...formsIn(form)].some((part) => part.kind === 'any')) {
     checker.report(module, checkerDiagnostics.annotationHoldsAny(node.value.span));
     return undefined;
   }
-  return { node, type, form: outcome.form };
+  return form;
 }
+
+/** Whether two computations of an annotation give it the same value, or both none. */
+function sameAnnotationValue(
+  first: AnnotationValue | undefined,
+  second: AnnotationValue | undefined,
+): boolean {
+  if (first === undefined || second === undefined) {
+    return first === second;
+  }
+  return first.kind === 'shared'
+    ? second.kind === 'shared' && sameForm(first.form, second.form)
+    : second.kind === 'perInstance';
+}
+
+/** An annotation computed per instantiation, at a closed instance of its declaration. */
+interface AtInstance {
+  readonly node: Annotation;
+  readonly of: NominalType;
+}
+
+/**
+ * Every annotation's value, entries apart from its type, as a constant's is: computed for the
+ * reader that chose the annotation, never for one asking which annotations stand somewhere.
+ */
+export class AnnotationValues {
+  readonly #checker: CheckerContext;
+  readonly #values: EntryTable<CheckerNote, Annotation, AnnotationValue | undefined, NominalTyped>;
+  /**
+   * The value of each annotation computed per instantiation, at each closed instance of its
+   * declaration asked for, by the instance's key and the annotation's place among its item's.
+   */
+  readonly #instances: EntryTable<CheckerNote, string, ConstantForm | undefined, AtInstance>;
+
+  constructor(seams: ValueSeams) {
+    const { checker, bodies } = seams;
+    this.#checker = checker;
+    const valued = (node: Annotation, module: ModuleId) => ({
+      module,
+      node,
+      checked: bodies.final(node, module),
+    });
+    this.#values = checker.entries.table({
+      name: 'annotation values',
+      compute: (node: Annotation, { module, type }: NominalTyped) =>
+        annotationValue(seams, valued(node, module), type),
+      equal: sameAnnotationValue,
+      cyclic: cyclicAt(checker, (node, { module }) => ({ node, module })),
+    });
+    this.#instances = checker.entries.table({
+      name: 'annotation values at instances',
+      compute: (_key: string, { node, of }: AtInstance) =>
+        annotationValueAt(seams, valued(node, of.entity.module), of),
+      cyclic: cyclicAt(checker, (_key, { node, of }) => ({ node, module: of.entity.module })),
+    });
+  }
+
+  /** `annotation`'s value: one every instance shares, or that each instance computes its own. */
+  of({ node, module, type }: CheckedAnnotation): AnnotationValue | undefined {
+    return this.#values.get(node, { module, type });
+  }
+
+  /** `annotation`'s value as written, or `at` an instance (`AnnotationQueries.valueAt`). */
+  at(annotation: CheckedAnnotation, at: ReadAt | undefined): ConstantForm | undefined {
+    const value = this.of(annotation);
+    if (value?.kind === 'shared') {
+      return at === undefined ? value.form : withTypesMapped(value.form, at.concrete);
+    }
+    if (value === undefined || at === undefined) {
+      return undefined;
+    }
+    const { of } = at;
+    const { node } = annotation;
+    const place = of.entity.declaration.annotations?.indexOf(node);
+    return this.#instances.get(`${this.#checker.typeKeys.typeKey(of)}@${place}`, { node, of });
+  }
+}
+
+/**
+ * How an entry of an annotation stands on a cycle, whichever of its entries it is: its type's, its
+ * value's or its value's at an instance. It answers none, and reports the cycle at the annotation
+ * `written` finds for it (5961): computing it needs itself, read through `annotation`, or needed by
+ * the check of code it runs. Whoever stands in for a running entry reports it, so no cycle is
+ * left to another table to report.
+ */
+export function cyclicAt<Key, Context>(
+  checker: Pick<CheckerContext, 'report'>,
+  written: (key: Key, context: Context) => Pick<CheckedAnnotation, 'node' | 'module'>,
+) {
+  return {
+    standIn: () => undefined,
+    reportMember: (key: Key, context: Context) => {
+      const { node, module } = written(key, context);
+      checker.report(module, checkerDiagnostics.annotationCycle(node.span));
+    },
+  };
+}
+
+/** Where an annotation is written, and the struct type it is checked to. */
+type NominalTyped = Pick<CheckedAnnotation, 'module' | 'type'>;

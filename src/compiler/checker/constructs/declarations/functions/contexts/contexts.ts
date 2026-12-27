@@ -83,11 +83,19 @@ export class FunctionContexts {
       cyclic: {
         standIn: (declaration) =>
           contextParameter(contextEntity(moduleOf(declaration), declaration).owner, errorType),
-        reportMember: (declaration) =>
-          checker.report(
-            moduleOf(declaration),
-            checkerDiagnostics.contextInferredInCycle(declaration.name.span, declaration.name.text),
-          ),
+        reportMember: (declaration) => {
+          // A written clause needs no inferring: the cycle it stands on is another entry's,
+          // reported there (a value's run needing the function's check, 5961).
+          if (this.#declared.get(declaration)?.kind === 'inferred') {
+            checker.report(
+              moduleOf(declaration),
+              checkerDiagnostics.contextInferredInCycle(
+                declaration.name.span,
+                declaration.name.text,
+              ),
+            );
+          }
+        },
       },
     });
   }

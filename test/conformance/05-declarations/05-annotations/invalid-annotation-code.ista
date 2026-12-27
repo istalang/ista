@@ -1,6 +1,6 @@
-# Annotation values are computed once at compile time (§5.5), so the code they hold depends on no
-# type parameter (5914): no call at one, no type test of one. A local function's annotation may
-# capture none of the enclosing function's parameters (5909).
+# A field's and a function's annotation values are computed once at compile time (§5.5), so the
+# code they hold depends on no type parameter (5914): no call at one, no type test of one. A local
+# function's annotation names none of the enclosing function's variables (5909).
 
 struct Tag { cb: fn() -> Int }
 fn value<V>() -> Int: { const v: V? = none; 3 }
@@ -19,6 +19,6 @@ fn testsAType<T>(): ()
 
 fn outer(n: Int) -> Int:
   @Tag{cb: fn(): n}
-  #~^ 5909 `fn(): n`
+  #~^ 5909 `n`
   fn local() -> Int: 9
   local()
