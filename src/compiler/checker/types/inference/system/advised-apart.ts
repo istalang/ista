@@ -15,10 +15,26 @@ import { sameNominal } from '../../fitting/expected/index.ts';
 import { nominalType, type Type } from '../../type/index.ts';
 
 /**
+ * Advises `result` by `expected` through `constrain`, the system's fitting of one into the other:
+ * whole, else apart at each type argument (`advisedApart`).
+ */
+export function advised(
+  result: Type,
+  expected: Type,
+  constrain: (found: Type, expected: Type) => boolean,
+): void {
+  if (!constrain(result, expected)) {
+    for (const [apart, asked] of advisedApart(result, expected)) {
+      constrain(apart, asked);
+    }
+  }
+}
+
+/**
  * `result`, of the declaration `expected` asks for, once per type argument: that argument its own,
  * the others the expected type's, beside the type each is held to; nothing for any other pair.
  */
-export function advisedApart(result: Type, expected: Type): readonly (readonly [Type, Type])[] {
+function advisedApart(result: Type, expected: Type): readonly (readonly [Type, Type])[] {
   const asked =
     result.kind === 'nominal' ? sameNominal(expected, result.entity.declaration) : undefined;
   if (result.kind !== 'nominal' || asked === undefined || result.arguments.length < 2) {

@@ -1,0 +1,67 @@
+# What is given a type parameter beside a value of a type of its own is guided by that type (§8.1):
+# a part of it still open is inferred from it as from an expected type, in whichever order the two
+# are given, as an argument itself or as what a lambda gives; and a literal that type already holds
+# stays a member of it, so nothing beside it converts. No error is reported here.
+
+fn pick<R>(first: R, second: R) -> R: first
+fn run<R>(value: R, made: fn() -> R) -> R: value
+fn both<R>(first: fn() -> R, second: fn() -> R) -> R: first()
+fn through<...A, R>(first: fn(...A) -> R, second: fn(...A) -> R, ...args: A) -> R: first(...args)
+
+fn level() -> "low" | "high": "low"
+fn levelOf(name: String) -> "low" | "high": "low"
+fn saved() -> Result<String>: Ok("kept")
+fn savedAs(name: String) -> Result<String>: Ok(name)
+fn refused<T>() -> Result<T>: Err(Error{message: "no", code: "refused"})
+fn made<T>() -> T: panic("never made")
+fn listed<T>(item: T) -> Array<T>: [item]
+fn gaps() -> Array<Int?>: [none]
+
+fn openPartAfter() -> Result<String>:
+  const picked = pick(saved(), refused())
+  picked
+
+fn openPartBefore() -> Result<String>:
+  const picked = pick(refused(), saved())
+  picked
+
+fn openWhole() -> Result<String>:
+  const picked = pick(saved(), made())
+  picked
+
+fn openPartOfALambda() -> Result<String>:
+  const picked = run(saved(), fn(): refused())
+  picked
+
+fn openPartBesideAFunction() -> Result<String>:
+  const picked = both(saved, fn(): refused())
+  picked
+
+fn openPartThroughAPack() -> Result<String>:
+  const picked = through(savedAs, fn name: refused(), "a")
+  picked
+
+# Built at the type it goes to, as under an expected type: no item converts afterwards.
+fn builtAsItsSibling() -> Array<Int?>:
+  const picked = pick(gaps(), listed(1))
+  picked
+
+fn heldLiteralAfter() -> "low" | "high":
+  const picked = pick(level(), "high")
+  picked
+
+fn heldLiteralBefore() -> "low" | "high":
+  const picked = pick("high", level())
+  picked
+
+fn heldLiteralOfALambda() -> "low" | "high":
+  const picked = run(level(), fn(): "high")
+  picked
+
+fn heldLiteralBesideAFunction() -> "low" | "high":
+  const picked = both(level, fn(): "high")
+  picked
+
+fn heldLiteralThroughAPack() -> "low" | "high":
+  const picked = through(levelOf, fn name: "high", "a")
+  picked

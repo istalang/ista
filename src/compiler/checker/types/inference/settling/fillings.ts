@@ -5,7 +5,8 @@
  * bounds give it to join (../../fitting/join.ts): a fresh literal its base. A placeholder, a
  * value's own type, keeps it where an upper bound holds a literal of that base (§4.3), so a
  * difference tests the literal; a type argument takes the base, an upper bound refusing it chosen
- * instead (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1). For a
+ * instead (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1); but a
+ * literal a typed bound beside it already holds stays (`isHeldBeside`), the join being that bound. For a
  * member parameter, the one member they all are; a variable bounded by members alone fills it
  * as it stands, its being one member judged once it settles.
  */
@@ -93,7 +94,7 @@ export type Ranging = 'oneMember' | 'someLiterals' | 'anyType';
 
 /**
  * The types `lower` bounds give `variable`, as the banner says: a type argument a fresh one
- * widened, but for one ranging over some literals, any other as it is `joined`; a placeholder a
+ * widened, but for one ranging over some literals or held beside it, any other as it is `joined`; a placeholder a
  * fresh literal as its base unless an upper bound holds a literal of that base, each read on its
  * own, so `Int - 0` beside `Int` keeps `1` though their union is `Int`. Bounds giving alike
  * (`givesAlike`) give once: a join asks nothing of a type twice, so a literal's many items of one
@@ -110,7 +111,11 @@ export function loweredTypes(
   return distinct.map(({ type, fresh, joined, numeric }) => {
     const given = numericEvidence({ type, numeric }, fitting);
     if (isParameter) {
-      return { type: argumentGiven({ type, fresh, joined }, ranging, fitting), numeric: given };
+      const held = ranging === 'anyType' && isHeldBeside(type, distinct, fitting);
+      return {
+        type: held ? type : argumentGiven({ type, fresh, joined }, ranging, fitting),
+        numeric: given,
+      };
     }
     const kept =
       !fresh ||
@@ -135,6 +140,24 @@ function givesAlike(first: LowerBound, second: LowerBound): boolean {
     first.numeric === second.numeric &&
     sameJoined &&
     sameNormalForm(first.type, second.type)
+  );
+}
+
+/**
+ * Whether `literal`, written, is held already by a bound of `beside` of a type of its own, a
+ * member of what it gives a type argument: the literal then stays, so the join is that bound's and
+ * no value beside it converts (§8.1): `pick(level(), "high")` is a `"low" | "high"`.
+ */
+function isHeldBeside(literal: Type, beside: readonly LowerBound[], fitting: Fitting): boolean {
+  return (
+    literal.kind === 'literal' &&
+    beside.some(
+      (bound) =>
+        !bound.fresh &&
+        membersOf(argumentGiven(bound, 'anyType', fitting)).some((member) =>
+          sameNormalForm(member, literal),
+        ),
+    )
   );
 }
 

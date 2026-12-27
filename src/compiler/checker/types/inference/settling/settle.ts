@@ -6,8 +6,11 @@
  * 2. inside the result only, the expected type's choice: an upper bound it gave that every lower
  *    bound fits, the parameter admits and every other upper bound takes, so a value is built at the
  *    type it goes to (`pair(1, 2)` as an `Array<Int?>` settles `Int?`). At the result's top, where
- *    the call's value converts, it has no say: `biggest(a, b)` as an `Int?` settles `Int`;
- * 3. the join of the lower bounds (types/fitting/join.ts), which every upper bound takes; a struct
+ *    the call's value converts, it has no say: `biggest(a, b)` as an `Int?` settles `Int`. A
+ *    typed value given beside an open one advises it the same way, where it is given
+ *    (system/bounding/binding.ts `#guideSiblings`);
+ * 3. the join of the lower bounds (types/fitting/join.ts), which every upper bound takes, a literal
+ *    one of them holds kept (fillings.ts); a struct
  *    literal's shape joins only where no typed lower bound stands beside it (../shapes.ts), so
  *    `same(Params{…}, struct{…})` settles `Params` and the literal is built as one, or says which
  *    field it lacks;

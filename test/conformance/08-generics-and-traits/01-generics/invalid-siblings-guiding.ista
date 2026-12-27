@@ -1,0 +1,35 @@
+# A sibling only guides (§8.1): a literal its type doesn't hold widens with it as ever, two open
+# parts tell each other nothing, and where what is given disagrees with it nothing is inferred from
+# it, the values joining as ever or having no type to join to.
+
+fn pick<R>(first: R, second: R) -> R: first
+fn run<R>(value: R, made: fn() -> R) -> R: value
+
+fn level() -> "low" | "high": "low"
+fn saved() -> Result<String>: Ok("kept")
+fn refused<T>() -> Result<T>: Err(Error{message: "no", code: "refused"})
+
+fn literalNotHeld() -> "low" | "high":
+  const picked = pick(level(), "other")
+  picked
+  #~^ 5001 `picked`
+
+fn literalNotHeldOfALambda() -> "low" | "high":
+  const picked = run(level(), fn(): "other")
+  picked
+  #~^ 5001 `picked`
+
+fn twoLiterals() -> "low" | "high":
+  const picked = pick("low", "high")
+  picked
+  #~^ 5001 `picked`
+
+fn twoOpenParts():
+  const picked = pick(refused(), refused())
+  #~^ 5100 `refused()` #~^ 5100 `refused()`
+  _ = picked
+
+fn disagreeing():
+  const picked = pick(saved(), Ok(1))
+  #~^ 5100 `pick(saved(), Ok(1))`
+  _ = picked

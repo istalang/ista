@@ -427,6 +427,15 @@ reference pages. Each phase changes the spec with its code.
 - **`docs/arch`:** "Build-time execution" (types use side programs; initializers run whole) and `definition.md`,
   "Names" (entries kept beyond the std's), with the phases that change them.
 
+- **As built (after merge):** P1b fits a function's result through a pack as through none, so `mock`'s `R` is
+  inferred from its target and its replacement alike, as any two values given one parameter. Two rules of §8.1,
+  general ones, keep what a replacement of a narrower or generic result needs: a typed value given a variable advises
+  the open ones beside it as an expected type does (`inference/system/bounding/binding.ts` `#guideSiblings`, the
+  first such value where several), and a literal a typed bound beside it holds stays in the join
+  (`inference/settling/fillings.ts` `isHeldBeside`). A replacement that still widens the target's result is 5123.
+  Rejected: a type parameter of `mock` for the target's whole type (four type arguments, a lambda of another mark
+  refused), a named function deciding its type parameters exactly (results are covariant), packs exact again.
+
 ## Left for later
 
 - **Declared inverses.** A second function proposing the input from the output, accepted only if the first, run on its

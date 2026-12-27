@@ -4,7 +4,8 @@
  * the origin the match is of, and each as its variable is filled (../../settling/fillings.ts): a
  * pack only by what stands for one, a member variable only by a type of one member of its union. A
  * receiver's match binds exactly; a written literal's base bound gives its literal type, fresh; a
- * struct literal's anonymous struct builds what it settles to (§5.2). A bound that disagrees, or a
+ * struct literal's anonymous struct builds what it settles to (§5.2). A typed value given beside
+ * an open one advises it as the expected type would (`#guideSiblings`). A bound that disagrees, or a
  * value of several members, tells the system, which notes it where the whole match fails; `Never`
  * and the error type are noted where they meet one.
  */
@@ -15,7 +16,7 @@ import type { Fitting } from '../../../fitting/fit/index.ts';
 import { joinOf } from '../../../fitting/join.ts';
 import { sameNormalForm, sameTypeOf } from '../../../identity/identity.ts';
 import { type Substitution, substitute } from '../../../parts/substitution.ts';
-import { openKeysIn } from '../../../parts/type-parts.ts';
+import { mentionsError, openKeysIn } from '../../../parts/type-parts.ts';
 import { fillsPack, isPack } from '../../../type/functions/function-types.ts';
 import type { OpenKey, Type } from '../../../type/index.ts';
 import { openKeyType } from '../../../type/index.ts';
@@ -27,6 +28,11 @@ import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
 import type { BoundStore } from './bounds/index.ts';
 import type { MatchNotes } from './notes.ts';
+
+/** Whether `bound` gives a type of its value's own: no literal written, shape or item apart. */
+function tellsItsType(bound: LowerBound): boolean {
+  return !(bound.fresh || bound.isAnonymousStruct || bound.isApart === true);
+}
 
 /** What bounding a system's variables reads and writes of it. */
 interface BindingTarget {
@@ -46,6 +52,10 @@ interface BindingTarget {
   readonly tentative: (variables: Iterable<OpenKey>) => Substitution;
   /** The match being made. */
   readonly match: () => Matching;
+  /** Whether `type` mentions a variable of the system. */
+  readonly isOpen: (type: Type) => boolean;
+  /** Bounds `found`, holding variables, by `expected` as advice (../index.ts). */
+  readonly advise: (found: Type, expected: Type) => void;
 }
 
 /** Bounds variables by what matches find, as the banner says. */
@@ -86,7 +96,44 @@ export class VariableBinding {
       isAnonymousStruct,
       isApart: written?.kind === 'apart',
     };
-    return this.#add(variable, { role: 'lower', bound });
+    const beside = this.#target.store.of(variable).lower;
+    if (!this.#add(variable, { role: 'lower', bound })) {
+      return false;
+    }
+    if (match.source === 'match') {
+      this.#guideSiblings(variable, bound, beside);
+    }
+    return true;
+  }
+
+  /**
+   * Siblings guide open parts (§8.1): a value given a variable beside others, where one's type is
+   * its own and whole and another's still holds variables, advises those as the expected type
+   * would, so `pick(saved(), refused())` infers `refused`'s `T` from what `saved` gives, in
+   * whichever order they are given. It only advises: where the two disagree nothing is bounded,
+   * and the values join as ever. Of several such siblings the first given guides, as producers
+   * that disagree agree on the first one's (constructs/agreement/open-agreement.ts); each advising
+   * was rejected, since two that disagree would leave the open part no advice at all.
+   */
+  #guideSiblings(variable: OpenKey, added: LowerBound, beside: readonly LowerBound[]): void {
+    const { isOpen, advise } = this.#target;
+    const guide = beside.find((bound) => this.#guides(bound));
+    if (isOpen(added.type)) {
+      if (guide !== undefined) {
+        advise(added.type, guide.type);
+      }
+    } else if (guide === undefined && this.#guides(added)) {
+      const below = [...this.#target.store.relatedOf(variable).below.keys()].map(openKeyType);
+      const open = beside.map(({ type }) => type).filter(isOpen);
+      for (const sibling of [...open, ...below]) {
+        advise(sibling, added.type);
+      }
+    }
+  }
+
+  /** Whether `bound` guides its siblings: a type of its value's own, whole. */
+  #guides(bound: LowerBound): boolean {
+    return tellsItsType(bound) && !this.#target.isOpen(bound.type) && !mentionsError(bound.type);
   }
 
   /**
@@ -119,7 +166,8 @@ export class VariableBinding {
 
   /**
    * Bounds `upper` below by `lower`, both variables, each taking the other's bounds
-   * (bounds/index.ts `relate`); whether their bounds agree. A receiver gives the callee's own
+   * (bounds/index.ts `relate`), `lower` guided by a typed value `upper` was given
+   * (`#guideSiblings`); whether their bounds agree. A receiver gives the callee's own
    * parameter what it meets as it is, and so does an argument a local's uses still decide, receiver
    * or not, so the call's other arguments bound it (Rule 3, §6.2: `xs.includes(a)` and
    * `includes(xs, a)` are one call).
@@ -130,7 +178,17 @@ export class VariableBinding {
     if (isReceiverMatch(match) || (own && this.#target.isHeldOpen(lower))) {
       return this.equal(upper, openKeyType(lower));
     }
-    return this.#added(upper, this.#target.store.relate(lower, upper));
+    const { store, advise } = this.#target;
+    if (!this.#added(upper, store.relate(lower, upper))) {
+      return false;
+    }
+    if (match.source === 'match') {
+      const guide = store.of(upper).lower.find((bound) => this.#guides(bound));
+      if (guide !== undefined) {
+        advise(openKeyType(lower), guide.type);
+      }
+    }
+    return true;
   }
 
   /**

@@ -47,7 +47,7 @@ import {
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
-import { advisedApart } from './advised-apart.ts';
+import { advised } from './advised-apart.ts';
 import { VariableBinding } from './bounding/binding.ts';
 import { BoundStore } from './bounding/bounds/index.ts';
 import { MatchNotes } from './bounding/notes.ts';
@@ -103,15 +103,7 @@ export class ConstraintSystem {
     this.notesConflictingUses = (lent ? copying : starting)?.notesConflictingUses === true;
     this.reading = this.#readingOf(fitting);
     this.#view = settlingViewOf(this.reading, this.#variables.atTop);
-    this.fixing = {
-      reading: this.reading,
-      view: this.#view,
-      fixAs: (variable, type, site) =>
-        this.#store.add(variable, {
-          role: 'equal',
-          bound: fixedBound(type, this.#variables.callOf(variable), site),
-        }),
-    };
+    this.fixing = this.#fixingOf();
     const ops: SystemOperations = {
       fitting,
       unfolding: new UnfoldingPairs(),
@@ -146,6 +138,8 @@ export class ConstraintSystem {
       notesConflictingUses: this.notesConflictingUses,
       tentative: (variables) => tentativeSubstitution(this.reading, variables),
       match: () => this.#matching,
+      isOpen: (type) => this.mentionsVariable(type),
+      advise: (found, expected) => this.#advise(found, expected),
     });
     this.#rules = conversionRulesOf(ops);
     if (copying !== undefined) {
@@ -156,6 +150,19 @@ export class ConstraintSystem {
         copying.#store.lend();
       }
     }
+  }
+
+  /** How choices made now read this system and fix its variables (fixing.ts). */
+  #fixingOf(): Fixing {
+    return {
+      reading: this.reading,
+      view: this.#view,
+      fixAs: (variable, type, site) =>
+        this.#store.add(variable, {
+          role: 'equal',
+          bound: fixedBound(type, this.#variables.callOf(variable), site),
+        }),
+    };
   }
 
   /**
@@ -228,7 +235,7 @@ export class ConstraintSystem {
    * Notes `result`, a construct's, holding its variables: those at its top; and bounds
    * it by the type it is `expected` to give, if any, which only advises: where the two disagree,
    * nothing is bounded, but apart at each type argument of a result of the declaration expected
-   * (`advisedApart`). Expected to be of the error type, its cause reported, it is given the error
+   * (advised-apart.ts). Expected to be of the error type, its cause reported, it is given the error
    * type, so what only the expectation would have bounded settles to it, reporting nothing more.
    */
   yields(result: Type, expected: Type | undefined): void {
@@ -236,14 +243,13 @@ export class ConstraintSystem {
     if (expected?.kind === 'error') {
       this.abandon(result);
     } else if (expected !== undefined) {
-      this.#as(expectedMatch, () => {
-        if (!this.#constrain(result, expected)) {
-          for (const [apart, asked] of advisedApart(result, expected)) {
-            this.#constrain(apart, asked);
-          }
-        }
-      });
+      this.#advise(result, expected);
     }
+  }
+
+  /** Bounds `found`, holding variables, by `expected`, where its value goes, as advice. */
+  #advise(found: Type, expected: Type): void {
+    this.#as(expectedMatch, () => advised(found, expected, (a, b) => this.#constrain(a, b)));
   }
 
   /** What `variable` is bound by so far. */
