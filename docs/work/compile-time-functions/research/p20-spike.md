@@ -1,3 +1,9 @@
+---
+description: what P2's two caches of lowered code (the snapshot's kept entries, the written JavaScript) buy, measured each alone, why one program per snapshot was not built, and which unifications of the kept code were tried and why they do not hold — read before reshaping or deleting anything under lowering/tables/kept, codegen/written-functions.ts or cli/commands/side-runs
+owner: p20 (gevi)
+status: active
+applies_to: ista
+---
 # P20 spike: a lowered function as an entry by key
 
 ## Answer first
@@ -25,9 +31,12 @@ about 24) and blocks run (jitless, deterministic):
 Blocks count the toolchain's own work, not V8 compiling the code it writes; CPU time has both.
 
 - The 60-table module is the benchmark P2 was built for (60 tables and 60 queries, each a constant, sharing 2,200
-  functions). The shop is the one real ORM program in the repository: there the two caches together are worth 4%.
-- The human accepted "60 tables at 13 times a one-line check" for P2. With neither cache that is about 15 times by
-  CPU time here (24.1 s against 1.6 s).
+  functions). The shop has 8 tables: the data says the caches buy nothing at 8 tables and a third at 60, since the
+  gain grows with how many constants share code.
+- On one measure, CPU time against a one-line check (1.6 s): 9.6 times today, 15 times with neither cache. (The
+  "13 times" the human accepted was elapsed time, P3's 10.3 s.)
+- Not measured: an editor's recheck after an edit to a library function, where every constant reaching it is
+  computed again in one snapshot, the case the snapshot's layer is for.
 
 ## The options, with lines
 
@@ -73,10 +82,22 @@ same catch as 5 and one more: a value in an entry must hold no checker object, w
 
 ## Recommendation
 
-**A + B.** It is the only option here whose lines are surely saved (about −900 beyond step 1, the task's P2 undone
-but for the std's layer it generalised), and its cost falls on a synthetic benchmark, not on the one real program.
-If the 60-table figure matters more than the lines, **A alone** is the weaker trade (−350 for +27%), and B alone
-makes little sense: it leaves the written text keyed to entries nothing keeps.
+I recommended A + B. **The human ruled that both caches stay** (they matter in larger codebases) and asked for the
+kept code to be made DRY instead, with no new mechanism. What that found is below.
+
+## The unifications looked for, after the ruling
+
+| Pair | Verdict | Why |
+|---|---|---|
+| The written text names a function, type or dictionary by key and a constant by its place among the entry's references | **Not a repeat; tried and reverted** | Naming all four by place (61 lines fewer) fails `test/written-functions.test.ts` on `["floats", "sums"]`: one kept entry holds a different number of references in two programs, since `body` is set only where another member of its family is in the program (`FunctionTable.#bodies`). Keys are what every program agrees on; a constant has none. |
+| `KeptEntries.#toKeys`/`#fromKeys` against the written text's `ProgramNumbers` | Not a repeat | One renumbers IR through numbers of the cache's own (a reference field is a number, and a constant's value nests references); the other fills text by the Definition's key numbers, in another thread, with only the Definition. Neither side has what the other reads. Both predate nothing: the first is the std's layer, from before the task. |
+| `side-runs/slot-numbers.ts` | Not a renumbering | It names a mutable object of the caller's thread across a message, and tells the worker when it is collected. A key can't stand for it: two snapshots keep different code under one key. Writing the text on the caller's thread would remove it (about −45), by a second hand-off of emitted code beside the Definition: a new mechanism, not built. |
+| `tables/requests.ts` against the entries layer's logged reads | Not a repeat | A request is an effect on one program's tables (number this key here), not a read of the revision; the entries layer replays reads by comparing answers and has nothing to compare. From before the task, for the std's layer. The questions half is P18's (`RecordedClean`). |
+| `SnapshotLowering`'s table of `true`s, `GoneRead` | Stays | An entry can't hold the value: what is kept of a lowering is decided once its whole program is lowered (`keptOwners`: closed under what each asked), after the entry computed; and an entry outlives its snapshot, so holding the lowered code there would keep every snapshot's (the module's banner). |
+| `KeptEntries.function`/`type` hand-over, `#keepMade`'s two branches | **Unified** (`66c62f449d`, −5) | The same object built twice. |
+
+So beyond step 1 the kept code holds one small repeat. Its size is what two caches with different lifetimes, in two
+threads, over tables each program numbers its own way, take; the reviews' −600 assumed F.
 
 Not done: no build or count of A or B on real code (the plan gives the human the decision first); the estimates
 come from the files and symbols listed. Wall time was not usable at this load.
