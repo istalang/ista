@@ -13,6 +13,9 @@
  * - **Memory is its thread's to bound**: this runner runs where it is called, so what fuel doesn't
  *   price, a joined string and an `Int`'s size, is bounded only where a host runs it in a thread of
  *   a limited heap, as the executable does (cli/commands/side-runs/worker-runner.ts).
+ * - **Its code names each register by its index**: none of it ships, and sharing names costs work
+ *   quadratic in the registers an entry holds at once (codegen/registers/names.ts), which a
+ *   constant written as a literal of thousands of items holds.
  * - **Each end says whether its run printed a trace** (`SideEnd.traced`), which the binding hears
  *   of the run (run/compiled/traces.ts).
  * - Its natives are given by the composition root: the runtime can't import the std's.
@@ -38,7 +41,7 @@ export function sideProgramRunner(
   return {
     run: ({ definition, keys, written }) => {
       const keyed = keyedTablesOf({ definition });
-      const live = { code: compiledInProcess(definition, { written }) };
+      const live = { code: compiledInProcess(definition, { written, naming: 'indexed' }) };
       return keys.map((key) => {
         // Neither is read: a side run refuses both; a start binds them all the same.
         let traced = false;

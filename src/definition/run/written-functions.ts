@@ -10,8 +10,8 @@
  *   constant by its place among those the
  *   entry refers to, in the order its schema is walked (definition/references.ts), since a
  *   constant has no key and its text spells its program's numbers.
- * - **Kept for one way of writing:** as a run writes code, registers sharing names
- *   (codegen/registers/names.ts), for a program left unfolded, where an entry's dictionary, if it
+ * - **Kept for one way of writing:** as the build's runner writes code, each register named by its
+ *   index (codegen/registers/names.ts), for a program left unfolded, where an entry's dictionary, if it
  *   reads one (a field loop's passes), is its own.
  */
 

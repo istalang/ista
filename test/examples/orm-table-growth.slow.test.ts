@@ -195,11 +195,8 @@ describe('a literal leaving four times the fields to their defaults', {
 }, () => {
   const { growth: run } = growthsOf(defaultedLiteral);
 
-  // Its build past lowering isn't held: the code generator's shared register names are quadratic
-  // in the registers an entry holds at once (docs/work/tracker.md, B966), 5.8 times over the whole
-  // check here.
-  it('is lowered for a run in under four and a half times the work', () => {
-    expect(run('lowering')).toBeLessThan(4.5);
+  it('is checked, its run among it, in under four and a half times the work', () => {
+    expect(run('whole')).toBeLessThan(4.5);
   });
 });
 

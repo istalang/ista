@@ -3,6 +3,7 @@
  * found by walking what each read, each entry once.
  */
 
+import { pushAll } from '../../collections/stack.ts';
 import { unreachable } from '../../unreachable.ts';
 import type { Entry, NotesGiven, Table } from './entry.ts';
 
@@ -27,7 +28,7 @@ export function unwalkedNotes<Note>(entry: Entry<Note>, walked: WalkedEntries): 
     if (!walked.has(next)) {
       walked.add(next);
       notes.push(...next.notes);
-      pending.push(...next.reads);
+      pushAll(pending, next.reads);
     }
   }
   return notes;
@@ -56,7 +57,7 @@ function newNotesOfReads<Note>(entry: Entry<Note>, given: NotesGiven<Note>): rea
     if (!(walked.has(next) || reached.has(next))) {
       (next.open ? reached : walked).add(next);
       notes.push(...next.notes);
-      pending.push(...next.reads);
+      pushAll(pending, next.reads);
     }
   }
   given.open = [...reached].filter((each) => each !== entry);
