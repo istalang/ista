@@ -28,7 +28,7 @@ import { compiledInProcess } from '../run/compiled/in-process.ts';
 import type { Refusing } from '../run/executions/refused-capabilities.ts';
 
 /** What every side run refuses (the banner). */
-const refusing: Refusing = new Set(['clock', 'random', 'log', 'host']);
+const refusing: Refusing = new Set(['clock', 'random', 'log', 'host', 'instance']);
 
 /** The runner starting each side program's starts on `natives`, each spending `fuel` at most. */
 export function sideProgramRunner(

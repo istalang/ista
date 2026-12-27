@@ -70,5 +70,6 @@ it('judges a chain of calls as long as a program writes, no deeper on the stack'
   const checker = checkedApart(stdProgramOf({ main: top, lib: chain }));
   const [message, ...others] = checker.diagnosticsOf(idOf('main')).map((each) => each.message);
   expect(others).toEqual([]);
-  expect(message).toMatch(/^'top' is @CompileTime and, through 'f5999', .*'f0', reaches 'never'/u);
+  expect(message?.startsWith("'top' is @CompileTime and, through 'f5999', 'f5998', ")).toBe(true);
+  expect(message?.includes("'f0', reaches 'never', which no build can use")).toBe(true);
 });

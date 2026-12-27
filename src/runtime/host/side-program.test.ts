@@ -107,6 +107,7 @@ describe('a side run refuses', () => {
       ["from '/std/random' import * as random", 'fn read() -> Int: random.integer(0..10)'],
     ],
     ['log', ["from '/std/log' import * as log", 'fn read() -> Int:', '  log.info("hi")', '  1']],
+    ['instance', ["from '/std/runtime' import id", 'fn read() -> Int: if id() == "": 0 else: 1']],
     ['host', ['extern fn ask() -> Int', 'fn read() -> Int: ask()']],
   ])('%s, as its own failure where reached', (capability, body) => {
     expect(sideEnded(body, 'read')).toMatchObject({

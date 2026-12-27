@@ -1657,12 +1657,12 @@ struct CompileTime:
   """
   On a function, what the build may do with it. `@CompileTime` says the build may run it, and asks
   at its declaration for what could keep a build from that while it computes a type: naming an
-  alias computed by a call, reaching a function the build never runs, or reading a constant
-  holding a function. The functions it calls need no annotation: their code is judged as its own.
-  `@CompileTime{false}`, on an extern, says the build never runs it, as it never reads a clock:
-  computing a constant, an annotation or a type by a call that meets it is a compile error, and so
-  is a `@CompileTime` function reaching it. A host's externs are never run by a build, with or
-  without it. Other code calls either freely.
+  alias computed by a call, reaching a function no build can use, or reading a constant holding a
+  function. The functions it calls need no annotation: their code is judged as its own.
+  `@CompileTime{false}` says no build can use the function, as none reads a clock: a constant, an
+  annotation or a type computed by a call whose code reaches it is a compile error, in a branch
+  never taken too, and so is a `@CompileTime` function reaching it. A host's externs are no
+  build's either, with or without it. Other code calls either freely.
   """
   runs: Bool = true
 

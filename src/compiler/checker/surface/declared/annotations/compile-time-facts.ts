@@ -34,6 +34,11 @@ export type Offence =
 export interface Reached {
   readonly offence: Offence;
   readonly through: readonly string[];
+  /**
+   * Whether a constant's initializer lies on the way: code the build runs computing that constant,
+   * apart from whatever reads it, so a value reading it leaves the offence to the constant's own.
+   */
+  readonly ofConstant: boolean;
 }
 
 /** Code some code brings in at one of its nodes, judged as its own. */

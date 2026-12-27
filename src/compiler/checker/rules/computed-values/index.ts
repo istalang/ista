@@ -11,6 +11,8 @@
  *   reports nothing more.
  * - **A value whose run needs a body being checked is a cycle** (5961, 5027): that check waits on
  *   the value, as a body's derived codec reads a `@JsonName`; reported at the value, nothing run.
+ * - **Nothing runs that reaches what no build can use** (§5.5, `neverRunReachedBy`): a function
+ *   carrying `@CompileTime{false}` or a host's extern, reported at the value with the calls to it.
  * - **A run's failure is reported at the value**: a panic, spent fuel, a capability a build
  *   refuses, a result no form holds; its trace names the function that failed.
  *
@@ -32,6 +34,7 @@ import {
   valueRootOf,
 } from '../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
+import { neverRunReachedBy } from '../annotations/compile-time.ts';
 import { literalValue } from './literal-value.ts';
 
 /** A value written where its failure is reported: a constant's or an annotation's. */
@@ -74,6 +77,13 @@ export function computed(
       if (!checkedClean.ownSoFar()) {
         return undefined;
       }
+      const reaches = neverRunReachedBy(checker, module, valueRootOf(owner), body);
+      if (reaches !== undefined) {
+        const { offence, through } = reaches;
+        return {
+          failure: { kind: 'neverRun', reached: offence.reached, why: offence.why, through },
+        };
+      }
       const evaluation = checker.constantEvaluator.evaluate({ owner, checkedClean });
       if ('reachesMistake' in evaluation) {
         return checkedClean.reachedChecking() ? { cycle: true } : undefined;
@@ -115,6 +125,10 @@ export function runFailureDiagnostic(
   failure: ConstantFailure,
 ) {
   switch (failure.kind) {
+    case 'neverRun': {
+      const { through, reached, why } = failure;
+      return checkerDiagnostics.valueReachesNeverRun(span, computing, through, reached, why);
+    }
     case 'panicked':
       return checkerDiagnostics.valuePanicked(span, computing, failure.message, failure.trace);
     case 'refused':

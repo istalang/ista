@@ -6,8 +6,11 @@
  * match: running out of fuel and a refused capability are no panics.
  */
 
-/** A capability a build-time run is refused (§5.1): the clock, randomness, the log, the host. */
-export type RefusedCapability = 'clock' | 'random' | 'log' | 'host';
+/**
+ * A capability a build-time run is refused (§5.1): the clock, randomness, the log, the host, and
+ * the name of the instance running, which a build has none of.
+ */
+export type RefusedCapability = 'clock' | 'random' | 'log' | 'host' | 'instance';
 
 /** How a run ended without a value, with the trace of where it stood. */
 export type RunFailure =
@@ -16,9 +19,17 @@ export type RunFailure =
   | { readonly kind: 'outOfFuel'; readonly trace: string };
 
 /**
- * Why the build has no value where it computed one (§5.1): its run failed, or what the run gave
- * can't be kept as data, such as a lambda the run made, whose code lives in the run alone.
+ * Why the build has no value where it computed one (§5.1): its run failed; what the run gave
+ * can't be kept as data, such as a lambda the run made, whose code lives in the run alone; or its
+ * code reaches, `through` these calls, what no build can use, so nothing ran (§5.5): a function
+ * its annotation says so of (`marked`), or a host's extern.
  */
 export type ConstantFailure =
   | RunFailure
-  | { readonly kind: 'unconvertible'; readonly what: string };
+  | { readonly kind: 'unconvertible'; readonly what: string }
+  | {
+      readonly kind: 'neverRun';
+      readonly reached: string;
+      readonly why: 'marked' | 'host';
+      readonly through: readonly string[];
+    };

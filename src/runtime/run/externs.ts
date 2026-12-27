@@ -187,6 +187,7 @@ function contextOf(
     types: run.tables.types,
     values: run.values,
     get instance() {
+      requireAllowed(binding.refusing, 'instance');
       return run.instance.name;
     },
     version: binding.version,

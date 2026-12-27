@@ -204,17 +204,22 @@ export const boundaryTemplates = {
   compileTimeReaches: {
     code: 5977,
     message: (name: string, through: readonly string[], reached: string, why: 'marked' | 'host') =>
-      `'${name}' is @CompileTime and${throughText(through)} reaches '${reached}', which no build can use: it is ${why === 'marked' ? 'marked @CompileTime{false}' : "a host's extern"} (§5.5).`,
+      `'${name}' is @CompileTime and${throughText(through)} reaches '${reached}', which no build can use: it is ${neverRun[why]} (§5.5).`,
   },
   compileTimeReads: {
     code: 5980,
     message: (name: string, through: readonly string[], constant: string, type: string) =>
       `'${name}' is @CompileTime and${throughText(through)} reads the constant '${constant}', whose type ${type} holds a function: what it calls isn't known here (§5.5).`,
   },
-  compileTimeFalseOnCode: {
+  valueReachesNeverRun: {
     code: 5981,
-    message: (name: string) =>
-      `'${name}' has code, which the build runs wherever a value's call reaches it: @CompileTime{false} stands on an extern, and a function with code is never run through the externs it reaches (§5.5).`,
+    message: (
+      computing: string,
+      through: readonly string[],
+      reached: string,
+      why: 'marked' | 'host',
+    ) =>
+      `Computing ${computing}${throughText(through)} reaches '${reached}', which no build can use: it is ${neverRun[why]} (§5.5).`,
   },
   computingCall: {
     code: 5978,
@@ -222,6 +227,9 @@ export const boundaryTemplates = {
       `An alias is computed by a call of a named function taking type arguments alone and giving a Type; this ${found} (§4.6).`,
   },
 } as const;
+
+/** Why no build can use a function or a constant: what its annotation says, or whose it is. */
+const neverRun = { marked: 'marked @CompileTime{false}', host: "a host's extern" } as const;
 
 /** The calls leading from a `@CompileTime` function's own text to code at fault, as a message says them. */
 function throughText(through: readonly string[]): string {

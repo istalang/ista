@@ -17,6 +17,7 @@ export const capabilityNames = {
   random: 'random values',
   log: 'the log',
   host: "a host's externs",
+  instance: "its instance's name",
 } as const satisfies Record<RefusedCapability, string>;
 
 /** What `failure` says. */

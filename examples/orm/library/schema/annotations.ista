@@ -67,22 +67,27 @@ trait Referring:
   """An annotation saying which column a field refers to, whatever table it is of."""
   fn target(self: Self) -> Target
 
+@CompileTime
 fn target<R: {}, K in keyof(R)>(self: References<R, K>) -> Target:
   """The column of the field `K` of the table whose rows are `R`."""
   Target{table: tableName<R>(), column: columnName<R, K>()}
 
+@CompileTime
 fn tableName<R: {}>() -> String:
   """What the database calls the table whose rows are `R`."""
   annotation<Table, R>()?.name ?? snakeCase(annotation<TypeName, R>()?.name ?? "")
 
+@CompileTime
 fn columnName<R: {}, K in keyof(R)>() -> String:
   """What the database calls the column of `R`'s field `K`."""
   columnNameOf(annotation<Column, R, K>(), K)
 
+@CompileTime
 fn columnNameOf(given: Column?, field: String) -> String:
   """What the database calls the column of `field`, whose `@Column` is `given`."""
   given?.name ?? snakeCase(field)
 
+@CompileTime
 fn snakeCase(name: String) -> String:
   """`name` in snake case: `teamId` is `team_id`, `userID` `user_id`, `HTTPServer` `http_server`, `address2` itself."""
   const letters = [for each in name: each]
@@ -95,8 +100,10 @@ fn snakeCase(name: String) -> String:
     ) + letters[i].toLowerCase()
   words
 
+@CompileTime
 fn _isCapital(letter: String) -> Bool:
   letter.toLowerCase() != letter
 
+@CompileTime
 fn _isSmall(letter: String) -> Bool:
   letter.toUpperCase() != letter

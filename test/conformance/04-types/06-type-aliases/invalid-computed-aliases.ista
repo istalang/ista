@@ -1,7 +1,7 @@
 # What an alias computed by a call refuses (§4.6). Its body is one call of a named function taking
 # type arguments alone and giving a `Type`, and only it states a bound. A use's failure is an error
 # where the use is written, naming the use and the function, in whichever module: a result outside
-# the bound, a panic, spent fuel, a capability a build refuses. A function holding a mistake
+# the bound, a panic, spent fuel, code reaching what no build can use. A function holding a mistake
 # reports it where it is, and its uses nothing more.
 
 from '/std/time' import now
@@ -37,7 +37,7 @@ fn panicking(k: Panics<User>): ()
 fn spinning(k: Spins<User>): ()
 #~^ 5972 `Spins<User>`
 fn reading(k: Clocked<User>): ()
-#~^ 5971 `Clocked<User>`
+#~^ 5981 `Clocked<User>`
 fn reaching(k: Mistaken<User>): ()
 
 # A generic use is judged where an instantiation closes it.

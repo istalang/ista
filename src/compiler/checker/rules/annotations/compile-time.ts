@@ -17,11 +17,9 @@
  *   with no code of its own, by its signature, as code is: a std extern, and what builds a struct
  *   or a variant, with the defaults of the fields the call leaves out, which run where it is
  *   built. Any other's code is judged as the function's own, through what it calls in turn, so
- *   the annotation never spreads to what a function calls. Only a function the build never runs
- *   is refused (5977): an extern carrying `@CompileTime{false}`, or a host's, a function or a
- *   constant, which every build-time run refuses (runtime/run/executions/refused-capabilities.ts). A run refuses where
- *   a native reaches a capability, never by a mark on code, so the annotation saying it stands on
- *   an extern alone (5981): on a function with code it would promise what no run holds it to.
+ *   the annotation never spreads to what a function calls. Only what no build can use is
+ *   refused (5977): a function carrying `@CompileTime{false}`, with code or none, or a host's
+ *   extern, a function or a constant.
  * - A constant read is its declaration run before the function: a type holding a function is
  *   refused (5980), since what that calls is written nowhere near; any other is judged as code,
  *   its written type and its initializer.
@@ -36,6 +34,13 @@
  * of calls as long as a program writes is no deeper on the stack. A judged function reports its
  * own code's mistakes at their nodes, and what the code it brings in reaches at the node of its
  * own text bringing it in, with the calls from there to the code at fault.
+ *
+ * The same reach is asked of each value the build computes before its run (5981,
+ * `neverRunReachedBy`): a constant's, an annotation's or a computed alias's code reaching what no
+ * build can use is refused with the calls to it, in a branch never taken too, so the annotation
+ * holds on code with no native to refuse it. A run still refuses the capability where a native
+ * reaches it (runtime/run/executions/refused-capabilities.ts), which catches what is reached
+ * through a function held as a value, written nowhere near.
  *
  * Rejected: refusing a callee for lacking the annotation, the rule's first shape. The annotation
  * then spread to everything a function reached, a constant's initializer among it, where it is
@@ -96,13 +101,13 @@ export function compileTimeFacts(checker: CheckerContext): CompileTimeFacts {
   const reachedBy = closedSets(checker.entries, {
     name: 'compile-time reach',
     identityOf: (code: JudgedCode) => checker.typeKeys.identityOf(identified(checker, code)),
-    own: (code) => own.get(code).refused.map(({ offence }) => ({ offence, through: [] })),
+    own: (code) => own.get(code).refused.map(({ offence }) => ownOffence(offence)),
     edgesOf: (code) => own.get(code).brought,
     targetOf: (brought: Brought) => brought.code,
     through: (_code, brought, reached: readonly Reached[]) => reachedThrough(brought, reached),
-    keyOf: ({ offence }) => keyOf(offence),
+    keyOf: reachedKey,
     equal: (first, second) =>
-      keyOf(first.offence) === keyOf(second.offence) &&
+      reachedKey(first) === reachedKey(second) &&
       first.through.join(' ') === second.through.join(' '),
   });
   return {
@@ -116,12 +121,25 @@ export function compileTimeFacts(checker: CheckerContext): CompileTimeFacts {
   };
 }
 
+/** `offence` as the code doing it reaches it. */
+function ownOffence(offence: Offence): Reached {
+  return { offence, through: [], ofConstant: false };
+}
+
 /** `reached`, the offences `brought`'s code reaches, as the code bringing it in reaches them. */
 function reachedThrough(brought: Brought, reached: readonly Reached[]): readonly Reached[] {
-  const { name } = brought;
-  return name === undefined
-    ? reached
-    : reached.map(({ offence, through }) => ({ offence, through: [name, ...through] }));
+  const { name, code } = brought;
+  const constant = !(code.kind === 'FunctionDeclaration' || code.kind === 'LeftDefault');
+  return reached.map(({ offence, through, ofConstant }) => ({
+    offence,
+    through: name === undefined ? through : [name, ...through],
+    ofConstant: ofConstant || constant,
+  }));
+}
+
+/** What tells one reached offence from another: the offence, and whether a constant computes it. */
+function reachedKey({ offence, ofConstant }: Reached): string {
+  return `${keyOf(offence)}${ofConstant ? ' of a constant' : ''}`;
 }
 
 /** What tells one offence from another, whichever calls lead to it. */
@@ -175,10 +193,7 @@ function codeOf(checker: CheckerContext, judged: JudgedCode): Code {
   return { module, roots: [judged], calls: callsRunBy(checker, body === undefined ? [] : [body]) };
 }
 
-/**
- * Reports `@CompileTime{false}` on a function with code, and what each function carrying
- * `@CompileTime` under `declaration` does that the rule refuses; `bodies` hold their calls.
- */
+/** Reports what each function carrying `@CompileTime` under `declaration` does that the rule refuses; `bodies` hold their calls. */
 export function checkCompileTime(
   checker: CheckerContext,
   module: ModuleId,
@@ -186,19 +201,10 @@ export function checkCompileTime(
   bodies: readonly (CheckedBody | undefined)[],
 ): void {
   const tree = checker.inputs.treeOf(module);
-  const annotated = nodesUnder(tree, declaration).flatMap((node) => {
-    const runs =
-      node.kind === 'FunctionDeclaration' ? checker.annotations.compileTimeOf(node) : undefined;
-    return node.kind === 'FunctionDeclaration' && runs !== undefined ? [{ node, runs }] : [];
-  });
-  for (const { node, runs } of annotated) {
-    // Nothing refuses code where a run meets it: only an extern's native does (the banner).
-    if (!(runs || node.isExtern)) {
-      const name = declaredFunctionName(node);
-      checker.report(module, checkerDiagnostics.compileTimeFalseOnCode(node.name.span, name));
-    }
-  }
-  const marked = annotated.flatMap(({ node, runs }) => (runs ? [node] : []));
+  const marked = nodesUnder(tree, declaration).filter(
+    (node) =>
+      node.kind === 'FunctionDeclaration' && checker.annotations.compileTimeOf(node) === true,
+  );
   if (marked.length === 0) {
     return;
   }
@@ -210,8 +216,51 @@ export function checkCompileTime(
     const extent = extentIn(tree, each);
     const calls = callsRunBy(checker, checked, (site) => encloses(extent, spanIn(tree, site.span)));
     const facts = factsOf(checker, { module, roots: [each], calls });
-    judge({ checker, module, name: declaredFunctionName(each), seen }, facts);
+    for (const { at, reached } of reachedAt(checker, facts)) {
+      report(
+        { checker, module, name: declaredFunctionName(each as FunctionDeclaration), seen },
+        at,
+        reached,
+      );
+    }
   }
+}
+
+/**
+ * What no build can use that the code of a value the build computes reaches: `root` its expression,
+ * of `module`, and `body` its checking; undefined where it reaches none (§5.5).
+ */
+export function neverRunReachedBy(
+  checker: CheckerContext,
+  module: ModuleId,
+  root: SyntaxNode,
+  body: CheckedBody,
+): (Reached & { readonly offence: { readonly kind: 'reaches' } }) | undefined {
+  const facts = factsOf(checker, { module, roots: [root], calls: callsRunBy(checker, [body]) });
+  for (const { reached } of reachedAt(checker, facts)) {
+    const { offence } = reached;
+    if (offence.kind === 'reaches' && !reached.ofConstant) {
+      return { ...reached, offence };
+    }
+  }
+  return undefined;
+}
+
+/** Every offence `facts`' code reaches, its own among them, each at the node of that code reaching it. */
+function reachedAt(
+  checker: CheckerContext,
+  facts: Facts,
+): readonly { readonly at: NodeOf<string>; readonly reached: Reached }[] {
+  const { reachedBy } = checker.annotations.compileTimeFacts;
+  return [
+    ...facts.refused.map(({ at, offence }) => ({ at, reached: ownOffence(offence) })),
+    ...facts.brought.flatMap((brought) =>
+      reachedThrough(brought, reachedBy(brought.code)).map((reached) => ({
+        at: brought.at,
+        reached,
+      })),
+    ),
+  ];
 }
 
 /** A `@CompileTime` function being judged. */
@@ -222,19 +271,6 @@ interface Judged {
   readonly name: string;
   /** What was reported at a site of its own text, each once. */
   readonly seen: Set<string>;
-}
-
-/** Reports what `facts`, `judged`'s own code's, refuse: its own, and what the code it brings in reaches. */
-function judge(judged: Judged, facts: Facts): void {
-  const { compileTimeFacts: kept } = judged.checker.annotations;
-  for (const { at, offence } of facts.refused) {
-    report(judged, at, { offence, through: [] });
-  }
-  for (const brought of facts.brought) {
-    for (const reached of reachedThrough(brought, kept.reachedBy(brought.code))) {
-      report(judged, brought.at, reached);
-    }
-  }
 }
 
 /** Reports `reached` at `at`, a node of `judged`'s own text, once. */

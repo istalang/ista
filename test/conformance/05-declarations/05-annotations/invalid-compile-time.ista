@@ -7,6 +7,7 @@
 # through a witness is still the cycle error at the use (5975, §4.6). A local function carrying it
 # is judged as any other.
 
+from '/std/runtime' import id
 from '/std/time' import now
 
 struct User:
@@ -230,7 +231,7 @@ fn byClockFar() -> Int: twiceStamped()
 # where it is read, the constants it reads in turn among them.
 
 const seed = helper(1)
-#~^ 5971 `helper(1)`
+#~^ 5981 `helper(1)`
 const grown = seed + 1
 const keyed: Gen<User> = "id"
 
@@ -251,24 +252,97 @@ fn outerMarked() -> Int:
   #~^ 5977 `helper(n)`
   innerMarked(1)
 
-# `@CompileTime{false}` says the build never runs a function, which only an extern's native holds
-# a run to: on a function with code it is refused, and what such a function reaches is found
-# through it all the same.
+# `@CompileTime{false}` says no build can use a function, with code or none: a function carrying
+# `@CompileTime` reaching one is refused, and so is a value the build computes whose code reaches
+# one, a constant's, an annotation's or a computed alias's, in a branch never taken too (5981).
 
 @CompileTime{false}
-fn wrapsClock() -> Int: now().value
-#~^ 5981 `wrapsClock`
+fn perRun(n: Int) -> Int: n + 1
 
 @CompileTime{false}
 extern fn stays(n: Int) -> Int
+
+fn viaPerRun(n: Int) -> Int: if n > 100: perRun(n) else: n
 
 @CompileTime
 fn byMarkedExtern() -> Int: stays(1)
 #~^ 5977 `stays(1)`
 
 @CompileTime
-fn byWrapped() -> Int: wrapsClock()
-#~^ 5977 `wrapsClock()`
+fn byMarkedCode() -> Int: viaPerRun(1)
+#~^ 5977 `viaPerRun(1)`
+
+const direct = perRun(1)
+#~^ 5981 `perRun(1)`
+
+const neverTaken = viaPerRun(1)
+#~^ 5981 `viaPerRun(1)`
 
 const stampedAt = stamped()
-#~^ 5971 `stamped()`
+#~^ 5981 `stamped()`
+
+const named = id()
+#~^ 5981 `id()`
+
+const hostedValue = hosted(1) + deadline
+#~^ 5981 `hosted(1) + deadline`
+
+struct Tagged { n: Int }
+
+@Tagged{viaPerRun(1)}
+#~^ 5981 `Tagged{viaPerRun(1)}`
+struct Carrying { n: Int }
+
+fn madeLate<R: {}>() -> Type:
+  perRun(1)
+  Type.union([for K in keyof(R): Type.literal(K)])
+
+type Late<R: {}>: keyof(R) = madeLate<R>()
+
+fn usesLate(value: Late<Tagged>) -> Int: 1
+#~^ 5981 `Late<Tagged>`
+
+# A function named as a value is code the value may run, reached as a call of it is.
+fn applied(make: fn() -> Int) -> Int: make()
+fn nameGiven() -> Int: if id() == "": 0 else: 1
+
+const held = applied(stamped)
+#~^ 5981 `applied(stamped)`
+
+const heldName = applied(nameGiven)
+#~^ 5981 `applied(nameGiven)`
+
+# A default a literal leaves its field to is judged by which field it is: of two literals of one
+# struct reached from one call, each leaves its own, whichever is met first.
+struct Stamped:
+  plain: Int = 1
+  stamp: Int = now().value
+
+fn plainLeft() -> Int: Stamped{stamp: 1}.plain
+fn stampLeft() -> Int: Stamped{plain: 1}.stamp
+fn harmlessFirst() -> Int: plainLeft() + stampLeft()
+fn harmfulFirst() -> Int: stampLeft() + plainLeft()
+
+@CompileTime
+fn defaultsInOrder() -> Int: harmlessFirst()
+#~^ 5977 `harmlessFirst()`
+
+@CompileTime
+fn defaultsSwapped() -> Int: harmfulFirst()
+#~^ 5977 `harmfulFirst()`
+
+@CompileTime
+fn plainAlone() -> Int: plainLeft()
+
+# A host's extern constant is no more the build's than its functions, read here or through a call.
+extern deadline: Int
+
+fn viaDeadline() -> Int: deadline
+
+@CompileTime
+fn readsHosted() -> Int: deadline
+#~^ 5977 `deadline`
+
+@CompileTime
+fn reachesHosted() -> Int: viaDeadline()
+#~^ 5977 `viaDeadline()`

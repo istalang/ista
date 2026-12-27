@@ -52,7 +52,7 @@ The field's name is written here, because `@Column{buyerColumn}` would mean a fi
 | `@Waypoint{"…"}` | a line that waits | [names the place](/reference/testing-instances/) |
 | `@Warn{"…"}`, `@BlocksRelease` | a function | [warns](/reference/own-messages/) wherever it is used |
 | `@CompileTime` | a function | makes the compiler check, where the function is written, that it can run it while [computing a type](/reference/type-aliases/). The functions it calls need no annotation |
-| `@CompileTime{false}` | an extern function | says the build never runs it, as it never reads the clock |
+| `@CompileTime{false}` | a function | says no build can use it, as none reads the clock: a constant, an annotation or a computed type whose code reaches it is an error |
 | `@MustUse{"…"}` | a struct or an enum | makes [ignoring a value](/reference/own-messages/) an error |
 | `@OnUnmet{message: "…"}` | a trait | [words the message](/reference/own-messages/) for a type that doesn't meet it |
 | `@OnEmpty{"…"}` | a type alias | words the message for a [type `match`](/reference/type-matches/) without a fitting case |
