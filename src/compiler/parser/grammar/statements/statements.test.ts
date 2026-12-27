@@ -5,7 +5,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { reportedIn } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import {
+  block,
   bodyOf,
   dumpClean,
   dumpOf,
@@ -81,6 +83,86 @@ describe('assignments', () => {
     expect(dumpClean('statement', 'f(if a: x, y)')).toBe(
       expressionStatement(`(Call f [${ifThen('a', bodyOf('x'))} y])`),
     );
+  });
+
+  it('takes the targets after a one-line body within a call when an assignment follows', () => {
+    expect(dumpClean('statement', 'g(if c: a, b = (b, a))')).toBe(
+      expressionStatement(`(Call g [${ifThen('c', block('(Assignment [a b] = (Tuple [b a]))'))}])`),
+    );
+  });
+
+  // A target stands after a comma as it stands first (§4.5): whatever the look ahead reads of the
+  // tokens, a further target is the same tree as the same text written first, and reports nothing.
+  it.each([
+    'b',
+    'self.x',
+    'xs[i].f',
+    '*p',
+    't.0',
+    't.0.1',
+    't.0.1.x',
+    '(b, c)',
+    'Point{x, y}',
+    'mod.Point{x: px}',
+    'struct{x, y}',
+    'Box<Int>{v}',
+    'Box<Int?>{v}',
+    'Box<Box<Int>>{v}',
+    'Box<Array<Int>>{v}',
+    'Box<Int | String>{v}',
+    'Box<"low" | "high">{v}',
+    'Box<fn(Int) -> Int>{v}',
+    'Map<String, Int?>{m}',
+  ])('takes %s as a further target as it takes it first', (target) => {
+    const [head, tail] = ['(Assignment [', ' a] = v)'];
+    const first = dumpClean('statement', `${target}, a = v`);
+    expect(dumpClean('statement', `a, ${target} = v`)).toBe(
+      `${head}a ${first.slice(head.length, -tail.length)}] = v)`,
+    );
+  });
+
+  // What is no place is reported as none wherever it stands among the targets, the statement still
+  // an assignment: the comma is never left to what encloses the statement.
+  it.each([
+    '"s"',
+    'true',
+    'none',
+    '1.5',
+    '-b',
+    'not b',
+    'b + c',
+    'b ?? c',
+    'b as Int',
+    'x!',
+    'b.c!.d',
+    'b?[0]',
+    'b?(0)',
+    'x?.b',
+    'f(1).x',
+  ])('reports %s after a comma as no place, as it does first', (target) => {
+    const spotted = (text: string): unknown => {
+      const { node, rest, diagnostics, source } = parseAs('statement', text);
+      return { kind: node.kind, rest, reported: reportedIn(source, diagnostics) };
+    };
+    expect(spotted(`a, ${target} = v`)).toEqual(spotted(`${target}, a = v`));
+  });
+
+  // A lambda is no target, and a bare one after the comma is not tried as one: the `:` of its head
+  // reads as a body's to the look ahead (statement.ts `targetsAhead`).
+  it.each(['fn x: x', 'fn(x): x', 'async fn(x) -> Int: x', 'xs.map fn x: x'])(
+    'leaves the comma before the bare lambda %s',
+    (lambda) => {
+      const { node, rest } = parseAs('statement', `a, ${lambda} = v`);
+      expect({ kind: node.kind, isLeft: rest > 0 }).toEqual({
+        kind: 'ExpressionStatement',
+        isLeft: true,
+      });
+    },
+  );
+
+  it('leaves the comma where the tokens after it read as no targets', () => {
+    const { node, rest } = parseAs('statement', 'a, b c = 1');
+    expect({ kind: node.kind, rest }).toEqual({ kind: 'ExpressionStatement', rest: 5 });
   });
 });
 
