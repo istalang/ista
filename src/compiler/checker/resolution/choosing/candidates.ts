@@ -32,11 +32,12 @@ import type { TraitDeclaration } from '../../../syntax/declarations/type-declara
 import { isPlace } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
+import { anyTypesIn, computedTypesIn, openKeysIn } from '../../types/parts/type-parts.ts';
 import { keyedCandidates } from '../../types/traits/conditions/common-conditions.ts';
 import type { Requirement } from '../../types/traits/trait-bounds/index.ts';
 import type { ComputedType } from '../../types/type/computed/computed-types.ts';
 import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
+import { partsOfKind } from '../../types/type/type-children.ts';
 import { requirementsOn } from '../conformance/known-requirements.ts';
 import { type TraitCallOrigin, traitCallsOn } from '../conformance/union-traits.ts';
 import { argumentDependent, everyFunction, type Wanted, wants } from './argument-homes.ts';
@@ -231,6 +232,12 @@ export function receiverMembers(candidates: readonly Candidate[]): ReceiverMembe
 
 /** What brings the functions its trait bounds require as candidates (§8.2). */
 type RequirementHolder = TypeBinder | AnyType | ComputedType | MeetType;
+
+/**
+ * The meets `type` is or is built from, outermost first: each of a type not known yet, since the
+ * algebra reduces any other (Rule 6).
+ */
+const meetsIn = partsOfKind((type): type is MeetType => type.kind === 'meet', { inside: false });
 
 /** The type parameters, `any` types, computed types and meets `type` mentions. */
 function requirementHoldersIn(type: Type): readonly RequirementHolder[] {
