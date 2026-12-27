@@ -26,26 +26,23 @@ import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../../check.ts';
 import type { ContextReading, ContextRecords } from '../../../contexts/body/pass-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { computedValue } from '../../../rules/computed-values/index.ts';
+import { computedValue, valueCycle } from '../../../rules/computed-values/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import {
   type ConstantForm,
   formAt,
-  sameForm,
+  sameComputedForm,
 } from '../../../surface/declared/constants/constant-form.ts';
 import type { TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type ReadBody } from '../body-passes.ts';
-import { checkedCleanOf } from './checked-clean.ts';
 
 /** What ProgramChecker gives the unit: how to find a constant's module, and to check a value. */
 interface ConstantSeams {
@@ -88,13 +85,6 @@ const sameBindings = sameItems<TargetBinding>(
     sameItems()(first.path, second.path),
 );
 
-/** Whether two computations of a constant give the same value, or both none. */
-function sameValue(first: ConstantForm | undefined, second: ConstantForm | undefined): boolean {
-  return (
-    first === second || (first !== undefined && second !== undefined && sameForm(first, second))
-  );
-}
-
 export class ConstantChecks {
   readonly #seams: ConstantSeams;
   /** Each constant's type and its names' (the banner): what a body reading one checks against. */
@@ -122,10 +112,9 @@ export class ConstantChecks {
     const cyclic = <Answer>(standIn: Answer) => ({
       standIn: () => standIn,
       reportMember: (member: VariableDeclaration) => {
-        const [name] = member.targets.flatMap(targetNames);
         const module = seams.moduleOfItem(member);
-        if (name !== undefined && module !== undefined) {
-          checker.report(module, checkerDiagnostics.constantCycle(name.span, name.text));
+        if (module !== undefined) {
+          checker.report(module, valueCycle({ kind: 'constant', declaration: member }));
         }
       },
     });
@@ -138,7 +127,7 @@ export class ConstantChecks {
     this.#values = checker.entries.table({
       name: 'constant values',
       compute: (declaration, module) => this.#computed(module, declaration),
-      equal: sameValue,
+      equal: sameComputedForm,
       cyclic: cyclic(undefined),
     });
     this.#bodies = new BodyPasses(checker, {
@@ -257,11 +246,7 @@ export class ConstantChecks {
     if (type.kind === 'error') {
       return undefined;
     }
-    // The entry reads its value's own checking, so a mistake there is among what it reached
-    // (`CheckedClean.ownSoFar`) and nothing of it is lowered.
-    this.#bodies.final(declaration, module);
-    const owner = { kind: 'constant', declaration } as const;
-    return computedValue(checker, { owner, module }, checkedCleanOf(checker, module, owner));
+    return computedValue(checker, { kind: 'constant', declaration });
   }
 }
 

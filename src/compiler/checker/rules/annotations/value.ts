@@ -8,7 +8,7 @@
  * - **A value is closed** (closed-value.ts): it is computed where it is declared, so it names no
  *   variable of a function it stands in (5909).
  * - **One naming a type parameter of the declaration it stands on** is computed once per closed
- *   instantiation (`annotationValueAt`), the request at the owner's closed type arguments. Where
+ *   instantiation (`AnnotationValues.at`), the request at the owner's closed type arguments. Where
  *   no instantiation closes it, on a field or a function, it is refused (5914, index.ts).
  * - **It holds no value of an `any` type at any depth** (5919).
  */
@@ -24,34 +24,16 @@ import {
   canAnnotate,
   type ReadAt,
 } from '../../surface/declared/annotations/checked-annotation.ts';
-import type {
-  CheckedClean,
-  ValueOwner,
-} from '../../surface/declared/constants/constant-evaluator.ts';
 import {
   type ConstantForm,
   formsIn,
-  sameForm,
+  sameComputedForm,
 } from '../../surface/declared/constants/constant-form.ts';
 import { withTypesMapped } from '../../surface/declared/constants/form-types.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { NominalType } from '../../types/type/index.ts';
-import { computedValue } from '../computed-values/index.ts';
+import { computedValue, valueCycle } from '../computed-values/index.ts';
 import { localsNamedIn, namesTypeParameterIn } from './closed-value.ts';
-
-/** What the run of the value `owner` owns, of `module`, asks `checker` of the code it reaches. */
-type CleanOf = (checker: CheckerContext, module: ModuleId, owner: ValueOwner) => CheckedClean;
-
-/** What computing a value reads: the checker, and the clean check its composition root gives. */
-interface Computing {
-  readonly checker: CheckerContext;
-  readonly cleanOf: CleanOf;
-}
-
-/** What ProgramChecker gives: `Computing`, and each annotation's value checked as a value of its own. */
-export interface ValueSeams extends Computing {
-  readonly bodies: { readonly final: (annotation: Annotation, module: ModuleId) => CheckedBody };
-}
 
 /** An annotation's value, of `module`, and the checking of it. */
 interface Valued {
@@ -81,7 +63,7 @@ export function annotationType(
 
 /**
  * Whether the value of `annotation`, of `module`, an annotation of `type`, is computed once per
- * closed instantiation of the declaration it stands on (`annotationValueAt`): it has fields to
+ * closed instantiation of the declaration it stands on (`AnnotationValues.at`): it has fields to
  * compute, and names a type parameter only an instance closes.
  */
 export function isPerInstance(
@@ -96,11 +78,10 @@ export function isPerInstance(
  * undefined once what it can't be is reported, and where each instance computes its own.
  */
 function annotationValue(
-  computing: ValueSeams,
+  checker: CheckerContext,
   valued: Written,
   type: NominalType,
 ): ConstantForm | undefined {
-  const { checker } = computing;
   const { module, node } = valued;
   if (checker.fieldsOf(type)?.length === 0) {
     return { kind: 'struct', type, fields: [] };
@@ -112,50 +93,22 @@ function annotationValue(
   if (locals.length > 0 || isPerInstance(checker, { module, node, type })) {
     return undefined;
   }
-  return formOf(computing, valued, undefined);
-}
-
-/**
- * The value of `valued`, computed per instantiation, at `of`, the closed instance of the
- * declaration it stands on; undefined where it names a local, reported with its shared entry, and
- * once its failure is reported.
- */
-function annotationValueAt(
-  computing: ValueSeams,
-  valued: Written,
-  of: NominalType,
-): ConstantForm | undefined {
-  const { checker } = computing;
-  return localsNamedIn(checker, valued.module, valued.node).length > 0
-    ? undefined
-    : formOf(computing, valued, of);
+  return formOf(checker, valued, undefined);
 }
 
 /** `valued`'s value, closed at `of` where it is computed per instantiation, holding no `any`. */
 function formOf(
-  { checker, cleanOf, bodies }: ValueSeams,
+  checker: CheckerContext,
   { module, node }: Written,
   of: NominalType | undefined,
 ): ConstantForm | undefined {
-  // The entry reads its value's own checking, so a mistake there is among what it reached
-  // (`CheckedClean.ownSoFar`) and nothing of it is lowered.
-  bodies.final(node, module);
   const owner = { kind: 'annotation', module, annotation: node, ...(of && { of }) } as const;
-  const clean = cleanOf(checker, module, owner);
-  const form = computedValue(checker, { owner, module }, clean);
+  const form = computedValue(checker, owner);
   if (form !== undefined && [...formsIn(form)].some((part) => part.kind === 'any')) {
     checker.report(module, checkerDiagnostics.annotationHoldsAny(node.value.span));
     return undefined;
   }
   return form;
-}
-
-/** Whether two computations of an annotation give it the same value, or both none. */
-function sameAnnotationValue(
-  first: ConstantForm | undefined,
-  second: ConstantForm | undefined,
-): boolean {
-  return first === undefined || second === undefined ? first === second : sameForm(first, second);
 }
 
 /** An annotation computed per instantiation, at a closed instance of its declaration. */
@@ -177,20 +130,23 @@ export class AnnotationValues {
    */
   readonly #instances: EntryTable<CheckerNote, string, ConstantForm | undefined, AtInstance>;
 
-  constructor(seams: ValueSeams) {
-    const { checker } = seams;
+  constructor(checker: CheckerContext) {
     this.#checker = checker;
     this.#values = checker.entries.table({
       name: 'annotation values',
       compute: (node: Annotation, { module, type }: NominalTyped) =>
-        annotationValue(seams, { module, node }, type),
-      equal: sameAnnotationValue,
+        annotationValue(checker, { module, node }, type),
+      equal: sameComputedForm,
       cyclic: cyclicAt(checker, (node, { module }) => ({ node, module })),
     });
     this.#instances = checker.entries.table({
       name: 'annotation values at instances',
+      // One naming a local has no value: reported with its shared entry.
       compute: (_key: string, { node, of }: AtInstance) =>
-        annotationValueAt(seams, { module: of.entity.module, node }, of),
+        localsNamedIn(checker, of.entity.module, node).length > 0
+          ? undefined
+          : formOf(checker, { module: of.entity.module, node }, of),
+      equal: sameComputedForm,
       cyclic: cyclicAt(checker, (_key, { node, of }) => ({ node, module: of.entity.module })),
     });
   }
@@ -231,7 +187,7 @@ export function cyclicAt<Key, Context>(
     standIn: () => undefined,
     reportMember: (key: Key, context: Context) => {
       const { node, module } = written(key, context);
-      checker.report(module, checkerDiagnostics.annotationCycle(node.span));
+      checker.report(module, valueCycle({ kind: 'annotation', module, annotation: node }));
     },
   };
 }

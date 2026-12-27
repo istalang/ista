@@ -16,6 +16,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerNote } from '../../../contexts/context.ts';
+import type { CheckedBody } from '../../body/checked-body.ts';
 import type { ConstantClosureOwner, ConstantForm } from './constant-form.ts';
 
 /**
@@ -26,6 +27,17 @@ export type ConstantEvaluation =
   | { readonly form: ConstantForm }
   | { readonly failure: ConstantFailure }
   | { readonly reachesMistake: true };
+
+/**
+ * What computing a value gave: its run's form; why its run gave none; that the run needs code
+ * whose check waits on the value, a cycle; or nothing, a mistake it holds or reaches being
+ * reported where it is.
+ */
+export type Computed =
+  | { readonly form: ConstantForm }
+  | { readonly failure: ConstantFailure }
+  | { readonly cycle: true }
+  | undefined;
 
 /**
  * Whether the code a value's run reaches may run, as lowering asks of all it reaches, since only it
@@ -46,11 +58,6 @@ export interface CheckedClean extends CleanQuestions {
    * annotation's value, a type's layout).
    */
   readonly holdsWhole: () => boolean;
-  /**
-   * Whether a body the run would read was being checked when it was asked for, its check waiting
-   * on this value: a cycle, which stopped the run and which the value's owner reports.
-   */
-  readonly reachedChecking: () => boolean;
   /**
    * The same questions as lowering asks them inside a result several constants share (an entry
    * lowered once for all whose calls reach it): of the item alone, its text, its check and what it
@@ -94,6 +101,28 @@ export function valueRootOf(owner: ValueOwner): Expression {
     default:
       return owner satisfies never;
   }
+}
+
+/** The checking of the expression giving the value `owner` owns, as written. */
+export function valueBodyOf(
+  checker: Pick<Checker, 'constantBodyOf' | 'annotations' | 'computedAliases'>,
+  owner: ValueOwner,
+): CheckedBody | undefined {
+  switch (owner.kind) {
+    case 'constant':
+      return checker.constantBodyOf(owner.declaration);
+    case 'annotation':
+      return checker.annotations.bodyOf(owner.module, owner.annotation);
+    case 'alias':
+      return checker.computedAliases.bodyOf(owner.declaration);
+    default:
+      return owner satisfies never;
+  }
+}
+
+/** The module the value `owner` owns is written in. */
+export function valueModuleOf(checker: Pick<Checker, 'moduleOf'>, owner: ValueOwner): ModuleId {
+  return owner.kind === 'annotation' ? owner.module : checker.moduleOf(owner.declaration);
 }
 
 /** The one request: the whole body `owner` owns, closed, run as a function of no parameters. */

@@ -43,7 +43,7 @@ import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { AnnotationChecks, CheckerNote } from '../../contexts/context.ts';
+import type { AnnotationChecks, CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
@@ -65,16 +65,13 @@ import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
 import { type Placed, type PlaceFacts, placements, placeText } from './placements.ts';
-import {
-  AnnotationValues,
-  annotationType,
-  cyclicAt,
-  isPerInstance,
-  type ValueSeams,
-} from './value.ts';
+import { AnnotationValues, annotationType, cyclicAt, isPerInstance } from './value.ts';
 
-/** What ProgramChecker gives the unit: each annotation's value, checked as a value of its own. */
-type AnnotationSeams = ValueSeams;
+/** What ProgramChecker gives the unit: the checker, and each annotation's value checked as a value of its own. */
+interface AnnotationSeams {
+  readonly checker: CheckerContext;
+  readonly bodies: { readonly final: (annotation: Annotation, module: ModuleId) => CheckedBody };
+}
 
 export class Annotations implements AnnotationChecks {
   readonly #seams: AnnotationSeams;
@@ -111,7 +108,7 @@ export class Annotations implements AnnotationChecks {
       },
       cyclic: cyclicAt(seams.checker, (node, module) => ({ node, module })),
     });
-    this.#values = new AnnotationValues(seams);
+    this.#values = new AnnotationValues(seams.checker);
   }
 
   /** The annotations on `item` of `module`, standing at `place`, checked once. */

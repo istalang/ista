@@ -407,7 +407,9 @@ Simplification reviews, finding 4 of each. No behaviour changes; lines only go.
 
 Simplification reviews: Opus 6 to 9, Fable 6 and 8. After P16 and P17, whose code they touch.
 
-- One table of computed values for constants, annotations and aliases; the runner's threads share what they
+- Constants, annotations and aliases are computed one way behind one query (`checker.computed(owner)`: one clean
+  check, one own-checking read, one equality, one cycle wording); their tables stay, each a memo of its own key
+  holding no copy of another's (the human's ruling); the runner's threads share what they
   duplicate; an annotation's check walks declarations by the generic walk statements use, its hand-kept table of
   kinds deleted; reach is assembled once; `reachedChecking` beside the cut and the shared/per-instance annotation
   values are one each.
@@ -462,3 +464,23 @@ is fixed here.
 - What P21 added for large literals is removed where the fold makes it idle (side programs' registers named by
   index); the tracker's line for large record literals goes, B966 is restated or goes.
 - The report gives net lines, non-test source, by the lead's count; growth is justified line by line.
+
+## P23 · A large literal in a function's body is checked in linear work
+
+The human's ruling after P22 (tracker B967): both causes are fixed, in a phase of their own.
+
+- What exists and is reused first: P22's rule for a literal with nothing to compute
+  (`lowering/flow/constant-values.ts`: which constructs fold, at any depth, and what is left out). The phase first
+  tries to say "this literal computes nothing" once, for the checker's body analyses and for lowering alike (the
+  rule moved to where both read it, lowering asking it), so such a literal is one value to the copy facts and to
+  the lifetimes, with no temporaries of its parts; a second rule beside P22's is refused.
+- Where a literal does compute a part, the analyses themselves are linear: the copy facts' `siteIn`
+  (`rules/copies/flow-facts.ts`) no longer scans every value per temporary, and the lifetimes'
+  `NodeRelation.delete` (`rules/lifetimes/analysis/state/reach-state/node-relation.ts`) no longer walks every row
+  to forget a node, with no mirrored reverse relation (forgetting recorded once and masked where rows are read, or
+  better as measured).
+- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 rows checks within twice its `const` (2.7 s), the
+  same with one computed part per row (`("k", [n, 2, 3])`); a slow test holds both. No diagnostic changes: the
+  lifetimes' and copies' tests and conformance chapters 7 and 16 pass unchanged.
+- B967 leaves the tracker. The report gives net lines by the lead's count, growth justified line by line, and what
+  of P22's 270 lines the shared rule let go.

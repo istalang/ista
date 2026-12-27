@@ -42,6 +42,7 @@ import {
   type VariantMember,
 } from '../checker/surface/declared/checked-layout.ts';
 import { useSubstitution } from '../checker/surface/declared/computed-aliases.ts';
+import { valueBodyOf } from '../checker/surface/declared/constants/constant-evaluator.ts';
 import type { ContextParameter } from '../checker/surface/declared/parameters.ts';
 import type { FlowFunction } from '../checker/surface/flow/flow-ir.ts';
 import { withoutDifferences } from '../checker/types/algebra/layout.ts';
@@ -218,16 +219,10 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
       return checker.bodyOf(owner.instance.declaration);
     case 'defaults':
       return checker.defaultsOf(owner.instance.declaration);
-    case 'annotation':
-      return checker.annotations.bodyOf(owner.module, owner.annotation);
-    case 'alias':
-      return checker.computedAliases.bodyOf(owner.declaration);
-    case 'constant':
-      return checker.constantBodyOf(owner.declaration);
     case 'contextConstant':
       return checker.contextConstants.bodyOf(owner.declaration);
     default:
-      return owner satisfies never;
+      return valueBodyOf(checker, owner);
   }
 }
 
