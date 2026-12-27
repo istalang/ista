@@ -177,12 +177,21 @@ export class Annotations implements AnnotationChecks {
     return suite === undefined ? undefined : this.textsOf(suite).get('title');
   }
 
-  /** Read from the annotations' heads alone, as `carries` reads them; `@RunTime` beside the other wins. */
+  /**
+   * Its head first, as `carries` reads it, so a function without the annotation computes no
+   * value; one whose value has a mistake, reported there, reads as the bare annotation.
+   */
   compileTimeOf(declaration: FunctionDeclaration): boolean | undefined {
-    if (this.carries(declaration, 'runTime')) {
-      return false;
+    const mark = this.carries(declaration, 'compileTime')
+      ? this.namedOn(declaration, known.compileTime)
+      : undefined;
+    if (mark === undefined) {
+      return undefined;
     }
-    return this.carries(declaration, 'compileTime') ? true : undefined;
+    const form = this.valueAt(mark);
+    const fields = this.#seams.checker.fieldsOf(mark.type) ?? [];
+    const runs = form?.kind === 'struct' ? namedValues(fields, form.fields).get('runs') : undefined;
+    return !(runs?.kind === 'primitive' && runs.value === false);
   }
 
   /** The String fields of `annotation`, by name. */

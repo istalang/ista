@@ -18,8 +18,10 @@
  *   or a variant, with the defaults of the fields the call leaves out, which run where it is
  *   built. Any other's code is judged as the function's own, through what it calls in turn, so
  *   the annotation never spreads to what a function calls. Only a function the build never runs
- *   is refused (5977): one carrying `@RunTime`, or a host's extern, which every
- *   build-time run refuses (runtime/run/executions/refused-capabilities.ts).
+ *   is refused (5977): an extern carrying `@CompileTime{false}`, or a host's, which every
+ *   build-time run refuses (runtime/run/executions/refused-capabilities.ts). A run refuses where
+ *   a native reaches a capability, never by a mark on code, so the annotation saying it stands on
+ *   an extern alone (5981): on a function with code it would promise what no run holds it to.
  * - A constant read is its declaration run before the function: a type holding a function is
  *   refused (5980), since what that calls is written nowhere near; any other is judged as code,
  *   its written type and its initializer.
@@ -137,8 +139,8 @@ export function compileTimeFacts(checker: CheckerContext): CompileTimeFacts {
 }
 
 /**
- * Reports what each function carrying `@CompileTime` under `declaration`, of `module`, does that
- * the rule refuses: the declaration itself, a function's, and the local functions its code, a
+ * Reports `@CompileTime{false}` on a function with code, and what each function carrying
+ * `@CompileTime` under `declaration`, of `module`, does that the rule refuses: the declaration itself, a function's, and the local functions its code, a
  * constant's initializer or a field's default declares, whose calls `bodies` hold with its own.
  */
 export function checkCompileTime(
@@ -148,10 +150,19 @@ export function checkCompileTime(
   bodies: readonly (CheckedBody | undefined)[],
 ): void {
   const tree = checker.inputs.treeOf(module);
-  const marked = nodesUnder(tree, declaration).filter(
-    (node): node is FunctionDeclaration =>
-      node.kind === 'FunctionDeclaration' && checker.annotations.compileTimeOf(node) === true,
-  );
+  const annotated = nodesUnder(tree, declaration).flatMap((node) => {
+    const runs =
+      node.kind === 'FunctionDeclaration' ? checker.annotations.compileTimeOf(node) : undefined;
+    return node.kind === 'FunctionDeclaration' && runs !== undefined ? [{ node, runs }] : [];
+  });
+  for (const { node, runs } of annotated) {
+    // Nothing refuses code where a run meets it: only an extern's native does (the banner).
+    if (!(runs || node.isExtern)) {
+      const name = declaredFunctionName(node);
+      checker.report(module, checkerDiagnostics.compileTimeFalseOnCode(node.name.span, name));
+    }
+  }
+  const marked = annotated.flatMap(({ node, runs }) => (runs ? [node] : []));
   if (marked.length === 0) {
     return;
   }

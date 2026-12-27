@@ -78,8 +78,6 @@ export const placements: Record<
   mustUse: (place) =>
     (place.kind === 'struct' && !place.isExtern) || place.kind === 'enum' ? undefined : 'elsewhere',
   compileTime: functionOnly,
-  // A function with code is never run only through an extern it reaches, which is found there.
-  runTime: (place) => (place.kind === 'function' && place.isExtern ? undefined : 'elsewhere'),
   holds: (place, { isStd }) => {
     if (place.kind !== 'struct') {
       return 'elsewhere';

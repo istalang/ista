@@ -1,0 +1,49 @@
+# An annotation naming its struct alone is that struct with every field left to its default (§5.5,
+# §5.2): one with no fields, and one whose fields all have defaults, where braces giving no field
+# say the same. A generic one takes its type arguments after its name, and a default may compute.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Marker
+struct Limit:
+  max: Int = 10
+  unit: String = "ms"
+struct Tagged<T>:
+  note: String = "none"
+struct Counted:
+  n: Int = base() + 1
+
+fn base() -> Int: 4
+
+@Marker
+@Limit
+@Counted
+struct Bare { n: Int }
+
+@Limit{}
+struct Braced { n: Int }
+
+@Limit{max: 3}
+struct Given:
+  @Tagged<Int>
+  @Limit
+  n: Int
+
+@Suite{"bare annotations"}
+fn suite() -> Array<Test>: [
+  test(
+    "a struct named alone has its defaults"
+    fn(): assertEq(
+      (annotation<Limit, Bare>(), annotation<Limit, Braced>(), annotation<Counted, Bare>())
+      (Limit{}, Limit{max: 10, unit: "ms"}, Counted{n: 5})
+    )
+  )
+  test(
+    "beside one giving a field, and on a field"
+    fn(): assertEq(
+      (annotation<Limit, Given>(), annotation<Limit, Given, "n">(), annotation<Tagged<Int>, Given, "n">())
+      (Limit{max: 3}, Limit{}, Tagged<Int>{})
+    )
+  )
+  test("one with no fields is its value", fn(): assertEq(annotations<Marker, Bare>().length(), 1))
+]

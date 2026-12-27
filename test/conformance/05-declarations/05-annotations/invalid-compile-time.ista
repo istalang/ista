@@ -1,6 +1,6 @@
 # `@CompileTime` on a function (§5.5) refuses, at the declaration, what the build could not know
 # there: a name of an alias computed by a call, or of a type holding one (5976); a call reaching a
-# function the build never runs, a host's extern or one carrying `@RunTime`, written, implicit,
+# function the build never runs, a host's extern or one carrying `@CompileTime{false}`, written, implicit,
 # named as a value, in a lambda, passed as a witness or run as a default, a field's or a
 # parameter's, through whatever functions without the annotation lie between (5977); a read of a
 # constant whose type holds a function (5980). What its caller hands it isn't judged, so a cycle
@@ -208,7 +208,7 @@ fn leavesOne(a: Carried) -> Two: Two{a: intoRes(a)}
 fn intoRes(a: Carried) -> Res: new Res{n: a.n}
 #~^ 5977 `new Res{n: a.n}`
 
-# The build runs no extern of a host, whatever its signature, and none carrying `@RunTime`, as
+# The build runs no extern of a host, whatever its signature, and none carrying `@CompileTime{false}`, as
 # the std's clock does; one reached through functions without the annotation is found there.
 
 @CompileTime
@@ -250,3 +250,25 @@ fn outerMarked() -> Int:
   fn innerMarked(n: Int) -> Int: helper(n)
   #~^ 5977 `helper(n)`
   innerMarked(1)
+
+# `@CompileTime{false}` says the build never runs a function, which only an extern's native holds
+# a run to: on a function with code it is refused, and what such a function reaches is found
+# through it all the same.
+
+@CompileTime{false}
+fn wrapsClock() -> Int: now().value
+#~^ 5981 `wrapsClock`
+
+@CompileTime{false}
+extern fn stays(n: Int) -> Int
+
+@CompileTime
+fn byMarkedExtern() -> Int: stays(1)
+#~^ 5977 `stays(1)`
+
+@CompileTime
+fn byWrapped() -> Int: wrapsClock()
+#~^ 5977 `wrapsClock()`
+
+const stampedAt = stamped()
+#~^ 5971 `stamped()`

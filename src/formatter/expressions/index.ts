@@ -264,10 +264,13 @@ export const expressionPrinters: Printers<ExpressionKind> = {
   ],
   Tuple: (printer, node) => tupleList(printer, node, node.elements),
   Parenthesized: (printer, node) => enclosed(printer, node, ['(', ')'], node.expression),
-  StructLiteral: (printer, node) => [
-    node.type === undefined ? 'struct' : printer.print(node.type),
-    asCompact(bracketed(printer, node, ['{', '}'], node.items)),
-  ],
+  StructLiteral: (printer, node) =>
+    node.bare === true && node.type !== undefined
+      ? printer.print(node.type)
+      : [
+          node.type === undefined ? 'struct' : printer.print(node.type),
+          asCompact(bracketed(printer, node, ['{', '}'], node.items)),
+        ],
   NewStructLiteral: (printer, node) => [
     'new ',
     printer.print(node.type),

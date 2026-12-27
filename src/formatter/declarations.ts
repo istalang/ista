@@ -173,7 +173,16 @@ export const declarationPrinters: Printers<DeclarationKind> = {
     // (comments/comments.ts).
     return sections.length === 0 ? '' : [join([hardline, hardline], sections), hardline];
   },
-  Annotation: (printer, node) => ['@', printer.print(node.value)],
+  // A struct giving no field is written bare (§5.5), whether its braces were written or not.
+  Annotation: (printer, node) => [
+    '@',
+    node.value.kind === 'StructLiteral' &&
+    node.value.type !== undefined &&
+    node.value.items.length === 0 &&
+    !printer.hasDangling(node.value)
+      ? printer.print(node.value.type)
+      : printer.print(node.value),
+  ],
   FunctionDeclaration: (printer, node) =>
     spacedDeclaration(node, annotated(printer, node, functionDoc(printer, node))),
   StructDeclaration: (printer, node) =>

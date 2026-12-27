@@ -996,7 +996,7 @@ type Pick<S: {}, K: keyof(S)> = { [F in K]: S[F] }
 # their defaults and annotations.
 type Omit<S: {}, K: String> = { [F in keyof(S) - K]: S[F] }
 
-@MustUse{}
+@MustUse
 enum Result<T, E = Error>:
   """
   A success, `Ok(value)`, or a failure, `Err(error)`: what a function gives when it can fail, as
@@ -1653,20 +1653,18 @@ struct MustUse:
   """
   message: String = ""
 
-struct CompileTime
+struct CompileTime:
   """
-  On a function, says the build may run it, and asks at its declaration for what could keep a
-  build from that while it computes a type: naming an alias computed by a call, reaching a
-  function the build never runs, or reading a constant holding a function. The functions it calls
-  need no annotation: their code is judged as its own. Other code calls it freely.
+  On a function, what the build may do with it. `@CompileTime` says the build may run it, and asks
+  at its declaration for what could keep a build from that while it computes a type: naming an
+  alias computed by a call, reaching a function the build never runs, or reading a constant
+  holding a function. The functions it calls need no annotation: their code is judged as its own.
+  `@CompileTime{false}`, on an extern, says the build never runs it, as it never reads a clock:
+  computing a constant, an annotation or a type by a call that meets it is a compile error, and so
+  is a `@CompileTime` function reaching it. A host's externs are never run by a build, with or
+  without it. Other code calls either freely.
   """
-
-struct RunTime
-  """
-  On a function, says the build never runs it, as it never reads a clock: computing a constant,
-  an annotation or a type by a call that meets it is a compile error, and so is a `@CompileTime`
-  function reaching it. A host's externs are never run by a build, with or without it.
-  """
+  runs: Bool = true
 
 struct Waypoint:
   """

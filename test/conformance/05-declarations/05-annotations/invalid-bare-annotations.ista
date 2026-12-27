@@ -1,0 +1,18 @@
+# An annotation naming its struct alone gives no field (§5.5), so a field without a default is
+# missing as in any literal; braces after a struct with no fields are still an error; and outside
+# an annotation a struct with fields is no value by its name alone (§5.2).
+
+struct Named { name: String }
+struct Limit { max: Int = 10 }
+struct Marker
+
+@Named
+#~^ 5014 `Named`
+struct A { n: Int }
+
+@Marker{}
+#~^ 5206 `Marker{}`
+struct B { n: Int }
+
+const limit = Limit
+#~^ 5011 `Limit`

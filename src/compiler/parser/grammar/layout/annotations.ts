@@ -4,7 +4,10 @@
  * An annotation's value is parsed as a postfix expression, the same grammar as a struct literal,
  * and then held to the shape the spec allows: a possibly qualified struct name, with type arguments
  * or not, bare or followed by `{…}`. Anything else, such as a call, is reported but kept, so the
- * tree shows what was written. An annotation compares nothing, so a `<` after its name is always
+ * tree shows what was written. A struct named bare is its literal giving no field (`bare`), so
+ * everything after the parser reads one form for `@Name` and `@Name{}`, each field its default;
+ * a name cased as a value's is a constant's, read as it is (§4.1 gives types and values their
+ * cases). An annotation compares nothing, so a `<` after its name is always
  * type arguments, even where what follows on the line could go on with a comparison: its item,
  * `@Tag<Int> fn f()`.
  *
@@ -17,10 +20,13 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
-import { annotationPath } from '../../../syntax/expressions/access/index.ts';
+import { casedAsType } from '../../../../foundation/language/names/naming.ts';
+import { annotationPath, qualifiedPath } from '../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import type { Invalid } from '../../../syntax/tree/node.ts';
+import { type Invalid, lastName } from '../../../syntax/tree/node.ts';
 import { spanAcross, spanCovering } from '../../../syntax/tree/positions.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
@@ -36,11 +42,24 @@ export function parseAnnotation(parser: Parser): Annotation | undefined {
   }
   const head = parser.expression('postfix');
   const applied = parser.typeApplication(head);
-  const value = applied === undefined ? head : parser.continueExpression(applied, 'postfix');
+  const written = applied === undefined ? head : parser.continueExpression(applied, 'postfix');
+  const value = bareLiteral(written) ?? written;
   if (value.kind !== 'Missing' && annotationPath(value) === undefined) {
     parser.report(parserDiagnostics.invalidAnnotation(parser.textSpanOf(value.span)));
   }
   return { kind: 'Annotation', span: parser.spanFrom(at.span.start), value };
+}
+
+/** The literal `value` is where it names a struct bare (the banner); undefined for any other. */
+function bareLiteral(value: Expression): StructLiteral | undefined {
+  const applied = value.kind === 'TypeApplication' ? value : undefined;
+  const path = qualifiedPath(applied?.target ?? value);
+  if (path === undefined || !casedAsType(lastName(path).text)) {
+    return undefined;
+  }
+  const { span } = value;
+  const type = { kind: 'NamedType', span, path, typeArguments: applied?.typeArguments ?? [] } as const;
+  return { kind: 'StructLiteral', span, type, items: [], bare: true };
 }
 
 /**

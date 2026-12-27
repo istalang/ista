@@ -204,12 +204,17 @@ export const boundaryTemplates = {
   compileTimeCalls: {
     code: 5977,
     message: (name: string, through: readonly string[], callee: string, why: 'marked' | 'host') =>
-      `'${name}' is @CompileTime and${throughText(through)} reaches '${callee}', which the build never runs: it is ${why === 'marked' ? 'marked @RunTime' : "a host's extern"} (§5.5).`,
+      `'${name}' is @CompileTime and${throughText(through)} reaches '${callee}', which the build never runs: it is ${why === 'marked' ? 'marked @CompileTime{false}' : "a host's extern"} (§5.5).`,
   },
   compileTimeReads: {
     code: 5980,
     message: (name: string, through: readonly string[], constant: string, type: string) =>
       `'${name}' is @CompileTime and${throughText(through)} reads the constant '${constant}', whose type ${type} holds a function: what it calls isn't known here (§5.5).`,
+  },
+  compileTimeFalseOnCode: {
+    code: 5981,
+    message: (name: string) =>
+      `'${name}' has code, which the build runs wherever a value's call reaches it: @CompileTime{false} stands on an extern, and a function with code is never run through the externs it reaches (§5.5).`,
   },
   computingCall: {
     code: 5978,

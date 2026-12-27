@@ -20,8 +20,8 @@ struct Carrier { n: Int }
 const hook: fn(Int) -> Int = fn(n): n
 fn helper(n: Int) -> Int: inner(n)
 fn inner(n: Int) -> Int: n
-@RunTime
-fn never() -> Int: 1
+@CompileTime{false}
+extern fn never() -> Int
 fn far() -> Int: never()`;
 
 const main = `from '/pkg/lib' import Carrier, far, Gen, helper, hook, User
@@ -45,7 +45,7 @@ it('words each refusal, and follows an edit to the module it reads', () => {
   const reads =
     "'reads' is @CompileTime and reads the constant 'hook', whose type fn(Int) -> Int holds a function: what it calls isn't known here (§5.5).";
   const reaches =
-    "'reaches' is @CompileTime and, through 'far', reaches 'never', which the build never runs: it is marked @RunTime (§5.5).";
+    "'reaches' is @CompileTime and, through 'far', reaches 'never', which the build never runs: it is marked @CompileTime{false} (§5.5).";
   expect(messages()).toEqual([names, reaches, reads]);
   const edited = lib
     .replace('fn inner(n: Int) -> Int: n', 'fn inner(n: Int) -> Int: hook(n)')

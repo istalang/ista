@@ -159,8 +159,8 @@ export interface AnnotationQueries {
   /** The title a function's `@Suite` gives its suite (§18); undefined without one. */
   readonly suiteTitleOf: (module: ModuleId, declaration: FunctionDeclaration) => string | undefined;
   /**
-   * What `declaration` says of the build running it (§5.5): true under `@CompileTime`, its
-   * declaration held to that; false under `@RunTime`, which the build never runs; else undefined.
+   * What `declaration`'s `@CompileTime` says of the build running it (§5.5): true where it may, its
+   * declaration held to that; false where it never does (`@CompileTime{false}`); else undefined.
    */
   readonly compileTimeOf: (declaration: FunctionDeclaration) => boolean | undefined;
   /** The checking of `annotation`'s value, on its own in `module`, wherever it stands. */
@@ -180,7 +180,6 @@ export const known = {
   onUnmet: wellKnown.onUnmet,
   mustUse: wellKnown.mustUse,
   compileTime: wellKnown.compileTime,
-  runTime: wellKnown.runTime,
   holds: wellKnown.holds,
   holdsAlive: wellKnown.holdsAlive,
   unboundedSize: wellKnown.unboundedSize,
