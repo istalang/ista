@@ -58,6 +58,14 @@ export interface SystemReading {
     lower: readonly LowerBound[],
     upper: readonly Bound[],
   ) => Type | undefined;
+  /**
+   * The literals `lower` bounds of `variable` of a type of their own hold, by type key, where it
+   * keeps one only so (settling/fillings.ts `heldLiterals`).
+   */
+  readonly heldBy: (
+    variable: OpenKey,
+    lower: readonly LowerBound[],
+  ) => ReadonlySet<string> | undefined;
   /** What `variable` falls back to where no bound settles it: the error type or `Never` it met. */
   readonly fallbackOf: (variable: OpenKey) => Type | undefined;
   /**
@@ -253,6 +261,7 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
     takesAnonymousStruct: (target, anonymousStruct) =>
       takesAnonymousStruct(target, anonymousStruct, fitting),
     join: reading.join,
+    heldBy: reading.heldBy,
     fallbackOf: reading.fallbackOf,
     relatedOf: reading.relatedOf,
     rangesOverLiterals: reading.rangesOverLiterals,

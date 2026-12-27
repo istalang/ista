@@ -10,6 +10,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { TypedProducer } from '../fitting/producer.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, OpenKey, Type } from '../type/index.ts';
+import { isPrimitive } from '../type/primitives.ts';
 import type { CallVariables } from './variables.ts';
 
 /**
@@ -201,6 +202,20 @@ const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();
  */
 export function freshLiteralsIn({ lower }: VariableBounds): readonly LiteralType[] {
   return lower.flatMap(({ fresh, type }) => (fresh && type.kind === 'literal' ? [type] : []));
+}
+
+/**
+ * Whether `bounds` give their variable no typed value of its own: some literal written in place,
+ * and beside it only others and `none`, which settles nothing a literal could stay a member of.
+ */
+export function isOnlyWritten({ equal, lower, upper }: VariableBounds): boolean {
+  const isWritten = ({ fresh, type }: LowerBound) => fresh && type.kind === 'literal';
+  return (
+    equal === undefined &&
+    upper.length === 0 &&
+    lower.some(isWritten) &&
+    lower.every((bound) => isWritten(bound) || isPrimitive(bound.type, 'None'))
+  );
 }
 
 /** Whether `bounds` hold any bound at all. */
