@@ -160,9 +160,6 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
     return type === parameter.type ? parameter : { ...parameter, type };
   };
   const concreteFields = concreteFieldsBy(concrete);
-  // Every function nested in a body reads it again, a field loop's passes with it: one lambda in a
-  // loop instantiated each pass once for each, work quadratic in the fields.
-  const instantiated = new WeakMap<CheckedBody, WeakMap<object, CheckedBody>>();
   const concreteConstant = (constant: CheckedConstant | undefined) => {
     if (constant?.type === undefined) {
       return constant;
@@ -199,15 +196,7 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
       concreteIn(substitution, checker.resultOf(declaration)),
     constantOf: (declaration) => concreteConstant(checker.constantOf(declaration)),
     constantNamed: (module, name) => concreteConstant(checker.constantNamed(module, name)),
-    bodyOf: (owner) => {
-      const checked = bodyOfOwner(checker, owner);
-      return (
-        checked &&
-        memo(memo(instantiated, checked, bodiesByInstance), instanceOf(owner), () =>
-          checked.instantiated(substitutionOfOwner(owner), checker),
-        )
-      );
-    },
+    bodyOf: instantiatedBodiesOf(checker),
     flowOf: (body, root) => body.flowOf(root, checker),
     nestedFlowOf: (body, node) => body.nestedFlowOf(node, checker),
     writtenSignatureOf: (declaration) => ({
@@ -221,7 +210,24 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
   };
 }
 
-const bodiesByInstance = () => new WeakMap<object, CheckedBody>();
+/**
+ * The body each owner is, read as its instance over `checker`, one instantiated body an instance:
+ * every function nested in a body reads it again, a field loop's passes with it, so one lambda in a
+ * loop instantiated each pass once for each, work quadratic in the fields.
+ */
+function instantiatedBodiesOf(checker: Checker): DeclaredTypes['bodyOf'] {
+  const instantiated = new WeakMap<CheckedBody, WeakMap<object, CheckedBody>>();
+  const byInstance = () => new WeakMap<object, CheckedBody>();
+  return (owner) => {
+    const checked = bodyOfOwner(checker, owner);
+    return (
+      checked &&
+      memo(memo(instantiated, checked, byInstance), instanceOf(owner), () =>
+        checked.instantiated(substitutionOfOwner(owner), checker),
+      )
+    );
+  };
+}
 
 /**
  * What tells `owner`'s instance of its body apart, by identity: the functions nested in one entry
