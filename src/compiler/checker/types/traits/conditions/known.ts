@@ -30,6 +30,7 @@ import type {
 } from '../../../../syntax/declarations/associated-types.ts';
 import { nameDeclaredBy } from '../../../../syntax/declared-names.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { useSubstitution } from '../../../surface/declared/computed-aliases.ts';
 import {
   alternativesOf,
   conditionChanged,
@@ -46,6 +47,8 @@ import {
   typeBoundOf,
 } from '../../conditions/reading/guarantees.ts';
 import { traitBoundOn } from '../../parts/substitution.ts';
+import { isComputedAlias } from '../../type/computed/computed-aliases.ts';
+import type { ReducibleUse } from '../../type/computed/computed-types.ts';
 import { isOpaque, opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
@@ -169,7 +172,7 @@ const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
     );
     return kindedShape(checker, shape);
   },
-  match: ({ checker }, type) => eitherOf(caseBoundsOf(checker, type), checker.typeRules),
+  reducible: reducibleCondition,
   ...noDeclaredBounds,
   // A struct spreading a type not known yet is known by its row (§5.2).
   nominal: (knowing, type) => {
@@ -342,6 +345,26 @@ function traitBoundsDeclaring(checker: CheckerContext, of: Type): readonly Trait
   return declaration.kind === 'TraitDeclaration'
     ? [selfBoundOf(declaration), ...checker.extendedTraitsOf(declaration)]
     : [selfBoundOf(declaration)];
+}
+
+/**
+ * What an unreduced use is known by (§4.6): one computed by a call, the bound its alias states,
+ * the use's arguments in it, as an associated type its requirement's; a type `match`'s, what one
+ * of its cases gives, an `or` of them (`caseBoundsOf`).
+ */
+function reducibleCondition({ checker }: Knowing, type: ReducibleUse, self: Type): Condition {
+  const rules = checker.typeRules;
+  const { declaration } = type;
+  if (!isComputedAlias(declaration)) {
+    return eitherOf(caseBoundsOf(checker, type), rules);
+  }
+  const substitution = useSubstitution(declaration, type.arguments);
+  const bound = substituteCondition(
+    checker.computedAliases.boundOf(declaration),
+    substitution,
+    rules,
+  );
+  return onSubject(bound, self, rules);
 }
 
 /** The condition every requirement of `type` states, as `type` meets them all. */

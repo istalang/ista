@@ -1,9 +1,11 @@
 /**
  * A type `match` and its cases (§4.6), and where a node stands among type `match`es, which decides
  * where `infer` may be written (only in a case's pattern) and where a use of a type `match` alias
- * stays as written (inside one).
+ * stays as written (inside one); and the type an alias's body writes, where it is neither a type
+ * `match` nor a call computing the alias.
  */
 
+import type { AliasDeclaration } from '../declarations/type-declarations.ts';
 import type { WildcardPattern } from '../patterns/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../tree/index.ts';
 import type { Invalid, NodeOf } from '../tree/node.ts';
@@ -53,4 +55,13 @@ export interface TypeCase extends NodeOf<'TypeCase'> {
 export function inferTypesIn(node: SyntaxNode): readonly InferType[] {
   const inner = fieldChildrenOf(node).flatMap(inferTypesIn);
   return node.kind === 'InferType' ? [node, ...inner] : inner;
+}
+
+/**
+ * The type `declaration`'s body writes, which its uses unfold to (§4.6); undefined for one a use
+ * reduces, a type `match`'s or a call's.
+ */
+export function typeBodyOf(declaration: AliasDeclaration): TypeNode | undefined {
+  const { type } = declaration;
+  return type.kind === 'TypeMatch' || type.kind === 'Call' ? undefined : type;
 }

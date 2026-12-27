@@ -72,6 +72,7 @@ import { aliasInstance, type TypeMatchQueries } from '../../../types/written/mat
 import { nominalEntityOf } from '../../../types/written/names/nominal-entities.ts';
 import { fieldNamesOfDeclaration } from '../layout/named-fields.ts';
 import { spreadOf } from '../layout/spreads.ts';
+import { computingFailure } from './computing-failures.ts';
 
 /**
  * The diagnostic reporting `failure` at `at`, where the instantiation reaching it is written, its
@@ -98,6 +99,8 @@ export function failureDiagnostic(
       return checkerDiagnostics.recursiveField(at, spelled(failure.use), failure.field);
     case 'expandsItself':
       return checkerDiagnostics.associatedItself(at, spellingText(failure.use));
+    case 'computed':
+      return computingFailure(at, spelled(failure.use), failure.use.declaration, failure.why);
     default:
       return failure satisfies never;
   }
@@ -366,7 +369,7 @@ function standsIn(type: Type): boolean {
 
 function mentionsReduction(type: Type): boolean {
   return (
-    type.kind === 'match' ||
+    type.kind === 'reducible' ||
     type.kind === 'associated' ||
     typeChildren(type).some(mentionsReduction)
   );

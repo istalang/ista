@@ -59,6 +59,7 @@ import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.t
 import { requirementType } from '../../types/traits/trait-bounds/index.ts';
 import { traitsImply } from '../../types/traits/trait-implication.ts';
 import { getterResultOf, writtenTypesOf } from '../../types/traits/trait-record.ts';
+import { isComputedAlias } from '../../types/type/computed/computed-aliases.ts';
 import { opaqueKeysOf } from '../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalPartsOf, structuralProjection } from '../../types/type/fields/field-projections.ts';
@@ -129,8 +130,11 @@ export function programTypeRules(
     mappedType: (parts, outer) => mappedTypeOf(checker, parts, outer),
     // A type `match` closes what its reduction reaches again into a recursive type (§4.6), so an
     // associated type expanded around it, reached inside, is no cycle of expansions.
-    matchType: (declaration, typeArguments) =>
-      withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
+    // A use is reduced by its alias's cases, or by a run of the call computing it.
+    reducedUse: (declaration, typeArguments) =>
+      isComputedAlias(declaration)
+        ? checker.computedAliases.reduce(declaration, typeArguments)
+        : withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
     isKeyOf: (key, of) => isKeyOf(checker, key, of),
     wellKnownBareType: (declaration) => wellKnownBareType(checker, declaration),
     awaitedOf: futures.awaitedOf,

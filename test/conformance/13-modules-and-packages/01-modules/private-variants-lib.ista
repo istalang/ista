@@ -1,0 +1,14 @@
+# What invalid-private-variants.ista imports: a value of a private enum reaches another module
+# through a field and a result, and here, in its own module, its variants are named bare.
+
+enum _Step { Go(n: Int), Stop }
+
+struct Walk { step: _Step = _Step.Stop }
+
+fn first() -> Walk: Walk{step: Go(1)}
+fn stopped(walk: Walk) -> Bool: walk.step is Stop
+fn step(walk: Walk) -> _Step: walk.step
+
+# One sharing a variant's name with an enum every module names, the prelude's `Result`.
+enum _Verdict { Ok(n: Int), No }
+struct Ruling { verdict: _Verdict = _Verdict.No }

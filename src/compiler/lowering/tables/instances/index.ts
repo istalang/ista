@@ -26,10 +26,13 @@ import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Annotation, TopConstant } from '../../../syntax/items.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
+import type { LoweredEntry } from '../entries.ts';
 
 /** A lambda or local function inside one instance of the top-level function holding it. */
 export interface NestedInstance {
@@ -60,7 +63,10 @@ export function ownerInstance(owner: BodyOwner): FunctionInstance | undefined {
   return hasInstance(owner) ? owner.instance : undefined;
 }
 
-/** The node whose body `owner` is: its function's declaration, its constant's, or its annotation. */
+/**
+ * The node whose body `owner` is: its function's declaration, its constant's, its annotation, or
+ * the alias its call computes.
+ */
 export function ownerNode(owner: BodyOwner): FunctionDeclaration | ConstantOwnerNode {
   switch (owner.kind) {
     case 'function':
@@ -70,14 +76,15 @@ export function ownerNode(owner: BodyOwner): FunctionDeclaration | ConstantOwner
       return owner.annotation;
     case 'constant':
     case 'contextConstant':
+    case 'alias':
       return owner.declaration;
     default:
       return owner satisfies never;
   }
 }
 
-/** A constant's or an annotation's node, which a body of its own belongs to. */
-type ConstantOwnerNode = Annotation | TopConstant;
+/** A constant's, an annotation's or a computed alias's node, which a body of its own belongs to. */
+type ConstantOwnerNode = Annotation | TopConstant | TypeAliasDeclaration;
 
 /** A pass of a field loop a body is lowered in (§11.2): the loop's header, and the field it visits. */
 export interface FieldPassStep {
@@ -120,3 +127,15 @@ export function rootInstance(
 export type ConversionEntry =
   | { readonly kind: 'converting'; readonly from: Type; readonly to: Type }
   | { readonly kind: 'wrapping'; readonly from: FunctionType; readonly to: FunctionType };
+
+/** The declaration whose code `entry` runs, a lambda's the one holding it; none for one written for no code. */
+export function codeOfEntry(entry: LoweredEntry): SyntaxNode | undefined {
+  switch (entry.kind) {
+    case 'instance':
+      return entry.instance.declaration;
+    case 'nested':
+      return ownerNode(entry.nested.owner);
+    default:
+      return undefined;
+  }
+}

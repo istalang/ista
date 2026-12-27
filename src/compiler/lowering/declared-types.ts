@@ -41,6 +41,7 @@ import {
   mapVariantFields,
   type VariantMember,
 } from '../checker/surface/declared/checked-layout.ts';
+import { useSubstitution } from '../checker/surface/declared/computed-aliases.ts';
 import type { ContextParameter } from '../checker/surface/declared/parameters.ts';
 import type { FlowFunction } from '../checker/surface/flow/flow-ir.ts';
 import { withoutDifferences } from '../checker/types/algebra/layout.ts';
@@ -219,6 +220,8 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
       return checker.defaultsOf(owner.instance.declaration);
     case 'annotation':
       return checker.annotations.bodyOf(owner.module, owner.annotation);
+    case 'alias':
+      return checker.computedAliases.bodyOf(owner.declaration);
     case 'constant':
       return checker.constantBodyOf(owner.declaration);
     case 'contextConstant':
@@ -230,11 +233,15 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
 
 /**
  * The substitution `owner`'s instance makes: a function's instance's; an annotation's computed per
- * instantiation, that of the instance of the declaration it stands on; a constant's none.
+ * instantiation, that of the instance of the declaration it stands on; a computed alias's use's,
+ * its type arguments; a constant's none.
  */
 function substitutionOfOwner(owner: BodyOwner): Substitution {
   if (owner.kind === 'function' || owner.kind === 'defaults') {
     return substitutionOf(owner.instance);
+  }
+  if (owner.kind === 'alias') {
+    return useSubstitution(owner.declaration, owner.arguments);
   }
   const of = owner.kind === 'annotation' ? owner.of : undefined;
   return of === undefined ? noSubstitution : instanceSubstitution(of);

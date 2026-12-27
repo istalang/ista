@@ -36,6 +36,7 @@ import type {
   TraitDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
+import { typeBodyOf } from '../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkInferredWitnesses } from '../../resolution/conformance/witnesses/witness-contexts.ts';
@@ -51,6 +52,7 @@ import {
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { requirementsOf } from '../../types/traits/trait-record.ts';
+import { isComputedAlias } from '../../types/type/computed/computed-aliases.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
 import { checkImplementsClause } from './conditions/head-clauses/implements-clauses.ts';
@@ -202,8 +204,12 @@ function checkAlias(checker: CheckerContext, alias: AliasDeclaration, module: Mo
   if (alias.kind === 'TypeAliasDeclaration') {
     checkFiniteBody(checker, alias);
   }
-  if (alias.type.kind !== 'TypeMatch') {
-    checker.resolveType(module, alias.type);
+  if (isComputedAlias(alias)) {
+    checker.computedAliases.check(alias);
+  }
+  const written = typeBodyOf(alias);
+  if (written !== undefined) {
+    checker.resolveType(module, written);
   }
   const { typeMatches } = checker;
   for (const { node } of typeMatches.typeMatchOf(alias)?.cases ?? []) {

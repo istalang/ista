@@ -215,10 +215,12 @@ export const declarationPrinters: Printers<DeclarationKind> = {
   TraitDeclaration: (printer, node) => typeDeclarationDoc(printer, node, 'trait ', node.members),
   ShapeDeclaration: (printer, node) =>
     typeDeclarationDoc(printer, node, 'shape ', node.fields.entries),
+  // A computed alias's bound follows its head as a binder's condition follows its name (§4.6).
   TypeAliasDeclaration: (printer, node) =>
     annotated(printer, node, [
       'type ',
       named(printer, node.name, node.typeParameters),
+      node.bound === undefined ? '' : [': ', printer.print(node.bound)],
       ' = ',
       printer.print(node.type),
     ]),

@@ -50,6 +50,7 @@ import type {
   Known,
 } from '../surface/declared/annotations/checked-annotation.ts';
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
+import type { ComputedAliasQueries } from '../surface/declared/computed-aliases.ts';
 import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { FunctionFlows } from '../surface/flow/function-flows.ts';
@@ -240,11 +241,6 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    * that running its code needs right (constructs/declarations/declarations.ts).
    */
   readonly checkCode: (module: ModuleId, item: Declaration) => void;
-  /**
-   * Whether `declaration`'s body or its defaults are being checked now: code a value's run would
-   * read while its check waits on that value, a cycle (constants/checked-clean.ts).
-   */
-  readonly checkingBodyOf: (declaration: FunctionDeclaration) => boolean;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
   readonly report: (module: ModuleId, diagnostic: CheckerDiagnostic) => void;
   /**
@@ -271,6 +267,8 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly resolvedTypeOf: (node: TypeNode) => Type | undefined;
   /** The type `match`es of aliases and associated types, resolved (§4.6). */
   readonly typeMatches: TypeMatchQueries;
+  /** The aliases computed by calls, each use reduced by one run (§4.6). */
+  readonly computedAliases: ComputedAliasQueries;
   /**
    * The type `any` followed by `operands` denotes in `module` (§8.3), their type arguments
    * resolved by `argumentType`, as the resolution asking resolves type nodes.

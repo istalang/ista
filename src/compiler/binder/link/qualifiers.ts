@@ -17,6 +17,7 @@ import type {
 } from '../../syntax/declarations/type-declarations.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { unparenthesizedType } from '../../syntax/types/readings.ts';
+import { typeBodyOf } from '../../syntax/types/type-matches.ts';
 import { type Entity, type Qualifier, qualifies } from '../entities/index.ts';
 import type { NamespaceEntity } from '../entities/namespaces.ts';
 
@@ -52,8 +53,8 @@ function aliasedEntity(
   declaration: TypeAliasDeclaration,
 ): Entity | undefined {
   const module = lookup.moduleOf(alias);
-  const written =
-    declaration.type.kind === 'TypeMatch' ? undefined : unparenthesizedType(declaration.type);
+  const body = typeBodyOf(declaration);
+  const written = body && unparenthesizedType(body);
   const isPlainName =
     written?.kind === 'NamedType' &&
     written.typeArguments.length === 0 &&

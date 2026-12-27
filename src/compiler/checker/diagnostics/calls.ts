@@ -81,6 +81,11 @@ export const callTemplates = {
     message: (name: string, qualified: readonly string[]) =>
       `'${name}' names a type here, though ${qualified.join(' and ')} ${qualified.length === 1 ? 'is a variant' : 'are variants'} of that name: write ${qualified.map((each) => `'${each}'`).join(' or ')}, as a name a variant and a type share is qualified (§5.3).`,
   },
+  privateVariant: {
+    code: 5028,
+    message: (name: string, owner: string) =>
+      `'${name}' is a variant of '${owner}', an enum private to its module, so it isn't named here (§13.1).`,
+  },
   bareVariant: {
     code: 5107,
     message: (name: string, qualified: readonly string[]) =>

@@ -198,6 +198,7 @@ export class ProgramChecker implements CheckerContext {
   readonly annotations: Annotations;
   /** Each annotation's value, checked in two passes as any body is. */
   readonly #annotationBodies: BodyPasses<Annotation, ModuleId>;
+  readonly computedAliases: CheckerContext['computedAliases'];
   readonly json: JsonForms;
   readonly traitObjects: TraitObjects;
   readonly rootGoals: RootGoals;
@@ -235,7 +236,8 @@ export class ProgramChecker implements CheckerContext {
     ({ markOf: this.markOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
     ({ bodyFlowOf: this.bodyFlowOf, defaultFlowsOf: this.defaultFlowsOf } = programFlows(this));
     this.sendabilityOf = programSendability(this);
-    this.#bodies = new Bodies(this);
+    this.#bodies = new Bodies(this, this.#bodyChecks.computingCalls);
+    this.computedAliases = this.#bodies.computed;
     this.#layouts = new Layouts(this);
     ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, this.#layouts));
     ({
@@ -297,8 +299,6 @@ export class ProgramChecker implements CheckerContext {
   readonly usedCode = () => this.#moduleChecks.usedCode();
   readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
   readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
-  readonly checkingBodyOf = (declaration: FunctionDeclaration) =>
-    this.#functions.checking(declaration) || this.#parameters.checking(declaration);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {

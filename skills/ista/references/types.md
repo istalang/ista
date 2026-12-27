@@ -124,5 +124,28 @@ fn names<S: {}>(form: S) -> Array<String>: [for name, _ in ...form: name]
 fn cleared<S: {}>(form: S) -> Patch<S>: struct{for name, _ in ...form: [name]: none}
 ```
 
+A type that depends on what a struct's fields carry is computed by a function, run when the program is compiled. The alias's
+whole body is the call, `: bound` says what every use is within, and the function gives a `Type`: `Type.of<T>()`,
+`Type.literal(value)`, `Type.union(members)`.
+
+```ista
+struct Hidden
+
+fn hiddenKeys<S: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(S):
+    if annotation<Hidden, S, K>() != none: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type HiddenOf<S: {}>: keyof(S) = hiddenKeys<S>()
+
+struct Account:
+  name: String
+  @Hidden
+  secret: String
+
+fn shown(account: Omit<Account, HiddenOf<Account>>) -> String: account.name
+```
+
 A field loop, `for name, value in ...form:`, runs once for each field, `value` at that field's own type. A library that takes `pages: { … }`, a
 struct with a field per page, reads it so: give it an indented value, one field per item.

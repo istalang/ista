@@ -16,6 +16,7 @@ import type { VariableDeclaration } from '../../../../syntax/statements/index.ts
 import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import type { ComputedAlias } from '../../../types/type/computed/computed-aliases.ts';
 import { laidOut, namedValues } from '../../../types/type/fields/field-order.ts';
 import type {
   AnyType,
@@ -43,6 +44,13 @@ export type ConstantClosureOwner =
        * for a value that is one for every instance (rules/annotations/value.ts).
        */
       readonly of?: NominalType;
+    }
+  | {
+      readonly kind: 'alias';
+      /** The alias, whose body is the call run (§4.6). */
+      readonly declaration: ComputedAlias;
+      /** The use's type arguments, closed, its call is run at. */
+      readonly arguments: readonly Type[];
     }
   | { readonly kind: 'defaults'; readonly instance: FunctionInstance };
 
@@ -338,6 +346,12 @@ function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boo
         left.annotation === right.annotation &&
         (left.of === right.of ||
           (left.of !== undefined && right.of !== undefined && sameNormalForm(left.of, right.of)))
+      );
+    case 'alias':
+      return (
+        right.kind === 'alias' &&
+        left.declaration === right.declaration &&
+        sameTypeArguments(left.arguments, right.arguments)
       );
     case 'defaults':
       return (

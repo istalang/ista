@@ -125,6 +125,8 @@ export const wellKnown = {
   annotation: { role: 'prelude', name: 'annotation' },
   annotations: { role: 'prelude', name: 'annotations' },
   typeName: { role: 'prelude', name: 'TypeName' },
+  /** A type as a value, what a function computing an alias gives (§4.6). */
+  type: { role: 'prelude', name: 'Type' },
   warn: { role: 'prelude', name: 'Warn' },
   blocksRelease: { role: 'prelude', name: 'BlocksRelease' },
   /** Hints (§5.5): what a declaration says about the diagnostics it causes. */

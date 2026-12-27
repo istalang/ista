@@ -636,8 +636,9 @@ A seam is an interface owned by its consumer. Each app's composition root picks 
 The build runs compiled code in one way only: a **side program** (`definition/run/side-programs.ts`), each of its calls
 lowered as a start of its own into a Definition beside the program, never into it
 (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram`): the whole body of a value the build computes, a
-function of no parameters (a top-level constant's initializer, an annotation's value, §5.1, §5.5), or a closed call
-whose arguments are values already computed (the interface's leaves, `--interface`/`--const`).
+function of no parameters (a top-level constant's initializer, an annotation's value, the call computing a type
+alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values already computed (the interface's leaves,
+`--interface`/`--const`).
 
 - **One producer of values.** The checker builds no value of its own: a constant's and an annotation's value is its
   expression run whole (`checker/rules/computed-values/`), so compile time and run time can't disagree on what an
@@ -655,6 +656,25 @@ whose arguments are values already computed (the interface's leaves, `--interfac
   one home of a value as written or at an instance). The toolchain chooses its own by the struct head alone, so a
   body's check deriving a codec reads `@JsonName` and nothing beside it. A value whose run needs a body being checked
   is a cycle reported at the value (5961), never a crash.
+- **A type from a run** (§4.6, `constructs/declarations/bodies/computed-aliases/`) is the same request, its owner the use of
+  an alias computed by a call, closed at the use's type arguments (`ValueOwner`'s `alias`); no second entry into the
+  evaluator, and no computed type kind of its own: a use not reduced yet is the `ReducibleUse` a type `match` alias's
+  is, known by the alias's bound (`types/traits/conditions/known.ts`), and `TypeRules.reducedUse` reduces either. A
+  `Type` is plain data the prelude declares, so the evaluator learns nothing of types: the checker reads the form
+  back through the algebra's constructors (`bodies/computed-aliases/made-types.ts`). Each reduction is an entry, by the use's key, so an edit
+  to what the run read computes it again. Its failure belongs to no module, a use being written anywhere: it is the
+  error type carrying why (`ErrorType.unreduced`, cause `computed`), which the check of each instantiation reaching it
+  reports where it is written (`noted-checks/reduction-requirements.ts`).
+- **A run may reach what is still computed,** a body being checked or a struct being laid out, of any table: a type
+  is asked for from inside both. The entries layer answers it in one place
+  (`foundation/structures/memo/entries/cycles.ts`): every build-time value is computed inside a cut
+  (`Entries.cutting`, `rules/computed-values/` `computed`), which stands for a cycle no table on it answers, the value
+  a member of it. A table may own the cycles its entries lie on (the `owns` of its `cyclic` options), as a computed alias's reductions do:
+  the cycle is reported once, at each use, whichever declaration is checked first, and no other member reports its
+  own. The path a cycle was found by names its links (`EntryTable.cycleOf`, `bodies/computed-aliases/links.ts`).
+- **Reach follows the types code names** (`rules/reach/index.ts`): a function reaches the call computing each alias
+  use its types name, as an instantiation closing the use runs it, so the expansion rule judges an alias computed
+  from itself at a grown argument as it judges a function calling itself so.
 
 - **The runner seam** (`SideProgramRunner`) sits in `definition/` because the compiler can't import the runtime; its one
   implementation, `runtime/host/side-program.ts`, starts each call in process as a host starts a program, on the one start

@@ -41,7 +41,7 @@ const opaque: ReadonlySet<Type['kind']> = new Set([
   'associated',
   'field',
   'keys',
-  'match',
+  'reducible',
   'any',
   'error',
 ]);

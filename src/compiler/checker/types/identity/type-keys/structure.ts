@@ -27,7 +27,7 @@
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { MappedType, MatchType } from '../../type/computed/computed-types.ts';
+import type { MappedType, ReducibleUse } from '../../type/computed/computed-types.ts';
 import type { FieldSource } from '../../type/conditions/conditions.ts';
 import type { UnreducedUse } from '../../type/error-type.ts';
 import { functionSlots } from '../../type/functions/function-slots.ts';
@@ -76,7 +76,7 @@ export interface IdentitySpelling {
    * A type only a checker meets, which an instantiation reduces: a mapped struct type not reduced
    * yet, or a use of a type `match` alias, its parts keyed by `key`.
    */
-  readonly unreduced: (type: MappedType | MatchType, key: (part: Type) => string) => string;
+  readonly unreduced: (type: MappedType | ReducibleUse, key: (part: Type) => string) => string;
 }
 
 export function identityOf(object: object): number {
@@ -99,7 +99,7 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   parameter: ({ spelling, key }, type) => spelling.parameter(type, key),
   variable: ({ spelling, key }, type) => spelling.variable(type, key),
   mapped: ({ spelling, key }, type) => spelling.unreduced(type, key),
-  match: ({ spelling, key }, type) => spelling.unreduced(type, key),
+  reducible: ({ spelling, key }, type) => spelling.unreduced(type, key),
   nominal: ({ spelling, key }, type) =>
     `#${spelling.entity(type.entity)}<${type.arguments.map(key).join(',')}>`,
   anonymous: ({ key }, type) => anonymousStructKeyOf(type, key),

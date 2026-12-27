@@ -209,7 +209,7 @@ export class TypeTable {
     field: unreachableInLowering,
     keys: unreachableInLowering,
     mapped: unreachableInLowering,
-    match: unreachableInLowering,
+    reducible: unreachableInLowering,
     error: mistakenInLowering,
     // A concrete meet reduces, and lowering's types are stripped of differences (design 8).
     meet: unreachableInLowering,

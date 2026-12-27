@@ -38,6 +38,7 @@ import type {
   OpenSpread,
   VariantMember,
 } from './surface/declared/checked-layout.ts';
+import type { ComputedAliasQueries } from './surface/declared/computed-aliases.ts';
 import type { ConstantForm } from './surface/declared/constants/constant-form.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { ContextParameter, DeclaredContext } from './surface/declared/parameters.ts';
@@ -257,6 +258,8 @@ export interface Checker {
   readonly keys: DurableKeyQueries;
   /** Annotations, each checked once where its item stands (§5.5; rules/annotations/). */
   readonly annotations: AnnotationQueries;
+  /** The type aliases computed by calls, each use reduced by one run (§4.6). */
+  readonly computedAliases: ComputedAliasQueries;
   /**
    * How a value of type `found` fits where `expected` is, by implicit conversions (§4.1); undefined
    * when it can't.

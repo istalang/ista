@@ -1,0 +1,19 @@
+# What computed-aliases-across.test.ista imports: an alias computed by a call, and a function of
+# this module typed by its own use of it.
+
+struct Secret
+
+fn secretKeys<R: {}>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Secret, R, K>() != none: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type SecretOf<R: {}>: keyof(R) = secretKeys<R>()
+
+struct Account:
+  @Secret
+  token: String
+  name: String
+
+fn secretOfAccount() -> SecretOf<Account>: "token"

@@ -21,6 +21,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { substitutionFor } from '../parts/substitution-building.ts';
+import { isReducedAlias } from '../type/computed/computed-types.ts';
 import type { OpenKey, ParameterKey, Type } from '../type/index.ts';
 import type { TraitParameter } from '../type/traits/trait.ts';
 import { checkKeyArguments } from './keys/key-types.ts';
@@ -126,7 +127,7 @@ export function constrainArguments(checker: CheckerContext, module: ModuleId, li
   }
   const reducesPerUse =
     declaration.kind !== 'TypeAliasDeclaration' ||
-    declaration.type.kind === 'TypeMatch' ||
+    isReducedAlias(declaration) ||
     typeParametersOf(declaration.typeParameters).length > 0;
   // A trait and a shape are conditions, with no type `match` to reduce.
   if (!declaresCondition(declaration) && reducesPerUse) {

@@ -37,7 +37,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import { substitute } from '../parts/substitution.ts';
 import { substitutionFor } from '../parts/substitution-building.ts';
-import { isOpaque, type MatchType } from '../type/computed/computed-types.ts';
+import { isOpaque, type ReducibleUse } from '../type/computed/computed-types.ts';
 import { nominalPartsOf } from '../type/fields/field-projections.ts';
 import type { FunctionType, NominalType, Type } from '../type/index.ts';
 import { unfolded } from '../type/recursive-types.ts';
@@ -49,7 +49,7 @@ export interface ValueView {
   /** What an opaque type's bounds guarantee it holds; nothing unless given. */
   readonly boundedParts?: (type: Type) => readonly Type[];
   readonly nominal: (type: NominalType) => readonly Type[];
-  readonly match: (type: MatchType) => readonly Type[];
+  readonly reducible: (type: ReducibleUse) => readonly Type[];
   readonly function: (type: FunctionType) => readonly Type[];
 }
 
@@ -82,7 +82,7 @@ export function heldView(reader: HeldReader): ValueView {
       type.entity.declaration.kind === 'ExternStructDeclaration'
         ? reader.externHeldOf(type)
         : checkedFieldTypes(reader, type),
-    match: none,
+    reducible: none,
     function: none,
   };
 }
@@ -97,7 +97,7 @@ export function heldView(reader: HeldReader): ValueView {
 export function handledView(reader: WrittenReader): ValueView {
   return {
     nominal: (type) => writtenFieldTypes(reader, type),
-    match: (type) => caseTypesOf(reader, type),
+    reducible: (type) => caseTypesOf(reader, type),
     function: none,
   };
 }
@@ -151,7 +151,7 @@ const partsByKind: Handlers<ValueView, Type, [], readonly Type[]> = {
   difference: (_, type) => guaranteedTypesOf(type),
   nominal: (view, type) => view.nominal(type),
   mapped: (_, type) => [...type.named.map((field) => field.type), type.value],
-  match: (view, type) => view.match(type),
+  reducible: (view, type) => view.reducible(type),
   function: (view, type) => view.function(type),
   primitive: none,
   literal: none,

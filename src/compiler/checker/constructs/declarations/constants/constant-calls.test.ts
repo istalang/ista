@@ -98,7 +98,7 @@ describe("a run's failure", () => {
   it.each([
     [
       { kind: 'refused', capability: 'random', trace: '' },
-      "A value the build computes can't use random values: every build must compute the same value.",
+      "Computing this value can't use random values: every build must compute the same value.",
     ],
     [
       { kind: 'outOfFuel', trace: 'at f (main.ista:1)' },

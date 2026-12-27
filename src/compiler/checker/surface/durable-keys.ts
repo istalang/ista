@@ -10,6 +10,7 @@ import type {
   ContextConstantDeclaration,
   ExternConstantDeclaration,
 } from '../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections.ts';
 import type { Annotation } from '../../syntax/items.ts';
@@ -25,7 +26,8 @@ export type KeyedDeclaration =
   | FunctionDeclaration
   | VariableDeclaration
   | ExternConstantDeclaration
-  | ContextConstantDeclaration;
+  | ContextConstantDeclaration
+  | TypeAliasDeclaration;
 
 /** A function's written code, as one of its instances runs it. */
 export interface WrittenCode {

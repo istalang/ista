@@ -20,6 +20,7 @@
  */
 
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import type { LanguageModule } from '../../../../foundation/language/well-known/index.ts';
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
@@ -88,7 +89,16 @@ export function programInputs(
         naming: VariantsEntity,
         enums: readonly EnumDeclaration[],
       ): VariantEntity | undefined =>
-        bindings.candidatesOf(naming).find((candidate) => enums.includes(candidate.enum)),
+        // A private enum's variant is named where its enum may be (§13.1), not wherever a value
+        // of it reaches, as through a field loop over a struct holding one.
+        bindings
+          .candidatesOf(naming)
+          .find(
+            (candidate) =>
+              enums.includes(candidate.enum) &&
+              (!isPrivate(candidate.enum.name.text) ||
+                mayNamePrivate(program, naming.module, candidate.module)),
+          ),
     }),
     variantsQualifiableIn: entries.input({
       name: 'variants qualifiable in',

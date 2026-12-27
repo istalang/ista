@@ -252,7 +252,7 @@ export class JsonForms implements JsonCodecs {
     field: formless,
     keys: formless,
     mapped: (_, type) => ({ kind: 'deferred', parts: mappedPartsOf(type) }),
-    match: formless,
+    reducible: formless,
     error: formless,
   };
 

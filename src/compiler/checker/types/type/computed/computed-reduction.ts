@@ -40,9 +40,9 @@ export function reducedComputed(
       return rules.keysOf(map(type.of)) ?? errorType;
     case 'mapped':
       return rules.mappedType(mappedParts(type, map));
-    case 'match':
+    case 'reducible':
       // A type `match` use is reduced again, which finds it recursive or not.
-      return rules.matchType(type.declaration, type.arguments.map(map));
+      return rules.reducedUse(type.declaration, type.arguments.map(map));
     default:
       return type satisfies never;
   }

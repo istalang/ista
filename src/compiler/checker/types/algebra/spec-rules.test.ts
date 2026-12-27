@@ -296,7 +296,7 @@ describe('Rule 9: a type match meets by its relations', () => {
     const box = program.aliasedType(alias('B'));
     const nonzero = differenceOf(intType, literalType(0n), typeRules);
     const reduced = (name: string, argument: Type) =>
-      typeText(typeRules.matchType(alias(name), [argument]));
+      typeText(typeRules.reducedUse(alias(name), [argument]));
     expect(reduced('Tag', differenceOf(stringType, literalType(''), typeRules))).toBe('"str"');
     expect(reduced('BoxTag', box)).toBe('"box"');
     // `Box` gives its argument, so a `Box` of a type within `Int` is within `Box<Int>` (proposal 22).
@@ -326,7 +326,7 @@ describe('Rule 9: a type match meets by its relations', () => {
             item.kind === 'TypeAliasDeclaration' && item.name.text === name,
         ) as TypeAliasDeclaration;
     const awaiting = program.aliasedType(alias('Awaiting'));
-    expect(typeText(program.typeRules.matchType(alias('Choose'), [awaiting]))).toBe('"other"');
+    expect(typeText(program.typeRules.reducedUse(alias('Choose'), [awaiting]))).toBe('"other"');
   });
 });
 

@@ -149,27 +149,49 @@ export const boundaryTemplates = {
 
   // A value the build computes, 5970–5979 (§5.1): a constant's or an annotation's, its expression
   // run by the build, so each is about that run, reported at the value.
+  // What is computed reads "this value" for a constant's or an annotation's, reported where it is
+  // written, and an alias's use with its call for a type, reported at the use (§4.6).
   valuePanicked: {
     code: 5970,
-    message: (message: string, trace: string) =>
-      traced(`The build panicked computing this value: ${message}`, trace),
+    message: (computing: string, message: string, trace: string) =>
+      traced(`The build panicked computing ${computing}: ${message}`, trace),
   },
   valueRefused: {
     code: 5971,
-    message: (capability: RefusedCapability, trace: string) =>
+    message: (computing: string, capability: RefusedCapability, trace: string) =>
       traced(
-        `A value the build computes can't use ${capabilityNames[capability]}: every build must compute the same value.`,
+        `Computing ${computing} can't use ${capabilityNames[capability]}: every build must compute the same value.`,
         trace,
       ),
   },
   valueOutOfFuel: {
     code: 5972,
-    message: (trace: string) =>
-      traced(`The build stopped computing this value: ${outOfFuelMessage}`, trace),
+    message: (computing: string, trace: string) =>
+      traced(`The build stopped computing ${computing}: ${outOfFuelMessage}`, trace),
   },
   valueUnconvertible: {
     code: 5973,
     message: (what: string) =>
       `A value the build computes can't hold ${what}: it is kept as data, with no instance to live in.`,
+  },
+  computedOutsideBound: {
+    code: 5974,
+    message: (use: string, call: string, result: string, bound: string) =>
+      `'${use}' is computed by ${call}, which gave ${result}: not ${bound}, the bound the alias states (§4.6).`,
+  },
+  computedNotSimple: {
+    code: 5979,
+    message: (use: string, call: string, result: string) =>
+      `'${use}' is computed by ${call}, which gave ${result}: a use holds simple data unless a trait of a bound the alias states says otherwise (§4.6).`,
+  },
+  computedCycle: {
+    code: 5975,
+    message: (use: string, links: readonly string[]) =>
+      `'${use}' is computed through itself: by ${[...links, `'${use}'`].join(', which needs ')} (§4.6).`,
+  },
+  computingCall: {
+    code: 5978,
+    message: (found: string) =>
+      `An alias is computed by a call of a named function taking type arguments alone and giving a Type; this ${found} (§4.6).`,
   },
 } as const;

@@ -11,6 +11,7 @@ import type { FieldSpread } from '../../../../syntax/declarations/fields.ts';
 import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { RestPattern } from '../../../../syntax/patterns/index.ts';
 import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
+import { typeBodyOf } from '../../../../syntax/types/type-matches.ts';
 import {
   type FieldMember,
   isBareOpen,
@@ -96,13 +97,14 @@ export interface MappedType extends WrittenThrough {
 }
 
 /**
- * A use of an alias or associated type whose body is a type `match` (§4.6), not reduced: its
- * arguments hold types not known yet, and its first case that could match doesn't match whatever
- * they become. Opaque, equal only to the same alias with the same arguments; an instantiation
- * reduces it (TypeRules), so lowering never meets one.
+ * A use of an alias reduced when its arguments are known (§4.6), not reduced yet: of an alias or
+ * associated type whose body is a type `match`, its arguments holding types not known yet and its
+ * first case that could match not matching whatever they become; or of an alias computed by a
+ * call, a type argument not known yet. Opaque, equal only to the same alias with the same
+ * arguments; an instantiation reduces it (TypeRules `reducedUse`), so lowering never meets one.
  */
-export interface MatchType extends WrittenThrough {
-  readonly kind: 'match';
+export interface ReducibleUse extends WrittenThrough {
+  readonly kind: 'reducible';
   readonly declaration: AliasDeclaration;
   readonly arguments: readonly Type[];
   /** The type declaring an associated type, whose use reads through it, `Bad<T>.Data` (§5.2). */
@@ -132,7 +134,7 @@ export function keySourcesOf(keys: Type): readonly Type[] {
 }
 
 /** A type computed from others, opaque until they are known (§8.1): reduced by TypeRules. */
-export type ComputedType = AssociatedOfType | FieldOfType | KeysType | MappedType | MatchType;
+export type ComputedType = AssociatedOfType | FieldOfType | KeysType | MappedType | ReducibleUse;
 
 /** Whether `type` is computed from types not known yet, so only an instantiation reduces it. */
 export function isComputed(type: Type): type is ComputedType {
@@ -141,7 +143,7 @@ export function isComputed(type: Type): type is ComputedType {
     type.kind === 'field' ||
     type.kind === 'keys' ||
     type.kind === 'mapped' ||
-    type.kind === 'match'
+    type.kind === 'reducible'
   );
 }
 
@@ -161,7 +163,10 @@ export function isOpaque(type: Type): type is TypeParameterType | VariableType |
   return isBareOpen(type) || isComputed(type);
 }
 
-/** Whether `declaration`'s body is a type `match`, whose uses reduce rather than unfold (§4.6). */
-export function isMatchAlias(declaration: AliasDeclaration): boolean {
-  return declaration.type.kind === 'TypeMatch';
+/**
+ * Whether a use of `declaration` reduces rather than unfolds (§4.6): its body is a type `match`,
+ * or a call computing it.
+ */
+export function isReducedAlias(declaration: AliasDeclaration): boolean {
+  return typeBodyOf(declaration) === undefined;
 }

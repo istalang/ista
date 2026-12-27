@@ -119,11 +119,24 @@ describe('type declarations', () => {
     ],
     [
       'type Entries<T> = Array<(String, T)>',
-      `(TypeAliasDeclaration Entries [${typeBinder('T')}] (NamedType [Array] [(TupleType [${string} ${named('T')}])]))`,
+      `(TypeAliasDeclaration Entries [${typeBinder('T')}] _ (NamedType [Array] [(TupleType [${string} ${named('T')}])]))`,
     ],
     [
       'type Entries<T>= Array<T>',
-      `(TypeAliasDeclaration Entries [${typeBinder('T')}] (NamedType [Array] [${named('T')}]))`,
+      `(TypeAliasDeclaration Entries [${typeBinder('T')}] _ (NamedType [Array] [${named('T')}]))`,
+    ],
+    // An alias computed by a call (§4.6): a `(` after a whole type is the call's.
+    [
+      'type Keys<R>: keyof(R) = keysOf<R>()',
+      `(TypeAliasDeclaration Keys [${typeBinder('R')}] (Condition [[(ConditionPart _ (KeyofType call ${named('R')}))]]) (Call (TypeApplication keysOf [${named('R')}]) []))`,
+    ],
+    [
+      'type Made = lib.make()',
+      '(TypeAliasDeclaration Made [] _ (Call (MemberAccess lib make) []))',
+    ],
+    [
+      'type K<R> = keyof(R)',
+      `(TypeAliasDeclaration K [${typeBinder('R')}] _ (KeyofType call ${named('R')}))`,
     ],
     [
       lines('shared struct Inbox<T>:', '    backlog: Array<T>', '    queued: Int = 0'),

@@ -9,9 +9,10 @@
  * stands for the recursive type its group closes to, its parameters given for themselves
  * (recursive-bodies.ts), which a use substitutes as any alias's.
  *
- * One whose body is a type `match` stands for its own unreduced use, its parameters given for
- * themselves: a use reduces it (types/written/matches/type-match.ts `aliasInstance`), so it may
- * refer to itself. Its subject and patterns resolve together, each case's type apart
+ * One whose body is a type `match`, or a call computing it (computed-aliases/), stands for its own
+ * unreduced use, its parameters given for themselves: a use reduces it
+ * (types/written/matches/type-match.ts `aliasInstance`), so it may refer to itself. A type
+ * `match`'s subject and patterns resolve together, each case's type apart
  * (types/written/matches/type-match.ts).
  */
 
@@ -20,17 +21,16 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { type TypeParameters, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
-import type {
-  AliasBody,
-  AliasDeclaration,
-} from '../../../../syntax/declarations/type-declarations.ts';
+import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
+import { typeBodyOf } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
-import type { MatchType } from '../../../types/type/computed/computed-types.ts';
+import type { ReducibleUse } from '../../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import {
   isNominalEntity,
@@ -41,14 +41,16 @@ import {
 import { errorType } from '../../../types/type/primitives.ts';
 import {
   type CaseForm,
-  matchUse,
+  reducibleUse,
   type TypeMatchForm,
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
+import type { PassedBodies } from '../body-passes.ts';
 import { resolveCaseCondition } from '../conditions/resolve.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
 import { type BodyHolder, type BodyOwner, moduleOfBody, reportCycle } from './body-owners.ts';
 import { BodyRecursions } from './body-recursion.ts';
+import { ComputedAliases } from './computed-aliases/index.ts';
 import { RecursiveBodies } from './recursive-bodies.ts';
 
 export class Bodies implements TypeMatchQueries {
@@ -61,8 +63,12 @@ export class Bodies implements TypeMatchQueries {
   readonly #expansion: TypeMatchExpansion;
   readonly #recursions: BodyRecursions;
   readonly #recursiveBodies: RecursiveBodies;
+  /** The aliases computed by calls (computed-aliases/). */
+  readonly computed: ComputedAliases;
 
-  constructor(checker: CheckerContext) {
+  /** `checker`'s bodies, each call computing an alias checked as `calls` checks one. */
+  constructor(checker: CheckerContext, calls: PassedBodies<Call, ModuleId>) {
+    this.computed = new ComputedAliases(checker, calls);
     const moduleOf = (holder: BodyHolder) => moduleOfBody(checker, holder);
     this.#checker = checker;
     this.#moduleOf = moduleOf;
@@ -158,8 +164,8 @@ export class Bodies implements TypeMatchQueries {
   }
 
   #aliasedType(alias: AliasDeclaration): Type {
-    const body: AliasBody = alias.type;
-    if (body.kind === 'TypeMatch') {
+    const body = typeBodyOf(alias);
+    if (body === undefined) {
       return this.useOf(alias, typeParametersOf(this.#parametersOf(alias)).map(parameterType));
     }
     // An associated type takes no part in recursion (body-recursion.ts).
@@ -169,7 +175,7 @@ export class Bodies implements TypeMatchQueries {
   }
 
   #typeMatch(alias: AliasDeclaration): TypeMatchForm | undefined {
-    const body: AliasBody = alias.type;
+    const body = alias.type;
     return body.kind === 'TypeMatch' ? this.#formOf(alias, body) : undefined;
   }
 
@@ -201,9 +207,9 @@ export class Bodies implements TypeMatchQueries {
     });
   }
 
-  useOf(alias: AliasDeclaration, typeArguments: readonly Type[]): MatchType {
+  useOf(alias: AliasDeclaration, typeArguments: readonly Type[]): ReducibleUse {
     if (alias.kind === 'TypeAliasDeclaration') {
-      return matchUse(alias, typeArguments);
+      return reducibleUse(alias, typeArguments);
     }
     const owner = this.#ownerOf(alias);
     const name = owner !== undefined && 'name' in owner ? owner.name?.text : undefined;
@@ -211,7 +217,7 @@ export class Bodies implements TypeMatchQueries {
       name === undefined
         ? undefined
         : this.#checker.bindings.topLevelNamed(this.#moduleOf(alias), name);
-    return matchUse(
+    return reducibleUse(
       alias,
       typeArguments,
       entity?.kind === 'type' && isNominalEntity(entity) ? entity : undefined,

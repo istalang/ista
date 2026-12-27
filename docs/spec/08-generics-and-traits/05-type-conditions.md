@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-05
-last_updated: 2026-12-17
+last_updated: 2026-12-27
 tags: [language, spec, conditions]
 ---
 
@@ -78,6 +78,7 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   | a type parameter (function, struct, enum, trait, shape, alias, extern struct) | `T extends C`, `T within U` | `T: X` |
   | an associated type | `type Key within Persistence` | `type Key: X` |
   | an `infer` variable | `infer V within U`, `infer V extends C` | `infer V: X` (accepted) |
+  | the bound of an alias computed by a call (§4.6) | `type Keys<R> within String = …` is not written: the bound is bare | `type Keys<R>: X = keysOf<R>()` |
   | a shape entry (§8.6) | `x: extends Point`, `x: exactly T` | `x: X` |
   | a type `match` pattern, at its top or nested (§4.6) | `case extends Point:`, `Box<within Int?>` | `case X:`, `Box<X>` |
 
@@ -88,6 +89,7 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   | Where | A condition is | `= D` |
   | --- | --- | --- |
   | a type parameter, an associated type, a shape entry | a requirement: an argument not meeting it is a compile error | on a type parameter (§8.1) |
+  | the bound of an alias computed by a call | a requirement of what its function gives at each use, and what a generic body knows of an open use (§4.6) | no |
   | a type's `implements` clause | an assertion: the type, at its own type parameters, not meeting it is a compile error (§8.2) | no |
   | a trait's or a shape's `extends` clause | its parts: the declaration asks what they ask beside its own, as `&` joins them (§8.2, §8.6) | no |
   | `infer`, a pattern position | a test: the case doesn't match | no |

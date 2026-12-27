@@ -338,6 +338,9 @@ fn annotation<A: {}, S>() -> A?
 fn annotations<X, S: {}, K in keyof(S)>() -> Array<X>
 # Every annotation on a struct or an enum itself that converts into `X`, in the order written: `annotations<any(Rule), User>()`.
 fn annotations<X, S>() -> Array<X>
+# A type as a value: what a function gives a type alias computed by its call, `type Keys<R>: keyof(R) = keysOf<R>()`.
+struct Type:
+  # … private
 # The name of a struct or an enum: `annotation<TypeName, User>()?.name`.
 struct TypeName { name: String }
 # A second copy of a value you go on using, made in no time.
@@ -378,6 +381,12 @@ M fn Map.groupBy<K, T, M: Persistence>(
 fn Bool.parse(text: String) -> Result<Bool, Error>
 # The error for text that doesn't read as `what`, for a `parse` of your own: `Err(Error.unparsed(text, "an order number"))`.
 fn Error.unparsed(text: String, what: String) -> Error
+# The type `T`: `Type.of<Int?>()`, `Type.of<Array<R[K]>>()` with the caller's `R` and `K`.
+fn Type.of<T>() -> Type
+# The type of one value: `Type.literal("id")` is the type `"id"`.
+fn Type.literal(value: String | Int | Bool) -> Type
+# The union of `members`, `Never` for none: `Type.union([Type.of<Int>(), Type.of<None>()])` is `Int?`.
+fn Type.union(members: Array<Type>) -> Type
 ```
 
 ## /std/time

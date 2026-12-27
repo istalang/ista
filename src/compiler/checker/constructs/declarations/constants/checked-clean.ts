@@ -23,8 +23,10 @@
  *   is noted (`constantRun`): a build uses it with the constant, since it ran (used-code.ts).
  * - The mistake is reported where it is, so the value running into it reports nothing more.
  * - A body being checked now can't be read: its check waits on this value, as where a body's
- *   derived codec reads a `@JsonName` whose value calls that body's function. Nothing runs, and
- *   the value's owner is told (`reachedChecking`), which reports the cycle at the value.
+ *   derived codec reads a `@JsonName` whose value calls that body's function. The value is
+ *   computed under a cut (rules/computed-values/, `Entries.cutting`), which makes it a member of
+ *   that cycle, whatever entry it reached still computing; nothing runs, and its owner reports the
+ *   cycle at the value. A cycle the entries found themselves is told here (`reachedChecking`).
  * - Every answer is of the entry computing now: the constant's, or one constants share
  *   (`CheckedClean.shared`), where nothing of one constant may be noted or read, since each
  *   sharing it reaches all it holds. There the item alone is asked of, and the constant's own
@@ -54,11 +56,6 @@ export function checkedCleanOf(
 ): CheckedClean {
   const run = new Set<SyntaxNode>();
   const instantiated = checker.expansionRun();
-  // A constant's own initializer runs too: what it puts into an `any`, a call through it runs. An
-  // annotation's value holds none (5919), and what its code calls is added as lowering reads it.
-  if (owner.kind === 'constant') {
-    instantiated.add([owner.declaration]);
-  }
   const reached = new ReachedMistakes(checker);
   let reachedChecking = false;
   const cyclic = () => {
@@ -82,6 +79,12 @@ export function checkedCleanOf(
     ...own,
     reachedChecking: () => reachedChecking || checker.entries.onCycle(),
     ownSoFar: () => {
+      // A constant's own initializer runs too: what it puts into an `any`, a call through it runs.
+      // An annotation's value holds none (5919), and what its code calls is added as lowering
+      // reads it. Added here, under the cut its value is computed in.
+      if (owner.kind === 'constant') {
+        instantiated.add([owner.declaration]);
+      }
       reached.checkNoted([module]);
       return !(checker.entries.onCycle() || instantiated.isEndless() || reached.any());
     },
@@ -128,10 +131,6 @@ function questions(
     ran(declaring, item);
     if (isBody && node.kind === 'FunctionDeclaration') {
       instantiated.add([node]);
-      if (instantiated.reachesChecking()) {
-        cyclic();
-        return false;
-      }
       checker.checkCode(declaring, item);
       reached.checkNoted(noted(declaring));
       if (checker.entries.onCycle()) {

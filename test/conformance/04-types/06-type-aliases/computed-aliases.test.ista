@@ -1,0 +1,90 @@
+# An alias computed by a call (§4.6): a use whose type arguments are known is the type the function
+# gives there, the same call the same type; one with a type argument open is known by the alias's
+# bound alone, so a generic body over it is checked as one over a type parameter under that bound;
+# the function's trait conditions close as a constant's call's do; and a computed alias composes
+# through another, each reduced on its own.
+
+from '/std/json' import Encodable, stringify
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Generated
+
+fn generatedKeys<R: { [_]: Encodable }>() -> Type:
+  let keys: Array<Type> = []
+  for K in keyof(R):
+    if annotation<Generated, R, K>() != none: keys.push(Type.literal(K))
+  Type.union(keys)
+
+type GeneratedOf<R: { [_]: Encodable }>: keyof(R) = generatedKeys<R>()
+
+struct User:
+  @Generated
+  id: Int
+  name: String
+
+struct Plain { name: String }
+
+fn insert(row: Omit<User, GeneratedOf<User>>) -> String: stringify(row)
+fn insertPlain(row: Omit<Plain, GeneratedOf<Plain>>) -> String: stringify(row)
+
+# The same body twice: over the computed alias, and over a type parameter under the alias's bound.
+fn viaAlias<R: { [_]: Encodable }>(row: Omit<R, GeneratedOf<R>>, k: GeneratedOf<R>, whole: R) -> String:
+  const key: keyof(R) = k
+  const text: String = k
+  const keys: Array<GeneratedOf<R>> = [k]
+  `${stringify(row)} ${key} ${text} ${stringify(whole[k])} ${keys.length()}`
+
+fn viaParameter<R: { [_]: Encodable }, G: keyof(R)>(row: Omit<R, G>, k: G, whole: R) -> String:
+  const key: keyof(R) = k
+  const text: String = k
+  const keys: Array<G> = [k]
+  `${stringify(row)} ${key} ${text} ${stringify(whole[k])} ${keys.length()}`
+
+fn give() -> GeneratedOf<User>: "id"
+fn take(k: GeneratedOf<User>) -> String: k
+
+# What makes a `Type`: a type named whole, with the caller's own type arguments; a literal of each
+# base; a union, `Never` for no member.
+fn optionalOf<T>() -> Type: Type.of<Array<T>?>()
+type OptionalArray<T> = optionalOf<T>()
+
+fn flags() -> Type: Type.union([Type.literal(true), Type.literal(7), Type.literal("on")])
+type Flag = flags()
+
+fn noMember<T>() -> Type:
+  let members: Array<Type> = []
+  const none: Array<T> = []
+  #~^ 5203 `none`
+  for _ in none: members.push(Type.of<T>())
+  #~^ 5302 `none`
+  Type.union(members)
+type Nothing<T> = noMember<T>()
+
+# One computed alias named in another's function, each reduced on its own.
+fn withName<R: { [_]: Encodable }>() -> Type:
+  Type.union([Type.of<GeneratedOf<R>>(), Type.literal("name")])
+type WithName<R: { [_]: Encodable }>: String = withName<R>()
+
+fn arrays(a: OptionalArray<Int>) -> Int: a?.length() ?? -1
+fn flag(f: Flag) -> String: `${f}`
+fn named(k: WithName<User>) -> String: k
+fn nothing(values: Array<Nothing<String>>) -> Int: values.length()
+
+@Suite{"computed aliases"}
+fn suite() -> Array<Test>: [
+  test("a use with known arguments is what the function gives", fn():
+    assertEq(insert(struct{name: "x"}), `{"name":"x"}`))
+  test("a function giving no key leaves every field", fn():
+    assertEq(insertPlain(struct{name: "x"}), `{"name":"x"}`))
+  test("a generic body over an open use", fn():
+    assertEq(viaAlias<User>(struct{name: "x"}, "id", User{id: 1, name: "x"}), `{"name":"x"} id id 1 1`))
+  test("is checked as one over a parameter under the bound", fn():
+    assertEq(viaParameter<User, "id">(struct{name: "x"}, "id", User{id: 1, name: "x"}), `{"name":"x"} id id 1 1`))
+  test("the same call is the same type", fn(): assertEq(take(give()), "id"))
+  test("Type.of names a type with the caller's arguments", fn():
+    assertEq([arrays([1, 2]), arrays(none)], [2, -1]))
+  test("Type.literal takes a String, an Int and a Bool", fn():
+    assertEq([flag(true), flag(7), flag("on")], ["true", "7", "on"]))
+  test("a union of no member is Never", fn(): assertEq(nothing([]), 0))
+  test("an alias computed through another", fn(): assertEq([named("id"), named("name")], ["id", "name"]))
+]

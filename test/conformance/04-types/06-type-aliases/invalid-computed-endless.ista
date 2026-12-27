@@ -1,0 +1,28 @@
+# An alias computed from itself at a type built from its own type parameter would need endlessly
+# many reductions (§4.6, §8.1): a function reaches the call computing each alias its types name, as
+# an instantiation closing the use runs it, so the expansion rule reports the function that never
+# stops instantiating, where its code names the growing use, and no reduction is run.
+
+fn selfGrows<T>() -> Type: Type.of<Array<SelfGrows<Array<T>>>>()
+#~^ 5111 `Type.of<Array<SelfGrows<Array<T>>>>()`
+type SelfGrows<T> = selfGrows<T>()
+fn selfUse(value: SelfGrows<Int>): ()
+
+# Through another alias: the edge that grows is the one reported.
+fn leftGrows<T>() -> Type: Type.of<RightGrows<Array<T>>?>()
+#~^ 5111 `Type.of<RightGrows<Array<T>>?>()`
+fn rightGrows<T>() -> Type: Type.of<LeftGrows<T>?>()
+type LeftGrows<T> = leftGrows<T>()
+type RightGrows<T> = rightGrows<T>()
+fn pairUse(value: LeftGrows<Int>): ()
+
+# Through the signature of a function the computing function calls.
+fn wideHelper<T>(value: WideGrows<Array<T>>?) -> Int: 1
+#~^ 5111 `value`
+#~^^ 5111 `value: WideGrows<Array<T>>?`
+fn wideGrows<T>() -> Type:
+  if wideHelper<T>(none) == 1: return Type.of<T>()
+  #~^ 5111 `none`
+  Type.of<T?>()
+type WideGrows<T> = wideGrows<T>()
+fn wideUse(value: WideGrows<Int>): ()

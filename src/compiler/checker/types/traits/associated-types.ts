@@ -18,7 +18,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
-import { isMatchAlias } from '../type/computed/computed-types.ts';
+import { isReducedAlias } from '../type/computed/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
 import { aliasAtArguments } from '../written/matches/type-match.ts';
@@ -49,7 +49,7 @@ export function associatedTypeOf(
   }
   const instance = () => aliasAtArguments(checker, declared, of);
   const use = { kind: 'associated', of, name } as const;
-  if (isMatchAlias(declared)) {
+  if (isReducedAlias(declared)) {
     // A type `match` body finds its own recursion as it reduces
     // (resolution/type-matches/type-matches.ts).
     return aliasedAs(instance(), use);

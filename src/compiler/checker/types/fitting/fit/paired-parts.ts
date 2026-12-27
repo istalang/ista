@@ -177,7 +177,7 @@ const headPairings: {
   field: 'unpaired',
   keys: 'unpaired',
   mapped: 'unpaired',
-  match: 'unpaired',
+  reducible: 'unpaired',
   recursive: 'unpaired',
   error: 'unpaired',
 };

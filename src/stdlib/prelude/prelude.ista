@@ -1643,6 +1643,44 @@ fn annotations<X, S>() -> Array<X>:
   """
   annotations<X, S>()
 
+struct Type:
+  """
+  A type as a value: what a function gives a type alias computed by its call,
+  `type Keys<R>: keyof(R) = keysOf<R>()`. Make one with `Type.of`, `Type.literal` or `Type.union`;
+  nothing reads into one. To read a type, take it as a type argument.
+  """
+  _made: _Made
+
+# What made a `Type`, the compiler's to read: a type named whole, held by its token's type
+# argument, a literal's value, or the members of a union.
+enum _Made:
+  Of(token: any(_Typed))
+  Literal(value: String | Int | Bool)
+  Union(members: Array<Type>)
+
+# What a `_Token` is held as: nothing is asked of it.
+trait _Typed
+
+# Stands for the type `T`, which its value doesn't hold.
+struct _Token<T>
+
+# `==` on a `Type` would compare how it was made, never the type it is (`Int?` unequal to the union
+# of `Int` and `None`), so none is written: the operator is declared for an operand no value is
+# (§10.2, a recording type). Types are compared by taking them as type arguments.
+fn op_equal(self: Type, other: Never) -> Type: self
+
+fn Type.of<T>() -> Type:
+  """The type `T`: `Type.of<Int?>()`, `Type.of<Array<R[K]>>()` with the caller's `R` and `K`."""
+  Type{_made: _Made.Of(_Token<T>)}
+
+fn Type.literal(value: String | Int | Bool) -> Type:
+  """The type of one value: `Type.literal("id")` is the type `"id"`."""
+  Type{_made: _Made.Literal(value)}
+
+fn Type.union(members: Array<Type>) -> Type:
+  """The union of `members`, `Never` for none: `Type.union([Type.of<Int>(), Type.of<None>()])` is `Int?`."""
+  Type{_made: _Made.Union(members)}
+
 struct TypeName:
   """
   The name of a struct or an enum: `annotation<TypeName, User>()?.name`. The compiler answers it;

@@ -3,11 +3,14 @@
  * of the only enum having it that the module names, so `Ok(1)` is a `Result` unless the module
  * names another enum with an `Ok`. A call, a value, a pattern and a function value read it here.
  *
+ * - An enum a module may not name gives it no variant either (§13.1): a private enum's, found by
+ *   the expected type of a value that reached the module, is refused (5028).
  * - A postponed bare variant's `Admits` (constructs/expressions/structs/variants.ts) asks the
  *   expected enum alone: choosing among overloads, the module's fallback would let a candidate
  *   expecting no enum take it, `f(Int)` beside `f(Result)` taking `f(Ok(1))` as either.
  */
 
+import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { staticName } from '../../../../foundation/language/names/static-names.ts';
 import type {
   VariantEntity,
@@ -45,7 +48,11 @@ export function chooseVariant(
   }
   const chosen = variantMeant(context.checker.inputs, naming, expected);
   if (chosen === undefined) {
-    if (!expectsError(expected)) {
+    const unnameable = unnameableOwner(naming, expected);
+    if (unnameable !== undefined) {
+      const owner = unnameable.name.text;
+      context.report(checkerDiagnostics.privateVariant(at.span, at.name.text, owner));
+    } else if (!expectsError(expected)) {
       const qualified = qualifiedHere(context, naming);
       context.report(checkerDiagnostics.bareVariant(at.span, at.name.text, qualified));
     }
@@ -65,11 +72,30 @@ export function variantMeant(
   expected: Type | undefined,
 ): VariantEntity | undefined {
   const chosen = inputs.variantNamed(naming, enumsExpected(expected));
-  if (chosen !== undefined || expectsError(expected)) {
+  // An enum expected that has the variant and may not be named gives none, nor does another's of
+  // that name stand in for it.
+  if (chosen !== undefined || expectsError(expected) || unnameableOwner(naming, expected)) {
     return chosen;
   }
   const [only, ...others] = inputs.variantsQualifiableIn(naming);
   return others.length === 0 ? only : undefined;
+}
+
+/**
+ * The enum among those `expected` that has a variant named as `naming` and didn't give it
+ * (`variantNamed`): a private one the module may not name (§13.1).
+ */
+function unnameableOwner(
+  naming: VariantsEntity,
+  expected: Type | undefined,
+): EnumDeclaration | undefined {
+  return enumsExpected(expected).find(
+    (each) =>
+      isPrivate(each.name.text) &&
+      each.variants.some(
+        (variant) => variant.kind === 'Variant' && variant.name.text === naming.name,
+      ),
+  );
 }
 
 /**

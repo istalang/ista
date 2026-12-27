@@ -19,6 +19,7 @@
  * lowering's conversions to do it.
  */
 
+import type { ConstantFailure } from '../../../../foundation/language/run-failure.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -27,12 +28,14 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   type CheckedClean,
-  type ConstantFailure,
   type ValueOwner,
   valueRootOf,
 } from '../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
 import { literalValue } from './literal-value.ts';
+
+/** A value written where its failure is reported: a constant's or an annotation's. */
+type WrittenValueOwner = Exclude<ValueOwner, { kind: 'alias' }>;
 
 /** A value to compute: what owns it, of `module`, and the checking of its expression. */
 export interface ComputedValue {
@@ -42,41 +45,82 @@ export interface ComputedValue {
 }
 
 /**
+ * What computing `value` gave: its form, read or run (the banner); why its run gave none; that the
+ * run needs code whose check waits on the value, a cycle; or nothing, a mistake it holds or
+ * reaches being reported where it is.
+ */
+export type Computed =
+  | { readonly form: ConstantForm }
+  | { readonly failure: ConstantFailure }
+  | { readonly cycle: true }
+  | undefined;
+
+/**
+ * `value` computed (`Computed`), nothing of it reported. Its run may reach an entry still computing
+ * beneath its own, a body being checked or a struct being laid out: it is cut there
+ * (`Entries.cutting`), a member of that cycle whichever table the entry is of.
+ */
+export function computed(
+  checker: CheckerContext,
+  { owner, module, body }: ComputedValue,
+  checkedClean: CheckedClean,
+): Computed {
+  const literal = literalValue(checker, valueRootOf(owner), { module, body, owner });
+  if (literal !== undefined) {
+    return { form: literal };
+  }
+  return checker.entries.cutting(
+    (): Computed => {
+      if (!checkedClean.ownSoFar()) {
+        return undefined;
+      }
+      const evaluation = checker.constantEvaluator.evaluate({ owner, checkedClean });
+      if ('reachesMistake' in evaluation) {
+        return checkedClean.reachedChecking() ? { cycle: true } : undefined;
+      }
+      return evaluation;
+    },
+    () => ({ cycle: true }),
+  );
+}
+
+/**
  * The value of `value`, read or run (the banner); undefined once a mistake it holds or reaches, or
  * its run's failure, is reported.
  */
 export function computedValue(
   checker: CheckerContext,
-  { owner, module, body }: ComputedValue,
+  value: ComputedValue & { readonly owner: WrittenValueOwner },
   checkedClean: CheckedClean,
 ): ConstantForm | undefined {
-  const root = valueRootOf(owner);
-  const literal = literalValue(checker, root, { module, body, owner });
-  if (literal !== undefined) {
-    return literal;
+  const { owner, module } = value;
+  const found = computed(checker, value, checkedClean);
+  if (found === undefined || 'form' in found) {
+    return found?.form;
   }
-  if (!checkedClean.ownSoFar()) {
-    return undefined;
-  }
-  const evaluation = checker.constantEvaluator.evaluate({ owner, checkedClean });
-  if ('failure' in evaluation) {
-    checker.report(module, failureDiagnostic(root.span, evaluation.failure));
-  }
-  if ('reachesMistake' in evaluation && checkedClean.reachedChecking()) {
+  if ('failure' in found) {
+    const { span } = valueRootOf(owner);
+    checker.report(module, runFailureDiagnostic(span, 'this value', found.failure));
+  } else if (!checker.entries.onOwnedCycle()) {
+    // A cycle another table owns is said there, as a computed alias's use's is (§4.6).
     checker.report(module, cycleOf(owner));
   }
-  return 'form' in evaluation ? evaluation.form : undefined;
+  return undefined;
 }
 
-/** The diagnostic a run's `failure` is reported by, at the value, `span`. */
-function failureDiagnostic(span: AnchoredSpan, failure: ConstantFailure) {
+/** The diagnostic a run's `failure` computing `computing` is reported by, at `span`. */
+export function runFailureDiagnostic(
+  span: AnchoredSpan,
+  computing: string,
+  failure: ConstantFailure,
+) {
   switch (failure.kind) {
     case 'panicked':
-      return checkerDiagnostics.valuePanicked(span, failure.message, failure.trace);
+      return checkerDiagnostics.valuePanicked(span, computing, failure.message, failure.trace);
     case 'refused':
-      return checkerDiagnostics.valueRefused(span, failure.capability, failure.trace);
+      return checkerDiagnostics.valueRefused(span, computing, failure.capability, failure.trace);
     case 'outOfFuel':
-      return checkerDiagnostics.valueOutOfFuel(span, failure.trace);
+      return checkerDiagnostics.valueOutOfFuel(span, computing, failure.trace);
     case 'unconvertible':
       return checkerDiagnostics.valueUnconvertible(span, failure.what);
     default:
@@ -85,7 +129,7 @@ function failureDiagnostic(span: AnchoredSpan, failure: ConstantFailure) {
 }
 
 /** The diagnostic of a value whose run needs code whose check waits on the value: a cycle. */
-function cycleOf(owner: ValueOwner) {
+function cycleOf(owner: WrittenValueOwner) {
   if (owner.kind === 'annotation') {
     return checkerDiagnostics.annotationCycle(owner.annotation.span);
   }

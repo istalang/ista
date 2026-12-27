@@ -1,0 +1,15 @@
+# The same call is the same type across modules (§4.6): a use written here and one written in the
+# alias's module fit each other, both ways.
+
+from '/std/testing' import assertEq, Suite, Test, test
+from './computed-shared-lib' import Account, SecretOf, secretOfAccount
+
+fn here(key: SecretOf<Account>) -> String: key
+
+fn back() -> Array<SecretOf<Account>>: [secretOfAccount(), "token"]
+
+@Suite{"computed aliases across modules"}
+fn suite() -> Array<Test>: [
+  test("a value of the other module's use fits this one's", fn(): assertEq(here(secretOfAccount()), "token")),
+  test("and both are one element type", fn(): assertEq(back(), ["token", "token"]))
+]

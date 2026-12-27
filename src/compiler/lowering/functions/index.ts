@@ -424,7 +424,8 @@ class FunctionLowering implements EntryContext {
     if (
       this.frame.mode !== 'ista' ||
       node.kind === 'Annotation' ||
-      node.kind === 'VariableDeclaration'
+      node.kind === 'VariableDeclaration' ||
+      node.kind === 'TypeAliasDeclaration'
     ) {
       return {};
     }

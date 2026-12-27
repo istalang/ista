@@ -6,6 +6,7 @@
  * what it takes over is the std's alone, which no edit changes.
  */
 
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { RecordedClean } from '../../checked-reading.ts';
 import { LoweredMistake } from '../../declared-types.ts';
 
@@ -13,6 +14,8 @@ import { LoweredMistake } from '../../declared-types.ts';
 export interface ReadOwner {
   readonly kind: 'function' | 'type';
   readonly key: string;
+  /** The declaration whose code the entry runs, which a cycle through its lowering names. */
+  readonly of?: SyntaxNode | undefined;
 }
 
 export interface LoweringReads {

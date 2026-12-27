@@ -1,0 +1,10 @@
+# What invalid-computed-cycles-across-modules.ista imports: an alias whose function names it in
+# its own body, a cycle no use here closes.
+
+fn loopKeys<R: {}>() -> Type:
+  const mine: Array<LoopKeys<R>> = []
+  for K in keyof(R):
+    if mine.length() == 0: return Type.literal(K)
+  Type.union([])
+
+type LoopKeys<R: {}>: keyof(R) = loopKeys<R>()

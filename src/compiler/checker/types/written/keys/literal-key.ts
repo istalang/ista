@@ -5,6 +5,7 @@
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import { typeBodyOf } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { declaredFieldAtKey } from '../../../surface/fields/checked-field.ts';
 import {
@@ -152,9 +153,10 @@ function expandedAlias(
   const { declaration } = alias;
   const body = checker.aliasedType(declaration);
   // A recursive group closes into a value-layout graph. Its declaration still has the written operands.
+  const node = typeBodyOf(declaration);
   const written =
-    body.kind === 'recursive' && declaration.type.kind !== 'TypeMatch'
-      ? checker.resolveType(checker.moduleOf(declaration), declaration.type)
+    body.kind === 'recursive' && node !== undefined
+      ? checker.resolveType(checker.moduleOf(declaration), node)
       : body;
   return aliasAtArguments(checker, declaration, alias, written);
 }

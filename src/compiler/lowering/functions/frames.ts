@@ -27,6 +27,7 @@ import {
 import type { ValueOwner } from '../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
+import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
@@ -69,9 +70,15 @@ export interface Frame {
   readonly captures: readonly Capture[];
   /**
    * What the entry runs: a top-level declaration, a nested function, a context constant's
-   * initializer (§7.1), or a value the build computes, a constant's or an annotation's (§5.1).
+   * initializer (§7.1), or a value the build computes, a constant's, an annotation's (§5.1) or
+   * the type of an alias its call computes (§4.6).
    */
-  readonly function: NestedFunction | ContextConstantDeclaration | VariableDeclaration | Annotation;
+  readonly function:
+    | NestedFunction
+    | ContextConstantDeclaration
+    | VariableDeclaration
+    | Annotation
+    | TypeAliasDeclaration;
   /** `T` for an async entry returning `Future<T>`. */
   readonly result: Type;
   /** The name a nested function calls itself by. */
@@ -182,21 +189,22 @@ export function accessorFrame(
 
 /**
  * The frame of the entry computing the value `owner` owns (§5.1): no parameters, giving the value,
- * simple code, named as a trace names it, a constant by its name and an annotation by its type's.
+ * simple code, named as a trace names it, a constant or a computed alias by its name and an
+ * annotation by its type's.
  */
 export function valueFrame(lowering: Lowering, owner: ValueOwner, result: Type): Frame {
   const { tables, checker } = lowering;
   const annotated = result.kind === 'nominal' ? result.entity.declaration.name.text : 'annotation';
   return {
     header:
-      owner.kind === 'constant'
-        ? tables.declarationHeader(owner.declaration)
-        : tables.headerAt(`@${annotated}`, ownerModule(checker, owner), owner.annotation.span),
+      owner.kind === 'annotation'
+        ? tables.headerAt(`@${annotated}`, ownerModule(checker, owner), owner.annotation.span)
+        : tables.declarationHeader(owner.declaration),
     mode: 'simple',
     parameters: [],
     context: undefined,
     captures: [],
-    function: owner.kind === 'constant' ? owner.declaration : owner.annotation,
+    function: owner.kind === 'annotation' ? owner.annotation : owner.declaration,
     result,
     self: undefined,
   };

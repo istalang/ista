@@ -179,6 +179,16 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     code: 2029,
     message: () => 'A type match case gives one type, written after its colon (§4.6).',
   },
+  aliasBodyNotCall: {
+    code: 2035,
+    message: () =>
+      'An alias computed by a call is that call alone, `type Keys<R>: keyof(R) = keysOf<R>()` (§4.6).',
+  },
+  boundOnWrittenAlias: {
+    code: 2036,
+    message: () =>
+      'Only an alias computed by a call states a bound; this one is the type written after its `=` (§4.6).',
+  },
   fieldLoopTargets: {
     code: 2030,
     message: () =>
