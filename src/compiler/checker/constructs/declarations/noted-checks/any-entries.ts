@@ -30,12 +30,13 @@ import { type Substitution, substitute } from '../../../types/parts/substitution
 import { anyTypesIn, mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { closedOverCalls } from '../expansion/closed-over-calls.ts';
+import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
+import { type ClosedOverCalls, closedOverCalls } from '../expansion/closed-over-calls.ts';
 import type { InstantiationCheck } from './instantiation-check.ts';
 
 export class AnyEntries implements InstantiationCheck {
   readonly #checker: CheckerContext;
-  readonly #entries: (declaration: FunctionDeclaration) => readonly InstantiatedConversion[];
+  readonly #entries: ClosedOverCalls<InstantiatedConversion>;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
@@ -55,8 +56,12 @@ export class AnyEntries implements InstantiationCheck {
   /** That the first entry into an `any` type `declaration` reaches no longer fits (the banner). */
   problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
     const { typeRules, fitOf } = this.#checker;
+    if (this.#entries.isPast(declaration, typeArguments.values())) {
+      return chainPastBudget;
+    }
     const concrete = (type: Type) => substitute(type, typeArguments, typeRules);
-    const unfitting = this.#entries(declaration)
+    const unfitting = this.#entries
+      .of(declaration)
       .flatMap((entry) => {
         const { intoMember, into } = instantiatedPairs(entry, concrete);
         return intoMember === undefined ? [into] : [intoMember, into];

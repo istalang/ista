@@ -107,17 +107,18 @@ export class InstanceChains {
   ): readonly Step[] {
     const { typeKeys } = this.#checker;
     return this.#carriedBy(conversion).flatMap((call) => {
-      if (!(isGeneric(call.function) && call.typeArguments.every(isKnown))) {
+      if (!(isGeneric(call.function) && call.typeArguments.every(isKnown) && follows(call))) {
         return [];
       }
       // One past a whole budget is past any walk's, and never asked: its key is as long as the
-      // instance is large.
+      // instance is large. So is one whose function left more than a budget's worth
+      // (../closed-over-calls.ts).
       const cost = instanceCost(call.typeArguments);
-      if (cost > chainBudget) {
+      if (cost > chainBudget || this.#leavesPast(call)) {
         return [{ call, isPast: true, decided: [] }];
       }
       const key = instanceKey(typeKeys, call);
-      if (!(visits.isNew(key) && follows(call))) {
+      if (!visits.isNew(key)) {
         return [];
       }
       const isPast = visits.isPastWith(cost);
@@ -132,7 +133,7 @@ export class InstanceChains {
    */
   followed(call: Instance): Followed {
     // One past a whole budget is told before its key is spelled.
-    if (instanceCost(call.typeArguments) > chainBudget) {
+    if (instanceCost(call.typeArguments) > chainBudget || this.#leavesPast(call)) {
       return past;
     }
     const key = instanceKey(this.#checker.typeKeys, call);
@@ -168,6 +169,11 @@ export class InstanceChains {
       this.#passed.add(key);
     }
     return true;
+  }
+
+  /** Whether what `call`'s function leaves its instantiations is itself past budget. */
+  #leavesPast(call: Instance): boolean {
+    return this.#left.isPast(call) || this.reads.isPast(call);
   }
 
   #decidedBy(key: string, call: Instance): readonly DecidedConversion[] {

@@ -122,7 +122,7 @@ export const callTemplates = {
   chainOverBudget: {
     code: 5146,
     message: (budget: number) =>
-      `The instantiations no call writes that are made here never end, or are of more than ${budget} types in all: those of the witnesses a value put into an 'any' type carries, and of the values they put in (§8.1).`,
+      `What is instantiated here never ends, or is of more than ${budget} types in all: the calls its code makes at types built from its own, the witnesses of the values put into an 'any' type, and the values they put in (§8.1).`,
   },
   expandingType: {
     code: 5125,

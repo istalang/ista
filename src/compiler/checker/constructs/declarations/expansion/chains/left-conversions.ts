@@ -29,7 +29,12 @@ import { isKnown } from '../../../../types/parts/knowing.ts';
 import { mentionsAnyOf } from '../../../../types/parts/type-parts.ts';
 import { membersOf, type OpenKey, type Type } from '../../../../types/type/index.ts';
 import { laidOutThrough, unfolded } from '../../../../types/type/recursive-types.ts';
-import { closedOverCalls, type TypeMapping, typeMappingOf } from '../closed-over-calls.ts';
+import {
+  type ClosedOverCalls,
+  closedOverCalls,
+  type TypeMapping,
+  typeMappingOf,
+} from '../closed-over-calls.ts';
 
 /** A function at its type arguments, as a call instantiating it gives them. */
 export type Instance = Pick<FunctionCall, 'function' | 'typeArguments'>;
@@ -66,7 +71,7 @@ type Left = ({ readonly kind: 'put' } & Conversion) | ({ readonly kind: 'read' }
 
 export class LeftConversions {
   readonly #checker: CheckerContext;
-  readonly #left: (declaration: FunctionDeclaration) => readonly Left[];
+  readonly #left: ClosedOverCalls<Left>;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
@@ -79,11 +84,16 @@ export class LeftConversions {
     });
   }
 
+  /** Whether what `call`'s function left passed its budget, so `call` doesn't decide all of it. */
+  isPast({ function: declaration, typeArguments }: Instance): boolean {
+    return this.#left.isPast(declaration, typeArguments);
+  }
+
   /** What `call`'s function left, as its type arguments decide it. */
   decidedBy(call: Instance): readonly DecidedConversion[] {
     const checker = this.#checker;
     const mapping = typeMappingOf(checker, call);
-    return this.#left(call.function).flatMap((left): readonly DecidedConversion[] => {
+    return this.#left.of(call.function).flatMap((left): readonly DecidedConversion[] => {
       const decided = mappedLeft(left, mapping);
       if (decided.kind === 'put') {
         return [{ conversion: { to: decided.to, member: decided.member }, by: 'code' }];

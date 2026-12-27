@@ -368,8 +368,10 @@ describe('an instantiation no call writes', () => {
     expect(checkedAndBuilt(annotatedInTurn(40))).toEqual({ checked: [], built: 'built' });
   });
 
-  it('is found through eighty witnesses each putting in the next', () => {
-    expect(checkedAndBuilt(witnessesInTurn(80))).toEqual({ checked: [], built: 'built' });
+  // Forty, not more: each is one more function named `a` for every search of a witness to pass
+  // over, so the search, not the chain, is what a longer one would time.
+  it('is found through forty witnesses each putting in the next', () => {
+    expect(checkedAndBuilt(witnessesInTurn(40))).toEqual({ checked: [], built: 'built' });
   });
 
   it("is refused past its chain's budget, by a check and by a build alike", () => {

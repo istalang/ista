@@ -25,17 +25,17 @@ import { mentionsError } from '../../../../types/parts/type-parts.ts';
 import { rangedNames } from '../../../../types/type/fields/ranged-keys.ts';
 import { parameterType, type Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
-import { closedOverCalls } from '../closed-over-calls.ts';
+import { type ClosedOverCalls, closedOverCalls } from '../closed-over-calls.ts';
 import type { Instance } from './left-conversions.ts';
 
 export class DecidedReads {
   readonly #checker: CheckerContext;
   /** Each function's reads, as its code asks them (the banner). */
-  readonly of: (declaration: FunctionDeclaration) => readonly AnnotationQuery[];
+  readonly #reads: ClosedOverCalls<AnnotationQuery>;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.of = closedOverCalls<AnnotationQuery>(checker, {
+    this.#reads = closedOverCalls<AnnotationQuery>(checker, {
       name: 'annotation reads',
       own: (declaration) => ownReads(checker, declaration),
       typesOf: askedTypes,
@@ -44,14 +44,19 @@ export class DecidedReads {
     });
   }
 
+  /** Whether the reads `call`'s function reaches passed their budget: `decided` gives only some. */
+  isPast({ function: declaration, typeArguments }: Instance): boolean {
+    return this.#reads.isPast(declaration, typeArguments);
+  }
+
   /** Each read `call`'s function reaches whose types its type arguments decide, once per field. */
   decided({ function: declaration, typeArguments }: Instance): readonly AnnotationQuery[] {
     const { typeRules } = this.#checker;
     const given = substitutionFor(declaration.typeParameters, typeArguments);
     const concrete = (type: Type) => substitute(type, given, typeRules);
-    return this.of(declaration).flatMap((open) =>
-      perField(concreteQuery(open, concrete)).filter(isDecided),
-    );
+    return this.#reads
+      .of(declaration)
+      .flatMap((open) => perField(concreteQuery(open, concrete)).filter(isDecided));
   }
 }
 
