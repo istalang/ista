@@ -167,7 +167,7 @@ export class Lifetimes {
 
   /**
    * A copy of the constant `value` of its reader's own, as the literal it was written as built it
-   * (lowering/flow/constant-values.ts): each node anew, held once by what holds it, at the fuel
+   * (lowering/flow/operations.ts `madeConstant`): each node anew, held once by what holds it, at the fuel
    * building it costs; a node with no part, which no write changes, is the pool's own, as a `none`
    * was before. One walk, on the host's stack: a literal nests no deeper than it is written.
    */
