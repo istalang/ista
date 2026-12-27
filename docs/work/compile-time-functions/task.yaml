@@ -74,5 +74,5 @@ phases:
     title: "Chains of instances: one home, and a walk that ends"
     worktree: own
   - id: p17
-    title: "No rule for compile-time functions; `@CompileTime{false}` fails the run"
+    title: "No rule for compile-time functions; `@NotCompileTime` fails the run"
     worktree: own

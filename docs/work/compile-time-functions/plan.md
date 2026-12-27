@@ -363,7 +363,7 @@ Debts of the merge review; ends tracker B965.
   and one past its budget are one error with one message; 5111 goes where nothing else reports it.
 - B965 leaves `docs/work/tracker.md`.
 
-## P17 · No rule for compile-time functions; `@CompileTime{false}` fails the run
+## P17 · No rule for compile-time functions; `@NotCompileTime` fails the run
 
 The human's ruling, replacing P6 and this phase's first form: the checker judges nothing about what a build may run.
 
@@ -371,12 +371,12 @@ The human's ruling, replacing P6 and this phase's first form: the checker judges
   they read (`layout-names.ts` `namesWritten`, `computedAliases.namedBy`, `bodies/computed-aliases/named.ts`),
   5976, 5977, 5980, 5981, their tests, the 111 marks of the std and the ORM's, §5.5's and §19's text for them. The
   look-through closure of this phase's first form goes with it. A mistake is the cycle error at the use, as before P6.
-- `@CompileTime{false}` on a function or an extern: a build-time run that calls it fails there, as one calling the
+- `@NotCompileTime` on a function or an extern: a build-time run that calls it fails there, as one calling the
   clock does today, by that same mechanism (one way a build-time run refuses a call, the std's clock, random, log
   and `runtime.id()` marked with it in place of a list the toolchain keeps). The error names the function and the
   value being computed. Nothing is judged before the run: a call in a branch not taken is no error.
-- `@CompileTime` without `false` means nothing and is not written anywhere; the report says whether the annotation
-  should be a fieldless marker under another name then, for the human.
+- The annotation is `@NotCompileTime`, a fieldless marker (the human's naming); `@CompileTime` is removed from
+  the prelude whole, with every use and mention of it.
 - Kept from the first form: a struct whose fields all have defaults is written bare as an annotation (§5.2),
   `@MustUse{}` written `@MustUse`.
 - The report gives the lines the phase removes against P6's merge.
