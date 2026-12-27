@@ -10,6 +10,8 @@ import { type MapOf, ValueSemantics } from '../../../../../foundation/language/v
 import { sameEntries, sameItems } from '../../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { Annotation } from '../../../../syntax/items.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
@@ -43,6 +45,14 @@ export type ConstantClosureOwner =
        * for a value that is one for every instance (rules/annotations/value.ts).
        */
       readonly of?: NominalType;
+    }
+  | {
+      readonly kind: 'alias';
+      readonly declaration: TypeAliasDeclaration;
+      /** The call computing it (§4.6), its body. */
+      readonly call: Call;
+      /** The use's type arguments, closed, its call is run at. */
+      readonly arguments: readonly Type[];
     }
   | { readonly kind: 'defaults'; readonly instance: FunctionInstance };
 
@@ -338,6 +348,12 @@ function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boo
         left.annotation === right.annotation &&
         (left.of === right.of ||
           (left.of !== undefined && right.of !== undefined && sameNormalForm(left.of, right.of)))
+      );
+    case 'alias':
+      return (
+        right.kind === 'alias' &&
+        left.declaration === right.declaration &&
+        sameTypeArguments(left.arguments, right.arguments)
       );
     case 'defaults':
       return (

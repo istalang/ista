@@ -94,7 +94,7 @@ const spelledKindKeys: Handlers<(part: Type) => string, Type, [], string> = {
   associated: structurally,
   field: structurally,
   keys: structurally,
-  match: structurally,
+  reducible: structurally,
 };
 
 /**

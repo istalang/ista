@@ -1,6 +1,7 @@
 /**
  * What an alias or an associated type stands for (§5.2, §4.6): a type, or a type `match`, whose
- * cases follow layout as a `match` expression's do (grammar/layout/bodies.ts).
+ * cases follow layout as a `match` expression's do (grammar/layout/bodies.ts); an alias's may be a
+ * call computing it too.
  *
  * - A case's pattern is `_`, or a condition of one bare operand: shape braces at `struct` (never
  *   the anonymous struct `struct { … }` spells, which `{ … }` writes in a case), or a type, which
@@ -11,6 +12,7 @@
 
 import { isUnnamed } from '../../../../foundation/language/names/naming.ts';
 import type { AliasBody } from '../../../syntax/declarations/type-declarations.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import type { WildcardPattern } from '../../../syntax/patterns/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
@@ -19,12 +21,40 @@ import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { parseBody } from '../layout/bodies.ts';
 import type { ItemRules } from '../layout/index.ts';
+import { atPostfix } from '../layout/item-breaks.ts';
 import { parseCase } from '../parts/bodies/cases.ts';
 import { atRelationWord, parseCondition } from '../parts/types/conditions.ts';
 
-/** The body after an alias's or associated type's `=`: a type `match` at `match`, else a type. */
+/** The body after an associated type's `=`: a type `match` at `match`, else a type. */
 export function parseAliasBody(parser: Parser): AliasBody {
   return parser.cursor.at('match') ? parseTypeMatch(parser) : parser.type();
+}
+
+/**
+ * The body after an alias's `=` (§4.6): what an associated type's is, or a call computing it,
+ * `name<R>()`. Read from the text alone: a `(` after a whole type, on its line, is a call's, as no
+ * type goes on with one.
+ */
+export function parseComputableBody(parser: Parser): AliasBody | Call {
+  if (parser.cursor.at('match')) {
+    return parseTypeMatch(parser);
+  }
+  let calls = false;
+  parser.speculate(() => {
+    parser.type();
+    calls = atPostfix(parser, '(');
+    return undefined;
+  });
+  if (!calls) {
+    return parser.type();
+  }
+  const { start } = parser.cursor.token.span;
+  const call = parser.expression();
+  if (call.kind === 'Call') {
+    return call;
+  }
+  parser.report(parserDiagnostics.aliasBodyNotCall(parser.textSpanFrom(start)));
+  return parser.placeholder();
 }
 
 /** `match D:` and its cases, at `match`. */

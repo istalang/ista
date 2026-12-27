@@ -54,7 +54,7 @@ import {
   variantFieldRules,
 } from '../parts/types/structs.ts';
 import { parseFunction } from './functions.ts';
-import { parseAliasBody } from './type-matches.ts';
+import { parseAliasBody, parseComputableBody } from './type-matches.ts';
 import { parseTypeParameters } from './type-parameters.ts';
 
 /**
@@ -261,12 +261,24 @@ export function parseShape(parser: Parser): ShapeDeclaration {
   };
 }
 
-/** `type Name<T> = Type` or `= match …`, starting at `type`, which is a keyword only here (§2.2). */
+/**
+ * `type Name<T> = Type`, `= match …` or `type Name<T>: Bound = name<T>()`, starting at `type`,
+ * which is a keyword only here (§2.2). A bound is a computed alias's alone (§4.6): any other is
+ * what it is written as.
+ */
 export function parseTypeAlias(parser: Parser): TypeAliasDeclaration {
   const { start, name, typeParameters } = parseTypeHead(parser);
-  const type = parser.expect('=') === undefined ? parser.placeholder() : parseAliasBody(parser);
+  const { cursor } = parser;
+  const bound =
+    cursor.eat(':') === undefined
+      ? undefined
+      : cursor.beforeClause('=', () => parseCondition(parser));
+  const type = parser.expect('=') === undefined ? parser.placeholder() : parseComputableBody(parser);
+  if (bound !== undefined && type.kind !== 'Call' && type.kind !== 'Missing') {
+    parser.report(parserDiagnostics.boundOnWrittenAlias(parser.textSpanOf(bound.span)));
+  }
   const span = parser.spanFrom(start);
-  return { kind: 'TypeAliasDeclaration', span, name, typeParameters, type };
+  return { kind: 'TypeAliasDeclaration', span, name, typeParameters, bound, type };
 }
 
 /** The keyword, the declared name and its type parameters. */

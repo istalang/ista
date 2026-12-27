@@ -66,7 +66,7 @@ import {
   type NotYet,
   pendingAnswer,
 } from '../../types/type/answers.ts';
-import type { MatchType } from '../../types/type/computed/computed-types.ts';
+import type { ReducibleUse } from '../../types/type/computed/computed-types.ts';
 import { nominalType, type RecursiveUse, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { unfoldRecursive } from '../../types/type/recursive-types.ts';
@@ -123,9 +123,9 @@ export class TypeMatchReductions {
 
   /**
    * The unreduced use of `declaration` with `typeArguments` (types/written/matches/type-match.ts
-   * `matchUse`).
+   * `reducibleUse`).
    */
-  #useOf(declaration: AliasDeclaration, typeArguments: readonly Type[]): MatchType {
+  #useOf(declaration: AliasDeclaration, typeArguments: readonly Type[]): ReducibleUse {
     return this.#checker.typeMatches.useOf(declaration, typeArguments);
   }
 
@@ -188,7 +188,7 @@ export class TypeMatchReductions {
     const closed = recursiveOf({
       bodies,
       placeholderOf: (type) =>
-        type.kind === 'match' ? closing.get(typeKeys.typeKey(type)) : undefined,
+        type.kind === 'reducible' ? closing.get(typeKeys.typeKey(type)) : undefined,
       labels: group.map(([, { declaration, arguments: typeArguments }]) =>
         labelOf(this.#useOf(declaration, typeArguments)),
       ),
@@ -342,7 +342,7 @@ export class TypeMatchReductions {
 /**
  * How the use `use` reads as a recursive type's label: its alias, or its owner's associated type.
  */
-function labelOf(use: MatchType): RecursiveLabel | undefined {
+function labelOf(use: ReducibleUse): RecursiveLabel | undefined {
   const { declaration, arguments: typeArguments, owner } = use;
   if (declaration.kind === 'TypeAliasDeclaration') {
     return { kind: 'alias', declaration, arguments: typeArguments };

@@ -33,6 +33,7 @@
  *   instantiation reaches, through a generic function's types as well as written, is checked so.
  */
 
+import { computingFailure } from '../computed-aliases/failures.ts';
 import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
@@ -98,6 +99,8 @@ export function failureDiagnostic(
       return checkerDiagnostics.recursiveField(at, spelled(failure.use), failure.field);
     case 'expandsItself':
       return checkerDiagnostics.associatedItself(at, spellingText(failure.use));
+    case 'computed':
+      return computingFailure(at, spelled(failure.use), failure.use.declaration, failure.why);
     default:
       return failure satisfies never;
   }
@@ -366,7 +369,7 @@ function standsIn(type: Type): boolean {
 
 function mentionsReduction(type: Type): boolean {
   return (
-    type.kind === 'match' ||
+    type.kind === 'reducible' ||
     type.kind === 'associated' ||
     typeChildren(type).some(mentionsReduction)
   );

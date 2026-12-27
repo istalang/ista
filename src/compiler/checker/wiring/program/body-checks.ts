@@ -5,6 +5,8 @@
  * a body checker of its own, again until its loops' turns settle (constructs/narrowing/loop-turns.ts).
  */
 
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -75,6 +77,17 @@ export class BodyChecks {
     check: ({ value }, module, reading) =>
       this.valueBody(module, { declaredResult: undefined, reading }, (roots) =>
         read(roots, roots.checkValue(value)),
+      ),
+  };
+
+  /** The calls computing aliases (§4.6), each checked as `valueBody` says, a `Type` expected of it. */
+  readonly computingCalls: PassedBodies<Call, ModuleId> = {
+    name: 'computing calls',
+    check: (call, module, reading) =>
+      this.valueBody(
+        module,
+        { declaredResult: this.#checker.wellKnownType(wellKnown.type), reading },
+        (roots) => read(roots, roots.checkValue(call)),
       ),
   };
 

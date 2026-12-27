@@ -75,7 +75,7 @@ import type {
   FieldOfType,
   KeysType,
   MappedType,
-  MatchType,
+  ReducibleUse,
 } from './computed/computed-types.ts';
 import type { Condition, FieldSource } from './conditions/conditions.ts';
 import type { ErrorType } from './error-type.ts';
@@ -518,7 +518,7 @@ export type Type =
   | FieldOfType
   | KeysType
   | MappedType
-  | MatchType
+  | ReducibleUse
   | RecursiveType
   | ErrorType;
 

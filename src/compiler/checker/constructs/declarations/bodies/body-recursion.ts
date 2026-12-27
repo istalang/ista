@@ -42,7 +42,7 @@ import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { isMatchAlias } from '../../../types/type/computed/computed-types.ts';
+import { isReducedAlias } from '../../../types/type/computed/computed-types.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
 import { type BodyReference, componentThrough } from './body-cycles.ts';
 import {
@@ -134,7 +134,7 @@ export class BodyRecursions {
 
   /** What `owner`'s body makes of it (the banner); an irregular one is reported once. */
   recursionOf(owner: BodyOwner): BodyRecursion {
-    return owner.kind === 'TypeAliasDeclaration' && isMatchAlias(owner)
+    return owner.kind === 'TypeAliasDeclaration' && isReducedAlias(owner)
       ? { kind: 'none' }
       : this.#recursions.get(owner);
   }
@@ -191,7 +191,7 @@ export class BodyRecursions {
     const { declaration } = entity;
     const blocks = members.length > 0;
     const named: { readonly to: BodyOwner; readonly standing: Standing }[] =
-      declaration.kind === 'TypeAliasDeclaration' && !isMatchAlias(declaration)
+      declaration.kind === 'TypeAliasDeclaration' && !isReducedAlias(declaration)
         ? [{ to: declaration, standing: { guards: false, blocks } }]
         : [];
     if (!isGenericDeclaration(declaration)) {
@@ -273,11 +273,15 @@ export class BodyRecursions {
   #standingsOf(alias: TypeAliasDeclaration): readonly Standing[] {
     const module = moduleOfBody(this.#checker, alias);
     const body = alias.type;
-    return typeParametersOf(alias.typeParameters).map((parameter) =>
-      body.kind === 'TypeMatch'
+    return typeParametersOf(alias.typeParameters).map((parameter) => {
+      // A call computing the alias runs at its arguments: each must be known first.
+      if (body.kind === 'Call') {
+        return { guards: false, blocks: true };
+      }
+      return body.kind === 'TypeMatch'
         ? this.#matchStanding(module, body, parameter)
-        : jointStanding(this.#usesOf(module, body, [parameter])),
-    );
+        : jointStanding(this.#usesOf(module, body, [parameter]));
+    });
   }
 
   /**

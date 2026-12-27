@@ -23,6 +23,10 @@
  *   alike, and has the associated types every one of them has.
  */
 
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
+import { computingCallOf } from '../../../../syntax/declarations/type-declarations.ts';
+import { substitutionFor } from '../../parts/substitution-building.ts';
+import type { ReducibleUse } from '../../type/computed/computed-types.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type {
   AssociatedType,
@@ -169,7 +173,7 @@ const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
     );
     return kindedShape(checker, shape);
   },
-  match: ({ checker }, type) => eitherOf(caseBoundsOf(checker, type), checker.typeRules),
+  reducible: reducibleCondition,
   ...noDeclaredBounds,
   // A struct spreading a type not known yet is known by its row (§5.2).
   nominal: (knowing, type) => {
@@ -342,6 +346,25 @@ function traitBoundsDeclaring(checker: CheckerContext, of: Type): readonly Trait
   return declaration.kind === 'TraitDeclaration'
     ? [selfBoundOf(declaration), ...checker.extendedTraitsOf(declaration)]
     : [selfBoundOf(declaration)];
+}
+
+/**
+ * What an unreduced use is known by (§4.6): one computed by a call, the bound its alias states,
+ * the use's arguments in it, as an associated type its requirement's; a type `match`'s, what one
+ * of its cases gives, an `or` of them (`caseBoundsOf`).
+ */
+function reducibleCondition({ checker }: Knowing, type: ReducibleUse, self: Type): Condition {
+  const rules = checker.typeRules;
+  const { declaration } = type;
+  if (computingCallOf(declaration) === undefined || declaration.kind !== 'TypeAliasDeclaration') {
+    return eitherOf(caseBoundsOf(checker, type), rules);
+  }
+  const substitution = substitutionFor(
+    typeParametersOf(declaration.typeParameters),
+    type.arguments,
+  );
+  const bound = substituteCondition(checker.computedAliases.boundOf(declaration), substitution, rules);
+  return onSubject(bound, self, rules);
 }
 
 /** The condition every requirement of `type` states, as `type` meets them all. */

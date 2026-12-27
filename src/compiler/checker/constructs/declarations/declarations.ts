@@ -21,6 +21,7 @@
  * - Imports declare nothing to check here.
  */
 
+import { writtenBodyOf } from '../../../syntax/declarations/type-declarations.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
@@ -201,9 +202,11 @@ function checkAlias(checker: CheckerContext, alias: AliasDeclaration, module: Mo
   checker.aliasedType(alias);
   if (alias.kind === 'TypeAliasDeclaration') {
     checkFiniteBody(checker, alias);
+    checker.computedAliases.check(alias);
   }
-  if (alias.type.kind !== 'TypeMatch') {
-    checker.resolveType(module, alias.type);
+  const written = writtenBodyOf(alias);
+  if (written !== undefined) {
+    checker.resolveType(module, written);
   }
   const { typeMatches } = checker;
   for (const { node } of typeMatches.typeMatchOf(alias)?.cases ?? []) {

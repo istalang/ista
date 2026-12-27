@@ -101,8 +101,8 @@ export interface MappedType extends WrittenThrough {
  * they become. Opaque, equal only to the same alias with the same arguments; an instantiation
  * reduces it (TypeRules), so lowering never meets one.
  */
-export interface MatchType extends WrittenThrough {
-  readonly kind: 'match';
+export interface ReducibleUse extends WrittenThrough {
+  readonly kind: 'reducible';
   readonly declaration: AliasDeclaration;
   readonly arguments: readonly Type[];
   /** The type declaring an associated type, whose use reads through it, `Bad<T>.Data` (§5.2). */
@@ -132,7 +132,7 @@ export function keySourcesOf(keys: Type): readonly Type[] {
 }
 
 /** A type computed from others, opaque until they are known (§8.1): reduced by TypeRules. */
-export type ComputedType = AssociatedOfType | FieldOfType | KeysType | MappedType | MatchType;
+export type ComputedType = AssociatedOfType | FieldOfType | KeysType | MappedType | ReducibleUse;
 
 /** Whether `type` is computed from types not known yet, so only an instantiation reduces it. */
 export function isComputed(type: Type): type is ComputedType {
@@ -141,7 +141,7 @@ export function isComputed(type: Type): type is ComputedType {
     type.kind === 'field' ||
     type.kind === 'keys' ||
     type.kind === 'mapped' ||
-    type.kind === 'match'
+    type.kind === 'reducible'
   );
 }
 
@@ -162,6 +162,6 @@ export function isOpaque(type: Type): type is TypeParameterType | VariableType |
 }
 
 /** Whether `declaration`'s body is a type `match`, whose uses reduce rather than unfold (§4.6). */
-export function isMatchAlias(declaration: AliasDeclaration): boolean {
+export function isReducedAlias(declaration: AliasDeclaration): boolean {
   return declaration.type.kind === 'TypeMatch';
 }

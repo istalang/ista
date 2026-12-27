@@ -4,6 +4,7 @@
  * keeps across builds, read by callers' keys (§6.1), lowering's entry keys and its table keys.
  */
 
+import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
@@ -25,7 +26,8 @@ export type KeyedDeclaration =
   | FunctionDeclaration
   | VariableDeclaration
   | ExternConstantDeclaration
-  | ContextConstantDeclaration;
+  | ContextConstantDeclaration
+  | TypeAliasDeclaration;
 
 /** A function's written code, as one of its instances runs it. */
 export interface WrittenCode {

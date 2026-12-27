@@ -19,6 +19,7 @@
  *   value is one entry, owned by the constant, which has no type parameters to substitute.
  */
 
+import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { ConstantClosureOwner } from '../../../checker/surface/declared/constants/constant-form.ts';
 import { isMarkParameter, type MarkLookup } from '../../../checker/types/marks/marks.ts';
@@ -60,7 +61,10 @@ export function ownerInstance(owner: BodyOwner): FunctionInstance | undefined {
   return hasInstance(owner) ? owner.instance : undefined;
 }
 
-/** The node whose body `owner` is: its function's declaration, its constant's, or its annotation. */
+/**
+ * The node whose body `owner` is: its function's declaration, its constant's, its annotation, or
+ * the alias its call computes.
+ */
 export function ownerNode(owner: BodyOwner): FunctionDeclaration | ConstantOwnerNode {
   switch (owner.kind) {
     case 'function':
@@ -70,14 +74,15 @@ export function ownerNode(owner: BodyOwner): FunctionDeclaration | ConstantOwner
       return owner.annotation;
     case 'constant':
     case 'contextConstant':
+    case 'alias':
       return owner.declaration;
     default:
       return owner satisfies never;
   }
 }
 
-/** A constant's or an annotation's node, which a body of its own belongs to. */
-type ConstantOwnerNode = Annotation | TopConstant;
+/** A constant's, an annotation's or a computed alias's node, which a body of its own belongs to. */
+type ConstantOwnerNode = Annotation | TopConstant | TypeAliasDeclaration;
 
 /** A pass of a field loop a body is lowered in (§11.2): the loop's header, and the field it visits. */
 export interface FieldPassStep {

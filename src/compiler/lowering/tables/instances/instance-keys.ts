@@ -46,6 +46,10 @@ function bodyKey(keys: EntryKeys, owner: BodyOwner): string {
       const at = owner.of === undefined ? '' : `<${keys.type(owner.of)}>`;
       return `annotation ${keys.annotation(owner.annotation, owner)}${at}`;
     }
+    case 'alias': {
+      const given = owner.arguments.map((type) => keys.type(type));
+      return `alias ${keys.declaration(owner.declaration)}<${given.join(',')}>`;
+    }
     case 'constant':
     case 'contextConstant':
       return `${owner.kind} ${keys.declaration(owner.declaration)}`;

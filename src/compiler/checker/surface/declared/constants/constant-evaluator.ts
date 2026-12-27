@@ -69,14 +69,30 @@ export interface CleanQuestions {
 }
 
 /**
- * What owns a value the build computes by a run: a top-level constant, or an annotation, at the
- * closed type arguments of the declaration it stands on where its value names them.
+ * What owns a value the build computes by a run: a top-level constant; an annotation, at the
+ * closed type arguments of the declaration it stands on where its value names them; or the use of
+ * an alias computed by a call (§4.6), at the use's type arguments.
  */
-export type ValueOwner = Extract<ConstantClosureOwner, { kind: 'constant' | 'annotation' }>;
+export type ValueOwner = Extract<ConstantClosureOwner, { kind: 'constant' | 'annotation' | 'alias' }>;
 
-/** The expression giving the value `owner` owns: a constant's initializer, an annotation's value. */
+/** A value written where its failure is reported: a constant's or an annotation's. */
+export type WrittenValueOwner = Exclude<ValueOwner, { kind: 'alias' }>;
+
+/**
+ * The expression giving the value `owner` owns: a constant's initializer, an annotation's value,
+ * an alias's call.
+ */
 export function valueRootOf(owner: ValueOwner): Expression {
-  return owner.kind === 'constant' ? owner.declaration.initializer : owner.annotation.value;
+  switch (owner.kind) {
+    case 'constant':
+      return owner.declaration.initializer;
+    case 'annotation':
+      return owner.annotation.value;
+    case 'alias':
+      return owner.call;
+    default:
+      return owner satisfies never;
+  }
 }
 
 /** The one request: the whole body `owner` owns, closed, run as a function of no parameters. */

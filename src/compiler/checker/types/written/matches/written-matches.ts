@@ -34,7 +34,7 @@ import { parameterType, type Type, typeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { isWrittenFnArgs } from '../names/entity-types.ts';
 import { reportWritten, type Written } from '../written.ts';
-import { caseHolding, matchUse } from './type-match.ts';
+import { caseHolding, reducibleUse } from './type-match.ts';
 
 /**
  * The unreduced use `node` writes of a type `match` alias inside a type `match`, given the
@@ -56,7 +56,7 @@ export function unreducedUse(
     return undefined;
   }
   const typeArguments = argumentsFor(alias) ?? [];
-  const use = matchUse(alias, typeArguments);
+  const use = reducibleUse(alias, typeArguments);
   return aliasedAs(use, { kind: 'alias', declaration: alias, arguments: typeArguments });
 }
 
@@ -76,7 +76,7 @@ export function unreducedAssociated(
   if (found === undefined || !isTypeMatchBodied(found)) {
     return undefined;
   }
-  const use = matchUse(found, owner.arguments, owner.entity);
+  const use = reducibleUse(found, owner.arguments, owner.entity);
   return aliasedAs(use, { kind: 'associated', of: owner, name: name.text });
 }
 

@@ -125,6 +125,8 @@ export const wellKnown = {
   annotation: { role: 'prelude', name: 'annotation' },
   annotations: { role: 'prelude', name: 'annotations' },
   typeName: { role: 'prelude', name: 'TypeName' },
+  /** A type as a value, what a function computing an alias gives (§4.6). */
+  type: { role: 'prelude', name: 'Type' },
   warn: { role: 'prelude', name: 'Warn' },
   blocksRelease: { role: 'prelude', name: 'BlocksRelease' },
   /** Hints (§5.5): what a declaration says about the diagnostics it causes. */
@@ -161,6 +163,12 @@ export const wellKnown = {
   /** What a suite function returns a list of (§18). */
   test: { role: 'testing', name: 'Test' },
 } as const satisfies Record<string, WellKnownDeclaration>;
+
+/**
+ * What made a `Type` (§4.6), the variants of the prelude's private enum its one field holds, as the
+ * checker reads a computed alias's result back.
+ */
+export const typeMakers = { of: 'Of', literal: 'Literal', union: 'Union' } as const;
 
 /** A well-known declaration's module-qualified name: `/std/prelude.Future`. */
 export function wellKnownName({ role, name }: WellKnownDeclaration): string {

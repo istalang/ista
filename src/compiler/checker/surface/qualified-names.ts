@@ -30,7 +30,7 @@ import type {
 import { targetNames } from '../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { IdentitySpelling } from '../types/identity/type-keys/structure.ts';
-import type { MappedType, MatchType } from '../types/type/computed/computed-types.ts';
+import type { MappedType, ReducibleUse } from '../types/type/computed/computed-types.ts';
 import type { VariableType } from '../types/type/index.ts';
 import { isTrait, type Trait, traitNameOf } from '../types/type/traits/trait.ts';
 
@@ -120,7 +120,7 @@ export function declaredKeyOf(checker: DeclarationModules, declaration: NamedDec
  */
 export function qualifiedIdentities(
   checker: DeclarationModules,
-  open: (type: VariableType | MappedType | MatchType) => string,
+  open: (type: VariableType | MappedType | ReducibleUse) => string,
 ): IdentitySpelling {
   return {
     entity: (entity) => qualifiedNameOf(checker, entity.declaration),

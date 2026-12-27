@@ -10,6 +10,7 @@
  * say. An alias reached twice is a cycle, which the checker reports (§4.6), and qualifies nothing.
  */
 
+import { writtenBodyOf } from '../../syntax/declarations/type-declarations.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type {
   EnumDeclaration,
@@ -52,8 +53,8 @@ function aliasedEntity(
   declaration: TypeAliasDeclaration,
 ): Entity | undefined {
   const module = lookup.moduleOf(alias);
-  const written =
-    declaration.type.kind === 'TypeMatch' ? undefined : unparenthesizedType(declaration.type);
+  const body = writtenBodyOf(declaration);
+  const written = body && unparenthesizedType(body);
   const isPlainName =
     written?.kind === 'NamedType' &&
     written.typeArguments.length === 0 &&

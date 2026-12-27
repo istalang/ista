@@ -36,11 +36,11 @@ import { variablesOf } from '../../../types/conditions/condition/index.ts';
 import { guaranteedBy, holdingTypeOf } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { mentions, openKeysIn } from '../../../types/parts/type-parts.ts';
-import type { MatchType } from '../../../types/type/computed/computed-types.ts';
+import type { ReducibleUse } from '../../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
-import { matchUsesIn, type TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
+import { reducibleUsesIn, type TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
 import { type ArgumentEdge, endlessEdgesFrom } from './edges.ts';
 
 interface ReductionEdge extends ArgumentEdge {
@@ -123,11 +123,11 @@ function reachedAliases(
 function casesUsesOf(
   matches: Pick<TypeMatchQueries, 'typeMatchOf' | 'caseTypeOf'>,
   alias: AliasDeclaration,
-): readonly MatchType[] {
+): readonly ReducibleUse[] {
   const form = matches.typeMatchOf(alias);
   return form === undefined
     ? []
-    : form.cases.flatMap(({ node }) => matchUsesIn(matches.caseTypeOf(alias, node)));
+    : form.cases.flatMap(({ node }) => reducibleUsesIn(matches.caseTypeOf(alias, node)));
 }
 
 /** The edges the uses in `alias`'s cases' types make (the banner). */
@@ -142,7 +142,7 @@ function reductionEdges(
   const own = new Set<OpenKey>(typeParametersOf(form.parameters));
   return form.cases.flatMap(({ node, pattern }) => {
     const reading = caseReading(own, form.subject, pattern);
-    return matchUsesIn(matches.caseTypeOf(alias, node)).flatMap((use) => {
+    return reducibleUsesIn(matches.caseTypeOf(alias, node)).flatMap((use) => {
       const reached = use.declaration;
       const parameters = typeParametersOf(matches.typeMatchOf(reached)?.parameters ?? []);
       return parameters.flatMap((to, index) => {

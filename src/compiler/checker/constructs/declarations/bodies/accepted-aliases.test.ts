@@ -70,7 +70,7 @@ function unexplained(type: Type): string | undefined {
   if (errorIn(type) !== undefined) {
     return 'the error type';
   }
-  return computedTypesIn(type).some((computed) => computed.kind === 'match')
+  return computedTypesIn(type).some((computed) => computed.kind === 'reducible')
     ? 'an unreduced type match'
     : undefined;
 }

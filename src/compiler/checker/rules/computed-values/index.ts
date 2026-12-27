@@ -30,6 +30,7 @@ import {
   type ConstantFailure,
   type ValueOwner,
   valueRootOf,
+  type WrittenValueOwner,
 } from '../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
 import { literalValue } from './literal-value.ts';
@@ -42,41 +43,68 @@ export interface ComputedValue {
 }
 
 /**
- * The value of `value`, read or run (the banner); undefined once a mistake it holds or reaches, or
- * its run's failure, is reported.
+ * What computing `value` gave: its form, read or run (the banner); why its run gave none; that the
+ * run needs code whose check waits on the value, a cycle; or nothing, a mistake it holds or
+ * reaches being reported where it is.
  */
-export function computedValue(
+export type Computed =
+  | { readonly form: ConstantForm }
+  | { readonly failure: ConstantFailure }
+  | { readonly cycle: true }
+  | undefined;
+
+/** `value` computed (`Computed`), nothing of it reported. */
+export function computed(
   checker: CheckerContext,
   { owner, module, body }: ComputedValue,
   checkedClean: CheckedClean,
-): ConstantForm | undefined {
-  const root = valueRootOf(owner);
-  const literal = literalValue(checker, root, { module, body, owner });
+): Computed {
+  const literal = literalValue(checker, valueRootOf(owner), { module, body, owner });
   if (literal !== undefined) {
-    return literal;
+    return { form: literal };
   }
   if (!checkedClean.ownSoFar()) {
     return undefined;
   }
   const evaluation = checker.constantEvaluator.evaluate({ owner, checkedClean });
-  if ('failure' in evaluation) {
-    checker.report(module, failureDiagnostic(root.span, evaluation.failure));
+  if ('reachesMistake' in evaluation) {
+    return checkedClean.reachedChecking() ? { cycle: true } : undefined;
   }
-  if ('reachesMistake' in evaluation && checkedClean.reachedChecking()) {
-    checker.report(module, cycleOf(owner));
-  }
-  return 'form' in evaluation ? evaluation.form : undefined;
+  return evaluation;
 }
 
-/** The diagnostic a run's `failure` is reported by, at the value, `span`. */
-function failureDiagnostic(span: AnchoredSpan, failure: ConstantFailure) {
+/**
+ * The value of `value`, read or run (the banner); undefined once a mistake it holds or reaches, or
+ * its run's failure, is reported.
+ */
+export function computedValue(
+  checker: CheckerContext,
+  value: ComputedValue & { readonly owner: WrittenValueOwner },
+  checkedClean: CheckedClean,
+): ConstantForm | undefined {
+  const { owner, module } = value;
+  const found = computed(checker, value, checkedClean);
+  if (found === undefined || 'form' in found) {
+    return found?.form;
+  }
+  checker.report(
+    module,
+    'cycle' in found
+      ? cycleOf(owner)
+      : failureDiagnostic(valueRootOf(owner).span, 'this value', found.failure),
+  );
+  return undefined;
+}
+
+/** The diagnostic a run's `failure` computing `computing` is reported by, at `span`. */
+export function failureDiagnostic(span: AnchoredSpan, computing: string, failure: ConstantFailure) {
   switch (failure.kind) {
     case 'panicked':
-      return checkerDiagnostics.valuePanicked(span, failure.message, failure.trace);
+      return checkerDiagnostics.valuePanicked(span, computing, failure.message, failure.trace);
     case 'refused':
-      return checkerDiagnostics.valueRefused(span, failure.capability, failure.trace);
+      return checkerDiagnostics.valueRefused(span, computing, failure.capability, failure.trace);
     case 'outOfFuel':
-      return checkerDiagnostics.valueOutOfFuel(span, failure.trace);
+      return checkerDiagnostics.valueOutOfFuel(span, computing, failure.trace);
     case 'unconvertible':
       return checkerDiagnostics.valueUnconvertible(span, failure.what);
     default:
@@ -85,7 +113,7 @@ function failureDiagnostic(span: AnchoredSpan, failure: ConstantFailure) {
 }
 
 /** The diagnostic of a value whose run needs code whose check waits on the value: a cycle. */
-function cycleOf(owner: ValueOwner) {
+function cycleOf(owner: WrittenValueOwner) {
   if (owner.kind === 'annotation') {
     return checkerDiagnostics.annotationCycle(owner.annotation.span);
   }

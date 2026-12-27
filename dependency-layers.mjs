@@ -242,6 +242,7 @@ export const checkerSurface = [
   'surface/calls/witness-closing/index.ts',
   'surface/declared/annotations/checked-annotation.ts',
   'surface/declared/checked-layout.ts',
+  'surface/declared/computed-aliases.ts',
   'surface/declared/language-functions.ts',
   'surface/declared/constants/constant-data.ts',
   'surface/declared/constants/constant-evaluator.ts',

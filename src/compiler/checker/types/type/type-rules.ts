@@ -69,10 +69,10 @@ export interface TypeRules {
   /**
    * The use of `declaration`, an alias or associated type whose body is a type `match`, with
    * `typeArguments` (§4.6): the type of the first case matching its subject, unions distributed;
-   * the opaque `MatchType` while that case isn't decided by what is known yet; `Never` for a member
+   * the opaque `ReducibleUse` while that case isn't decided by what is known yet; `Never` for a member
    * no case matches.
    */
-  readonly matchType: (declaration: AliasDeclaration, typeArguments: readonly Type[]) => Type;
+  readonly reducedUse: (declaration: AliasDeclaration, typeArguments: readonly Type[]) => Type;
   /** Whether every key `key` may be names a field of `of`, as a written `S[K]` must (§5.2). */
   readonly isKeyOf: (key: Type, of: Type) => boolean;
   /**

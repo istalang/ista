@@ -173,7 +173,8 @@ export function usedCodeOnly(checker: Checker, used: UsedCode): CheckedReading {
       ...declared,
       bodyOf: (owner) => {
         const node = ownerNode(owner);
-        if (node.kind !== 'Annotation') {
+        // A value's own node is no code a build uses: an annotation's, a computed alias's.
+        if (node.kind !== 'Annotation' && node.kind !== 'TypeAliasDeclaration') {
           used.use(node);
           if (used.isMistaken(node)) {
             throw new LoweredMistake('A body lowered holds a mistake checking reported.');

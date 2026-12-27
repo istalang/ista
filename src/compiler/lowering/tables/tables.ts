@@ -13,6 +13,7 @@
  *   program is lowered, its own such entries are offered to the programs after it.
  */
 
+import type { TypeAliasDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import { z } from 'zod';
 import { makesInstances } from '../../../definition/analysis/instance-makers.ts';
 import { encodeJson } from '../../../definition/formats/codec.ts';
@@ -262,7 +263,8 @@ export class DefinitionTables {
       | HostExternDeclaration
       | FunctionDeclaration
       | VariableDeclaration
-      | ContextConstantDeclaration,
+      | ContextConstantDeclaration
+      | TypeAliasDeclaration,
   ): EntryHeader {
     const module = this.#checker.moduleOf(declaration);
     const name = qualifiedNameOf(this.#checker, declaration);

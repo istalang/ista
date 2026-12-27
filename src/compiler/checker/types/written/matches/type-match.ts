@@ -5,7 +5,7 @@
  * - The subject and each case's pattern resolve once, with the declaration's own parameters open,
  *   and a case's type resolves apart, so deciding which case matches never needs a case's type: a
  *   case's type may use the alias itself, which a use reduces only once the alias is chosen.
- * - Inside a type `match`, a use of a type `match` alias stays unreduced as written (`MatchType`):
+ * - Inside a type `match`, a use of a type `match` alias stays unreduced as written (`ReducibleUse`):
  *   its arguments are known only once a use substitutes them, which then reduces it.
  * - An `infer` variable is a type parameter, keyed by its node like any other, with the constraints
  *   it must meet for its case to match.
@@ -28,7 +28,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { substitutionFor } from '../../parts/substitution-building.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
-import type { MatchType } from '../../type/computed/computed-types.ts';
+import type { ReducibleUse } from '../../type/computed/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import { partsOfKind } from '../../type/type-children.ts';
@@ -87,9 +87,9 @@ export interface TypeMatchQueries {
   readonly resolving: () => boolean;
   /**
    * The unreduced use of `alias` given `typeArguments`: an associated type's carrying the type
-   * that declares it, which it reads through (`matchUse`).
+   * that declares it, which it reads through (`reducibleUse`).
    */
-  readonly useOf: (alias: AliasDeclaration, typeArguments: readonly Type[]) => MatchType;
+  readonly useOf: (alias: AliasDeclaration, typeArguments: readonly Type[]) => ReducibleUse;
 }
 
 /**
@@ -97,21 +97,21 @@ export interface TypeMatchQueries {
  * alias's, or an associated type's of `owner`, the type declaring it, which the use reads through
  * (`Bad<Int>.Data`, ../../text/type-text.ts); undefined only where that type names none.
  */
-export function matchUse(
+export function reducibleUse(
   declaration: TypeAliasDeclaration,
   typeArguments: readonly Type[],
-): MatchType;
-export function matchUse(
+): ReducibleUse;
+export function reducibleUse(
   declaration: AssociatedType,
   typeArguments: readonly Type[],
   owner: NominalEntity | undefined,
-): MatchType;
-export function matchUse(
+): ReducibleUse;
+export function reducibleUse(
   declaration: AliasDeclaration,
   typeArguments: readonly Type[],
   owner?: NominalEntity,
-): MatchType {
-  return { kind: 'match', declaration, arguments: typeArguments, owner };
+): ReducibleUse {
+  return { kind: 'reducible', declaration, arguments: typeArguments, owner };
 }
 
 /** Reads an alias at its written arguments. A bare generic alias keeps its own parameters open. */
@@ -139,9 +139,9 @@ export function aliasInstance(
   substitution: Substitution,
   rules: TypeRules,
 ): Type {
-  if (aliased.kind === 'match' && aliased.declaration === declaration) {
+  if (aliased.kind === 'reducible' && aliased.declaration === declaration) {
     const given = aliased.arguments.map((each) => substitute(each, substitution, rules));
-    return rules.matchType(declaration, given);
+    return rules.reducedUse(declaration, given);
   }
   return substitute(aliased, substitution, rules);
 }
@@ -174,7 +174,7 @@ export function caseHolding(
  */
 export function caseTypesOf(
   checker: Pick<CheckerContext, 'typeMatches' | 'typeRules'>,
-  use: MatchType,
+  use: ReducibleUse,
 ): readonly Type[] {
   const queries = checker.typeMatches;
   const form = queries.typeMatchOf(use.declaration);
@@ -191,6 +191,6 @@ export function caseTypesOf(
  * The uses of type `match` aliases `type` is or is built from, outermost first, a use's arguments
  * read too: what a case's type reaches (§4.6).
  */
-export const matchUsesIn = partsOfKind((type): type is MatchType => type.kind === 'match', {
+export const reducibleUsesIn = partsOfKind((type): type is ReducibleUse => type.kind === 'reducible', {
   inside: true,
 });

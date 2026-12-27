@@ -94,7 +94,7 @@ describe('equi-recursive identity', () => {
 
   it('reduces a computed type over a body closing no cycle, which rebuilds in place', () => {
     const forwarding: Type = {
-      kind: 'match',
+      kind: 'reducible',
       declaration: aliases[3] ?? unreachable('No alias.'),
       arguments: [{ kind: 'parameter', declaration: aliases[0] ?? open }],
     };
@@ -103,7 +103,7 @@ describe('equi-recursive identity', () => {
       placeholderOf: (type) =>
         type.kind === 'parameter' && type.declaration === aliases[0] ? 0 : undefined,
       labels: [undefined, undefined],
-      rules: { ...showingRules, matchType: () => stringType },
+      rules: { ...showingRules, reducedUse: () => stringType },
     });
     expect(types[1]).toBe(stringType);
   });

@@ -10,10 +10,10 @@ import { alternativesOf, conditionOf, unconstrained } from '../../conditions/con
 import { guaranteedBy, upperBoundOf } from '../../conditions/reading/guarantees.ts';
 import { substitute } from '../../parts/substitution.ts';
 import { mentions, mentionsError } from '../../parts/type-parts.ts';
-import type { MatchType } from '../../type/computed/computed-types.ts';
+import type { ReducibleUse } from '../../type/computed/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import { errorType } from '../../type/primitives.ts';
-import { caseTypesOf, matchUsesIn } from '../../written/matches/type-match.ts';
+import { caseTypesOf, reducibleUsesIn } from '../../written/matches/type-match.ts';
 
 /**
  * What `use`, an unreduced type `match`, is known by (§4.6): a case each, within the type it gives,
@@ -24,7 +24,7 @@ import { caseTypesOf, matchUsesIn } from '../../written/matches/type-match.ts';
  */
 export function caseBoundsOf(
   checker: Pick<CheckerContext, 'typeMatches' | 'typeRules'>,
-  use: MatchType,
+  use: ReducibleUse,
 ): readonly Condition[] {
   const rules = checker.typeRules;
   const { declaration } = use;
@@ -38,7 +38,7 @@ export function caseBoundsOf(
   }
   // Read off the case as written, its uses unreduced: substituting reduces those it can.
   const reaching = (node: TypeCase) =>
-    matchUsesIn(checker.typeMatches.caseTypeOf(declaration, node)).some(
+    reducibleUsesIn(checker.typeMatches.caseTypeOf(declaration, node)).some(
       (each) =>
         each.declaration === declaration ||
         checker.typeMatches.reachedFrom(each.declaration).has(declaration),

@@ -20,6 +20,7 @@
  * and reports ask the first, inference the second, at every conversion into an `any` type.
  */
 
+import { computingCallOf } from '../../../syntax/declarations/type-declarations.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { withEmptied } from '../../../../foundation/structures/collections/stack.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
@@ -129,8 +130,11 @@ export function programTypeRules(
     mappedType: (parts, outer) => mappedTypeOf(checker, parts, outer),
     // A type `match` closes what its reduction reaches again into a recursive type (§4.6), so an
     // associated type expanded around it, reached inside, is no cycle of expansions.
-    matchType: (declaration, typeArguments) =>
-      withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
+    // A use is reduced by its alias's cases, or by a run of the call computing it.
+    reducedUse: (declaration, typeArguments) =>
+      computingCallOf(declaration) === undefined
+        ? withEmptied(associating, () => reductions.reduce(declaration, typeArguments))
+        : checker.computedAliases.reduce(declaration, typeArguments),
     isKeyOf: (key, of) => isKeyOf(checker, key, of),
     wellKnownBareType: (declaration) => wellKnownBareType(checker, declaration),
     awaitedOf: futures.awaitedOf,

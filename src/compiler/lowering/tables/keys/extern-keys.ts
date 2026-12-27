@@ -205,7 +205,7 @@ const ownKeyTypes: Handlers<KeySpelling, Type, [], KeyType> = {
   field: computedAlready,
   keys: computedAlready,
   mapped: computedAlready,
-  match: computedAlready,
+  reducible: computedAlready,
   error: () => unreachable('An extern with an unresolved type reached lowering.'),
   meet: ({ part }, type) => ({ kind: 'meet', parts: type.parts.map(part) }),
   difference: ({ part }, type) => ({

@@ -20,6 +20,7 @@
  *   through program-inputs.ts so each entry records what its answer depends on.
  */
 
+import { ComputedAliases } from '../../constructs/declarations/computed-aliases/index.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { Entries } from '../../../../foundation/structures/memo/entries/index.ts';
@@ -198,6 +199,7 @@ export class ProgramChecker implements CheckerContext {
   readonly annotations: Annotations;
   /** Each annotation's value, checked in two passes as any body is. */
   readonly #annotationBodies: BodyPasses<Annotation, ModuleId>;
+  readonly computedAliases: ComputedAliases;
   readonly json: JsonForms;
   readonly traitObjects: TraitObjects;
   readonly rootGoals: RootGoals;
@@ -259,6 +261,11 @@ export class ProgramChecker implements CheckerContext {
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
     const valued = { checker: this, bodies: this.#annotationBodies };
     this.annotations = new Annotations({ ...valued, cleanOf: checkedCleanOf });
+    this.computedAliases = new ComputedAliases({
+      checker: this,
+      calls: new BodyPasses(this, this.#bodyChecks.computingCalls),
+      cleanOf: checkedCleanOf,
+    });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);

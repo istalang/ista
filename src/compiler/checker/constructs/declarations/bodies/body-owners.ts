@@ -11,6 +11,7 @@
  *   recursion (body-recursion.ts).
  */
 
+import { writtenBodyOf } from '../../../../syntax/declarations/type-declarations.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -42,7 +43,7 @@ export function bodyNodeOf(owner: BodyOwner): TypeNode | undefined {
   if (owner.kind === 'TypeBinder') {
     return owner.defaultType;
   }
-  return owner.type.kind === 'TypeMatch' ? undefined : owner.type;
+  return writtenBodyOf(owner);
 }
 
 /** The module writing `holder`, where its body resolves: an associated type's item's. */

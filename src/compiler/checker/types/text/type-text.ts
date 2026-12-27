@@ -182,7 +182,7 @@ const textsOf: Handlers<Printing, Type, [], string> = {
   field: (printing, type) => `${ownerText(printing, type.of)}[${textIn(printing, type.key)}]`,
   keys: (printing, type) => `keyof(${textIn(printing, type.of)})`,
   mapped: mappedText,
-  match: (printing, type) =>
+  reducible: (printing, type) =>
     type.owner === undefined
       ? parameterizedText(printing, namedText(printing, type.declaration), type.arguments)
       : associatedText(

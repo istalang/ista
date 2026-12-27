@@ -6,6 +6,7 @@
  * written.
  */
 
+import type { Call } from '../expressions/calls/index.ts';
 import type { Annotatable } from '../items.ts';
 import type { SyntaxNode, SyntaxTree } from '../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
@@ -63,14 +64,36 @@ export interface ShapeDeclaration
   readonly fields: FieldsNode;
 }
 
+/**
+ * `type Name<T> = Type`, `= match …`, or `type Name<T>: Bound = name<T>()` (§4.6): the last is
+ * computed by its call, within the `bound` it states, which no other alias states.
+ */
 export interface TypeAliasDeclaration extends NodeOf<'TypeAliasDeclaration'>, Annotatable {
   readonly name: Identifier;
   readonly typeParameters: TypeParameters;
-  readonly type: AliasBody;
+  readonly bound: ConditionNode | undefined;
+  readonly type: AliasBody | Call;
 }
 
 /** What an alias or an associated type stands for: a type, or a type `match` (§4.6). */
 export type AliasBody = TypeNode | TypeMatch;
+
+/**
+ * The call computing `declaration` (§4.6), which only an alias's body may be; undefined for one
+ * standing for a written type or a type `match`.
+ */
+export function computingCallOf(declaration: AliasDeclaration): Call | undefined {
+  return declaration.type.kind === 'Call' ? declaration.type : undefined;
+}
+
+/**
+ * The type `declaration`'s body writes, which its uses unfold to (§4.6); undefined for one a use
+ * reduces, a type `match`'s or a call's.
+ */
+export function writtenBodyOf(declaration: AliasDeclaration): TypeNode | undefined {
+  const { type } = declaration;
+  return type.kind === 'TypeMatch' || type.kind === 'Call' ? undefined : type;
+}
 
 /**
  * A declaration standing for a type written beside it: an alias, or an associated type (§4.6,

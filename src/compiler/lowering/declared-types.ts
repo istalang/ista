@@ -24,6 +24,8 @@
  * The checker's own readers keep the types as written, which hovers and messages show.
  */
 
+import { substitutionFor } from '../checker/types/parts/substitution-building.ts';
+import { typeParametersOf } from '../syntax/declarations/binders.ts';
 import { mappedItems } from '../../foundation/structures/equality.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -219,6 +221,8 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
       return checker.defaultsOf(owner.instance.declaration);
     case 'annotation':
       return checker.annotations.bodyOf(owner.module, owner.annotation);
+    case 'alias':
+      return checker.computedAliases.bodyOf(owner.declaration);
     case 'constant':
       return checker.constantBodyOf(owner.declaration);
     case 'contextConstant':
@@ -230,11 +234,15 @@ function bodyOfOwner(checker: Checker, owner: BodyOwner): CheckedBody | undefine
 
 /**
  * The substitution `owner`'s instance makes: a function's instance's; an annotation's computed per
- * instantiation, that of the instance of the declaration it stands on; a constant's none.
+ * instantiation, that of the instance of the declaration it stands on; a computed alias's use's,
+ * its type arguments; a constant's none.
  */
 function substitutionOfOwner(owner: BodyOwner): Substitution {
   if (owner.kind === 'function' || owner.kind === 'defaults') {
     return substitutionOf(owner.instance);
+  }
+  if (owner.kind === 'alias') {
+    return substitutionFor(typeParametersOf(owner.declaration.typeParameters), owner.arguments);
   }
   const of = owner.kind === 'annotation' ? owner.of : undefined;
   return of === undefined ? noSubstitution : instanceSubstitution(of);

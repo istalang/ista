@@ -12,6 +12,7 @@
  * (.dependency-cruiser.mjs).
  */
 
+import type { ComputedAliasQueries } from '../surface/declared/computed-aliases.ts';
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type {
   LanguageModule,
@@ -271,6 +272,8 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly resolvedTypeOf: (node: TypeNode) => Type | undefined;
   /** The type `match`es of aliases and associated types, resolved (§4.6). */
   readonly typeMatches: TypeMatchQueries;
+  /** The aliases computed by calls, each use reduced by one run (§4.6). */
+  readonly computedAliases: ComputedAliasQueries;
   /**
    * The type `any` followed by `operands` denotes in `module` (§8.3), their type arguments
    * resolved by `argumentType`, as the resolution asking resolves type nodes.

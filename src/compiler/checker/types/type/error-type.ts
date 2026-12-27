@@ -4,21 +4,35 @@
  * dispatches on it rather than reconstructing who reports it.
  */
 
+import type { RunFailure } from '../../../../foundation/language/run-failure.ts';
 import type { AssociatedUse } from './alias-uses.ts';
-import type { RecursiveUse, WrittenThrough } from './index.ts';
+import type { RecursiveUse, Type, WrittenThrough } from './index.ts';
 
 /**
  * A use that names no type: one of a type `match` (§4.6), when which case matches its subject runs
  * past its budget (proposal 21, Rule 2), its reduction reaches the use itself before any struct
  * type holds it, so it would be itself, or it is recursive and its values would hold themselves
- * through `field` (§5.2); or an associated type
- * whose body is no type `match`, when expanding it reaches an associated type being expanded
- * again (§5.2), which only a type `match` closes into a recursive type.
+ * through `field` (§5.2); one of an alias computed by a call, when its run gave none (`computed`);
+ * or an associated type whose body is no type `match`, when expanding it reaches an associated
+ * type being expanded again (§5.2), which only a type `match` closes into a recursive type.
  */
 export type UnreducedUse =
   | { readonly use: RecursiveUse; readonly cause: 'itself' | 'budget' }
   | { readonly use: RecursiveUse; readonly cause: 'holdsItself'; readonly field: string }
+  | { readonly use: RecursiveUse; readonly cause: 'computed'; readonly why: ComputingFailure }
   | { readonly use: AssociatedUse; readonly cause: 'expandsItself' };
+
+/**
+ * Why the call computing an alias's use gave no type (§4.6): its run failed; what it gave is
+ * outside the alias's bound, or the type of no value the alias may stand for; computing it needs
+ * the use itself, through `links`, the declarations between the use and itself; or this build
+ * computes nothing (`unevaluated`).
+ */
+export type ComputingFailure =
+  | RunFailure
+  | { readonly kind: 'unconvertible'; readonly what: string }
+  | { readonly kind: 'outsideBound'; readonly result: Type; readonly bound: string }
+  | { readonly kind: 'cycle'; readonly links: readonly string[] };
 
 /**
  * A type a diagnostic explains, by default one reported where it arose. A use naming no type is

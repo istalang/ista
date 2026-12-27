@@ -264,8 +264,16 @@ const declarationHandlers: Handlers<LocalBinder, Declaration, [Scope], void> = {
   SharedStructDeclaration: bindStruct,
   ExternStructDeclaration: (binder, node, scope) =>
     bindFields(binder, node.fields, nominalScope(binder, node, scope)),
-  TypeAliasDeclaration: (binder, node, scope) =>
-    bindAliasBody(binder, node.type, typeParameterScope(binder, node, scope)),
+  // A computed alias's call names its function, and its bound the alias's own parameters (§4.6).
+  TypeAliasDeclaration: (binder, node, scope) => {
+    const inner = typeParameterScope(binder, node, scope);
+    bindCondition(binder, node.bound, inner);
+    if (node.type.kind === 'Call') {
+      binder.walk.expression(binder, node.type, inner);
+    } else {
+      bindAliasBody(binder, node.type, inner);
+    }
+  },
   ShapeDeclaration: (binder, node, scope) => {
     const inner = typeParameterScope(binder, node, scope);
     inner.define(selfType, selfEntity(binder.module, node));

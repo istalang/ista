@@ -164,7 +164,7 @@ const ownSendabilities: Handlers<CheckerContext, Type, [], Type> = {
   associated: unlessDisposable(constrainedSendability),
   field: unlessDisposable(constrainedSendability),
   any: unlessDisposable(constrainedSendability),
-  match: constrainedSendability,
+  reducible: constrainedSendability,
   nominal: unlessDisposable((checker, part) =>
     isTethered(part.entity.declaration) ? sendType(checker.typeRules, 'inert') : sendableSend,
   ),
