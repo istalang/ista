@@ -441,6 +441,15 @@ reference pages. Each phase changes the spec with its code.
   Rejected: a type parameter of `mock` for the target's whole type (four type arguments, a lambda of another mark
   refused), a named function deciding its type parameters exactly (results are covariant), packs exact again.
 
+- **As built (P13):** a run's key holds no location of its code, so a line added above a constant, in its module or
+  one it reads, runs nothing again. A trace is all a run gives of where its code is, and it names lines: a run says
+  whether it printed one (`SideEnd.traced`: an `Error` it made, whose `trace` fills itself in, or its failure), and
+  such a run alone is kept by the lines its code cited too, so its trace names the source as it is. A constant
+  whose run failed, or made an `Error`, therefore still runs again when a line is added above its code. Rejected:
+  a failure's frames carried to be printed where read (a second printer of traces, and a value's `Error` holds its
+  trace as text all the same). Not done, the language's to decide: an `Error` made by the build's code holding an
+  empty trace, as a release build's does (§12), which would leave failures alone to run again.
+
 ## Left for later
 
 - **Declared inverses.** A second function proposing the input from the output, accepted only if the first, run on its
