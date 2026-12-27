@@ -12,11 +12,13 @@ import type {
   CheckedClean,
   CleanQuestions,
 } from '../checker/surface/declared/constants/constant-evaluator.ts';
+import type { KeyedDeclaration } from '../checker/surface/durable-keys.ts';
 import type { UsedCode } from '../checker/surface/used-code.ts';
+import type { VariableDeclaration } from '../syntax/statements/index.ts';
 import type { SyntaxNode } from '../syntax/tree/index.ts';
 import { type DeclaredTypes, declaredTypesOf, LoweredMistake } from './declared-types.ts';
 import { type EntryKeys, entryKeysOf } from './tables/instances/entry-keys.ts';
-import { ownerModule, ownerNode } from './tables/instances/index.ts';
+import { type BodyOwner, ownerModule, ownerNode } from './tables/instances/index.ts';
 import type { CleanQuestion, TableRequests } from './tables/requests.ts';
 
 /** The readers and keys a lowering checking as it goes uses in place of the tables' own. */
@@ -25,42 +27,67 @@ interface CheckedReading {
   readonly keys: EntryKeys;
 }
 
+/** What a lowering checking as it goes asks before it names a declaration or reads code. */
+interface Asks {
+  /** Whether `declaration` may be named by its key. */
+  readonly named: (declaration: KeyedDeclaration) => boolean;
+  /** Whether the body `owner` owns may be read. */
+  readonly read: (owner: BodyOwner) => boolean;
+  /** Told each constant read for its value. */
+  readonly constant?: (declaration: VariableDeclaration) => void;
+  /** Whether a constant read as written needs its value too. */
+  readonly writtenValued: boolean;
+}
+
 /**
- * What a lowering reads of `checker` and names entries by, giving a declaration's key and a body only
- * once `checkedClean` says everything checked holds no error, and a constant only with its value,
- * else stopping lowering there (`LoweredMistake`), before any of the body reading it is written: a
- * constant with none failed, its own call's failure reported.
+ * What a lowering reads of `checker` and names entries by, giving a declaration's key and a body
+ * only once `asks` allows it, and a constant only with its value, else stopping lowering there
+ * (`LoweredMistake`), before any of the body reading it is written: a constant with none failed,
+ * its own call's failure reported.
  *
  * A key is asked for first, before any body: a call's argument may hold a lambda of a constant
  * declared twice (4005), whose two declarations no key tells apart.
  */
-export function cleanCodeOnly(checker: Checker, checkedClean: CleanQuestions): CheckedReading {
+function checkedReading(checker: Checker, asks: Asks): CheckedReading {
   const declared = declaredTypesOf(checker);
   const keys = entryKeysOf(checker);
   return {
     declared: {
       ...declared,
       bodyOf: (owner) => {
-        const body = declared.bodyOf(owner);
-        if (!checkedClean.read(ownerModule(checker, owner), ownerNode(owner))) {
+        if (!asks.read(owner)) {
           throw new LoweredMistake('A body lowered holds a mistake checking reported.');
         }
-        return body;
+        return declared.bodyOf(owner);
       },
-      constantOf: (declaration) => valued(declared.constantOf(declaration)),
+      constantOf: (declaration) => {
+        asks.constant?.(declaration);
+        return valued(declared.constantOf(declaration));
+      },
       constantNamed: (module, name) => valued(declared.constantNamed(module, name)),
-      writtenConstantOf: (declaration) => valued(declared.writtenConstantOf(declaration)),
+      ...(asks.writtenValued
+        ? { writtenConstantOf: (declaration) => valued(declared.writtenConstantOf(declaration)) }
+        : {}),
     },
     keys: {
       ...keys,
       declaration: (declaration) => {
-        if (!checkedClean.named(checker.moduleOf(declaration), declaration)) {
+        if (!asks.named(declaration)) {
           throw new LoweredMistake('A declaration named holds a mistake.');
         }
         return keys.declaration(declaration);
       },
     },
   };
+}
+
+/** The reading of a constant's call, over code `checkedClean` says holds no mistake. */
+export function cleanCodeOnly(checker: Checker, checkedClean: CleanQuestions): CheckedReading {
+  return checkedReading(checker, {
+    named: (declaration) => checkedClean.named(checker.moduleOf(declaration), declaration),
+    read: (owner) => checkedClean.read(ownerModule(checker, owner), ownerNode(owner)),
+    writtenValued: true,
+  });
 }
 
 /** The clean check as one lowering asks it, each question recorded as the asking entry's. */
@@ -161,41 +188,28 @@ function valued(constant: CheckedConstant | undefined): CheckedConstant | undefi
 }
 
 /**
- * What a lowering reads of `checker` and names entries by, using in `used` each declaration it
- * names, before its body is read: a body holding a mistake stops the entry reading it. Constants a
- * whole build only looks for starts in are read as written, so looking uses none.
+ * The reading of a build, using in `used` each declaration it names and each constant it reads,
+ * before a body is read: a body holding a mistake stops the entry reading it. Constants a whole
+ * build only looks for starts in are read as written, so looking uses none.
  */
 export function usedCodeOnly(checker: Checker, used: UsedCode): CheckedReading {
-  const declared = declaredTypesOf(checker);
-  const keys = entryKeysOf(checker);
-  return {
-    declared: {
-      ...declared,
-      bodyOf: (owner) => {
-        const node = ownerNode(owner);
-        // A value's own node is no code a build uses: an annotation's, a computed alias's.
-        if (node.kind !== 'Annotation' && node.kind !== 'TypeAliasDeclaration') {
-          used.use(node);
-          if (used.isMistaken(node)) {
-            throw new LoweredMistake('A body lowered holds a mistake checking reported.');
-          }
-        }
-        return declared.bodyOf(owner);
-      },
-      constantOf: (declaration) => {
-        used.use(declaration);
-        return valued(declared.constantOf(declaration));
-      },
-      constantNamed: (module, name) => valued(declared.constantNamed(module, name)),
+  return checkedReading(checker, {
+    named: (declaration) => {
+      used.use(declaration);
+      return true;
     },
-    keys: {
-      ...keys,
-      declaration: (declaration) => {
-        used.use(declaration);
-        return keys.declaration(declaration);
-      },
+    read: (owner) => {
+      const node = ownerNode(owner);
+      // A value's own node is no code a build uses: an annotation's, a computed alias's.
+      if (node.kind === 'Annotation' || node.kind === 'TypeAliasDeclaration') {
+        return true;
+      }
+      used.use(node);
+      return !used.isMistaken(node);
     },
-  };
+    constant: used.use,
+    writtenValued: false,
+  });
 }
 
 /**
