@@ -84,10 +84,12 @@ export function checkDeclarationAnnotations(
   declaration: Declaration,
 ): void {
   for (const node of nodesUnder(checker.inputs.treeOf(module), declaration)) {
-    const annotated = 'annotations' in node && node.annotations !== undefined;
-    const place = node === declaration ? itemPlace(declaration) : placeUnder(node);
-    if (annotated && place !== undefined) {
-      checker.annotations.check(module, node, place);
+    // Asked first: a statement's place reads all it nests, wasted on one carrying nothing.
+    if ('annotations' in node && node.annotations !== undefined) {
+      const place = node === declaration ? itemPlace(declaration) : placeUnder(node);
+      if (place !== undefined) {
+        checker.annotations.check(module, node, place);
+      }
     }
   }
   const members = declaration.kind === 'TraitDeclaration' ? declaration.members : [declaration];
