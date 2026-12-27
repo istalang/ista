@@ -1,0 +1,154 @@
+# The budget of the instantiations made with no call written is exactly 1,000 types, each
+# instantiation counted by the types its type arguments are built from (§8.1): here each is of
+# 100, a declaration around a tuple of 98, so ten of them are made and an eleventh is refused.
+
+trait Counts { fn counts(self: Self) -> Int }
+
+struct Box<S> { n: Int }
+fn counts<S>(self: Box<S>) -> Int:
+  annotations<any(Counts), S>().map(fn each: each.counts()).length()
+
+@Box<T1<S>>{1}
+struct T0<S> { a: Int }
+
+@Box<T2<S>>{1}
+struct T1<S> { a: Int }
+
+@Box<T3<S>>{1}
+struct T2<S> { a: Int }
+
+@Box<T4<S>>{1}
+struct T3<S> { a: Int }
+
+@Box<T5<S>>{1}
+struct T4<S> { a: Int }
+
+@Box<T6<S>>{1}
+struct T5<S> { a: Int }
+
+@Box<T7<S>>{1}
+struct T6<S> { a: Int }
+
+@Box<T8<S>>{1}
+struct T7<S> { a: Int }
+
+@Box<T9<S>>{1}
+struct T8<S> { a: Int }
+
+struct T9<S> { a: Int }
+
+# Reads ten: `counts` at `T0` to `T9`.
+@Box<T0<S>>{1}
+struct Ten<S> { a: Int }
+
+# And one more before them.
+@Box<Ten<S>>{1}
+struct Eleven<S> { a: Int }
+
+type Wide = (
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+  Int
+)
+
+fn atBudget() -> Int:
+  annotations<any(Counts), Ten<Wide>>().length()
+
+fn pastBudget() -> Int:
+  annotations<any(Counts), Eleven<Wide>>().length()
+  #~^ 5146 `annotations<any(Counts), Eleven<Wide>>()`
