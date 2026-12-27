@@ -322,7 +322,8 @@ Found by the merge review: §4.2 and §8.1 disagree. The human chose one rule fo
 ## P13 · A line added above a constant runs nothing again
 
 - An edit that only moves a constant's code (a line added or removed above it, in its module or one it reads) reruns
-  no constant: the run's key holds no position of the file. What a run reports by position (a panic's trace, a
+  no constant: the run's key holds no position of the file. The one exception, the human's choice: a run that
+  printed a trace (it failed, or it made an `Error`) is keyed by the lines it cites too, since its result names them. What a run reports by position (a panic's trace, a
   diagnostic's span) is still right after the move. A test of each, beside `constant-call-reaches.test.ts`.
 
 ## P14 · A shared entry's notes read once
@@ -353,4 +354,29 @@ Debts of the merge review; ends tracker B965.
   (`D0`..`D24`) reports it under 2 s where it ran out of memory. §8 says it; a conformance test.
 - The report says whether the edge analysis (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`) still earns its
   place beside the budget, with what deleting it would cost in the errors reported; the human decides.
+- The human's rulings: the budget, 1,000 types, is one rule for every way instances multiply. What a function
+  leaves its instantiations (`closedOverCalls`) is bounded by it, so branching written in code (`Q0<S>`'s witness
+  putting `Q1<Array<S>>` and `Q1<(S, S)>` into an `any`, 16 deep; plain calls doubling a type 40 deep) is the error
+  under 2 s, in `check` as in a build: `check` never passes what a build refuses for the budget. A chain is walked
+  once, its result kept for the instances it visited.
+- The edge analysis is deleted (`#edgesOf`, `written-arguments.ts`, `chain-edges.ts`, step edges): an endless chain
+  and one past its budget are one error with one message; 5111 goes where nothing else reports it.
 - B965 leaves `docs/work/tracker.md`.
+
+## P17 · No rule for compile-time functions; `@CompileTime{false}` fails the run
+
+The human's ruling, replacing P6 and this phase's first form: the checker judges nothing about what a build may run.
+
+- P6's rule is deleted whole: `checker/rules/annotations/compile-time.ts`, `rules/reach/run-calls.ts` and what only
+  they read (`layout-names.ts` `namesWritten`, `computedAliases.namedBy`, `bodies/computed-aliases/named.ts`),
+  5976, 5977, 5980, 5981, their tests, the 111 marks of the std and the ORM's, §5.5's and §19's text for them. The
+  look-through closure of this phase's first form goes with it. A mistake is the cycle error at the use, as before P6.
+- `@CompileTime{false}` on a function or an extern: a build-time run that calls it fails there, as one calling the
+  clock does today, by that same mechanism (one way a build-time run refuses a call, the std's clock, random, log
+  and `runtime.id()` marked with it in place of a list the toolchain keeps). The error names the function and the
+  value being computed. Nothing is judged before the run: a call in a branch not taken is no error.
+- `@CompileTime` without `false` means nothing and is not written anywhere; the report says whether the annotation
+  should be a fieldless marker under another name then, for the human.
+- Kept from the first form: a struct whose fields all have defaults is written bare as an annotation (§5.2),
+  `@MustUse{}` written `@MustUse`.
+- The report gives the lines the phase removes against P6's merge.

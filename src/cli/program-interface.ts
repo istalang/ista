@@ -22,7 +22,7 @@ export function programInterface(
   if (leaves === undefined) {
     return described.interfaceOf(undefined);
   }
-  const ends = runner.run(leaves.program);
+  const ends = runner.run(leaves.program).map(({ end }) => end);
   // Every leaf is a codec's call, so its end carries its JSON.
   const texts = ends.flatMap((end) =>
     end.kind === 'finished' && end.encoded !== undefined ? [end.encoded.text] : [],

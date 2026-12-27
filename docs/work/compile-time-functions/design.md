@@ -178,36 +178,9 @@ type Patch<R: {}> = { [K in keyof(R) - ImmutableOf<R>]: PatchValue<R, K> }
   rules, field loops and annotation reads, and the natives.
 - **A cycle is an error,** found as a constant's is (5027): a function whose signature or reach needs the type it is
   computing, named with each link, and the same error whichever declaration is checked first.
-- **`@CompileTime` on a function** asks, at its declaration, for what can be known there. It changes nothing but where
-  a mistake is reported, and the cycle error stays behind it for the rest:
-  - its signature, and every type its body names, holds no alias computed by a call;
-  - every call its body resolves there is of a function carrying `@CompileTime` or a native: written calls and
-    implicit ones alike (an operator's function, `iterate`, `toString` in a template, a field's default);
-  - a lambda written in it is held to the same; it reads no constant whose type holds a function type;
-  - a call through a function-typed parameter, through an `any`, or of a type parameter's witness isn't known at the
-    declaration and isn't judged there.
-  Other code calls it freely. The std's functions that meet the rule carry it, strings, arrays, maps and math first.
-
-- **As built (P6):** the rule is `checker/rules/annotations/compile-time.ts`, one of the rules over a declaration's
-  made calls (`constructs/declarations/declarations.ts` `checkMadeCalls`), so it reaches a function's code, a
-  constant's initializer and a field's defaults alike, and a local function carrying the annotation is judged as a
-  top-level one. It asks one question, what the build lays out or runs when it runs the function, and answers it
-  with what is already known of code:
-  - *The calls are reach's* (`rules/reach/run-calls.ts` `callsRunBy`): written calls through the witnesses they
-    pass, the witnesses a value carries into an `any`, and the type entries' calls (a `dispose`), the sources
-    `rules/reach/` lists, here with none left out for being the same in every instantiation.
-  - *A name is judged as written:* a closed use of a computed alias is already the type it gave, so the rule reads
-    names (`types/written/names/layout-names.ts`), an annotation's left out, and asks which computed aliases a named
-    type's layout names (`computedAliases.namedBy`), an entry per group of types naming each other
-    (`bodies/computed-aliases/named.ts`, over `closedSets`).
-  - *Code brought in is judged as its own:* the defaults of the fields a literal or a variant call leaves out, a
-    constant's declaration (its type and initializer, the constants it reads in turn), an extern's signature; each
-    reported at the node of the function bringing it in. A callee carrying the annotation is taken by its head
-    (`annotations.carries`), so an edit inside a callee never moves the error.
-  - Codes: 5976 (a name), 5977 (a call), 5980 (a constant holding a function).
-  - The std: 111 functions of the prelude (arrays, maps, optionals, `annotation`, `annotations`, `Type`'s),
-    `strings` and `math`, every one with a body there but the wait and resolver machinery, found by annotating all
-    and removing what the rule refused: none was refused.
+- **Nothing is judged at a function's declaration** about what a build may run (the human's ruling, P17, deleting
+  P6's rule): a mistake is the cycle error at the use. `@CompileTime{false}` on a function or an extern makes a
+  build-time run that calls it fail there, as a call of the clock does.
 
 ### 5. An annotation read by a trait it meets
 
@@ -450,9 +423,20 @@ reference pages. Each phase changes the spec with its code.
   general ones, keep what a replacement of a narrower or generic result needs: a typed value given a variable advises
   the open ones beside it as an expected type does (`inference/system/bounding/binding.ts` `#guideSiblings`, the
   first such value where several), and a literal a typed bound beside it holds stays in the join
-  (`inference/settling/fillings.ts` `isHeldBeside`). A replacement that still widens the target's result is 5123.
+  (`inference/settling/fillings.ts` `heldLiterals`), for every variable joined there since P12: a branch's value
+  and a collection's items as a type argument (§4.2), a literal written alone settling after what takes it
+  (`settle-order.ts`).
   Rejected: a type parameter of `mock` for the target's whole type (four type arguments, a lambda of another mark
   refused), a named function deciding its type parameters exactly (results are covariant), packs exact again.
+
+- **As built (P13):** a run's key holds no location of its code, so a line added above a constant, in its module or
+  one it reads, runs nothing again. A trace is all a run gives of where its code is, and it names lines: a run says
+  whether it printed one (`SideEnd.traced`: an `Error` it made, whose `trace` fills itself in, or its failure), and
+  such a run alone is kept by the lines its code cited too, so its trace names the source as it is. A constant
+  whose run failed, or made an `Error`, therefore still runs again when a line is added above its code. Rejected:
+  a failure's frames carried to be printed where read (a second printer of traces, and a value's `Error` holds its
+  trace as text all the same). Not done, the language's to decide: an `Error` made by the build's code holding an
+  empty trace, as a release build's does (§12), which would leave failures alone to run again.
 
 ## Left for later
 

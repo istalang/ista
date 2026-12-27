@@ -437,6 +437,7 @@ export class DurableWorld implements World {
       holderTestMode: this.binding.holderTestMode,
       fuel: this.binding.budget?.fuel,
       refusing: this.binding.refusing,
+      traced: this.binding.traced,
     });
   }
 

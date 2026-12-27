@@ -692,7 +692,7 @@
       // they come from, all of them, a struct's one or a variant's by name.
       "src/compiler/syntax/declarations/field-defaults.ts=12",
       // The checker's own contract: what its units ask of each other, and what an entry notes.
-      "src/compiler/checker/contexts/context.ts=11",
+      "src/compiler/checker/contexts/context.ts=12",
       // The declaration nodes beside a struct's, and the head clause each kind holds its own way,
       // which one reader reads with the word starting it.
       "src/compiler/syntax/declarations/type-declarations.ts=12",

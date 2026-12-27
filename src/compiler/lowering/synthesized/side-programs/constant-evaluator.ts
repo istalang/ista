@@ -17,14 +17,22 @@
  *   lowered and wrote 25,000 functions, 2,200 of them distinct.
  * - **Memoized by request**: a side program's run is derived from its Definition, the call and its
  *   arguments among it, so it is keyed by its bytes' hash (the run tables' hash, a program's
- *   identity, leaves its code out, so it can't tell two calls apart), each location its code cites
- *   read as the line and column a trace prints (`requestKey`): a run gives nothing else of where
- *   its code stands, so an edit that leaves the code and its lines and columns as they were, after
- *   it or on a line above it, runs nothing again. A value's own body is code of its run, so keyed
- *   by offsets every constant below a keystroke would run again. An editor checking the program
- *   again after an edit lowers the call afresh, for its new checker, and reads back the value it
- *   already has. Lowering is cheap next to compiling and running, and a checker's instances aren't
- *   the same objects after an edit, so the bytes are the key.
+ *   identity, leaves its code out, so it can't tell two calls apart), with no location in them
+ *   (`requestKey`): an edit that only moves the code, a line added above it in its module or one it
+ *   reads, runs nothing again. A value's own body is code of its run, so keyed with its locations
+ *   every constant below an added line would run again. An editor checking the program again after
+ *   an edit lowers the call afresh, for its new checker, and reads back the value it already has.
+ *   Lowering is cheap next to compiling and running, and a checker's instances aren't the same
+ *   objects after an edit, so the bytes are the key.
+ * - **A run that printed a trace stands where its code stood**: a trace is all a run gives of
+ *   where its code is (`SideEnd.traced`), in an `Error` it made or in its failure, and it names
+ *   lines and columns. Such a run is kept with those its code cited (`KeptRun.cited`), and a
+ *   program citing others runs again, under a key holding them too, so a trace always names the
+ *   source as it is; few runs print one. The entry under the code alone thus answers for the
+ *   locations of whoever asked first, which its key doesn't hold: it is read only by comparing
+ *   them. Carrying a failure's frames to print them where they are read was rejected: an `Error` a
+ *   value holds has its trace as text already, so the second key would stay, beside a second
+ *   printer of traces.
  * - **Kept as checking's results are**: the runs are a table of the checker's entries, so the
  *   constant asking for one reads it, the next snapshot takes it over where a constant of its asks
  *   for it again, and one nothing asks for goes with its snapshot. A memo of the evaluator's own,
@@ -76,10 +84,12 @@ export function constantEvaluatorOf(
   return (checker, entries) => {
     const runs = entries.table({
       name: 'constant runs',
-      compute: (_request: string, asked: AskedRun): LiveEnd | undefined => {
+      compute: (_request: string, asked: AskedRun): KeptRun => {
         const program = asked.program ?? unreachable('A run is computed once, as it is asked.');
         asked.program = undefined;
-        return runner.run(program)[0];
+        const [ran] = runner.run(program);
+        const { end, traced } = ran ?? unreachable('A side program of one start has one end.');
+        return { end, cited: traced ? asked.cited : undefined };
       },
     });
     const snapshot = new SnapshotLowering(entries);
@@ -93,7 +103,12 @@ export function constantEvaluatorOf(
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;
-      const end = runs.get(requestKey(program.definition), { program });
+      const { code, cited } = requestKey(program.definition);
+      const first = runs.get(code, { program, cited });
+      const { end } =
+        first.cited === undefined || first.cited === cited
+          ? first
+          : runs.get(`${code}:${cited}`, { program, cited });
       return evaluation(end, (value) =>
         resultForm(lowering, program.definition.functionKeys, value, result),
       );
@@ -102,9 +117,19 @@ export function constantEvaluatorOf(
   };
 }
 
-/** The program a run is asked with, which the run takes from its entry's context (the banner). */
+/**
+ * The program a run is asked with, which the run takes from its entry's context (the banner), and
+ * the locations its code cites (`requestKey`).
+ */
 interface AskedRun {
   program: SideProgram | undefined;
+  readonly cited: string;
+}
+
+/** How a run ended, and the locations its code cited if it printed a trace, which names them. */
+interface KeptRun {
+  readonly end: LiveEnd;
+  readonly cited: string | undefined;
 }
 
 /** What `lower` lowers; undefined where it meets code checking found a mistake in. */
@@ -119,14 +144,16 @@ function loweredUnlessMistaken(lower: () => LoweredSide): LoweredSide | undefine
   }
 }
 
-/** Where the key reads no location: its positions stand beside the bytes (`requestKey`). */
+/** Where the code's key reads no location: they stand beside the bytes (`requestKey`). */
 const nowhere = { start: 0, end: 0 };
 
 /**
- * The key a run of `definition` is memoized by: its bytes with no location, then each location its
- * functions cite as a line and a column of its module, as a trace prints one (the banner).
+ * What a run of `definition` is memoized by: its `code`, the bytes with no location (a span and a
+ * module's line starts are all of one a Definition holds: no name spells a place,
+ * tables/instances/instance-keys.ts), and the locations its functions cite, each a line and a
+ * column of its module, as a trace prints one (the banner).
  */
-function requestKey(definition: Definition): string {
+function requestKey(definition: Definition): { readonly code: string; readonly cited: string } {
   const cited = definition.functions.map((each) => {
     const { lineStarts } =
       definition.modules[each.module] ?? unreachable('A function has a module.');
@@ -148,15 +175,15 @@ function requestKey(definition: Definition): string {
     ),
   };
   const positions = new TextEncoder().encode(JSON.stringify(cited));
-  return `${contentHash(definitionBytes(unlocated))}:${contentHash(positions)}`;
+  return { code: contentHash(definitionBytes(unlocated)), cited: contentHash(positions) };
 }
 
 /** What a run's `end` gives: its value read back by `read`, or its failure. */
 function evaluation(
-  end: LiveEnd | undefined,
+  end: LiveEnd,
   read: (value: Extract<LiveEnd, { kind: 'finished' }>['value']) => ConstantEvaluation,
 ): ConstantEvaluation {
-  switch (end?.kind) {
+  switch (end.kind) {
     case 'finished':
       return read(end.value);
     case 'failed':
