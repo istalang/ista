@@ -184,10 +184,10 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Decided:** not decided on autopilot. It reverses the human's own rulings (P12; debts plan D1 A). No further case is added to the rule meanwhile.
 - **Where:** the final report; tracker lines point here.
 
-## P28 · A literal's fuel is what the instructions building it cost, on both paths
+## P28 · A node of no parts is the pool's own at no cost, on every path
 
-- **Question (deho, P28):** the plan said a node with no part costs nothing on both paths. Built in place that needs a shared pinned value per partless child (hoisted locals, about +20 lines) or building it anew for free, which breaks the fuel unit's bound on bytes. (Y) the other direction: `fresh` charges every node its `nodeUnits`, partless ones too, still sharing the pool's own; `[Red, Green, Blue]` is 27 units either way and 20 such items 146 (26 through `fresh` since P22). About −2 lines. (X) the plan as written.
-- **Decided:** Y; plan.md P28 amended.
-- **Why:** one rule, the price before P22, fewer lines; over-charging stays inside "a unit stands for at most that many bytes".
-- **Alternatives:** X.
-- **Where:** `runtime/run/holders/lifetimes/index.ts` `anew`; the budgets test.
+- **Question (deho, P28):** the review found one literal priced two ways by its size. A first ruling (Y: `fresh` charges every node, partless ones too) was refused by QA with a measured case: `[Red, Green, Blue]` cost 27 units and `[Red, Green, c]` (`c = Blue`) 9, because lowering writes a bare fieldless variant as a constant at no cost, and that instruction price is the spec's number (§14). (X) a partless node is free in `fresh` and built in place alike, so written equals computed; one gap: a bare fieldless struct is lowered as a `struct` instruction (6 units), so `[Nil, Nil, Nil]` would be 9 written and 21 computed.
+- **Decided:** X, and the gap is closed here if it is small (lowering writes a fieldless struct as a constant too, about +10 lines or less), else a tracker line; plan.md P28 amended. Y is withdrawn.
+- **Why:** the price of a literal must not depend on how it was written; "a node of no parts is the pool's own" is one rule for three places.
+- **Alternatives:** Y (two prices by written or computed); X with the struct gap left.
+- **Where:** `lifetimes/index.ts` `anew`, `codegen/literal.ts` `builtInPlace`, lowering's struct literal; `budgets.test.ts` with QA's case.
