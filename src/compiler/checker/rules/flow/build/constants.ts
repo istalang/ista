@@ -12,6 +12,11 @@
  * - **Decided where it is built** (builder/flow-builder.ts `folded`): the parts must be the last
  *   things built, so nothing read them and taking them back leaves the flow as if the literal had
  *   been written as one constant. Nothing is held unwritten and no later reader is guessed at.
+ *   - Rejected: an expression giving "a value or a constant" before anything is emitted, so that
+ *     nothing is taken back. Every builder of expressions/ would return either and every reader
+ *     of one would emit it first; or a reading of the syntax before it is built would say again
+ *     what the builders say (a constructor's call, a conversion's fit), the second reader P21
+ *     deleted. Taking back touches three states, each named where it is gained (`temporary`).
  * - **Made, or computed.** What a literal or a constructor made is its reader's own, to change in
  *   place: a `make` of a constant, which lowering reads as a copy of the pool's. A constant that
  *   was one before (a number, a `none` an optional holds, `()`) is a `compute`, the pool's own.
