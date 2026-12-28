@@ -10,7 +10,7 @@
  *
  * - A function's entries are the conversions its code records into a type holding an `any` type
  *   (`CheckedBody.madeFits`), from a type naming its own type parameters, closed over the calls it
- *   makes (../expansion/closed-over-calls.ts).
+ *   makes (../expansion/closed-over-uses.ts).
  * - Only `any` entries are fitted again: they are what a union meeting a trait through its own
  *   function breaks, which the body's check can't see.
  */
@@ -30,13 +30,13 @@ import { type Substitution, substitute } from '../../../types/parts/substitution
 import { anyTypesIn, mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
-import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
+import type { ClosedUses } from '../expansion/closed-over-uses.ts';
 
 export class AnyEntries {
   readonly #checker: CheckerContext;
   readonly #entries: (declaration: FunctionDeclaration) => readonly InstantiatedConversion[];
 
-  constructor(checker: CheckerContext, closed: ClosedCalls) {
+  constructor(checker: CheckerContext, closed: ClosedUses) {
     this.#checker = checker;
     this.#entries = closed.over<InstantiatedConversion>({
       name: 'any entries',

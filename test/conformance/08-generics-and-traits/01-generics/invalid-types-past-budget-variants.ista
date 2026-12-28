@@ -1,0 +1,104 @@
+# An enum's variants name types as a struct's fields do (§8.1), and count alike toward the budget.
+
+enum E0<T>:
+    Pair(next: E1<(T, T)>)
+    Many(next: E1<Array<T>>)
+    End
+enum E1<T>:
+    Pair(next: E2<(T, T)>)
+    Many(next: E2<Array<T>>)
+    End
+enum E2<T>:
+    Pair(next: E3<(T, T)>)
+    Many(next: E3<Array<T>>)
+    End
+enum E3<T>:
+    Pair(next: E4<(T, T)>)
+    Many(next: E4<Array<T>>)
+    End
+enum E4<T>:
+    Pair(next: E5<(T, T)>)
+    Many(next: E5<Array<T>>)
+    End
+enum E5<T>:
+    Pair(next: E6<(T, T)>)
+    Many(next: E6<Array<T>>)
+    End
+enum E6<T>:
+    Pair(next: E7<(T, T)>)
+    Many(next: E7<Array<T>>)
+    End
+enum E7<T>:
+    Pair(next: E8<(T, T)>)
+    Many(next: E8<Array<T>>)
+    End
+enum E8<T>:
+    Pair(next: E9<(T, T)>)
+    Many(next: E9<Array<T>>)
+    End
+enum E9<T>:
+    Pair(next: E10<(T, T)>)
+    Many(next: E10<Array<T>>)
+    End
+enum E10<T>:
+    Pair(next: E11<(T, T)>)
+    Many(next: E11<Array<T>>)
+    End
+enum E11<T>:
+    Pair(next: E12<(T, T)>)
+    Many(next: E12<Array<T>>)
+    End
+enum E12<T>:
+    Pair(next: E13<(T, T)>)
+    Many(next: E13<Array<T>>)
+    End
+enum E13<T>:
+    Pair(next: E14<(T, T)>)
+    Many(next: E14<Array<T>>)
+    End
+enum E14<T>:
+    Pair(next: E15<(T, T)>)
+    Many(next: E15<Array<T>>)
+    End
+enum E15<T>:
+    Pair(next: E16<(T, T)>)
+    Many(next: E16<Array<T>>)
+    End
+enum E16<T>:
+    Pair(next: E17<(T, T)>)
+    Many(next: E17<Array<T>>)
+    End
+enum E17<T>:
+    Pair(next: E18<(T, T)>)
+    Many(next: E18<Array<T>>)
+    End
+enum E18<T>:
+    Pair(next: E19<(T, T)>)
+    Many(next: E19<Array<T>>)
+    End
+enum E19<T>:
+    Pair(next: E20<(T, T)>)
+    Many(next: E20<Array<T>>)
+    End
+enum E20<T>:
+    Pair(next: E21<(T, T)>)
+    Many(next: E21<Array<T>>)
+    End
+enum E21<T>:
+    Pair(next: E22<(T, T)>)
+    Many(next: E22<Array<T>>)
+    End
+enum E22<T>:
+    Pair(next: E23<(T, T)>)
+    Many(next: E23<Array<T>>)
+    End
+enum E23<T>:
+    Pair(next: E24<(T, T)>)
+    Many(next: E24<Array<T>>)
+    End
+enum E24<T>:
+    Value(v: T)
+    End
+
+fn held(e: E0<Int>?) -> Int: 1
+#~^ 5146 `E0<Int>`

@@ -2,7 +2,7 @@
  * The reads of annotations a function reaches, and what an instantiation decides of them (§5.5).
  *
  * - A function's reads are the queries its calls of `annotations` ask, closed over the calls it
- *   makes (../closed-over-calls.ts): `annotations` itself asks one, of its own type parameters.
+ *   makes (../closed-over-uses.ts): `annotations` itself asks one, of its own type parameters.
  * - A read in a field loop over a struct the instantiation makes known asks once per field the
  *   loop's key ranges over (`rangedNames`), as lowering writes one pass per field.
  * - `annotation` reads by identity; it is a read all the same.
@@ -25,14 +25,14 @@ import { mentionsError } from '../../../../types/parts/type-parts.ts';
 import { rangedNames } from '../../../../types/type/fields/ranged-keys.ts';
 import { parameterType, type Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
-import type { ClosedCalls, Instance } from '../closed-over-calls.ts';
+import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 
 export class DecidedReads {
   readonly #checker: CheckerContext;
   /** Each function's reads, as its code asks them (the banner). */
   readonly #reads: (declaration: FunctionDeclaration) => readonly AnnotationQuery[];
 
-  constructor(checker: CheckerContext, closed: ClosedCalls) {
+  constructor(checker: CheckerContext, closed: ClosedUses) {
     this.#checker = checker;
     this.#reads = closed.over<AnnotationQuery>({
       name: 'annotation reads',

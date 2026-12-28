@@ -1,0 +1,29 @@
+# A constant's call runs nothing where the code it reaches holds an operation checking stopped at
+# a mistaken type (§5.1): the mistake may be another declaration's, a function's result or a
+# trait's requirement, which the code reaching it never reports. The mistake is reported once,
+# where it is, and the constant says nothing more.
+
+trait Shows { fn show(self: Self) -> Nope }
+#~^ 4000 `Nope`
+trait Tells extends Shows { fn tell(self: Self) -> Int }
+
+struct A { n: Int }
+fn show(self: A) -> String: "a"
+fn tell(self: A) -> Int: 1
+
+fn joined<T: Shows>(x: T) -> String: x.show() + "!"
+const byText = joined(A{n: 1})
+
+fn added<T: Shows>(x: T) -> Int: x.show() + 1
+const byNumber = added(A{n: 1})
+
+fn read<T: Shows>(x: T) -> Int: x.show().foo
+const byField = read(A{n: 1})
+
+fn inherited<T: Tells>(x: T) -> String: x.show() + "!"
+const byParent = inherited(A{n: 1})
+
+fn bad(n: Int) -> Nowhere: 1
+#~^ 4000 `Nowhere`
+fn text(c: Bool) -> Int: if c: bad(1) + 1 else: 2
+const byResult = text(true)

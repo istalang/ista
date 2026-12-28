@@ -1,0 +1,67 @@
+# A generic type's fields name types at arguments built from its own, each an instantiation as a
+# call is (§8.1): each of `W0`..`Wn` naming the next at two such types reaches 2^n types, and no
+# cycle. Past the budget the type is one error wherever it is named, with type arguments known or
+# not, in a function never called too; its own fields naming the next say nothing more, cut as an
+# endless type's are, so nothing walks what they reach.
+
+struct W0<T> { a: W1<(T, T)>?, b: W1<Array<T>>? }
+struct W1<T> { a: W2<(T, T)>?, b: W2<Array<T>>? }
+struct W2<T> { a: W3<(T, T)>?, b: W3<Array<T>>? }
+struct W3<T> { a: W4<(T, T)>?, b: W4<Array<T>>? }
+struct W4<T> { a: W5<(T, T)>?, b: W5<Array<T>>? }
+struct W5<T> { a: W6<(T, T)>?, b: W6<Array<T>>? }
+struct W6<T> { a: W7<(T, T)>?, b: W7<Array<T>>? }
+struct W7<T> { a: W8<(T, T)>?, b: W8<Array<T>>? }
+struct W8<T> { a: W9<(T, T)>?, b: W9<Array<T>>? }
+struct W9<T> { a: W10<(T, T)>?, b: W10<Array<T>>? }
+struct W10<T> { a: W11<(T, T)>?, b: W11<Array<T>>? }
+struct W11<T> { a: W12<(T, T)>?, b: W12<Array<T>>? }
+struct W12<T> { a: W13<(T, T)>?, b: W13<Array<T>>? }
+struct W13<T> { a: W14<(T, T)>?, b: W14<Array<T>>? }
+struct W14<T> { a: W15<(T, T)>?, b: W15<Array<T>>? }
+struct W15<T> { a: W16<(T, T)>?, b: W16<Array<T>>? }
+struct W16<T> { a: W17<(T, T)>?, b: W17<Array<T>>? }
+struct W17<T> { a: W18<(T, T)>?, b: W18<Array<T>>? }
+struct W18<T> { a: W19<(T, T)>?, b: W19<Array<T>>? }
+struct W19<T> { a: W20<(T, T)>?, b: W20<Array<T>>? }
+struct W20<T> { a: W21<(T, T)>?, b: W21<Array<T>>? }
+struct W21<T> { a: W22<(T, T)>?, b: W22<Array<T>>? }
+struct W22<T> { a: W23<(T, T)>?, b: W23<Array<T>>? }
+struct W23<T> { a: W24<(T, T)>?, b: W24<Array<T>>? }
+struct W24<T> { v: T? }
+
+fn held(w: W0<Int>?) -> Int: 1
+#~^ 5146 `W0<Int>`
+
+fn never<T>() -> Int:
+    const made: W0<T> = W0{a: none, b: none}
+    #~^ 5146 `W0<T>`
+    #~^^ 5146 `W0{a: none, b: none}`
+    1
+
+fn makes() -> Int:
+    const made = W0<Int>{a: none, b: none}
+    #~^ 5146 `W0<Int>{a: none, b: none}`
+    1
+
+# The end of the same chain is within the budget.
+fn short(w: W16<Int>?) -> Int: 1
+
+# Only a use giving its own type parameters brings what the type reaches: naming a type past the
+# budget at types written out is one error where it is written, and its user is within it.
+struct Closed<T> { w: W0<Int>?, t: T }
+#~^ 5146 `W0<Int>`
+fn closedInt(c: Closed<Int>?) -> Int: 1
+fn closedText(c: Closed<String>?) -> Int: 1
+
+fn writes<T>(x: T) -> Int:
+    const w: W0<Int>? = none
+    #~^ 5146 `W0<Int>`
+    1
+fn writesInt() -> Int: writes(1)
+fn writesText() -> Int: writes("s")
+
+# A type giving one past the budget its own type parameters is past it too.
+struct Open<T> { w: W0<T>? }
+fn open(o: Open<Int>?) -> Int: 1
+#~^ 5146 `Open<Int>`

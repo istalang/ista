@@ -113,3 +113,51 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** same cause as P24's rule (a part reached by the shape of its type), and each is two answers to one question, which the human asked this task to remove; he accepts no shortcoming while the language has no users.
 - **Alternatives:** two tracker lines.
 - **Where:** plan.md P27.
+
+## P25 · Its growth of +198 lines is accepted, and the `refOf` crash is fixed before it merges
+
+- **Question (noka, P25):** P25 is ready at +198 net lines of non-test source (447 added, 249 removed): `closed-over-uses.ts` +22 over the file it replaces, `types.ts` +74 (a type's uses for the count, the cut of a past type), `module-checks.ts` +23, `noted-checks` +15, seams +38. QA also filed an old crash: a build of 200+ structs chained at `Array<T>` ends in a RangeError in `spelled-parts.ts` `refOf` while `check` passes. Merge as is?
+- **Decided:** the +198 is accepted; the crash is to be fixed in P25 before the merge if it costs about +15 lines or less, else it comes back for a ruling.
+- **Why:** the growth buys what the human ruled (D3 A): one budget over calls and types, a build that ran out of memory now refused under 512 MB (600 chained functions 4.5 GB → 5146), and the clean-code crash gone; reviewer and QA approved after the DRY pass. A compiler crash is not a debt to leave ("I do not accept any flaws").
+- **Alternatives:** send the growth back for cuts (the reviewer found none left); leave the crash in the tracker.
+- **Where:** reports/p25.md, NET LINES; the crash fix as its own commit in P25.
+
+## P25 · The stack overflow on long chains of structs goes to the tracker
+
+- **Question (noka, P25):** the `refOf` crash is not about nesting: `struct S0 { a: S1? }` … `S250`, no generics, ends a build in RangeError (150 build; `check` overflows at 1,500), the same before this task and on `main`. The walks over a type's fields recurse on the host stack one after another (`spelled-parts.ts` `refOf`, `type-keys/keys.ts` `keyWith`/`ownKeyOf`, `types/parts/substitution.ts`, likely more). A first fix (the budget refusing types nested past 100 levels, `7e54577d67`) was refused by QA and reverted, and with it the decision recorded here earlier to accept that limit. (A) merge P25 and give stack-safe field walks their own phase (4–6 walks, +60..150 lines, unknown until followed to the end), or (B) hold P25 and do it there?
+- **Decided:** merge P25; the crash is filed in `docs/work/tracker.md` with the repro, the walks found and the two shapes of a fix, and is not made a phase of this task.
+- **Why:** it is old, on `main`, independent of the budget and of compile-time functions, and of unknown size; the human's standing rules: old bugs left for later go in the tracker, and tracker work is not started without his say. The earlier condition (fix here if about +15 lines) is not met.
+- **Alternatives:** a phase P28 for one shared deep walk (growth of 60–150 lines in a task he wants smaller); B.
+- **Where:** `docs/work/tracker.md`; named in the final report for his ruling.
+
+## P27 · An empty `[]` in two anonymous structs beside each other stays 5300
+
+- **Question (fazuna, P27):** every form of the plan's empty-`[]` bullet works but `if c: struct{v: []} else: struct{v: xs()}` (and its `pick` twin). Cause: §8.1 rule 3, a `struct{…}` gives no type of its own, so only typed siblings tell it anything. Leave it (A), or change rule 3 so a `struct{…}` judged with nothing expected counts as typed for its siblings (B: settling order and shapes, two tries of about +20 lines did not get there, risk to inferring a nominal struct from a shape)?
+- **Decided:** A; the plan's bullet drops that one form and the tracker gets a line with the cause.
+- **Why:** it follows from a rule built on purpose, not from a part left unwalked; B is a change of that rule of unknown size. `struct{v: []}` beside a typed value works.
+- **Alternatives:** B.
+- **Where:** plan.md P27; `docs/work/tracker.md`. Named in the final report: it is a language question for the human (should two anonymous structs agree as two tuples do?).
+
+## P27 · An advised lambda infers its result from its body
+
+- **Question (fazuna, P27):** the lambda fix: a lambda whose expected type only advises infers its result from its body, so `const f: fn() -> "low" | "high" = id(fn(): "other")` reports 5001 at the whole call (found `fn() -> String`), where it was at `"other"`. Also found: any value of a literal type, typed ones too (`first(level(), true)`), was taken by the open member `T` before the base member `String`; fixed where a union picks its member, 0 lines. Accept?
+- **Decided:** accept both.
+- **Why:** the moved report is the same one a typed call result gets; the wider cause is the root, fixed in its one home.
+- **Alternatives:** a lambda-only report at the literal.
+- **Where:** P27's fitting and relating changes.
+
+## P27 · Empty literals at crossed positions, and in two lambdas, stay 5300
+
+- **Question (fazuna, P27):** QA found two forms still 5300: `pick(Two{a: [], b: [1]}, Two{a: ["x"], b: []})` with its tuple twin `pick(([], [1]), (["x"], []))` (the tuple form old), and `pick(fn(): [], fn(): [1])`. Cause: an empty literal is told by a whole value beside it, and two values that each wait on the other tell nothing. Tracker and a narrowed §4.2 sentence (A), or a phase for telling empty literals per position (B, a redesign of the agreement rule, well past the budget)?
+- **Decided:** A.
+- **Why:** rare shapes with a one-annotation workaround; B redesigns a rule P24 just settled, for growth the human has asked this task to stop. The spec says what holds.
+- **Alternatives:** B as P28.
+- **Where:** `docs/work/tracker.md`; spec §4.2.
+
+## P27 · A value of a literal type takes a union's base member before its open one
+
+- **Question (fazuna, P27):** following the new §8.1 sentence, for `fn only<T>(v: T | String) -> Array<T>`, `only(level())` was `Array<"low" | "high">` and is now `Array<Never>` with no report, as `only("s")` always was; `only(x)` for `x: "low" | Int` is `Array<Int>`; `pick(typed(), fn(): 1)` is 5100 for `R` where it was 5001 at the `1`. Accept?
+- **Decided:** accept: one rule for written and typed literal values.
+- **Why:** the old answer differed between `only("s")` and `only(level())`, the double standard P27 removes.
+- **Alternatives:** keep typed literal values going to `T`.
+- **Where:** fitting, where a union picks its member. Named in the final report: a `T` nothing tells becoming `Never` without a report is old, and is a question for the human (should it be 5100?).

@@ -10,7 +10,7 @@
  *
  * - **A walk ends by its budget alone** (chain-budget.ts), an endless chain as one too long:
  *   both are more than a build makes, and one error says so (5146). What the calls a function
- *   writes reach is counted of the function, before any instance (../closed-over-calls.ts);
+ *   writes reach is counted of the function, before any instance (../closed-over-uses.ts);
  *   what an instance's reads of annotations bring is known only of the instance, and walked.
  * - **One reporter:** the check of the instantiation whose walk passes the budget, which every
  *   instance has, where it is noted.
@@ -33,7 +33,7 @@ import {
 } from '../../../../surface/declared/annotations/annotation-answers.ts';
 import { type Conversion, conversionsOf } from '../../../../types/fitting/any-conversions.ts';
 import { isKnown } from '../../../../types/parts/knowing.ts';
-import { ClosedCalls, type Instance } from '../closed-over-calls.ts';
+import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 import { isGeneric } from '../edges.ts';
 import { chainBudget, instanceCost } from './chain-budget.ts';
 import { DecidedReads } from './decided-reads.ts';
@@ -54,13 +54,13 @@ export class InstanceChains {
   /** The instances a walk that passed visited, by their keys (`followed`). */
   readonly #passed = new Set<string>();
   /** What each generic function holds closed over its calls, and whether they pass the budget. */
-  readonly closed: ClosedCalls;
+  readonly closed: ClosedUses;
   /** The reads each function reaches, and what an instantiation decides of them. */
   readonly reads: DecidedReads;
 
-  constructor(checker: CheckerContext) {
+  constructor(checker: CheckerContext, closed: ClosedUses) {
     this.#checker = checker;
-    this.closed = new ClosedCalls(checker);
+    this.closed = closed;
     this.#left = new LeftConversions(checker, this.closed);
     this.reads = new DecidedReads(checker, this.closed);
   }
