@@ -161,3 +161,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** the old answer differed between `only("s")` and `only(level())`, the double standard P27 removes.
 - **Alternatives:** keep typed literal values going to `T`.
 - **Where:** fitting, where a union picks its member. Named in the final report: a `T` nothing tells becoming `Never` without a report is old, and is a question for the human (should it be 5100?).
+
+## The release module's size budget is restated: 614,200 raw, 56,400 brotli
+
+- **Question:** `src/live/release-size.slow.test.ts` failed on the task branch: the supplier form's release module is 614,140 raw / 56,316 brotli bytes against 606,800 / 55,800. Measured by the lead at seven commits: P22 (literals as constants) added 3,948 raw, P23 (the fold moved, small constants built in place) 3,479; no other phase moved it. Restate the budget or cut the growth?
+- **Decided:** restated, with each phase's share in the test's banner.
+- **Why:** +1.2% raw and +1.0% brotli, the cost of two things the human ruled in (the fold; small literals as fast as before P22). The file is a ratchet of measured sizes, each restated with its cause.
+- **Alternatives:** a size threshold below which nothing is folded at all (the form's literals are small), which would undo P22 for ordinary code; not measured.
+- **Where:** `src/live/release-size.slow.test.ts`. Named in the final report.
