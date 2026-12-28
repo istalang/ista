@@ -10,6 +10,7 @@
 
 import { isPastBudget, mustHold } from '../../type/answers.ts';
 import { membersOf, type Type } from '../../type/index.ts';
+import { outerLayoutOf, unfolded } from '../../type/recursive-types.ts';
 import type { AlgebraRules } from '../algebra-rules.ts';
 import { meetOf, unionOf } from '../index.ts';
 import { isBelow, isEmpty } from '../questions.ts';
@@ -30,6 +31,11 @@ export function coverJudged(type: Type, covered: Type, rules: AlgebraRules): Cov
   return reduced.length > 0
     ? { kind: 'met', type: unionOf(reduced, rules), whole: mustHold(whole, 'fails') }
     : { kind: 'undecided', type: met };
+}
+
+/** Whether a pattern covering `covers` tests for an `any` type, however it is written (an alias). */
+export function testsAny(covers: Type): boolean {
+  return membersOf(unfolded(covers)).some((member) => outerLayoutOf(member).kind === 'any');
 }
 
 /** What `coverJudged` says a pattern matches of a value. */

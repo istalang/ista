@@ -31,7 +31,7 @@ import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../../types/algebra/index.ts';
-import { coverJudged } from '../../../../types/algebra/patterns/coverage.ts';
+import { coverJudged, testsAny } from '../../../../types/algebra/patterns/coverage.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import {
   type AnyType,
@@ -121,7 +121,7 @@ export function selectionOf(
     return 'refused';
   }
   const refusal =
-    cover && testsAny(cover) ? anyTestProblem(walk.context, node, own, cover) : undefined;
+    cover && testsAny(cover.covers) ? anyTestProblem(walk.context, node, own, cover) : undefined;
   if (refusal !== undefined) {
     walk.report(refusal);
     return 'refused';
@@ -151,7 +151,7 @@ function selectionThroughAny(
     return literalThroughAny(context, cover?.covers, part, from);
   }
   // A test for an `any` type reaching here matches every value of its part (`anyTestProblem`).
-  if (cover !== undefined && testsAny(cover)) {
+  if (cover !== undefined && testsAny(cover.covers)) {
     return undefined;
   }
   return isDowncasting(head, from) ? downcastSelection(walk, head, part, from) : undefined;
@@ -260,11 +260,6 @@ function downcastSelection(
     return 'refused';
   }
   return castWithin(part, { from, to, decided: false }, walk.context.checker.typeRules);
-}
-
-/** Whether a pattern covering `covers` tests for an `any` type, however it is written (an alias). */
-function testsAny({ covers }: JudgedCover): boolean {
-  return membersOf(unfolded(covers)).some((member) => outerLayoutOf(member).kind === 'any');
 }
 
 /**

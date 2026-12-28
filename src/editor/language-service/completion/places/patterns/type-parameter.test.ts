@@ -55,6 +55,11 @@ describe('a pattern place, a type parameter in scope', () => {
     );
   });
 
+  it('leaves out an alias of an `any` type against a value of a type parameter (5440)', () => {
+    const aliased = ['type AnyGoes = any(Goes)', 'fn f<T>(x: T | Int) -> Bool: x is ‸'];
+    expect(offered(...aliased)).not.toContain('AnyGoes');
+  });
+
   it("leaves out a parameter the value's type rules out, and one not in scope", () => {
     expect(offered('fn f<T in Rock | String>(x: any(Named)) -> Bool: x is ‸')).not.toContain('T');
     expect(offered('fn f<T>(x: any(Named) - T) -> Bool: x is ‸')).not.toContain('T');

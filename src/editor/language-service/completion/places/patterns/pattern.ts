@@ -23,7 +23,10 @@ import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
 import type { Checker } from '../../../../../compiler/checker/check.ts';
 import { nameableField } from '../../../../../compiler/checker/surface/fields/checked-keys.ts';
 import { argumentsReach } from '../../../../../compiler/checker/surface/fields/struct-items.ts';
-import { coverJudged } from '../../../../../compiler/checker/types/algebra/patterns/coverage.ts';
+import {
+  coverJudged,
+  testsAny,
+} from '../../../../../compiler/checker/types/algebra/patterns/coverage.ts';
 import type { FieldMember, Type } from '../../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../../compiler/checker/types/type/index.ts';
 import { literalType } from '../../../../../compiler/checker/types/type/literals.ts';
@@ -203,11 +206,14 @@ function mayRefer(checker: Checker, entity: Entity, type: Type | undefined): boo
 
 /**
  * Whether only an instantiation decides a test of a value of `type` for the type `named` (§11.3): a
- * type parameter on either side, which checking tests at each by the same judge.
+ * type parameter on either side, which checking tests at each by the same judge; never a test for
+ * an `any` type, which checking refuses while undecided (§8.3).
  */
 function isDecidedByInstantiation(checker: Checker, named: PatternType, type: Type): boolean {
   return (
-    named.kind === 'type' && coverJudged(type, named.type, checker.typeRules).kind === 'undecided'
+    named.kind === 'type' &&
+    !testsAny(named.type) &&
+    coverJudged(type, named.type, checker.typeRules).kind === 'undecided'
   );
 }
 
