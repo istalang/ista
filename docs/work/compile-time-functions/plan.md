@@ -1,5 +1,5 @@
 ---
-description: the plan of the task compile-time-functions — its process and its seventeen phases with their falsifiable criteria; read before starting, examining or merging a phase
+description: the plan of the task compile-time-functions — its process and its phases with their falsifiable criteria; read before starting, examining or merging a phase
 owner: tech-lead
 status: active
 applies_to: ista
@@ -487,8 +487,10 @@ then the lifetimes' state fixed, in that order, in this phase.
   same `add` (an index of the one class, with one writer; no other module holds or syncs it);
   `ReachState.#contained` asks the relation and scans no live set. Lazy forgetting was measured 3.5 times slower
   and is not built.
-- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 rows checks within twice its `const` (2.7 s), pure
-  and with one computed part per row (`("k", [n, 2, 3])`), under 1 GB; a slow test holds both. No diagnostic and
+- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 pure rows checks within twice its `const` (2.7 s),
+  under 1 GB; with one computed part per row (`("k", [n, 2, 3])`) 5,000 rows check within 3 s and about 1 GB, the
+  rows of the relation staying dense (sparse rows cost every ordinary check 4 to 10% of its CPU and 146 lines, so
+  20,000 computed rows are a tracker line); a slow test holds both. No diagnostic and
   no run value changes: conformance, the copies', lifetimes' and lowering's tests pass unchanged, P22's slow test
   within its bounds.
 - What P22 left, the human's ruling, fixed here: 500,000 negative Ints check as fast as positive ones, a signed
@@ -499,35 +501,97 @@ then the lifetimes' state fixed, in that order, in this phase.
   the builder taking parts back, conversions in a file of their own, holding said once in the checker) is
   accepted, since the fold moved and did not shrink.
 
-## P24 · A held literal in a generic value, and `??` over a branch
+## P24 · A held literal in every part written in place, and `??` agreeing as values beside each other do
 
-Debts of P12, the human's rulings.
+Debts of P12, the human's rulings; the plan review's findings 3 to 5. Reviewer and QA each. Beside P23, P25, P26.
 
-- **A held literal stays held in a type argument, wherever values agree** (§4.2, every place joins alike): with
-  `struct Box<T> { v: T }` and `level() -> "low" | "high"`, `if c: Box{v: "high"} else: Box{v: level()}`,
-  `pick(Box{v: "high"}, Box{v: level()})` and `[Box{v: "high"}, Box{v: level()}]` are all a
-  `Box<"low" | "high">`; the same for a generic call's result (`arr("high")` beside `arr(level())`) and
-  `if c: ["high"] else: [level()]`. One rule where the join is made, no case per place.
-- **`??`: the left guides the right first, and a right side that doesn't fit it is joined instead of refused**:
-  `maybe() ?? (if c: "other" else: level())` is a `String`, `maybe() ?? (if c: none else: level())` checks, and
-  `x ?? []` still takes its type from the left. The probe leaves nothing behind where it fails.
+- **A held literal stays held in every covariant part written in place, wherever values agree** (the human's
+  ruling: not type arguments alone): a type argument of a struct literal or a generic call's result, a tuple's
+  item, an anonymous struct's field, a lambda's result, a collection's item, at any depth. With
+  `struct Box<T> { v: T }` and `level() -> "low" | "high"`, each of these is its narrow type in an `if`, a
+  `match`, `pick(…)` and an array alike, in both orders: `Box{v: "high"}` beside `Box{v: level()}` a
+  `Box<"low" | "high">`; `arr("high")` beside `arr(level())`; `["high"]` beside `[level()]`; `("high", 1)` beside
+  `(level(), 2)` a `("low" | "high", Int)`; `struct{v: "high"}` beside `struct{v: level()}`;
+  `fn(): "high"` beside `fn(): level()`; nested (`Box{v: Box{v: "high"}}`, `Box{v: ("high", 1)}`), and a map's
+  values.
+- **Its home is the one agreement of sibling values** (`settling/aggregate-agreement.ts`, which gathers the bounds
+  at matching positions before any sibling settles, as it does for numbers), asked by `heldLiterals`
+  (`fillings.ts`); nothing in `join.ts`, which sees types after widening, and no case per place.
+- **Its limits, stated in §4.2:** a literal no sibling holds widens its own position alone
+  (`Two{a: "high", b: "x"}` beside `Two{a: level(), b: level()}` is a `Two<"low" | "high", String>`); a stored
+  value has its declared or widened type (`const lv = Box{v: "high"}` is a `Box<String>`). §4.2's sentence "one
+  inside a tuple or a collection is a part of another value" goes, and `insideAnArray` and `insideATuple` of
+  `invalid-held-literals.ista` change their answer.
+- **`??` agrees as values beside each other do** (§8.1 rule 2: a value beside only guides, what disagrees with it
+  is joined): `checkNullish` (`access/optionals.ts`) gives the left as advice and no expected type, the two sides
+  agreeing through the agreement `pick` uses, with no second check of the right side and less code in
+  `nullishSides`. So, as `pick` answers today: `maybe() ?? (if c: "other" else: level())` is a `String`;
+  `maybe() ?? (if c: none else: level())` a `("low" | "high")?`; for `xs() -> Array<Int>?`, `xs() ?? []` an
+  `Array<Int>` and `xs() ?? (if c: [] else: [none])` an `Array<Int?>`; what joins nowhere keeps today's report, 5001 at the right side against the value
+  inside the left (`x ?? (if c: ["a"] else: [])` for `x: Array<Int>?`: expected `Array<Int>`, found `Array<String>` at the whole right side, as an `if` beside a value reports); a written expected type still wins. `??` nested 20 deep in
+  its right side checks in work linear in the depth, counted.
 - §4.2 restated; conformance holds each form above. Net lines by the lead's count in the report.
 
-## P25 · The budget counts the types a type's fields reach, and no crash on a mistaken requirement
+## P25 · One budget over calls and types, and no clean code over a stopped operation
 
-Debts of P16 and P18, the human's ruling for the first.
+Debts of P16 and P18, the human's ruling for the first; the plan review's findings 2, 6 and 7. Reviewer and QA
+each. Beside P23, P24, P26.
 
-- The budget of §8.1 (100,000 types) counts the types a type's fields reach, by P16's counter and no second one:
-  `struct W0<T> { a: W1<(T, T)>?, b: W1<Array<T>>? }` to `W24` with one `W0<Int>` is 5146 where it is used, in
-  `check` and a build, within 2 s.
-- A function using a trait requirement whose type holds a mistake is not clean code (`holdsCleanCode`): a
-  constant's run reaching it reports the mistake (4000) alone, no crash.
-- The kept-twice rule's quadratic naming (P15's debt) moves to `docs/work/tracker.md`.
+- **One closed set.** The types a function's code makes are edges beside its calls, and a type's fields are its
+  edges: P16's set (`ClosedCalls`, keyed by a function's declaration today) is generalised to hold both, with one
+  count and the one 100,000; `TypeExpansion.#edgesOf` already lists the generic types a field names. No second
+  counter, no budget per set.
+- **A type past the budget has its fields cut as an endless one's are** (`isEndlessField`, read as the error
+  type), so every walk over a type is finite, and 5146 is reported at the use, open or closed.
+- Criteria, each in `check` and, but for the generic function never called (a build checks what it uses), in a
+  build from `main`, bounded by a count of types walked or by memory, never by seconds:
+  `W0<T> { a: W1<(T, T)>?, b: W1<Array<T>>? }` to `W24` as a literal `W0<Int>`, as a parameter
+  `fn f(w: W0<Int>?)`, and built in a generic `fn f<T>` never called; an enum's variants doubling; a field typed
+  by its default; an endless type still reporting its own error alone; and the product, `f0<T>` to `f7<T>` each
+  calling the next at `(T, T)` and `Array<T>`, the last building `W0<T>` of 8 levels: 5146 in `check`, where a
+  build ran out of memory. The examples' heaviest function is measured again with types counted, and the
+  100,000 kept or brought to the human with the figures.
+- **An item whose checked code holds an operation stopped by the error type is not clean code**
+  (`holdsCleanCode`), with no case for traits: a constant's run reaching `x.show() + "!"`, `x.show() + 1`,
+  `x.show().foo`, or a requirement inherited by `extends`, for `fn show(self: Self) -> Nope`, reports the mistake
+  (4000) alone; so does `fn text(c: Bool) -> Int: if c: bad(1) + 1 else: 2` for `fn bad(n: Int) -> Nope`.
+- The kept-twice rule's quadratic naming (P15's debt) moves to `docs/work/tracker.md`. `docs/arch` restated for
+  the closed set and the budget.
 
-## P26 · The parser reads inline `if`s on one line in one pass
+## P26 · A statement's further targets are decided before they are parsed
 
-Debt of P12, old and on `main` too; the human's ruling: fixed.
+Debt of P12, old and on `main` too; the human's ruling: fixed. The plan review's finding 1. Reviewer and QA each.
+Beside P23, P24, P25.
 
-- `const r = [if c: 0 else: 1, if c: 1 else: 2, …]` parses in time linear in its items (600 items within what the
-  parenthesised form takes); the cause is in `parser/cursor/tokens.ts` `lineHeadOf` and `parser.ts` `expression`.
-  No syntax changes: the parser's and formatter's tests and the conformance of chapters 2 and 11 pass unchanged.
+- The cause: after a one-line body, a `,` makes `parseExpressionStatement` guess that `a, b = …` follows
+  (`parseMoreTargets`, `grammar/statements/statement.ts`), parse the rest of the list, fail, and leave it to be
+  parsed again, at each nested level: 2^(n-1) - 1 guesses for n inline `if`s.
+- The guess is decided by tokens before anything is parsed: stop at the first token no target can hold, skip
+  bracket groups (`skipGroup`), and go on only where an assignment operator follows. `g(if c: a, b = (b, a))`
+  still parses as it does.
+- Counted in calls of `expression`, not in seconds: 1,200 items take at most about twice what 600 take, for
+  `[if c: 0 else: 1, …]`, for bodies that are names (`[if c: a else: b, …]`), and for the nested shape
+  (`if c: a else: b, f(if c: a else: b, f(…))` 16 deep). No syntax changes: the parser's and formatter's tests and
+  conformance chapters 2 and 11 pass unchanged.
+
+## P27 · A branching value holding a written literal goes into a union with an open member
+
+Gap P24 found, old and on the task branch before it; decided on autopilot (decisions.md): its own phase, so that
+`??` agreeing as an `if` does costs no program that checked. Reviewer and QA each. After P24.
+
+- The gap: for `fn first<T>(value: T | Int | String, other: T)`, `first("s", true)` checks and so does
+  `first(if c: one() else: str(), true)`, but `first(if c: "s" else: "t", true)`, `first(if c: str() else: "t", true)`,
+  `first(if c: one() else: 2, true)` and `first(if c: one() else: "s", true)` are 5100 (cannot infer `T`); with
+  P24, `first(n ?? "s", true)` joins them.
+- One rule, in its home (`inference/system/relating`): a value still open because it holds a written literal
+  relates to a union holding variables as the lone literal does, by the members it fits; no second way for `??`,
+  `if`, `match` or arrays. Search for the lone literal's path first and widen it, adding no parallel one.
+- Each of the five forms above checks with `T` as `Bool`, as does the `match` twin and `first([1, 2][0], true)`;
+  `first(if c: "s" else: 2.5, true)` stays an error at the branch fitting no member. P24's marked-invalid
+  conformance case becomes a valid one and `optional-operators.test.ista`'s line returns to `first(n ?? "s", true)`.
+- A lambda beside a typed function joins as other parts written in place do: `fnOpt() ?? fn(): "other"`, for
+  `fnOpt() -> (fn() -> "low" | "high")?`, is a `fn() -> String` as `Box{v: "other"}` beside a typed `Box` is a
+  `Box<String>`, in `??`, `pick`, `if` and an array alike; today each is 5001 at `"other"`, the lambda taking its
+  expected result from its sibling. A written expected type still holds the lambda to it.
+- Budget: at most +70 lines of non-test compiler source for both, counted by the lead; more comes back to the lead
+  first.
