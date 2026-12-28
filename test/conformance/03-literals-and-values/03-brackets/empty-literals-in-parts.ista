@@ -41,3 +41,33 @@ fn twoDeep() -> Box<Box<Array<Int>>>:
 fn anEmptyMap() -> Box<Map<String, Int>>:
   const picked = pick(Box{v: [:]}, Box{v: ["a": 1]})
   picked
+
+fn pick3<R>(first: R, second: R, third: R) -> R: first
+fn optional<T>(value: T) -> T?: value
+fn shaped() -> { v: Array<Int> }: struct{v: [1]}
+
+fn threeDeep() -> Array<Array<Array<Int>>>:
+  const picked = pick([[[]]], [[[1]]])
+  picked
+
+fn inAMapsValue() -> Map<String, Array<Int>>:
+  const picked = pick(["a": []], ["b": [1]])
+  picked
+
+fn twoEmptyBesideOne() -> Box<Array<Int>>:
+  const picked = pick3(Box{v: []}, Box{v: []}, Box{v: [1]})
+  picked
+
+fn besideAnOptional() -> Box<Array<Int>?>:
+  const picked = pick(Box{v: []}, Box{v: optional(ints())})
+  picked
+
+fn inAnAnonymousStructBesideATypedOne(c: Bool) -> { v: Array<Int> }:
+  const picked = if c: struct{v: []} else: shaped()
+  picked
+
+fn typed() -> fn() -> Array<Int>: fn(): [1]
+
+fn inALambdaBesideATypedFunction() -> fn() -> Array<Int>:
+  const picked = pick(fn(): [], typed())
+  picked

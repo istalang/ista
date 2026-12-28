@@ -215,3 +215,40 @@ fn insideAnOptionalOfAStruct() -> Box<("low" | "high")?>:
 fn insideAnOptionalOfATuple() -> (("low" | "high")?, Int):
   const picked = pick((optional("high"), 1), (maybe(), 2))
   picked
+
+fn typedOfAnInt() -> fn(Int) -> "low" | "high": fn n: "low"
+fn typedTwice() -> fn() -> fn() -> "low" | "high": fn(): fn(): "low"
+
+# A lambda's parameters are still its sibling's where its result widens, a lambda inside a lambda
+# is a part of it, and a lambda is a part of whatever holds it.
+fn aLambdaWithAParameterWidening() -> fn(Int) -> String:
+  const picked = pick(typedOfAnInt(), fn n: if n > 0: "other" else: "low")
+  picked
+
+fn aLambdaInsideALambda() -> fn() -> fn() -> "low" | "high":
+  const picked = pick(typedTwice(), fn(): fn(): "high")
+  picked
+
+fn aLambdaInsideALambdaWidening() -> fn() -> fn() -> String:
+  const picked = pick(typedTwice(), fn(): fn(): "other")
+  picked
+
+fn aLambdaInAStruct() -> Box<fn() -> "low" | "high">:
+  const picked = pick(Box{v: typedFunction()}, Box{v: fn(): "high"})
+  picked
+
+fn aLambdaInAMapWidening() -> Map<String, fn() -> String>:
+  const picked = pick(["a": typedFunction()], ["b": fn(): "other"])
+  picked
+
+fn aLambdaGivingAnOptional() -> Array<fn() -> ("low" | "high")?>:
+  const picked = pick([fn(): optional("high")], [fn(): maybe()])
+  picked
+
+fn insideAnOptionalTwoDeep() -> Array<Array<("low" | "high")?>>:
+  const picked = pick([[optional("high")]], [[maybe()]])
+  picked
+
+fn aStructInsideAnOptional() -> Array<Box<"low" | "high">?>:
+  const picked = pick([optional(Box{v: "high"})], [optional(Box{v: level()})])
+  picked

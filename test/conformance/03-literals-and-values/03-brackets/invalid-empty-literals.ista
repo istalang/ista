@@ -31,3 +31,22 @@ fn besideAnotherStructLiteral(c: Bool, xs: Array<Int>):
   const picked = if c: struct{v: []} else: struct{v: xs}
   #~^ 5300 `[]`
   _ = picked
+
+fn pick<R>(first: R, second: R) -> R: first
+
+# `none` beside it says it may be absent, never what it holds; and two empty ones tell each other
+# nothing.
+fn besideNone():
+  const picked = pick(Box{v: []}, Box{v: none})
+  #~^ 5300 `[]`
+  _ = picked
+
+fn besideAnotherEmpty():
+  const picked = [[], []]
+  #~^ 5300 `[]`
+  _ = picked
+
+fn besideAnotherLambda(c: Bool):
+  const picked = if c: fn(): [] else: fn(): [1]
+  #~^ 5300 `[]`
+  _ = picked

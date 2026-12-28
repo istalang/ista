@@ -177,14 +177,17 @@ function collectParts(
   if (!inputs.some(({ type }) => containsConstruction(type))) {
     return;
   }
+  let isUnwrapped = false;
   const held = inputs.flatMap((input) => {
     const type = heldBesideNone(input.type, gathering.view.rules);
+    isUnwrapped ||= type !== input.type;
     return type === undefined ? [] : [{ ...input, type }];
   });
   const head = held[0]?.type;
   if (head === undefined || !isAggregate(head)) {
     // What an optional holds beside `none` is a part too: `[wrapOpt("high")]` beside `[maybe()]`.
-    if (held.some(({ type }) => !inputs.some((input) => input.type === type))) {
+    // Only where one was unwrapped: the items come back here as they are, and that must end.
+    if (isUnwrapped) {
       collectItems(held, gathering, seen);
     }
     return;

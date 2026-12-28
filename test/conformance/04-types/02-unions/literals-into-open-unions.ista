@@ -48,3 +48,28 @@ fn aFallback(n: Int?) -> Bool: first(n ?? "s", true)
 fn besideNone(c: Bool, held: ("low" | "high")?) -> Bool:
   const ofBranches = orNone(if c: "s" else: none, true)
   ofBranches and orNone(held, true)
+
+fn only<T>(value: T | String) -> Array<T>: []
+fn items<T>(values: Array<T | String>) -> Array<T>: []
+
+# A union given holding a literal: the literal is its base's, and what is left the parameter's.
+fn aLiteralBesideAnotherMember(held: "low" | Bool) -> Bool: first(held, true)
+
+fn whatIsLeftOfAUnion(held: "low" | Int) -> Array<Int>:
+  const left = only(held)
+  left
+
+fn whatIsLeftInsideAnArray(held: Array<"low" | Int>) -> Array<Int>:
+  const left = items(held)
+  left
+
+fn aLiteralOrNone(held: "low"?) -> Bool?:
+  const other = first(held, true)
+  other
+
+# A union found gives the parameter only what no member written without one takes, a literal by
+# its base, a member parameter standing for literals too.
+fn aLiteralBesideAnother(held: "low" | Bool) -> Bool: first(held, false)
+
+fn aMemberParameter<S in "a" | "b">(one: S, beside: S | Int) -> Bool:
+  first(one, true) and first(beside, true)

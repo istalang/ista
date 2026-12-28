@@ -116,7 +116,11 @@ function intoMember(member: Type, expected: UnionType, rules: Matching): Type | 
  * The member of `expected` that `member`'s values are values of as their base, a literal's or a
  * member parameter's standing for one (`sharedLiteralBase`), if any.
  */
-function baseMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
+export function baseMember(
+  member: Type,
+  expected: UnionType,
+  rules: Parameters<typeof unionStoodFor>[1],
+): Type | undefined {
   const base = sharedLiteralBase(unionStoodFor(member, rules) ?? member);
   return base !== undefined && hasMember(expected, base) ? base : undefined;
 }
@@ -125,8 +129,8 @@ function baseMember(member: Type, expected: UnionType, rules: Matching): Type | 
  * The member of `expected` that is `found`'s own type: one written without a type parameter, its
  * base's where it is a literal (`baseMember`), else one written with one that takes it, so
  * inference binds a parameter only to what the others don't take (§4.2, §8.1): `"s"` given for a
- * `T | Int | String` is the `String`'s, alone or as a member of a union found. A member that is a bare type parameter takes any value, so it is tried after
- * the members built of one: `T | Thunk<T>` and `Thunk<T> | T` take a closure alike, as `Thunk<T>`,
+ * `T | Int | String` is the `String`'s, alone or as a member of a union found. A member that is a
+ * bare type parameter takes any value, so it is tried after the members built of one: `T | Thunk<T>` and `Thunk<T> | T` take a closure alike, as `Thunk<T>`,
  * binding `T` to its result.
  */
 function ownMember(found: Type, expected: UnionType, rules: Matching): Type | undefined {

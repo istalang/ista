@@ -20,3 +20,10 @@ fn suite() -> Array<Test>: [
   test("a literal is its base's member", fn(): assertEq(members(true, none), ["String", "String", "String", "String", "String", "T"]))
   test("the other branch is its own", fn(): assertEq(members(false, 4), ["String", "String", "Int", "Int", "Int", "T"]))
 ]
+
+fn ofAUnion(held: "low" | Bool) -> String: member(held, true)
+
+@Suite{"unions holding a literal into open unions"}
+fn unions() -> Array<Test>: [
+  test("each member given goes to its own", fn(): assertEq([ofAUnion("low"), ofAUnion(true)], ["String", "T"]))
+]
