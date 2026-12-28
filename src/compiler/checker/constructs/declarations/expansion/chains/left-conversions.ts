@@ -18,30 +18,18 @@ import { mentionsAnyOf } from '../../../../types/parts/type-parts.ts';
 import type { OpenKey } from '../../../../types/type/index.ts';
 import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 
-/** A value an instantiation puts into an `any`. */
-export interface DecidedConversion {
-  readonly conversion: Conversion;
-  /**
-   * What puts the value in: code writing it there, or a read by trait, of an annotation it takes.
-   * Only code names the witnesses carried: an annotation's are instantiated with the
-   * instantiation deciding the value, and judged there.
-   */
-  readonly by: 'code' | 'annotation';
-}
-
 /** What a call's function left, as the call's type arguments decide it (the banner). */
 export function leftConversions(
   checker: CheckerContext,
   closed: ClosedUses,
-): (call: Instance) => readonly DecidedConversion[] {
-  const left = closed.over<Conversion>({
+): (call: Instance) => readonly Conversion[] {
+  return closed.over<Conversion>({
     name: 'conversions left',
     own: (declaration, own) => ownLeft(checker, declaration, own),
     mapped: ({ to, member }, mapping) => ({ to: mapping.any(to), member: mapping.type(member) }),
     typesOf,
     keyedBy: typesOf,
   });
-  return (call) => left(call).map((conversion) => ({ conversion, by: 'code' }));
 }
 
 /** What `declaration`'s own code leaves, `own` its type parameters (the banner). */

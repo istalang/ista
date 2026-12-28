@@ -28,7 +28,6 @@
  */
 
 import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
-import type { TypeParameters } from '../../../../syntax/declarations/binders.ts';
 import type { FieldedDeclaration } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
@@ -74,7 +73,7 @@ export function isCounted(declaration: Parameters<typeof isFielded>[0]): declara
 
 /** A generic declaration at type arguments, as a call or a named type instantiates it. */
 interface Use {
-  readonly used: Generic;
+  readonly function: Generic;
   readonly typeArguments: readonly Type[];
 }
 
@@ -110,8 +109,11 @@ export class ClosedUses {
     const calls =
       declaration.kind === 'FunctionDeclaration' ? passingCallsOf(checker, declaration) : [];
     return [
-      ...calls.map((call) => ({ used: call.function, typeArguments: call.typeArguments })),
-      ...types.map((type) => ({ used: type.entity.declaration, typeArguments: type.arguments })),
+      ...calls,
+      ...types.map((type) => ({
+        function: type.entity.declaration,
+        typeArguments: type.arguments,
+      })),
     ].filter((use) => use.typeArguments.some((type) => mentionsAnyOf(type, own)));
   }
 
@@ -132,17 +134,17 @@ export class ClosedUses {
       if ('left' in next) {
         through.delete(next.left);
       } else {
-        const counted = budget.count(next.used, next.typeArguments);
+        const counted = budget.count(next);
         if (counted === 'past') {
           return true;
         }
-        if (counted === 'new' && !through.has(next.used)) {
-          through.add(next.used);
-          const { type } = typeMappingOf(checker, next.used.typeParameters, next.typeArguments);
-          const brought = this.#usesOf(next.used)
+        if (counted === 'new' && !through.has(next.function)) {
+          through.add(next.function);
+          const { type } = typeMappingOf(checker, next);
+          const brought = this.#usesOf(next.function)
             .map((use) => ({ ...use, typeArguments: use.typeArguments.map(type) }))
             .filter((use) => use.typeArguments.some((argument) => mentionsAnyOf(argument, own)));
-          pending.push({ left: next.used }, ...brought);
+          pending.push({ left: next.function }, ...brought);
         }
       }
     }
@@ -169,30 +171,26 @@ export class ClosedUses {
           return [];
         }
         const own = ownParametersOf(user);
-        const mapping = typeMappingOf(checker, call.function.typeParameters, call.typeArguments);
+        const mapping = typeMappingOf(checker, call);
         return reached
           .map((item) => mapped(item, mapping))
           .filter((item) => typesOf(item).some((type) => mentionsAnyOf(type, own)));
       },
       keyOf: (item) => keyedBy(item).map(typeKey).join(' '),
     });
-    return ({ function: declaration, typeArguments }) => {
-      if (declaration.typeParameters.length === 0 || this.isPast(declaration)) {
+    return (instance) => {
+      if (instance.function.typeParameters.length === 0 || this.isPast(instance.function)) {
         return [];
       }
-      const mapping = typeMappingOf(checker, declaration.typeParameters, typeArguments);
-      return held(declaration).map((item) => mapped(item, mapping));
+      const mapping = typeMappingOf(checker, instance);
+      return held(instance.function).map((item) => mapped(item, mapping));
     };
   }
 }
 
-/** How a use giving `typeParameters` the `typeArguments` maps the types of what it uses holds. */
-function typeMappingOf(
-  { typeRules }: Pick<CheckerContext, 'typeRules'>,
-  typeParameters: TypeParameters,
-  typeArguments: readonly Type[],
-): TypeMapping {
-  const substitution = substitutionFor(typeParameters, typeArguments);
+/** How `use`, giving its declaration's type parameters its type arguments, maps what that holds. */
+function typeMappingOf({ typeRules }: Pick<CheckerContext, 'typeRules'>, use: Use): TypeMapping {
+  const substitution = substitutionFor(use.function.typeParameters, use.typeArguments);
   return {
     type: (type) => substitute(type, substitution, typeRules),
     any: (type) => substituteAny(type, substitution, typeRules),

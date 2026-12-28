@@ -37,7 +37,7 @@ import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 import { isGeneric } from '../edges.ts';
 import { budgetCount, keyWithinBudget } from './chain-budget.ts';
 import { decidedReads } from './decided-reads.ts';
-import { type DecidedConversion, leftConversions } from './left-conversions.ts';
+import { leftConversions } from './left-conversions.ts';
 
 /** What following an instance gave (`InstanceChains.followed`). */
 export interface Followed {
@@ -69,7 +69,7 @@ export class InstanceChains {
    * Every value `call` decides is put into an `any` (§8.3): what its function left it, and each
    * annotation a read it decides takes, into the type asked for.
    */
-  decidedBy(call: Instance): readonly DecidedConversion[] {
+  decidedBy(call: Instance): readonly Conversion[] {
     return [...this.#left(call), ...this.#taken(call)];
   }
 
@@ -79,18 +79,16 @@ export class InstanceChains {
    * one, and reported by whoever checks `call`.
    */
   followed(call: Instance): Followed {
-    const key = keyWithinBudget(this.#checker.typeKeys, call.function, call.typeArguments);
+    const key = keyWithinBudget(this.#checker.typeKeys, call);
     if (key === undefined) {
       return past;
     }
-    const all = this.decidedBy(call);
-    if (!(this.#passed.has(key) || this.#passes(all))) {
+    const taken = this.#taken(call);
+    if (!(this.#passed.has(key) || this.#passes([...this.#left(call), ...taken]))) {
       return past;
     }
-    const carried = all
-      .filter(({ by }) => by !== 'code')
-      .flatMap(({ conversion }) => this.#carriedBy(conversion));
-    return { carried, isPast: false };
+    // Only an annotation's witnesses are carried from here: code names its own where it puts them.
+    return { carried: taken.flatMap((conversion) => this.#carriedBy(conversion)), isPast: false };
   }
 
   /**
@@ -98,17 +96,17 @@ export class InstanceChains {
    * counted once, whichever value reached it first, so the order values are written in decides
    * nothing. Every instance it visited passes then, its walk being part of this one.
    */
-  #passes(first: readonly DecidedConversion[]): boolean {
+  #passes(first: readonly Conversion[]): boolean {
     const budget = budgetCount(this.#checker.typeKeys);
-    const pending = first.map(({ conversion }) => conversion);
+    const pending = [...first];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       for (const call of this.#carriedBy(next)) {
-        const counted = budget.count(call.function, call.typeArguments);
+        const counted = budget.count(call);
         if (counted === 'past' || this.closed.isPast(call.function)) {
           return false;
         }
         if (counted === 'new') {
-          pending.push(...this.decidedBy(call).map(({ conversion }) => conversion));
+          pending.push(...this.decidedBy(call));
         }
       }
     }
@@ -126,7 +124,7 @@ export class InstanceChains {
   }
 
   /** Each annotation the reads `reader` decides take, put into the `any` asked for. */
-  #taken(reader: Instance): readonly DecidedConversion[] {
+  #taken(reader: Instance): readonly Conversion[] {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
     return this.reads(reader)
@@ -134,11 +132,9 @@ export class InstanceChains {
       .flatMap((decided) =>
         annotationsTaken(readers, decided).flatMap(({ type }) => {
           const fit = checker.fitOf(type, decided.asked);
-          const conversions =
-            fit === undefined
-              ? []
-              : conversionsOf(checker, { from: type, into: decided.asked, fit });
-          return conversions.map((conversion) => ({ conversion, by: 'annotation' as const }));
+          return fit === undefined
+            ? []
+            : conversionsOf(checker, { from: type, into: decided.asked, fit });
         }),
       );
   }

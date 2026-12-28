@@ -37,14 +37,19 @@ function instanceCost(typeArguments: readonly Type[]): number {
 
 type TypeKeys = CheckerContext['typeKeys'];
 
+/** A declaration at type arguments, whatever is instantiated. */
+interface Use {
+  readonly function: object;
+  readonly typeArguments: readonly Type[];
+}
+
 /**
  * What tells one instance from another, its declaration and its type arguments; none for one
  * alone past the budget, told before its key is spelled, as long as the instance is large.
  */
 export function keyWithinBudget(
   { identityOf, typeKey }: TypeKeys,
-  declaration: object,
-  typeArguments: readonly Type[],
+  { function: declaration, typeArguments }: Use,
 ): string | undefined {
   return instanceCost(typeArguments) > chainBudget
     ? undefined
@@ -58,13 +63,13 @@ export function keyWithinBudget(
 export function budgetCount(typeKeys: TypeKeys) {
   const counted = new Set<string>();
   let left = chainBudget;
-  const count = (declaration: object, typeArguments: readonly Type[]) => {
-    const key = keyWithinBudget(typeKeys, declaration, typeArguments);
+  const count = (use: Use) => {
+    const key = keyWithinBudget(typeKeys, use);
     if (key === undefined || counted.has(key)) {
       return key === undefined ? 'past' : 'seen';
     }
     counted.add(key);
-    left -= instanceCost(typeArguments);
+    left -= instanceCost(use.typeArguments);
     return left < 0 ? 'past' : 'new';
   };
   return { counted, count };
