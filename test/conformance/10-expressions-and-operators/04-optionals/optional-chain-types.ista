@@ -43,7 +43,7 @@ fn optionalFallback(outer: Outer?, plain: Plain?):
 fn optionalFallbackForPlain(outer: Outer?, plain: Plain?):
   const fallback = 1 as Int?
   const v: Int = outer?.inner?.zip ?? fallback
-  #~^ 5001 `outer?.inner?.zip ?? fallback`
+  #~^ 5001 `fallback`
   v
 
 fn forcedLinks(outer: Outer?, plain: Plain?):

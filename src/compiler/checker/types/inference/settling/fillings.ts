@@ -8,7 +8,8 @@
  * instead (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1).
  * Either keeps a literal a typed bound beside it already holds (`heldLiterals`), the join being
  * that bound: the one place the rule lives (§4.2), since a branch's value, a collection's items and
- * a type argument are each a variable joined here. For a member parameter, the one member they all
+ * a type argument are each a variable joined here, and a part of a value written in place is
+ * joined with its siblings' parts by the same reading (aggregate-agreement.ts). For a member parameter, the one member they all
  * are; a variable bounded by members alone fills it as it stands, its being one member judged once
  * it settles.
  */
@@ -32,6 +33,7 @@ import { baseOf } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import type { Bound, LowerBound, VariableBounds } from '../variable-bounds.ts';
+import type { Guides } from './aggregate-agreement.ts';
 
 /** What `given` fills a parameter with: a type, nothing, or nothing for holding several members. */
 export type Filling =
@@ -179,19 +181,25 @@ function argumentGiven(
   return widened(type, fresh ? 'joined' : 'inferred', fitting);
 }
 
+/** Whether `type`, what a part settled to or tells so far, is the `guide` its siblings agree on. */
+function isGuidedTo(guide: Type | undefined, type: Type): boolean {
+  return guide !== undefined && sameNormalForm(guide, type);
+}
+
 /** The type argument made by a composite holding written literals, where it holds any.
- * Only those open positions widen in a fresh composite (`(1, k)` keeps a declared `k`). */
+ * Only those open positions widen in a fresh composite (`(1, k)` keeps a declared `k`), and none
+ * that settled on what its siblings agree on (`guides`), which a typed value among them gave. */
 export function writtenJoinOf(
   settled: Substitution,
-  boundsOf: (key: OpenKey) => VariableBounds,
+  { boundsOf, guides }: { boundsOf: (key: OpenKey) => VariableBounds; guides: Guides | undefined },
   rules: TypeRules,
 ): ((type: Type) => Type | undefined) | undefined {
   const written = new Map<OpenKey, Type>();
   for (const [key, type] of settled) {
-    const bounds = boundsOf(key);
     if (
       standingParameter(key) === undefined &&
-      bounds.lower.some((bound) => bound.fresh || bound.numeric !== undefined)
+      !isGuidedTo(guides?.get(key), type) &&
+      boundsOf(key).lower.some((bound) => bound.fresh || bound.numeric !== undefined)
     ) {
       written.set(key, widened(type, 'joined', rules));
     }

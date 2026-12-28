@@ -97,3 +97,35 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** one cause in the checker, unprofiled, old for `if`; P24 only makes `??` share it. A separate piece of work.
 - **Alternatives:** profile in P24.
 - **Where:** `docs/work/tracker.md` B969.
+
+## P25 · A past type named with a generic function's own parameter reports at the parameter too
+
+- **Question (noka, P25):** `fn f<T>(w: W0<T>?) -> Int: 1`, `f<Int>(none) + f<String>(none)`, `W0` past the budget. Report 5146 at the parameter and at each call (A, 3 reports), or at the calls only (B, 2 reports, one filter line less, but a generic function never called says nothing in `check`)?
+- **Decided:** A, as built.
+- **Why:** the plan's criterion from its review: a generic function never called still reports in `check`, so a library author sees it before a user does; B saves one line and loses that.
+- **Alternatives:** B.
+- **Where:** P25's noted check of a type's use; its conformance case.
+
+## P27 · P24's two QA leftovers are fixed in P27
+
+- **Question (P24's QA, via ruto):** two old gaps P24 did not change: a call result `T?` inside a part keeps no literal (`[wrapOpt("high")]` beside `[maybe()]` is `String?` inside, while `pick(wrapOpt("high"), maybe())` is narrow), and an empty `[]` takes its sibling's type in a tuple or an `if` of structs but is 5300 in `pick(Box{v: []}, …)`, `[[]]` beside `[[1]]`, `arr([])` beside `arr([1])`. Leave as debts, or fix?
+- **Decided:** fix in P27, whose budget becomes +100 lines, each bullet's net reported apart.
+- **Why:** same cause as P24's rule (a part reached by the shape of its type), and each is two answers to one question, which the human asked this task to remove; he accepts no shortcoming while the language has no users.
+- **Alternatives:** two tracker lines.
+- **Where:** plan.md P27.
+
+## P25 · Its growth of +198 lines is accepted, and the `refOf` crash is fixed before it merges
+
+- **Question (noka, P25):** P25 is ready at +198 net lines of non-test source (447 added, 249 removed): `closed-over-uses.ts` +22 over the file it replaces, `types.ts` +74 (a type's uses for the count, the cut of a past type), `module-checks.ts` +23, `noted-checks` +15, seams +38. QA also filed an old crash: a build of 200+ structs chained at `Array<T>` ends in a RangeError in `spelled-parts.ts` `refOf` while `check` passes. Merge as is?
+- **Decided:** the +198 is accepted; the crash is to be fixed in P25 before the merge if it costs about +15 lines or less, else it comes back for a ruling.
+- **Why:** the growth buys what the human ruled (D3 A): one budget over calls and types, a build that ran out of memory now refused under 512 MB (600 chained functions 4.5 GB → 5146), and the clean-code crash gone; reviewer and QA approved after the DRY pass. A compiler crash is not a debt to leave ("I do not accept any flaws").
+- **Alternatives:** send the growth back for cuts (the reviewer found none left); leave the crash in the tracker.
+- **Where:** reports/p25.md, NET LINES; the crash fix as its own commit in P25.
+
+## P25 · The stack overflow on long chains of structs goes to the tracker
+
+- **Question (noka, P25):** the `refOf` crash is not about nesting: `struct S0 { a: S1? }` … `S250`, no generics, ends a build in RangeError (150 build; `check` overflows at 1,500), the same before this task and on `main`. The walks over a type's fields recurse on the host stack one after another (`spelled-parts.ts` `refOf`, `type-keys/keys.ts` `keyWith`/`ownKeyOf`, `types/parts/substitution.ts`, likely more). A first fix (the budget refusing types nested past 100 levels, `7e54577d67`) was refused by QA and reverted, and with it the decision recorded here earlier to accept that limit. (A) merge P25 and give stack-safe field walks their own phase (4–6 walks, +60..150 lines, unknown until followed to the end), or (B) hold P25 and do it there?
+- **Decided:** merge P25; the crash is filed in `docs/work/tracker.md` with the repro, the walks found and the two shapes of a fix, and is not made a phase of this task.
+- **Why:** it is old, on `main`, independent of the budget and of compile-time functions, and of unknown size; the human's standing rules: old bugs left for later go in the tracker, and tracker work is not started without his say. The earlier condition (fix here if about +15 lines) is not met.
+- **Alternatives:** a phase P28 for one shared deep walk (growth of 60–150 lines in a task he wants smaller); B.
+- **Where:** `docs/work/tracker.md`; named in the final report for his ruling.
