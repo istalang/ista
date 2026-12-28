@@ -19,8 +19,6 @@
  *   A set kept per declaration would hold each one's whole tail again at its own arguments: 200
  *   types each naming the next at `Array<T>` are 20,100 types under the first and 1.3 million
  *   kept in all, though no one of them nears the budget.
- * - An instantiation whose type arguments nest deeper than code writes (`nestsTooDeep`) is past
- *   it alone: every later walk over such a type would cost the stack, lowering's among them.
  * - A declaration past it (`isPast`) is refused where it is used (5146, ../noted-checks/), and a
  *   type's fields naming types are cut.
  * - **Every other set is read within it** (`over`): of a function past the budget it is empty,
@@ -40,7 +38,6 @@ import { substitute, substituteAny } from '../../../types/parts/substitution.ts'
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import type { AnyType, OpenKey, Type } from '../../../types/type/index.ts';
-import { nestsTooDeep } from '../../../types/type/type-children.ts';
 import { chainBudget, instanceCost } from './chains/chain-budget.ts';
 import { isFielded, typeUsesIn } from './types.ts';
 
@@ -133,9 +130,8 @@ export class ClosedUses {
     /** What counting `use` adds: nothing counted before; a key is spelled only within the budget. */
     const adds = ({ used, typeArguments }: Use): number => {
       const cost = instanceCost(typeArguments);
-      // One nesting deeper than any walk over it survives is past it whatever it counts.
-      if (cost > chainBudget || typeArguments.some(nestsTooDeep)) {
-        return chainBudget + 1;
+      if (cost > chainBudget) {
+        return cost;
       }
       const key = [identityOf(used), ...typeArguments.map(typeKey)].join(' ');
       if (counted.has(key)) {

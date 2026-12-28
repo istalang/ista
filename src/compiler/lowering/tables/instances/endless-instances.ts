@@ -10,8 +10,7 @@
  * - It is an invariant error, not a diagnostic: the program's mistake is the rule's to report
  *   (5111), at a call, and what arrives here is a miss of the rule. Rejected: this limit as the
  *   rule itself (expansion/functions.ts, "Rejected"): a check lowers nothing, and a depth tells no
- *   endless instantiation from a deep one. The budget refuses a finite chain as deep (5146,
- *   expansion/closed-over-uses.ts), so none arrives here.
+ *   endless instantiation from a deep one.
  * - How deep is too deep is the checker's own answer (types/type/type-children.ts `nestsTooDeep`), far past what
  *   code writes and far short of what a recursive walk survives.
  */
