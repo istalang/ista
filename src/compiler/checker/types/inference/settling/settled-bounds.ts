@@ -16,6 +16,7 @@ import {
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
+import type { Guides } from './aggregate-agreement.ts';
 import { writtenJoinOf } from './fillings.ts';
 
 /** What reading a parameter's bounds asks of the inference settling it. */
@@ -33,6 +34,7 @@ export function closedBounds(
   parameter: OpenKey,
   settled: Substitution,
   { boundsOf, rules }: BoundsReading,
+  guides?: Guides,
 ): VariableBounds {
   const bounds = boundsOf(parameter);
   if (settled === noSubstitution || settled.size === 0) {
@@ -45,7 +47,7 @@ export function closedBounds(
   const written =
     standingParameter(parameter) === undefined
       ? undefined
-      : writtenJoinOf(settled, boundsOf, rules);
+      : writtenJoinOf(settled, { boundsOf, guides }, rules);
   return {
     equal: bounds.equal === undefined ? undefined : closed(bounds.equal),
     lower: bounds.lower.map((bound) => ({

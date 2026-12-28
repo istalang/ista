@@ -39,13 +39,9 @@ import {
   settleAll,
   type UpperChoice,
 } from '../settling/settle.ts';
+import { freshLiteralsIn } from '../settling/written-literals.ts';
 import { type SystemReading, settlingViewOf } from '../system-reading.ts';
-import {
-  type BoundUse,
-  fixedBound,
-  freshLiteralsIn,
-  type VariableBounds,
-} from '../variable-bounds.ts';
+import { type BoundUse, fixedBound, type VariableBounds } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import { advised } from './advised-apart.ts';
 import { VariableBinding } from './bounding/binding.ts';

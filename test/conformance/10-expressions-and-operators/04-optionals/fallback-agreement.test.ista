@@ -1,0 +1,54 @@
+# `??` whose sides agree on more than the value inside the left (§10.4) gives the left's value
+# where there is one and the right's otherwise, each as what the two joined to, and evaluates the
+# right side only then, however deep it nests. The types themselves are held by
+# fallback-agreement.ista.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn level() -> "low" | "high": "low"
+fn maybe(given: Bool) -> ("low" | "high")?: if given: "high" else: none
+fn xs(given: Bool) -> Array<Int>?: if given: [1, 2] else: none
+
+# No `case _`: it checks only where the value is a `"low" | "high"`.
+fn rank(l: "low" | "high") -> Int:
+  match l:
+    case "low": 1
+    case "high": 2
+
+fn loud(calls: &Int) -> "low" | "high":
+  calls += 1
+  "low"
+
+fn fallbacks(given: Bool, c: Bool) -> Array<String>:
+  const wider = maybe(given) ?? (if c: "other" else: level())
+  const optional = maybe(given) ?? (if c: none else: level())
+  const held = maybe(given) ?? (if c: "high" else: level())
+  const empty = xs(given) ?? []
+  const ofNones = xs(given) ?? (if c: [] else: [none])
+  const written: Array<Int?> = xs(given) ?? []
+  [wider, optional ?? "none", String(rank(held)), String(empty.length()), String(ofNones.length()),
+   String(ofNones.includes(none)), String(written.length())]
+
+fn nestedRight() -> Array<Int>:
+  let calls = 0
+  const outer = maybe(true) ?? (maybe(true) ?? loud(&calls))
+  const inner = maybe(false) ?? (maybe(true) ?? loud(&calls))
+  const last = maybe(false) ?? (maybe(false) ?? loud(&calls))
+  [rank(outer), rank(inner), rank(last), calls]
+
+@Suite{"fallback agreement"}
+fn suite() -> Array<Test>: [
+  test(
+    "a left that is none gives the right side's first branch"
+    fn(): assertEq(fallbacks(false, true), ["other", "none", "2", "0", "0", "false", "0"])
+  )
+  test(
+    "a left that is none gives the right side's other branch"
+    fn(): assertEq(fallbacks(false, false), ["low", "low", "1", "0", "1", "true", "0"])
+  )
+  test(
+    "a left holding a value gives it, as what the two agreed on"
+    fn(): assertEq(fallbacks(true, true), ["high", "high", "2", "2", "2", "false", "2"])
+  )
+  test("a nested right side runs only past every left that is none", fn(): assertEq(nestedRight(), [2, 2, 1, 1]))
+]

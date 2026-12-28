@@ -151,13 +151,15 @@ fn passed(a: Int?, b: String) -> String: shown(a ?? b)
 fn first<T>(value: T | Int | String, other: T) -> T | Int | String: value
 
 ista async fn joinsSidesAsMatchTwinEverywhere() -> Array<String>:
-  const inferred = match first(passedSide(none) ?? "s", true):
+  const inferred = match first(passedSide(none) ?? text(), true):
     case String as s: s
     case _: "other"
   [letter(none, "b"), letter("a", "b"), letterOrNone(none, none) ?? "none", tagOf(tagged(none, (2, "b"))),
    passed(4, "x"), passed(none, "x"), inferred, upcast(none, "b")]
 
 fn passedSide(a: Int?) -> Int?: a
+
+fn text() -> String: "s"
 
 fn overs(v: Array<Int | String>) -> String: shown(v[0])
 

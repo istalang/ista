@@ -1,0 +1,44 @@
+# `??`'s two sides agree as values beside each other do (§10.4, §8.1): the value inside the left
+# only guides the right, so a right side that is wider, or an optional, or an empty collection,
+# gives what the two join to, as an `if` of them would. No error is reported here.
+
+fn level() -> "low" | "high": "low"
+fn maybe() -> ("low" | "high")?: none
+fn xs() -> Array<Int>?: none
+
+fn aWiderRight(c: Bool) -> String:
+  const picked = maybe() ?? (if c: "other" else: level())
+  picked
+
+fn anOptionalRight(c: Bool) -> ("low" | "high")?:
+  const picked = maybe() ?? (if c: none else: level())
+  picked
+
+fn aHeldRight(c: Bool) -> "low" | "high":
+  const picked = maybe() ?? (if c: "high" else: level())
+  picked
+
+fn anEmptyRight() -> Array<Int>:
+  const picked = xs() ?? []
+  picked
+
+fn anEmptyRightInBranches(c: Bool) -> Array<Int?>:
+  const picked = xs() ?? (if c: [] else: [none])
+  picked
+
+fn aWrittenTypeWins() -> Array<Int?>:
+  const picked: Array<Int?> = xs() ?? []
+  picked
+
+fn aWrittenUnionWins() -> "low" | "high" | "other":
+  const picked: "low" | "high" | "other" = maybe() ?? "other"
+  picked
+
+struct Held<T> { v: T }
+
+fn optional<T>(value: T) -> T?: value
+
+# The left side is read first and alone: a literal written in it is held by nothing in the right.
+fn theLeftSettlesFirst() -> Held<String>:
+  const picked = optional(Held{v: "high"}) ?? Held{v: level()}
+  picked

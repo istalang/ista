@@ -31,7 +31,7 @@ fn misfit(a: Int?) -> Int | String: a ?? true
 #~^ 5001 `true`
 
 fn unheld(a: Int?) -> String: a ?? true
-#~^ 5001 `true` #~^ 5001 `a ?? true`
+#~^ 5001 `true` #~^ 5001 `a`
 
 fn same<T>(x: T) -> T: x
 
@@ -72,3 +72,26 @@ ista async fn _main():
   #~^ 5406 `seven` #~^ 5506 `seven`
   const viaArrow = plain->count
   #~^ 5220 `plain->`
+
+# What joins nowhere is reported at the right side, against the value inside the left.
+fn joinsNowhere(c: Bool, x: Array<Int>?):
+  const picked = x ?? (if c: ["a"] else: [])
+  #~^ 5001 `(if c: ["a"] else: [])`
+  _ = picked
+
+# A written literal beside a typed value it joins with nowhere can't yet go into a union holding a
+# type parameter, as an `if` of the two can't: the plan's P27 turns this valid (debts.md).
+fn firstOf<T>(value: T | Int | String, other: T) -> T | Int | String: value
+
+fn intoAnOpenUnion(n: Int?):
+  _ = firstOf(n ?? "s", true)
+  #~^ 5100 `firstOf(n ?? "s", true)` #~^ 5001 `"s"`
+
+# A lambda beside a typed function is still held to that function's result, where any other part
+# written in place widens: the plan's P27 turns this valid (debts.md).
+fn functionOrNone() -> (fn() -> "low" | "high")?: none
+
+fn lambdaBesideATypedFunction():
+  const picked = functionOrNone() ?? fn(): "other"
+  #~^ 5001 `"other"`
+  _ = picked

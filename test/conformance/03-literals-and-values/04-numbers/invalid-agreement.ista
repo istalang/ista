@@ -102,7 +102,7 @@ fn guidedParts(t: (1, Int)):
 fn guided(t: (1, Int), b: Bool) -> (1, Int): if b: t else: t
 
 fn storedOptional(x: Array<Int>?) -> Array<Float>: x ?? [0.5]
-#~^ 5001 `x ?? [0.5]` #~^ 5001 `[0.5]`
+#~^ 5001 `x`
 
 # What the marked declarations leave is a program, lowered by the checks-lower run mode.
 live async fn main(): ()

@@ -1,7 +1,7 @@
 # A literal stays one only where a typed value beside it holds it (§4.2): one it doesn't hold
 # widens with it as ever, beside `none` too, literals alone hold each other in nothing, as does a
-# value of one literal type, and a literal inside a tuple or a collection is a part of a value of
-# another type, which converts as its parts do.
+# value of one literal type. Inside a value written in place each position is judged alone, and a
+# value stored first has its type already.
 
 fn level() -> "low" | "high": "low"
 
@@ -37,16 +37,6 @@ fn twoLiteralsOfAnArray() -> Array<"low" | "high">:
   picked
   #~^ 5001 `picked`
 
-fn insideATuple(c: Bool) -> ("low" | "high", Int):
-  const picked = if c: (level(), 1) else: ("high", 2)
-  picked
-  #~^ 5001 `picked`
-
-fn insideAnArray(c: Bool) -> Array<"low" | "high">:
-  const picked = if c: [level()] else: ["high"]
-  picked
-  #~^ 5001 `picked`
-
 fn notHeldBesideNone(c: Bool, d: Bool) -> ("low" | "high")?:
   const picked = if c: level() else: if d: "other" else: none
   picked
@@ -60,6 +50,37 @@ fn aLiteralAndNone(c: Bool) -> ("low" | "high")?:
 fn besideOneLiteralType(c: Bool) -> "high":
   const high: "high" = "high"
   const picked = if c: high else: "high"
+  picked
+  #~^ 5001 `picked`
+
+# Inside a value written in place.
+
+struct Box<T> { v: T }
+struct Two<A, B> { a: A, b: B }
+
+fn notHeldInside(c: Bool) -> Box<"low" | "high">:
+  const picked = if c: Box{v: "other"} else: Box{v: level()}
+  picked
+  #~^ 5001 `picked`
+
+fn notHeldAtItsPosition(c: Bool) -> Two<"low" | "high", "low" | "high">:
+  const picked = if c: Two{a: "high", b: "x"} else: Two{a: level(), b: level()}
+  picked
+  #~^ 5001 `picked`
+
+fn twoLiteralsInside(c: Bool) -> Box<"low" | "high">:
+  const picked = if c: Box{v: "low"} else: Box{v: "high"}
+  picked
+  #~^ 5001 `picked`
+
+fn twoLiteralsInTuples(c: Bool) -> ("low" | "high", Int):
+  const picked = if c: ("low", 1) else: ("high", 2)
+  picked
+  #~^ 5001 `picked`
+
+fn storedFirst(c: Bool) -> Box<"low" | "high">:
+  const stored = Box{v: "high"}
+  const picked = if c: stored else: Box{v: level()}
   picked
   #~^ 5001 `picked`
 
