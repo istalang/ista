@@ -1,0 +1,75 @@
+#@ spec: §8.1
+# A literal with nothing to compute in a generic function (§3.1, §8.1) is what each instantiation
+# building it part by part gives: what an optional or a union of a type parameter holds is said by
+# the type argument, where the union joins its members (`Int | T` of an Int) or the optional is the
+# argument's own (`T?` of `none`) too; a struct left to its defaults takes them; and each run gives
+# a value of its own, an item's parts with it.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Row { n: Int = 1, tags: Array<Int> = [7] }
+
+enum Opt<T> { Nil, Some(value: T) }
+
+fn same<T>(x: T) -> T: x
+
+fn held<T>(x: T) -> Array<(T?, Int | T, Opt<T>)>: [(none, 1, Opt.Nil), (none, 2, Opt.Nil)]
+
+fn heldByParts<T>(x: T) -> Array<(T?, Int | T, Opt<T>)>: [
+  (none, same(1), Opt.Nil)
+  (none, same(2), Opt.Nil)
+]
+
+fn nones<T>(x: T) -> Array<T?>: [none, none]
+
+fn joined<T>(x: T) -> Array<Int | T>: [1, 2]
+
+fn ints<T>(x: T) -> Array<Int>: [
+  for each in joined(x): if each is Int: each else: 0
+]
+
+fn defaults() -> Array<Row>: [
+  Row{}
+  Row{n: 2}
+  Row{tags: []}
+  Row{n: 3, tags: [4]}
+]
+
+fn defaultsByParts() -> Array<Row>: [
+  Row{}
+  Row{n: same(2)}
+  Row{tags: same([])}
+  Row{n: same(3), tags: [same(4)]}
+]
+
+fn grown<T>(x: T) -> Int:
+  let total = 0
+  for at in 0..3:
+    let rows: Array<(T?, Array<Int>)> = [(none, [0]), (none, [])]
+    let fixed = [Row{}, Row{n: 2}]
+    rows[1].1.push(at)
+    fixed[0].tags.push(at)
+    total += rows[0].1.length() + rows[1].1.length() + fixed[0].tags.length() + fixed[1].tags.length()
+  total
+
+@Suite{"literals anew in generic code"}
+fn suite() -> Array<Test>: [
+  test(
+    "an instantiation's literal is what its parts give, of a String"
+    fn(): assertEq(held("a") == heldByParts("a"), true)
+  )
+  test("of an Int, which the union joins", fn(): assertEq(held(5) == heldByParts(5), true))
+  test(
+    "of none, the optional's own"
+    fn(): assertEq(nones(none).length() + nones(1).length() + nones("a").length(), 6)
+  )
+  test(
+    "a union of the parameter holds the literal's Ints"
+    fn(): assertEq([...ints(1), ...ints("a"), ...ints(none)], [1, 2, 1, 2, 1, 2])
+  )
+  test("an item left to its defaults takes them", fn(): assertEq(defaults(), defaultsByParts()))
+  test(
+    "each pass gets a value of its own, an item's parts with it"
+    fn(): assertEq(grown("a") + grown(1), 30)
+  )
+]
