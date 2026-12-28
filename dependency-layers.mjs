@@ -280,6 +280,7 @@ export const checkerSurface = [
   'resolution/choosing/binding/binding.ts',
   'types/algebra/index.ts',
   'types/algebra/layout.ts',
+  'types/algebra/patterns/coverage.ts',
   'types/fitting/conversion-parts.ts',
   'types/fitting/expected/index.ts',
   'types/fitting/fit/index.ts',

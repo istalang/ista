@@ -23,6 +23,10 @@ import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
 import type { Checker } from '../../../../../compiler/checker/check.ts';
 import { nameableField } from '../../../../../compiler/checker/surface/fields/checked-keys.ts';
 import { argumentsReach } from '../../../../../compiler/checker/surface/fields/struct-items.ts';
+import {
+  coverJudged,
+  testsAny,
+} from '../../../../../compiler/checker/types/algebra/patterns/coverage.ts';
 import type { FieldMember, Type } from '../../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../../compiler/checker/types/type/index.ts';
 import { literalType } from '../../../../../compiler/checker/types/type/literals.ts';
@@ -32,6 +36,7 @@ import {
   literalMembers,
   membersNamed,
   namesOwnType,
+  type PatternType,
   patternName,
   variantOwners,
 } from '../../../../../compiler/checker/types/written/patterns/pattern-types.ts';
@@ -177,7 +182,8 @@ function referringNames(cursor: Cursor, type: Type | undefined): readonly Candid
  * A namespace, which qualifies what it exports; a name of `type` itself, or, against a union, one a
  * pattern selects members by (checker/types/written/patterns/pattern-types.ts), but a variant's,
  * offered by its owner above; and against a value laid out as an `any` type, a type a downcast may
- * name, one it may hold and the value's type doesn't rule out (§8.3).
+ * name, one it may hold and the value's type doesn't rule out (§8.3); and against any of them a
+ * type the test for which only an instantiation decides (§11.3).
  */
 function mayRefer(checker: Checker, entity: Entity, type: Type | undefined): boolean {
   if (entity.kind === 'namespace') {
@@ -187,7 +193,7 @@ function mayRefer(checker: Checker, entity: Entity, type: Type | undefined): boo
     return false;
   }
   const name = patternName(checker, entity);
-  if (namesOwnType(name.type, type)) {
+  if (namesOwnType(name.type, type) || isDecidedByInstantiation(checker, name.type, type)) {
     return true;
   }
   if (type.kind === 'union') {
@@ -196,6 +202,19 @@ function mayRefer(checker: Checker, entity: Entity, type: Type | undefined): boo
     );
   }
   return downcastTargetOf(checker, name, type).kind === 'type';
+}
+
+/**
+ * Whether only an instantiation decides a test of a value of `type` for the type `named` (§11.3): a
+ * type parameter on either side, which checking tests at each by the same judge; never a test for
+ * an `any` type, which checking refuses while undecided (§8.3).
+ */
+function isDecidedByInstantiation(checker: Checker, named: PatternType, type: Type): boolean {
+  return (
+    named.kind === 'type' &&
+    !testsAny(named.type) &&
+    coverJudged(type, named.type, checker.typeRules).kind === 'undecided'
+  );
 }
 
 /** The fields of the matched type's variant of a name; none for a name no variant has. */
