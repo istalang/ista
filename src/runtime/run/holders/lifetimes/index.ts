@@ -71,10 +71,18 @@ function builtUnitsOf(node: CompositeValue): number {
   );
 }
 
-/** `value` anew (`Lifetimes.fresh`), adding to `built` what its nodes cost in fuel. */
+/**
+ * `value` anew (`Lifetimes.fresh`), adding to `built` what its nodes cost in fuel: each what the
+ * code building it would spend (codegen/literal.ts `builtInPlace`), so a literal has one price
+ * however it is written. A node with no part stays the pool's own, at the same price.
+ */
 function anew(value: Value, built: { units: number }): Value {
-  const parts = isNode(value) ? childValues(value) : [];
-  if (!isNode(value) || (parts.length === 0 && value.kind !== 'array' && value.kind !== 'map')) {
+  if (!isNode(value)) {
+    return value;
+  }
+  built.units += builtUnitsOf(value);
+  const parts = childValues(value);
+  if (parts.length === 0 && value.kind !== 'array' && value.kind !== 'map') {
     return value;
   }
   const node = withChildValues(
@@ -82,7 +90,6 @@ function anew(value: Value, built: { units: number }): Value {
     parts.map((part) => anew(part, built)),
   );
   heldOnce(node);
-  built.units += builtUnitsOf(node);
   return node;
 }
 
