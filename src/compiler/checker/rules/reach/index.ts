@@ -28,7 +28,7 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { closedSets } from '../../../../foundation/structures/graphs/closed-sets.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import { type TypeParameters, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Checker } from '../../check.ts';
@@ -47,7 +47,7 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { substitutionFor } from '../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { handledView, heldTypes, typesHeld } from '../../types/properties/value-walk.ts';
-import type { OpenKey, Type } from '../../types/type/index.ts';
+import type { OpenKey, ParameterKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 import { caseTypesOf, reducibleUsesIn } from '../../types/written/matches/type-match.ts';
 import { codeBodiesOf } from '../flow/function-code.ts';
@@ -89,12 +89,7 @@ export function reachedCallsQuery(
 ): CheckerContext['reachedCalls'] {
   const left = closedSets<CheckerNote, FunctionDeclaration, FunctionCall, Type>(checker.entries, {
     name: 'instances left to callers',
-    own: (callee) =>
-      unencodedBy(
-        checker,
-        callee,
-        typesMadeBy(checker, callee).map(({ type }) => type),
-      ),
+    own: (callee) => unencodedBy(checker, callee, madeTypesOf(checker, callee)),
     identityOf: checker.typeKeys.identityOf,
     edgesOf: (callee) => passingCallsOf(checker, callee),
     targetOf: (call) => call.function,
@@ -264,9 +259,19 @@ function unencodedBy(
     });
 }
 
+/** The types `declaration`'s code makes: its values', its parameters' and its result's. */
+export function madeTypesOf(
+  checker: ReachSeams,
+  declaration: FunctionDeclaration,
+): readonly Type[] {
+  return typesMadeBy(checker, declaration).map(({ type }) => type);
+}
+
 /** The type parameters `declaration` declares. */
-export function ownParametersOf(declaration: FunctionDeclaration): ReadonlySet<OpenKey> {
-  return new Set<OpenKey>(typeParametersOf(declaration.typeParameters));
+export function ownParametersOf(declaration: {
+  readonly typeParameters: TypeParameters;
+}): ReadonlySet<ParameterKey> {
+  return new Set<ParameterKey>(typeParametersOf(declaration.typeParameters));
 }
 
 /**

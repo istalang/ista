@@ -42,6 +42,7 @@ import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { computed } from '../../constructs/declarations/constants/computed.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
+import { ClosedUses } from '../../constructs/declarations/expansion/closed-over-uses.ts';
 import { FunctionContexts } from '../../constructs/declarations/functions/contexts/contexts.ts';
 import { DeclaredOverloads } from '../../constructs/declarations/functions/declared-overloads.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
@@ -172,11 +173,17 @@ export class ProgramChecker implements CheckerContext {
     this.#layouts.declaredVariantsOf(declaration);
   readonly isEndlessField: CheckerContext['isEndlessField'] = (declaration, field) =>
     this.#layouts.isEndlessField(declaration, field);
+  readonly typeUsesOf: CheckerContext['typeUsesOf'] = (declaration) =>
+    this.#layouts.typeUsesOf(declaration);
+  readonly isPastBudget: CheckerContext['isPastBudget'] = (declaration) =>
+    this.#closed.isPast(declaration);
   readonly #functions: FunctionChecks;
   readonly #bodyChecks = new BodyChecks(this);
   readonly #constants: ConstantChecks;
   readonly contextConstants: ContextConstantChecks;
   readonly #layouts: Layouts;
+  /** What each generic declaration reaches, closed, and whether that is past the budget. */
+  readonly #closed: ClosedUses;
   readonly #parameters: Parameters;
   /** Each function's context, declared and solved. */
   readonly #contexts: FunctionContexts;
@@ -245,7 +252,8 @@ export class ProgramChecker implements CheckerContext {
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.startInstance = startInstancesOf(this);
     this.lifetimes = new Lifetimes(this);
-    const rules = moduleRulesOf(this, this.lifetimes);
+    this.#closed = new ClosedUses(this);
+    const rules = moduleRulesOf(this, this.lifetimes, this.#closed);
     this.#notedChecks = rules.notedChecks;
     this.expansionRun = () => rules.expansion.run();
     this.#moduleChecks = new ModuleChecks(this, rules);

@@ -43,7 +43,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
 import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
-import type { Instance } from '../expansion/closed-over-calls.ts';
+import type { Instance } from '../expansion/closed-over-uses.ts';
 
 /**
  * What an instantiation makes of what its function asks: the diagnostic of the first thing it

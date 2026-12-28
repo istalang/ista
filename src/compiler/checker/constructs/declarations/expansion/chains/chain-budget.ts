@@ -14,7 +14,8 @@
  * - **A fixed number**, as a run's fuel is (§14): the same error on every build and machine.
  *   Measured on what must pass, not only on what must not: the heaviest generic function of the
  *   examples, the ORM's `first`, reaches 1,103 types over 216 instantiations, and 1,000 refused
- *   a one-line wrapper of it. At 100,000 a program near it (4,095 instantiations) checks in
+ *   a one-line wrapper of it; with the types code and fields name counted beside the calls its
+ *   closed set is 624 types, the examples' largest. At 100,000 a program near it (4,095 instantiations) checks in
  *   1.3 s and builds in 3.6 s with 0.45 GB, and every refusal still takes about a second.
  */
 

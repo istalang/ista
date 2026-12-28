@@ -9,7 +9,7 @@
  *
  * - A function's needs are the traits its calls ask of such a type naming its own type parameters:
  *   a bound of the type parameter it is given for, and the trait a function called on it is
- *   required by. They are closed over the calls it makes (../expansion/closed-over-calls.ts).
+ *   required by. They are closed over the calls it makes (../expansion/closed-over-uses.ts).
  * - A type computed from one (`T.Data`) needs no such check: its own bound is judged where `T` is
  *   given.
  */
@@ -34,7 +34,7 @@ import { mentionsAnyOf, mentionsError } from '../../../types/parts/type-parts.ts
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey } from '../../../types/type/index.ts';
 import { type AnyType, membersOf, soleTraitBound, type Type } from '../../../types/type/index.ts';
-import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
+import type { ClosedUses } from '../expansion/closed-over-uses.ts';
 
 /** A narrowed type, and the trait asked of it as `any` takes it. */
 interface NarrowedNeed {
@@ -46,7 +46,7 @@ export class NarrowedTraits {
   readonly #checker: CheckerContext;
   readonly #needs: (declaration: FunctionDeclaration) => readonly NarrowedNeed[];
 
-  constructor(checker: CheckerContext, closed: ClosedCalls) {
+  constructor(checker: CheckerContext, closed: ClosedUses) {
     this.#checker = checker;
     this.#needs = closed.over<NarrowedNeed>({
       name: 'narrowed needs',

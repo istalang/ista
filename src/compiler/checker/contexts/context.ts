@@ -58,7 +58,13 @@ import type { Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Condition, ConditionStage, Shape } from '../types/type/conditions/conditions.ts';
-import type { FieldMember, NestedCondition, TraitBound, Type } from '../types/type/index.ts';
+import type {
+  FieldMember,
+  NestedCondition,
+  TraitBound,
+  Type,
+  TypeUse,
+} from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
 import type { TraitRecord } from '../types/type/traits/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
@@ -295,6 +301,16 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly isEndlessField: (
     declaration: DeclaredStruct | EnumDeclaration,
     field: DeclaringField,
+  ) => boolean;
+  /** The declared types the fields of `declaration` name, each an instantiation of one (§8.1). */
+  readonly typeUsesOf: (declaration: DeclaredStruct | EnumDeclaration) => readonly TypeUse[];
+  /**
+   * Whether what `declaration` reaches at types built from its own type parameters, a function's
+   * calls and the types its code makes, a type's fields, is past the budget (§8.1,
+   * constructs/declarations/expansion/closed-over-uses.ts).
+   */
+  readonly isPastBudget: (
+    declaration: FunctionDeclaration | DeclaredStruct | EnumDeclaration,
   ) => boolean;
   /**
    * Whether a function's defaults are being checked to type its parameters, as a field typed by its
