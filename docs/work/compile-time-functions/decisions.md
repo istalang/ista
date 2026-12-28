@@ -129,3 +129,19 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** it reduces to a limit that exists, for five lines; the alternative is every type walk made iterative. No real program nests a type 100 deep, and `check` and `build` now agree.
 - **Alternatives:** iterative walks everywhere (large); the crash left in the tracker.
 - **Where:** commit `7e54577d67` in P25; spec §8.1 and the text of 5146.
+
+## P23 · Negative number literals: no call resolved, within 1.5 times the positive ones
+
+- **Question (neti, P23):** the plan said 500,000 negative Ints check as fast as positive ones; QA measures 1.4× CPU and 1.37× memory. The call resolution is gone; what is left is the Unary node each `-n` is in the tree. Restate the bound (a), or make a signed number one node of the tree (b: parser, formatter and every reader of Unary change)?
+- **Decided:** a.
+- **Why:** b is a change of the tree's shape across phases for a literal of half a million negative numbers; the defect the human ruled on (45 s against 7.6 s) is gone.
+- **Alternatives:** b.
+- **Where:** plan.md P23.
+
+## P23 · A small folded literal is written by codegen as builder calls
+
+- **Question (neti, P23):** a loop building one small folded literal is 150–180 ns slower than before P22 for `[(1, 2)]`, `[[1, 2]]`, `["a": 1]`, `[P{a: 1}]` (about 3.2 → 4.0 s over 5M passes); only flat arrays of up to 8 numbers or texts hold, by a 22-line arm in lowering. (A) codegen writes a fresh constant of few nodes as nested builder calls and lowering's arm goes (+45 −22); (B) a per-kind walk in `Lifetimes.fresh` (+15, narrows only); (C) restate the bound, no code.
+- **Decided:** A.
+- **Why:** the human ruled this slowdown be fixed in P22 or P23, and a 25% slower loop is a user-visible regression. A closes it for every shape and moves the choice by size into the one layer that owns layout (the project's principle), deleting lowering's special arm, so the number of ways does not grow; net about +23.
+- **Alternatives:** B leaves 50–80 ns; C ships the regression with a debt line.
+- **Where:** `codegen/`; lowering's 8-items arm deleted; plan.md P23.

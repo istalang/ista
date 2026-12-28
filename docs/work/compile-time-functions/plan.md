@@ -493,10 +493,13 @@ then the lifetimes' state fixed, in that order, in this phase.
   20,000 computed rows are a tracker line); a slow test holds both. No diagnostic and
   no run value changes: conformance, the copies', lifetimes' and lowering's tests pass unchanged, P22's slow test
   within its bounds.
-- What P22 left, the human's ruling, fixed here: 500,000 negative Ints check as fast as positive ones, a signed
-  number literal resolved as a literal and never as a call (tracker B968); and a loop building one small folded
-  literal is no slower than it was built part by part before P22 (the reviewer's debt, 60 to 120 ns).
-- B967 and B968 leave the tracker, the debt line is ticked. The report gives net lines by the lead's count for
+- What P22 left, the human's ruling, fixed here: 500,000 negative Ints resolve no call, a signed
+  number literal being a literal (tracker B968), and check within 1.5 times the positive ones, each `-n` being one
+  node more of the tree; and a loop building one small folded literal is no slower than it was built part by part
+  before P22 (the reviewer's debt, 60 to 180 ns), for every small shape (`[(1, 2)]`, `[[1, 2]]`, `["a": 1]`,
+  `[P{a: 1}]`): codegen writes a fresh constant of few nodes as nested builder calls, its fuel counted statically,
+  and lowering's arm for arrays of up to 8 items goes, the choice by size made once in the layer that owns layout.
+- B968 leaves the tracker and B967 is restated (20,000 computed rows), the debt line is ticked. The report gives net lines by the lead's count for
   each of the two parts, growth justified line by line. The human's ruling: the move's growth (about 190 lines:
   the builder taking parts back, conversions in a file of their own, holding said once in the checker) is
   accepted, since the fold moved and did not shrink.
