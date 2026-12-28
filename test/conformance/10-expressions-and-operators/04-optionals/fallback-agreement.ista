@@ -33,3 +33,12 @@ fn aWrittenTypeWins() -> Array<Int?>:
 fn aWrittenUnionWins() -> "low" | "high" | "other":
   const picked: "low" | "high" | "other" = maybe() ?? "other"
   picked
+
+struct Held<T> { v: T }
+
+fn optional<T>(value: T) -> T?: value
+
+# The left side is read first and alone: a literal written in it is held by nothing in the right.
+fn theLeftSettlesFirst() -> Held<String>:
+  const picked = optional(Held{v: "high"}) ?? Held{v: level()}
+  picked
