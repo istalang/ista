@@ -32,23 +32,23 @@ Several types can hold the same data. They differ in whether the parts have name
 
 ## Several values together
 
-A struct is the usual choice, because its parts have names. A struct without a name fits a small group of fields used in one spot, such as an address inside an order. A tuple fits two results of one function. A struct is clearer once there are more than three values, a position needs explaining, or other files use the result.
+A [struct](/reference/structs/) is the usual choice, because its parts have names. A [struct without a name](/reference/anonymous-structs/) fits a small group of fields used in one spot, such as an address inside an order. A [tuple](/reference/tuples/) fits two results of one function. A struct is clearer once there are more than three values, a position needs explaining, or other files use the result.
 
 ## One of several kinds
 
 | Choose | When |
 | --- | --- |
-| an enum | the cases belong together, have names, and mean little on their own |
-| a union | the members are types already, and are also used on their own |
+| an [enum](/reference/enums/) | the cases belong together, have names, and mean little on their own |
+| a [union](/reference/unions/) | the members are types already, and are also used on their own |
 
 A value that may be missing is a union too: [`String?`](/reference/optionals/) is `String | None`.
 
 ## A closed list of words
 
-Literal types joined with `|` let the compiler check each word, so a misspelled status doesn't compile. They also tell structs apart: two with a `kind` field, `"card"` in one and `"transfer"` in the other, are known by a test of that field. That suits data from outside. For your own, an enum is usually shorter.
+[Literal types](/reference/literal-types/) joined with `|` let the compiler check each word, so a misspelled status doesn't compile. They also tell structs apart: two with a `kind` field, `"card"` in one and `"transfer"` in the other, are known by a test of that field. That suits data from outside. For your own, an enum is usually shorter.
 
 ## When a name of its own pays
 
-An alias mixes freely with its type, so `type OrderId = String` doesn't stop a customer's id from being passed for an order's. A struct with one field does, since every struct is a type of its own.
+An [alias](/reference/type-aliases/) mixes freely with its type, so `type OrderId = String` doesn't stop a customer's id from being passed for an order's. A struct with one field does, since every struct is a type of its own.
 
 Declare a struct when the type means something of its own, has [methods](/reference/methods/), or needs [annotations](/reference/annotations/), values attached with `@`.

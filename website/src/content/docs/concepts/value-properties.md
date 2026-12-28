@@ -29,18 +29,18 @@ The compiler works out five things about a value from what its type is made of. 
 | --- | --- | --- | --- |
 | `Int`, `String`, `Bool` | a value | yes | no |
 | a struct, an enum, a tuple, `Array`, `Map` | a value | if every part can | if a part does |
-| `Future` | a handle | no | yes: the call stops |
-| `Inbox`, `Slot` | a handle | no | yes: it goes, with what is in it |
+| [`Future`](/reference/futures/) | a handle | no | yes: the call stops |
+| [`Inbox`](/reference/inboxes/), [`Slot`](/reference/slots/) | a handle | no | yes: it goes, with what is in it |
 | `Shared`, a [shared struct](/reference/shared-structs/) | a handle | no | with a [`dispose`](/reference/disposable-types/), or if a part does |
 | [`WeakRef`](/reference/weak-references/) | a handle | no | no |
 | [`Instance`](/reference/instances/) | a handle | yes | no |
-| a function | a value | as a `sendable fn` | unless it is an `inert fn` |
+| a [function](/reference/closures/) | the function, with the variables it remembers | as a `sendable fn` | unless it is an `inert fn` |
 
 A future of durable code, an inbox, a slot and a timer are durable, and an open connection is live. A function as a value is plain whatever its mark, because holding it calls nothing.
 
 ## A struct takes them from its fields
 
-Only a handle is declared, with `shared` before `struct`. The rest follows from the fields, and one field is enough. A struct with an inbox in it is still a value, but it is durable, can't leave its instance and needs cleanup. The same holds for a list, a map, a tuple and a union.
+Two of the five are declared: a handle with `shared` before `struct`, and a cleanup with a [`dispose`](/reference/disposable-types/) beside a [shared struct](/reference/shared-structs/). The kind, and whether a value is [sendable or inert](/reference/sendable-values/), follow from the fields, and one field is enough. A struct with an inbox in it is still a value, but it is durable, can't leave its instance and needs cleanup. The same holds for a list, a map, a tuple and a union.
 
 ## Asking for one in generic code
 
