@@ -79,7 +79,35 @@ describe('NodeRelation', () => {
         for (const [from, row] of sets.rows) {
           expect(new Set(bits.targets(from))).toEqual(row);
         }
+        for (const node of new Set([...sets.rows.values()].flatMap((row) => [...row]))) {
+          const relating = [...sets.rows].flatMap(([from, row]) => (row.has(node) ? [from] : []));
+          expect(new Set(bits.sources(node))).toEqual(new Set(relating));
+        }
         expect(bits.size()).toBe([...sets.rows.values()].reduce((sum, row) => sum + row.size, 0));
+      }),
+    );
+  });
+
+  it('holds every pair both ways where symmetric, forgetting a node both ways too', () => {
+    const pair = fc.tuple(anyNode, anyNode);
+    fc.assert(
+      fc.property(fc.array(pair, { maxLength: 40 }), fc.array(anyNode), (pairs, ended) => {
+        const numbering = new NodeNumbering();
+        const bits = new NodeRelation(numbering, true);
+        const sets = new SetRelation();
+        for (const [from, to] of pairs) {
+          bits.add(from, to);
+          sets.add(from, to);
+          sets.add(to, from);
+        }
+        for (const node of ended) {
+          bits.delete(node);
+          sets.delete(node);
+        }
+        for (const [from, row] of sets.rows) {
+          expect(new Set(bits.targets(from))).toEqual(row);
+          expect(new Set(bits.sources(from))).toEqual(row);
+        }
       }),
     );
   });

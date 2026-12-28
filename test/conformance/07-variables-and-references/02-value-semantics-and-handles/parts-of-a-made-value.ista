@@ -1,0 +1,16 @@
+# The parts of a struct or a tuple a body makes are apart (§7.2), made of literals too: what
+# holds one part holds none of another, so a call changing the other copies nothing it holds.
+
+struct Two { a: Array<Int>, b: Array<Int> }
+
+fn ofAStructOfLiterals() -> Int:
+  let two = Two{a: [0], b: [1]}
+  const a = two.a
+  two.b.push(4)
+  a.length() + two.a.length()
+
+fn ofATupleOfLiterals() -> Int:
+  let pair = ([0], [1])
+  const a = pair.0
+  pair.1.push(4)
+  a.length() + pair.0.length()

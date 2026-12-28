@@ -17,6 +17,7 @@ import { differenceOf } from '../../../../types/algebra/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { boolType } from '../../../../types/type/primitives.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
+import { fittedAt, fittedTo } from '../conversions.ts';
 import { resolvedCall } from '../implicit-calls.ts';
 import { readAlong } from '../parts.ts';
 
@@ -43,7 +44,7 @@ export function notFlow(builder: FlowBuilder, node: Unary): ValueId {
   const operand = builder.unfitted(node.operand);
   const result = builder.temporaryOf(node);
   const negated = (value: ValueId) =>
-    resolvedCall(builder, call, { site: node, passed: [builder.fit(node.operand, value)] });
+    resolvedCall(builder, call, { site: node, passed: [fittedAt(builder, node.operand, value)] });
   const either = eitherIn(builder, operand);
   if (either === undefined) {
     given(builder, node, result, negated(operand));
@@ -71,7 +72,7 @@ function recordedLogic(
   const result = builder.temporaryOf(node);
   const either = eitherIn(builder, left);
   if (either === undefined) {
-    const recorded = builder.fit(node.left, left);
+    const recorded = fittedAt(builder, node.left, left);
     const right = builder.expression(node.right);
     return resolvedCall(builder, call, { site: node, passed: [recorded, right], into: result });
   }
@@ -84,8 +85,12 @@ function recordedLogic(
   given(builder, node, result, right);
   builder.end({ kind: 'goto', to: end });
   builder.resumeIn(again.recorded);
-  const recorded = builder.fit(node.left, readAs(builder, node.left, again, again.recordedType));
-  const passed = [recorded, builder.fit(node.right, right)];
+  const recorded = fittedAt(
+    builder,
+    node.left,
+    readAs(builder, node.left, again, again.recordedType),
+  );
+  const passed = [recorded, fittedAt(builder, node.right, right)];
   given(builder, node, result, resolvedCall(builder, call, { site: node, passed }));
   builder.continueIn(end);
   return result;
@@ -111,7 +116,7 @@ function shortCut(
 
 /** `value` given as `node`'s, put into the union `node` gives where it gives one. */
 function given(builder: FlowBuilder, node: Binary | Unary, result: ValueId, value: ValueId): void {
-  const from = builder.fittedTo(node, value, builder.valueOf(result).type);
+  const from = fittedTo(builder, node, value, builder.valueOf(result).type);
   builder.emit({ op: 'copy', site: node, into: result, from, fit: undefined });
 }
 

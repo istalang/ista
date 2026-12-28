@@ -19,12 +19,13 @@ export class TracedRelation {
   readonly #all: NodeRelation;
   readonly #plain: NodeRelation;
   readonly #through = new Map<TraceSource, NodeRelation>();
-  readonly #numbering: NodeNumbering;
+  readonly #relation: () => NodeRelation;
 
-  constructor(numbering: NodeNumbering) {
-    this.#all = new NodeRelation(numbering);
-    this.#plain = new NodeRelation(numbering);
-    this.#numbering = numbering;
+  /** A relation holding every pair both ways where `symmetric`, as each of its relations then does. */
+  constructor(numbering: NodeNumbering, symmetric = false) {
+    this.#relation = () => new NodeRelation(numbering, symmetric);
+    this.#all = this.#relation();
+    this.#plain = this.#relation();
   }
 
   has(from: NodeId, to: NodeId): boolean {
@@ -73,50 +74,29 @@ export class TracedRelation {
 
   /** Relates `from` to all of `row`, as it says. */
   addRow(from: NodeId, row: TracedRow): void {
-    this.#addRow(from, row, (relation, added) => relation.addRow(from, added));
-  }
-
-  /** Relates `from` to all of `row`, as it says, and each of those to `from` alike. */
-  addRowBothWays(from: NodeId, row: TracedRow): void {
-    this.#addRow(from, row, (relation, added) => {
-      for (const number of added.array()) {
-        relation.add(this.#numbering.nodeAt(number), from);
-      }
-      relation.addRow(from, added);
-    });
-  }
-
-  /** Has `add` put into each relation what of `row` it doesn't hold of `from` yet. */
-  #addRow(
-    from: NodeId,
-    row: TracedRow,
-    add: (relation: NodeRelation, added: TypedFastBitSet) => void,
-  ): void {
-    const addTo = (relation: NodeRelation, bits: TypedFastBitSet) => {
-      const known = relation.row(from);
-      const added = known === undefined ? bits : bits.new_difference(known);
-      if (!added.isEmpty()) {
-        add(relation, added);
-      }
-    };
-    addTo(this.#all, row.all);
-    addTo(this.#plain, row.plain);
+    this.#all.addRow(from, row.all);
+    this.#plain.addRow(from, row.plain);
     const plain = this.#plain.row(from);
     for (const [source, on] of row.through) {
       const traced = plain === undefined ? on : on.new_difference(plain);
       if (!traced.isEmpty()) {
-        addTo(this.#on(source), traced);
+        this.#on(source).addRow(from, traced);
       }
     }
   }
 
   /** The pairs through `source`. */
   #on(source: TraceSource): NodeRelation {
-    return memo(this.#through, source, () => new NodeRelation(this.#numbering));
+    return memo(this.#through, source, this.#relation);
   }
 
   targets(from: NodeId): readonly NodeId[] {
     return this.#all.targets(from);
+  }
+
+  /** The nodes relating to `to`. */
+  sources(to: NodeId): readonly NodeId[] {
+    return this.#all.sources(to);
   }
 
   delete(node: NodeId): void {

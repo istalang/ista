@@ -383,7 +383,10 @@ export function* formsIn(form: ConstantForm): Iterable<ConstantForm> {
   const pending = [form];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     yield next;
-    pending.push(...[...childrenOf(next)].reverse());
+    // Pushed one by one: a table's rows are more than a call takes as arguments.
+    for (const child of childrenOf(next).toReversed()) {
+      pending.push(child);
+    }
   }
 }
 

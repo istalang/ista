@@ -126,7 +126,8 @@ function heldElsewhere(
 /**
  * Whether `value` may reach a disposable, judged by what it holds where the flow knows it, through
  * the copies it came by (`originOf`), and by its type elsewhere: a cursor, holding what it iterates,
- * if that may; a function value, a collection or a tuple the flow made, if a part of it may. A
+ * if that may; a function value, a collection or a tuple the flow made, if a part of it may; a
+ * literal given as one constant, if a struct or a variant in it may (flow-facts.ts). A
  * struct, a variant or a handle made is judged by its type, which may be disposable itself.
  */
 function reachesDisposable(copy: CopyFlow, value: ValueId): boolean {
@@ -137,6 +138,9 @@ function reachesDisposable(copy: CopyFlow, value: ValueId): boolean {
   }
   if (origin?.op === 'make' && reachesByParts.has(origin.made.kind)) {
     return origin.parts.some((part) => copy.mayReachDisposable(part));
+  }
+  if (origin?.op === 'make' && origin.made.kind === 'constant') {
+    return copy.mayReachDisposable(origin.into);
   }
   return copy.mayReachDisposable(value);
 }

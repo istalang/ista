@@ -18,11 +18,13 @@
 import { type Building, builtTypeOf } from '../../definition/analysis/built-types.ts';
 import type { Instruction, InstructionOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
+import { isSlot } from '../../definition/tables/dictionaries.ts';
 import { startsExecution } from '../../definition/tables/functions.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';
-import { constantExpression, literal } from '../literal.ts';
+import { spending } from '../control/fuel.ts';
+import { builderCalls, builtInPlace, constantExpression, listed, literal } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionaries.ts';
 import type { EntryScope } from './entry-scope.ts';
@@ -51,16 +53,6 @@ function builtType(scope: EntryScope, built: Building): string {
   return operandRead(scope, type, scope.spell.type);
 }
 
-/** The registers `values` as an array's elements. */
-function listed(values: readonly string[]): string {
-  return `[${values.join(', ')}]`;
-}
-
-/** A new variant `variant` of the enum entry `type`, holding `fields`, `into` its last argument (`builtInto`). */
-function variantOf(type: string, variant: string, fields: readonly string[], into: string): string {
-  return `variant(${type}, ${variant}, ${listed(fields)}${into})`;
-}
-
 /** The line of an instruction building `dst` as `expression`, what it moved in moved out of. */
 function building<Built extends Instruction & { readonly dst: Register }>(
   expression: (scope: EntryScope, built: Built) => string,
@@ -71,36 +63,44 @@ function building<Built extends Instruction & { readonly dst: Register }>(
 
 /** Each kind's line, of the instruction at `at`. */
 const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], string> = {
-  constant: (scope, i) =>
-    assigned(
-      scope,
-      i.dst,
-      freshRead(
-        scope,
-        i,
-        operandRead(scope, i.constant, (constant) =>
-          constantExpression(scope.constants, constant, scope.spell.constant),
-        ),
-      ),
-      '',
-    ),
+  // The pool's own; or, `fresh` in a counted register, a value of the register's own: built
+  // where it stands when small, else the copy `fresh` walks. Any other register's value is copied
+  // by every write.
+  constant: (scope, i) => {
+    const anew = i.fresh === true && holdsCounted(scope, i.dst);
+    const inPlace =
+      anew && !isSlot(i.constant)
+        ? builtInPlace(scope.constants[i.constant], scope.spell.type)
+        : undefined;
+    if (inPlace !== undefined) {
+      return `${spending(inPlace.units)} ${assigned(scope, i.dst, inPlace.text, '')}`;
+    }
+    const pooled = operandRead(scope, i.constant, (constant) =>
+      constantExpression(scope.constants, constant, scope.spell.constant),
+    );
+    return assigned(scope, i.dst, anew ? `fresh(${pooled})` : pooled, '');
+  },
   move: building((scope, i) => scope.nameOf(i.src)),
   copy: (scope, i) =>
     i.cause === 'clone'
       ? assigned(scope, i.dst, clonedRead(scope, i.dst, i.src), '')
       : assigned(scope, i.dst, scope.nameOf(i.src), held(scope, i.dst)),
-  tuple: building(
-    (scope, i) => `tuple(${listed(i.elements.map(scope.nameOf))}${builtInto(scope, i.dst)})`,
+  tuple: building((scope, i) =>
+    builderCalls.tuple(i.elements.map(scope.nameOf), builtInto(scope, i.dst)),
   ),
-  struct: building(
-    (scope, i) =>
-      `struct(${builtType(scope, i)}, ${listed(i.fields.map(scope.nameOf))}${builtInto(scope, i.dst)})`,
+  struct: building((scope, i) =>
+    builderCalls.struct(builtType(scope, i), i.fields.map(scope.nameOf), builtInto(scope, i.dst)),
   ),
   // Its fields are stored one by one (definition/instructions/data.ts).
   blankStruct: (scope, i) =>
-    assigned(scope, i.dst, `struct(${builtType(scope, i)}, []${builtInto(scope, i.dst)})`, ''),
+    assigned(
+      scope,
+      i.dst,
+      builderCalls.struct(builtType(scope, i), [], builtInto(scope, i.dst)),
+      '',
+    ),
   variant: building((scope, i) =>
-    variantOf(
+    builderCalls.variant(
       builtType(scope, i),
       operandRead(scope, i.variant, String),
       i.fields.map(scope.nameOf),
@@ -114,7 +114,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
       case 'itself':
         return value;
       case 'member':
-        return variantOf(builtType(scope, i), String(placement.variant), [value], into);
+        return builderCalls.variant(builtType(scope, i), String(placement.variant), [value], into);
       default:
         // A union's variants, or a slot's placement, which only the run tells apart.
         return `intoUnion(${value}, ${operandRead(scope, placement, literal)}, ${builtType(scope, i)}${into})`;
@@ -128,16 +128,16 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
         ? `...items(${scope.nameOf(element.value)}, ${counted})`
         : scope.nameOf(element.value),
     );
-    return `array(${listed(items)}${builtInto(scope, i.dst)})`;
+    return builderCalls.array(items, builtInto(scope, i.dst));
   }),
   map: building((scope, i) => {
     const counted = holdsCounted(scope, i.dst);
     const entries = i.entries.map((entry) =>
       entry.kind === 'spread'
         ? `...entries(${scope.nameOf(entry.value)}, ${counted})`
-        : `[${scope.nameOf(entry.key)}, ${scope.nameOf(entry.value)}]`,
+        : listed([scope.nameOf(entry.key), scope.nameOf(entry.value)]),
     );
-    return `mapOf([${entries.join(', ')}]${builtInto(scope, i.dst)})`;
+    return builderCalls.mapOf(entries, builtInto(scope, i.dst));
   }),
   // The collection's holder becomes `dst`'s: the same value, or the copy `owned` made of it.
   append: building((scope, i) => `append(${scope.nameOf(i.collection)}, ${scope.nameOf(i.item)})`),
@@ -228,18 +228,6 @@ export function parking(scope: EntryScope): string {
 export function resumed(scope: EntryScope, park: InstructionOf<'park'>, edges: Edges): string {
   const decision = scope.nameOf(park.dst);
   return `${decision} = frame.decision; frame.decision = undefined; ${when(`${decision} === STOP`, edges.to(park.stop))}`;
-}
-
-/**
- * What a `constant` reads of the pool's `pooled`: itself, or for a `fresh` one in a counted
- * register a copy of its own; any other register's value is copied by every write.
- */
-function freshRead(
-  scope: HolderScope,
-  { dst, fresh }: { readonly dst: Register; readonly fresh?: true | undefined },
-  pooled: string,
-): string {
-  return fresh === true && holdsCounted(scope, dst) ? `fresh(${pooled})` : pooled;
 }
 
 /**

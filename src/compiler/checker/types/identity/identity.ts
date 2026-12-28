@@ -10,9 +10,16 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { membersOf, type TraitBound, type TraitBoundOf, type Type } from '../type/index.ts';
+import {
+  membersOf,
+  type TraitBound,
+  type TraitBoundOf,
+  type Type,
+  type UnionType,
+} from '../type/index.ts';
 import { literalBaseOf } from '../type/literals.ts';
 import { isPrimitive, neverType } from '../type/primitives.ts';
+import { unfolded } from '../type/recursive-types.ts';
 import { folded } from './folding.ts';
 import { typeKeys } from './type-keys/index.ts';
 import { type MemberReading, normalizedMembers } from './union-members.ts';
@@ -64,6 +71,24 @@ export function memberHolding(type: Type, held: Type): Type | undefined {
   }
   const base = literalBaseOf(held);
   return base !== undefined && hasMember(type, base) ? base : undefined;
+}
+
+/**
+ * Where a value of `member` sits in a value of `given` with no `any` type between (§4.2, §8.1), for
+ * open types and closed ones alike: `given` itself, or the variant of the union's member holding it
+ * (`memberHolding`); undefined where neither holds it.
+ */
+export type DirectHolding =
+  | { readonly kind: 'itself' }
+  | { readonly kind: 'variant'; readonly union: UnionType; readonly variant: Type };
+
+export function directHolding(given: Type, member: Type): DirectHolding | undefined {
+  const holder = unfolded(given);
+  const variant = memberHolding(holder, member);
+  if (variant === undefined) {
+    return undefined;
+  }
+  return holder.kind === 'union' ? { kind: 'variant', union: holder, variant } : { kind: 'itself' };
 }
 
 /**

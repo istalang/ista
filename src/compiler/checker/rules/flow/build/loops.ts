@@ -157,7 +157,7 @@ function fieldsBinding(builder: FlowBuilder, header: FieldHeader): (pass: FieldP
     builder.emit({ op: 'read', site: header, into: value, from: subject, part });
     const field = builder.temporary(header, tupleType([each.key, each.value]), 'field');
     const made = { kind: 'tuple' } as const;
-    builder.emit({ op: 'make', site: header, into: field, made, parts: [key, value] });
+    builder.make(header, made, [key, value], { into: field });
     bindTargets(builder, header, field);
   };
 }

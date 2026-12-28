@@ -146,9 +146,11 @@ export type Argument =
  * `rest`), put behind a new handle by `new S{…}`; a tuple; an array of its items, a `Map` of its
  * entries' keys and values, either holding every item of the collections at `spreads` among them
  * (§6.1); the `variant`-th variant of the enum `type` (its fields in order); a closure of a nested
- * function and the values it captures; or a function named as a value, which `call` runs.
+ * function and the values it captures; a function named as a value, which `call` runs; or a
+ * literal with nothing to compute, of no parts: the constant `form`, its reader's own value as
+ * any value made is, where a constant computed is every reader's (rules/flow/build/constants.ts).
  */
-type Made =
+export type Made =
   | {
       readonly kind: 'struct' | 'handle';
       readonly fields: readonly (string | undefined)[];
@@ -159,7 +161,8 @@ type Made =
   | { readonly kind: 'array' | 'map'; readonly spreads: readonly number[] }
   | { readonly kind: 'variant'; readonly type: Type; readonly variant: number }
   | { readonly kind: 'closure'; readonly function: FlowFunction }
-  | { readonly kind: 'function'; readonly call: ResolvedCall };
+  | { readonly kind: 'function'; readonly call: ResolvedCall }
+  | { readonly kind: 'constant'; readonly form: ConstantForm };
 
 /**
  * What a `compute` computes, of its operands: a constant (a literal, `Unit`, an offset, a condition

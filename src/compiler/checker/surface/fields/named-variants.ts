@@ -12,8 +12,13 @@ import { calledName } from '../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Checker } from '../../check.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { fieldPositionIn } from '../../types/type/fields/field-order.ts';
-import { type FieldMember, ownInstanceOf, type Type } from '../../types/type/index.ts';
+import { fieldPositionIn, laidOut, namedValues } from '../../types/type/fields/field-order.ts';
+import {
+  type FieldMember,
+  type NominalType,
+  ownInstanceOf,
+  type Type,
+} from '../../types/type/index.ts';
 import { outerLayoutOf } from '../../types/type/recursive-types.ts';
 import { entityInBody, type NameScope } from '../body/chosen-names.ts';
 import type { VariantMember } from '../declared/checked-layout.ts';
@@ -52,6 +57,23 @@ export function variantNamedIn(
   const index = variants?.findIndex((candidate) => candidate.name === name) ?? -1;
   const variant = variants?.[index];
   return variant === undefined ? undefined : { index, variant };
+}
+
+/**
+ * The variant the constructor `declaration` builds of the enum `type`: its name, and `fields`, given
+ * as its parameters, laid out as the variant's, whatever stands for each; none where it builds none.
+ */
+export function variantConstructed<Field>(
+  checker: Pick<Checker, 'variantsOf'>,
+  type: Type,
+  declaration: FunctionDeclaration,
+  fields: readonly Field[],
+): { readonly type: NominalType; readonly name: string; readonly fields: Field[] } | undefined {
+  const name = constructedVariant(declaration)?.variant.name.text;
+  const variant = name === undefined ? undefined : variantNamedIn(checker, type, name)?.variant;
+  return type.kind === 'nominal' && name !== undefined && variant !== undefined
+    ? { type, name, fields: laidOut(variant.fields, namedValues(variant.declared, fields)) }
+    : undefined;
 }
 
 /**

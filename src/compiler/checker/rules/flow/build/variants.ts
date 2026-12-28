@@ -30,14 +30,14 @@ export function madeVariant(
     name,
   }: { readonly site: NodeOf<string>; readonly type: Type | undefined; readonly name: string },
   fields: readonly ValueId[],
-  into: ValueId = builder.temporary(site, type),
+  into?: ValueId,
 ): ValueId {
+  const target = into === undefined ? { type } : { into };
   const found = type && variantNamedIn(builder.inputs.checker, type, name);
-  if (type === undefined || found === undefined) {
-    builder.emit({ op: 'unknown', site, into, operands: fields });
-  } else {
-    const made = { kind: 'variant', type, variant: found.index } as const;
-    builder.emit({ op: 'make', site, into, made, parts: fields });
+  if (type !== undefined && found !== undefined) {
+    return builder.make(site, { kind: 'variant', type, variant: found.index }, fields, target);
   }
-  return into;
+  const unknown = into ?? builder.temporary(site, type);
+  builder.emit({ op: 'unknown', site, into: unknown, operands: fields });
+  return unknown;
 }

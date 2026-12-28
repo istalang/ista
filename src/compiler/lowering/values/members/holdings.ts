@@ -23,7 +23,11 @@ import type { Register } from '../../../../definition/operands.ts';
 import type { Placement } from '../../../../definition/tables/placement.ts';
 import { variantValue } from '../../../../definition/values/builders.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { memberHolding, sameNormalForm } from '../../../checker/types/identity/identity.ts';
+import {
+  type DirectHolding,
+  directHolding,
+  sameNormalForm,
+} from '../../../checker/types/identity/identity.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { unfolded } from '../../../checker/types/type/recursive-types.ts';
@@ -42,9 +46,8 @@ import { variantAt } from '../variant-values.ts';
  * the first, so a test and a read look in each.
  */
 type Holding =
-  | { readonly kind: 'itself' }
+  | DirectHolding
   | { readonly kind: 'inAny'; readonly any: AnyType }
-  | { readonly kind: 'variant'; readonly union: UnionType; readonly variant: Type }
   | {
       readonly kind: 'variantInAny';
       readonly union: UnionType;
@@ -54,18 +57,15 @@ type Holding =
 /** Where `holder` holds a value of `member` (`Holding`); undefined when it holds none. */
 export function holdingOf(context: CodeContext, given: Type, member: Type): Holding | undefined {
   const { traitObjects } = context.checker;
+  const direct = directHolding(given, member);
+  if (direct !== undefined) {
+    return direct;
+  }
   const holder = unfolded(given);
-  const variant = memberHolding(holder, member);
   if (holder.kind !== 'union') {
-    if (variant !== undefined) {
-      return { kind: 'itself' };
-    }
     return holder.kind === 'any' && traitObjects.holds(member, holder)
       ? { kind: 'inAny', any: holder }
       : undefined;
-  }
-  if (variant !== undefined) {
-    return { kind: 'variant', union: holder, variant };
   }
   const [first, ...others] = traitObjects.holdingMembers(holder.members, member);
   return first === undefined

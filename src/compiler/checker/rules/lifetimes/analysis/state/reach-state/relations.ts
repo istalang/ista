@@ -36,8 +36,8 @@ export class Relations {
     this.#allowed = rows.allowed;
     this.#rows = rows;
     this.reach = new TracedRelation(numbering);
-    this.alias = new TracedRelation(numbering);
-    this.share = new TracedRelation(numbering);
+    this.alias = new TracedRelation(numbering, true);
+    this.share = new TracedRelation(numbering, true);
     this.wholes = new NodeRelation(numbering);
     this.moved = new NodeRelation(numbering);
   }
@@ -116,7 +116,6 @@ export class Relations {
     }
     const traced = this.#throughCells(via, first, second);
     this.alias.add(first, second, traced);
-    this.alias.add(second, first, traced);
     this.addShare(first, second, traced);
     this.carry(first, second);
     return true;
@@ -128,7 +127,7 @@ export class Relations {
     this.#leaveOut(aliased, first);
     if (!aliased.isEmpty()) {
       const traced = this.#rowThroughCells(first, rowWithin(row, aliased));
-      this.alias.addRowBothWays(first, traced);
+      this.alias.addRow(first, traced);
       this.addShareRow(first, traced);
       this.#carryFrom(first, aliased);
     }
@@ -139,7 +138,6 @@ export class Relations {
     if (first !== second && this.#allowed.share(first, second)) {
       const traced = this.#throughCells(via, first, second);
       this.share.add(first, second, traced);
-      this.share.add(second, first, traced);
     }
   }
 
@@ -148,7 +146,7 @@ export class Relations {
     const shared = this.#rows.within('share', first, row.all);
     this.#leaveOut(shared, first);
     if (!shared.isEmpty()) {
-      this.share.addRowBothWays(first, this.#rowThroughCells(first, rowWithin(row, shared)));
+      this.share.addRow(first, this.#rowThroughCells(first, rowWithin(row, shared)));
     }
   }
 
@@ -158,10 +156,8 @@ export class Relations {
   }
 
   #carryFrom(node: NodeId, others: TypedFastBitSet): void {
-    for (const source of this.wholes.sources()) {
-      if (this.#isIn(others, source)) {
-        this.carry(node, source);
-      }
+    for (const other of others.array()) {
+      this.carry(node, this.#numbering.nodeAt(other));
     }
   }
 
@@ -176,11 +172,6 @@ export class Relations {
   /** `row`, `node`'s, through whichever of a pair's two is a captured variable's cell. */
   #rowThroughCells(node: NodeId, row: TracedRow): TracedRow {
     return this.#rows.throughCells(rowThrough(row, this.#throughCells(undefined, node)));
-  }
-
-  #isIn(bits: TypedFastBitSet, node: NodeId): boolean {
-    const number = this.#numbering.numberOf(node);
-    return number !== undefined && bits.has(number);
   }
 
   #leaveOut(bits: TypedFastBitSet, node: NodeId): void {

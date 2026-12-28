@@ -18,6 +18,7 @@ import { unitForm } from '../../../../surface/declared/constants/literal-forms.t
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import type { OpenChain } from '../builder/flow-inputs.ts';
+import { fittedAt, fittedTo } from '../conversions.ts';
 
 /** The chain open around a node, and the one the node itself opens, if it opens one. */
 interface ChainFrame {
@@ -58,7 +59,7 @@ export function closeChain(
   if (opened === undefined) {
     return value;
   }
-  const wrapped = builder.fittedTo(node, value, builder.valueOf(opened.result).type);
+  const wrapped = fittedTo(builder, node, value, builder.valueOf(opened.result).type);
   builder.emit({ op: 'copy', site: node, into: opened.result, from: wrapped, fit: undefined });
   builder.continueIn(opened.end);
   return opened.result;
@@ -77,14 +78,14 @@ export function stepTarget(builder: FlowBuilder, link: Expression, target: Expre
   }
   const value = builder.unfitted(target);
   if (!isOptionalStep(step)) {
-    return builder.fit(target, value);
+    return fittedAt(builder, target, value);
   }
   const inside = builder.temporary(target, chained.base);
   presentOr(builder, value, { site: target, tested: target, into: inside }, () => {
     builder.compute(chain.result, link, { kind: 'constant', form: unitForm });
     builder.end({ kind: 'goto', to: chain.end });
   });
-  return builder.fit(target, inside);
+  return fittedAt(builder, target, inside);
 }
 
 /** The links of the chain whose outermost link is `node`: it, and each step target that is one. */

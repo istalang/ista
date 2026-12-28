@@ -23,18 +23,23 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
 import { equalityFit } from '../../checker/surface/body/equality-fit.ts';
 import type { ConstantForm } from '../../checker/surface/declared/constants/constant-form.ts';
-import { literalTypeForm } from '../../checker/surface/declared/constants/literal-forms.ts';
+import {
+  isNoneOf,
+  literalTypeForm,
+} from '../../checker/surface/declared/constants/literal-forms.ts';
 import type { Operation, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
+import { entriesOf, namedParts } from '../../checker/surface/flow/made-parts.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import type { CodeContext } from '../context.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
 import { closureOf, fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { arrayOf } from '../values/array-values.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
-import { isNoneOf, noneOf } from '../values/optionals.ts';
+import { noneOf } from '../values/optionals.ts';
 import { fieldsRead, structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
 import { annotationValue } from './annotation-values.ts';
@@ -115,9 +120,21 @@ function constantOf(
   span: AnchoredSpan,
 ): Register {
   const { context } = writer;
-  return isNoneOf(context, form, type)
+  return isNoneOf(context.checker.typeRules, form, type)
     ? noneOf(context, type, span)
     : context.constant(constantValue(context, form), type, span);
+}
+
+/** The constant `form` a literal made, of `type`: its reader's own, a copy of the pool's built in one walk. */
+function madeConstant(
+  context: CodeContext,
+  form: ConstantForm,
+  type: Type,
+  span: AnchoredSpan,
+): Register {
+  const { code, tables } = context;
+  const constant = tables.constant(constantValue(context, form));
+  return code.constant(constant, tables.types.reference(type), span, true);
 }
 
 function made(
@@ -130,6 +147,9 @@ function made(
   const type = writer.typeOf(into);
   if (what.kind === 'struct' || what.kind === 'handle') {
     return structMade(writer, type, { ...what, parts }, span);
+  }
+  if (what.kind === 'constant') {
+    return madeConstant(context, what.form, type, span);
   }
   const registers = parts.map((part) => writer.registerOf(part));
   switch (what.kind) {
@@ -195,32 +215,6 @@ function closureMade(
   const reference = context.tables.types.reference(type);
   const span = nestedSpanOf(context.checker.program, context.module, node);
   return closureOf(context, { entry: context.nestedIndex(node), captures }, reference, span);
-}
-
-/** A `Map` literal's entries of its `parts`: each spread whole at `spreads`, any other two a pair. */
-export function entriesOf<Part>(parts: readonly Part[], spreads: readonly number[]) {
-  const entries: ({ kind: 'spread'; value: Part } | { kind: 'entry'; key: Part; value: Part })[] =
-    [];
-  for (let index = 0; index < parts.length; index += 1) {
-    const key = parts[index] as Part;
-    if (spreads.includes(index)) {
-      entries.push({ kind: 'spread', value: key });
-    } else {
-      index += 1;
-      entries.push({ kind: 'entry', key, value: parts[index] as Part });
-    }
-  }
-  return entries;
-}
-
-/** The parts of a struct literal `fields` names, each with its name (§5.2). */
-export function namedParts<Part>(
-  fields: readonly (string | undefined)[],
-  parts: readonly Part[],
-): (readonly [string, Part])[] {
-  return fields.flatMap((name, index) =>
-    name === undefined ? [] : [[name, parts[index] as Part] as const],
-  );
 }
 
 /** A struct of `type` made of `registers`, each the field `fields` names (§5.2). */

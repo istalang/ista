@@ -17,9 +17,6 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import type { ConstantForm } from '../../checker/surface/declared/constants/constant-form.ts';
-import { mayBeNone } from '../../checker/types/algebra/index.ts';
-import { mayHold } from '../../checker/types/type/answers.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive, noneType } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
@@ -28,15 +25,6 @@ import type { Label } from '../functions/code/written-code.ts';
 import { holdingOf } from './members/holdings.ts';
 import { oneValueIn, outOfUnion } from './members/index.ts';
 import { jumpIfHeld } from './members/tests.ts';
-
-/** Whether `form`, of `type`, is `none`: a `null` wherever `none` may be held, since a layout never decides past a not yet. */
-export function isNoneOf(context: CodeContext, form: ConstantForm, type: Type): boolean {
-  return (
-    form.kind === 'primitive' &&
-    form.value === null &&
-    mayHold(mayBeNone(type, context.checker.typeRules), 'holds')
-  );
-}
 
 /** `none` as a value of `type`: an optional, `None` itself, or an `any` type that took it whole. */
 export function noneOf(context: CodeContext, type: Type, span: AnchoredSpan): Register {
