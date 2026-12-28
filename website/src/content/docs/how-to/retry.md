@@ -12,7 +12,7 @@ next:
   - tutorials/payment
 ---
 
-A card service is busy for a minute, and the charge fails. `futures.retry` tries it again for you:
+A card service is busy for a minute, and the charge fails. [`futures.retry`](/std/futures/) tries it again for you:
 
 ```ista
 ista async fn pay(order: Order) -> String:

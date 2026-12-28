@@ -112,7 +112,7 @@ ista async fn sorted(email: String) -> Result<Ticket>:
 ```
 
 - **`_type` names the [enum](/reference/enums/)'s variant,** which is how [JSON holds an enum](/reference/json-values/).
-- **`futures.retry` tries again after an `Err`,** up to three times. A busy model gives one, and so does a reply of the wrong shape. [Retry a failing call](/how-to/retry/) has the details.
+- **[`futures.retry`](/std/futures/) tries again after an `Err`,** up to three times. A busy model gives one, and so does a reply of the wrong shape. [Retry a failing call](/how-to/retry/) has the details.
 
 The code after `sorted` therefore only meets a real `Ticket`, or an `Err` after three tries. An answer that is saved is never asked for again, so a restart doesn't pay for it twice.
 
