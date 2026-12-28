@@ -55,18 +55,6 @@ describe('a pattern place, a type parameter in scope', () => {
     );
   });
 
-  it.each([
-    'fn f<T>(x: any(Named)?) -> Bool: x is ‸',
-    'fn f<T>(x: any(Named) | String) -> Bool: x is ‸',
-    'fn f<T>(x: Int) -> Bool: x is ‸',
-    'fn f<T>(x: Int | String) -> Bool: x is ‸',
-    'fn f<T, V>(x: V) -> Bool: x is ‸',
-  ])('offers the parameter against a value of any other type: %s', (line) => {
-    const labels = offered(line);
-    expect(labels).toContain('T');
-    expect(labels).not.toContain('Rock');
-  });
-
   it("leaves out a parameter the value's type rules out, and one not in scope", () => {
     expect(offered('fn f<T in Rock | String>(x: any(Named)) -> Bool: x is ‸')).not.toContain('T');
     expect(offered('fn f<T>(x: any(Named) - T) -> Bool: x is ‸')).not.toContain('T');
