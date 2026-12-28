@@ -47,7 +47,7 @@ live async fn anyAllFailing() -> Bool:
   same(await futures.any([outcome(20ms, Err("a")), outcome(10ms, Err("b"))]), Err(["a", "b"]))
 live async fn anyOfNone() -> Bool: same(await futures.any<Int, String, Live>([]), Err([]))
 live async fn quorumReached() -> Bool:
-  const two = futures.quorum(2, [outcome(30ms, Ok(2)), outcome(20ms, Err("a")), outcome(10ms, Ok(3))])
+  const two = futures.quorum(2, [outcome(50ms, Ok(2)), outcome(20ms, Err("a")), outcome(10ms, Ok(3))])
   same(await two, Ok([3, 2]))
 live async fn quorumOutOfReach() -> Bool:
   same(await futures.quorum(2, [outcome(20ms, Err("a")), outcome(90ms, Ok(2)), outcome(10ms, Err("c"))]), Err(["a", "c"]))
