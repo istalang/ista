@@ -589,4 +589,9 @@ Gap P24 found, old and on the task branch before it; decided on autopilot (decis
 - Each of the five forms above checks with `T` as `Bool`, as does the `match` twin and `first([1, 2][0], true)`;
   `first(if c: "s" else: 2.5, true)` stays an error at the branch fitting no member. P24's marked-invalid
   conformance case becomes a valid one and `optional-operators.test.ista`'s line returns to `first(n ?? "s", true)`.
-- Budget: at most +40 lines of non-test compiler source, counted by the lead; more comes back to the lead first.
+- A lambda beside a typed function joins as other parts written in place do: `fnOpt() ?? fn(): "other"`, for
+  `fnOpt() -> (fn() -> "low" | "high")?`, is a `fn() -> String` as `Box{v: "other"}` beside a typed `Box` is a
+  `Box<String>`, in `??`, `pick`, `if` and an array alike; today each is 5001 at `"other"`, the lambda taking its
+  expected result from its sibling. A written expected type still holds the lambda to it.
+- Budget: at most +70 lines of non-test compiler source for both, counted by the lead; more comes back to the lead
+  first.
