@@ -191,3 +191,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** the price of a literal must not depend on how it was written; "a node of no parts is the pool's own" is one rule for three places.
 - **Alternatives:** Y (two prices by written or computed); X with the struct gap left.
 - **Where:** `lifetimes/index.ts` `anew`, `codegen/literal.ts` `builtInPlace`, lowering's struct literal; `budgets.test.ts` with QA's case.
+
+## P28 · Two cohesion limits are raised by one and two exports
+
+- **Question (deho, P28):** six of the eight cohesion violations were paid by moves; two by raising `tsm.json` counts: `surface/flow/flow-ir.ts` 17 → 18 exports (what a `make` makes) and `surface/flow/flow-graph.ts` 14 → 16 (how the parts of a made value read). Accept?
+- **Decided:** accept.
+- **Why:** both files are the flow's vocabulary, already excepted for that reason; the new exports belong to it, and splitting a vocabulary file to hold a count would scatter one contract. Reviewer and QA approved.
+- **Alternatives:** split each file.
+- **Where:** `tsm.json`, each entry with its reason.
