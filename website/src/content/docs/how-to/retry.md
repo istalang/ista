@@ -7,7 +7,6 @@ references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
 related:
-  - how-to/idempotent-calls
   - reference/jobs
   - reference/errors
   - std/futures

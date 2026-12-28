@@ -11,7 +11,6 @@ related:
   - reference/mocks
   - reference/testing
   - how-to/test-time
-  - how-to/test-crashes
   - std/testing
   - reference/externs
 ---

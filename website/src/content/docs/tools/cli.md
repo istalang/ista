@@ -13,7 +13,6 @@ references:
   - src/cli/commands/run.ts
   - src/cli
 related:
-  - tools/compiler-errors
   - reference/programs
   - reference/testing
   - reference/packages

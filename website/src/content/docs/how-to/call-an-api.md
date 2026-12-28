@@ -10,7 +10,6 @@ references:
 related:
   - reference/externs
   - reference/jobs
-  - how-to/retry
   - how-to/idempotent-calls
   - how-to/parallel
   - reference/json-values

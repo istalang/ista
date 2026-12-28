@@ -13,7 +13,6 @@ references:
   - src/foundation/diagnostics
 related:
   - tools/cli
-  - tools/editors
   - reference/own-messages
 ---
 

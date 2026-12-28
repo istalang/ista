@@ -6,7 +6,6 @@ references:
   - src/stdlib/time/time.ista
   - docs/spec/15-concurrency/03-inboxes.md
 related:
-  - how-to/reminders
   - reference/select
   - reference/dates-and-times
   - how-to/test-time

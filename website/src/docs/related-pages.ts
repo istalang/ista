@@ -1,9 +1,9 @@
 /**
- * The end of every page: where to go from it, in one form on them all.
+ * The end of every page: the pages related to it, in one form on them all.
  *
- * - A page of a section read in order leads to the page after it, which the page list gives. Its front
- *   matter names the others by their slugs (`related`), an earlier page among them: a reader comes from a
- *   search as often as from the page before. It never names the page after it, which is listed anyway.
+ * - A page's front matter names them by their slugs (`related`), an earlier page among them: a reader
+ *   comes from a search as often as from the page before.
+ * - It never names the page after it in the page list: Starlight's card links that one below the list.
  * - Titles and descriptions come from the pages themselves, so a list never says something else than
  *   the page it leads to.
  */
@@ -11,20 +11,16 @@
 import { sections } from './page-list.ts';
 import { slugsOf } from './sections.ts';
 
-const inOrder = sections.filter((section) => section.inOrder === true).flatMap(slugsOf);
+const pageList = sections.flatMap(slugsOf);
 
-/** The pages `slug` leads to, `named` being those of its front matter. */
+/** The pages `slug` lists as related, `named` being those of its front matter. */
 export function relatedPages(slug: string, named: readonly string[]): readonly string[] {
-  const place = inOrder.indexOf(slug);
-  if (place < 0) {
-    return named;
+  const place = pageList.indexOf(slug);
+  const following = place < 0 ? undefined : pageList[place + 1];
+  if (following !== undefined && named.includes(following)) {
+    throw new Error(`'${slug}' names '${following}' in 'related', which comes right after it.`);
   }
-  const following = inOrder.slice(place + 1, place + 2);
-  const needless = named.find((each) => following.includes(each));
-  if (needless !== undefined) {
-    throw new Error(`'${slug}' names '${needless}' in 'related', which comes right after it.`);
-  }
-  return [...following, ...named];
+  return named;
 }
 
 /** What a list says of a page. */
