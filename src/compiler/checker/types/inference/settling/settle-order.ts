@@ -27,12 +27,13 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
-import type { OpenKey } from '../../type/index.ts';
+import type { OpenKey, Type } from '../../type/index.ts';
 import {
   freshLiteralsIn,
   hasBounds,
   isOnlyWritten,
   joining,
+  type LowerBound,
   mentionedBy,
   type Related,
   relativesOf,
@@ -139,12 +140,20 @@ export function settlesAsTaken(key: OpenKey, view: OrderView): boolean {
     return false;
   }
   const above = [...reachedOver([key], 'above', view)].filter((each) => each !== key);
-  const literals = freshLiteralsIn(bounds).map(typeKeys.typeKey);
-  const holds = (each: OpenKey) => {
-    const held = view.heldBy(each, view.boundsOf(each).lower);
-    return held !== undefined && literals.some((literal) => held.has(literal));
-  };
+  const written = freshLiteralsIn(bounds);
+  const holds = (each: OpenKey) => holdsWritten(each, view.boundsOf(each).lower, written, view);
   return above.some(holds) && [key, ...above].every((each) => joins(each, view));
+}
+
+/** Whether a typed value among `lower`, bounds of `key`, holds one of the literals `written`. */
+export function holdsWritten(
+  key: OpenKey,
+  lower: readonly LowerBound[],
+  written: readonly Type[],
+  view: Pick<SettlingView, 'heldBy'>,
+): boolean {
+  const held = view.heldBy(key, lower);
+  return held !== undefined && written.some((literal) => held.has(typeKeys.typeKey(literal)));
 }
 
 /**

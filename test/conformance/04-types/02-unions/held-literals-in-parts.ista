@@ -108,3 +108,25 @@ fn aStructInAnArray() -> Array<Array<Box<"low" | "high">>>:
 fn eachPositionAlone(c: Bool) -> Two<"low" | "high", String>:
   const picked = if c: Two{a: "high", b: "x"} else: Two{a: level(), b: level()}
   picked
+
+# A branch inside a part is read through: its literals are the part's.
+
+fn aBranchInAnArray(d: Bool) -> Array<"low" | "high">:
+  const picked = pick([if d: "high" else: "low"], [level()])
+  picked
+
+fn aBranchInAnArrayAfter(c: Bool, d: Bool) -> Array<"low" | "high">:
+  const picked = if c: [level()] else: [if d: "high" else: "low"]
+  picked
+
+fn aBranchInNestedArrays(d: Bool) -> Array<Array<"low" | "high">>:
+  const picked = [[if d: "high" else: "low"], [level()]]
+  picked
+
+fn aBranchInAStruct(d: Bool) -> Box<"low" | "high">:
+  const picked = pick(Box{v: (if d: "high" else: "low")}, Box{v: level()})
+  picked
+
+fn aBranchInATuple(d: Bool) -> ("low" | "high", Int):
+  const picked = pick(((if d: "high" else: "low"), 1), (level(), 2))
+  picked

@@ -186,6 +186,18 @@ export function openAgreement(
 }
 
 /**
+ * What `producers` agree on: the scope's to settle where they are left to it (`openAgreement`),
+ * else settled now, each that doesn't fit reported. Undefined when no producer has a value.
+ */
+export function agreedIn(context: BodyContext, producers: Producers): Type | undefined {
+  const { produced, expected, mismatch } = producers;
+  return (
+    openAgreement(context, producers)?.type ??
+    settleAgreement(context, produced, expected, mismatch)
+  );
+}
+
+/**
  * `type` as written so far in `inference`'s system: each variable it mentions by what its bounds
  * tell (`tentativeIn`), a literal's by what was written; one they tell nothing of yet, an
  * agreement's own among them, stays.

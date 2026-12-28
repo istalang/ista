@@ -62,7 +62,7 @@ import {
   type VariableBounds,
 } from '../variable-bounds.ts';
 import { type CallVariables, isPlaceholderKey } from '../variables.ts';
-import { aggregateGuides } from './aggregate-agreement.ts';
+import { aggregateGuides, type Guides } from './aggregate-agreement.ts';
 import { boundFallback } from './bound-fallback.ts';
 import { discounted } from './condition-bounds.ts';
 import { nextToSettle, settlesAsTaken } from './settle-order.ts';
@@ -172,7 +172,7 @@ export function settleAll(
     const read = closing.substitution;
     const settlement =
       taken === undefined
-        ? settleOne(parameter, read, view, { ...settling, guide: guides.get(parameter) })
+        ? settleOne(parameter, read, view, { ...settling, guides })
         : { type: substitute(taken, read, view.rules) };
     if (settlement?.upperChoice !== undefined) {
       upperChoices.set(parameter, settlement.upperChoice);
@@ -218,16 +218,25 @@ function isUnsettled(error: ErrorType): boolean {
   return error.unsettled === true;
 }
 
+/**
+ * A settling of variables settled together, with what the parts among them are guided to by their
+ * siblings (aggregate-agreement.ts), derived once for the pass over the variables it settles
+ * (`settleAll`, system/fixing.ts `fixingToward`). A variable settled alone, read before its
+ * siblings are (`fixVariable`) or probed (system/uses.ts), has none.
+ */
+export type GuidedSettling = Settling & { readonly guides?: Guides };
+
 /** What `parameter` settles to, its bounds read with `settled`; undefined when nothing. */
 export function settleOne(
   parameter: OpenKey,
   settled: Substitution,
   view: SettlingView,
-  settling: Settling & { readonly guide?: Type | undefined },
+  settling: GuidedSettling,
 ): Settlement | undefined {
-  const { guide } = settling;
+  const guide = settling.guides?.get(parameter);
+  const closed = closedBounds(parameter, settled, view, settling.guides);
   const related = discounted(
-    withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
+    withRelatives(closed, view.relatedOf(parameter), {
       settled,
       callOf: view.callOf,
       advises: settlesAsTaken(parameter, view),

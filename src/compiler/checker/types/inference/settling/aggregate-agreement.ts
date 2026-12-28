@@ -16,21 +16,21 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { pairedParts, type TypePair } from '../../fitting/fit/paired-parts.ts';
 import { numericEvidence } from '../../fitting/producer.ts';
 import { heldBesideNone } from '../../fitting/unwrapped.ts';
-import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { OpenKey, Type, Variable } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { typeChildren } from '../../type/type-children.ts';
-import { isAdvice, type LowerBound } from '../variable-bounds.ts';
+import { freshLiteralsIn, isAdvice, isWritten, type LowerBound } from '../variable-bounds.ts';
 import { producesValue, sitedVariable } from '../variables.ts';
 import type { SettlingView } from './settle.ts';
+import { holdsWritten } from './settle-order.ts';
+
+/** What each guided part's siblings agree on. */
+export type Guides = ReadonlyMap<OpenKey, Type>;
 
 /**
  * Joint destinations for the fresh parts of aggregates and branches under the same join.
  */
-export function aggregateGuides(
-  parameters: readonly OpenKey[],
-  view: SettlingView,
-): ReadonlyMap<OpenKey, Type> {
+export function aggregateGuides(parameters: readonly OpenKey[], view: SettlingView): Guides {
   const evidence = new Map<OpenKey, Set<LowerBound>>();
   function collect(key: OpenKey, bounds: readonly LowerBound[]): void {
     const group = evidence.get(key) ?? new Set<LowerBound>();
@@ -44,7 +44,7 @@ export function aggregateGuides(
     const { lower } = view.boundsOf(key);
     if (lower.length > 1) {
       collectParts(lower, { view, collect }, new Set());
-      if (lower.some((bound) => numericEvidence(bound, view.rules) !== undefined)) {
+      if (lower.some((bound) => waitsOnSiblings(bound, view))) {
         for (const child of pendingBelow(key, view)) {
           collect(child, lower);
         }
@@ -57,7 +57,7 @@ export function aggregateGuides(
 function destinations(
   evidence: ReadonlyMap<OpenKey, ReadonlySet<LowerBound>>,
   view: SettlingView,
-): ReadonlyMap<OpenKey, Type> {
+): Guides {
   const guides = new Map<OpenKey, Type>();
   for (const [key, bounds] of evidence) {
     const lower = [...bounds];
@@ -65,7 +65,7 @@ function destinations(
     if (
       joined !== undefined &&
       (lower.some((bound) => needsNumericContext(bound, joined, view)) ||
-        holdsWritten(key, lower, view))
+        holdsWritten(key, lower, freshLiteralsIn({ lower }), view))
     ) {
       guides.set(key, joined);
     }
@@ -73,15 +73,9 @@ function destinations(
   return guides;
 }
 
-/** Whether a typed value at `key`'s position holds a literal written at it (fillings.ts). */
-function holdsWritten(key: OpenKey, lower: readonly LowerBound[], view: SettlingView): boolean {
-  const held = view.heldBy(key, lower);
-  return (
-    held !== undefined &&
-    lower.some(
-      ({ fresh, type }) => fresh && type.kind === 'literal' && held.has(typeKeys.typeKey(type)),
-    )
-  );
+/** Whether `bound` is a value its siblings decide: a number, or a literal written in place. */
+function waitsOnSiblings(bound: LowerBound, view: SettlingView): boolean {
+  return numericEvidence(bound, view.rules) !== undefined || isWritten(bound);
 }
 
 /** Ordinary literal-base joins keep the usual settling policy, including singleton expectations. */
@@ -94,22 +88,21 @@ function needsNumericContext(bound: LowerBound, target: Type, view: SettlingView
   return !view.fits({ type: base }, target) && view.fits({ type: base, numeric: source }, target);
 }
 
-/** The producer variables that supplied the pending numbers of a branch used in another join. */
+/** The producer variables that supplied the pending values of a branch used in another join. */
 function pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
   const below = (of: OpenKey) =>
     [...view.relatedOf(of).below.keys()].filter(
       (child) =>
         producesValue(child) &&
-        view
-          .boundsOf(child)
-          .lower.some((bound) => numericEvidence(bound, view.rules) !== undefined),
+        view.boundsOf(child).lower.some((bound) => waitsOnSiblings(bound, view)),
     );
   return eachReachedFrom(below(key), below);
 }
 
 /**
  * Expression placeholders include individual tuple elements. Declaration variables are fresh only
- * at core constructors, including named structs; indented values reach these after desugaring.
+ * at core constructors, including named structs, and at a call, whose result is built by it;
+ * indented values reach these after desugaring.
  */
 export function constructionVariable(key: OpenKey | undefined): Variable | undefined {
   if (key?.kind !== 'Variable') {
@@ -130,6 +123,7 @@ export function constructionVariable(key: OpenKey | undefined): Variable | undef
   }
 }
 
+/** Whether `type` has parts: a value holding others, or a function, which gives its result. */
 function isAggregate(type: Type): boolean {
   return (
     type.kind === 'nominal' ||
@@ -168,8 +162,8 @@ interface Gathering {
 }
 
 /**
- * The same positions of a common head: tuple elements, nominal arguments, or anonymous struct
- * fields.
+ * The same positions of a common head, each a value it holds or gives (`holdsValue`): tuple
+ * elements, nominal arguments, anonymous struct fields, a function's result.
  */
 function collectParts(
   inputs: readonly LowerBound[],
@@ -236,7 +230,8 @@ function collectItems(
 }
 
 /**
- * A scalar position supplies joint numeric bounds. An aggregate position shares them recursively.
+ * A scalar position supplies its producers' joint bounds, where one waits on its siblings. An
+ * aggregate position shares them recursively.
  */
 function collectProducers(
   producers: readonly LowerBound[],
@@ -244,15 +239,13 @@ function collectProducers(
   gathering: Gathering,
   seen: ReadonlySet<OpenKey>,
 ): void {
-  if (
-    producers.some(
-      (bound) =>
-        numericEvidence(bound, gathering.view.rules) !== undefined ||
-        (bound.fresh && bound.type.kind === 'literal'),
-    )
-  ) {
+  if (producers.some((bound) => waitsOnSiblings(bound, gathering.view))) {
+    // A part given by a branching value is settled from its branches, each a variable below it.
     for (const key of fresh) {
       gathering.collect(key, producers);
+      for (const child of pendingBelow(key, gathering.view)) {
+        gathering.collect(child, producers);
+      }
     }
   } else {
     collectParts(producers, gathering, seen);

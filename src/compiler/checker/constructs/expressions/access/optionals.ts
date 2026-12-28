@@ -39,8 +39,8 @@ import { closed } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
-import { producedBy, settleAgreement } from '../../agreement/agreement.ts';
-import { openAgreement } from '../../agreement/open-agreement.ts';
+import { producedBy } from '../../agreement/agreement.ts';
+import { agreedIn } from '../../agreement/open-agreement.ts';
 import { type StoppingOperand, stoppedOperation } from '../stopped-operations.ts';
 
 /**
@@ -182,16 +182,13 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
   const produced = [present, producedBy(context, node.right, right)];
   const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>
     checkerDiagnostics.typeMismatch(span, typeText(agreed), typeText(found));
-  const open = openAgreement(context, { node, produced, expected, mismatch });
-  if (open !== undefined) {
-    scopes.whenSolved((solve) => context.fit(inner, solve(open.type), node.left));
-    return open.type;
-  }
-  // What the two join to gives the result where it fits what is expected, which decides otherwise.
+  // Their join, as it is, gives the result where a known expected type takes it; else that type
+  // decides, as it does where the scope still holds it.
   const joined = joinOf(produced, checker.fitting);
-  const fits =
+  const isTaken =
     joined !== undefined && known !== undefined && checker.fitOf(joined, known) !== undefined;
-  const decided = settleAgreement(context, produced, fits ? undefined : known, mismatch) ?? inner;
-  context.fit(inner, decided, node.left);
-  return decided;
+  const taking = isTaken ? undefined : expected;
+  const result = agreedIn(context, { node, produced, expected: taking, mismatch }) ?? inner;
+  scopes.whenSolved((solve) => context.fit(inner, solve(result), node.left));
+  return result;
 }

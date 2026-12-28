@@ -32,12 +32,8 @@ import { membersOf, openKeyType, standingParameter } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import {
-  type Bound,
-  freshLiteralsIn,
-  type LowerBound,
-  type VariableBounds,
-} from '../variable-bounds.ts';
+import type { Bound, LowerBound, VariableBounds } from '../variable-bounds.ts';
+import type { Guides } from './aggregate-agreement.ts';
 
 /** What `given` fills a parameter with: a type, nothing, or nothing for holding several members. */
 export type Filling =
@@ -185,28 +181,20 @@ function argumentGiven(
   return widened(type, fresh ? 'joined' : 'inferred', fitting);
 }
 
-/** Whether `type` holds no literal but those `bounds` were given written in place. */
-function isAsWritten(type: Type, bounds: VariableBounds): boolean {
-  const written = new Set(freshLiteralsIn(bounds).map(typeKeys.typeKey));
-  return membersOf(type).every(
-    (member) => member.kind !== 'literal' || written.has(typeKeys.typeKey(member)),
-  );
-}
-
 /** The type argument made by a composite holding written literals, where it holds any.
- * Only those open positions widen in a fresh composite (`(1, k)` keeps a declared `k`). */
+ * Only those open positions widen in a fresh composite (`(1, k)` keeps a declared `k`), and none
+ * that settled on what its siblings agree on (`guides`), which a typed value among them gave. */
 export function writtenJoinOf(
   settled: Substitution,
-  boundsOf: (key: OpenKey) => VariableBounds,
+  { boundsOf, guides }: { boundsOf: (key: OpenKey) => VariableBounds; guides: Guides | undefined },
   rules: TypeRules,
 ): ((type: Type) => Type | undefined) | undefined {
   const written = new Map<OpenKey, Type>();
   for (const [key, type] of settled) {
-    const bounds = boundsOf(key);
     if (
       standingParameter(key) === undefined &&
-      bounds.lower.some((bound) => bound.fresh || bound.numeric !== undefined) &&
-      isAsWritten(type, bounds)
+      guides?.get(key) !== type &&
+      boundsOf(key).lower.some((bound) => bound.fresh || bound.numeric !== undefined)
     ) {
       written.set(key, widened(type, 'joined', rules));
     }

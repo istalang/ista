@@ -200,8 +200,13 @@ const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();
  * The literals written open `bounds` hold as fresh lower bounds (§4.3), several where branches join
  * into one variable (`if c: 1 else: "b"`).
  */
-export function freshLiteralsIn({ lower }: VariableBounds): readonly LiteralType[] {
-  return lower.flatMap(({ fresh, type }) => (fresh && type.kind === 'literal' ? [type] : []));
+export function freshLiteralsIn({ lower }: Pick<VariableBounds, 'lower'>): readonly LiteralType[] {
+  return lower.filter(isWritten).map(({ type }) => type);
+}
+
+/** Whether `bound` is a literal written in place (§4.3). */
+export function isWritten(bound: LowerBound): bound is LowerBound & { readonly type: LiteralType } {
+  return bound.fresh && bound.type.kind === 'literal';
 }
 
 /**
@@ -209,7 +214,6 @@ export function freshLiteralsIn({ lower }: VariableBounds): readonly LiteralType
  * and beside it only others and `none`, which settles nothing a literal could stay a member of.
  */
 export function isOnlyWritten({ equal, lower, upper }: VariableBounds): boolean {
-  const isWritten = ({ fresh, type }: LowerBound) => fresh && type.kind === 'literal';
   return (
     equal === undefined &&
     upper.length === 0 &&
