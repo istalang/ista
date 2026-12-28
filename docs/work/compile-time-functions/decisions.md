@@ -65,3 +65,35 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** it is how an `if` branch reports, the one rule P24 makes `??` follow.
 - **Alternatives:** keep the old places by a `??`-only report.
 - **Where:** `checkNullish` in `access/optionals.ts`; the five moved marks.
+
+## P24 · Parts in invariant positions are held too
+
+- **Question (ruto, P24):** for `fn slotOf<T>(item: T) -> Slot<T>`, `pick(slotOf("high"), slotOf(level()))` was 5100 and is now `Slot<"low" | "high">`. Keep (A) and drop "covariant" from §4.2, or restrict to covariant positions (B)?
+- **Decided:** A.
+- **Why:** sound, since the call is written in place and built at the agreed type; B is more code to bring an error back.
+- **Alternatives:** B.
+- **Where:** `heldLiterals` in `fillings.ts`; spec §4.2.
+
+## P24 · The left of `??` settles first
+
+- **Question (ruto, P24):** `opt(Box{v: "high"}) ?? Box{v: level()}` is `Box<String>`, the other order `Box<"low" | "high">`, because whether the left is an optional decides what `??` does. Keep and say it in §10.4 (A), or make the left join the agreement (B, the optional test on an unsettled type)?
+- **Decided:** A.
+- **Why:** the human's ruling on `??` was "the left guides, a right that does not fit is joined"; B is a design change for a case with a one-word workaround.
+- **Alternatives:** B.
+- **Where:** spec §10.4, one sentence.
+
+## P24 → P27 · A lambda beside a typed function joins as other parts do
+
+- **Question (ruto, P24):** `fnOpt() ?? fn(): "other"` is 5001 at `"other"` (`pick`, `if`, arrays the same, old behaviour), where `Box{v: "other"}` beside a typed `Box` widens. Leave with a debt line (A), or fix in P27 (B)?
+- **Decided:** B; P27 gains the bullet and its budget goes from +40 to +70.
+- **Why:** the human's ruling on held literals named lambda results among the parts written in place, and two answers for one question is the double standard he asked to remove; no shortcoming is left for later when a phase for the neighbouring rule is already open.
+- **Alternatives:** A, a debt line.
+- **Where:** plan.md P27.
+
+## P24 · Many `??` in one array are slower, left to the tracker
+
+- **Question (ruto, P24):** 1,600 items of `maybe() ?? "high"` in one array check in 15.4 s (9.5 s before; 400 items 2.9 vs 2.3 s; superlinear before too), each `??` now a scope member as an `if` is. Look at it in P24?
+- **Decided:** no; it joins tracker B969 (600 inline `if`s in a list take 16 s), the same cause, with these numbers.
+- **Why:** one cause in the checker, unprofiled, old for `if`; P24 only makes `??` share it. A separate piece of work.
+- **Alternatives:** profile in P24.
+- **Where:** `docs/work/tracker.md` B969.
