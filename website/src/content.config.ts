@@ -12,7 +12,7 @@ const repositoryFile = z.string().refine((path) => existsSync(`../${path}`), {
 });
 
 /** More to choose from is no longer a way on. */
-const mostNext = 3;
+const mostNext = 7;
 
 export const collections = {
   docs: defineCollection({

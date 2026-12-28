@@ -64,6 +64,21 @@ doesn't explain the thing; nothing else of the page changed, its word limit hold
 removed. Lint and the quick tests of `website/src/docs` pass. A reviewer examines it; QA is skipped as
 in every phase.
 
+## P4 · Every page's next pages
+
+A page's `next` may now name up to seven pages, earlier ones among them (`next-pages.ts`,
+`content.config.ts`). Every written page of `start/`, `concepts/`, `reference/`, `tutorials/`, `how-to/`
+and `tools/` gets its `next` reviewed against all the pages there are, the nine side-by-side pages
+included.
+
+Done when, on each of those pages: `next` names the pages a reader of it most likely wants after it,
+most relevant first: the side-by-side page that compares its thing, the pages of the things it builds
+on or is confused with, a how-to or tutorial that uses it, the concept behind it; it names no page that
+is only loosely related, none twice, never the page right after it in a section read in order, and at
+most seven; a page with nothing relevant names none. Only front matter changes. Lint and the quick
+tests of `website/src/docs` pass. A reviewer examines it; QA is skipped as in every phase. It runs
+beside P3, which changes the same files' text only.
+
 ## Acceptance of P2a, P2b and P2c
 
 Each page of the phase, against `design.md`:

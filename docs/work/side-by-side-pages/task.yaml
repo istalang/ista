@@ -17,3 +17,7 @@ phases:
     title: Links from how-tos and tutorials
     needs: [p2a, p2b, p2c]
     worktree: own
+  - id: p4
+    title: Every page's next pages
+    needs: [p2a, p2b, p2c]
+    worktree: own
