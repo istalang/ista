@@ -32,9 +32,9 @@ Names sort as text, so `10.mjs` comes before `2.mjs` and wouldn't be the newest.
 
 ## Serve both versions
 
-While old instances run, the host works for them too:
+While old [instances](/reference/instances/) run, the host works for them too:
 
-- **Keep the `extern` functions they call.** A function whose parameters change gets another key, so provide the old and the new one for a while.
+- **Keep the [`extern`](/reference/externs/) functions they call.** A function whose parameters change gets another key, so provide the old and the new one for a while.
 - **Keep what they mean.** An old program still sends what it always sent.
 - **Call only what the instance's build has.** If `paid` takes a third value in the new build, orders on the old one still take two. Give the changed function another name, and call the one that `runtime.programOf(name).tables.starts` lists.
 - **Keep shared tables fit for both.** Old and new instances write to the same tables of yours, so these have to suit both, as in any rolling deploy.
@@ -77,7 +77,7 @@ await host.begin('account-acme-2027-01', '/pkg/accounts.month(String)', ['acme']
 
 A daily job in your host can do this, because `begin` starts an instance only if there is none of that name. Each month then runs the newest build. A balance goes to the next one through your database or an argument.
 
-The instance shouldn't `spawn` the next one itself, because what it spawns runs the same build.
+The instance shouldn't [`spawn`](/reference/instances/) the next one itself, because what it spawns runs the same build.
 
 ## A smaller build
 
@@ -85,4 +85,4 @@ The instance shouldn't `spawn` the next one itself, because what it spawns runs 
 npx ista build orders.ista --out builds/2.mjs --release
 ```
 
-A release build leaves out names and lines, so the trace of a panic is empty. That suits a browser, where size matters. On a server, keep the traces.
+A release build leaves out names and lines, so the trace of a [panic](/reference/errors/) is empty. That suits a browser, where size matters. On a server, keep the traces.

@@ -52,7 +52,7 @@ npx ista build timer.ista --out builds/timer.mjs --release
 
 ::program{file="timer/page.html"}
 
-`page.mjs` gives the program its two functions and starts it:
+`page.mjs` gives the program its [two functions](/reference/externs/) and starts it:
 
 ::program{file="timer/page.mjs"}
 
@@ -67,7 +67,7 @@ Run `npx vite`, open the address it prints, and press **Start**.
 
 ## What ends with the page
 
-Everything `start` runs is in memory. That includes durable code the program calls, so closing the page or loading it again ends it.
+Everything `start` runs is in memory. That includes [durable code](/reference/marks/) the program calls, so closing the page or loading it again ends it.
 
 - **To keep a half-filled form,** run the program with `@istalang/ista/runtime` and a [store of your own](/how-to/own-store/) over `localStorage`. It works in a browser too, but it is larger.
 - **Work that matters** belongs on the server, with only its screen in the page. [A form that drives a workflow](/tutorials/interactive-form/) is built that way.

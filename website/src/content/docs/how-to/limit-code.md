@@ -19,17 +19,17 @@ A shop lets its customers write rules, such as when an order gets a discount. Be
 
 ## What it can reach
 
-The language has no files, no network and no way to load code, so an `extern` function of your host is the only way out. A build can list those that a program asks for:
+The language has no files, no network and no way to load code, so an [`extern`](/reference/externs/) function of your host is the only way out. A build can list those that a program asks for:
 
 ```sh
 npx ista build rules.ista --out rules.mjs --interface rules.json
 ```
 
-`body.externs` in `rules.json` has each one with its key and types, those of the packages it uses too. Compare the keys with the ones you allow before you run it. If the program asks for one that you don't provide, the runtime refuses to run it.
+`body.externs` in `rules.json` has each one with its key and types, those of the [packages](/reference/packages/) it uses too. Compare the keys with the ones you allow before you run it. If the program asks for one that you don't provide, the runtime refuses to run it.
 
 What you do provide is yours to guard:
 
-- **Check who calls.** The last argument of each function has the calling instance's name as `instance`. A function that reads orders can then refuse those of another customer.
+- **Check who calls.** The last argument of each function has the calling [instance](/reference/instances/)'s name as `instance`. A function that reads orders can then refuse those of another customer.
 - **Give narrow functions.** `findOrder(id)` can be guarded, and `query(sql)` can't.
 
 ## How long a step runs
@@ -46,7 +46,7 @@ const runtime = createRuntime({
 });
 ```
 
-**`fuel`** counts work: one for each call, each turn of a loop, and each element that is copied or compared, and a few for each value that is built. An endless loop runs out of it, and so does code that keeps building more and more, before memory runs out (two things fuel doesn't count by size: the length of a string made with `+`, and how large an `Int` is; give the process a memory limit for those), and the instance [freezes](/how-to/fix-frozen/):
+**`fuel`** counts work: one for each call, each turn of a [loop](/reference/loops/), and each element that is copied or compared, and a few for each value that is built. An endless loop runs out of it, and so does code that keeps building more and more, before memory runs out (two things fuel doesn't count by size: the length of a string made with `+`, and how large an [`Int`](/reference/numbers/) is; give the process a memory limit for those), and the instance [freezes](/how-to/fix-frozen/):
 
 ```text
 A step ran longer than its budget allows.
@@ -94,4 +94,4 @@ await runtime.retry(name, { externs, budget: { fuel: 50_000_000 } });
 
 The second line helps a frozen instance over one large step.
 
-Inside a program, [`runtime.isolate`](/std/runtime/) keeps one part from freezing the rest. It runs a function in an instance of its own and gives an `Err` if that panics, for example because its fuel ran out.
+Inside a program, [`runtime.isolate`](/std/runtime/) keeps one part from freezing the rest. It runs a function in an instance of its own and gives an [`Err`](/reference/errors/) if that panics, for example because its fuel ran out.

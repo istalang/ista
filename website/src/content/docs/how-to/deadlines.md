@@ -11,7 +11,7 @@ next:
   - how-to/test-time
 ---
 
-A question to a person may never be answered, and the work behind it shouldn't wait for ever. Put a timer beside the wait, in a `select`, which goes on with whichever happens first:
+A question to a person may never be answered, and the work behind it shouldn't wait for ever. Put a [timer](/reference/awaiting/) beside the wait, in a [`select`](/reference/select/), which goes on with whichever happens first:
 
 ```ista
 ista const answers = Inbox.create<String>()
@@ -23,17 +23,17 @@ ista async fn answerInTime() -> String?:
     case time.delay(2d): none
 ```
 
-The result is the answer, or `none` after two days. Your host calls `answer` when the person has replied, as in [Deliver an event](/how-to/deliver-events/).
+The result is the answer, or [`none`](/reference/optionals/) after two days. Your host calls `answer` when the person has replied, as in [Deliver an event](/how-to/deliver-events/).
 
 [`select`](/reference/select/) withdraws the case that loses, so nothing is left to cancel: an answer ends the timer, and the timer ends the wait for an answer. The timer is saved, so a restart doesn't make the two days longer.
 
 :::caution[Watch out]
-In a host of your own, this doesn't cut a [job](/reference/jobs/) short, because an instance's timers don't go off while its job runs. Give a slow request its limit in the host's function, as in [Call an API](/how-to/call-an-api/).
+In a host of your own, this doesn't cut a [job](/reference/jobs/) short, because an [instance](/reference/instances/)'s timers don't go off while its job runs. Give a slow request its limit in the host's function, as in [Call an API](/how-to/call-an-api/).
 :::
 
 ## One deadline over several waits
 
-A timer counts from the moment it is made. To collect several answers within two days in all, make it once, before the loop:
+A timer counts from the moment it is made. To collect several answers within two days in all, make it once, before the [loop](/reference/loops/):
 
 ```ista
 ista async fn collect(count: Int) -> Array<String>:
@@ -46,7 +46,7 @@ ista async fn collect(count: Int) -> Array<String>:
   texts
 ```
 
-The variable `deadline` holds the timer, so it goes on counting when an answer wins a turn.
+The [variable](/reference/variables-and-constants/) `deadline` holds the timer, so it goes on counting when an answer wins a turn.
 
 This version makes the timer inside the loop, which is a mistake the compiler can't see:
 
@@ -73,11 +73,11 @@ ista async fn answerBefore(closing: time.Time) -> String?:
     case time.at(closing): none
 ```
 
-If `closing` has passed already, the timer is ready at once. An answer that is already in the inbox still counts, because the first case listed wins when both are ready. [Dates, times and durations](/reference/dates-and-times/) shows how to work out "Friday at noon in Berlin".
+If `closing` has passed already, the timer is ready at once. An answer that is already in the [inbox](/reference/inboxes/) still counts, because the first case listed wins when both are ready. [Dates, times and durations](/reference/dates-and-times/) shows how to work out "Friday at noon in Berlin".
 
 ## Extending a deadline
 
-Hold the timer in a `let`, and assign a new one when somebody gives more time:
+Hold the timer in a [`let`](/reference/variables-and-constants/), and assign a new one when somebody gives more time:
 
 ```ista
 ista const extensions = Inbox.create<Int>()

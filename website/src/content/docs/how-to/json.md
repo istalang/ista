@@ -10,7 +10,7 @@ next:
   - reference/annotations
 ---
 
-A service sends an order as text, or wants one from you. `json.parse` turns text into a type of yours, and `json.stringify` turns a value into text:
+A service sends an order as text, or wants one from you. [`json.parse`](/reference/json-values/) turns text into a type of yours, and `json.stringify` turns a value into text:
 
 ```ista
 from '/std/json' import * as json
@@ -25,9 +25,9 @@ fn totalOf(text: String) -> Result<Int>:
 fn written(order: Order) -> String: json.stringify(order)
 ```
 
-There is no schema to write, because the struct is the schema. `count` may be missing from the text, since it has a default, and so may `note`, since it is optional.
+There is no schema to write, because the [struct](/reference/structs/) is the schema. `count` may be missing from the text, since it has a [default](/reference/structs/), and so may `note`, since it is [optional](/reference/optionals/).
 
-Anything else that is missing or has the wrong type gives an `Err`, which `?` returns to the caller. Its message names the place, where `$` is the whole value and items count from 0:
+Anything else that is missing or has the wrong type gives an [`Err`](/reference/errors/), which `?` returns to the caller. Its message names the place, where `$` is the whole value and items count from 0:
 
 ```text
 $.items[0].price: expected an integer, found a string
@@ -35,7 +35,7 @@ $.items[0].price: expected an integer, found a string
 
 ## Fields with other names
 
-An annotation, written with `@` above a field, changes how the field is written and read:
+An [annotation](/reference/annotations/), written with `@` above a field, changes how the field is written and read:
 
 ```ista
 from '/std/json' import JsonBigInt, JsonName, JsonSkip
@@ -50,12 +50,12 @@ struct Receipt:
 ```
 
 - **`JsonName`** gives the field another name in JSON.
-- **`JsonBigInt`** writes a large `Int` as text, for a reader that would round it.
+- **`JsonBigInt`** writes a large [`Int`](/reference/numbers/) as text, for a reader that would round it.
 - **`JsonSkip`** leaves the field out. Reading gives it its default.
 
 ## Several shapes
 
-An enum fits data that comes in one of several forms. Its JSON names the variant in a field called `_type`:
+An [enum](/reference/enums/) fits data that comes in one of several forms. Its JSON names the variant in a field called `_type`:
 
 ```ista
 enum Payment { Paid(by: String, amount: Int), Declined(reason: String), Expired }
@@ -84,7 +84,7 @@ fn refundOf(text: String) -> Result<Float>:
     case _: Err(Error{message: "The amount is no number.", code: "report"})
 ```
 
-An object is a `Map`, a list an `Array<Json>`, and `null` is `none`. A whole number is always an `Int`, even when the text says `3.0`. An amount such as 4.5 is a `Float`, so `refundOf` needs both cases.
+An object is a [`Map`](/reference/maps/), a list an [`Array<Json>`](/reference/arrays/), and `null` is `none`. A whole number is always an [`Int`](/reference/numbers/), even when the text says `3.0`. An amount such as 4.5 is a `Float`, so `refundOf` needs both cases.
 
 To write such JSON, use plain values:
 

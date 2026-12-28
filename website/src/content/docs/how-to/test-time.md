@@ -13,7 +13,7 @@ next:
   - reference/testing
 ---
 
-An order that isn't paid within two weeks is cancelled. A test can't wait two weeks, so it moves a clock of its own. This is the order:
+An order that isn't paid within two weeks is cancelled. A [test](/reference/testing/) can't wait two weeks, so it moves a clock of its own. This is the order:
 
 ::program{file="shop/orders.ista" part="place"}
 
@@ -25,10 +25,10 @@ And this is its test:
 
 ## Start, wait, move, look
 
-1. **`spawn place(lamp)`** starts the order as an instance of its own, beside the test.
-2. **`await order.idle()`** lets it run until everything in it waits. Without this, the clock would move before the order had set its timer, and the two weeks would begin only then.
+1. **[`spawn place(lamp)`](/reference/instances/)** starts the order as an instance of its own, beside the test.
+2. **`await order.idle()`** lets it run until everything in it waits. Without this, the clock would move before the order had set its [timer](/reference/awaiting/), and the two weeks would begin only then.
 3. **`env.clock.advance(…)`** moves the time forward. Every timer due by then goes off, the earliest first.
-4. **`await order.result()`** waits for the end. It gives `Ok` with what `place` returned, or `Err` if it panicked.
+4. **`await order.result()`** waits for the end. It gives [`Ok`](/reference/errors/) with what `place` returned, or `Err` if it panicked.
 
 The test stops one second before the deadline and finds nothing cancelled. A deadline of 13 days would pass a test that looks only after 14.
 

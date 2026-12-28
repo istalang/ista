@@ -48,25 +48,25 @@ The program goes in `leave.ista`, and its test in `leave.test.ista`.
 
 ## Describe a request and its decision
 
-A request is a `struct`, a group of named fields:
+A request is a [`struct`](/reference/structs/), a group of named fields:
 
 ::program{file="approval/leave.ista" part="request"}
 
-It ends in one of three ways. An `enum` lists them, each with the data it carries:
+It ends in one of three ways. An [`enum`](/reference/enums/) lists them, each with the data it carries:
 
 ::program{file="approval/leave.ista" part="decision"}
 
-Code that uses `match` on a `Decision` must handle all three, or the compiler says which is missing.
+Code that uses [`match`](/reference/patterns/) on a `Decision` must handle all three, or the compiler says which is missing.
 
 ## Name what the host provides
 
-A program can't reach a screen or send a message by itself. The application that runs it, its [host](/concepts/host/), does that. An `extern` declares a function the host provides, so it has a name and types but no body:
+A program can't reach a screen or send a message by itself. The application that runs it, its [host](/concepts/host/), does that. An [`extern`](/reference/externs/) declares a function the host provides, so it has a name and types but no body:
 
 ::program{file="approval/leave.ista" part="externs"}
 
 ## Give the answer a way in
 
-The manager answers in another part of your application, perhaps days later. The answer arrives in an inbox, a queue of messages inside the program. Import it at the top of the file:
+The manager answers in another part of your application, perhaps days later. The answer arrives in an [inbox](/reference/inboxes/), a queue of messages inside the program. [Import](/reference/modules/) it at the top of the file:
 
 ::program{file="approval/leave.ista" part="inbox"}
 
@@ -74,14 +74,14 @@ Here `answers` is the inbox, and `answer` puts a decision in it:
 
 ::program{file="approval/leave.ista" part="answer"}
 
-- **The type in angle brackets** says what the inbox carries, here a `Decision`.
-- **The mark `ista`** stands on durable code, which is saved while it waits and carries on after a restart. `answer` has the mark because it uses an `ista const`, which only durable code can reach.
+- **The [type in angle brackets](/reference/generics/)** says what the inbox carries, here a `Decision`.
+- **The [mark `ista`](/reference/marks/)** stands on durable code, which is saved while it waits and carries on after a restart. `answer` has the mark because it uses an [`ista const`](/reference/instances/), which only durable code can reach.
 - **Each request has its own inbox.** It runs as its own [instance](/concepts/instances-and-messages/), a running workflow with its own memory, and an `ista const` is made once in each.
 - **The host calls `answer`** [in the right instance](/how-to/deliver-events/) when the manager has decided. An answer that comes early stays in the inbox until the program receives it.
 
 ## Wait for an answer or five days
 
-The deadline is a timer from `/std/time`, so import that at the top as well:
+The deadline is a [timer](/reference/awaiting/) from `/std/time`, so import that at the top as well:
 
 ::program{file="approval/leave.ista" part="time"}
 
@@ -95,23 +95,23 @@ ista async fn decide(req: LeaveRequest) -> Decision:
     case time.delay(5d): Expired
 ```
 
-- **`async`** lets the function wait with `await`. Its state is [saved at every `await`](/concepts/awaits-and-commits/), so if the process stops on day two, the timer still ends on day five.
-- **`select`** runs the case that is ready first and releases the other, so an answer cancels the timer. `as decision` names the message received, and `5d` means five days.
+- **[`async`](/reference/functions/)** lets the function wait with `await`. Its state is [saved at every `await`](/concepts/awaits-and-commits/), so if the process stops on day two, the timer still ends on day five.
+- **[`select`](/reference/select/)** runs the case that is ready first and releases the other, so an answer cancels the timer. `as decision` names the message received, and [`5d`](/reference/dates-and-times/) means five days.
 - **The value of that case** is the result of `decide`, because a function gives its last value. `Expired` needs no `Decision.` before it, because the result type already says which enum is meant.
 
 A crash doesn't undo an `extern` call. If the process stops after `showOnScreen` but before the next save, the call runs again. The same is true of `remind`, so make sure your host can [handle a repeated call](/how-to/idempotent-calls/).
 
 ## Remind the manager every day
 
-The reminders are a loop in a function of their own:
+The reminders are a [loop](/reference/loops/) in a function of their own:
 
 ::program{file="approval/leave.ista" part="reminders"}
 
-A timer fires once, so each round makes a new one. The loop has no end of its own, so `decide` keeps it in a holder, a value that owns running calls and stops them when it is released. Replace the first `decide` with this one:
+A timer fires once, so each round makes a new one. The loop has no end of its own, so `decide` keeps it in a [holder](/reference/cleanup/), a value that owns running calls and stops them when it is released. Replace the first `decide` with this one:
 
 ::program{file="approval/leave.ista" part="decide"}
 
-`holder()` makes the holder, and the variable `hold` names it. `remindDaily(req)` has no `await`, so it runs alongside the `select`, and the `hold` before it hands the call to the holder. When `decide` returns, [its holder is released](/concepts/lifetimes/) and the reminders stop.
+`holder()` makes the holder, and the [variable](/reference/variables-and-constants/) `hold` names it. `remindDaily(req)` has no `await`, so it runs alongside the `select`, and the `hold` before it hands the call to the holder. When `decide` returns, [its holder is released](/concepts/lifetimes/) and the reminders stop.
 
 :::caution[Watch out]
 An async call you neither await nor keep is an error, because nothing would hold it and it would be stopped. Write `await`, or give it to a holder.
@@ -123,10 +123,10 @@ The tests replace the `extern` functions and move a fake clock. Put them in `lea
 
 ::program{file="approval/leave.test.ista" part="test"}
 
-- **`@Suite`** marks the function that lists the tests. Each `test` has a title, a setup and a body. The setup `withClock` gives the body its `clock`, which stands still until `clock.advance` moves it.
-- **`mock`** replaces a function for as long as you keep its result, and records every call. That is why each result is stored in a `const`.
-- **`spawn`** starts `decide` as an instance of its own. `run.result()` waits for it to end and gives a `Result`, so the expected value is inside `Ok`.
-- **`run.idle()`** waits until everything in the instance is waiting. The first one makes sure the timers exist before the clock moves, and the second lets the reminder run before it is checked.
+- **[`@Suite`](/reference/testing/)** marks the function that lists the tests. Each `test` has a title, a setup and a body. The setup `withClock` gives the body its `clock`, which stands still until `clock.advance` moves it.
+- **[`mock`](/reference/mocks/)** replaces a function for as long as you keep its result, and records every call. That is why each result is stored in a [`const`](/reference/variables-and-constants/).
+- **[`spawn`](/reference/instances/)** starts `decide` as an instance of its own. `run.result()` waits for it to end and gives a [`Result`](/reference/errors/), so the expected value is inside `Ok`.
+- **[`run.idle()`](/reference/testing-instances/)** waits until everything in the instance is waiting. The first one makes sure the timers exist before the clock moves, and the second lets the reminder run before it is checked.
 
 In the first test, one day brings one reminder, and four more reach the deadline. The second test calls `decide` without `spawn`, so it runs in the test's own instance and `answer` reaches its inbox. It checks that the manager's answer is the result and that no reminder was recorded.
 

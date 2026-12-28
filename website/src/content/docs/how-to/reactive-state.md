@@ -48,7 +48,7 @@ fn badge() using ReactiveSetup -> Computed<String>:
   computed { label }
 ```
 
-Inside the braces, it is read each time the computed runs:
+Inside the [braces](/reference/trailing-lambdas/), it is read each time the computed runs:
 
 ```ista
 fn badge() using ReactiveSetup -> Computed<String>:
@@ -67,12 +67,12 @@ fn addOne(count: State<Int>) using ReactiveRunner: count.set(count() + 1)
 The opposite mistake, a `state` made inside a `computed`, is refused too, since each run would make a new one.
 
 :::caution[Watch out]
-Make the states in the same order every time, never inside an `if`. When a page is set up again, each state gets its value back by its place in that order.
+Make the states in the same order every time, never inside an [`if`](/reference/blocks-and-conditions/). When a page is set up again, each state gets its value back by its place in that order.
 :::
 
 ## One state for one fact
 
-Only what a person changes is a state. A list and its filtered form are therefore one value and one computed. As two states, you would have to keep them equal by hand:
+Only what a person changes is a state. A [list](/reference/arrays/) and its filtered form are therefore one value and one computed. As two states, you would have to keep them equal by hand:
 
 ```ista
 fn picker(names: Array<String>) using ReactiveSetup -> Computed<Array<String>>:
@@ -82,7 +82,7 @@ fn picker(names: Array<String>) using ReactiveSetup -> Computed<Array<String>>:
 
 ## One field of a form
 
-Fields that belong together can be one state that holds a struct. `field` gives one of them to an input:
+Fields that belong together can be one state that holds a [struct](/reference/structs/). `field` gives one of them to an input:
 
 ```ista
 struct Contact { name = "", email = "" }
@@ -97,6 +97,6 @@ The input changes only that field, and whatever reads `form()` follows. A name t
 
 ## Drawing it
 
-The library works out values and draws nothing. A component library, or a short loop of your own, runs the setup, reads what to show, sends it to the page, and puts what a person typed back into its state. In a durable loop the states are saved too, so a half-typed form survives a restart.
+The library works out values and draws nothing. A component library, or a short [loop](/reference/loops/) of your own, runs the setup, reads what to show, sends it to the page, and puts what a person typed back into its state. In a [durable](/reference/marks/) loop the states are saved too, so a half-typed form survives a restart.
 
 [A form that drives a workflow](/tutorials/interactive-form/) has such a loop, whole. [`/std/reactives`](/std/reactives/) lists every function.
