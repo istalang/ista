@@ -13,7 +13,7 @@ tags: [reuse, checker, calls, resolution, overloads, traits, witnesses]
 ## Units
 
 - settle corresponding positions of fresh sibling aggregates before materialization, a number's type or a literal a typed sibling holds → `aggregateGuides` (`src/compiler/checker/types/inference/settling/aggregate-agreement.ts`)
-- tell a literal written in place among a variable's lower bounds → `isWritten`, `freshLiteralsIn` (`src/compiler/checker/types/inference/variable-bounds.ts`); whether a typed value among them holds one → `holdsWritten` (`src/compiler/checker/types/inference/settling/settle-order.ts`)
+- tell a literal written in place among a variable's lower bounds → `isWritten`, `freshLiteralsIn`, `isOnlyWritten`; whether a typed value among them holds one → `holdsWritten` (`src/compiler/checker/types/inference/settling/written-literals.ts`)
 - compare the numeric leaves of fresh aggregates across overload candidates → `numericLeaves(type, inference.reading)` (`src/compiler/checker/resolution/choosing/ranking/numeric-preferences.ts`), which reads the candidate’s existing lower bounds and records no fits
 - Candidates and resolved calls share `CallCandidate`’s `function` (`compiler/checker/surface/calls/resolved-call.ts`), whose labels a call writes. Use `parameterOfWrittenArgument` (`compiler/checker/surface/calls/call-bindings.ts`) for the position bound by each written argument. Signature help reads the checker's `lookup.parameterDefaultsOf` for its default positions.
 

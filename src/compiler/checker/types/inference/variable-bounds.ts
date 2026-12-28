@@ -9,8 +9,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { TypedProducer } from '../fitting/producer.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import type { LiteralType, OpenKey, Type } from '../type/index.ts';
-import { isPrimitive } from '../type/primitives.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import type { CallVariables } from './variables.ts';
 
 /**
@@ -195,32 +194,6 @@ export function mentionedBy(bounds: VariableBounds): readonly OpenKey[] {
  * What `mentionedBy` found, by the bounds it read: a store's bounds are replaced, never changed.
  */
 const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();
-
-/**
- * The literals written open `bounds` hold as fresh lower bounds (§4.3), several where branches join
- * into one variable (`if c: 1 else: "b"`).
- */
-export function freshLiteralsIn({ lower }: Pick<VariableBounds, 'lower'>): readonly LiteralType[] {
-  return lower.filter(isWritten).map(({ type }) => type);
-}
-
-/** Whether `bound` is a literal written in place (§4.3). */
-export function isWritten(bound: LowerBound): bound is LowerBound & { readonly type: LiteralType } {
-  return bound.fresh && bound.type.kind === 'literal';
-}
-
-/**
- * Whether `bounds` give their variable no typed value of its own: some literal written in place,
- * and beside it only others and `none`, which settles nothing a literal could stay a member of.
- */
-export function isOnlyWritten({ equal, lower, upper }: VariableBounds): boolean {
-  return (
-    equal === undefined &&
-    upper.length === 0 &&
-    lower.some(isWritten) &&
-    lower.every((bound) => isWritten(bound) || isPrimitive(bound.type, 'None'))
-  );
-}
 
 /** Whether `bounds` hold any bound at all. */
 export function hasBounds({ equal, lower, upper }: VariableBounds): boolean {

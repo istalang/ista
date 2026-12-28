@@ -24,22 +24,19 @@
 
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
-import type { OpenKey, Type } from '../../type/index.ts';
+import type { OpenKey } from '../../type/index.ts';
 import {
-  freshLiteralsIn,
   hasBounds,
-  isOnlyWritten,
   joining,
-  type LowerBound,
   mentionedBy,
   type Related,
   relativesOf,
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { SettlingView } from './settle.ts';
+import { freshLiteralsIn, holdsWritten, isOnlyWritten } from './written-literals.ts';
 
 /** What the order reads of an inference. */
 type OrderView = Pick<
@@ -128,7 +125,7 @@ function givesLiteralsTo(key: OpenKey, view: OrderView): readonly OpenKey[] {
 
 /**
  * Whether `key` settles after all it is given to, which then advise it (the banner): it ranges over
- * no literals, was given no typed value of its own (../variable-bounds.ts `isOnlyWritten`), a
+ * no literals, was given no typed value of its own (written-literals.ts `isOnlyWritten`), a
  * typed value above holds one of its literals, and it and every variable above join what they were
  * given. One above that joins nothing reports its mistake reading `key` settled, so `key` keeps
  * its place: `if c: (if d: 1 else: "high") else: level()` reports its inner `if` as ever. The
@@ -143,17 +140,6 @@ export function settlesAsTaken(key: OpenKey, view: OrderView): boolean {
   const written = freshLiteralsIn(bounds);
   const holds = (each: OpenKey) => holdsWritten(each, view.boundsOf(each).lower, written, view);
   return above.some(holds) && [key, ...above].every((each) => joins(each, view));
-}
-
-/** Whether a typed value among `lower`, bounds of `key`, holds one of the literals `written`. */
-export function holdsWritten(
-  key: OpenKey,
-  lower: readonly LowerBound[],
-  written: readonly Type[],
-  view: Pick<SettlingView, 'heldBy'>,
-): boolean {
-  const held = view.heldBy(key, lower);
-  return held !== undefined && written.some((literal) => held.has(typeKeys.typeKey(literal)));
 }
 
 /**

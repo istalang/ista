@@ -19,10 +19,10 @@ import { heldBesideNone } from '../../fitting/unwrapped.ts';
 import type { OpenKey, Type, Variable } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { typeChildren } from '../../type/type-children.ts';
-import { freshLiteralsIn, isAdvice, isWritten, type LowerBound } from '../variable-bounds.ts';
+import { isAdvice, type LowerBound } from '../variable-bounds.ts';
 import { producesValue, sitedVariable } from '../variables.ts';
 import type { SettlingView } from './settle.ts';
-import { holdsWritten } from './settle-order.ts';
+import { freshLiteralsIn, holdsWritten, isWritten } from './written-literals.ts';
 
 /** What each guided part's siblings agree on. */
 export type Guides = ReadonlyMap<OpenKey, Type>;

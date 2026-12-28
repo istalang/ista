@@ -81,6 +81,13 @@ export interface Settling {
    * still decide it (proposal 21, Rule 2); as it is where not given.
    */
   readonly chosenNow?: ((type: Type) => Type) | undefined;
+  /**
+   * What the parts among the variables settled together are guided to by their siblings
+   * (aggregate-agreement.ts), derived once for the pass over the variables it settles (`settleAll`,
+   * system/fixing.ts `fixingToward`). A variable settled alone, read before its siblings are
+   * (`fixVariable`) or probed (system/uses.ts), has none.
+   */
+  readonly guides?: Guides | undefined;
 }
 
 /**
@@ -218,20 +225,12 @@ function isUnsettled(error: ErrorType): boolean {
   return error.unsettled === true;
 }
 
-/**
- * A settling of variables settled together, with what the parts among them are guided to by their
- * siblings (aggregate-agreement.ts), derived once for the pass over the variables it settles
- * (`settleAll`, system/fixing.ts `fixingToward`). A variable settled alone, read before its
- * siblings are (`fixVariable`) or probed (system/uses.ts), has none.
- */
-export type GuidedSettling = Settling & { readonly guides?: Guides };
-
 /** What `parameter` settles to, its bounds read with `settled`; undefined when nothing. */
 export function settleOne(
   parameter: OpenKey,
   settled: Substitution,
   view: SettlingView,
-  settling: GuidedSettling,
+  settling: Settling,
 ): Settlement | undefined {
   const guide = settling.guides?.get(parameter);
   const closed = closedBounds(parameter, settled, view, settling.guides);

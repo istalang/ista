@@ -20,7 +20,6 @@ import { type OpenKey, openKeyType, type Type } from '../../type/index.ts';
 import { aggregateGuides, type Guides } from '../settling/aggregate-agreement.ts';
 import {
   expectedChoiceOf,
-  type GuidedSettling,
   type Settling,
   type SettlingOf,
   type SettlingView,
@@ -277,7 +276,7 @@ function fixingToward(
  */
 function settledByFree(
   variable: OpenKey,
-  settling: GuidedSettling,
+  settling: Settling,
   { near, view, told }: StuckFixing,
 ): Type | undefined {
   const isFree = ({ type }: Bound) => !mentionsAnyOf(type, near);
