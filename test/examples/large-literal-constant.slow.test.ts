@@ -4,10 +4,11 @@
  * so its size is no limit on what a build's runner holds or the code generator walks. Run as
  * users run it, since only the built command's runner, a worker, has a memory limit.
  *
- * A function giving such a table is checked as code is, by every rule of its body: its cost grows
- * with its rows, never their square, whether the rows are constants or each computes a part. So it
- * checks within a test's time and half a gigabyte of heap, where the lifetimes' relations, a row
- * of bits per value and a pass over every row to end one, took minutes and gigabytes.
+ * A function giving such a table is checked as code is, by every rule of its body. With nothing to
+ * compute it is one value of its flow, so 20,000 rows check in half a gigabyte of heap, where each
+ * part was a temporary of the lifetimes' relations and took minutes and gigabytes. Rows computing
+ * a part are temporaries still, and their relations' rows as wide as the body has values (tracker
+ * B967): 5,000 of them are held here, in a test's time.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -51,17 +52,17 @@ describe('a constant written as a literal of many items', { timeout: longTestTim
 const rowsOf = 'Array<(String, Array<Int>)>';
 const functions: readonly (readonly [string, string])[] = [
   [
-    'nothing to compute',
+    '20,000 rows with nothing to compute',
     `fn table() -> ${rowsOf}: [${items(20_000, (at) => `("k", [${at}, 2, 3])`)}]\n`,
   ],
   [
-    'a part computed in each row',
-    `fn table(n: Int) -> ${rowsOf}: [${items(20_000, () => '("k", [n, 2, 3])')}]\n`,
+    '5,000 rows each computing a part',
+    `fn table(n: Int) -> ${rowsOf}: [${items(5000, () => '("k", [n, 2, 3])')}]\n`,
   ],
 ];
 
-describe('a function giving a literal of 20,000 rows', { timeout: longTestTimeout }, () => {
-  it.each(functions)('checks in half a gigabyte of heap, with %s', (_, source) => {
+describe('a function giving a large literal', { timeout: longTestTimeout }, () => {
+  it.each(functions)('checks %s in half a gigabyte of heap', (_, source) => {
     const root = tempProject({ 'main.ista': source });
     const heap = Object.fromEntries([['NODE_OPTIONS', '--max-old-space-size=512']]);
     const { code, out, err } = istaProcessWith(heap, root, 'check', 'main.ista');

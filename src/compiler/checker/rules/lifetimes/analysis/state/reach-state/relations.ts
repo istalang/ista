@@ -10,7 +10,7 @@
  *   third more.
  */
 
-import { NumberSet } from '../../../../../../../foundation/structures/collections/number-set.ts';
+import { TypedFastBitSet } from 'typedfastbitset';
 import type { NodeId } from '../node-numbering.ts';
 import type { Allowed, AllowedRows } from './allowed.ts';
 import type { NodeNumbering } from './node-numbering.ts';
@@ -74,8 +74,8 @@ export class Relations {
   }
 
   /** The bits of `nodes`, each numbered now if it wasn't. */
-  bitsOf(nodes: Iterable<NodeId>): NumberSet {
-    return new NumberSet([...nodes].map((node) => this.#numbering.number(node)));
+  bitsOf(nodes: Iterable<NodeId>): TypedFastBitSet {
+    return new TypedFastBitSet([...nodes].map((node) => this.#numbering.number(node)));
   }
 
   /** `from` comes to reach `to`, itself only where it is `live`; through what `via` says. */
@@ -131,7 +131,7 @@ export class Relations {
       this.addShareRow(first, traced);
       this.#carryFrom(first, aliased);
     }
-    return aliased.values().map((number) => this.#numbering.nodeAt(number));
+    return aliased.array().map((number) => this.#numbering.nodeAt(number));
   }
 
   addShare(first: NodeId, second: NodeId, via: Via): void {
@@ -155,8 +155,8 @@ export class Relations {
     this.wholes.addAllOf(node, other);
   }
 
-  #carryFrom(node: NodeId, others: NumberSet): void {
-    for (const other of others.values()) {
+  #carryFrom(node: NodeId, others: TypedFastBitSet): void {
+    for (const other of others.array()) {
       this.carry(node, this.#numbering.nodeAt(other));
     }
   }
@@ -174,10 +174,10 @@ export class Relations {
     return this.#rows.throughCells(rowThrough(row, this.#throughCells(undefined, node)));
   }
 
-  #leaveOut(bits: NumberSet, node: NodeId): void {
+  #leaveOut(bits: TypedFastBitSet, node: NodeId): void {
     const number = this.#numbering.numberOf(node);
-    if (number !== undefined) {
-      bits.delete(number);
+    if (number !== undefined && bits.has(number)) {
+      bits.remove(number);
     }
   }
 }

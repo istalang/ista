@@ -11,17 +11,18 @@
  * - **A row is a view:** its bits may be a relation's own, so nothing here changes them.
  */
 
-import { NumberSet } from '../../../../../../../foundation/structures/collections/number-set.ts';
+import { TypedFastBitSet } from 'typedfastbitset';
+import { joinBits } from '../../../../../../../foundation/structures/collections/bits.ts';
 import type { TraceSource, Via } from './via.ts';
 
 export interface TracedRow {
-  readonly all: NumberSet;
-  readonly plain: NumberSet;
-  readonly through: ReadonlyMap<TraceSource, NumberSet>;
+  readonly all: TypedFastBitSet;
+  readonly plain: TypedFastBitSet;
+  readonly through: ReadonlyMap<TraceSource, TypedFastBitSet>;
 }
 
 /** The row relating to `bits` through `via`. */
-export function rowOf(bits: NumberSet, via: Via): TracedRow {
+export function rowOf(bits: TypedFastBitSet, via: Via): TracedRow {
   return rowThrough({ all: bits, plain: bits, through: new Map() }, via);
 }
 
@@ -32,25 +33,25 @@ export function rowThrough(row: TracedRow, via: Via): TracedRow {
   }
   // No pair is plain any more, so what a plain one kept unread must not speak for it.
   const through = new Map(
-    [...row.through].map(([source, on]) => [source, on.without(row.plain)] as const),
+    [...row.through].map(([source, on]) => [source, on.new_difference(row.plain)] as const),
   );
   for (const source of via) {
     through.set(source, row.all);
   }
-  return { all: row.all, plain: new NumberSet(), through };
+  return { all: row.all, plain: new TypedFastBitSet(), through };
 }
 
 /** What of `row` is in `bits`. */
-export function rowWithin(row: TracedRow, bits: NumberSet): TracedRow {
-  const through = new Map<TraceSource, NumberSet>();
+export function rowWithin(row: TracedRow, bits: TypedFastBitSet): TracedRow {
+  const through = new Map<TraceSource, TypedFastBitSet>();
   for (const [source, on] of row.through) {
     if (on.intersects(bits)) {
-      through.set(source, on.within(bits));
+      through.set(source, on.new_intersection(bits));
     }
   }
   return {
-    all: row.all.within(bits),
-    plain: row.plain.within(bits),
+    all: row.all.new_intersection(bits),
+    plain: row.plain.new_intersection(bits),
     through,
   };
 }
@@ -69,8 +70,8 @@ export function eitherRow(first: TracedRow, second: TracedRow): TracedRow {
   };
 }
 
-function bothBits(first: NumberSet, second: NumberSet): NumberSet {
+function bothBits(first: TypedFastBitSet, second: TypedFastBitSet): TypedFastBitSet {
   const both = first.clone();
-  both.addAll(second);
+  joinBits(both, second);
   return both;
 }
