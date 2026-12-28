@@ -196,6 +196,8 @@ const showsAs: SomeHandlers<undefined, SyntaxNode, [], SyntaxNode | undefined> =
   Dereference: (_, node) => (node.operator === '->' ? undefined : node),
   // The short form's block covers its one call's text, which shows instead (§6.5).
   Lambda: (_, node) => (node.form === 'short' ? undefined : node),
+  // A struct named alone (a bare annotation, §5.5) covers its name's text, which shows instead.
+  StructLiteral: (_, node) => (node.type?.span.to === node.span.to ? undefined : node),
   // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 };
 

@@ -405,6 +405,16 @@ describe('a pattern place', () => {
     expect(onInt).not.toContain('Bool');
   });
 
+  it('offers a type parameter against an `any` value, which an instantiation decides', () => {
+    const labels = labelsAt(
+      'trait Named',
+      '  fn name(self: Self) -> String',
+      '',
+      'fn f<T>(x: any(Named)) -> Bool: x is ‸',
+    );
+    expect(labels).toContain('T');
+  });
+
   it("offers the fields of the struct an alias names in a pattern's braces", () => {
     const aliased = [
       'struct Item { n: Int }',

@@ -25,8 +25,8 @@ live async fn allWithOneFailing() -> Bool:
 live async fn allOfNone() -> Bool: same(await futures.all<Int, String, Live>([]), Ok([]))
 live async fn allSettledWithOneFailing() -> Bool:
   same(await futures.allSettled([outcome(20ms, Ok(1)), outcome(10ms, Err("b"))]), [Ok(1), Err("b")])
-live async fn raceOfTwo() -> Bool: same(await futures.race([after(20ms, 1), after(10ms, 2)]), 2)
-live async fn firstOfTwo() -> Bool: same(await futures.first([after(20ms, 1), after(10ms, 2)]), (1, 2))
+live async fn raceOfTwo() -> Bool: same(await futures.race([after(50ms, 1), after(10ms, 2)]), 2)
+live async fn firstOfTwo() -> Bool: same(await futures.first([after(50ms, 1), after(10ms, 2)]), (1, 2))
 live async fn firstOfTwoResolvedAlready() -> Bool:
   const (a, b) = (after(20ms, 1), after(10ms, 2))
   await time.delay(30ms)
