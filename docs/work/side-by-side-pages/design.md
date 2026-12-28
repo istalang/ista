@@ -1,0 +1,150 @@
+---
+description: the final state of the side-by-side docs pages — the page kind, where the pages stand, and each page's things, sections and sources
+owner: tech-lead
+status: active
+applies_to: website
+last_verified: 2026-12-28
+last_updated: 2026-12-28
+tags: [website, docs, design]
+---
+
+# Side-by-side pages: what is built
+
+## The page kind
+
+`website/WRITING.md` gains a shape beside Concept, Reference, Tutorial and How-to:
+
+- **Side by side** (the group of that name in `reference/`, at most 400 words): the description says
+  which things the page tells apart. The text opens with one sentence on why they are confused, then
+  the table: a row for each thing, a column for each way they differ. After it, one short section for
+  each choice a reader faces, named by that choice.
+- **The table is the content,** so the page has no single explained example. A row may have a snippet
+  of one or two lines where the words alone don't show the form.
+- **Nothing is taught here.** A cell is a clause, and each thing links to the page that explains it.
+  The page states no fact that page doesn't state, so the two can't drift apart.
+- **These pages look alike on purpose:** the rule against one template for all pages doesn't hold for
+  them. Headings still say what their section says.
+- **They may use any term of the reference,** since they stand after it; a term still links to its page.
+
+## Where the pages stand
+
+A group `Side by side` in the `reference` section of `src/docs/page-list.ts`, after
+`For library authors` and before `glossary`, its pages in the order below. Files are
+`src/content/docs/reference/<slug>.md`. `WORDS-AND-EXAMPLES.md` ("Which page explains a term") keeps
+each term's home on its single page; the side-by-side pages are homes of no term.
+
+Examples come from the shop of `WORDS-AND-EXAMPLES.md`.
+
+## The pages
+
+Each entry: the things compared, the sections, and the spec files it is written from (its
+`references`, beside the single pages it links to).
+
+### `words-before-fn` — Words before fn and struct (P2a)
+
+Things: `ista`, `live`, no mark, a mark parameter, `async`, `confined`, `extern`, `sendable` and
+`inert` on a function type, `shared`, `sendable` and `live` on an extern struct, `shared struct`.
+
+- Table: the word, where it stands, what it promises.
+- Only a mark decides who calls whom.
+- One word in two places: `live fn` and `extern live struct`, `sendable fn` and a sendable handle.
+- Which words combine, and their order.
+
+From: spec 2.2, 6.1, 6.4, 9.1, 9.2, 17.2, 5.4.
+
+### `starting-work` — Starting work and waiting for it (P2a)
+
+Things: a plain call, an async call with `await`, a future that is held, `select`, `spawn`,
+`runtime.delegate`, `runtime.once`, `runtime.run`, `rt.call`, `runtime.commit`.
+
+- Table: where it runs, whether it is saved, what letting go does, what comes back.
+- Inside one instance.
+- Into another instance.
+- Across durable and live code.
+
+From: spec 14, 15.2, 15.4, 16, 17.1, 17.3.
+
+### `passing-values` — Passing values between running code (P2a)
+
+Things: a future, a slot, an inbox with `send` and `sendRevertible`, a shared struct, a message to
+an instance, an extern queue.
+
+- Table: one value or many, who waits, whether it crosses instances, what becomes of an unread one.
+- One value or a stream.
+- Inside an instance or across.
+
+From: spec 15.1, 15.2, 15.3, 5.4, 17.1, 17.2.
+
+### `value-properties` — What a value may do (P2b)
+
+Things: the kind (plain, durable, live), value or handle, sendable, inert, disposable.
+
+- Table: the question, the property, who decides it, what is refused.
+- Common types side by side: `Int`, a struct, `Array`, `Future`, `Inbox`, `Slot`, `Shared`, `WeakRef`,
+  `Instance`, a function value.
+- A struct takes them from its fields.
+- Asking for one in generic code.
+
+From: spec 7.2, 7.4, 9.1, 16, 8.4.
+
+### `changing-and-sharing` — Changing, keeping and sharing data (P2b)
+
+Things: a copy, `clone`, `mut`, `esc`, `&`, a shared struct, `WeakRef`, `transient let`, `using`.
+
+- Table: who sees a change.
+- The function's own copy.
+- The caller's variable.
+- One thing reached from many places.
+- Passed along without being written.
+
+From: spec 6.1, 7.1, 7.2, 7.3, 5.4.
+
+### `choosing-a-data-type` — Choosing a type for your data (P2b)
+
+Things: struct, anonymous struct, tuple, enum, union, literal types, type alias, shared struct,
+extern struct.
+
+- Table: what it holds, whether it has a name, how it is told apart or taken apart.
+- Several values together.
+- One of several kinds.
+- A closed list of words.
+- When a name of its own pays.
+
+From: spec 4.2, 4.3, 4.5, 4.6, 5.2, 5.3, 5.4, 17.2.
+
+### `taking-many-types` — Taking more than one type (P2c)
+
+Things: a union parameter, overloads, `T: Trait`, `any(Trait)`, a shape, `S in Union`, `extends`,
+a pack.
+
+- Table: chosen while compiling or while running, mixed types in one list or not, what the body may do.
+- Types you can list.
+- Any type that can do something.
+- Any struct with certain fields.
+
+From: spec 4.2, 6.3, 8.1, 8.2, 8.3, 8.5, 8.6.
+
+### `function-forms` — Every way to write a function (P2c)
+
+Things: a declaration, a method, a static function, a getter, an operator function, an extern, an
+overload, the lambda forms, a named lambda, the trailing forms, a function's type.
+
+- Table: the form, how it is written, how it is called.
+- Declared with a name.
+- Belonging to a type.
+- Written in place.
+- After the call's parentheses.
+- As a type.
+
+From: spec 6.1 to 6.5, 5.2, 8.4, 17.2.
+
+### `missing-and-failing` — Missing values and failures, sign by sign (P2c)
+
+Things: `T?`, `?.`, `??`, `!`, `?`, `try` and `catch`, `is` and `match`, `_ =`, `panic`, `todo`.
+
+- Table: what each does on none, on `Err`, on a bug.
+- Carry on with a fallback.
+- Pass it up.
+- Stop here.
+
+From: spec 10.4, 11.3, 12.
