@@ -599,8 +599,9 @@ Gap P24 found, old and on the task branch before it; decided on autopilot (decis
 - Two leftovers of P24's QA, one cause (a part is reached by the shape of its type, and two shapes are not walked):
   a call result `T?` inside a part keeps its literal (`[wrapOpt("high")]` beside `[maybe()]` holds
   `("low" | "high")?` as `pick(wrapOpt("high"), maybe())` does), and an empty `[]` in any part takes its sibling's
-  type (`pick(Box{v: []}, Box{v: [level()]})`, `[[]]` beside `[[1]]`, `arr([])` beside `arr([1])`, an anonymous
-  struct's `v: []`), as it does in a tuple today; a lone `[]` stays 5300. Fixed in the one walk over a part's
+  type (`pick(Box{v: []}, Box{v: [level()]})`, `[[]]` beside `[[1]]`, `arr([])` beside `arr([1])`), as it does
+  in a tuple today; two anonymous structs beside each other stay 5300 (§8.1 rule 3: a `struct{…}` gives no type of
+  its own, a tracker line); a lone `[]` stays 5300. Fixed in the one walk over a part's
   shape, with no case per construct.
 - Budget: at most +100 lines of non-test compiler source for all of it, counted by the lead; more comes back to the
   lead first. Each bullet's net is reported apart.

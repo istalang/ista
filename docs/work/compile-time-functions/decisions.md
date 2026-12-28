@@ -129,3 +129,19 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** it is old, on `main`, independent of the budget and of compile-time functions, and of unknown size; the human's standing rules: old bugs left for later go in the tracker, and tracker work is not started without his say. The earlier condition (fix here if about +15 lines) is not met.
 - **Alternatives:** a phase P28 for one shared deep walk (growth of 60–150 lines in a task he wants smaller); B.
 - **Where:** `docs/work/tracker.md`; named in the final report for his ruling.
+
+## P27 · An empty `[]` in two anonymous structs beside each other stays 5300
+
+- **Question (fazuna, P27):** every form of the plan's empty-`[]` bullet works but `if c: struct{v: []} else: struct{v: xs()}` (and its `pick` twin). Cause: §8.1 rule 3, a `struct{…}` gives no type of its own, so only typed siblings tell it anything. Leave it (A), or change rule 3 so a `struct{…}` judged with nothing expected counts as typed for its siblings (B: settling order and shapes, two tries of about +20 lines did not get there, risk to inferring a nominal struct from a shape)?
+- **Decided:** A; the plan's bullet drops that one form and the tracker gets a line with the cause.
+- **Why:** it follows from a rule built on purpose, not from a part left unwalked; B is a change of that rule of unknown size. `struct{v: []}` beside a typed value works.
+- **Alternatives:** B.
+- **Where:** plan.md P27; `docs/work/tracker.md`. Named in the final report: it is a language question for the human (should two anonymous structs agree as two tuples do?).
+
+## P27 · An advised lambda infers its result from its body
+
+- **Question (fazuna, P27):** the lambda fix: a lambda whose expected type only advises infers its result from its body, so `const f: fn() -> "low" | "high" = id(fn(): "other")` reports 5001 at the whole call (found `fn() -> String`), where it was at `"other"`. Also found: any value of a literal type, typed ones too (`first(level(), true)`), was taken by the open member `T` before the base member `String`; fixed where a union picks its member, 0 lines. Accept?
+- **Decided:** accept both.
+- **Why:** the moved report is the same one a typed call result gets; the wider cause is the root, fixed in its one home.
+- **Alternatives:** a lambda-only report at the literal.
+- **Where:** P27's fitting and relating changes.
