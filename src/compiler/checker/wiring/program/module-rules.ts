@@ -9,7 +9,7 @@
  */
 
 import { InstanceChains } from '../../constructs/declarations/expansion/chains/instance-chains.ts';
-import type { ClosedCalls } from '../../constructs/declarations/expansion/closed-over-calls.ts';
+import type { ClosedUses } from '../../constructs/declarations/expansion/closed-over-uses.ts';
 import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import type { ModuleRules } from '../../constructs/declarations/module-checks.ts';
 import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
@@ -24,7 +24,7 @@ import { Words } from '../../rules/words/words.ts';
 export function moduleRulesOf(
   checker: CheckerContext,
   lifetimes: Lifetimes,
-  closed: ClosedCalls,
+  closed: ClosedUses,
 ): ModuleRules {
   const chains = new InstanceChains(checker, closed);
   const notedChecks = new NotedChecks(checker, chains);

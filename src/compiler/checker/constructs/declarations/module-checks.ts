@@ -29,7 +29,6 @@ import type { Span } from '../../../../foundation/text/span.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Program } from '../../../program/program.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { type CheckerContext, type CheckerNote, isErrorNote } from '../../contexts/context.ts';
@@ -41,6 +40,7 @@ import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import type { MockFits } from '../../rules/testing/mock-fits.ts';
 import type { Words } from '../../rules/words/words.ts';
 import { operationsOf } from '../../surface/flow/flow-graph.ts';
+import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { checkDeclarationAnnotations } from './declaration-annotations.ts';
 import { checkDeclarationCode } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
@@ -100,22 +100,20 @@ function itemCodeChecks(checker: CheckerContext) {
 }
 
 /**
- * Whether the code of `declaration`, its closures' too, holds an operation or a test checking
- * found a mistake in (`unknown`), which no code is written for: one typed by the error type,
- * whatever reported the mistake and where.
+ * Whether `flow` holds an operation or a test checking found a mistake in (`unknown`), which no
+ * code is written for: one typed by the error type, whatever reported the mistake and where.
  */
-function holdsStoppedCode(checker: CheckerContext, declaration: FunctionDeclaration): boolean {
-  return withNestedFlows(codeFlowsOf(checker, declaration)).some(
-    (flow) =>
-      operationsOf(flow).some((operation) => operation.op === 'unknown') ||
-      flow.blocks.some(({ exit }) => exit.kind === 'branch' && exit.test.kind === 'unknown'),
+function holdsMistake(flow: FlowFunction): boolean {
+  return (
+    operationsOf(flow).some((operation) => operation.op === 'unknown') ||
+    flow.blocks.some(({ exit }) => exit.kind === 'branch' && exit.test.kind === 'unknown')
   );
 }
 
 /**
  * Whether each item's code holds no mistake, by the item alone: its code's check, the checks that
  * noted for its module, no error among all those reached, and no operation its flows hold that
- * checking stopped at the error type (`holdsStoppedCode`): the mistake typing it may be another
+ * checking stopped at the error type (`holdsMistake`, lowering's own stop, lowering/flow/operations.ts): the mistake typing it may be another
  * item's, a function's result or a trait's requirement, which this one's check never reaches,
  * and no code is written for such an operation. An entry, so the many results
  * constants share that run one item (constants/checked-clean.ts) walk what its check reached
@@ -133,7 +131,9 @@ function cleanCodeChecks(
       notedChecks.checkNoted(module);
       return !(
         checker.entries.notesReached().some(isErrorNote) ||
-        functionsOf({ items: [item] }).some((each) => holdsStoppedCode(checker, each))
+        functionsOf({ items: [item] })
+          .flatMap((each) => withNestedFlows(codeFlowsOf(checker, each)))
+          .some(holdsMistake)
       );
     },
     cyclic: { standIn: () => false },

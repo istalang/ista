@@ -8,7 +8,7 @@
  * value's own doesn't hold as it is is an error there (5158), whether or not the value is read.
  *
  * A function's tests are those its patterns ask (`CheckedBody.typeTests`) one of whose types
- * isn't known yet, closed over the calls it makes (../expansion/closed-over-calls.ts).
+ * isn't known yet, closed over the calls it makes (../expansion/closed-over-uses.ts).
  */
 
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
@@ -24,13 +24,13 @@ import { type Substitution, substitute } from '../../../types/parts/substitution
 import { typeText } from '../../../types/text/type-text.ts';
 import { type AnyType, membersOf, type Type } from '../../../types/type/index.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
-import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
+import type { ClosedUses } from '../expansion/closed-over-uses.ts';
 
 export class AnyReads {
   readonly #checker: CheckerContext;
   readonly #reads: (declaration: FunctionDeclaration) => readonly TypeTested[];
 
-  constructor(checker: CheckerContext, closed: ClosedCalls) {
+  constructor(checker: CheckerContext, closed: ClosedUses) {
     this.#checker = checker;
     const typesOf = ({ from, member }: TypeTested) => [from, member];
     this.#reads = closed.over<TypeTested>({

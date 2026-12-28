@@ -64,6 +64,7 @@ import type {
   FieldMember,
   NominalType,
   Type,
+  TypeUse,
 } from '../../../types/type/index.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { declaredField, defaultParameterOf } from '../../../types/written/keys/declared-fields.ts';
@@ -406,7 +407,7 @@ export class Layouts {
   }
 
   /** The declared types the fields of `declaration` name, each an instantiation (§8.1). */
-  typeUsesOf(declaration: FieldedDeclaration): readonly NominalType[] {
+  typeUsesOf(declaration: FieldedDeclaration): readonly TypeUse[] {
     return this.#expansion.usesOf(declaration);
   }
 

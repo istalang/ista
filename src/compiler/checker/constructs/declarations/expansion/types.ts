@@ -11,9 +11,9 @@
  * Finitely many may still be more than a build makes: `W0`..`W24`, each naming the next at
  * `(T, T)` and at `Array<T>`, is 2^24 types under one `W0<Int>`, which every walk over the type
  * would visit. The types a declaration's fields name are counted with the calls reaching them
- * (closed-over-calls.ts, `usesOf`), and a field of a type past that budget naming a type its
- * own parameters are given to is cut as an endless one is (`isPast`), with no report here: each
- * place naming the type is refused (5146, noted-checks/).
+ * (closed-over-uses.ts, `usesOf`), and a field of a type past that budget naming a type its
+ * own parameters are given to is cut as an endless one is (`isPast`), with no report here or at
+ * the field: each place naming the type is refused (5146, noted-checks/).
  *
  * Fields are cut in two strata, so that whether a field is cut never depends on code that reads it:
  * - A field whose type is written is cut when it makes an expanding edge on a cycle of written
@@ -39,15 +39,18 @@ import {
 } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   type FieldedDeclaration,
   writtenFieldGroups,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
+import type { Declaration, DeclarationPart } from '../../../../syntax/declarations/index.ts';
+import { isDeclaredStruct } from '../../../../syntax/declarations/structs.ts';
+import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { FieldMember, NominalType, ParameterKey, Type } from '../../../types/type/index.ts';
+import { ownParametersOf } from '../../../rules/reach/index.ts';
+import type { FieldMember, Type, TypeUse } from '../../../types/type/index.ts';
 import { nominalsIn } from '../../../types/type/type-children.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom, growingEdgesFrom } from './edges.ts';
 
@@ -182,7 +185,7 @@ export class TypeExpansion {
 
   /**
    * The declared types the fields of `declaration` name once the cuts above are decided, each an
-   * instantiation the budget counts (closed-over-calls.ts); a cut field names none.
+   * instantiation the budget counts (closed-over-uses.ts); a cut field names none.
    */
   usesOf(declaration: FieldedDeclaration): readonly TypeUse[] {
     const endless = this.#endless.get(declaration);
@@ -206,7 +209,8 @@ export class TypeExpansion {
    * Whether the types the fields of `declaration` reach are past the budget (§8.1), so each field
    * naming one is cut as an endless one is, and every use of the type is refused where it is
    * written (noted-checks/). While the second stratum is decided it reads as within: counting
-   * checks the defaults, which read this layout.
+   * checks the defaults, which read this layout. Nothing derives that answer, so no walk made
+   * then is bounded by the budget, only by the cycles the endless cut breaks.
    */
   isPast(declaration: FieldedDeclaration): boolean {
     return !this.#deciding() && this.#checker.isPastBudget(declaration);
@@ -302,7 +306,7 @@ export class TypeExpansion {
     fields: readonly DeclaredField[],
     typeOf: (field: DeclaredField, module: ModuleId) => Type | undefined,
   ): readonly FieldEdge[] {
-    const own = new Set<ParameterKey>(typeParametersOf(declaration.typeParameters));
+    const own = ownParametersOf(declaration);
     return this.#usesOf(declaration, fields, typeOf).flatMap(({ field, use }) => {
       const reached = use.entity.declaration;
       return argumentEdges(own, reached.typeParameters, use.arguments).map((edge) => ({
@@ -327,18 +331,21 @@ export class TypeExpansion {
   }
 }
 
-/** A declared type with fields, named with type arguments: an instantiation of it. */
-export type TypeUse = NominalType & {
-  readonly entity: { readonly declaration: FieldedDeclaration };
-};
+/** Whether `declaration` declares a type with fields: a struct or an enum, never an extern's. */
+export function isFielded(
+  declaration: Declaration | DeclarationPart | Invalid,
+): declaration is FieldedDeclaration {
+  return (
+    declaration.kind === 'EnumDeclaration' ||
+    (declaration.kind !== 'Invalid' && isDeclaredStruct(declaration))
+  );
+}
 
-/** The declared types `type` names, at any depth; none of an extern's, which has no fields. */
+/** The declared types with fields `type` names, at any depth; none of an extern's, which has none. */
 export function typeUsesIn(type: Type | undefined): readonly TypeUse[] {
   return type === undefined
     ? []
-    : nominalsIn(type).filter(
-        (use): use is TypeUse => use.entity.declaration.kind !== 'ExternStructDeclaration',
-      );
+    : nominalsIn(type).filter((use): use is TypeUse => isFielded(use.entity.declaration));
 }
 
 function reachedBy(edge: FieldEdge): FieldedDeclaration {

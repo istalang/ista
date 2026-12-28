@@ -2,87 +2,59 @@
 
 enum E0<T>:
     Pair(next: E1<(T, T)>)
-    #~^ 5146 `E1<(T, T)>`
     Many(next: E1<Array<T>>)
-    #~^ 5146 `E1<Array<T>>`
     End
 enum E1<T>:
     Pair(next: E2<(T, T)>)
-    #~^ 5146 `E2<(T, T)>`
     Many(next: E2<Array<T>>)
-    #~^ 5146 `E2<Array<T>>`
     End
 enum E2<T>:
     Pair(next: E3<(T, T)>)
-    #~^ 5146 `E3<(T, T)>`
     Many(next: E3<Array<T>>)
-    #~^ 5146 `E3<Array<T>>`
     End
 enum E3<T>:
     Pair(next: E4<(T, T)>)
-    #~^ 5146 `E4<(T, T)>`
     Many(next: E4<Array<T>>)
-    #~^ 5146 `E4<Array<T>>`
     End
 enum E4<T>:
     Pair(next: E5<(T, T)>)
-    #~^ 5146 `E5<(T, T)>`
     Many(next: E5<Array<T>>)
-    #~^ 5146 `E5<Array<T>>`
     End
 enum E5<T>:
     Pair(next: E6<(T, T)>)
-    #~^ 5146 `E6<(T, T)>`
     Many(next: E6<Array<T>>)
-    #~^ 5146 `E6<Array<T>>`
     End
 enum E6<T>:
     Pair(next: E7<(T, T)>)
-    #~^ 5146 `E7<(T, T)>`
     Many(next: E7<Array<T>>)
-    #~^ 5146 `E7<Array<T>>`
     End
 enum E7<T>:
     Pair(next: E8<(T, T)>)
-    #~^ 5146 `E8<(T, T)>`
     Many(next: E8<Array<T>>)
-    #~^ 5146 `E8<Array<T>>`
     End
 enum E8<T>:
     Pair(next: E9<(T, T)>)
-    #~^ 5146 `E9<(T, T)>`
     Many(next: E9<Array<T>>)
-    #~^ 5146 `E9<Array<T>>`
     End
 enum E9<T>:
     Pair(next: E10<(T, T)>)
-    #~^ 5146 `E10<(T, T)>`
     Many(next: E10<Array<T>>)
-    #~^ 5146 `E10<Array<T>>`
     End
 enum E10<T>:
     Pair(next: E11<(T, T)>)
-    #~^ 5146 `E11<(T, T)>`
     Many(next: E11<Array<T>>)
-    #~^ 5146 `E11<Array<T>>`
     End
 enum E11<T>:
     Pair(next: E12<(T, T)>)
-    #~^ 5146 `E12<(T, T)>`
     Many(next: E12<Array<T>>)
-    #~^ 5146 `E12<Array<T>>`
     End
 enum E12<T>:
     Pair(next: E13<(T, T)>)
-    #~^ 5146 `E13<(T, T)>`
     Many(next: E13<Array<T>>)
-    #~^ 5146 `E13<Array<T>>`
     End
 enum E13<T>:
     Pair(next: E14<(T, T)>)
-    #~^ 5146 `E14<(T, T)>`
     Many(next: E14<Array<T>>)
-    #~^ 5146 `E14<Array<T>>`
     End
 enum E14<T>:
     Pair(next: E15<(T, T)>)

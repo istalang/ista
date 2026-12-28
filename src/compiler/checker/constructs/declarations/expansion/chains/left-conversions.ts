@@ -1,6 +1,6 @@
 /**
  * The values a generic function's code puts into an `any` that only an instantiation decides
- * (§8.3), kept as every such question is: closed over the calls it makes (../closed-over-calls.ts).
+ * (§8.3), kept as every such question is: closed over the calls it makes (../closed-over-uses.ts).
  * A value written into an `any` whose type, or the `any` type, names the function's own type
  * parameters: only an instantiation says which type is put in. A read puts none in: a test takes
  * no value out of an `any` type as another (§11.3, constructs/patterns/walk/selecting/).
@@ -16,7 +16,7 @@ import {
 } from '../../../../types/fitting/any-conversions.ts';
 import { mentionsAnyOf } from '../../../../types/parts/type-parts.ts';
 import type { OpenKey } from '../../../../types/type/index.ts';
-import { type ClosedCalls, type Instance, typeMappingOf } from '../closed-over-calls.ts';
+import { type ClosedUses, type Instance, typeMappingOf } from '../closed-over-uses.ts';
 
 /** A value an instantiation puts into an `any`. */
 export interface DecidedConversion {
@@ -33,7 +33,7 @@ export class LeftConversions {
   readonly #checker: CheckerContext;
   readonly #left: (declaration: FunctionDeclaration) => readonly Conversion[];
 
-  constructor(checker: CheckerContext, closed: ClosedCalls) {
+  constructor(checker: CheckerContext, closed: ClosedUses) {
     this.#checker = checker;
     this.#left = closed.over<Conversion>({
       name: 'conversions left',
@@ -46,7 +46,7 @@ export class LeftConversions {
 
   /** What `call`'s function left, as its type arguments decide it. */
   decidedBy(call: Instance): readonly DecidedConversion[] {
-    const mapping = typeMappingOf(this.#checker, call);
+    const mapping = typeMappingOf(this.#checker, call.function.typeParameters, call.typeArguments);
     return this.#left(call.function).map(({ to, member }) => ({
       conversion: { to: mapping.any(to), member: mapping.type(member) },
       by: 'code',

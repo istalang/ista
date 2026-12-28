@@ -40,10 +40,12 @@ import {
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
+import { ownParametersOf } from '../../../rules/reach/index.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
+import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
@@ -53,7 +55,8 @@ import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
 import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
-import type { ClosedCalls } from '../expansion/closed-over-calls.ts';
+import { type ClosedUses, isCounted } from '../expansion/closed-over-uses.ts';
+import { isFielded } from '../expansion/types.ts';
 import { AnnotationReads, instanceAt, type Reading } from './annotation-reads.ts';
 import { AnyEntries } from './any-entries.ts';
 import { AnyReads } from './any-reads.ts';
@@ -151,7 +154,7 @@ export class NotedChecks {
 /** What judges an instantiation, each by what the code instantiated asks of it. */
 interface Instantiating {
   readonly checker: CheckerContext;
-  readonly closed: ClosedCalls;
+  readonly closed: ClosedUses;
   readonly requirements: ReductionRequirements;
   readonly anyEntries: AnyEntries;
   readonly anyReads: AnyReads;
@@ -219,20 +222,28 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
  * annotations make with no call written (annotation-reads.ts), instantiated there too.
  */
 function instantiated(
-  checks: Instantiating,
+  checks: Checking,
   declaration: Instantiable,
   typeArguments: Substitution,
 ): Reading {
   const { checker, closed, requirements, anyEntries, anyReads, narrowedTraits } = checks;
-  // Asked first: what a function past the budget holds was never closed (5146). A function is
-  // refused where its type arguments are known, its generic caller being past too; a type
-  // wherever it is named, every walk over it reading its fields.
+  // Asked first: what a declaration past the budget holds was never closed (5146). It is refused
+  // where its type arguments are known. Given a user's own type parameters it is left to that
+  // user where the user is past too, refused in its turn: a function by whoever instantiates it,
+  // a type wherever it is named. A function never called has no such place, so a type its code
+  // names is refused there.
+  const given = [...typeArguments.values()];
+  const leftToUser = () =>
+    checker.inputs
+      .itemsOf(checks.module)
+      .filter(isCounted)
+      .filter((user) => declaration.kind === 'FunctionDeclaration' || isFielded(user))
+      .some(
+        (user) =>
+          given.some((type) => mentionsAnyOf(type, ownParametersOf(user))) && closed.isPast(user),
+      );
   const isPast =
-    declaration.kind === 'FunctionDeclaration'
-      ? closed.isPast(declaration) && [...typeArguments.values()].every(isKnown)
-      : declaration.kind !== 'TypeAliasDeclaration' &&
-        declaration.kind !== 'ExternStructDeclaration' &&
-        closed.isPast(declaration);
+    isCounted(declaration) && closed.isPast(declaration) && (given.every(isKnown) || !leftToUser());
   if (isPast) {
     return { problem: chainPastBudget, carried: [] };
   }

@@ -2,47 +2,19 @@
 # budget as a written type's are, once its default is checked.
 
 struct W0<T> { a = none as W1<(T, T)>?, b = none as W1<Array<T>>? }
-#~^ 5146 `W1<(T, T)>`
-#~^^ 5146 `W1<Array<T>>`
 struct W1<T> { a = none as W2<(T, T)>?, b = none as W2<Array<T>>? }
-#~^ 5146 `W2<(T, T)>`
-#~^^ 5146 `W2<Array<T>>`
 struct W2<T> { a = none as W3<(T, T)>?, b = none as W3<Array<T>>? }
-#~^ 5146 `W3<(T, T)>`
-#~^^ 5146 `W3<Array<T>>`
 struct W3<T> { a = none as W4<(T, T)>?, b = none as W4<Array<T>>? }
-#~^ 5146 `W4<(T, T)>`
-#~^^ 5146 `W4<Array<T>>`
 struct W4<T> { a = none as W5<(T, T)>?, b = none as W5<Array<T>>? }
-#~^ 5146 `W5<(T, T)>`
-#~^^ 5146 `W5<Array<T>>`
 struct W5<T> { a = none as W6<(T, T)>?, b = none as W6<Array<T>>? }
-#~^ 5146 `W6<(T, T)>`
-#~^^ 5146 `W6<Array<T>>`
 struct W6<T> { a = none as W7<(T, T)>?, b = none as W7<Array<T>>? }
-#~^ 5146 `W7<(T, T)>`
-#~^^ 5146 `W7<Array<T>>`
 struct W7<T> { a = none as W8<(T, T)>?, b = none as W8<Array<T>>? }
-#~^ 5146 `W8<(T, T)>`
-#~^^ 5146 `W8<Array<T>>`
 struct W8<T> { a = none as W9<(T, T)>?, b = none as W9<Array<T>>? }
-#~^ 5146 `W9<(T, T)>`
-#~^^ 5146 `W9<Array<T>>`
 struct W9<T> { a = none as W10<(T, T)>?, b = none as W10<Array<T>>? }
-#~^ 5146 `W10<(T, T)>`
-#~^^ 5146 `W10<Array<T>>`
 struct W10<T> { a = none as W11<(T, T)>?, b = none as W11<Array<T>>? }
-#~^ 5146 `W11<(T, T)>`
-#~^^ 5146 `W11<Array<T>>`
 struct W11<T> { a = none as W12<(T, T)>?, b = none as W12<Array<T>>? }
-#~^ 5146 `W12<(T, T)>`
-#~^^ 5146 `W12<Array<T>>`
 struct W12<T> { a = none as W13<(T, T)>?, b = none as W13<Array<T>>? }
-#~^ 5146 `W13<(T, T)>`
-#~^^ 5146 `W13<Array<T>>`
 struct W13<T> { a = none as W14<(T, T)>?, b = none as W14<Array<T>>? }
-#~^ 5146 `W14<(T, T)>`
-#~^^ 5146 `W14<Array<T>>`
 struct W14<T> { a = none as W15<(T, T)>?, b = none as W15<Array<T>>? }
 struct W15<T> { a = none as W16<(T, T)>?, b = none as W16<Array<T>>? }
 struct W16<T> { a = none as W17<(T, T)>?, b = none as W17<Array<T>>? }
@@ -53,9 +25,7 @@ struct W20<T> { a = none as W21<(T, T)>?, b = none as W21<Array<T>>? }
 struct W21<T> { a = none as W22<(T, T)>?, b = none as W22<Array<T>>? }
 struct W22<T> { a = none as W23<(T, T)>?, b = none as W23<Array<T>>? }
 struct W23<T> { a = none as W24<(T, T)>?, b = none as W24<Array<T>>? }
-#~^ 5617 `a`
-#~^^ 5617 `b`
-struct W24<T> { v: T? }
+struct W24<T> { n: Int }
 
 fn held(w: W0<Int>?) -> Int: 1
 #~^ 5146 `W0<Int>`
