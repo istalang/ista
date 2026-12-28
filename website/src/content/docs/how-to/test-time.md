@@ -8,9 +8,13 @@ references:
   - src/stdlib/testing/testing.ista
   - src/stdlib/time/time.ista
 next:
+  - reference/testing
+  - reference/testing-instances
+  - reference/mocks
   - how-to/mock
   - how-to/test-crashes
-  - reference/testing
+  - reference/dates-and-times
+  - std/testing
 ---
 
 An order that isn't paid within two weeks is cancelled. A test can't wait two weeks, so it moves a clock of its own. This is the order:

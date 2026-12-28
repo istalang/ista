@@ -14,7 +14,8 @@ references:
 next:
   - tools/cli
   - tools/editors
-  - reference/testing
+  - reference/own-messages
+  - concepts/types
 ---
 
 The compiler checks a whole program before any of it runs, and `ista check` lists every problem it finds. Here a function promises a text and gives a number:

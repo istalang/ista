@@ -7,8 +7,13 @@ references:
   - docs/spec/15-concurrency/03-inboxes.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
 next:
+  - concepts/starting-work
+  - reference/awaiting
+  - reference/futures
+  - reference/inboxes
   - how-to/deadlines
   - how-to/reminders
+  - reference/awaitables
 ---
 
 An `await` waits for one thing. `select` waits for several and carries on with the first, so one function can wait for a vote and a time limit together.

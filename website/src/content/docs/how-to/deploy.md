@@ -10,7 +10,10 @@ references:
 next:
   - concepts/versions
   - how-to/fix-frozen
+  - how-to/node-host
+  - how-to/own-store
   - tools/cli
+  - how-to/cancel
 ---
 
 A deploy adds a build and takes none away. This continues [the shop's host](/how-to/node-host/), whose server loads every file in `builds`. After a change to the program, build it under a new name:

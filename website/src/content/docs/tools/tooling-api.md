@@ -12,9 +12,9 @@ references:
   - src/documentation
   - src/formatter
 next:
-  - tools/runtime-api
-  - tools/compiler-errors
+  - tools/editors
   - tools/cli
+  - tools/runtime-api
 ---
 
 `@istalang/ista/formatter` formats code, and `@istalang/ista/documentation` does the rest. Both need Node.js, so they don't run in a page, and both have TypeScript types.

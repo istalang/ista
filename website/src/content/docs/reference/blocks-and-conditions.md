@@ -6,6 +6,9 @@ references:
   - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
 next:
   - reference/patterns
+  - reference/narrowing
+  - reference/optionals
+  - reference/loops
 ---
 
 In many languages, choosing a value takes a variable that each branch fills. In Ista the `if` is the value itself, so the result can be a `const`, and no branch can forget to give one.

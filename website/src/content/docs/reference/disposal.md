@@ -4,6 +4,13 @@ description: What a program lets go of is cleaned up by itself. A timer stops, a
 references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/07-variables-and-references/01-variables.md
+next:
+  - concepts/lifetimes
+  - concepts/value-properties
+  - reference/disposable-types
+  - reference/weak-references
+  - how-to/cancel
+  - reference/shared-structs
 ---
 
 An order that is paid needs no reminder, and one that nobody stops would still be sent. In Ista it stops because nothing holds it any longer:

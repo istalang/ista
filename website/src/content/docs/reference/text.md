@@ -6,6 +6,12 @@ references:
   - docs/spec/19-standard-library/03-built-in-types.md
   - src/stdlib/strings/strings.ista
   - src/stdlib/regex/regex.ista
+next:
+  - std/types/string
+  - std/strings
+  - std/regex
+  - how-to/validate
+  - reference/built-in-traits
 ---
 
 Text in a program is mostly put together from values, tidied after someone typed it, or checked. Each has a short form.

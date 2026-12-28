@@ -8,9 +8,13 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
 next:
-  - how-to/cancel
-  - std/fanout
+  - concepts/starting-work
+  - reference/futures
   - std/futures
+  - std/fanout
+  - reference/select
+  - how-to/cancel
+  - how-to/call-an-api
 ---
 
 Asking five suppliers one after the other takes five times as long as it has to. Start every call first, then wait for them together:

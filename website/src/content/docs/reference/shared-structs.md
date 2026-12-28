@@ -5,8 +5,13 @@ references:
   - docs/spec/05-declarations/04-shared-structs.md
   - docs/spec/10-expressions-and-operators/02-operators.md
 next:
-  - reference/disposable-types
+  - concepts/changing-and-sharing
+  - concepts/choosing-a-data-type
+  - concepts/passing-values
   - reference/weak-references
+  - reference/disposable-types
+  - reference/structs
+  - concepts/values-and-handles
 ---
 
 Structs and lists are values: whoever is given one has a value of their own. That keeps code apart that should stay apart, but sometimes several parts of a program must change one thing. For that, a struct is declared `shared`.

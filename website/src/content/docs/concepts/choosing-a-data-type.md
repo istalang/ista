@@ -14,6 +14,10 @@ next:
   - reference/structs
   - reference/enums
   - reference/unions
+  - reference/tuples
+  - reference/anonymous-structs
+  - reference/literal-types
+  - reference/shared-structs
 ---
 
 The same data can often be written as several types. Two results of a function fit a tuple or a struct, an order's status fits a list of words or an enum, and a customer's contact fits a union or an enum. All of these put values together or choose between them, which is why one is taken for another.

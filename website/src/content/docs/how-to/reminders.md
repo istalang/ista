@@ -9,7 +9,11 @@ references:
 next:
   - how-to/deadlines
   - how-to/schedule
+  - reference/select
+  - reference/dates-and-times
   - concepts/lifetimes
+  - how-to/test-time
+  - tutorials/approval
 ---
 
 Dana has to answer a request and forgets it. Write the reminders as a loop of their own, and let it run beside the wait for the answer:

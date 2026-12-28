@@ -12,6 +12,10 @@ next:
   - how-to/test-crashes
   - how-to/retry
   - concepts/awaits-and-commits
+  - reference/jobs
+  - how-to/call-an-api
+  - how-to/deliver-events
+  - tutorials/payment
 ---
 
 Two kinds of call can run twice. A direct call runs again when a crash undoes the code since the last save, and a job runs again until its result is saved.

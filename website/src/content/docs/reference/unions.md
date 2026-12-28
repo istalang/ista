@@ -5,6 +5,14 @@ references:
   - docs/spec/04-types/02-unions.md
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/08-generics-and-traits/05-type-conditions.md
+next:
+  - concepts/choosing-a-data-type
+  - concepts/taking-many-types
+  - reference/enums
+  - reference/narrowing
+  - reference/patterns
+  - reference/type-operators
+  - concepts/types
 ---
 
 A shop reaches a customer by email or by phone, and each needs different data. One struct for both would have fields that are sometimes empty. With a union, a value is one or the other, and the compiler makes you find out which before you use it:

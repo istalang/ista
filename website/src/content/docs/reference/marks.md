@@ -4,7 +4,12 @@ description: A mark is a word before fn that says whether a function is durable 
 references:
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
 next:
+  - concepts/words-before-fn
+  - concepts/durable-and-live
   - reference/mark-parameters
+  - concepts/value-properties
+  - reference/jobs
+  - reference/instances
 ---
 
 Durable code is saved, and live code belongs to a running process. One must not end up holding what only the other can keep, so each function's mark says which kind it is. Here a plain function, two durable ones and a live one work together:

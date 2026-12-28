@@ -12,7 +12,11 @@ references:
 next:
   - concepts/lifetimes
   - reference/disposal
+  - reference/cleanup
   - how-to/deadlines
+  - concepts/starting-work
+  - reference/jobs
+  - tutorials/payment
 ---
 
 An order is being packed, and it should stop: the time is up, or the customer changed their mind. In Ista a call runs only as long as something holds it, so you let go of it:

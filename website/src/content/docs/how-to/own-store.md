@@ -11,8 +11,10 @@ references:
   - src/definition/formats/format.ts
 next:
   - how-to/node-host
-  - how-to/deploy
   - tools/runtime-api
+  - how-to/deploy
+  - concepts/overview
+  - concepts/awaits-and-commits
 ---
 
 The runtime saves through a **store**, an object with seven functions that you write over your database. You never need to look into the texts it saves:

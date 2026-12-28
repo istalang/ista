@@ -8,8 +8,12 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - src/stdlib/futures/futures.ista
 next:
+  - reference/externs
+  - reference/jobs
   - how-to/retry
   - how-to/idempotent-calls
+  - how-to/parallel
+  - reference/json-values
   - tutorials/agent
 ---
 

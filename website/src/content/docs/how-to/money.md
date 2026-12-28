@@ -6,6 +6,7 @@ references:
   - src/stdlib/math/math.ista
   - docs/spec/03-literals-and-values/04-numbers.md
 next:
+  - reference/numbers
   - std/decimal
 ---
 

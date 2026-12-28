@@ -4,8 +4,10 @@ description: Everyday Ista on one page, shown on the order of a small shop, from
 references:
   - docs/spec/00-cheat-sheet/00-cheat-sheet.md
 next:
+  - concepts/overview
   - tutorials/approval
   - concepts/values-and-handles
+  - reference/files-and-names
 ---
 
 If you know Python, TypeScript or Kotlin, most of this looks familiar. A small shop provides the examples, and each part links to the page with the full rules.

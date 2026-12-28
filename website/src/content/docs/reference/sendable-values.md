@@ -5,6 +5,13 @@ references:
   - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md
   - docs/spec/06-functions/04-function-types-and-closures.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
+next:
+  - concepts/value-properties
+  - concepts/passing-values
+  - reference/instances
+  - reference/json-values
+  - reference/jobs
+  - concepts/values-and-handles
 ---
 
 Instances share no memory, so whatever goes from one to another goes as a copy. A copied order is still an order. A copied inbox would be another inbox that nobody reads, so it isn't allowed. Here an order goes to an instance of its own:

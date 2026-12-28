@@ -14,6 +14,8 @@ references:
   - website/programs/expense/form.ista
   - docs/spec/19-standard-library/02-standard-modules.md
 next:
+  - start/quickstart
+  - concepts/overview
   - concepts/awaits-and-commits
   - tutorials/approval
 ---

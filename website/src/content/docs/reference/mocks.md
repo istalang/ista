@@ -6,6 +6,10 @@ references:
   - src/stdlib/testing/testing.ista
 next:
   - how-to/mock
+  - std/testing
+  - reference/testing
+  - reference/externs
+  - how-to/test-time
 ---
 
 A test has no host, so nobody provides the functions a program declares with `extern`. The test puts a function of its own in the place of each one it needs. This also lets it decide what the card service answers.

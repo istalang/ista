@@ -11,6 +11,8 @@ references:
   - skills/ista
 next:
   - tools/compiler-errors
+  - tools/editors
+  - tools/cli
 ---
 
 Models have seen little Ista. Without help they write something close to Python or TypeScript, and guess the rest. The package brings a skill that corrects this: one short file for daily work, and a few more that the agent opens when it needs them.

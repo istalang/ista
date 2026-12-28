@@ -5,9 +5,11 @@ references:
   - src/stdlib/json/json.ista
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
 next:
-  - how-to/validate
+  - reference/json-values
   - std/json
+  - how-to/validate
   - reference/annotations
+  - reference/externs
 ---
 
 A service sends an order as text, or wants one from you. `json.parse` turns text into a type of yours, and `json.stringify` turns a value into text:

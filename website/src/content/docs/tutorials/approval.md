@@ -14,8 +14,13 @@ references:
   - docs/spec/18-testing/00-testing.md
   - website/src/content/docs/how-to/deliver-events.md
 next:
+  - how-to/deadlines
+  - how-to/reminders
   - how-to/deliver-events
+  - how-to/test-time
   - how-to/node-host
+  - concepts/instances-and-messages
+  - reference/select
 ---
 
 A leave request that waits for days usually needs a table for its state, a job that sends reminders and another that finds expired requests. Here one small program does all three. Building it teaches you to wait for a person, set a deadline, run work alongside, and test five days in a moment.

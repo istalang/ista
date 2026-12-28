@@ -10,9 +10,13 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/host/entries/instance-calls.ts
 next:
+  - concepts/errors-and-panics
   - how-to/observe
   - how-to/deploy
-  - concepts/errors-and-panics
+  - tools/runtime-api
+  - reference/errors
+  - how-to/limit-code
+  - concepts/missing-and-failing
 ---
 
 A frozen instance has lost nothing: it stands at its last save, with everything it knew. Somebody has to look at it, remove the cause and retry it, or end it. The commands below use the shop from [Write a host in Node.js](/how-to/node-host/).

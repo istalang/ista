@@ -6,6 +6,11 @@ references:
   - src/stdlib/testing/testing.ista
 next:
   - reference/testing-instances
+  - std/testing
+  - tools/cli
+  - how-to/test-time
+  - how-to/mock
+  - how-to/test-crashes
 ---
 
 A test calls your code and compares what comes back with what should. It is written in Ista too, with functions from `/std/testing`.

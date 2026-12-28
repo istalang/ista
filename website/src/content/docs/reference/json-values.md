@@ -6,6 +6,11 @@ references:
   - src/stdlib/json/json.ista
 next:
   - how-to/json
+  - std/json
+  - reference/externs
+  - reference/annotations
+  - reference/sendable-values
+  - reference/built-in-traits
 ---
 
 The host and other services know nothing of a program's types, so values leave and enter as JSON. The types you wrote are enough for that, with no schema or converter beside them. This order becomes the text in the comment:

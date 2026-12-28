@@ -6,7 +6,12 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/13-modules-and-packages/01-modules.md
 next:
+  - concepts/function-forms
+  - reference/functions
   - reference/operator-functions
+  - reference/traits
+  - reference/references
+  - reference/parameter-words
 ---
 
 Ista has no classes. A struct only holds data, and what you can do with it are ordinary functions, so you can add one without touching the type. This cart has a function that builds it, one that changes it and one that reads it:

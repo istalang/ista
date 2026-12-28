@@ -10,9 +10,13 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
 next:
+  - reference/inboxes
+  - concepts/passing-values
+  - reference/instances
   - how-to/node-host
   - how-to/idempotent-calls
-  - reference/inboxes
+  - concepts/instances-and-messages
+  - tutorials/approval
 ---
 
 A payment arrives at your application, and one order among thousands is waiting for it. Three things bring them together: an inbox in the instance, a small function that fills it, and your host, which calls that function in the instance of the right name.

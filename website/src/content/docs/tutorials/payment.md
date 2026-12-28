@@ -13,6 +13,12 @@ references:
   - website/programs/payment
 next:
   - how-to/idempotent-calls
+  - how-to/retry
+  - how-to/cancel
+  - reference/cleanup
+  - concepts/errors-and-panics
+  - how-to/test-crashes
+  - reference/errors
 ---
 
 When the courier refuses a parcel, the customer must get their money back and the lamp must go back on the shelf. In this program each undo stands beside the step it undoes. Building it teaches you to pass on a failure, run code when a function ends, and test what a crash repeats.

@@ -5,6 +5,12 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/08-generics-and-traits/01-generics.md
   - docs/spec/10-expressions-and-operators/02-operators.md
+next:
+  - reference/shapes
+  - reference/literal-types
+  - reference/member-parameters
+  - reference/field-loops
+  - reference/structs
 ---
 
 A page lists orders, and the user picks the column to sort by. The choice arrives as a text, and each column needs its own code:

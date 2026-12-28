@@ -4,8 +4,13 @@ description: A struct is a type that groups named fields into one value. It is f
 references:
   - docs/spec/05-declarations/02-structs.md
 next:
-  - reference/associated-types
+  - concepts/choosing-a-data-type
+  - reference/anonymous-structs
+  - reference/shared-structs
+  - reference/destructuring
+  - reference/shapes
   - reference/mapped-types
+  - how-to/validate
 ---
 
 Without structs, an order would travel as three separate values, and each function would have to take all three in the right order. A struct makes them one value whose parts have names:

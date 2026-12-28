@@ -9,8 +9,11 @@ references:
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
 next:
   - reference/sendable-values
-  - reference/disposal
+  - concepts/values-and-handles
   - reference/marks
+  - reference/disposal
+  - reference/disposable-types
+  - concepts/lifetimes
 ---
 
 An order and an inbox can both be given to a function, but they behave differently from then on. The order is copied, any code may hold it, it can go to another instance, and nothing happens when it is dropped. For the inbox, none of that is true. Five properties of a value say which holds, and the compiler works them out from the value's type.

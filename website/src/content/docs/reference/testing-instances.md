@@ -5,6 +5,12 @@ references:
   - docs/spec/18-testing/00-testing.md
 next:
   - how-to/test-crashes
+  - how-to/test-time
+  - reference/testing
+  - reference/mocks
+  - std/testing
+  - reference/instances
+  - concepts/awaits-and-commits
 ---
 
 A test often has to act while the work it tests is waiting: move the clock, or check that the invoice went out. If it acts too early, the work isn't there yet. So a test can start an instance, wait until it stands still, and then look at it.

@@ -6,8 +6,13 @@ references:
   - docs/spec/06-functions/01-function-declarations.md
   - src/stdlib/runtime/runtime.ista
 next:
-  - reference/jobs
+  - concepts/starting-work
+  - concepts/awaits-and-commits
+  - reference/futures
   - reference/select
+  - reference/jobs
+  - reference/dates-and-times
+  - reference/awaitables
 ---
 
 Work that waits a month needs a point from which it can carry on. Every `await` in durable code is such a point. This subscription charges a card, waits thirty days and sends a reminder:

@@ -6,6 +6,8 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
 next:
   - how-to/deploy
+  - reference/instances
+  - how-to/fix-frozen
 ---
 
 An order is placed on Monday. On Wednesday you deploy a new version of the program, and on Friday the payment for Monday's order arrives.
