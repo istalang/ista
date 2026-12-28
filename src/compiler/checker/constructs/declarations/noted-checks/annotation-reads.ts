@@ -49,7 +49,7 @@ import type { Instance } from '../expansion/closed-over-uses.ts';
  * What an instantiation makes of what its function asks: the diagnostic of the first thing it
  * fails, made at the site instantiating it, or the calls it makes with no call written.
  */
-export interface Reading {
+export interface InstanceReading {
   readonly problem: ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined;
   readonly carried: readonly FunctionCall[];
 }
@@ -79,7 +79,7 @@ export class AnnotationReads {
    * What `call`'s function's reads make of its type arguments (the banner): the first thing one
    * fails, or the calls the values it puts into an `any` with no code writing them carry there.
    */
-  reading(call: Instance): Reading {
+  reading(call: Instance): InstanceReading {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
     const [unread] = this.#chains.reads.decided(call).flatMap((decided) => {

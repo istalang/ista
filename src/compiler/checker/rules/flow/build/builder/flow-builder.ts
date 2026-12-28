@@ -37,7 +37,7 @@ import { holdsNoValue } from '../../../../types/algebra/questions.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { type Constant, constantAlone, givingConstant, trailingConstants } from './constants.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';
-import { type Made as MadeSince, Scopes } from './scopes.ts';
+import { type MadeSince, Scopes } from './scopes.ts';
 
 /** Where an operation gives its value: a value made already, or a temporary of `type` to make. */
 export type Target = { readonly into: ValueId } | { readonly type: Type | undefined };

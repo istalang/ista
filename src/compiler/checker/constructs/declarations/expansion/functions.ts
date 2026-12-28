@@ -75,6 +75,7 @@ import type { Type } from '../../../types/type/index.ts';
 import type { InstanceChains } from './chains/instance-chains.ts';
 import { growingAmong, isGeneric } from './edges.ts';
 import {
+  apartFromSites,
   closedBy,
   type Edge,
   instantiatedBy,
@@ -83,7 +84,6 @@ import {
   type SitedEdge,
   sameEdges,
   sameReported,
-  unsited,
   usedBy,
 } from './function-edges.ts';
 import { type OpenCall, openRequirementCalls } from './open-requirement-calls.ts';
@@ -121,7 +121,7 @@ export class Expansion {
     this.#requirements = openRequirementCalls(checker);
     this.#edges = checker.entries.table({
       name: 'expansion edges',
-      compute: (caller) => unsited(this.#sitedEdges(caller)),
+      compute: (caller) => apartFromSites(this.#sitedEdges(caller)),
       equal: sameEdges,
     });
     this.#endless = checker.entries.table({

@@ -57,7 +57,7 @@ import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
 import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
 import { type ClosedUses, isCounted } from '../expansion/closed-over-uses.ts';
 import { isFielded } from '../expansion/types.ts';
-import { AnnotationReads, instanceAt, type Reading } from './annotation-reads.ts';
+import { AnnotationReads, type InstanceReading, instanceAt } from './annotation-reads.ts';
 import { anyEntries } from './any-entries.ts';
 import { anyReads } from './any-reads.ts';
 import { problemOf } from './instantiated-items.ts';
@@ -227,7 +227,7 @@ function instantiated(
   checks: Checking,
   declaration: Instantiable,
   typeArguments: Substitution,
-): Reading {
+): InstanceReading {
   const { checker, closed, requirements, problems } = checks;
   // Asked first: what a declaration past the budget holds was never closed (5146). It is refused
   // where its type arguments are known. Given a user's own type parameters it is left to that
@@ -257,7 +257,7 @@ function instantiated(
     return { problem: undefined, carried: [] };
   }
   const instance = instanceAt(declaration, typeArguments);
-  const problem = problems.reduce<Reading['problem']>(
+  const problem = problems.reduce<InstanceReading['problem']>(
     (found, of) => found ?? of(instance),
     undefined,
   );
