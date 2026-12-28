@@ -43,7 +43,11 @@ Examples come from the shop of `WORDS-AND-EXAMPLES.md`.
 - A tutorial or a how-to links each thing of the language it uses to that thing's reference page, where
   it first appears.
 - `start/quickstart` links to `/how-to/node-host/` in its text, where it says what runs the program,
-  and names it first in its `next`.
+  and names it first in its `related`.
+- A page ends with its related pages under "Related": the page after it in a section read in order,
+  then those its front matter names (`related`, at most seven, earlier pages allowed, never the page
+  right after). Every written page's list is chosen by the rule of `website/README.md`: the
+  side-by-side page that compares its thing first, and that page names its things' pages back.
 
 ## The pages
 

@@ -27,13 +27,13 @@ title: Set a deadline
 description: How a workflow stops waiting after a fixed time, with a timer beside what it waits for.
 references:
   - docs/spec/15-concurrency/04-select.md
-next:
+related:
   - how-to/reminders
 ---
 ```
 
 - **How to write it** is in `WRITING.md`: what a page answers, its length, its prose, and how to name the language. Its words and the examples' shop are in `WORDS-AND-EXAMPLES.md`.
-- **`references`** are the files the page is written from, for whoever rewrites it. The site ends a page with its related pages, under "Related", by title and description, so the text never lists that. In the sections read in order it starts with the page after this one; **`next`** are the slugs of up to seven others, an earlier page among them where it is the relevant one.
+- **`references`** are the files the page is written from, for whoever rewrites it. The site ends a page with its related pages, under "Related", by title and description, so the text never lists that. In the sections read in order it starts with the page after this one; **`related`** are the slugs of up to seven others, the most relevant first, an earlier page among them where it is the relevant one: the side-by-side page that compares the page's thing, then what the thing builds on or is confused with, a how-to or tutorial that uses it, the concept behind it. The list is chosen, not complete; a side-by-side page and the pages of its things name each other, so a new one is added at both ends.
 - **`description` is the page's answer.** It stands under the title, in search and in `llms.txt`, so the text doesn't repeat it.
 - **Remove `stub: true`** when you write a page. It keeps a page out of `llms.txt` and says so on it.
 - **Plain Markdown only,** no MDX: each page is also served as Markdown, and a component would be missing there.

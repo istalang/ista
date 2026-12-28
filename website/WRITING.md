@@ -24,7 +24,7 @@ These five are what a page answers, **never its headings**. A reader who opens t
 - Put each surprise where it belongs. Most stand in the section of the rule they come from, as a sentence, a list item or a caution. A section of its own is for one surprise large enough to need it, under its own name.
 - The parts take the form the subject asks for. A small page may answer three of them in one paragraph. A page about one rule needs one heading, a page about five forms needs five. The order may change where the subject reads better so.
 
-A page has no closing links and no summary: the site adds the list of next pages itself, from the page's front matter. Links inside the text stand where a reader needs them.
+A page has no closing links and no summary: the site adds the list of related pages itself, from the page's front matter (`related`, in the README). Links inside the text stand where a reader needs them.
 
 Every sentence tells the reader something they need and don't have yet; cut any that doesn't.
 
