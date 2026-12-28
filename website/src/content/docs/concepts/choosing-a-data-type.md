@@ -1,6 +1,6 @@
 ---
 title: Choosing a type for your data
-description: 'A struct, a tuple, an enum, a union, literal types and a type alias, side by side: what each holds, and which fits data that belongs together or comes in kinds.'
+description: 'A struct, with or without a name, a tuple, an enum, a union, literal types, a type alias, a shared struct and an extern struct, side by side: what each holds and when it fits.'
 references:
   - docs/spec/04-types/02-unions.md
   - docs/spec/04-types/03-literal-types.md

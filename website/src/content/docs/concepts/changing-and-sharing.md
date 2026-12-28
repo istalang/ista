@@ -1,6 +1,6 @@
 ---
 title: Changing, keeping and sharing data
-description: 'The ways data is changed, kept and shared, side by side: a copy, clone, mut, esc, a reference, a shared struct and a weak reference. For each, who sees a change.'
+description: 'The ways data is changed, kept and shared, side by side: a copy, clone, mut, esc, a reference, a shared struct, a weak reference, a transient let and using. For each, who sees a change.'
 references:
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/07-variables-and-references/01-variables.md
@@ -15,7 +15,7 @@ next:
 
 Data is copied when it is given away. A function that gets your list gets a list of its own, so nothing it does changes yours, and you can read each function by itself. Programs still need the opposite at times: a function that fills the caller's list, a counter that several calls raise, a table that a function shares with the calls inside it.
 
-Each of those has a word of its own, written where it happens. They are easy to mix up because all of them are about the same two questions, who sees a change and who keeps a value. Four of them stand at a parameter, and three say that one thing is reached from several places.
+Each of those has a word of its own, written where it happens. They are easy to mix up because all of them are about the same two questions, who sees a change and who keeps a value. Three of them stand at a parameter, and three say that one thing is reached from several places.
 
 ## A copy: what giving a value away does
 
