@@ -13,3 +13,7 @@ phases:
     title: Function and type pages
     needs: [p1]
     worktree: own
+  - id: p3
+    title: Links from how-tos and tutorials
+    needs: [p2a, p2b, p2c]
+    worktree: own

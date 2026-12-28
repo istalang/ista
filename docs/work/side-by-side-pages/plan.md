@@ -17,7 +17,8 @@ Nine docs pages that each tell look-alike things apart in one place, and a page 
 
 One small phase in the lead's session fixes every shared file, then three parallel phases write three
 pages each, grouped by the part of the spec they read. Pages are independent once the shared files
-exist, so nothing else stays sequential.
+exist, so nothing else stays sequential. A last phase, asked for after those merged, links the how-tos
+and tutorials to the reference.
 
 - **QA skipped in every phase.** The site's build compiles each `ista` fence, holds an `error` fence to
   its code and checks every link and anchor; no behaviour exists beyond that. CI runs that build, so
@@ -49,6 +50,19 @@ states the shape of `design.md`, "The page kind", and the sidebar's order and th
 ## P2c · Function and type pages
 
 `taking-many-types`, `function-forms`, `missing-and-failing`.
+
+## P3 · Links from how-tos and tutorials
+
+The docs' order is now Start, Concepts, Language, Tutorials, How-to, the std's sections, Tools, so a
+tutorial or a how-to comes after the reference and leans on it. Each of the 24 `how-to/` pages and the
+4 `tutorials/` pages links every thing of the language it uses to that thing's reference page, where
+the thing first appears on the page (`WRITING.md`, "The reader").
+
+Done when, on each of those pages: every construct, type and std facility of its text and examples that
+has a reference page is linked to it at its first mention in the text; no link leads to a page that
+doesn't explain the thing; nothing else of the page changed, its word limit holds, and tracker Q273 is
+removed. Lint and the quick tests of `website/src/docs` pass. A reviewer examines it; QA is skipped as
+in every phase.
 
 ## Acceptance of P2a, P2b and P2c
 

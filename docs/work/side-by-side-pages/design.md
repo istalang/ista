@@ -38,10 +38,10 @@ Examples come from the shop of `WORDS-AND-EXAMPLES.md`.
 
 ## The sections' order, and the quickstart
 
-- `How-to` stands before `Language reference` in `page-list.ts`: Start, Concepts, Tutorials, How-to,
-  Language reference, the std's sections, Tools. `WRITING.md` ("The reader") says so, and that a how-to
-  says a term of the reference in a clause and links to it, as every page does for what comes later.
-  The how-to pages themselves aren't rewritten.
+- The sections of `page-list.ts` stand in this order: Start, Concepts, Language (the reference, under
+  that label), Tutorials, How-to, the std's sections, Tools. `WRITING.md` ("The reader") says so.
+- A tutorial or a how-to links each thing of the language it uses to that thing's reference page, where
+  it first appears.
 - `start/quickstart` links to `/how-to/node-host/` in its text, where it says what runs the program,
   and names it first in its `next`.
 
