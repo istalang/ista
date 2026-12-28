@@ -44,6 +44,20 @@ export function expectationIn(
 }
 
 /**
+ * Whether what is expected of `type` (`expectationIn`) only advises: no equality or bound a match
+ * made tells it, of its own or of a variable above, so only an expected type or the values beside
+ * it do.
+ */
+export function isAdvisedIn(type: Type, reading: SystemReading): boolean {
+  return (
+    type.kind === 'variable' &&
+    toldFromAbove(type.variable, reading, {
+      own: (each) => ownExpectation(each, reading, false),
+    }) === undefined
+  );
+}
+
+/**
  * What is expected of `variable` so far (i2-scope.md §3): the error type where it met it, as a
  * placeholder an unmade call abandoned did; what it is taken as, else its equality, else an upper
  * bound, the arguments' first; else what a variable it is related to from below is expected to
@@ -56,13 +70,17 @@ export function expectationOf(
 ): Type | undefined {
   const read = siblingsReadings[siblings];
   return toldFromAbove(variable, reading, {
-    own: (each) => ownExpectation(each, reading),
+    own: (each) => ownExpectation(each, reading, true),
     through: read && ((above) => siblingType(above, reading, read(reading.boundsOf(above)))),
   });
 }
 
 /** What `variable` itself tells is expected of it (`expectationOf`), none from a related one. */
-function ownExpectation(variable: OpenKey, reading: SystemReading): Type | undefined {
+function ownExpectation(
+  variable: OpenKey,
+  reading: SystemReading,
+  advised: boolean,
+): Type | undefined {
   if (reading.fallbackOf(variable)?.kind === 'error') {
     return errorType;
   }
@@ -73,7 +91,8 @@ function ownExpectation(variable: OpenKey, reading: SystemReading): Type | undef
     return anonymousStruct;
   }
   const { equal, upper } = reading.boundsOf(variable);
-  const bound = equal ?? upper.find((each) => !isAdvice(each)) ?? upper.find(isAdvice);
+  const bound =
+    equal ?? upper.find((each) => !isAdvice(each)) ?? (advised ? upper.find(isAdvice) : undefined);
   return reading.fixedOf(variable) ?? bound?.type;
 }
 

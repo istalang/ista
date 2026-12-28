@@ -17,3 +17,17 @@ fn twoArrays():
 fn twoMaps():
   const m: Map<String, Int> | Map<String, Bool> = [:]
   #~^ 5300 `[:]`
+
+struct Box<T> { v: T }
+
+# Alone in a part, nothing says its type; and a `struct{…}` gives no type of its own, so another
+# beside it tells it nothing (§8.1).
+fn aloneInAPart():
+  const held = Box{v: []}
+  #~^ 5300 `[]`
+  _ = held
+
+fn besideAnotherStructLiteral(c: Bool, xs: Array<Int>):
+  const picked = if c: struct{v: []} else: struct{v: xs}
+  #~^ 5300 `[]`
+  _ = picked

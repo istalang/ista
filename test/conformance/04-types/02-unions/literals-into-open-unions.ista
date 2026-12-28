@@ -1,0 +1,50 @@
+# A value goes into the member of a union written without a type parameter before one holding a
+# parameter takes it (§4.2, §8.1), a value of a literal type into its base as any other: so a
+# parameter beside `Int | String` is bound by neither a number nor a text, written in place or
+# typed, alone or as the branches of a value. Each call here gives `T` its other argument's `Bool`
+# alone. No error is reported here.
+
+fn first<T>(value: T | Int | String, other: T) -> T: other
+fn orNone<T>(value: T | String | None, other: T) -> T: other
+
+fn one() -> Int: 1
+fn str() -> String: "x"
+fn level() -> "low" | "high": "low"
+fn low() -> "low": "low"
+
+fn aLiteral() -> Bool: first("s", true)
+
+fn aLiteralTyped() -> Bool: first(low(), true)
+
+fn aStoredLiteral() -> Bool:
+  const s = "s"
+  first(s, true)
+
+fn aUnionOfLiterals() -> Bool: first(level(), true)
+
+fn typedBranches(c: Bool) -> Bool: first(if c: one() else: str(), true)
+
+fn writtenBranches(c: Bool) -> Bool: first(if c: "s" else: "t", true)
+
+fn aTypedBranchBesideAText(c: Bool) -> Bool: first(if c: str() else: "t", true)
+
+fn aTypedBranchBesideANumber(c: Bool) -> Bool: first(if c: one() else: 2, true)
+
+fn branchesOfTwoMembers(c: Bool) -> Bool: first(if c: one() else: "s", true)
+
+fn aHeldBranch(c: Bool) -> Bool: first(if c: level() else: 2, true)
+
+fn ofAMatch(n: Int) -> Bool:
+  first(match n:
+    case 0: "s"
+    case 1: one()
+    case _: 2
+  , true)
+
+fn anItem() -> Bool: first([1, 2][0], true)
+
+fn aFallback(n: Int?) -> Bool: first(n ?? "s", true)
+
+fn besideNone(c: Bool, held: ("low" | "high")?) -> Bool:
+  const ofBranches = orNone(if c: "s" else: none, true)
+  ofBranches and orNone(held, true)

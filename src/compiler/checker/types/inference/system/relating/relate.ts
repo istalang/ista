@@ -42,7 +42,7 @@ import { type Advise, adviseTupleLiterals } from '../../../fitting/fit/literal-a
 import { pairedTraitBound } from '../../../fitting/fit/paired-parts.ts';
 import { fitsByParts, type PartsRelation, pairsFit } from '../../../fitting/fit/parts.ts';
 import { type ProposedInstantiation, proposedAt } from '../../../fitting/met-instantiation.ts';
-import { sameNormalForm } from '../../../identity/identity.ts';
+import { memberHolding, sameNormalForm } from '../../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
 import { reducesOnceKnown } from '../../../parts/knowing.ts';
 import { traitBoundOn } from '../../../parts/substitution.ts';
@@ -171,7 +171,8 @@ function variableOf(type: Type, relating: Relating): OpenKey | undefined {
  * a variable take theirs among `found`'s, and its one member with variables takes what is left, as
  * one union: `Contact?` given for a `T?` gives `T` a `Contact`. Several members with variables take
  * what is left member by member, in the order written. A value of no union is fitting's to put into
- * a member, those without variables first.
+ * a member, those without variables first, and so is a union holding a literal whose base is such
+ * a member: `"low" | "high"` given for a `T | Int | String` is the `String`'s (fit/union-fit.ts).
  */
 function intoUnionHolding(expected: UnionType, found: Type, relating: Relating): boolean {
   if (found.kind !== 'union') {
@@ -181,6 +182,9 @@ function intoUnionHolding(expected: UnionType, found: Type, relating: Relating):
   const left = remainingMembers(found.members, fixed);
   if (left.length === 0) {
     return true;
+  }
+  if (left.some((member) => memberHolding(expected, member) !== undefined)) {
+    return false;
   }
   const [only] = open;
   if (open.length === 1 && only !== undefined) {
