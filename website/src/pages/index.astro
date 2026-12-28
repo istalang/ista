@@ -16,10 +16,16 @@ import Testing from '../landing/testing/testing.astro';
 import WhereItFits from '../landing/where-it-fits/where-it-fits.astro';
 import Why from '../landing/why/why.astro';
 import { site } from '../site.ts';
+import { socialCardTags } from '../social-card.ts';
 
-const title = `${site.name}: durable workflows as ordinary code`;
+// What people search for is a workflow engine, so the title and the description name one.
+const title = `${site.name}: the typed language that replaces your workflow engine`;
 const description =
-  'A typed language, shaped like Python, where an await survives a crash or restart: durable workflows, written as ordinary code.';
+  'Ista is a typed, Python-shaped language that replaces the workflow engine you would build: an await survives a crash or restart, so a durable workflow is ordinary code.';
+// A shared link shows its description beside the title and the card's image, so it repeats neither;
+// the README opens with the same words, which GitHub shows the same way.
+const sharedDescription =
+  'An await survives a crash or restart: a function is saved at every await, so it can pause for days and carry on from the same line.';
 ---
 <!doctype html>
 <html lang="en">
@@ -33,9 +39,11 @@ const description =
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={sharedDescription} />
     <meta property="og:url" content={site.url} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    {socialCardTags.map((tag) => <meta {...tag} />)}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

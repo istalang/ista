@@ -1,9 +1,9 @@
 {
   "name": "ista",
   "displayName": "Ista",
-  "description": "Ista, the typed language where an await survives a crash or restart: highlighting, errors as you type, completion, hover, go to definition, find references, rename, quick fixes and formatting.",
+  "description": "Ista, the typed language that replaces your workflow engine: highlighting, errors as you type, completion, hover, go to definition, find references, rename, quick fixes and formatting.",
   "publisher": "istalang",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "license": "Apache-2.0 WITH LLVM-exception",
   "homepage": "https://istalang.com/tools/editors/",
   "repository": {

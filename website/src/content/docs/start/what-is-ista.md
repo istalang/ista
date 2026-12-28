@@ -1,6 +1,6 @@
 ---
 title: What Ista is
-description: Ista is a typed language where an await survives a crash or restart. A durable function can wait days for people, other systems or dates, because its state is saved at every await.
+description: Ista is a typed language that replaces the workflow engine you would build. An await survives a crash or restart, and a durable function can wait days for people, other systems or dates, because its state is saved at every await.
 references:
   - docs/spec/01-overview/00-overview.md
   - docs/spec/14-persistence/00-persistence.md

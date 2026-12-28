@@ -1,7 +1,16 @@
 {
   "name": "@istalang/ista",
-  "version": "0.1.6",
-  "description": "Toolchain for Ista, a typed language where an await survives a crash or restart: durable workflows, written as ordinary code",
+  "version": "0.1.7",
+  "description": "Toolchain for Ista, the typed language that replaces your workflow engine: an await survives a crash or restart",
+  "keywords": [
+    "workflow-engine",
+    "durable-execution",
+    "durable-workflows",
+    "workflows",
+    "orchestration",
+    "programming-language",
+    "compiler"
+  ],
   "license": "Apache-2.0 WITH LLVM-exception",
   "author": "Arash Shakery",
   "repository": {
@@ -111,6 +120,9 @@
   "devDependencies": {
     "@arash16/tsm": "0.1.1",
     "@biomejs/biome": "2.6.2",
+    "@fontsource/geist": "6.0.1",
+    "@fontsource/geist-mono": "6.0.1",
+    "@types/fontkit": "2.0.9",
     "@types/node": "24.19.5",
     "@types/semver": "7.8.0",
     "@types/vscode": "1.91.0",
@@ -119,6 +131,7 @@
     "decimal.js": "10.6.0",
     "dependency-cruiser": "18.7.0",
     "fast-check": "4.10.2",
+    "fontkit": "2.0.4",
     "gpt-tokenizer": "4.1.2",
     "knip": "^6.43.0",
     "sharp": "0.35.6",

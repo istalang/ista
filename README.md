@@ -6,7 +6,7 @@
 </picture>
 </h1>
 
-**A typed language where an `await` survives a crash or restart.** Durable workflows, written as ordinary code: a function is saved at every `await`, so it can pause for days and carry on from the same line, with no replay and no workflow server to run.
+**A language where an `await` survives a crash or restart.** A function is saved at every `await`, so it can pause for days and carry on from the same line. Nothing is replayed, and the language is the workflow engine: it does the work of the queues, cron jobs and state tables you would wire together.
 
 [Why Ista](https://istalang.com/start/why-ista/) · [Quickstart](https://istalang.com/start/quickstart/) · [Agent skill](skills/ista/SKILL.md) · [VS Code extension](https://marketplace.visualstudio.com/items?itemName=istalang.ista)
 

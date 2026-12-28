@@ -6,13 +6,20 @@
  * The README's wordmarks stay in `.github/logo/`, never beside their sources: the READMEs already
  * published on npm and the VS Code Marketplace link to them there on `main`.
  *
- * GitHub reads no social card or avatar from a repository: those in `brand/uploads/` are uploaded
- * by hand, in the repository's and the organization's settings, so Git ignores them.
+ * GitHub reads no social card or avatar from a repository: each is uploaded by hand, in the
+ * repository's and the organization's settings. The social card is the site's, which the site's pages
+ * name (`website/src/site.ts`); the avatars have no other reader, so they go to `brand/uploads/`,
+ * which Git ignores.
+ *
+ * A source is written to be edited: its text is `<text>`, drawn as paths here (`outlined-text.ts`),
+ * and another source it shows is an `<image>` naming that file, inlined here, since a rasterizer
+ * given the text of an SVG reads no file beside it.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
+import { withOutlinedText } from './outlined-text.ts';
 
 const brand = import.meta.dirname;
 const root = dirname(brand);
@@ -21,6 +28,7 @@ const root = dirname(brand);
 const density = 600;
 
 const cornerRadius = / rx="[^"]*"/u;
+const shownSource = /href="(?<shown>[\w-]+)\.svg"/gu;
 
 interface Image {
   readonly source: string;
@@ -34,7 +42,7 @@ const images: Readonly<Record<string, Image>> = {
   '.github/logo/wordmark-on-light.png': { source: 'wordmark-on-light', height: 240 },
   '.github/logo/wordmark-tile.png': { source: 'wordmark-tile', height: 320 },
   '.vscode/extensions/ista/icon.png': { source: 'icon', height: 256 },
-  'brand/uploads/github-social-card.png': { source: 'github-social-card', height: 640 },
+  'website/public/social-card.png': { source: 'social-card', height: 640 },
   'brand/uploads/github-avatar.png': { source: 'symbol', height: 1024, square: true },
   'brand/uploads/github-avatar-is.png': { source: 'icon', height: 1024, square: true },
 };
@@ -52,13 +60,22 @@ function write(path: string, content: string | Buffer): void {
   writeFileSync(target, content);
 }
 
+/** A source as a rasterizer draws it whole: its text outlined, the sources it shows inlined. */
+function drawable(name: string): string {
+  return withOutlinedText(sourceOf(name)).replace(
+    shownSource,
+    (_, shown: string) =>
+      `href="data:image/svg+xml;base64,${Buffer.from(drawable(shown)).toString('base64')}"`,
+  );
+}
+
 for (const [path, name] of Object.entries(copies)) {
   write(path, sourceOf(name));
 }
 
 await Promise.all(
   Object.entries(images).map(async ([path, { source, height, square }]) => {
-    const svg = square ? sourceOf(source).replace(cornerRadius, '') : sourceOf(source);
+    const svg = square ? drawable(source).replace(cornerRadius, '') : drawable(source);
     write(path, await sharp(Buffer.from(svg), { density }).resize({ height }).png().toBuffer());
   }),
 );

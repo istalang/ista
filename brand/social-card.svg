@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640"><title>Ista: a typed language where programs wait for years</title>
+<defs><radialGradient id="g" cx="1010" cy="300" r="620" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#60ceef" stop-opacity=".17"/><stop offset="1" stop-color="#60ceef" stop-opacity="0"/></radialGradient></defs>
+<rect width="1280" height="640" fill="#0b1015"/><rect width="1280" height="640" fill="url(#g)"/>
+
+<image href="wordmark-on-dark.svg" x="79" y="98" width="336" height="152.32"/>
+<text x="80" y="330" font-family="Geist" font-weight="600" font-size="46" letter-spacing="-0.92" fill="#eaeff3">A typed language where</text>
+<text x="80" y="390" font-family="Geist" font-weight="600" font-size="46" letter-spacing="-0.92" fill="#60ceef">programs wait for years.</text>
+<text x="80" y="456" font-family="Geist" font-weight="400" font-size="26" fill="#a9b4be">Durable workflows,</text>
+<text x="80" y="494" font-family="Geist" font-weight="400" font-size="26" fill="#a9b4be">written as ordinary code.</text>
+<text x="80" y="550" font-family="Geist" font-weight="400" font-size="24" fill="#8b95a0">istalang.com</text>
+
+<rect x="668" y="160" width="532" height="320" rx="18" fill="#13191f" stroke="#2a323a" stroke-width="1.5"/>
+<rect x="669" y="281" width="530" height="42" fill="#ebb16c" fill-opacity=".13"/>
+<text x="708" y="226" font-family="Geist Mono" font-weight="400" font-size="22" fill="#eaeff3"><tspan fill="#60ceef">ista async fn</tspan> cover(order: Order):</text>
+<text x="734" y="268" font-family="Geist Mono" font-weight="400" font-size="22" fill="#eaeff3">warranty.start(order)</text>
+<text x="734" y="310" font-family="Geist Mono" font-weight="400" font-size="22" fill="#eaeff3"><tspan fill="#60ceef">await</tspan> time.delay(<tspan fill="#ebb16c">730d</tspan>)</text>
+<text x="734" y="352" font-family="Geist Mono" font-weight="400" font-size="22" fill="#eaeff3">warranty.expire(order)</text>
+<path d="M708 394H1160" stroke="#2a323a" stroke-width="1.5"/><circle cx="716" cy="428" r="7" fill="#ebb16c"/>
+<text x="736" y="436" font-family="Geist" font-weight="400" font-size="22" fill="#ebb16c">saved here, for two years</text>
+</svg>

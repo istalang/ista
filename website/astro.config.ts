@@ -14,6 +14,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import { sidebar } from './src/docs/sections.ts';
 import { site } from './src/site.ts';
+import { socialCardTags } from './src/social-card.ts';
 
 const components = './src/docs/components';
 
@@ -27,6 +28,7 @@ export default defineConfig({
       title: site.name,
       logo: { src: '../brand/wordmark-on-dark.svg', alt: '', replacesTitle: true },
       favicon: '/favicon.svg',
+      head: socialCardTags.map((attrs) => ({ tag: 'meta', attrs })),
       social: [{ icon: 'github', label: 'GitHub', href: site.repository }],
       sidebar,
       // A page ends with where to go from it (src/docs/next-pages.ts).
