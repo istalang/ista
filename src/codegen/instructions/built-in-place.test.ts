@@ -51,8 +51,8 @@ it('prices a constant built where it stands as its instructions, and leaves a la
     units: 2 * recordUnits + 3,
   });
   expect(builtInPlace(mapValue([['a', 1n]]), String)?.units).toBe(recordUnits);
-  // A node with no part is priced as one built, as the pool's walk prices it (runtime/run/holders/lifetimes/lifetimes.test.ts).
+  // A node with no part is the pool's own, which its walk shares (runtime/run/holders/lifetimes/lifetimes.test.ts).
   const colours = arrayValue([0, 1, 2].map((variant) => variantValue(0, variant, [])));
-  expect(builtInPlace(colours, String)?.units).toBe(recordUnits + 3 + 3 * recordUnits);
+  expect(builtInPlace(colours, String)).toBeUndefined();
   expect(builtInPlace(arrayValue(Array.from({ length: 16 }, () => 0n)), String)).toBeUndefined();
 });

@@ -160,7 +160,7 @@ describe('a write copying a node', () => {
 });
 
 describe('a constant made anew', () => {
-  it('spends for every node what the code building it would, a node with no part too, whatever its size', () => {
+  it("spends what the code building it part by part would, a node with no part the pool's own, whatever its size", () => {
     const spent: number[] = [];
     const lifetimes = new Lifetimes(
       () => [],
@@ -173,7 +173,6 @@ describe('a constant made anew', () => {
       arrayValue(Array.from({ length: count }, (_, variant) => variantValue(0, variant, [])));
     lifetimes.fresh(colours(3));
     lifetimes.fresh(colours(20));
-    // The price the code writing the small one in place spends (codegen/instructions/built-in-place.test.ts).
-    expect(spent).toEqual([recordUnits + 3 + 3 * recordUnits, recordUnits + 20 + 20 * recordUnits]);
+    expect(spent).toEqual([recordUnits + 3, recordUnits + 20]);
   });
 });

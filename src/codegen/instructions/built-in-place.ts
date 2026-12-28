@@ -5,7 +5,7 @@
  */
 
 import { childValues, type Value } from '../../definition/values/values.ts';
-import { nodeUnits } from '../../foundation/language/fuel-units.ts';
+import { isPartless, nodeUnits } from '../../foundation/language/fuel-units.ts';
 import { literal } from '../literal.ts';
 
 /** How many values, nodes and their parts, a constant is built of where it stands: past them the pool's is walked, in less code. */
@@ -13,7 +13,8 @@ const fewParts = 16;
 
 /**
  * `value` as the calls of the builders making it anew, each node held by what holds it, with the
- * units they spend. None for one of many parts, or holding what no builder here makes.
+ * units they spend. None for one of many parts, or holding what no builder here makes or a node
+ * of no part.
  */
 export function builtInPlace(
   value: Value | undefined,
@@ -32,6 +33,10 @@ function builderCall(
   built.parts += 1;
   if (value === null || typeof value !== 'object') {
     return literal(value);
+  }
+  // The pool's own, shared at no cost, which only its walk can give.
+  if (isPartless(value.kind, childValues(value).length)) {
+    return undefined;
   }
   const parts = childValues(value).flatMap((part) => builderCall(part, spellType, built) ?? []);
   if (parts.length < childValues(value).length) {

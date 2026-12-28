@@ -12,7 +12,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { ClosedUses, FunctionItems, Instance } from '../expansion/closed-over-uses.ts';
 
 /** What an instantiation fails, said at the site making it. */
-type Problem = (at: AnchoredSpan) => Diagnostic<AnchoredSpan>;
+export type Problem = (at: AnchoredSpan) => Diagnostic<AnchoredSpan>;
 
 /** One kind of item, and how an instantiation fails it. */
 export interface InstantiatedItems<Item> extends FunctionItems<Item> {

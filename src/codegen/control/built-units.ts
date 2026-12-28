@@ -17,12 +17,12 @@
  */
 
 import type { Instruction } from '../../definition/instructions/instruction.ts';
-import { nodeUnits } from '../../foundation/language/fuel-units.ts';
+import { nodeUnits, recordUnits } from '../../foundation/language/fuel-units.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 
 const nothing = (): number => 0;
 /** A value's record alone: what holds parts stored later, or none. */
-const record = (): number => nodeUnits('record', 0);
+const record = (): number => recordUnits;
 
 const built: Handlers<undefined, Instruction, [], number> = {
   tuple: (_, i) => nodeUnits(i.kind, i.elements.length),

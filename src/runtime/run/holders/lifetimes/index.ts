@@ -48,7 +48,7 @@ import {
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
-import { entryUnits, nodeUnits } from '../../../../foundation/language/fuel-units.ts';
+import { entryUnits, isPartless, nodeUnits } from '../../../../foundation/language/fuel-units.ts';
 import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
 import { forgetDerived } from '../../../../foundation/structures/memo/derived.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -73,19 +73,15 @@ function builtUnitsOf(node: CompositeValue): number {
 
 /**
  * `value` anew (`Lifetimes.fresh`), adding to `built` what its nodes cost in fuel: each what the
- * code building it would spend (codegen/instructions/built-in-place.ts `builtInPlace`), so a
- * literal has one price however it is written. A node with no part stays the pool's own, at the
- * same price.
+ * instructions building it would spend, so a literal has one price however it is written. A node
+ * with no part stays the pool's own, at no cost (`isPartless`).
  */
 function anew(value: Value, built: { units: number }): Value {
-  if (!isNode(value)) {
+  const parts = isNode(value) ? childValues(value) : [];
+  if (!isNode(value) || isPartless(value.kind, parts.length)) {
     return value;
   }
   built.units += builtUnitsOf(value);
-  const parts = childValues(value);
-  if (parts.length === 0 && value.kind !== 'array' && value.kind !== 'map') {
-    return value;
-  }
   const node = withChildValues(
     value,
     parts.map((part) => anew(part, built)),
