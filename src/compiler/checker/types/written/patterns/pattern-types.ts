@@ -127,10 +127,9 @@ export function downcastTargetOf(
   if (named.type.kind === 'any') {
     return namesNone;
   }
-  // What only an instantiation decides (a type parameter) may be inside, as its test is judged.
-  const { kind } = coverJudged(type, named.type, checker.typeRules);
   const held =
-    kind === 'undecided' || (kind !== 'none' && checker.traitObjects.canHold(named.type, from));
+    checker.traitObjects.canHold(named.type, from) &&
+    coverJudged(type, named.type, checker.typeRules).kind !== 'none';
   return held ? named : { kind: 'unheld', type: named.type };
 }
 
