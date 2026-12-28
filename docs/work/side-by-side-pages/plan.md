@@ -19,8 +19,9 @@ One small phase in the lead's session fixes every shared file, then three parall
 pages each, grouped by the part of the spec they read. Pages are independent once the shared files
 exist, so nothing else stays sequential.
 
-- **QA skipped in every phase.** `npm run site` compiles each `ista` fence, holds an `error` fence to
-  its code and checks every link and anchor; no behaviour exists beyond that.
+- **QA skipped in every phase.** The site's build compiles each `ista` fence, holds an `error` fence to
+  its code and checks every link and anchor; no behaviour exists beyond that. CI runs that build, so
+  no phase runs `npm run site`: a phase stops at lint and the quick tests of `website/src/docs`.
 - **A reviewer on each page phase,** cold: a comparison page restates other pages, so the risk is a
   wrong or drifting fact, which only a reader of the spec catches.
 - **P1 has no review of its own:** the merge review sees it whole.
@@ -29,10 +30,13 @@ exist, so nothing else stays sequential.
 ## P1 · Page kind and stubs
 
 The "Side by side" shape in `WRITING.md`, the group in `page-list.ts`, the nine pages as stubs with
-their final title, description and references, and the terms' homes in `WORDS-AND-EXAMPLES.md`.
+their final title, description and references, and the terms' homes in `WORDS-AND-EXAMPLES.md`. Also
+`design.md`, "The sections' order, and the quickstart": How-to before the reference, and the
+quickstart's link to the Node host page.
 
-Done when `npm run site` passes with the nine stubs listed, and `WRITING.md` states the shape of
-`design.md`, "The page kind".
+Done when lint and the quick tests of `website/src/docs` pass with the nine stubs listed, `WRITING.md`
+states the shape of `design.md`, "The page kind", and the sidebar's order and the quickstart are as
+`design.md` says.
 
 ## P2a · Durable code pages
 
@@ -53,8 +57,8 @@ Each page of the phase, against `design.md`:
 - holds the things and the sections its entry lists, and no `stub: true`;
 - follows the "Side by side" shape of `WRITING.md`, its word limit included;
 - states no fact its references and the single pages don't state, and contradicts none of them;
-- links each thing it compares to the page that explains it;
-- `npm run site` passes.
+- links each thing it compares to the page that explains it, and each section to the pages it leads to;
+- lint and the quick tests of `website/src/docs` pass.
 
 A phase edits its own three pages and their setup files only. A shared file that needs a change goes
 to the lead.

@@ -14,7 +14,7 @@ tags: [website, docs, design]
 
 `website/WRITING.md` gains a shape beside Concept, Reference, Tutorial and How-to:
 
-- **Side by side** (the group of that name in `reference/`, at most 400 words): the description says
+- **Side by side** (the group of that name in `concepts/`, at most 400 words): the description says
   which things the page tells apart. The text opens with one sentence on why they are confused, then
   the table: a row for each thing, a column for each way they differ. After it, one short section for
   each choice a reader faces, named by that choice.
@@ -24,16 +24,26 @@ tags: [website, docs, design]
   The page states no fact that page doesn't state, so the two can't drift apart.
 - **These pages look alike on purpose:** the rule against one template for all pages doesn't hold for
   them. Headings still say what their section says.
-- **They may use any term of the reference,** since they stand after it; a term still links to its page.
+- **They link to every page they draw on:** each thing in the table to the page that explains it, and
+  each section to the pages its choice leads to. They stand before the reference, so a term of it is
+  said in a clause where it first appears, as on any concept page.
 
 ## Where the pages stand
 
-A group `Side by side` in the `reference` section of `src/docs/page-list.ts`, after
-`For library authors` and before `glossary`, its pages in the order below. Files are
-`src/content/docs/reference/<slug>.md`. `WORDS-AND-EXAMPLES.md` ("Which page explains a term") keeps
+A group `Side by side` in the `concepts` section of `src/docs/page-list.ts`, its last, with its pages
+in the order below. Files are `src/content/docs/concepts/<slug>.md`. `WORDS-AND-EXAMPLES.md` ("Which page explains a term") keeps
 each term's home on its single page; the side-by-side pages are homes of no term.
 
 Examples come from the shop of `WORDS-AND-EXAMPLES.md`.
+
+## The sections' order, and the quickstart
+
+- `How-to` stands before `Language reference` in `page-list.ts`: Start, Concepts, Tutorials, How-to,
+  Language reference, the std's sections, Tools. `WRITING.md` ("The reader") says so, and that a how-to
+  says a term of the reference in a clause and links to it, as every page does for what comes later.
+  The how-to pages themselves aren't rewritten.
+- `start/quickstart` links to `/how-to/node-host/` in its text, where it says what runs the program,
+  and names it first in its `next`.
 
 ## The pages
 
