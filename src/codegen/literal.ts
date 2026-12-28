@@ -44,12 +44,6 @@ function isComposite(value: Value | undefined): boolean {
 /** How many values, nodes and their parts, a constant is built of where it stands: past them the pool's is walked, in less code. */
 const fewParts = 16;
 
-/** A constant built where it stands: the calls building it, and the units they spend. */
-interface BuiltInPlace {
-  readonly text: string;
-  readonly units: number;
-}
-
 /**
  * `value` as the calls of the builders making it anew, each node held by what holds it
  * (runtime/run/compiled/value-builders.ts), at the units the instructions building it would spend
@@ -59,7 +53,7 @@ interface BuiltInPlace {
 export function builtInPlace(
   value: Value | undefined,
   spellType: (index: number) => string,
-): BuiltInPlace | undefined {
+): { readonly text: string; readonly units: number } | undefined {
   const built = { units: 0, parts: 0 };
   const text = value === undefined ? undefined : builderCall(value, spellType, built);
   return text === undefined || built.parts > fewParts ? undefined : { text, units: built.units };
@@ -78,24 +72,19 @@ function builderCall(
   if (parts.length < childValues(value).length) {
     return undefined;
   }
+  // A map's entries are spent as it takes them (control/built-units.ts).
+  built.units += value.kind === 'map' ? recordUnits : recordOf(parts);
   const listed = `[${parts.join(', ')}]`;
   switch (value.kind) {
     case 'tuple':
     case 'array':
-      built.units += recordOf(parts);
       return `${value.kind}(${listed})`;
     case 'struct':
-      built.units += recordOf(parts);
       return `struct(${spellType(value.type)}, ${listed})`;
     case 'variant':
-      built.units += recordOf(parts);
       return `variant(${spellType(value.type)}, ${String(value.variant)}, ${listed})`;
-    case 'map': {
-      // Its entries are spent as the map takes them (control/built-units.ts).
-      built.units += recordUnits;
-      const entries = value.entries.map((_, at) => `[${parts[2 * at]}, ${parts[2 * at + 1]}]`);
-      return `mapOf([${entries.join(', ')}])`;
-    }
+    case 'map':
+      return `mapOf([${value.entries.map((_, at) => `[${parts[2 * at]}, ${parts[2 * at + 1]}]`).join(', ')}])`;
     default:
       return undefined;
   }
