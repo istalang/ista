@@ -121,3 +121,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** the growth buys what the human ruled (D3 A): one budget over calls and types, a build that ran out of memory now refused under 512 MB (600 chained functions 4.5 GB → 5146), and the clean-code crash gone; reviewer and QA approved after the DRY pass. A compiler crash is not a debt to leave ("I do not accept any flaws").
 - **Alternatives:** send the growth back for cuts (the reviewer found none left); leave the crash in the tracker.
 - **Where:** reports/p25.md, NET LINES; the crash fix as its own commit in P25.
+
+## P25 · A type whose arguments nest past 100 levels is past the budget
+
+- **Question (noka, P25):** the `refOf` crash: making it iterative only moves the overflow to the next recursive walk, as every walk over a 200-deep type recurses. Fixed by the budget: an instantiation whose type arguments nest past `nestsTooDeep` (the existing 100-level limit lowering already has) is past the budget, 5146 in `check` and `build` (+5 lines). So a chain like `W{i+1}<Array<T>>` deeper than 100 levels is refused in `check` too, where it passed `check` and crashed the build; 90 levels check and build. Accept?
+- **Decided:** accept.
+- **Why:** it reduces to a limit that exists, for five lines; the alternative is every type walk made iterative. No real program nests a type 100 deep, and `check` and `build` now agree.
+- **Alternatives:** iterative walks everywhere (large); the crash left in the tracker.
+- **Where:** commit `7e54577d67` in P25; spec §8.1 and the text of 5146.
