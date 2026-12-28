@@ -487,8 +487,10 @@ then the lifetimes' state fixed, in that order, in this phase.
   same `add` (an index of the one class, with one writer; no other module holds or syncs it);
   `ReachState.#contained` asks the relation and scans no live set. Lazy forgetting was measured 3.5 times slower
   and is not built.
-- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 rows checks within twice its `const` (2.7 s), pure
-  and with one computed part per row (`("k", [n, 2, 3])`), under 1 GB; a slow test holds both. No diagnostic and
+- `fn table() -> Array<(String, Array<Int>)>: […]` of 20,000 pure rows checks within twice its `const` (2.7 s),
+  under 1 GB; with one computed part per row (`("k", [n, 2, 3])`) 5,000 rows check within 3 s and about 1 GB, the
+  rows of the relation staying dense (sparse rows cost every ordinary check 4 to 10% of its CPU and 146 lines, so
+  20,000 computed rows are a tracker line); a slow test holds both. No diagnostic and
   no run value changes: conformance, the copies', lifetimes' and lowering's tests pass unchanged, P22's slow test
   within its bounds.
 - What P22 left, the human's ruling, fixed here: 500,000 negative Ints check as fast as positive ones, a signed
@@ -526,7 +528,7 @@ Debts of P12, the human's rulings; the plan review's findings 3 to 5. Reviewer a
   `nullishSides`. So, as `pick` answers today: `maybe() ?? (if c: "other" else: level())` is a `String`;
   `maybe() ?? (if c: none else: level())` a `("low" | "high")?`; for `xs() -> Array<Int>?`, `xs() ?? []` an
   `Array<Int>` and `xs() ?? (if c: [] else: [none])` an `Array<Int?>`; what joins nowhere keeps today's report, 5001 at the right side against the value
-  inside the left (`x ?? (if c: ["a"] else: [])` for `x: Array<Int>?`: expected `Int`, found `String` at `"a"`); a written expected type still wins. `??` nested 20 deep in
+  inside the left (`x ?? (if c: ["a"] else: [])` for `x: Array<Int>?`: expected `Array<Int>`, found `Array<String>` at the whole right side, as an `if` beside a value reports); a written expected type still wins. `??` nested 20 deep in
   its right side checks in work linear in the depth, counted.
 - §4.2 restated; conformance holds each form above. Net lines by the lead's count in the report.
 
@@ -571,3 +573,25 @@ Beside P23, P24, P25.
   `[if c: 0 else: 1, …]`, for bodies that are names (`[if c: a else: b, …]`), and for the nested shape
   (`if c: a else: b, f(if c: a else: b, f(…))` 16 deep). No syntax changes: the parser's and formatter's tests and
   conformance chapters 2 and 11 pass unchanged.
+
+## P27 · A branching value holding a written literal goes into a union with an open member
+
+Gap P24 found, old and on the task branch before it; decided on autopilot (decisions.md): its own phase, so that
+`??` agreeing as an `if` does costs no program that checked. Reviewer and QA each. After P24.
+
+- The gap: for `fn first<T>(value: T | Int | String, other: T)`, `first("s", true)` checks and so does
+  `first(if c: one() else: str(), true)`, but `first(if c: "s" else: "t", true)`, `first(if c: str() else: "t", true)`,
+  `first(if c: one() else: 2, true)` and `first(if c: one() else: "s", true)` are 5100 (cannot infer `T`); with
+  P24, `first(n ?? "s", true)` joins them.
+- One rule, in its home (`inference/system/relating`): a value still open because it holds a written literal
+  relates to a union holding variables as the lone literal does, by the members it fits; no second way for `??`,
+  `if`, `match` or arrays. Search for the lone literal's path first and widen it, adding no parallel one.
+- Each of the five forms above checks with `T` as `Bool`, as does the `match` twin and `first([1, 2][0], true)`;
+  `first(if c: "s" else: 2.5, true)` stays an error at the branch fitting no member. P24's marked-invalid
+  conformance case becomes a valid one and `optional-operators.test.ista`'s line returns to `first(n ?? "s", true)`.
+- A lambda beside a typed function joins as other parts written in place do: `fnOpt() ?? fn(): "other"`, for
+  `fnOpt() -> (fn() -> "low" | "high")?`, is a `fn() -> String` as `Box{v: "other"}` beside a typed `Box` is a
+  `Box<String>`, in `??`, `pick`, `if` and an array alike; today each is 5001 at `"other"`, the lambda taking its
+  expected result from its sibling. A written expected type still holds the lambda to it.
+- Budget: at most +70 lines of non-test compiler source for both, counted by the lead; more comes back to the lead
+  first.

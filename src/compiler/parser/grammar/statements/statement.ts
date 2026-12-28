@@ -11,10 +11,13 @@
  * (grammar/parts/bodies/blocks.ts).
  *
  * Anything else is an expression, which becomes an assignment if an assignment operator follows.
- * Several targets (`a, b = (b, a)`) are recognized speculatively: inside a one-line body within a
- * call, a comma belongs to the call, not to a list of targets. A target is parsed as the
- * expression it looks like: a tuple or struct literal of targets destructures (§4.5), which only
- * `=` can do.
+ * Inside a one-line body within a call or a list, a comma belongs to the call, not to a list of
+ * targets, so several targets (`a, b = (b, a)`) are recognized speculatively, and only where an
+ * assignment stands ahead with no body before it (`targetsAhead`): a body takes the rest of its
+ * line, an assignment after it too, so no guess past one succeeds, and a guess at every comma would
+ * read what follows a second time, at each one-line body in a row and each level of nesting. What
+ * a target is stays the grammar's to say: it is parsed as the expression it looks like, and a
+ * tuple or struct literal of targets destructures (§4.5), which only `=` can do.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
@@ -26,6 +29,7 @@ import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
+import { advanceTo } from '../layout/recovery.ts';
 import { headAhead } from '../parts/heads.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from '../word-parselets.ts';
 import { atLabel, parseFor, parseLabelled, parseWhile } from './loops.ts';
@@ -99,9 +103,10 @@ function parseExpressionStatement(parser: Parser): Statement | Invalid {
   const { cursor } = parser;
   const first = parser.expression();
   const start = parser.startOf(first);
-  const targets = cursor.at(',')
-    ? (parser.speculate(() => parseMoreTargets(parser, first)) ?? [first])
-    : [first];
+  const targets =
+    cursor.at(',') && targetsAhead(parser)
+      ? (parser.speculate(() => parseMoreTargets(parser, first)) ?? [first])
+      : [first];
   const operator = cursor.kind;
   if (operator === '//=') {
     parser.report(parserDiagnostics.removedFloorDivision(cursor.advance().span, operator));
@@ -120,6 +125,22 @@ function parseExpressionStatement(parser: Parser): Statement | Invalid {
   }
   const value = parser.value(start);
   return { kind: 'Assignment', span: parser.spanFrom(start), targets, operator, value };
+}
+
+/**
+ * Whether an assignment stands ahead of `, b, c` with no body's `:` before it, brackets passed
+ * whole; nothing is parsed and the cursor is left where it was. A lambda's body takes no
+ * assignment, so a bare lambda after the comma (`a, fn x: x = v`, no target either way) leaves the
+ * comma to what encloses the statement: telling its `:` from a body's by the `fn` before it would
+ * reopen the doubling through `fn` types (`if x as fn(): …`).
+ */
+function targetsAhead(parser: Parser): boolean {
+  const { cursor } = parser;
+  const mark = cursor.mark();
+  advanceTo(parser, () => cursor.at(':') || isAssignmentOperator(cursor.kind));
+  const follows = isAssignmentOperator(cursor.kind);
+  cursor.reset(mark);
+  return follows;
 }
 
 /** `, b, c` after the first target, but only if an assignment follows. */
