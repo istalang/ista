@@ -113,3 +113,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** same cause as P24's rule (a part reached by the shape of its type), and each is two answers to one question, which the human asked this task to remove; he accepts no shortcoming while the language has no users.
 - **Alternatives:** two tracker lines.
 - **Where:** plan.md P27.
+
+## P25 · Its growth of +198 lines is accepted, and the `refOf` crash is fixed before it merges
+
+- **Question (noka, P25):** P25 is ready at +198 net lines of non-test source (447 added, 249 removed): `closed-over-uses.ts` +22 over the file it replaces, `types.ts` +74 (a type's uses for the count, the cut of a past type), `module-checks.ts` +23, `noted-checks` +15, seams +38. QA also filed an old crash: a build of 200+ structs chained at `Array<T>` ends in a RangeError in `spelled-parts.ts` `refOf` while `check` passes. Merge as is?
+- **Decided:** the +198 is accepted; the crash is to be fixed in P25 before the merge if it costs about +15 lines or less, else it comes back for a ruling.
+- **Why:** the growth buys what the human ruled (D3 A): one budget over calls and types, a build that ran out of memory now refused under 512 MB (600 chained functions 4.5 GB → 5146), and the clean-code crash gone; reviewer and QA approved after the DRY pass. A compiler crash is not a debt to leave ("I do not accept any flaws").
+- **Alternatives:** send the growth back for cuts (the reviewer found none left); leave the crash in the tracker.
+- **Where:** reports/p25.md, NET LINES; the crash fix as its own commit in P25.
