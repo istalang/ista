@@ -242,7 +242,9 @@ function fixingToward(
   }
   const mentionedNear = new Set([...near].flatMap((each) => mentionedBy(reading.boundsOf(each))));
   // What every variable tells so far, a part what its siblings agree on (aggregate-agreement.ts),
-  // is read only once one turns out stuck, as few do.
+  // is read only once one turns out stuck, as few do. Either is a reading before settling: a part
+  // whose own bounds refuse its guide settles otherwise, and what was fixed by the reading then
+  // conflicts with it and is reported, as with any other thing told so far.
   let read: { readonly told: Substitution; readonly guides: Guides } | undefined;
   const soFar = () => {
     if (read === undefined) {
