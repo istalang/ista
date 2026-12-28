@@ -17,7 +17,7 @@ next:
 
 A function's head can begin with several words before `fn`. Each answers another question: which kind of code the function is, whether it waits, what it may change, who provides it. They are easy to take for one another, because they stand in one place and are all short.
 
-Three of them, `live`, `sendable` and `shared`, also stand before `struct`. There they describe values and not code, which is the second reason they are confused.
+Two of them, `live` and `sendable`, also stand before `struct`, as `shared` does. There the words describe values and not code, which is the second reason they are confused.
 
 Several words can stand on one head, in any order, each once. `ista fmt`, the command that formats a file, writes `confined` first, then `extern`, then `sendable` or `inert`, then the mark, then `async`: `confined extern fn`, `extern live async fn`, `sendable ista async fn(Order) -> Unit`.
 
@@ -138,5 +138,5 @@ The three words on an `extern struct` are [compared on its page](/reference/exte
 | `inert` | `fn` in a type | the function [holds nothing that needs cleanup](/reference/sendable-values/) |
 | `shared` | `struct` | [every copy leads to the same fields](/reference/shared-structs/) |
 | `shared` | `extern struct` | a value of [the host's](/reference/externs/) that stays in one instance |
-| `sendable` | `extern struct` | one thing of the host's that all instances share |
-| `live` | `extern struct` | a value of the host's that only live code holds |
+| `sendable` | `extern struct` | one thing of [the host's](/reference/externs/) that all instances share |
+| `live` | `extern struct` | a value of [the host's](/reference/externs/) that only live code holds |
