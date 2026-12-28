@@ -42,3 +42,15 @@ fn optional<T>(value: T) -> T?: value
 fn theLeftSettlesFirst() -> Held<String>:
   const picked = optional(Held{v: "high"}) ?? Held{v: level()}
   picked
+
+fn typedFunction() -> (fn() -> "low" | "high")?: none
+
+# A lambda in the right side is a part written in place as any other (§4.2): a literal the left
+# side's function doesn't give widens with it, one it gives stays.
+fn aLambdaRight() -> fn() -> String:
+  const picked = typedFunction() ?? fn(): "other"
+  picked
+
+fn aHeldLambdaRight() -> fn() -> "low" | "high":
+  const picked = typedFunction() ?? fn(): "high"
+  picked

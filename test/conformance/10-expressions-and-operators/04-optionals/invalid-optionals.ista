@@ -79,19 +79,10 @@ fn joinsNowhere(c: Bool, x: Array<Int>?):
   #~^ 5001 `(if c: ["a"] else: [])`
   _ = picked
 
-# A written literal beside a typed value it joins with nowhere can't yet go into a union holding a
-# type parameter, as an `if` of the two can't: the plan's P27 turns this valid (debts.md).
-fn firstOf<T>(value: T | Int | String, other: T) -> T | Int | String: value
-
-fn intoAnOpenUnion(n: Int?):
-  _ = firstOf(n ?? "s", true)
-  #~^ 5100 `firstOf(n ?? "s", true)` #~^ 5001 `"s"`
-
-# A lambda beside a typed function is still held to that function's result, where any other part
-# written in place widens: the plan's P27 turns this valid (debts.md).
+# A written expected type still holds a lambda beside a typed function to it (§4.2).
 fn functionOrNone() -> (fn() -> "low" | "high")?: none
 
-fn lambdaBesideATypedFunction():
-  const picked = functionOrNone() ?? fn(): "other"
+fn aLambdaHeldByAWrittenType():
+  const picked: fn() -> "low" | "high" = functionOrNone() ?? fn(): "other"
   #~^ 5001 `"other"`
   _ = picked

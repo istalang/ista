@@ -1,0 +1,73 @@
+# An empty `[]` or `[:]` written as a part of a value takes the type of what stands at its place in
+# the values beside it (§3.3, §4.2): a struct's field, a call's argument, an item, at any depth,
+# whether the value beside it is typed or written in place. No error is reported here.
+
+struct Box<T> { v: T }
+
+fn pick<R>(first: R, second: R) -> R: first
+fn arr<T>(item: T) -> Array<T>: [item]
+
+fn ints() -> Array<Int>: [1]
+fn level() -> "low" | "high": "low"
+
+fn inAStruct() -> Box<Array<"low" | "high">>:
+  const picked = pick(Box{v: []}, Box{v: [level()]})
+  picked
+
+fn inAStructBesideATypedValue(c: Bool) -> Box<Array<Int>>:
+  const picked = if c: Box{v: []} else: Box{v: ints()}
+  picked
+
+fn inAnArray(c: Bool) -> Array<Array<Int>>:
+  const picked = if c: [[]] else: [[1]]
+  picked
+
+fn inAnArrayOfATypeParameter() -> Array<Array<Int>>:
+  const picked = pick([[]], [[1]])
+  picked
+
+fn inACallsArgument() -> Array<Array<Int>>:
+  const picked = pick(arr([]), arr([1]))
+  picked
+
+fn inATuple() -> (Array<"low" | "high">, Int):
+  const picked = pick(([], 1), ([level()], 2))
+  picked
+
+fn twoDeep() -> Box<Box<Array<Int>>>:
+  const picked = pick(Box{v: Box{v: []}}, Box{v: Box{v: ints()}})
+  picked
+
+fn anEmptyMap() -> Box<Map<String, Int>>:
+  const picked = pick(Box{v: [:]}, Box{v: ["a": 1]})
+  picked
+
+fn pick3<R>(first: R, second: R, third: R) -> R: first
+fn optional<T>(value: T) -> T?: value
+fn shaped() -> { v: Array<Int> }: struct{v: [1]}
+
+fn threeDeep() -> Array<Array<Array<Int>>>:
+  const picked = pick([[[]]], [[[1]]])
+  picked
+
+fn inAMapsValue() -> Map<String, Array<Int>>:
+  const picked = pick(["a": []], ["b": [1]])
+  picked
+
+fn twoEmptyBesideOne() -> Box<Array<Int>>:
+  const picked = pick3(Box{v: []}, Box{v: []}, Box{v: [1]})
+  picked
+
+fn besideAnOptional() -> Box<Array<Int>?>:
+  const picked = pick(Box{v: []}, Box{v: optional(ints())})
+  picked
+
+fn inAnAnonymousStructBesideATypedOne(c: Bool) -> { v: Array<Int> }:
+  const picked = if c: struct{v: []} else: shaped()
+  picked
+
+fn typed() -> fn() -> Array<Int>: fn(): [1]
+
+fn inALambdaBesideATypedFunction() -> fn() -> Array<Int>:
+  const picked = pick(fn(): [], typed())
+  picked

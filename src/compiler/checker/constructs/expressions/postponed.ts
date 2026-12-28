@@ -13,7 +13,8 @@
  * - A lambda is checked with its parameters as settled and what is known of its result guiding its
  *   body as its expected type (`Scopes.guided`), never as its declared result, so it gives what its
  *   body does (§6.4), as `xs.map(fn x: x * 2)` gives `Int`; where its result is settled, it is
- *   declared so.
+ *   declared so, unless only advice settled it, the values beside it or a call's expected type
+ *   (`PostponedMember.judge`): then its result is its body's, a part written in place (§4.2).
  * - A function named where what it gives is still open is chosen by the parameters it is expected
  *   to take, settled, and joins the scope as a call does, its type parameters variables of the
  *   scope (constructs/expressions/access/function-values/named-functions.ts `openedValue`), so what
@@ -71,10 +72,10 @@ export function postponed(
   inference.admitOpen(type, admits);
   // Judged once the scope knows enough, inside the functions it is written in, which capture what
   // it names (wiring/body/scopes/body-scopes.ts).
-  const judge = (known: Type | undefined) => {
+  const judge = (known: Type | undefined, advised: boolean) => {
     switch (node.kind) {
       case 'Lambda':
-        return judgeLambda(context, node, known);
+        return judgeLambda(context, node, known, advised);
       case 'Identifier':
       case 'MemberAccess':
       case 'TypeApplication':
@@ -190,14 +191,21 @@ function ownAdmits(context: BodyContext, node: Expression): Admits | undefined {
 
 /**
  * Checks `node`, a lambda a scope postponed, with what is known of what is expected of it: its
- * parameters as settled, its body guided by what is known of its result.
+ * parameters as settled, its body guided by what is known of its result. Where that only advises
+ * (`advised`), its result is its body's, a part written in place as any other (§4.2):
+ * `fn(): "other"` beside a `fn() -> "low" | "high"` is a `fn() -> String`.
  */
-function judgeLambda(context: BodyContext, node: Lambda, expected: Type | undefined): Type {
+function judgeLambda(
+  context: BodyContext,
+  node: Lambda,
+  expected: Type | undefined,
+  advised: boolean,
+): Type {
   const shape = expectedFunction(expected);
   // A result of `Never` tells nothing: it is what a lambda's own written parameters bound it with
   // (`writtenInputs`), and so is a simple mark there, its body's to decide (§6.4): a bare `T` is
-  // that bound alone (`id(fn(): live())` in live code).
-  if (shape !== undefined && isPrimitive(shape.result, 'Never')) {
+  // that bound alone (`id(fn(): live())` in live code). Nor does a result that only advises.
+  if (shape !== undefined && (advised || isPrimitive(shape.result, 'Never'))) {
     const { parameters, pack, mark, context: taken } = shape;
     return context.inferLambda(
       node,

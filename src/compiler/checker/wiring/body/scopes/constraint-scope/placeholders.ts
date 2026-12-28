@@ -8,7 +8,10 @@
 
 import type { PostponedMember } from '../../../../contexts/body/scopes.ts';
 import { expectedFunction } from '../../../../types/fitting/expected/index.ts';
-import { expectationIn } from '../../../../types/inference/expectations/expectation-reading.ts';
+import {
+  expectationIn,
+  isAdvisedIn,
+} from '../../../../types/inference/expectations/expectation-reading.ts';
 import type { Inference } from '../../../../types/inference/infer.ts';
 import type { SettlingOf } from '../../../../types/inference/settling/settle.ts';
 import { fixedIn, waitsOn } from '../../../../types/inference/system-reading.ts';
@@ -138,7 +141,8 @@ export class ScopePlaceholders {
       expectation === undefined || root === undefined
         ? undefined
         : fixedIn(expectation, root.reading);
-    const judgedType = member.judge(expected);
+    const advised = root !== undefined && isAdvisedIn(member.type, root.reading);
+    const judgedType = member.judge(expected, advised);
     // One judged in error gives the error type where it goes, so what it would have bounded
     // settles to it, reporting nothing more.
     if (judgedType.kind === 'error') {

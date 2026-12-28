@@ -6,7 +6,8 @@
  * One agreement for whatever a part written in place decides by its siblings: a number's type, and
  * a literal a typed sibling holds at the same position, which stays that literal (`holdsWritten`,
  * by fillings.ts `heldLiterals`). A part is a value its aggregate holds or gives (`holdsValue`): a
- * type argument, a tuple's item, an anonymous struct's field, a function's result; so the rule has
+ * type argument, a tuple's item, an anonymous struct's field, a function's result, and what one of
+ * them holds beside `none` (`wrapOpt("high")`, a `T?`); so the rule has
  * no case per place, a struct literal, a generic call's result, a lambda and a collection each
  * being a construction variable (`constructionVariable`) joined here.
  */
@@ -176,24 +177,31 @@ function collectParts(
   if (!inputs.some(({ type }) => containsConstruction(type))) {
     return;
   }
+  let isUnwrapped = false;
+  const held = inputs.flatMap((input) => {
+    const type = heldBesideNone(input.type, gathering.view.rules);
+    isUnwrapped ||= type !== input.type;
+    return type === undefined ? [] : [{ ...input, type }];
+  });
+  const head = held[0]?.type;
+  if (head === undefined || !isAggregate(head)) {
+    // What an optional holds beside `none` is a part too: `[wrapOpt("high")]` beside `[maybe()]`.
+    // Only where one was unwrapped: the items come back here as they are, and that must end.
+    if (isUnwrapped) {
+      collectItems(held, gathering, seen);
+    }
+    return;
+  }
   const parts: LowerBound[][] = [];
-  let head: Type | undefined;
-  for (const input of inputs) {
-    const value = heldBesideNone(input.type, gathering.view.rules);
-    if (value !== undefined) {
-      head ??= value;
-      if (!isAggregate(head)) {
-        return;
-      }
-      const pairs = pairedParts(head, value);
-      if (pairs === undefined) {
-        return;
-      }
-      for (const [index, { second }] of pairs.filter(holdsValue).entries()) {
-        const group = parts[index] ?? [];
-        group.push({ ...input, type: second, fresh: false, numeric: undefined });
-        parts[index] = group;
-      }
+  for (const input of held) {
+    const pairs = pairedParts(head, input.type);
+    if (pairs === undefined) {
+      return;
+    }
+    for (const [index, { second }] of pairs.filter(holdsValue).entries()) {
+      const group = parts[index] ?? [];
+      group.push({ ...input, type: second, fresh: false, numeric: undefined });
+      parts[index] = group;
     }
   }
   for (const group of parts) {

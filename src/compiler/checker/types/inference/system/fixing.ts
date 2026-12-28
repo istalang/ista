@@ -25,8 +25,14 @@ import {
   type SettlingView,
   settleOne,
 } from '../settling/settle.ts';
-import { fixedIn, openIn, type SystemReading, settlingViewOf } from '../system-reading.ts';
-import { type Bound, hasBounds, mentionedBy, relativesOf } from '../variable-bounds.ts';
+import {
+  fixedIn,
+  openIn,
+  type SystemReading,
+  settlingViewOf,
+  tentativeIn,
+} from '../system-reading.ts';
+import { type Bound, hasBounds, mentionedBy, relativesOf, usesIn } from '../variable-bounds.ts';
 import {
   defaultsIn,
   knownAs,
@@ -223,9 +229,10 @@ export function guidedThrough(fixing: Fixing, type: Type, settlingOf: SettlingOf
  * expected of it (i2-scope.md §3), as Kotlin's inference fixes a variable a postponed argument is
  * stuck on: each one not fixed yet whose bounds mention a variable a placeholder is related to,
  * or that such a variable's bounds mention, settled by its other bounds, what the variables they
- * mention tell so far in their place, so a sibling of a type of its own tells the placeholders
- * theirs: `[Ok(1)]` beside an `Array<Result<Int, String>>` for one `T`, and `[]` beside `[1]` and
- * `[2, 3]` their `Array<Int>`.
+ * mention tell so far in their place, at any depth (`tentativeIn`), so a sibling, typed or written
+ * in place, tells the placeholders theirs: `[Ok(1)]` beside an `Array<Result<Int, String>>` for one
+ * `T`, `[]` beside `[1]` and `[2, 3]` their `Array<Int>`, and `Box{v: []}` beside a
+ * `Box{v: [level()]}` its `Array<"low" | "high">`.
  */
 function fixingToward(
   waiting: readonly OpenKey[],
@@ -237,6 +244,21 @@ function fixingToward(
   for (const placeholder of waiting) {
     for (const related of relativesOf(reading.relatedOf(placeholder))) {
       near.add(related);
+    }
+  }
+  // What only they bound waits with them, a part of a part: `Box{v: Box{v: []}}`'s inner `Box`.
+  const onlyNear = () =>
+    [...reading.variables()].filter((variable) => {
+      const uses = usesIn(reading.boundsOf(variable));
+      return (
+        !near.has(variable) &&
+        uses.length > 0 &&
+        uses.every(({ bound }) => mentionsAnyOf(bound.type, near))
+      );
+    });
+  for (let held = onlyNear(); held.length > 0; held = onlyNear()) {
+    for (const variable of held) {
+      near.add(variable);
     }
   }
   const mentionedNear = new Set([...near].flatMap((each) => mentionedBy(reading.boundsOf(each))));
@@ -266,7 +288,7 @@ function fixingToward(
           { near, view, told: () => soFar().told },
         )
       : undefined;
-    return type === undefined || openKeysIn(type).some(reading.isVariable) ? undefined : type;
+    return type === undefined ? undefined : tentativeIn(type, reading);
   });
 }
 

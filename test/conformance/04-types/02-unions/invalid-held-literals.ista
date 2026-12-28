@@ -97,3 +97,18 @@ fn brokenBetweenAfter(c: Bool, d: Bool):
   const picked = Held{v: if c: (if d: "high" else: 2.5) else: level()}
   #~^ 5005 `2.5`
   _ = picked
+
+fn typedFunction() -> fn() -> "low" | "high": fn(): "low"
+fn same<T>(value: T) -> T: value
+
+# A lambda a written type or a parameter takes is held to it, beside a typed function or alone.
+fn takes(given: fn() -> "low" | "high") -> Int: 1
+
+fn aLambdaHeldByAParameter() -> Int:
+  takes(same(fn(): "other"))
+  #~^ 5001 `"other"`
+
+fn aLambdaNotHeldByAnExpectedType() -> fn() -> "low" | "high":
+  const picked: fn() -> "low" | "high" = same(fn(): "other")
+  #~^ 5001 `same(fn(): "other")`
+  picked
