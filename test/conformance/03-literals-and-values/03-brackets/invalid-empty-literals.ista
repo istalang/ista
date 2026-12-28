@@ -50,3 +50,13 @@ fn besideAnotherLambda(c: Bool):
   const picked = if c: fn(): [] else: fn(): [1]
   #~^ 5300 `[]`
   _ = picked
+
+struct Two<A, B> { a: A, b: B }
+
+fn second<R>(first: R, second: R) -> R: second
+
+# Two values each holding an empty one at a different position tell each other nothing (§4.2).
+fn emptyAtCrossedPositions():
+  const picked = second(Two{a: [], b: [1]}, Two{a: ["x"], b: []})
+  #~^ 5300 `[]`
+  _ = picked
