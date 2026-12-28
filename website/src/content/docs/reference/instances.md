@@ -5,6 +5,14 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/07-variables-and-references/01-variables.md
   - src/stdlib/runtime/runtime.ista
+next:
+  - concepts/starting-work
+  - concepts/passing-values
+  - concepts/instances-and-messages
+  - reference/programs
+  - reference/inboxes
+  - how-to/deliver-events
+  - reference/testing-instances
 ---
 
 A shop has one instance for each order, and calls into the right one when something happens to it. Live code opens the store once and then reaches any instance by its name:

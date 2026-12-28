@@ -8,6 +8,9 @@ references:
 next:
   - reference/optionals
   - reference/errors
+  - reference/patterns
+  - reference/narrowing
+  - concepts/errors-and-panics
 ---
 
 Three things can go wrong with a value. It may be missing, such as the email of a customer who gave none. The step that gives it may fail, such as a card that is declined. Or the program may have a bug. Ista has a type for each of the first two, and a stop, called a panic, for the third.

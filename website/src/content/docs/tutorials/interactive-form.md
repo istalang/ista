@@ -19,8 +19,13 @@ references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - website/programs/expense
 next:
-  - how-to/node-host
+  - how-to/reactive-state
+  - how-to/browser
   - std/reactives
+  - how-to/node-host
+  - how-to/deliver-events
+  - concepts/instances-and-messages
+  - reference/select
 ---
 
 A form changes with every key someone presses, and an expense claim waits for days. Here both are one program and share their types and rules. Building it teaches you to give each person an [inbox](/reference/inboxes/), write a form that keeps itself up to date, and check what a browser sends.

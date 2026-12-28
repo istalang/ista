@@ -10,8 +10,10 @@ references:
   - src/editor
 next:
   - tools/cli
-  - start/coding-agents
   - tools/compiler-errors
+  - start/coding-agents
+  - start/install
+  - tools/tooling-api
 ---
 
 `ista lsp` is a language server, a program that an editor asks about your code. With it your editor shows errors as you type, completes names, shows a function's types and docs, goes to a definition, finds uses, renames, formats, and offers a fix for some errors.

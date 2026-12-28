@@ -8,9 +8,10 @@ references:
   - src/runtime/instance-state.ts
   - src/cli/log-lines.ts
 next:
-  - how-to/fix-frozen
   - std/log
-  - how-to/test-crashes
+  - how-to/fix-frozen
+  - tools/runtime-api
+  - reference/testing-instances
 ---
 
 An approval that nobody has answered for three days looks like one that is stuck. Two things tell them apart: a log of what happened, and a name for the place where the [instance](/reference/instances/) waits. This approval has both:

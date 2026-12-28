@@ -9,7 +9,10 @@ references:
   - src/stdlib/collections
   - src/stdlib/prelude/prelude.ista
 next:
+  - std/types/array
   - reference/comprehensions
+  - reference/loops
+  - reference/ranges
   - reference/copies
 ---
 

@@ -6,6 +6,9 @@ references:
   - docs/spec/02-lexical-structure/02-reserved-words-and-modifiers.md
   - docs/spec/02-lexical-structure/03-docstrings.md
   - docs/spec/05-declarations/01-top-level-declarations.md
+next:
+  - reference/modules
+  - reference/blocks-and-conditions
 ---
 
 Ista looks much like Python, with a few differences you meet in the first file: nothing runs at the top level, and a name's first letter has a meaning.

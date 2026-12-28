@@ -10,9 +10,13 @@ references:
   - docs/spec/08-generics-and-traits/05-type-conditions.md
   - docs/spec/08-generics-and-traits/06-shapes.md
 next:
+  - reference/unions
+  - reference/overloads
   - reference/type-conditions
   - reference/any-types
-  - reference/overloads
+  - reference/shapes
+  - reference/packs
+  - reference/generics
 ---
 
 A function that sends a message should work for an email address and for a phone number. A total should add up tickets, rooms and whatever is sold next year. Ista has several ways to let one function take values of more than one type, and at the call they all look the same.

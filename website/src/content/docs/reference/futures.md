@@ -6,8 +6,13 @@ references:
   - docs/spec/06-functions/01-function-declarations.md
   - src/stdlib/futures/futures.ista
 next:
+  - concepts/starting-work
+  - concepts/passing-values
+  - std/types/future
+  - std/futures
   - reference/select
-  - reference/awaitables
+  - reference/awaiting
+  - how-to/parallel
 ---
 
 Asking three suppliers for a price one after the other takes as long as all three together. A future lets you start all three and then wait once. `ask` is an async function that gives a `Result<Int>`:

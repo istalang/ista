@@ -4,6 +4,13 @@ description: A pack is a type parameter that stands for a whole list of paramete
 references:
   - docs/spec/08-generics-and-traits/01-generics.md
   - docs/spec/06-functions/04-function-types-and-closures.md
+next:
+  - concepts/taking-many-types
+  - reference/generics
+  - reference/tuples
+  - reference/closures
+  - reference/mark-parameters
+  - reference/parameter-words
 ---
 
 You want to know how often a function is called. A wrapper can count: it takes the function and gives back another that does the same and adds one. For a function with one parameter, that is easy to write:

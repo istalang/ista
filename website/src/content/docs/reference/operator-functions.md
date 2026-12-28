@@ -5,6 +5,12 @@ references:
   - docs/spec/10-expressions-and-operators/02-operators.md
   - docs/spec/06-functions/02-methods-and-static-functions.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
+next:
+  - concepts/function-forms
+  - reference/operators
+  - reference/traits
+  - reference/methods
+  - reference/references
 ---
 
 An amount of money has a currency beside its number, so it is a struct. With ordinary functions, adding three amounts reads from the inside out, and nothing in it looks like a sum:

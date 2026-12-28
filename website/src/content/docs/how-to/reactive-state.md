@@ -6,6 +6,8 @@ references:
 next:
   - std/reactives
   - reference/context-parameters
+  - tutorials/interactive-form
+  - how-to/browser
 ---
 
 On a page, some values are typed and others follow from them: a total, an error message, whether a button is there. Updated by hand, sooner or later one is forgotten. The library `/std/reactives` lets you say once how each follows:

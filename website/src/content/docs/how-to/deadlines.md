@@ -8,7 +8,11 @@ references:
 next:
   - how-to/reminders
   - reference/select
+  - reference/dates-and-times
   - how-to/test-time
+  - how-to/cancel
+  - concepts/starting-work
+  - tutorials/approval
 ---
 
 A question to a person may never be answered, and the work behind it shouldn't wait for ever. Put a [timer](/reference/awaiting/) beside the wait, in a [`select`](/reference/select/), which goes on with whichever happens first:

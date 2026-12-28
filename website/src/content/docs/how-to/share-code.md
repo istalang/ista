@@ -10,8 +10,10 @@ references:
   - docs/spec/13-modules-and-packages/02-packages.md
 next:
   - reference/packages
+  - reference/package-copies
   - reference/modules
   - tools/cli
+  - std/package
 ---
 
 A folder with a `package.ista` is [a package](/reference/packages/). Files inside one package [import each other by path](/reference/modules/). Code that two programs need becomes a package of its own, and each program links it, by its folder or by its Git address. Here a till uses the package `prices`.

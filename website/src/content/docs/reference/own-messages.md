@@ -3,6 +3,10 @@ title: Compiler messages of your own
 description: Annotations let a library explain a mistake in its own words, warn of a function to avoid, and make a forgotten value an error. The compiler shows its text at the user's line.
 references:
   - docs/spec/05-declarations/05-annotations.md
+next:
+  - reference/annotations
+  - tools/compiler-errors
+  - concepts/missing-and-failing
 ---
 
 The compiler knows that a type lacks a function. It doesn't know what your library wants that function for, or what a user should write. With a few [annotations](/reference/annotations/), your declarations say so themselves.

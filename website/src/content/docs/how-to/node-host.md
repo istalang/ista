@@ -12,9 +12,13 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - src/runtime/store.ts
 next:
+  - tools/runtime-api
+  - concepts/host
+  - reference/externs
   - how-to/own-store
   - how-to/deliver-events
   - how-to/deploy
+  - how-to/call-an-api
 ---
 
 `ista run` is a host for development. In production your own application runs the program: it takes requests, provides the outside functions, and keeps the [instances](/reference/instances/) in a database. This is such a host for a small shop, in about fifteen minutes. The part that is the same for every program comes with the `@istalang/ista` package.

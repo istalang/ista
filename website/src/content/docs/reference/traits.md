@@ -4,6 +4,14 @@ description: A trait is a list of functions that a type must have. It lets gener
 references:
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/13-modules-and-packages/01-modules.md
+next:
+  - concepts/taking-many-types
+  - reference/type-conditions
+  - reference/built-in-traits
+  - reference/associated-types
+  - reference/operator-functions
+  - reference/methods
+  - reference/shapes
 ---
 
 A shop sells tickets and rooms, and each knows how to work out its price:

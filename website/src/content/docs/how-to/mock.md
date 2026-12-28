@@ -8,9 +8,12 @@ references:
   - website/programs/shop/orders.ista
   - docs/spec/15-concurrency/01-slots.md
 next:
+  - reference/mocks
+  - reference/testing
   - how-to/test-time
   - how-to/test-crashes
-  - reference/testing
+  - std/testing
+  - reference/externs
 ---
 
 A [test](/reference/testing/) has no host, so there is nobody to print a receipt or ask a service. [`mock`](/reference/mocks/) puts a function of yours in the place of another. Here `finish` ends an order and calls the host's `printReceipt`:

@@ -4,8 +4,13 @@ description: A function is a value you can pass, store and return. One written i
 references:
   - docs/spec/06-functions/04-function-types-and-closures.md
 next:
+  - concepts/function-forms
+  - reference/functions
   - reference/sendable-values
   - reference/parameter-words
+  - reference/references
+  - reference/marks
+  - reference/packs
 ---
 
 A list can filter itself, but it can't know which items you want. So `filter` takes a function that decides, and you write that function where you need it:

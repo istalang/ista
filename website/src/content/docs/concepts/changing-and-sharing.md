@@ -10,7 +10,11 @@ references:
 next:
   - reference/copies
   - reference/parameter-words
+  - reference/references
   - reference/shared-structs
+  - reference/weak-references
+  - reference/transient-variables
+  - concepts/values-and-handles
 ---
 
 Data is copied when it is given away. A function that gets your list gets a list of its own, so nothing it does changes yours, and you can read each function by itself. Programs still need the opposite at times: a function that fills the caller's list, a counter that several calls raise, a table that a function shares with the calls inside it.

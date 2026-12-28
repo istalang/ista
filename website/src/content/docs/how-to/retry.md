@@ -8,7 +8,11 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
 next:
   - how-to/idempotent-calls
+  - reference/jobs
+  - reference/errors
   - std/futures
+  - how-to/call-an-api
+  - how-to/fix-frozen
   - tutorials/payment
 ---
 

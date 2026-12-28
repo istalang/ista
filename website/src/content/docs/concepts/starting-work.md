@@ -10,8 +10,12 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
 next:
   - reference/awaiting
-  - reference/instances
+  - reference/futures
+  - reference/select
   - reference/jobs
+  - reference/instances
+  - how-to/parallel
+  - concepts/lifetimes
 ---
 
 All work starts with a call. What stands before the call decides where the work runs, whether it is saved, and what stops it. The forms look alike, since each is a word or two before `f(x)`, and they are easy to mix up because several of them give something to wait for.

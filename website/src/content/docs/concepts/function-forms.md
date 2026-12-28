@@ -12,8 +12,12 @@ references:
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
 next:
   - reference/functions
+  - reference/methods
   - reference/closures
   - reference/trailing-lambdas
+  - reference/overloads
+  - reference/operator-functions
+  - reference/externs
 ---
 
 Every form on this page is a function: it takes values and gives one back. The forms differ in where the function is written, and that decides how it is called. One has a name that any file can use, one belongs to a type and is called with a dot, and one is written inside the call that needs it.

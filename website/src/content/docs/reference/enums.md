@@ -4,7 +4,10 @@ description: An enum is a type whose value is exactly one of several named forms
 references:
   - docs/spec/05-declarations/03-enums.md
 next:
+  - concepts/choosing-a-data-type
   - reference/unions
+  - reference/literal-types
+  - reference/structs
 ---
 
 With a struct, a payment would need a field for the kind, an amount that means something only when it was paid, and a reason that means something only when it was declined. An enum gives each form only the fields it has:

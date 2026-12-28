@@ -17,6 +17,10 @@ references:
 next:
   - how-to/call-an-api
   - how-to/parallel
+  - how-to/deliver-events
+  - how-to/idempotent-calls
+  - reference/jobs
+  - reference/externs
 ---
 
 An agent spends most of its time waiting: seconds for a model, minutes for a tool, days for the person who must approve. This one does all of that in one [loop](/reference/loops/). Building it teaches you to hand slow calls to the host, wait for a person, write a host module, and carry on after a stop.

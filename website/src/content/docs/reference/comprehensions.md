@@ -4,7 +4,11 @@ description: A comprehension builds a list from a loop, in one expression, and c
 references:
   - docs/spec/10-expressions-and-operators/05-comprehensions.md
 next:
+  - reference/loops
+  - reference/arrays
+  - reference/maps
   - reference/field-loops
+  - how-to/parallel
 ---
 
 To make one list from another, you could begin with an empty one and push to it in a loop. A comprehension says the same in one line, and its result can be a `const`.

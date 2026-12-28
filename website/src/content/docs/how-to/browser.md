@@ -11,8 +11,13 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - src/runtime/store.ts
 next:
-  - how-to/node-host
+  - concepts/durable-and-live
+  - how-to/reactive-state
+  - tutorials/interactive-form
   - tools/runtime-api
+  - how-to/node-host
+  - concepts/host
+  - how-to/own-store
 ---
 
 A built program is a JavaScript module, so a page can import it like any other. The page is then its [host](/concepts/host/). This tea timer counts down and can be stopped:

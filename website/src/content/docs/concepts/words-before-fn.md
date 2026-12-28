@@ -11,8 +11,12 @@ references:
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
 next:
   - reference/marks
-  - reference/parameter-words
   - reference/externs
+  - reference/shared-structs
+  - reference/parameter-words
+  - reference/mark-parameters
+  - concepts/durable-and-live
+  - concepts/function-forms
 ---
 
 A function's head can begin with several words before `fn`. Each answers another question: which kind of code the function is, whether it waits, what it may change, who provides it. They are easy to take for one another, because they stand in one place and are all short.

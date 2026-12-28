@@ -8,8 +8,11 @@ references:
   - docs/spec/14-persistence/00-persistence.md
 next:
   - how-to/reminders
+  - reference/dates-and-times
   - std/time
-  - how-to/deploy
+  - reference/instances
+  - concepts/versions
+  - how-to/node-host
 ---
 
 A report has to go out every morning at seven. A [loop](/reference/loops/) works out the next time, waits for it, and starts the report:

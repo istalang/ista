@@ -9,9 +9,13 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
 next:
-  - reference/inboxes
+  - reference/futures
   - reference/slots
+  - reference/inboxes
+  - reference/shared-structs
+  - reference/instances
   - how-to/deliver-events
+  - concepts/instances-and-messages
 ---
 
 Code that runs side by side has to hand values over: a result, a message, a turn. Each thing on this page is a place that both sides can reach, where one puts a value and the other finds it. That is why they look alike, and why a slot is taken for an inbox, or an inbox for a way to reach another instance.

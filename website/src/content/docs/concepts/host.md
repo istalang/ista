@@ -8,6 +8,10 @@ references:
 next:
   - reference/externs
   - reference/json-values
+  - how-to/node-host
+  - how-to/call-an-api
+  - how-to/limit-code
+  - tools/runtime-api
 ---
 
 The language has no network, no files and no database. It can calculate and wait. Whatever else a program does, such as looking up an order or sending an email, is done by a function that your application, the host, gives it.

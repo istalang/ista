@@ -10,9 +10,12 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
 next:
+  - tools/runtime-api
   - concepts/host
   - reference/externs
-  - tools/runtime-api
+  - how-to/fix-frozen
+  - std/runtime
+  - how-to/node-host
 ---
 
 A shop lets its customers write rules, such as when an order gets a discount. Before it runs them, three things need a limit: what the code reaches, how long a step runs, and how much it saves. The first is as narrow as the functions you give it. The other two have no limit until you set one.

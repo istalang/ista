@@ -9,7 +9,10 @@ references:
 next:
   - how-to/json
   - reference/errors
+  - concepts/missing-and-failing
   - std/regex
+  - reference/structs
+  - reference/methods
 ---
 
 People mistype. A leave request arrives as two texts, an email address and a number of days, and either may be wrong. One function checks both where they come in, and gives a [struct](/reference/structs/) or an [`Err`](/reference/errors/):

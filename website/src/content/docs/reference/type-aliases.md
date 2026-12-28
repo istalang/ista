@@ -4,7 +4,10 @@ description: A type alias gives a type another name, with the word type. It is f
 references:
   - docs/spec/04-types/06-type-aliases.md
 next:
+  - concepts/choosing-a-data-type
+  - reference/generics
   - reference/type-matches
+  - reference/type-operators
 ---
 
 A shop's prices are a map from a product to a number. Writing `Map<String, Int>` in every function is long, and doesn't say what the numbers are. An alias gives the type a name that does:

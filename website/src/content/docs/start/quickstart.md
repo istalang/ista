@@ -14,6 +14,8 @@ references:
 next:
   - how-to/node-host
   - concepts/awaits-and-commits
+  - concepts/versions
+  - how-to/test-time
   - tutorials/approval
 ---
 

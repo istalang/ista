@@ -3,6 +3,13 @@ title: Literal types
 description: A literal type is a type with a single value, such as the text "draft". Joined in a union, literal types make a closed list of allowed words or numbers.
 references:
   - docs/spec/04-types/03-literal-types.md
+next:
+  - concepts/choosing-a-data-type
+  - reference/unions
+  - reference/enums
+  - reference/field-keys
+  - reference/member-parameters
+  - reference/type-inference
 ---
 
 An order's status is a text, but not any text. With the type `String`, a misspelled `"piad"` compiles and the order is lost to every search. A list of the allowed words lets the compiler check each one:

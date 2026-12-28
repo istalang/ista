@@ -5,6 +5,13 @@ references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - src/stdlib/lifetimes/lifetimes.ista
+next:
+  - reference/disposal
+  - reference/errors
+  - reference/trailing-lambdas
+  - concepts/lifetimes
+  - std/lifetimes
+  - tutorials/payment
 ---
 
 A seat that was reserved must be given back if the buyer doesn't pay. A function can end in many places, and a line at its bottom covers only one of them. `onExit` covers all:

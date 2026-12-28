@@ -6,7 +6,11 @@ references:
   - docs/spec/04-types/02-unions.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
 next:
+  - concepts/missing-and-failing
   - reference/narrowing
+  - reference/patterns
+  - std/types/optional
+  - reference/operators
 ---
 
 A customer may have no email. In many languages, forgetting that case fails only while the program runs. In Ista the type says it, so using a value that may be missing as if it were there doesn't compile:

@@ -4,6 +4,13 @@ description: An awaitable is a type that await and select can wait on. Declaring
 references:
   - docs/spec/15-concurrency/02-futures-and-resolvers.md
   - docs/spec/19-standard-library/01-prelude.md
+next:
+  - reference/awaiting
+  - reference/select
+  - reference/futures
+  - reference/built-in-traits
+  - reference/shared-structs
+  - reference/mark-parameters
 ---
 
 Most waits are made from the ones you have: a call, a timer, an inbox. An async function that awaits several of them is nearly always enough. But a type that you hand to others, such as a barrier that lets everyone through once enough have come, reads best as something to `await`.
