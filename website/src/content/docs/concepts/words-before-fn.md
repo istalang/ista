@@ -17,7 +17,7 @@ next:
 
 A function's head can begin with several words before `fn`. Each answers another question: which kind of code the function is, whether it waits, what it may change, who provides it. They are easy to take for one another, because they stand in one place and are all short.
 
-Two of them, `live` and `sendable`, also stand before `struct`, as `shared` does. There the words describe values and not code, which is the second reason they are confused.
+Two of them, `live` and `sendable`, say something else before `struct`, where `shared` stands too. There the words describe values and not code, which is the second reason they are confused.
 
 Several words can stand on one head, in any order, each once. `ista fmt`, the command that formats a file, writes `confined` first, then `extern`, then `sendable` or `inert`, then the mark, then `async`: `confined extern fn`, `extern live async fn`, `sendable ista async fn(Order) -> Unit`.
 

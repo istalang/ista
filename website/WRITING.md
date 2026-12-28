@@ -112,7 +112,7 @@ Word counts leave out code. They are limits, not targets: shorter is better when
   2. **A section for each thing,** named by the thing and what it is for. It says where the thing can be used, what problem it solves, why a reader may need it, and how it differs from the ones most like it, with a small example where the form is new. Things that only make sense together may share a section.
   3. **The table, as the last section:** a row for each thing, a column for each way they differ, each cell a clause. It repeats nothing but the differences, so a reader who knows the things can look one up.
   - **It links to every page it draws on:** each thing to the page that explains it fully, in its section and in its row.
-  - **It states no fact that its references and the pages of its things don't state,** so they can't drift apart. Rare cases stay on the thing's page.
+  - **It states no fact that its references and the pages of its things don't state.** It repeats their rules in its own sections, since a reader learns the difference there. Rare cases stay on the thing's page.
   - **These pages look alike on purpose.** Their headings still say what the section says.
 - **Reference** (`reference/`, at most 700 words): the problem in two or three sentences and one explained example. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
 - **Tutorial** (`tutorials/`, at most 1,000 words): open with what the program does and what building it teaches, in two or three sentences. Each `##` is a step, and the site numbers it, so don't write the number. A step says why it is needed in a sentence, shows its code, and explains what is new in it. Say what the reader should see when they run something. Show the finished program whole at the end.
@@ -124,6 +124,7 @@ Word counts leave out code. They are limits, not targets: shorter is better when
 - Some facts on the current page have no source among the references, such as a measured output, a command, a link to another site or a fact about another product. Keep those as they are, and don't extend them.
 - Show output only where the current page has that output.
 - Don't lose a warning of the current page, nor a fact or link that a reader needs.
+- A rule that changes on a page changes on the side-by-side pages that compare its thing too: they repeat it, and nothing but a reader holds the two together.
 - Leave out how the compiler and runtime are built, section numbers of the specification, and paths in the repository. Say what the user meets.
 - Never mention these instructions, the references, or an earlier version of the page.
 
