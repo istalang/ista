@@ -107,11 +107,13 @@ The word for each thing, the page that explains each term, and the shop that exa
 Word counts leave out code. They are limits, not targets: shorter is better when nothing needed is missing. Two pages are longer, since each builds a whole thing that no part of is useful alone: `tutorials/interactive-form` and `how-to/node-host`. Another may pass its limit a little, never to say more than was asked.
 
 - **Concept** (`concepts/`, at most 600 words): what the five questions above ask.
-- **Side by side** (the group of that name in `concepts/`, at most 400 words): a page that tells look-alike things apart, such as every word that stands before `fn`. Its description says which things. The text opens with one sentence on why they are confused, then the table: a row for each thing, a column for each way they differ. After it comes one short section for each choice a reader faces, named by that choice.
-  - **The table is the content,** so the page has no single explained example. A row may have a snippet of one or two lines where words alone don't show the form.
-  - **Nothing is taught here.** A cell is a clause. The page states no fact that the page of the thing doesn't state, so the two can't drift apart.
-  - **It links to every page it draws on:** each thing in the table to the page that explains it, and each section to the pages its choice leads to.
-  - **These pages look alike on purpose,** table first. Their headings still say what the section says.
+- **Side by side** (the group of that name in `concepts/`, at most 1,200 words): a page that tells look-alike things apart, such as every word that stands before `fn`. Its description says which things. It has three parts, in this order:
+  1. **All of them together,** before any heading: what the things have in common, and why they are taken for one another, in a paragraph or two.
+  2. **A section for each thing,** named by the thing and what it is for. It says where the thing can be used, what problem it solves, why a reader may need it, and how it differs from the ones most like it, with a small example where the form is new. Things that only make sense together may share a section.
+  3. **The table, as the last section:** a row for each thing, a column for each way they differ, each cell a clause. It repeats nothing but the differences, so a reader who knows the things can look one up.
+  - **It links to every page it draws on:** each thing to the page that explains it fully, in its section and in its row.
+  - **It states no fact that its references and the pages of its things don't state,** so they can't drift apart. Rare cases stay on the thing's page.
+  - **These pages look alike on purpose.** Their headings still say what the section says.
 - **Reference** (`reference/`, at most 700 words): the problem in two or three sentences and one explained example. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
 - **Tutorial** (`tutorials/`, at most 1,000 words): open with what the program does and what building it teaches, in two or three sentences. Each `##` is a step, and the site numbers it, so don't write the number. A step says why it is needed in a sentence, shows its code, and explains what is new in it. Say what the reader should see when they run something. Show the finished program whole at the end.
 - **How-to** (`how-to/`, at most 500 words): when this comes up and the short answer first, then the code, what to change for your case, and what goes wrong.
