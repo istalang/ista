@@ -605,3 +605,31 @@ Gap P24 found, old and on the task branch before it; decided on autopilot (decis
   shape, with no case per construct.
 - Budget: at most +100 lines of non-test compiler source for all of it, counted by the lead; more comes back to the
   lead first. Each bullet's net is reported apart.
+
+## P28 · The merge review's findings, and the cohesion the last phases broke
+
+Decided on autopilot (decisions.md) from the merge review of P16 to P27 (`research/merge-review-p16-p27.md`) and
+the lead's `verify`. Reviewer and QA each. Budget: net at most −40 lines of non-test compiler source, counted by
+the lead; a bullet that cannot shrink says why in the report.
+
+- **An item at an instantiation is defined once.** `ClosedUses.over` gives its items at an instance too, so
+  `left-conversions.ts` `decidedBy`, `decided-reads.ts` `decided` and the three noted checks (`any-reads.ts`,
+  `any-entries.ts`, `narrowed-traits.ts`) stop mapping an item's types a second time; the three checks become
+  three descriptors over one `problem`.
+- **One counter for the one budget** (`chain-budget.ts`): it owns the seen set, the sum, the comparison and the
+  key's spelling; `closed-over-uses.ts` `#reachesPast` and `instance-chains.ts` `#passes` keep their traversals.
+- **One price of a built node.** `codegen/control/built-units.ts` and the runtime's builders read
+  `foundation/language/fuel-units.ts` `nodeUnits`; and a literal costs the same fuel built in place as through
+  `fresh`: a node with no part is the pool's own at no cost in both (the review's correctness 1; `[Red, Green,
+  Blue]` and twenty such items are counted by a test).
+- **`FlowBuilder.folded` takes nothing back** if an item's expression can give "a value or a constant" before
+  anything is emitted; if it cannot, the banner names the rejected alternative. `expansion/types.ts` reads one
+  table of uses per stratum for its fields' edges and its count.
+- **`npm run cohesion` passes**: the eight violations (`builtInPlace`, `givingConstant`, `fittedTo` moved beside
+  their users; `rules/flow/build` and `surface/flow` grouped; `flow-ir.ts` and `identity.ts` within their
+  exports; the unneeded `tsm.json` entry gone), by moves, with no new `tsm.json` entry unless its reason holds.
+- **Docs say what is built.** design.md "What holds, always" 9 and `computed-values/index.ts`'s banner state
+  the fold the flow makes; rule 7 names `closed-over-uses.ts` `ClosedUses`. `Constant.made`'s debt is closed by
+  the reason beside `Constant` (a duration literal is a struct form the pool owns). `fixingToward`,
+  `PostponedMember.judge` and the generic call result inside a part move to `docs/work/tracker.md` under the
+  review's root cause 1, a question for the human.

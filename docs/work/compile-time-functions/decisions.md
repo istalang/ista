@@ -169,3 +169,17 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** +1.2% raw and +1.0% brotli, the cost of two things the human ruled in (the fold; small literals as fast as before P22). The file is a ratchet of measured sizes, each restated with its cause.
 - **Alternatives:** a size threshold below which nothing is folded at all (the form's literals are small), which would undo P22 for ordinary code; not measured.
 - **Where:** `src/live/release-size.slow.test.ts`. Named in the final report.
+
+## P28 · The merge review's findings become a phase
+
+- **Question:** the merge review of P16–P27 (ropa, `research/merge-review-p16-p27.md`) asks for four fixes (an item at an instantiation mapped twice in five files; the one budget counted by two walks; a built node priced in three places; docs claiming the checker builds no value), one correctness point (a literal's fuel differs by whether it has more than 16 parts) and two debts; `verify` stops at 8 cohesion violations from P23's moves. Fix now or file?
+- **Decided:** all of it is P28, with a budget of net −40 lines or better. Of the four open debt lines: `Constant.made` is closed with its reason (not derivable: a duration literal is a struct form the pool owns); `fixingToward`, `PostponedMember.judge` and the generic call result inside a part go to the tracker under the review's root cause.
+- **Why:** the human asked for exactly this pass (DRY, functions generalised to merge, fewer lines), and a different fuel for one literal by its size is a defect in a number the language fixes.
+- **Alternatives:** tracker lines.
+- **Where:** plan.md P28.
+
+## Left for the human: §4.2's "a written literal stays one beside a typed value"
+
+- **Question (the merge review's root cause 1):** the rule has no single home in inference; P12, P24 and P27 each added a reading of it, about 300 lines, three open debts and one inconsistency still open (`pick([res()], [Ok("other")])` is 5001 where the `if` twin checks). The spec option: a written literal keeps its literal type only under a declared expected type (a parameter, an annotation) and widens otherwise, as before P12; most of that code goes, and `if c: level() else: "high"` is a `String` unless annotated.
+- **Decided:** not decided on autopilot. It reverses the human's own rulings (P12; debts plan D1 A). No further case is added to the rule meanwhile.
+- **Where:** the final report; tracker lines point here.

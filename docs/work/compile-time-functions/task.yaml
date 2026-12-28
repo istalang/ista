@@ -110,3 +110,6 @@ phases:
     title: "A branching value holding a written literal goes into a union with an open member"
     needs: [p24]
     worktree: own
+  - id: p28
+    title: "The merge review's findings, and the cohesion the last phases broke"
+    worktree: own
