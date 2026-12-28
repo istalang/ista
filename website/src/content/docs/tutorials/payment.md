@@ -36,7 +36,7 @@ An order needs a stockroom, a card service and a courier. All three are outside 
 - **A step that can fail returns a [`Result`](/reference/errors/),** which is `Ok` with a value or `Err` with the reason. `Result<Unit>` has no value to give, only success.
 - **Each service answers at once here.** One that takes seconds would be called [as a job](/concepts/durable-and-live/).
 
-Between the card and the courier, the warehouse packs the parcel, which may take days. Its report arrives in an [inbox](/reference/inboxes/), a queue of messages inside the order's [instance](/reference/instances/). Import `Inbox` at the top of the file:
+Between the card and the courier, the warehouse packs the parcel, which may take days. Its report arrives in an [inbox](/reference/inboxes/), a queue of messages inside the order's [instance](/reference/instances/). [Import](/reference/modules/) `Inbox` at the top of the file:
 
 ::program{file="payment/order.ista" part="inbox"}
 
@@ -105,7 +105,7 @@ This [test](/reference/testing/) lets the courier refuse, and notes in which ord
 ::program{file="payment/order.test.ista" part="test"}
 
 - **[`mock`](/reference/mocks/)** replaces a function for as long as you keep its result, which is why each has a name. Here `reserveStock` and `chargeCard` succeed, and `bookCourier` gives the `Err` that `refused` makes.
-- **`undone`** is a list that both undo mocks add to. [`Shared`](/reference/shared-structs/) makes it one list for all of them, where a plain array would be copied, and `->` reaches the value inside.
+- **`undone`** is a [list](/reference/arrays/) that both undo mocks add to. [`Shared`](/reference/shared-structs/) makes it one list for all of them, where a plain array would be copied, and `->` reaches the value inside.
 - **`fulfil(order)`** has no `await`, so the test goes on beside it and plays the warehouse with `packed("box-1")`. Then `await fulfilling` waits for the result.
 
 Run it:

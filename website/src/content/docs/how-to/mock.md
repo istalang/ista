@@ -38,7 +38,7 @@ fn receipt() -> Array<Test>: [
 
 The program needs no preparation for this. `mock` takes any function with a name: an [`extern`](/reference/externs/), one of your own, or one of the standard library's.
 
-- **The mock works as long as you hold it.** When the constant `receipts` goes, at the end of the test, the real function is back.
+- **The mock works as long as you hold it.** When the [constant](/reference/variables-and-constants/) `receipts` goes, at the end of the test, the real function is back.
 - **`calls()`** lists the arguments of each call as a [tuple](/reference/tuples/). A single argument gives `("17",)`, with a comma.
 - **An `extern` without a mock [panics](/reference/errors/)** when it is called, so a test never reaches the real world by accident.
 

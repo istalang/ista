@@ -62,7 +62,7 @@ In the host, catch exceptions and return an `Err`. The program never hears of a 
 
 ## For days
 
-For pauses of your own, write the loop. This one tries six times over about 31 hours:
+For pauses of your own, write the [loop](/reference/loops/). This one tries six times over about 31 hours:
 
 ```ista
 ista async fn untilItWorks(id: String, total: Int) -> Result<String>:

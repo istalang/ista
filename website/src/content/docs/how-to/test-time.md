@@ -13,7 +13,7 @@ next:
   - reference/testing
 ---
 
-An order that isn't paid within two weeks is cancelled. A test can't wait two weeks, so it moves a clock of its own. This is the order:
+An order that isn't paid within two weeks is cancelled. A [test](/reference/testing/) can't wait two weeks, so it moves a clock of its own. This is the order:
 
 ::program{file="shop/orders.ista" part="place"}
 

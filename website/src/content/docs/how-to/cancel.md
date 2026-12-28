@@ -25,7 +25,7 @@ ista async fn packInTime(id: String) -> String:
     case time.delay(5d): "not packed in time"
 ```
 
-If the five days are over first, `packInTime` returns and its constant `packing` goes. Nothing else holds the call, so it stops. There is no token to pass along, and `packed` needs no check whether it was cancelled. [Lifetimes and cleanup](/concepts/lifetimes/) has the idea behind it.
+If the five days are over first, `packInTime` returns and its [constant](/reference/variables-and-constants/) `packing` goes. Nothing else holds the call, so it stops. There is no token to pass along, and `packed` needs no check whether it was cancelled. [Lifetimes and cleanup](/concepts/lifetimes/) has the idea behind it.
 
 ## Stop one early
 
@@ -44,7 +44,7 @@ The call stops at the [`await`](/reference/awaiting/) it is in, never in the mid
 
 ## Undo what was done
 
-[`onExit`](/reference/cleanup/) keeps code that runs when its block is left: at the end, at a `return` or a [`?`](/reference/errors/), and when the call is stopped from outside. Here a shelf is needed only while the order is packed, so it is always freed:
+[`onExit`](/reference/cleanup/) keeps code that runs when its block is left: at the end, at a [`return`](/reference/functions/) or a [`?`](/reference/errors/), and when the call is stopped from outside. Here a shelf is needed only while the order is packed, so it is always freed:
 
 ```ista
 ista async fn packOnShelf(id: String) -> String:

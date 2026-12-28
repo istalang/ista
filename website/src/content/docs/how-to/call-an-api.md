@@ -26,7 +26,7 @@ ista async fn weatherIn(city: String) -> Result<Weather>:
   await runtime.delegate fetchWeather(city)
 ```
 
-- **`live async`** says that the answer takes a while and that the request lives in the host's process.
+- **[`live async`](/reference/marks/)** says that the answer takes a while and that the request lives in the host's process.
 - **The [`Result`](/reference/errors/)** is there because a service can fail.
 - **`runtime.delegate`** makes the request once the [instance](/reference/instances/) is saved. If the process stops before the answer is saved, the request is made again. [Outside work from durable code](/reference/jobs/) explains why [durable code](/reference/marks/) can't call `fetchWeather` itself.
 

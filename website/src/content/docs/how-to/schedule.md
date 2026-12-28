@@ -12,7 +12,7 @@ next:
   - how-to/deploy
 ---
 
-A report has to go out every morning at seven. A loop works out the next time, waits for it, and starts the report:
+A report has to go out every morning at seven. A [loop](/reference/loops/) works out the next time, waits for it, and starts the report:
 
 ```ista
 fn sevenOn(day: time.DateTime) -> time.DateTime:

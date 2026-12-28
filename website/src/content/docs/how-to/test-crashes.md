@@ -53,7 +53,7 @@ ista fn crashing() -> Array<Test>: [
 These need no check, because a repeated step can't change them:
 
 - **Time and random values.** The step gets the same `time.now()` and draws the same numbers.
-- **Everything saved before it,** such as variables and messages.
+- **Everything saved before it,** such as [variables](/reference/variables-and-constants/) and messages.
 - **Logs.** They leave only with the save, so each line is kept once.
 
 ## Jobs aren't covered

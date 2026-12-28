@@ -33,7 +33,7 @@ In a host of your own, this doesn't cut a [job](/reference/jobs/) short, because
 
 ## One deadline over several waits
 
-A timer counts from the moment it is made. To collect several answers within two days in all, make it once, before the loop:
+A timer counts from the moment it is made. To collect several answers within two days in all, make it once, before the [loop](/reference/loops/):
 
 ```ista
 ista async fn collect(count: Int) -> Array<String>:
@@ -46,7 +46,7 @@ ista async fn collect(count: Int) -> Array<String>:
   texts
 ```
 
-The variable `deadline` holds the timer, so it goes on counting when an answer wins a turn.
+The [variable](/reference/variables-and-constants/) `deadline` holds the timer, so it goes on counting when an answer wins a turn.
 
 This version makes the timer inside the loop, which is a mistake the compiler can't see:
 

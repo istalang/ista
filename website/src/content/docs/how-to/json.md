@@ -25,7 +25,7 @@ fn totalOf(text: String) -> Result<Int>:
 fn written(order: Order) -> String: json.stringify(order)
 ```
 
-There is no schema to write, because the [struct](/reference/structs/) is the schema. `count` may be missing from the text, since it has a default, and so may `note`, since it is [optional](/reference/optionals/).
+There is no schema to write, because the [struct](/reference/structs/) is the schema. `count` may be missing from the text, since it has a [default](/reference/structs/), and so may `note`, since it is [optional](/reference/optionals/).
 
 Anything else that is missing or has the wrong type gives an [`Err`](/reference/errors/), which `?` returns to the caller. Its message names the place, where `$` is the whole value and items count from 0:
 
@@ -50,7 +50,7 @@ struct Receipt:
 ```
 
 - **`JsonName`** gives the field another name in JSON.
-- **`JsonBigInt`** writes a large `Int` as text, for a reader that would round it.
+- **`JsonBigInt`** writes a large [`Int`](/reference/numbers/) as text, for a reader that would round it.
 - **`JsonSkip`** leaves the field out. Reading gives it its default.
 
 ## Several shapes

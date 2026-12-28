@@ -74,6 +74,6 @@ This guards against mistakes, not against intent. A changed copy of an `Email` a
 
 ## What is already checked for you
 
-What your host passes to a function is checked against the types of its parameters before your code runs. If a text comes where an `Int` should be, the host's call is refused with the place and the reason. [`json.parse`](/how-to/json/) checks JSON text in the same way.
+What your host passes to a function is checked against the types of its parameters before your code runs. If a text comes where an [`Int`](/reference/numbers/) should be, the host's call is refused with the place and the reason. [`json.parse`](/how-to/json/) checks JSON text in the same way.
 
-So check only what a type can't say, such as a range, or that an order exists.
+So check only what a type can't say, such as a [range](/reference/ranges/), or that an order exists.

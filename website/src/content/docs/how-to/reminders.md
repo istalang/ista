@@ -12,7 +12,7 @@ next:
   - concepts/lifetimes
 ---
 
-Dana has to answer a request and forgets it. Write the reminders as a loop of their own, and let it run beside the wait for the answer:
+Dana has to answer a request and forgets it. Write the reminders as a [loop](/reference/loops/) of their own, and let it run beside the wait for the answer:
 
 ```ista
 ista const answers = Inbox.create<Bool>()
@@ -28,7 +28,7 @@ ista async fn approved(manager: String, id: String) -> Bool:
   await answers.receive()
 ```
 
-Calling `remindDaily` without [`await`](/reference/awaiting/) starts it, and the constant `reminding` keeps it running. When the answer comes, `approved` returns and lets go of the constant, which stops the loop in the middle of its wait. Your host calls `answer`, as in [Deliver an event](/how-to/deliver-events/).
+Calling `remindDaily` without [`await`](/reference/awaiting/) starts it, and the [constant](/reference/variables-and-constants/) `reminding` keeps it running. When the answer comes, `approved` returns and lets go of the constant, which stops the loop in the middle of its wait. Your host calls `answer`, as in [Deliver an event](/how-to/deliver-events/).
 
 :::caution[Watch out]
 The constant is needed, although nothing reads it. A call that is neither awaited nor kept would stop at once, so the compiler [refuses it](/concepts/lifetimes/).
@@ -38,7 +38,7 @@ After a crash, a reminder can be sent a second time. [Make a call safe to repeat
 
 ## Less and less often
 
-A list holds the pauses, here one day, then three, then a week:
+A [list](/reference/arrays/) holds the pauses, here one day, then three, then a week:
 
 ```ista
 ista async fn remindThrice(person: String, id: String):

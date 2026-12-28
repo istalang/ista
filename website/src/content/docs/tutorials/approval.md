@@ -66,7 +66,7 @@ A program can't reach a screen or send a message by itself. The application that
 
 ## Give the answer a way in
 
-The manager answers in another part of your application, perhaps days later. The answer arrives in an [inbox](/reference/inboxes/), a queue of messages inside the program. Import it at the top of the file:
+The manager answers in another part of your application, perhaps days later. The answer arrives in an [inbox](/reference/inboxes/), a queue of messages inside the program. [Import](/reference/modules/) it at the top of the file:
 
 ::program{file="approval/leave.ista" part="inbox"}
 
@@ -103,7 +103,7 @@ A crash doesn't undo an `extern` call. If the process stops after `showOnScreen`
 
 ## Remind the manager every day
 
-The reminders are a loop in a function of their own:
+The reminders are a [loop](/reference/loops/) in a function of their own:
 
 ::program{file="approval/leave.ista" part="reminders"}
 
@@ -111,7 +111,7 @@ A timer fires once, so each round makes a new one. The loop has no end of its ow
 
 ::program{file="approval/leave.ista" part="decide"}
 
-`holder()` makes the holder, and the variable `hold` names it. `remindDaily(req)` has no `await`, so it runs alongside the `select`, and the `hold` before it hands the call to the holder. When `decide` returns, [its holder is released](/concepts/lifetimes/) and the reminders stop.
+`holder()` makes the holder, and the [variable](/reference/variables-and-constants/) `hold` names it. `remindDaily(req)` has no `await`, so it runs alongside the `select`, and the `hold` before it hands the call to the holder. When `decide` returns, [its holder is released](/concepts/lifetimes/) and the reminders stop.
 
 :::caution[Watch out]
 An async call you neither await nor keep is an error, because nothing would hold it and it would be stopped. Write `await`, or give it to a holder.
@@ -124,7 +124,7 @@ The tests replace the `extern` functions and move a fake clock. Put them in `lea
 ::program{file="approval/leave.test.ista" part="test"}
 
 - **[`@Suite`](/reference/testing/)** marks the function that lists the tests. Each `test` has a title, a setup and a body. The setup `withClock` gives the body its `clock`, which stands still until `clock.advance` moves it.
-- **[`mock`](/reference/mocks/)** replaces a function for as long as you keep its result, and records every call. That is why each result is stored in a `const`.
+- **[`mock`](/reference/mocks/)** replaces a function for as long as you keep its result, and records every call. That is why each result is stored in a [`const`](/reference/variables-and-constants/).
 - **[`spawn`](/reference/instances/)** starts `decide` as an instance of its own. `run.result()` waits for it to end and gives a [`Result`](/reference/errors/), so the expected value is inside `Ok`.
 - **[`run.idle()`](/reference/testing-instances/)** waits until everything in the instance is waiting. The first one makes sure the timers exist before the clock moves, and the second lets the reminder run before it is checked.
 

@@ -20,13 +20,13 @@ ista async fn quotes(suppliers: Array<String>, item: String) -> Result<Array<Int
   await futures.all([for supplier in suppliers: quoteFrom(supplier, item)])
 ```
 
-An [async call](/reference/awaiting/) starts when it is made. The [comprehension](/reference/comprehensions/), a list made by a loop, makes one for each supplier, so all of them run side by side. [`futures.all`](/reference/futures/) gives the prices in the order of the list.
+An [async call](/reference/awaiting/) starts when it is made. The [comprehension](/reference/comprehensions/), a list made by a [loop](/reference/loops/), makes one for each supplier, so all of them run side by side. [`futures.all`](/reference/futures/) gives the prices in the order of the list.
 
 If one call gives an [`Err`](/reference/errors/), `all` returns that `Err` at once and the calls still running are stopped.
 
 ## Different things at once
 
-Values of different types don't fit one list. Keep each call in a constant, then await each:
+Values of different types don't fit one [list](/reference/arrays/). Keep each call in a [constant](/reference/variables-and-constants/), then await each:
 
 ```ista
 ista async fn summary(id: String) -> String:

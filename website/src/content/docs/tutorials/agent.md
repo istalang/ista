@@ -19,7 +19,7 @@ next:
   - how-to/parallel
 ---
 
-An agent spends most of its time waiting: seconds for a model, minutes for a tool, days for the person who must approve. This one does all of that in one loop. Building it teaches you to hand slow calls to the host, wait for a person, write a host module, and carry on after a stop.
+An agent spends most of its time waiting: seconds for a model, minutes for a tool, days for the person who must approve. This one does all of that in one [loop](/reference/loops/). Building it teaches you to hand slow calls to the host, wait for a person, write a host module, and carry on after a stop.
 
 It takes about fifteen minutes, and it assumes you have [installed Ista](/start/install/). You need no model yet, because a stand-in answers in its place. In the project where you installed `ista`, make a folder for this program:
 
@@ -36,7 +36,7 @@ The model, the search and the person are all outside the program, so each is an 
 
 ::program{file="agent/research.ista" part="externs"}
 
-`callModel` and `searchFilings` take seconds or minutes, so they are [`live`](/reference/marks/): each waits in the memory of the host's process. The agent must outlive that process, so it is durable code and [hands each call over as a job](/concepts/durable-and-live/). Import what that needs at the top of the file, together with `Inbox` for the next step:
+`callModel` and `searchFilings` take seconds or minutes, so they are [`live`](/reference/marks/): each waits in the memory of the host's process. The agent must outlive that process, so it is durable code and [hands each call over as a job](/concepts/durable-and-live/). [Import](/reference/modules/) what that needs at the top of the file, together with `Inbox` for the next step:
 
 ::program{file="agent/research.ista" part="imports"}
 
@@ -48,7 +48,7 @@ Each [job](/reference/jobs/) gets a small `ista` function of its own:
 
 ## Wait for a person
 
-A person answers when they like. A job would keep a call open all that time, so the agent sends the draft and waits at an [inbox](/reference/inboxes/), a queue of messages inside its instance:
+A person answers when they like. A job would keep a call open all that time, so the agent sends the draft and waits at an [inbox](/reference/inboxes/), a queue of messages inside its [instance](/reference/instances/):
 
 ::program{file="agent/research.ista" part="review"}
 
@@ -64,7 +64,7 @@ The agent drafts and asks the analyst. While they aren't satisfied, it looks up 
 
 ::program{file="agent/research.ista" part="research"}
 
-`draft` and `review` are ordinary variables, and they are the agent's whole memory. They are saved at every [`await`](/reference/awaiting/), so the loop can last for days and needs no database table of its own.
+`draft` and `review` are ordinary [variables](/reference/variables-and-constants/), and they are the agent's whole memory. They are saved at every [`await`](/reference/awaiting/), so the loop can last for days and needs no database table of its own.
 
 ## Give it a host
 

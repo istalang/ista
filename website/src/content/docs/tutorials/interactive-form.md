@@ -25,7 +25,7 @@ next:
 
 A form changes with every key someone presses, and an expense claim waits for days. Here both are one program and share their types and rules. Building it teaches you to give each person an [inbox](/reference/inboxes/), write a form that keeps itself up to date, and check what a browser sends.
 
-This is one simple way to connect a form and durable work, made of plain functions and messages.
+This is one simple way to connect a form and [durable](/reference/marks/) work, made of plain functions and messages.
 
 It takes about half an hour, and it assumes you have [installed Ista](/start/install/). In the project where you installed `ista`, make a folder for this program:
 
@@ -50,7 +50,7 @@ sequenceDiagram
   C->>S: the outcome
 ```
 
-What one person sees is a **screen**, a list of parts: texts, inputs and buttons. A person can do two things with it, type and press. Begin `screen.ista` with both, and with the host's function that draws a screen:
+What one person sees is a **screen**, a [list](/reference/arrays/) of parts: texts, inputs and buttons. A person can do two things with it, type and press. Begin `screen.ista` with both, and with the host's function that draws a screen:
 
 ::program{file="expense/screen.ista" part="contract"}
 
@@ -91,7 +91,7 @@ Some values in a form are typed, and others follow from them. The library `/std/
 
 [Keep values up to date on a page](/how-to/reactive-state/) has the rules for states and computeds.
 
-An input must also say which state it edits. Finish `screen.ista` with this function, and put the file's imports at the top:
+An input must also say which state it edits. Finish `screen.ista` with this function, and put the file's [imports](/reference/modules/) at the top:
 
 ::program{file="expense/screen.ista" part="input"}
 
@@ -99,7 +99,7 @@ Every state has a `key`, which goes to the browser and comes back with the text 
 
 ::program{file="expense/screen.ista" part="imports"}
 
-Now the form needs a loop that shows it, waits for an event, applies the event, and shows it again. Finish `form.ista`:
+Now the form needs a [loop](/reference/loops/) that shows it, waits for an event, applies the event, and shows it again. Finish `form.ista`:
 
 ::program{file="expense/form.ista" part="loop"}
 
