@@ -28,7 +28,7 @@ export const collections = {
          * and other files that hold every fact it states. Never shown.
          */
         references: z.array(repositoryFile).default([]),
-        /** The slugs of the pages related to it, which it ends with, never the page after it (src/docs/related-pages.ts). */
+        /** The slugs of the pages related to it, which it ends with (src/docs/related-pages.ts). */
         related: z.array(z.string()).max(mostRelated).default([]),
       }),
     }),

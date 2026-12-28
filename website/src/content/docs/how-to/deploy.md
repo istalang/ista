@@ -9,6 +9,7 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
 related:
   - concepts/versions
+  - how-to/fix-frozen
   - how-to/node-host
   - how-to/own-store
   - tools/cli

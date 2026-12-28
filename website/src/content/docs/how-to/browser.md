@@ -12,6 +12,7 @@ references:
   - src/runtime/store.ts
 related:
   - concepts/durable-and-live
+  - how-to/reactive-state
   - tutorials/interactive-form
   - tools/runtime-api
   - how-to/node-host

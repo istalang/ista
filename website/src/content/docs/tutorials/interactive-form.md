@@ -23,6 +23,7 @@ related:
   - how-to/browser
   - std/reactives
   - how-to/node-host
+  - how-to/deliver-events
   - concepts/instances-and-messages
   - reference/select
 ---

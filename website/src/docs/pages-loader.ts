@@ -18,7 +18,7 @@ import { parseFrontmatter } from 'astro/markdown';
 import { withDiagramsDrawn } from './diagrams.ts';
 import { sections } from './page-list.ts';
 import { quotesProgram, readerText } from './page-text.ts';
-import { type PageHead, relatedPages, relatedSection } from './related-pages.ts';
+import { type PageHead, relatedSection } from './related-pages.ts';
 import { slugsOf } from './sections.ts';
 import { type GeneratedPage, stdPages } from './std/std-pages.ts';
 
@@ -28,7 +28,7 @@ interface Folders {
   readonly programs: string;
 }
 
-/** The folders, and the std's generated pages, which a written page may lead to. */
+/** The folders, and the std's generated pages, which a written page may name as related. */
 interface Sources extends Folders {
   readonly generated: readonly GeneratedPage[];
 }
@@ -97,9 +97,7 @@ async function loadWritten(slug: string, folders: Sources, context: LoaderContex
     setup: existsSync(setupPath) ? readFileSync(setupPath, 'utf8') : '',
     readProgram: (file) => readFileSync(join(folders.programs, file), 'utf8'),
   });
-  const related = relatedSection(relatedPages(slug, namedRelated(frontmatter)), (each) =>
-    headOf(each, folders),
-  );
+  const related = relatedSection(namedRelated(frontmatter), (each) => headOf(each, folders));
   await store({ slug, data: frontmatter, body: `${body.trim()}${related}` }, path, context);
 }
 

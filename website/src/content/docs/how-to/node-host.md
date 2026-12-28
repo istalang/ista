@@ -15,6 +15,7 @@ related:
   - tools/runtime-api
   - concepts/host
   - reference/externs
+  - how-to/own-store
   - how-to/deliver-events
   - how-to/deploy
   - how-to/call-an-api

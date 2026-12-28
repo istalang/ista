@@ -8,6 +8,7 @@ references:
   - src/stdlib/time/time.ista
 related:
   - how-to/deadlines
+  - how-to/schedule
   - reference/select
   - reference/dates-and-times
   - concepts/lifetimes

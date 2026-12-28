@@ -7,6 +7,7 @@ references:
 related:
   - reference/json-values
   - std/json
+  - how-to/validate
   - reference/annotations
   - reference/externs
 ---

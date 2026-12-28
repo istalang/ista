@@ -13,6 +13,7 @@ related:
   - std/futures
   - std/fanout
   - reference/select
+  - how-to/cancel
   - how-to/call-an-api
 ---
 
