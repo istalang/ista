@@ -18,7 +18,7 @@ next:
 
 Every form on this page is a function: it takes values and gives one back. The forms differ in where the function is written, and that decides how it is called. One has a name that any file can use, one belongs to a type and is called with a dot, and one is written inside the call that needs it.
 
-They are easy to mix up because one function can often be written in several of them. A total of a cart can be a function, a method or a getter, and the function you give to `filter` can be a name, a lambda or a block.
+They are easy to mix up because one function can often be written in several of them. A cart's total can be a method or a getter, and the function you give to `filter` can be a name, a lambda or a block.
 
 ## A declaration has a name, defaults and named arguments
 
@@ -134,7 +134,7 @@ An async function's type has a [mark](/reference/marks/), the word `ista` or `li
 
 | Form | Written | Called |
 | --- | --- | --- |
-| [function](/reference/functions/) | `fn shipping(total: Int) -> Int: …` | `shipping(40)` |
+| [function](/reference/functions/) | `fn shipping(total: Int, free: Int = 50) -> Int: …` | `shipping(40)` |
 | [extern](/reference/externs/) | `extern fn findOrder(id: String) -> Order?` | `findOrder(id)` |
 | [overloads](/reference/overloads/) | two functions `area` | `circle.area()`: the arguments choose |
 | [method](/reference/methods/) | `fn total(self: Cart) -> Int: …` | `cart.total()`, or `total(cart)` |

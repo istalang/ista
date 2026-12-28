@@ -51,7 +51,7 @@ fn describe(text: String) -> String:
 
 ## `??` and `?.` carry on without the value
 
-Both are for a value that may be missing. `email ?? "unknown"` gives the email, or the value on the right when it is missing. `?.` reads a field or calls a method if the value is there. If it isn't, the rest of the chain is skipped and the whole gives `none`:
+Both are for [a value that may be missing](/reference/optionals/). `email ?? "unknown"` gives the email, or the value on the right when it is missing. `?.` reads a field or calls a method if the value is there. If it isn't, the rest of the chain is skipped and the whole gives `none`:
 
 ```ista
 fn emailFor(id: String) -> String: findOrder(id)?.customer.email ?? "unknown"
@@ -61,7 +61,7 @@ fn emailFor(id: String) -> String: findOrder(id)?.customer.email ?? "unknown"
 
 ## `?` hands the decision to the caller
 
-`?` after a value gives what is inside, or leaves the function at once: with `none` after an optional, and with the `Err` after a `Result`. The function's own result must be able to hold what is passed on:
+`?` after a value gives what is inside, or leaves the function at once: with `none` after an [optional](/reference/optionals/), and with the `Err` after a [`Result`](/reference/errors/). The function's own result must be able to hold what is passed on:
 
 ```ista
 fn domain(customer: Customer) -> String?:
@@ -92,7 +92,7 @@ Inside the block, a `?` goes to the handler and not out of `sum`. Choose it over
 
 ## `_ =` ignores a `Result` on purpose
 
-A `Result` that nobody uses is an error, so a failure can't go unnoticed. Where you don't care how a step went, say so:
+A [`Result` that nobody uses](/reference/errors/) is an error, so a failure can't go unnoticed. Where you don't care how a step went, say so:
 
 ```ista
 fn warmUp(text: String):

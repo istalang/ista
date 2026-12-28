@@ -2,23 +2,21 @@
 status: done
 ---
 PHASE p2c — done
-SHIPPED:      concepts/taking-many-types, concepts/function-forms, concepts/missing-and-failing: table first, a section per choice, each thing linked to its page, under 400 words, no stub.
-DEVIATED:     none
+SHIPPED:      concepts/taking-many-types, concepts/function-forms, concepts/missing-and-failing in the rewritten shape: an opening, a section for each thing with an example, the table last; 660 to 810 words of prose each, no stub. Two setup files beside them.
+DEVIATED:     the shape changed mid-phase (the lead's plan change #217156): the first drafts, table first and under 400 words, were approved and then rewritten.
 PLAN IMPACT:  none
 DEFERRED:     none
 DEBT FILED:   none
 QA:           skipped: the site's build in CI compiles every example and checks every link
-REVIEW:       first round (nuti):
-              "VERDICT: changes required (three one-clause edits; everything else holds)
-              Checked every cell and sentence of the three pages against the reference pages they link. Things, sections, links (all 23 targets exist), no `stub`, word limit (about 280 words of prose each, code left out) and the quick tests of website/src/docs: all fine. Unlinked rows that share the page of the row above match what p2a does, so no finding.
-              1. function-forms, opening: "Every function is written with `fn`". The page's own table contradicts it [...]
-              2. missing-and-failing, last section: "So `!` gets a warning outside tests, because …". The "So" derives the warning from "no catch sees a panic"; reference/optionals gives only the "because" reason. Drop "So".
-              3. function-forms, heading "Written in place, it takes its types from there": the section says nothing about types [...]
-              QUALITY — must fix: none. QUALITY — filed as debt: none.
-              Questions, not defects
-              - missing-and-failing and taking-many-types open with three or four sentences that define terms; the shape asks for one sentence, then the table. [...] Load-bearing (terms said in a clause before the reference)? If so leave it.
-              - missing-and-failing: `T?` of design.md's things is in the opening, not a row. Reasonable, since a type does nothing "on none".
-              For the merge review, not this phase: function-forms (extern, marks on a function's type) and p2a's words-before-fn cover the same words from two sides; check they say the same."
-              recheck:
-              "p2c recheck: approve. 0fddc299c3 fixes all three findings, and the new lambda sentence matches reference/closures. The two questions (long openings, T? outside the table) stay yours to decide; the words-before-fn overlap is for the merge review."
-RISK:         the pages have no `ista` fence, so nothing in them is compiled: their code stands in table cells and is checked by reading only. The site's build wasn't run here. The two long openings stay: they say the reference's terms (optional, Result, type parameter, condition) that a concepts page may not assume.
+REVIEW:       nuti, four rounds.
+              Round 1, first drafts: "VERDICT: changes required (three one-clause edits; everything else holds)": an opening that claimed every function is written with `fn`, a "So" that derived a warning from the wrong reason, a heading about types over a section without them. Fixed in 0fddc299c3.
+              Round 2: "p2c recheck: approve. 0fddc299c3 fixes all three findings, and the new lambda sentence matches reference/closures."
+              Round 3, the rewrite: "VERDICT: changes required (two small ones; the pages' facts hold) [...] Three parts in order, a section for each thing of design.md (`T?` has one now), table last, 807 to 939 words without fences, quick tests of website/src/docs pass. Every new sentence I checked is on the thing's page [...]
+              QUALITY — must fix 1. [...] reports/p2c.md was written before the rewrite and is now false in three places [...]
+              CORRECTNESS 1. missing-and-failing: three sections have no link [...]
+              Nits [...] function-forms: the section declares `shipping(total: Int, free: Int = 50)`, the table row writes `fn shipping(total: Int) -> Int: …`. [...] "A total of a cart can be a function, a method or a getter". A method is that function [...]
+              ROOT CAUSES
+              - The report was committed (17140805b5) before the shape changed and nothing reopened it [...]
+              - For the lead, about the shape and not this phase: the old shape forbade teaching so that a page and its things' pages "can't drift apart". The new one copies their examples whole (`parseAmount`, `describe`, `addressOf`, `domain`, `sum`, the `Cart`, `Button`, `logged`, `label<S in Status>`) and restates their rules, yet WRITING.md keeps the "can't drift" sentence. The fences are compiled now, which catches broken code; nothing catches a rule changed on one page only. If that is the accepted price of a page a reader can learn from, say so in WRITING.md in place of "can't drift"; if not, shorter sections that lean on the links would cut both words and copies."
+              Round 4: VERDICT_PENDING
+RISK:         the 22 examples were compiled once with the documentation checker (src/documentation's checkDocument), not by the site's build. The pages restate rules of their things' pages, and nothing but a reader catches a rule changed on one side only (the reviewer's note to the lead above). `todo()` stands inline, since its warning refuses a compiled example.
