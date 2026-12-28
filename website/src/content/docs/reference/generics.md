@@ -3,6 +3,13 @@ title: Generic functions and types
 description: A generic function or struct leaves a type open, to be filled in at each use. It is for code that does the same whatever it is given, such as cutting any list into pages.
 references:
   - docs/spec/08-generics-and-traits/01-generics.md
+related:
+  - concepts/taking-many-types
+  - reference/type-inference
+  - reference/traits
+  - reference/type-aliases
+  - reference/variance
+  - reference/packs
 ---
 
 A shop shows its orders in pages. A page holds some items, and the position where the next page starts, or `none` after the last one:

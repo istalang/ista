@@ -7,13 +7,14 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/instance-state.ts
   - src/cli/log-lines.ts
-next:
-  - how-to/fix-frozen
+related:
   - std/log
-  - how-to/test-crashes
+  - how-to/fix-frozen
+  - tools/runtime-api
+  - reference/testing-instances
 ---
 
-An approval that nobody has answered for three days looks like one that is stuck. Two things tell them apart: a log of what happened, and a name for the place where the instance waits. This approval has both:
+An approval that nobody has answered for three days looks like one that is stuck. Two things tell them apart: a log of what happened, and a name for the place where the [instance](/reference/instances/) waits. This approval has both:
 
 ```ista title="requests.ista"
 from '/std/inbox' import Inbox
@@ -33,8 +34,8 @@ ista async fn approve(id: String, euros: Int) -> Bool:
   approved
 ```
 
-- **`log.info`** writes a record: a message, and fields in a struct without a name.
-- **`@Waypoint{"…"}`** names the wait on the line below it.
+- **`log.info`** writes a record: a message, and fields in a [struct without a name](/reference/anonymous-structs/).
+- **[`@Waypoint{"…"}`](/reference/testing-instances/)** names the wait on the line below it.
 
 ## Logs
 
@@ -48,10 +49,10 @@ Under `ista run`, each record is one line of JSON on the error stream:
 
 `instance` names the instance that wrote it, so a filter on it tells the story of one request. In a host of your own, each activation gives you [its records as `logs`](/tools/runtime-api/). They aren't kept in the store, so pass them on at once to where your other logs go.
 
-A record of durable code goes out only when the instance is saved. This has two effects:
+A record of [durable code](/reference/marks/) goes out only when the instance is saved. This has two effects:
 
 - **After a crash,** code that runs again logs once, not twice.
-- **After a panic,** the records since the last save are missing. The panic's own message says what happened.
+- **After a [panic](/reference/errors/),** the records since the last save are missing. The panic's own message says what happened.
 
 Live code has no saves, so its records go out at once.
 
@@ -73,9 +74,9 @@ For the approval above it gives:
 ```
 
 - **`kind`** is `waiting` for a healthy instance. A frozen one has `panicked` here, with [its message and place](/how-to/fix-frozen/).
-- **`until`** is when its next timer is due, in milliseconds since 1970. Without a timer it is `undefined`.
+- **`until`** is when its next [timer](/reference/awaiting/) is due, in milliseconds since 1970. Without a timer it is `undefined`.
 - **`watching`** names the instances whose end it waits for.
-- **`waitingAt`** has an entry for each async call that waits, so a function that awaits another adds one of its own. `location` is the file, line and column. `waypoint` is `undefined` where you gave no name.
+- **`waitingAt`** has an entry for each [async call](/reference/awaiting/) that waits, so a function that awaits another adds one of its own. `location` is the file, line and column. `waypoint` is `undefined` where you gave no name.
 
 A name stays the same when the lines move, so it is what to show or to search for. [Tests](/reference/testing-instances/) can wait for it too.
 

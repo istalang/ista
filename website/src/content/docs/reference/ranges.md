@@ -5,6 +5,11 @@ references:
   - docs/spec/19-standard-library/03-built-in-types.md
   - docs/spec/03-literals-and-values/01-literals.md
   - docs/spec/10-expressions-and-operators/02-operators.md
+related:
+  - std/types/range
+  - reference/arrays
+  - reference/text
+  - reference/patterns
 ---
 
 "The first ten", "from 1 to 5" and "every second one" are written with two dots. A range holds only its ends and its step, never its numbers, so a long one costs nothing.

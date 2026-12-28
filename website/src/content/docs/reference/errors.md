@@ -4,6 +4,14 @@ description: A function that can fail returns a Result, which holds its value or
 references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/10-expressions-and-operators/04-optionals.md
+related:
+  - concepts/missing-and-failing
+  - concepts/errors-and-panics
+  - reference/optionals
+  - std/types/result
+  - reference/cleanup
+  - how-to/retry
+  - how-to/validate
 ---
 
 Ista has no exceptions. A thrown exception is invisible in a function's type, so you learn of it when it happens. A `Result` is an ordinary value, so the type shows that a function can fail, and the compiler notices when nobody handles it:

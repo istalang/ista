@@ -5,6 +5,14 @@ references:
   - docs/spec/09-marks/02-mark-parameters.md
   - docs/spec/09-marks/03-requirement-marks.md
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
+related:
+  - concepts/words-before-fn
+  - reference/marks
+  - concepts/durable-and-live
+  - reference/generics
+  - reference/packs
+  - reference/closures
+  - concepts/value-properties
 ---
 
 A function marked `ista` can't be called from live code, nor the other way round. A helper that runs some work twice would therefore have to be written twice, word for word the same. With the [mark](/reference/marks/) as a type parameter, it is written once.

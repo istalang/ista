@@ -3,6 +3,13 @@ title: Changing the caller's variable
 description: A parameter of type &T is the caller's own variable, so the function can change it. The & also stands at the call, where the reader sees that something may change.
 references:
   - docs/spec/07-variables-and-references/03-references.md
+related:
+  - concepts/changing-and-sharing
+  - reference/shared-structs
+  - reference/copies
+  - reference/closures
+  - reference/methods
+  - concepts/values-and-handles
 ---
 
 A parameter can't be changed, so a function normally gives back a new value and the caller stores it. When a function's purpose is to change something, `&` lets it do so directly:

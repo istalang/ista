@@ -4,6 +4,14 @@ description: A shape lists fields that a struct must store. It is a condition fo
 references:
   - docs/spec/08-generics-and-traits/06-shapes.md
   - docs/spec/08-generics-and-traits/05-type-conditions.md
+related:
+  - concepts/taking-many-types
+  - reference/type-conditions
+  - reference/traits
+  - reference/anonymous-structs
+  - reference/structs
+  - reference/field-loops
+  - reference/context-parameters
 ---
 
 A lamp and a room both store a `price`. To add up either, you might write a function that takes anything with a price:

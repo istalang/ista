@@ -8,13 +8,17 @@ references:
   - src/stdlib/random/random.ista
   - website/programs/shop/shop.mjs
   - website/programs/shop/store.mjs
-next:
+related:
   - how-to/test-crashes
   - how-to/retry
   - concepts/awaits-and-commits
+  - reference/jobs
+  - how-to/call-an-api
+  - how-to/deliver-events
+  - tutorials/payment
 ---
 
-Two kinds of call can run twice. A direct call runs again when a crash undoes the code since the last save, and a job runs again until its result is saved.
+Two kinds of call can run twice. A direct call runs again when a crash undoes the code since the last save, and a [job](/reference/jobs/) runs again until its result is saved.
 
 After a crash nobody can tell whether the first call arrived, so the program can't prevent the second. Give the call a key that is the same both times, and the other side can skip what it has done.
 
@@ -52,7 +56,7 @@ Nothing warns you when the id is missing. A charge can then go through twice aft
 
 ## For a direct call, use the key you are given
 
-When durable code calls an `extern fn` directly, the host gets a key for the call. It stands in the last argument, as `effect`:
+When [durable code](/reference/marks/) calls an [`extern fn`](/reference/externs/) directly, the host gets a key for the call. It stands in the last argument, as `effect`:
 
 ```js
 '/pkg/orders.sendInvoice(/pkg/orders.Order)': ({ id, total }, { effect }) => {
@@ -61,7 +65,7 @@ When durable code calls an `extern fn` directly, the host gets a key for the cal
 },
 ```
 
-`effect` names the instance and the place of the call in it, such as `order-17#0`. It is the same when that code runs again. `insertOnce` stands for an insert that skips a key the table holds, as in [the shop's host](/how-to/node-host/).
+`effect` names the [instance](/reference/instances/) and the place of the call in it, such as `order-17#0`. It is the same when that code runs again. `insertOnce` stands for an insert that skips a key the table holds, as in [the shop's host](/how-to/node-host/).
 
 The key also has the function's name and its arguments. When the code runs again, another `extern` may answer differently and lead the program down another path. A different call then has the same `effect`, and it must not be skipped.
 

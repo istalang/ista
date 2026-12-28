@@ -5,9 +5,10 @@ references:
   - package.json
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - src/cli
-next:
-  - start/coding-agents
+related:
   - tools/editors
+  - tools/cli
+  - start/coding-agents
 ---
 
 Everything you need comes with one npm package, `@istalang/ista`. There is no server to set up and no account to make.

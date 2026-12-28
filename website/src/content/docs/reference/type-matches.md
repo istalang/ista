@@ -4,6 +4,13 @@ description: A match on a type gives another type, such as the item type of a li
 references:
   - docs/spec/04-types/06-type-aliases.md
   - docs/spec/05-declarations/05-annotations.md
+related:
+  - reference/mapped-types
+  - reference/type-aliases
+  - reference/associated-types
+  - reference/type-conditions
+  - reference/patterns
+  - reference/type-operators
 ---
 
 A form is a struct of fields, and what the user fills in is a struct of data. By hand, each form needs both:

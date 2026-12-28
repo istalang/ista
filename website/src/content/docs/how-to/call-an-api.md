@@ -7,13 +7,17 @@ references:
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
   - docs/spec/14-persistence/00-persistence.md
   - src/stdlib/futures/futures.ista
-next:
+related:
+  - reference/externs
+  - reference/jobs
   - how-to/retry
   - how-to/idempotent-calls
+  - how-to/parallel
+  - reference/json-values
   - tutorials/agent
 ---
 
-A program has no network of its own. It declares the request as an `extern`, a function your host provides, and hands it over as a job, whose result is saved:
+A program has no network of its own. It declares the request as an [`extern`](/reference/externs/), a function your host provides, and hands it over as a [job](/reference/jobs/), whose result is saved:
 
 ```ista title="weather.ista"
 from '/std/runtime' import * as runtime
@@ -26,9 +30,9 @@ ista async fn weatherIn(city: String) -> Result<Weather>:
   await runtime.delegate fetchWeather(city)
 ```
 
-- **`live async`** says that the answer takes a while and that the request lives in the host's process.
-- **The `Result`** is there because a service can fail.
-- **`runtime.delegate`** makes the request once the instance is saved. If the process stops before the answer is saved, the request is made again. [Outside work from durable code](/reference/jobs/) explains why durable code can't call `fetchWeather` itself.
+- **[`live async`](/reference/marks/)** says that the answer takes a while and that the request lives in the host's process.
+- **The [`Result`](/reference/errors/)** is there because a service can fail.
+- **`runtime.delegate`** makes the request once the [instance](/reference/instances/) is saved. If the process stops before the answer is saved, the request is made again. [Outside work from durable code](/reference/jobs/) explains why [durable code](/reference/marks/) can't call `fetchWeather` itself.
 
 ## Make the request in your host
 
@@ -63,7 +67,7 @@ export default {
 
 ## Try it
 
-Add a `main` that asks for one city:
+Add a [`main`](/reference/programs/) that asks for one city:
 
 ```ista title="weather.ista"
 live async fn main() -> String:
@@ -86,7 +90,7 @@ After a crash a request can be sent twice. For one that only reads, that is harm
 
 ## Ask a model for typed answers
 
-A model is one more slow service, whose answer is text. Ask it for JSON, and `json.parse<Ticket>` checks that the text has the form of a `Ticket`:
+A model is one more slow service, whose answer is text. Ask it for JSON, and [`json.parse<Ticket>`](/reference/json-values/) checks that the text has the form of a `Ticket`:
 
 ```ista title="tickets.ista"
 from '/std/futures' import * as futures
@@ -111,8 +115,8 @@ ista async fn sorted(email: String) -> Result<Ticket>:
   await futures.retry(times: 3, backoff: 1s) read(email)
 ```
 
-- **`_type` names the enum's variant,** which is how [JSON holds an enum](/reference/json-values/).
-- **`futures.retry` tries again after an `Err`,** up to three times. A busy model gives one, and so does a reply of the wrong shape. [Retry a failing call](/how-to/retry/) has the details.
+- **`_type` names the [enum](/reference/enums/)'s variant,** which is how [JSON holds an enum](/reference/json-values/).
+- **[`futures.retry`](/std/futures/) tries again after an `Err`,** up to three times. A busy model gives one, and so does a reply of the wrong shape. [Retry a failing call](/how-to/retry/) has the details.
 
 The code after `sorted` therefore only meets a real `Ticket`, or an `Err` after three tries. An answer that is saved is never asked for again, so a restart doesn't pay for it twice.
 

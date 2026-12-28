@@ -4,6 +4,13 @@ description: Several functions may share a name when they take different things.
 references:
   - docs/spec/06-functions/03-overloading.md
   - docs/spec/05-declarations/05-annotations.md
+related:
+  - concepts/taking-many-types
+  - concepts/function-forms
+  - reference/generics
+  - reference/unions
+  - reference/traits
+  - reference/functions
 ---
 
 The area of a circle and that of a square are worked out differently, but both are an area. Without a shared name you would write `circleArea` and `squareArea`, and every reader would have to learn both. In Ista each type can have its own `area`:

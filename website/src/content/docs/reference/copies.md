@@ -3,8 +3,13 @@ title: Copies and clone
 description: Copying a list or a map costs nothing until one of the copies changes. The word clone marks the places where such a change makes a real copy.
 references:
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
-next:
+related:
+  - concepts/changing-and-sharing
   - reference/parameter-words
+  - reference/shared-structs
+  - concepts/values-and-handles
+  - reference/arrays
+  - reference/maps
 ---
 
 A list given to someone else is still your list: whatever they do with theirs, yours stays the same. To make this cheap, both share one list in memory until one of them changes it. Only then is it copied, and since copying a long list takes time, Ista wants the place to be seen in the code.

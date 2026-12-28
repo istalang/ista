@@ -13,7 +13,9 @@ references:
   - docs/spec/18-testing/00-testing.md
   - website/programs/expense/form.ista
   - docs/spec/19-standard-library/02-standard-modules.md
-next:
+related:
+  - start/quickstart
+  - concepts/overview
   - concepts/awaits-and-commits
   - tutorials/approval
 ---

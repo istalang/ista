@@ -8,13 +8,15 @@ references:
   - website/programs/till/main.ista
   - docs/spec/13-modules-and-packages/01-modules.md
   - docs/spec/13-modules-and-packages/02-packages.md
-next:
+related:
   - reference/packages
+  - reference/package-copies
   - reference/modules
   - tools/cli
+  - std/package
 ---
 
-A folder with a `package.ista` is a package. Files inside one package import each other by path. Code that two programs need becomes a package of its own, and each program links it, by its folder or by its Git address. Here a till uses the package `prices`.
+A folder with a `package.ista` is [a package](/reference/packages/). Files inside one package [import each other by path](/reference/modules/). Code that two programs need becomes a package of its own, and each program links it, by its folder or by its Git address. Here a till uses the package `prices`.
 
 ## Make the package
 
@@ -67,7 +69,7 @@ The repository is the package, so there is nothing else to publish.
 
 ## Functions it needs from the host
 
-A package can declare `extern` functions, and the host of every program that uses it must provide them. Their keys begin with the path under which you linked the package, as in `/shared/prices/prices.rateOf(String)`. `ista add` lists them, so you see what a package asks for before you use it.
+A package can declare [`extern`](/reference/externs/) functions, and the host of every program that uses it must provide them. Their keys begin with the path under which you linked the package, as in `/shared/prices/prices.rateOf(String)`. `ista add` lists them, so you see what a package asks for before you use it.
 
 A package that you link by its folder can bring the JavaScript for them. A program uses it by naming the file in its [`hosts`](/reference/programs/#several-programs-in-one-package), as in `hosts: ["/lib/prices/host/rates.js"]`.
 

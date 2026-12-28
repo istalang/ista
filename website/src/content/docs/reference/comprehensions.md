@@ -3,8 +3,12 @@ title: Comprehensions
 description: A comprehension builds a list from a loop, in one expression, and can leave items out. It is for a list that follows from another in one step.
 references:
   - docs/spec/10-expressions-and-operators/05-comprehensions.md
-next:
+related:
+  - reference/loops
+  - reference/arrays
+  - reference/maps
   - reference/field-loops
+  - how-to/parallel
 ---
 
 To make one list from another, you could begin with an empty one and push to it in a loop. A comprehension says the same in one line, and its result can be a `const`.

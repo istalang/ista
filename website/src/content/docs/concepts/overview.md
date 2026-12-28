@@ -6,9 +6,11 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/store.ts
-next:
+related:
   - concepts/durable-and-live
   - concepts/awaits-and-commits
+  - concepts/instances-and-messages
+  - how-to/node-host
 ---
 
 Work that waits for days can't depend on one process, because processes are stopped, updated and restarted. So three parts share it: your application, the running piece of work, and a place where that work is kept.

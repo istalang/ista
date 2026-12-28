@@ -9,17 +9,21 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/host/entries/instance-calls.ts
-next:
+related:
+  - concepts/errors-and-panics
   - how-to/observe
   - how-to/deploy
-  - concepts/errors-and-panics
+  - tools/runtime-api
+  - reference/errors
+  - how-to/limit-code
+  - concepts/missing-and-failing
 ---
 
-A frozen instance has lost nothing: it stands at its last save, with everything it knew. Somebody has to look at it, remove the cause and retry it, or end it. The commands below use the shop from [Write a host in Node.js](/how-to/node-host/).
+A frozen [instance](/reference/instances/) has lost nothing: it stands at its last save, with everything it knew. Somebody has to look at it, remove the cause and retry it, or end it. The commands below use the shop from [Write a host in Node.js](/how-to/node-host/).
 
 ## Make one freeze
 
-The shop looks for the shelf once an order is paid. An item on no shelf is a mistake in the shop's data, so the program panics. Order a globe, which has no shelf, and pay it:
+The shop looks for the shelf once an order is paid. An item on no shelf is a mistake in the shop's data, so the program [panics](/reference/errors/). Order a globe, which has no shelf, and pay it:
 
 ```sh
 curl localhost:3000/orders -d '{"id":"9","item":"globe","total":25}'
@@ -58,7 +62,7 @@ The globe's order is there:
 - **`trace`** is where it failed: the function, and the file, line and column.
 - **`waitingAt`** is where it was last saved, and where a retry begins.
 
-Until someone acts, its timers don't go off, and a call to it changes nothing. Another payment is refused, so its sender has to repeat it later:
+Until someone acts, its [timers](/reference/awaiting/) don't go off, and a call to it changes nothing. Another payment is refused, so its sender has to repeat it later:
 
 ```text
 Order 9 is frozen. Send this again later.
@@ -82,13 +86,13 @@ null
 {"id":"9","status":"shipped as C2-9"}
 ```
 
-A retry runs the failed step again from the last save, together with the call that began it. Here that is the payment, so nobody has to send it again. `time.now()` gives the time the step first had. If the cause is still there, the instance freezes again and nothing is lost.
+A retry runs the failed step again from the last save, together with the call that began it. Here that is the payment, so nobody has to send it again. [`time.now()`](/reference/dates-and-times/) gives the time the step first had. If the cause is still there, the instance freezes again and nothing is lost.
 
 :::caution[Watch out]
 Time went on while the instance was frozen. A deadline that passed meanwhile goes off right after the retry, before you can send the event it was waiting for.
 :::
 
-In the server, the route calls `host.retry`. If the instance waits afterwards, the host activates it, so that its jobs and timers go on.
+In the server, the route calls `host.retry`. If the instance waits afterwards, the host activates it, so that its [jobs](/reference/jobs/) and timers go on.
 
 A step that used up the host's [budget](/how-to/limit-code/) freezes too, and `retry` can take a larger one.
 

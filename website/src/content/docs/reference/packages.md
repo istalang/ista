@@ -4,6 +4,11 @@ description: A package is a folder with a package.ista, the file that names it a
 references:
   - docs/spec/13-modules-and-packages/02-packages.md
   - src/stdlib/package/package.ista
+related:
+  - how-to/share-code
+  - reference/modules
+  - tools/cli
+  - std/package
 ---
 
 Code from others changes and sometimes disappears, and a program that waits for weeks can't depend on that. So a package names the exact version of everything it uses and keeps a copy of it. There is no package server: a package is a Git repository.

@@ -4,6 +4,13 @@ description: A WeakRef leads to a value without keeping it alive, and tells when
 references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/15-concurrency/03-inboxes.md
+related:
+  - concepts/changing-and-sharing
+  - reference/shared-structs
+  - reference/disposal
+  - reference/disposable-types
+  - std/collections
+  - concepts/lifetimes
 ---
 
 Holding a value keeps it alive, which is wrong for someone who only wants to reach it while it exists. A shop that sends news to its visitors shouldn't keep the inbox of one who has left. So it holds each inbox weakly:

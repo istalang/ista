@@ -11,8 +11,14 @@ references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/18-testing/00-testing.md
   - website/programs/payment
-next:
+related:
   - how-to/idempotent-calls
+  - how-to/retry
+  - how-to/cancel
+  - reference/cleanup
+  - concepts/errors-and-panics
+  - how-to/test-crashes
+  - reference/errors
 ---
 
 When the courier refuses a parcel, the customer must get their money back and the lamp must go back on the shelf. In this program each undo stands beside the step it undoes. Building it teaches you to pass on a failure, run code when a function ends, and test what a crash repeats.
@@ -33,10 +39,10 @@ An order needs a stockroom, a card service and a courier. All three are outside 
 ::program{file="payment/order.ista" part="externs"}
 
 - **The first two steps can be undone.** `releaseStock` undoes `reserveStock`, and `refundCard` undoes `chargeCard`. The courier comes last, so no later step can fail and require an undo for it.
-- **A step that can fail returns a `Result`,** which is `Ok` with a value or `Err` with the reason. `Result<Unit>` has no value to give, only success.
+- **A step that can fail returns a [`Result`](/reference/errors/),** which is `Ok` with a value or `Err` with the reason. `Result<Unit>` has no value to give, only success.
 - **Each service answers at once here.** One that takes seconds would be called [as a job](/concepts/durable-and-live/).
 
-Between the card and the courier, the warehouse packs the parcel, which may take days. Its report arrives in an inbox, a queue of messages inside the order's instance. Import `Inbox` at the top of the file:
+Between the card and the courier, the warehouse packs the parcel, which may take days. Its report arrives in an [inbox](/reference/inboxes/), a queue of messages inside the order's [instance](/reference/instances/). [Import](/reference/modules/) `Inbox` at the top of the file:
 
 ::program{file="payment/order.ista" part="inbox"}
 
@@ -63,7 +69,7 @@ The steps above it stay done. If `bookCourier` fails, the card is charged and th
 
 ## Undo one step
 
-`onExit` keeps a piece of code and runs it when the block around it ends, here the function. This version leaves out the card, to show one undo alone:
+[`onExit`](/reference/cleanup/) keeps a piece of code and runs it when the block around it ends, here the function. This version leaves out the card, to show one undo alone:
 
 ```ista title="order.ista"
 ista async fn fulfil(order: Order) -> Result<String>:
@@ -96,16 +102,16 @@ A step that didn't happen has no undo. If `chargeCard` fails, its `?` leaves bef
 Register an undo after its step has succeeded, never before. Otherwise a card that was declined would be refunded.
 :::
 
-The holder and its undos are saved at the `await` with everything else. A restart while the warehouse packs loses none of them.
+The holder and its undos are saved at the [`await`](/reference/awaiting/) with everything else. A restart while the warehouse packs loses none of them.
 
 ## Test the failure
 
-This test lets the courier refuse, and notes in which order the undos run. Put it in `order.test.ista`:
+This [test](/reference/testing/) lets the courier refuse, and notes in which order the undos run. Put it in `order.test.ista`:
 
 ::program{file="payment/order.test.ista" part="test"}
 
-- **`mock`** replaces a function for as long as you keep its result, which is why each has a name. Here `reserveStock` and `chargeCard` succeed, and `bookCourier` gives the `Err` that `refused` makes.
-- **`undone`** is a list that both undo mocks add to. `Shared` makes it one list for all of them, where a plain array would be copied, and `->` reaches the value inside.
+- **[`mock`](/reference/mocks/)** replaces a function for as long as you keep its result, which is why each has a name. Here `reserveStock` and `chargeCard` succeed, and `bookCourier` gives the `Err` that `refused` makes.
+- **`undone`** is a [list](/reference/arrays/) that both undo mocks add to. [`Shared`](/reference/shared-structs/) makes it one list for all of them, where a plain array would be copied, and `->` reaches the value inside.
 - **`fulfil(order)`** has no `await`, so the test goes on beside it and plays the warehouse with `packed("box-1")`. Then `await fulfilling` waits for the result.
 
 Run it:
@@ -127,7 +133,7 @@ A crash loses nothing that `fulfil` holds, but it can repeat an outside call. If
 
 ::program{file="payment/order.test.ista" part="crash"}
 
-`spawnCrashingEveryAwait` starts an instance that throws away each step once before saving it, as a crash just before the save would. The first `Ok` around the result says that the instance finished, and the second is what `fulfil` returned.
+[`spawnCrashingEveryAwait`](/reference/testing-instances/) starts an instance that throws away each step once before saving it, as a crash just before the save would. The first `Ok` around the result says that the instance finished, and the second is what `fulfil` returned.
 
 The order ends well, yet `charge.calls()` shows that the card service was asked twice. Both calls carry the order's id, `o1`, so the service can recognize the second as a repeat and charge once. A refund can repeat in the same way, and gets the id for the same reason. [Make a call safe to repeat](/how-to/idempotent-calls/) covers services where you have no such id.
 

@@ -17,10 +17,14 @@ references:
   - src/live/program.ts
   - src/hosting/host.ts
   - src/definition/formats/codec.ts
-next:
+related:
   - how-to/node-host
   - how-to/own-store
   - how-to/browser
+  - how-to/limit-code
+  - concepts/host
+  - tools/cli
+  - reference/externs
 ---
 
 | Module | For |

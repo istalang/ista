@@ -3,6 +3,12 @@ title: A type that is one of a few
 description: A type parameter written S in Status stands for exactly one member of a union. It is for code that must know which one it handles, such as a report line for paid orders only.
 references:
   - docs/spec/08-generics-and-traits/01-generics.md
+related:
+  - concepts/taking-many-types
+  - reference/type-conditions
+  - reference/unions
+  - reference/literal-types
+  - reference/field-keys
 ---
 
 A report counts the orders of each status. The revenue may only be taken from the paid ones, but nothing in the types says so, and the wrong line goes in unnoticed:

@@ -12,10 +12,14 @@ references:
   - src/cli/commands/fmt.ts
   - src/cli/commands/run.ts
   - src/cli
-next:
-  - tools/editors
+related:
   - tools/compiler-errors
+  - reference/programs
+  - reference/testing
   - reference/packages
+  - tools/editors
+  - tools/runtime-api
+  - how-to/node-host
 ---
 
 | Command | Does |

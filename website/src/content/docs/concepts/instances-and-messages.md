@@ -6,9 +6,14 @@ references:
   - docs/spec/15-concurrency/03-inboxes.md
   - docs/spec/15-concurrency/01-slots.md
   - docs/spec/07-variables-and-references/01-variables.md
-next:
+related:
+  - concepts/passing-values
   - reference/instances
+  - reference/inboxes
   - how-to/deliver-events
+  - concepts/starting-work
+  - reference/sendable-values
+  - tutorials/approval
 ---
 
 A shop does many things at once. One order is packed while its label is printed, and a hundred other orders wait for their payment. The first two belong together, so they run inside one instance. The hundred orders have nothing to do with each other, so each is an instance of its own.

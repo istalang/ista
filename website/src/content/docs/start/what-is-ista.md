@@ -10,9 +10,11 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - website/src/content/docs/start/why-ista.md
   - website/src/content/docs/how-to/deliver-events.md
-next:
+related:
   - start/quickstart
   - start/tour
+  - concepts/overview
+  - tutorials/approval
 ---
 
 Some work takes seconds to do and weeks to finish: an expense waits for a manager, a payment for a bank. In most languages you can't write that as one function, since the process it runs in won't live that long. You split it into a state column, a queue, a scheduled job and a webhook handler, and no single place shows the whole.

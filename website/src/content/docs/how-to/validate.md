@@ -6,13 +6,16 @@ references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/05-declarations/02-structs.md
   - src/stdlib/regex/regex.ista
-next:
+related:
   - how-to/json
   - reference/errors
+  - concepts/missing-and-failing
   - std/regex
+  - reference/structs
+  - reference/methods
 ---
 
-People mistype. A leave request arrives as two texts, an email address and a number of days, and either may be wrong. One function checks both where they come in, and gives a struct or an `Err`:
+People mistype. A leave request arrives as two texts, an email address and a number of days, and either may be wrong. One function checks both where they come in, and gives a [struct](/reference/structs/) or an [`Err`](/reference/errors/):
 
 ```ista
 struct LeaveRequest { email: String, days: Int }
@@ -31,13 +34,13 @@ fn refusal(message: String) -> Error: Error{message, code: "input"}
 
 - **The rest of the program takes a `LeaveRequest`,** so it needs no checks of its own.
 - **The message is for the person who typed.** It says what to enter, not what went wrong inside.
-- **`isEmail` uses a regular expression,** a pattern for text between two `/`. This one asks for something before an `@`, and a dot after it. [`/std/regex`](/std/regex/) has the rest.
+- **`isEmail` uses a [regular expression](/reference/text/),** a pattern for text between two `/`. This one asks for something before an `@`, and a dot after it. [`/std/regex`](/std/regex/) has the rest.
 
-Bad input is no bug, so it is never a `panic`. A [panic](/concepts/errors-and-panics/) would freeze the instance because somebody mistyped a number.
+Bad input is no bug, so it is never a `panic`. A [panic](/concepts/errors-and-panics/) would freeze the [instance](/reference/instances/) because somebody mistyped a number.
 
 ## Every problem at once
 
-`requestOf` stops at the first problem. A form should show all of them, so collect them in a map from the field to its message:
+`requestOf` stops at the first problem. A form should show all of them, so collect them in a [map](/reference/maps/) from the field to its message:
 
 ```ista
 fn problemsWith(email: String, days: Int) -> Map<String, String>:
@@ -66,14 +69,14 @@ fn Email.parse(text: String) -> Result<Email>:
 fn get text(self: Email) -> String: self._text
 ```
 
-Names that begin with `_` are private to their file. Other files therefore can't build an `Email`, and get one from `Email.parse`. They read it with the [getter](/reference/methods/) `text`, as in `email.text`.
+Names that begin with `_` are [private to their file](/reference/modules/). Other files therefore can't build an `Email`, and get one from `Email.parse`. They read it with the [getter](/reference/methods/) `text`, as in `email.text`.
 
-`_checked` holds nothing: `Unit` is the type whose only value is `()`. It is there because a struct with a single field can be built without naming the field. Without `_checked`, `Email{"nonsense"}` would work in every file.
+`_checked` holds nothing: [`Unit`](/reference/built-in-types/) is the type whose only value is `()`. It is there because a struct with a single field can be built without naming the field. Without `_checked`, `Email{"nonsense"}` would work in every file.
 
 This guards against mistakes, not against intent. A changed copy of an `Email` and `json.parse<Email>` still make one without the check, as [Structs](/reference/structs/) explains.
 
 ## What is already checked for you
 
-What your host passes to a function is checked against the types of its parameters before your code runs. If a text comes where an `Int` should be, the host's call is refused with the place and the reason. [`json.parse`](/how-to/json/) checks JSON text in the same way.
+What your host passes to a function is checked against the types of its parameters before your code runs. If a text comes where an [`Int`](/reference/numbers/) should be, the host's call is refused with the place and the reason. [`json.parse`](/how-to/json/) checks JSON text in the same way.
 
-So check only what a type can't say, such as a range, or that an order exists.
+So check only what a type can't say, such as a [range](/reference/ranges/), or that an order exists.

@@ -4,9 +4,14 @@ description: A timer, a running call or an unread message lives as long as somet
 references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/15-concurrency/04-select.md
-next:
+related:
+  - concepts/value-properties
   - reference/disposal
   - reference/cleanup
+  - reference/disposable-types
+  - reference/weak-references
+  - how-to/cancel
+  - std/lifetimes
 ---
 
 What waits must also be stopped: a timer that nobody needs any more, or a reminder for an order that is paid. Usually you keep a list of such things and cancel each one, on every way out of the function. In Ista each lives only as long as something holds it.

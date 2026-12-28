@@ -4,9 +4,13 @@ description: A Duration is a length of time, a Time is a point in time, and a Da
 references:
   - src/stdlib/time/time.ista
   - docs/spec/03-literals-and-values/01-literals.md
-next:
+related:
+  - std/time
   - reference/awaiting
   - how-to/schedule
+  - how-to/deadlines
+  - how-to/reminders
+  - how-to/test-time
 ---
 
 "In fourteen days" and "at nine in the morning" are different questions: the second depends on where you are, and on when the clocks change there. Ista has a type for each.

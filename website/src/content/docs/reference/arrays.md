@@ -8,8 +8,11 @@ references:
   - docs/spec/10-expressions-and-operators/02-operators.md
   - src/stdlib/collections
   - src/stdlib/prelude/prelude.ista
-next:
+related:
+  - std/types/array
   - reference/comprehensions
+  - reference/loops
+  - reference/ranges
   - reference/copies
 ---
 

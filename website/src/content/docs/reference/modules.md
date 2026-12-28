@@ -4,6 +4,11 @@ description: A module is one file. How files import names from each other, how a
 references:
   - docs/spec/13-modules-and-packages/01-modules.md
   - docs/spec/19-standard-library/01-prelude.md
+related:
+  - reference/packages
+  - reference/files-and-names
+  - std/prelude
+  - how-to/share-code
 ---
 
 A program grows over several files, and each says at its top what it uses from the others. So a reader can tell where every name comes from.

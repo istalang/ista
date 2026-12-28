@@ -1,0 +1,4 @@
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+
+extern live async fn charge(id: String, total: Int) -> Result<String>

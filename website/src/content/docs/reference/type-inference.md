@@ -6,6 +6,11 @@ references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/08-generics-and-traits/01-generics.md
   - docs/spec/04-types/02-unions.md
+related:
+  - reference/generics
+  - reference/literal-types
+  - reference/variables-and-constants
+  - concepts/types
 ---
 
 Writing every type would repeat what the values already say. Leaving all of them out would let a mistake in one function show up in another. So Ista asks for types where a function or a struct meets the rest of the program, and finds those in between:

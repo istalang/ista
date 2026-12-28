@@ -4,8 +4,14 @@ description: Some traits belong to the language itself. A type that has their fu
 references:
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
   - docs/spec/08-generics-and-traits/02-traits.md
-next:
+related:
+  - reference/traits
+  - reference/operator-functions
+  - reference/json-values
+  - reference/disposable-types
   - reference/awaitables
+  - reference/loops
+  - reference/text
 ---
 
 A playlist is a name and a list of songs. Whoever prints one or goes through it has to know how it is built:

@@ -4,6 +4,12 @@ description: A struct type can be written in place, as its fields in braces, wit
 references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/04-types/06-type-aliases.md
+related:
+  - concepts/choosing-a-data-type
+  - reference/structs
+  - reference/tuples
+  - reference/shapes
+  - reference/mapped-types
 ---
 
 An order's address has two fields and is used only inside the order. A declared struct would need a name and a place of its own. Instead, the type can stand right in the field:

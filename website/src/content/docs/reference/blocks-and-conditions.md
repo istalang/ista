@@ -4,8 +4,11 @@ description: An if chooses between values, and a block of code is worth its last
 references:
   - docs/spec/10-expressions-and-operators/01-blocks.md
   - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
-next:
+related:
   - reference/patterns
+  - reference/narrowing
+  - reference/optionals
+  - reference/loops
 ---
 
 In many languages, choosing a value takes a variable that each branch fills. In Ista the `if` is the value itself, so the result can be a `const`, and no branch can forget to give one.

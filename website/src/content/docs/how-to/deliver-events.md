@@ -9,19 +9,23 @@ references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
-next:
+related:
+  - concepts/passing-values
+  - reference/inboxes
+  - reference/instances
   - how-to/node-host
   - how-to/idempotent-calls
-  - reference/inboxes
+  - concepts/instances-and-messages
+  - tutorials/approval
 ---
 
-A payment arrives at your application, and one order among thousands is waiting for it. Three things bring them together: an inbox in the instance, a small function that fills it, and your host, which calls that function in the instance of the right name.
+A payment arrives at your application, and one order among thousands is waiting for it. Three things bring them together: an [inbox](/reference/inboxes/) in the [instance](/reference/instances/), a small function that fills it, and your host, which calls that function in the instance of the right name.
 
 In the shop's program, the function is `paid`:
 
 ::program{file="shop/orders.ista" part="paid"}
 
-`payments` is an [inbox](/reference/inboxes/), a queue of messages. An `ista const` is made once in each instance, so every order has an inbox of its own. `paid` puts the amount in it and returns at once.
+`payments` is an [inbox](/reference/inboxes/), a queue of messages. An [`ista const`](/reference/instances/) is made once in each instance, so every order has an inbox of its own. `paid` puts the amount in it and returns at once.
 
 `place`, which runs in the same instance, takes the payments out:
 
@@ -35,7 +39,7 @@ The name of the instance comes from what the event carries. The shop runs order 
 
 ::program{file="shop/server.mjs" part="routes"}
 
-The route `POST /payments` calls `paid` with `host.call`. It names the function by its key: the file, the function's name and the types of its parameters. This command writes the keys of all your functions to `orders.json`:
+The route `POST /payments` calls `paid` with `host.call`. It names the function by its [key](/reference/externs/): the file, the function's name and the types of its parameters. This command writes the keys of all your functions to `orders.json`:
 
 ```sh
 npx ista build orders.ista --out orders.mjs --interface orders.json
@@ -79,7 +83,7 @@ The store holds no instance 'order-99'.
 
 ## Ignore the same event sent twice
 
-Services report again when they are unsure that you heard them. So `paid` takes the payment's id too, and returns if `received` has it already. `received` is a `Shared`, one value that every call in the instance sees and can change. It is saved together with the inbox, so the two always agree.
+Services report again when they are unsure that you heard them. So `paid` takes the payment's id too, and returns if `received` has it already. `received` is a [`Shared`](/reference/shared-structs/), one value that every call in the instance sees and can change. It is saved together with the inbox, so the two always agree.
 
 ## Answer the sender after the save
 
@@ -95,8 +99,8 @@ What the called function returns is the answer to the call:
 ista fn paymentsSeen() -> Int: received->value.length()
 ```
 
-After one payment, `await host.call('order-8', '/pkg/orders.paymentsSeen()')` gives `{ kind: 'returned', value: 1n, … }`. The `n` is there because an `Int` arrives as a `bigint`.
+After one payment, `await host.call('order-8', '/pkg/orders.paymentsSeen()')` gives `{ kind: 'returned', value: 1n, … }`. The `n` is there because an [`Int`](/reference/json-values/) arrives as a `bigint`.
 
 :::caution[Watch out]
-Don't wait for an event with a [job](/reference/jobs/) that takes days, such as an `extern live async fn nextPayment()`. In a host like this one, the instance's timers and the calls to it wait while a job runs, so no deadline would go off. Jobs are for answers that come in seconds or minutes.
+Don't wait for an event with a [job](/reference/jobs/) that takes days, such as an `extern live async fn nextPayment()`. In a host like this one, the instance's [timers](/reference/awaiting/) and the calls to it wait while a job runs, so no deadline would go off. Jobs are for answers that come in seconds or minutes.
 :::

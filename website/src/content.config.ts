@@ -12,7 +12,7 @@ const repositoryFile = z.string().refine((path) => existsSync(`../${path}`), {
 });
 
 /** More to choose from is no longer a way on. */
-const mostNext = 3;
+const mostRelated = 7;
 
 export const collections = {
   docs: defineCollection({
@@ -28,8 +28,8 @@ export const collections = {
          * and other files that hold every fact it states. Never shown.
          */
         references: z.array(repositoryFile).default([]),
-        /** The slugs of other pages to go to than the one after it, all of which it ends with (src/docs/next-pages.ts). */
-        next: z.array(z.string()).max(mostNext).default([]),
+        /** The slugs of other pages to go to than the one after it, all of which it ends with (src/docs/related-pages.ts). */
+        related: z.array(z.string()).max(mostRelated).default([]),
       }),
     }),
   }),

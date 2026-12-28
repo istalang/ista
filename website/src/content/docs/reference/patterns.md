@@ -4,9 +4,14 @@ description: A pattern describes what a value looks like and names its parts. It
 references:
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
   - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
-next:
+related:
+  - concepts/missing-and-failing
   - reference/narrowing
+  - reference/enums
+  - reference/unions
+  - reference/destructuring
   - reference/type-matches
+  - reference/blocks-and-conditions
 ---
 
 Choosing by `if` takes two steps, first asking what a value is and then reading its parts, and nothing tells you about a kind you forgot. `match` does both at once and checks that every value has a case. Here it is on the payment from [Enums](/reference/enums/):

@@ -4,6 +4,12 @@ description: Narrowing means that a test gives a variable a smaller type in the 
 references:
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
   - docs/spec/10-expressions-and-operators/02-operators.md
+related:
+  - reference/patterns
+  - reference/optionals
+  - reference/unions
+  - concepts/types
+  - reference/blocks-and-conditions
 ---
 
 A discount that may be missing can't be subtracted from a price. Once you have tested that it is there, you shouldn't have to say so again. So the compiler follows your tests, and knows at each place which type a variable can still have:

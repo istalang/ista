@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-11
-last_updated: 2026-12-26
+last_updated: 2026-12-28
 tags: [tracker]
 ---
 

@@ -5,6 +5,14 @@ references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/05-declarations/04-shared-structs.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
+related:
+  - concepts/value-properties
+  - reference/disposal
+  - reference/cleanup
+  - reference/shared-structs
+  - reference/externs
+  - reference/built-in-traits
+  - concepts/lifetimes
 ---
 
 `onExit` gives back what one function took. When the thing is passed around and stored, no single function knows when it is over. A type with a `dispose` knows it itself. This lease on a table of the shop frees the table once nobody holds the lease:

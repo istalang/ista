@@ -1,0 +1,3 @@
+struct Order { id: String, total: Int }
+
+ista async fn place(order: Order) -> String: order.id

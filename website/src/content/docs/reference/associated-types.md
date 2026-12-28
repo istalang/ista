@@ -5,6 +5,12 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/08-generics-and-traits/01-generics.md
+related:
+  - reference/traits
+  - reference/any-types
+  - reference/type-conditions
+  - reference/type-matches
+  - reference/generics
 ---
 
 A form has fields of several kinds, and each gives data of its own type: a text field a `String`, a number field an `Int`. A [trait](/reference/traits/) with a type parameter can say so:

@@ -31,7 +31,7 @@ export default defineConfig({
       head: socialCardTags.map((attrs) => ({ tag: 'meta', attrs })),
       social: [{ icon: 'github', label: 'GitHub', href: site.repository }],
       sidebar,
-      // A page ends with where to go from it (src/docs/next-pages.ts).
+      // A page ends with where to go from it (src/docs/related-pages.ts).
       pagination: false,
       customCss: [
         '@fontsource-variable/geist',

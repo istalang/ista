@@ -4,6 +4,11 @@ description: A context parameter is a value that a function takes from around it
 references:
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/19-standard-library/01-prelude.md
+related:
+  - concepts/changing-and-sharing
+  - reference/functions
+  - reference/shapes
+  - how-to/reactive-state
 ---
 
 Every function that prints a price needs to know the currency. Passed as an argument, it would also have to go through all the functions in between, which only hand it on. A context parameter is provided once, and reaches every function that asks for it:

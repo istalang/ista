@@ -5,9 +5,14 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
-next:
+related:
+  - concepts/starting-work
+  - reference/externs
+  - reference/awaiting
+  - how-to/call-an-api
   - how-to/idempotent-calls
   - how-to/retry
+  - how-to/cancel
 ---
 
 A request to a card service lives in the process that sent it, and is gone when that process stops. Durable code therefore doesn't make the request itself. It saves that the request is to be made, and lets the process do it:

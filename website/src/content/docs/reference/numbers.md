@@ -6,6 +6,12 @@ references:
   - docs/spec/03-literals-and-values/04-numbers.md
   - docs/spec/10-expressions-and-operators/02-operators.md
   - src/stdlib/math/math.ista
+related:
+  - how-to/money
+  - std/types/numbers
+  - std/math
+  - std/decimal
+  - reference/operators
 ---
 
 Whole numbers and fractions behave differently when they grow large or are divided, so they are two types, and the compiler doesn't mix them up silently.

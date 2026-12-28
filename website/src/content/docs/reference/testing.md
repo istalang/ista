@@ -4,8 +4,13 @@ description: Tests are functions in files that end in .test.ista, listed by a su
 references:
   - docs/spec/18-testing/00-testing.md
   - src/stdlib/testing/testing.ista
-next:
+related:
   - reference/testing-instances
+  - std/testing
+  - tools/cli
+  - how-to/test-time
+  - how-to/mock
+  - how-to/test-crashes
 ---
 
 A test calls your code and compares what comes back with what should. It is written in Ista too, with functions from `/std/testing`.

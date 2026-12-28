@@ -4,8 +4,12 @@ description: A mock replaces a function while a test runs and records each call 
 references:
   - docs/spec/18-testing/00-testing.md
   - src/stdlib/testing/testing.ista
-next:
+related:
   - how-to/mock
+  - std/testing
+  - reference/testing
+  - reference/externs
+  - how-to/test-time
 ---
 
 A test has no host, so nobody provides the functions a program declares with `extern`. The test puts a function of its own in the place of each one it needs. This also lets it decide what the card service answers.

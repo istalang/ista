@@ -5,9 +5,13 @@ references:
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
-next:
+related:
+  - concepts/words-before-fn
   - reference/marks
+  - concepts/starting-work
+  - reference/jobs
   - reference/mark-parameters
+  - how-to/browser
 ---
 
 An open network connection can't be saved in a database, and a wait of five days can't be kept in memory. So Ista has two kinds of code that waits. A word before `fn`, called a **mark**, says which kind a function is.

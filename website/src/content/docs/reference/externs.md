@@ -4,9 +4,14 @@ description: An extern is a function, value or type that a program declares and 
 references:
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
-next:
+related:
+  - concepts/words-before-fn
+  - concepts/host
+  - reference/jobs
   - reference/disposable-types
+  - reference/mocks
   - how-to/node-host
+  - how-to/call-an-api
 ---
 
 The language has no files, no network and no environment variables. Each thing a program needs from outside is declared with `extern` and a type, so the compiler can check how it is used without seeing its code. This program uses a card service and an address that the host sets:

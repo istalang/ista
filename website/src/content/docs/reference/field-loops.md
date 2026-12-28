@@ -5,6 +5,13 @@ references:
   - docs/spec/11-control-flow-and-patterns/02-field-loops.md
   - docs/spec/10-expressions-and-operators/05-comprehensions.md
   - docs/spec/05-declarations/05-annotations.md
+related:
+  - reference/mapped-types
+  - reference/field-keys
+  - reference/shapes
+  - reference/loops
+  - reference/annotations
+  - reference/member-parameters
 ---
 
 An order was edited, and the shop wants a report of what changed. By hand, that is one test for each field:

@@ -3,6 +3,10 @@ title: Two copies of one package
 description: Two packages may need different versions of a third. A program then holds both versions, or shares one where they are compatible, as the links in its package.ista say.
 references:
   - docs/spec/13-modules-and-packages/02-packages.md
+related:
+  - reference/packages
+  - how-to/share-code
+  - concepts/versions
 ---
 
 In many languages all parts of a program must agree on one version of a package, and an update of one part breaks another. In Ista each package gets the version it asked for. The price is that one package can then be in your program twice.

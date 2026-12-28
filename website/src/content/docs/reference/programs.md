@@ -5,8 +5,13 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/13-modules-and-packages/02-packages.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
-next:
+related:
+  - concepts/starting-work
   - reference/instances
+  - reference/externs
+  - how-to/node-host
+  - tools/cli
+  - concepts/overview
 ---
 
 Durable work outlives the process that began it, so a program needs a part that belongs to the process. That part starts the work the first time and finds it again every time after. This is the usual form, for a program that carries one order:

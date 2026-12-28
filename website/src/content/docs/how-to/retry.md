@@ -6,13 +6,17 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
-next:
+related:
   - how-to/idempotent-calls
+  - reference/jobs
+  - reference/errors
   - std/futures
+  - how-to/call-an-api
+  - how-to/fix-frozen
   - tutorials/payment
 ---
 
-A card service is busy for a minute, and the charge fails. `futures.retry` tries it again for you:
+A card service is busy for a minute, and the charge fails. [`futures.retry`](/std/futures/) tries it again for you:
 
 ```ista
 ista async fn pay(order: Order) -> String:
@@ -28,7 +32,7 @@ ista async fn askCard(id: String, total: Int) -> Result<String>:
 
 `askCard` hands the charge to the host as a [job](/reference/jobs/), and `retry` calls it again for each try.
 
-The first try is made at once. After a failure it waits 30 seconds, and twice as long after each further one: one minute, two, four. The first `Ok` ends it, and if all five tries fail you get the last `Err`. The waits are saved like any other, so a restart in between loses nothing.
+The first try is made at once. After a failure it waits 30 seconds, and twice as long after each further one: one minute, two, four. The first [`Ok`](/reference/errors/) ends it, and if all five tries fail you get the last `Err`. The waits are saved like any other, so a restart in between loses nothing.
 
 :::caution[Watch out]
 A try that timed out may have worked all the same. So every try must carry the same key, by which the service knows a repeat. Here that is the order's `id`. A key made inside the retried call would be new each time, and the card could be charged twice. See [Make a call safe to repeat](/how-to/idempotent-calls/).
@@ -39,7 +43,7 @@ A try that timed out may have worked all the same. So every try must carry the s
 `retry` tries again after an `Err`, whatever the reason. So the kind of answer decides:
 
 - **What can pass is an `Err`:** the service is busy, the network was down.
-- **What can't pass is an `Ok`.** A declined card stays declined, so it isn't worth another try. Give it a form of its own in an enum:
+- **What can't pass is an `Ok`.** A declined card stays declined, so it isn't worth another try. Give it a form of its own in an [enum](/reference/enums/):
 
 ```ista
 enum CardAnswer { Accepted(receipt: String), Declined(reason: String) }
@@ -62,7 +66,7 @@ In the host, catch exceptions and return an `Err`. The program never hears of a 
 
 ## For days
 
-For pauses of your own, write the loop. This one tries six times over about 31 hours:
+For pauses of your own, write the [loop](/reference/loops/). This one tries six times over about 31 hours:
 
 ```ista
 ista async fn untilItWorks(id: String, total: Int) -> Result<String>:
@@ -79,5 +83,5 @@ Each `Err` is logged and followed by the next pause. The last line is the sixth 
 ## When every try has failed
 
 - **Return the `Err`,** or a value that says so, when the caller can go on without the call. This is the usual choice.
-- **Ask a person** when somebody can repair it, for example with another card. The instance can wait days for the answer, as in [An approval workflow](/tutorials/approval/).
+- **Ask a person** when somebody can repair it, for example with another card. The [instance](/reference/instances/) can wait days for the answer, as in [An approval workflow](/tutorials/approval/).
 - **`panic`** only when going on makes no sense at all. It [freezes the instance](/how-to/fix-frozen/) until somebody looks at it, and a retry there runs the code since the last save again.

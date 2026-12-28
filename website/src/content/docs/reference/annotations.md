@@ -4,6 +4,11 @@ description: An annotation attaches a value to a declaration, such as a column's
 references:
   - docs/spec/05-declarations/05-annotations.md
   - docs/spec/05-declarations/01-top-level-declarations.md
+related:
+  - reference/json-values
+  - reference/field-loops
+  - reference/testing
+  - how-to/json
 ---
 
 A database calls a column `customer_name`, and your struct calls the field `customer`. A list of such pairs beside the struct would soon miss a field. An annotation writes the column's name on the field itself, and code that works on any struct can read it there:

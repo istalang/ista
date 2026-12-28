@@ -7,6 +7,14 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/04-types/06-type-aliases.md
   - docs/spec/08-generics-and-traits/03-trait-objects.md
+related:
+  - concepts/types
+  - reference/unions
+  - reference/literal-types
+  - reference/narrowing
+  - reference/mapped-types
+  - reference/type-matches
+  - reference/operators
 ---
 
 Dividing by zero panics, which freezes the running work. So a function that divides has to say what happens when it is given a zero:

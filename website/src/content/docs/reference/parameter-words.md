@@ -4,6 +4,13 @@ description: 'The words mut, esc and confined say what a function does with its 
 references:
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/06-functions/04-function-types-and-closures.md
+related:
+  - concepts/changing-and-sharing
+  - concepts/words-before-fn
+  - reference/copies
+  - reference/references
+  - reference/functions
+  - reference/closures
 ---
 
 A caller needs to know whether a function only reads what it is given. If it keeps a list, or changes a copy of it, two holders may share that list, and one of them has to write a [`clone`](/reference/copies/). A word before the parameter's name says so:

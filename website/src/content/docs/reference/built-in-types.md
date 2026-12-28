@@ -5,6 +5,11 @@ references:
   - docs/spec/04-types/01-built-in-types-and-conversions.md
   - docs/spec/19-standard-library/03-built-in-types.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
+related:
+  - concepts/types
+  - concepts/choosing-a-data-type
+  - reference/variance
+  - std/prelude
 ---
 
 These types and their functions are there in every file. The second column of links leads to every function of a type.

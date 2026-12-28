@@ -3,6 +3,11 @@ title: Tuples
 description: A tuple is a few values in parentheses, known by their position. It is for giving back two results from a function without declaring a struct for them.
 references:
   - docs/spec/04-types/05-tuples.md
+related:
+  - concepts/choosing-a-data-type
+  - reference/structs
+  - reference/anonymous-structs
+  - reference/packs
 ---
 
 A function gives back one value. When it finds two, such as the lowest and the highest price of a list, a struct used only once would be more to write than to read. A tuple holds both:

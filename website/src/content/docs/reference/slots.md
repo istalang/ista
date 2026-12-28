@@ -3,6 +3,12 @@ title: Slots
 description: A slot is a place for one value, where the sender waits until the place is free and the taker until it is full. It is for a single answer, or for a turn that one at a time may have.
 references:
   - docs/spec/15-concurrency/01-slots.md
+related:
+  - concepts/passing-values
+  - reference/inboxes
+  - reference/futures
+  - std/types/slot
+  - reference/awaitables
 ---
 
 Two calls in one instance can want the same thing, such as the only seat at a counter. A slot makes the second wait until the first is done:

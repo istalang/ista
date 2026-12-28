@@ -3,8 +3,8 @@
  * the way from page to page.
  *
  * - The order goes breadth first: the whole before its parts, and what a page rests on before it. So
- *   the sections go from the idea (start, concepts, tutorials) to the language, then to single tasks
- *   and to what is only looked up, and so do the groups of a section and the pages of a group. A new
+ *   the sections go from the idea (start, concepts) to the language, then to whole programs and
+ *   single tasks (tutorials, how-to), and to what is only looked up, and so do the groups of a section and the pages of a group. A new
  *   page goes where a reader of all those before it is ready for it, never at the end by default.
  * - A section is a folder of `src/content/docs/`, and a page its file there, so a slug says where a
  *   page is. A group is only a heading in the sidebar.
@@ -28,7 +28,7 @@ export interface Section {
   readonly kind: string;
   /** Whether the sidebar shows it closed until a page of it is open: a long list to look things up in. */
   readonly collapsed?: boolean;
-  /** Whether its pages are read in order, so each leads to the one after it (next-pages.ts). */
+  /** Whether its pages are read in order, so each leads to the one after it (related-pages.ts). */
   readonly inOrder?: boolean;
   readonly pages: readonly (string | PageGroup)[];
 }
@@ -63,17 +63,24 @@ export const sections: readonly Section[] = [
         ],
       },
       { label: 'Values, types and lifetimes', pages: ['values-and-handles', 'types', 'lifetimes'] },
+      {
+        label: 'Side by side',
+        pages: [
+          'words-before-fn',
+          'starting-work',
+          'passing-values',
+          'value-properties',
+          'changing-and-sharing',
+          'choosing-a-data-type',
+          'taking-many-types',
+          'function-forms',
+          'missing-and-failing',
+        ],
+      },
     ],
   },
   {
-    label: 'Tutorials',
-    folder: 'tutorials',
-    kind: 'Tutorial',
-    inOrder: true,
-    pages: ['approval', 'payment', 'agent', 'interactive-form'],
-  },
-  {
-    label: 'Language reference',
+    label: 'Language',
     folder: 'reference',
     kind: 'Reference',
     inOrder: true,
@@ -181,6 +188,13 @@ export const sections: readonly Section[] = [
       },
       'glossary',
     ],
+  },
+  {
+    label: 'Tutorials',
+    folder: 'tutorials',
+    kind: 'Tutorial',
+    inOrder: true,
+    pages: ['approval', 'payment', 'agent', 'interactive-form'],
   },
   {
     label: 'How-to',

@@ -7,10 +7,12 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/19-standard-library/02-standard-modules.md
   - website/src/content/docs/how-to/idempotent-calls.md
-next:
-  - how-to/idempotent-calls
+related:
   - reference/awaiting
+  - how-to/idempotent-calls
   - how-to/test-crashes
+  - reference/jobs
+  - concepts/durable-and-live
 ---
 
 A process that stops loses its memory. Without commits, you would save each step to a database yourself, and work out after a restart which steps were done.

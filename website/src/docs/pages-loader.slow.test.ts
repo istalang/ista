@@ -55,7 +55,7 @@ it('loads each written page with its front-matter apart, and the std’s beside 
   const stored = await loaded();
   expect(stored.get('start/install')).toMatchObject({
     data: { title: 'start/install', description: 'What is it?' },
-    body: 'Text of start/install.\n\n## Next\n\n- [start/quickstart](/start/quickstart/): What is it?',
+    body: 'Text of start/install.\n\n## Related\n\n- [start/quickstart](/start/quickstart/): What is it?',
   });
   expect(slugs.filter((slug) => !stored.has(slug))).toEqual([]);
   expect(stored.get('std/json')?.body).toContain('## Functions');

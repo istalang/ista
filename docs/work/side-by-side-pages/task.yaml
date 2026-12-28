@@ -1,0 +1,23 @@
+phases:
+  - id: p1
+    title: Page kind and stubs
+  - id: p2a
+    title: Durable code pages
+    needs: [p1]
+    worktree: own
+  - id: p2b
+    title: Data pages
+    needs: [p1]
+    worktree: own
+  - id: p2c
+    title: Function and type pages
+    needs: [p1]
+    worktree: own
+  - id: p3
+    title: Links from how-tos and tutorials
+    needs: [p2a, p2b, p2c]
+    worktree: own
+  - id: p4
+    title: Every page's next pages
+    needs: [p2a, p2b, p2c]
+    worktree: own

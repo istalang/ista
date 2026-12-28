@@ -5,9 +5,13 @@ references:
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
   - docs/spec/07-variables-and-references/03-references.md
   - docs/spec/05-declarations/04-shared-structs.md
-next:
+related:
+  - concepts/changing-and-sharing
+  - concepts/value-properties
   - reference/copies
+  - reference/shared-structs
   - reference/references
+  - reference/sendable-values
 ---
 
 In most languages, a list you give to a function may come back changed. To know what your list holds, you must read that function, and every function it calls. In Ista it can't happen, because a list is a value, as a number is. So you can read each function on its own.

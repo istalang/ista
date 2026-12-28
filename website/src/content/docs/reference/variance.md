@@ -4,6 +4,12 @@ description: Variance is the rule that decides when a generic type fits another,
 references:
   - docs/spec/08-generics-and-traits/01-generics.md
   - docs/spec/08-generics-and-traits/03-trait-objects.md
+related:
+  - concepts/types
+  - reference/generics
+  - reference/any-types
+  - concepts/values-and-handles
+  - reference/built-in-types
 ---
 
 An `Int` fits wherever an `Int?` is asked, because every number is "a number or `none`". You would expect the same of the types built from them. For a list it holds, for an inbox it doesn't:

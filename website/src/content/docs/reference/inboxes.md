@@ -4,8 +4,14 @@ description: An inbox is a queue of messages inside an instance. One part of the
 references:
   - docs/spec/15-concurrency/03-inboxes.md
   - src/stdlib/inbox/inbox.ista
-next:
+related:
+  - concepts/passing-values
+  - reference/instances
+  - reference/select
+  - std/inbox
   - how-to/deliver-events
+  - std/fanout
+  - std/rpc
 ---
 
 A function that waits can't be called to be told something, since it is already running. An inbox is where the news is left for it. Here people vote on a proposal, and `decide` counts:

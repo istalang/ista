@@ -4,9 +4,14 @@ description: A condition says what a type parameter must be, such as a type with
 references:
   - docs/spec/08-generics-and-traits/05-type-conditions.md
   - docs/spec/08-generics-and-traits/01-generics.md
-next:
-  - reference/member-parameters
+related:
+  - concepts/taking-many-types
+  - reference/generics
   - reference/shapes
+  - reference/member-parameters
+  - reference/any-types
+  - reference/built-in-traits
+  - reference/type-matches
 ---
 
 A shop wants the dearest of its items, and a hotel the dearest of its rooms. Both structs have a `price`, so one [generic function](/reference/generics/) should do. But its body is checked for every type there is, and not every type has a price:

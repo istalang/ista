@@ -4,9 +4,12 @@ description: The signs and words that combine values, with how tightly each bind
 references:
   - docs/spec/10-expressions-and-operators/02-operators.md
   - docs/spec/10-expressions-and-operators/03-precedence.md
-next:
+related:
+  - concepts/missing-and-failing
+  - reference/operator-functions
   - reference/optionals
-  - reference/shared-structs
+  - reference/type-operators
+  - reference/numbers
 ---
 
 Most operators are those of other languages. What differs is mostly in words: `and`, `or`, `not`, `in` and `is` are written out, and only a `Bool` counts as true or false.

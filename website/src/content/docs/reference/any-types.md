@@ -4,6 +4,13 @@ description: The type any(Notifier) holds a value of any type that meets the tra
 references:
   - docs/spec/08-generics-and-traits/03-trait-objects.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
+related:
+  - concepts/taking-many-types
+  - reference/traits
+  - reference/unions
+  - reference/generics
+  - reference/sendable-values
+  - reference/variance
 ---
 
 When an order ships, several people are told, some by email and some by text message. Both types have a `send`, yet they can't stand in one list, because a list has one item type:

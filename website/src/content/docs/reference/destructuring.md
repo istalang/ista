@@ -5,6 +5,11 @@ references:
   - docs/spec/04-types/05-tuples.md
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
+related:
+  - reference/tuples
+  - reference/structs
+  - reference/patterns
+  - reference/variables-and-constants
 ---
 
 Reading three fields of an order takes three lines that each repeat `order.`. A declaration can name them at once, by writing the value's form on the left of the `=`. Here, `range` is the function from [Tuples](/reference/tuples/) that gives the lowest and the highest price:

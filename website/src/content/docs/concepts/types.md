@@ -8,6 +8,14 @@ references:
   - docs/spec/08-generics-and-traits/01-generics.md
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
+related:
+  - concepts/choosing-a-data-type
+  - concepts/taking-many-types
+  - reference/unions
+  - reference/narrowing
+  - reference/type-operators
+  - reference/traits
+  - reference/variance
 ---
 
 You write types on parameters and fields. The compiler works out most others and checks all of them before anything runs. Four ideas explain most of what it says.

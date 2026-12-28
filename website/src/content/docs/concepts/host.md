@@ -5,9 +5,13 @@ references:
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
-next:
+related:
   - reference/externs
   - reference/json-values
+  - how-to/node-host
+  - how-to/call-an-api
+  - how-to/limit-code
+  - tools/runtime-api
 ---
 
 The language has no network, no files and no database. It can calculate and wait. Whatever else a program does, such as looking up an order or sending an email, is done by a function that your application, the host, gives it.
