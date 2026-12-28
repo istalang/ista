@@ -22,7 +22,7 @@ export function sectionOf(slug: string): Section {
 const folderOf = (slug: string) => slug.slice(0, slug.lastIndexOf('/'));
 
 export const sidebar: NonNullable<StarlightUserConfig['sidebar']> = sections.map(
-  ({ label, folder, pages, collapsed = false }) => {
+  ({ label, folder, pages, collapsed = true }) => {
     const link = (page: string) => ({ slug: `${folder}/${page}` });
     return {
       label,

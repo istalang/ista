@@ -79,7 +79,6 @@ export const sections: readonly Section[] = [
     label: 'Language',
     folder: 'reference',
     kind: 'Reference',
-    collapsed: true,
     pages: [
       {
         label: 'Basics',
@@ -194,7 +193,6 @@ export const sections: readonly Section[] = [
     label: 'How-to',
     folder: 'how-to',
     kind: 'How-to',
-    collapsed: true,
     pages: [
       { label: 'Waiting', pages: ['deliver-events', 'deadlines', 'reminders', 'schedule'] },
       {
@@ -212,7 +210,6 @@ export const sections: readonly Section[] = [
     label: 'Built-in types',
     folder: stdFolders.types,
     kind: 'Standard library',
-    collapsed: true,
     pages: [
       { label: 'Values', pages: ['numbers', 'string', 'optional', 'result'] },
       { label: 'Collections', pages: ['array', 'map', 'range'] },
@@ -223,7 +220,6 @@ export const sections: readonly Section[] = [
     label: 'Standard modules',
     folder: stdFolders.modules,
     kind: 'Standard library',
-    collapsed: true,
     pages: [
       'prelude',
       {
