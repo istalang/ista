@@ -64,7 +64,12 @@ arguments, and gives a value read back as literal data, or a type, or a failure.
    never makes one. Making declarations is what macros are for.
 9. **One producer of values.** A value known at build time is what lowering and a run give. The checker builds none
    itself, and reads none from syntax (P21 deleted the reader of literal syntax it had, a shortcut that mirrored
-   three of lowering's conversions: `research/p21-measurement.md`).
+   three of lowering's conversions: `research/p21-measurement.md`). One exception, for code that runs: a
+   collection made of constants alone is one constant of the flow (P22, P23:
+   `checker/rules/flow/build/builder/constants.ts`), so a table of thousands of rows is one value to every rule of
+   a body. It reads no syntax, only the operations the flow just built, and converts as a constant converts
+   (numeric, base, into a union); lowering only writes it, and `lowering/flow/made-constants.test.ts` with
+   conformance `07/02/parts-of-a-made-value.ista` hold it to the value its parts built one by one give.
 
 **Each form of type, read and made.** "Built" is this task; "later" is designed so nothing here closes it off.
 
@@ -297,7 +302,8 @@ from, and past it one error (5146), whether it would have ended or not, a fixed 
   with 0.45 GB.
 - **Counted of the thing that multiplies, the instantiation, in two places.** What a function's calls reach at
   types built from its own type parameters, the witnesses its values carry among them, is known of the function:
-  one set closed over its callees (`expansion/closed-over-calls.ts` `ClosedCalls`), its own calls counted as its
+  one walk over its uses, calls and named types alike (`expansion/closed-over-uses.ts` `ClosedUses`, counted by
+  `chains/chain-budget.ts` `budgetCount`), its own calls counted as its
   callees' are, asked once per instantiation before anything else is. What an instance's reads of annotations bring is known only of the instance: the check
   of an instantiation walks all it decides (`InstanceChains.followed`). So `check` never passes what a build
   refuses for it.

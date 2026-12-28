@@ -233,7 +233,8 @@ function instantiated(
   // where its type arguments are known. Given a user's own type parameters it is left to that
   // user where the user is past too, refused in its turn: a function by whoever instantiates it,
   // a type wherever it is named. A function never called has no such place, so a type its code
-  // names is refused there.
+  // names is refused there. It scans the module's items, on the error path alone: only a
+  // declaration past the budget asks.
   const given = [...typeArguments.values()];
   const leftToUser = () =>
     checker.inputs

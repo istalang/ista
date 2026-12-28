@@ -54,7 +54,9 @@ import { unfolded } from '../../../../types/type/recursive-types.ts';
 
 /**
  * A constant a flow gives: its form, the type its value is of, which a conversion's temporary need
- * not record (conversions.ts), and whether code made it, its reader's own (the banner).
+ * not record (conversions.ts), and whether code made it, its reader's own (the banner). `made`
+ * is no reading of the form: a duration literal is a struct the pool owns, computed, and one
+ * derived from "has parts" would be copied and paid for each time it runs.
  */
 export interface Constant {
   readonly form: ConstantForm;
