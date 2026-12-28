@@ -9,7 +9,6 @@ references:
 next:
   - reference/modules
   - reference/blocks-and-conditions
-  - start/tour
 ---
 
 Ista looks much like Python, with a few differences you meet in the first file: nothing runs at the top level, and a name's first letter has a meaning.

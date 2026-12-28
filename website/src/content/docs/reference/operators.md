@@ -5,8 +5,8 @@ references:
   - docs/spec/10-expressions-and-operators/02-operators.md
   - docs/spec/10-expressions-and-operators/03-precedence.md
 next:
-  - reference/operator-functions
   - concepts/missing-and-failing
+  - reference/operator-functions
   - reference/optionals
   - reference/type-operators
   - reference/numbers

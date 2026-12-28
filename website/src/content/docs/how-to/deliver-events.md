@@ -10,8 +10,8 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
 next:
-  - reference/inboxes
   - concepts/passing-values
+  - reference/inboxes
   - reference/instances
   - how-to/node-host
   - how-to/idempotent-calls

@@ -6,8 +6,8 @@ references:
   - docs/spec/05-declarations/04-shared-structs.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
 next:
-  - reference/disposal
   - concepts/value-properties
+  - reference/disposal
   - reference/cleanup
   - reference/shared-structs
   - reference/externs
