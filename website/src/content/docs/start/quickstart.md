@@ -12,6 +12,7 @@ references:
   - docs/spec/18-testing/00-testing.md
   - website/programs/greeting
 next:
+  - how-to/node-host
   - concepts/awaits-and-commits
   - tutorials/approval
 ---
@@ -78,6 +79,8 @@ When you pressed Ctrl+C, the program was waiting at the `await` in its second tu
 `main` ran twice, but the counting began only once. That is due to `runtime.once`, which starts its function only the first time under a name. The second run found the count there and waited for the same one. `runtime.run` would have begun another.
 
 A process can also stop between two saves. [Awaits and commits](/concepts/awaits-and-commits/) tells what is repeated then.
+
+Here `ista run` ran the program and kept its saves in a folder. In an application of your own, a host does both: [Write a host in Node.js](/how-to/node-host/) builds a complete server that runs a program and keeps its saves in a database.
 
 ## Test it without waiting
 

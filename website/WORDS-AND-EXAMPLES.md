@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: website
 last_verified: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-28
 tags: [website, docs, writing, glossary]
 ---
 
@@ -36,7 +36,7 @@ tags: [website, docs, writing, glossary]
 ## Which page explains a term
 
 The first page to use a term as a word of its own explains it, in the words here, and every later page uses it as known.
-An earlier page that can't avoid it says it in a clause of plain words and links. The glossary is made of this table.
+An earlier page that can't avoid it says it in a clause of plain words and links. A side-by-side page explains no term: it links to the page here. The glossary is made of this table.
 
 | Term | Explained on | Meaning |
 | --- | --- | --- |

@@ -3,7 +3,7 @@
  * the way from page to page.
  *
  * - The order goes breadth first: the whole before its parts, and what a page rests on before it. So
- *   the sections go from the idea (start, concepts, tutorials) to the language, then to single tasks
+ *   the sections go from the idea (start, concepts, tutorials) to single tasks, then to the language
  *   and to what is only looked up, and so do the groups of a section and the pages of a group. A new
  *   page goes where a reader of all those before it is ready for it, never at the end by default.
  * - A section is a folder of `src/content/docs/`, and a page its file there, so a slug says where a
@@ -63,6 +63,20 @@ export const sections: readonly Section[] = [
         ],
       },
       { label: 'Values, types and lifetimes', pages: ['values-and-handles', 'types', 'lifetimes'] },
+      {
+        label: 'Side by side',
+        pages: [
+          'words-before-fn',
+          'starting-work',
+          'passing-values',
+          'value-properties',
+          'changing-and-sharing',
+          'choosing-a-data-type',
+          'taking-many-types',
+          'function-forms',
+          'missing-and-failing',
+        ],
+      },
     ],
   },
   {
@@ -71,6 +85,24 @@ export const sections: readonly Section[] = [
     kind: 'Tutorial',
     inOrder: true,
     pages: ['approval', 'payment', 'agent', 'interactive-form'],
+  },
+  {
+    label: 'How-to',
+    folder: 'how-to',
+    kind: 'How-to',
+    collapsed: true,
+    pages: [
+      { label: 'Waiting', pages: ['deliver-events', 'deadlines', 'reminders', 'schedule'] },
+      {
+        label: 'Outside calls',
+        pages: ['call-an-api', 'retry', 'idempotent-calls', 'parallel', 'cancel'],
+      },
+      { label: 'Data', pages: ['json', 'validate', 'money'] },
+      { label: 'Testing', pages: ['test-time', 'mock', 'test-crashes'] },
+      { label: 'Hosting', pages: ['node-host', 'own-store', 'limit-code'] },
+      { label: 'In the browser', pages: ['browser', 'reactive-state'] },
+      { label: 'In production', pages: ['observe', 'deploy', 'fix-frozen', 'share-code'] },
+    ],
   },
   {
     label: 'Language reference',
@@ -180,24 +212,6 @@ export const sections: readonly Section[] = [
         pages: ['mark-parameters', 'awaitables', 'annotations', 'own-messages'],
       },
       'glossary',
-    ],
-  },
-  {
-    label: 'How-to',
-    folder: 'how-to',
-    kind: 'How-to',
-    collapsed: true,
-    pages: [
-      { label: 'Waiting', pages: ['deliver-events', 'deadlines', 'reminders', 'schedule'] },
-      {
-        label: 'Outside calls',
-        pages: ['call-an-api', 'retry', 'idempotent-calls', 'parallel', 'cancel'],
-      },
-      { label: 'Data', pages: ['json', 'validate', 'money'] },
-      { label: 'Testing', pages: ['test-time', 'mock', 'test-crashes'] },
-      { label: 'Hosting', pages: ['node-host', 'own-store', 'limit-code'] },
-      { label: 'In the browser', pages: ['browser', 'reactive-state'] },
-      { label: 'In production', pages: ['observe', 'deploy', 'fix-frozen', 'share-code'] },
     ],
   },
   {

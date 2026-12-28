@@ -3,8 +3,8 @@ description: how a page of the docs explains its subject briefly to someone new 
 owner: tech-lead
 status: active
 applies_to: website
-last_verified: 2026-12-23
-last_updated: 2026-12-23
+last_verified: 2026-12-28
+last_updated: 2026-12-28
 tags: [website, docs, writing]
 ---
 
@@ -18,7 +18,7 @@ Short, and to the point. A page answers these, usually in this order:
 4. **An example, explained.** One believable program, then what its important lines do and what happens when it runs.
 5. **What surprises.** What people get wrong, what goes wrong by itself, and what to do about it.
 
-These five are what a page answers, **never its headings**. A reader who opens three pages must not see one template. So:
+These five are what a page answers, **never its headings**. A reader who opens three pages must not see one template; only the side-by-side pages share one (below). So:
 
 - No heading names one of the five: not "Gotchas", "Pitfalls", "How it works", "The problem", "Example" or anything like them. A heading says what its section says about this subject: "A losing receive keeps its message", "Time stands still inside a segment".
 - Put each surprise where it belongs. Most stand in the section of the rule they come from, as a sentence, a list item or a caution. A section of its own is for one surprise large enough to need it, under its own name.
@@ -68,7 +68,7 @@ In the language, `ista` is also a word you write: the mark of durable code. The 
 
 Someone who can write small programs but is new to this subject, and maybe to English. They want to understand it and get back to work.
 
-They read the docs in order: the start, the concepts, the tutorials, then the language reference. That order (`src/docs/page-list.ts`) goes from the whole to its parts, so a page may use what the pages before it taught, and nothing only a later page explains. Where it must touch such a thing, it says in a clause what it is and links there. How-to and tools pages come after all of those. So:
+They read the docs in order: the start, the concepts, the tutorials, the how-tos, then the language reference. That order (`src/docs/page-list.ts`) goes from the whole to its parts, so a page may use what the pages before it taught, and nothing only a later page explains. Where it must touch such a thing, it says in a clause what it is and links there. A how-to stands before the reference, so it says a term of the reference in a clause and links there. Tools pages come after all of those. So:
 
 - Say in a few plain words what a term means where it first appears ("an inbox, a queue of messages inside the program"), then use that one term. Don't assume async code, queues, timers, or handlers are known.
 - Explain syntax that differs from common languages, once, in a clause. Don't explain what any programmer knows: variables, loops, strings, what a function's argument is.
@@ -107,6 +107,11 @@ The word for each thing, the page that explains each term, and the shop that exa
 Word counts leave out code. They are limits, not targets: shorter is better when nothing needed is missing. Two pages are longer, since each builds a whole thing that no part of is useful alone: `tutorials/interactive-form` and `how-to/node-host`. Another may pass its limit a little, never to say more than was asked.
 
 - **Concept** (`concepts/`, at most 600 words): what the five questions above ask.
+- **Side by side** (the group of that name in `concepts/`, at most 400 words): a page that tells look-alike things apart, such as every word that stands before `fn`. Its description says which things. The text opens with one sentence on why they are confused, then the table: a row for each thing, a column for each way they differ. After it comes one short section for each choice a reader faces, named by that choice.
+  - **The table is the content,** so the page has no single explained example. A row may have a snippet of one or two lines where words alone don't show the form.
+  - **Nothing is taught here.** A cell is a clause. The page states no fact that the page of the thing doesn't state, so the two can't drift apart.
+  - **It links to every page it draws on:** each thing in the table to the page that explains it, and each section to the pages its choice leads to.
+  - **These pages look alike on purpose,** table first. Their headings still say what the section says.
 - **Reference** (`reference/`, at most 700 words): the problem in two or three sentences and one explained example. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
 - **Tutorial** (`tutorials/`, at most 1,000 words): open with what the program does and what building it teaches, in two or three sentences. Each `##` is a step, and the site numbers it, so don't write the number. A step says why it is needed in a sentence, shows its code, and explains what is new in it. Say what the reader should see when they run something. Show the finished program whole at the end.
 - **How-to** (`how-to/`, at most 500 words): when this comes up and the short answer first, then the code, what to change for your case, and what goes wrong.
