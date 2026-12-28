@@ -105,3 +105,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** the plan's criterion from its review: a generic function never called still reports in `check`, so a library author sees it before a user does; B saves one line and loses that.
 - **Alternatives:** B.
 - **Where:** P25's noted check of a type's use; its conformance case.
+
+## P27 · P24's two QA leftovers are fixed in P27
+
+- **Question (P24's QA, via ruto):** two old gaps P24 did not change: a call result `T?` inside a part keeps no literal (`[wrapOpt("high")]` beside `[maybe()]` is `String?` inside, while `pick(wrapOpt("high"), maybe())` is narrow), and an empty `[]` takes its sibling's type in a tuple or an `if` of structs but is 5300 in `pick(Box{v: []}, …)`, `[[]]` beside `[[1]]`, `arr([])` beside `arr([1])`. Leave as debts, or fix?
+- **Decided:** fix in P27, whose budget becomes +100 lines, each bullet's net reported apart.
+- **Why:** same cause as P24's rule (a part reached by the shape of its type), and each is two answers to one question, which the human asked this task to remove; he accepts no shortcoming while the language has no users.
+- **Alternatives:** two tracker lines.
+- **Where:** plan.md P27.

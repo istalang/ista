@@ -593,5 +593,11 @@ Gap P24 found, old and on the task branch before it; decided on autopilot (decis
   `fnOpt() -> (fn() -> "low" | "high")?`, is a `fn() -> String` as `Box{v: "other"}` beside a typed `Box` is a
   `Box<String>`, in `??`, `pick`, `if` and an array alike; today each is 5001 at `"other"`, the lambda taking its
   expected result from its sibling. A written expected type still holds the lambda to it.
-- Budget: at most +70 lines of non-test compiler source for both, counted by the lead; more comes back to the lead
-  first.
+- Two leftovers of P24's QA, one cause (a part is reached by the shape of its type, and two shapes are not walked):
+  a call result `T?` inside a part keeps its literal (`[wrapOpt("high")]` beside `[maybe()]` holds
+  `("low" | "high")?` as `pick(wrapOpt("high"), maybe())` does), and an empty `[]` in any part takes its sibling's
+  type (`pick(Box{v: []}, Box{v: [level()]})`, `[[]]` beside `[[1]]`, `arr([])` beside `arr([1])`, an anonymous
+  struct's `v: []`), as it does in a tuple today; a lone `[]` stays 5300. Fixed in the one walk over a part's
+  shape, with no case per construct.
+- Budget: at most +100 lines of non-test compiler source for all of it, counted by the lead; more comes back to the
+  lead first. Each bullet's net is reported apart.
