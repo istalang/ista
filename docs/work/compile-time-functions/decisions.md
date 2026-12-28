@@ -2,6 +2,14 @@
 
 Each decision the lead made in the human's place while autopilot was on (from 2026-12-28, P23–P26 running), for review. One section per decision: the question, what was decided, why, the alternatives, and where it shows in the work.
 
+Questions left for the human, not decided here:
+
+- §4.2's "a written literal stays one beside a typed value" has no single home in inference (tracker B974; the last-but-one section here).
+- Should two anonymous structs beside each other agree as two tuples do (tracker B972)?
+- A type parameter nothing tells becomes `Never` with no report (`only("s")` for `fn only<T>(v: T | String) -> Array<T>`); P27 makes typed literal values reach it too. Should it be 5100?
+- The stack overflow of a build on about 250 structs chained through fields (tracker B971): a phase of stack-safe walks, +60 to +150 lines.
+- 20,000 computed rows in a function-body literal miss the old bound, the price of not slowing every check by 4 to 10% (tracker B967).
+
 ## P26 · A bare lambda as a further assignment target reports the comma, not the lambda
 
 - **Question (golo, P26):** on invalid code `a, fn x: x = v`, the old parser gave an Assignment plus 2018 at the lambda. With further targets decided before they are parsed, the statement ends at `a` and the comma is reported (2039). Keep the old diagnostic or accept the new one?
