@@ -1,0 +1,6 @@
+extern fn bookCourier(id: String)
+extern fn sendEmail(to: String, text: String)
+extern live async fn charge(id: String, total: Int) -> Result<String>
+
+ista async fn pack(id: String) -> String: id
+ista async fn printLabel(id: String) -> String: id

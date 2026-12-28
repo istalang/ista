@@ -1,0 +1,7 @@
+from '/std/inbox' import Inbox
+from '/std/time' import * as time
+
+struct Item { name: String, price: Int }
+struct Order { id: String, items: Array<Item>, total: Int }
+
+ista async fn pack(id: String) -> String: id
