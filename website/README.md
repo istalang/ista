@@ -3,8 +3,8 @@ description: how istalang.com is built and how to write a page of its docs (fron
 owner: tech-lead
 status: active
 applies_to: website
-last_verified: 2026-12-22
-last_updated: 2026-12-22
+last_verified: 2026-12-28
+last_updated: 2026-12-28
 tags: [website, docs, authoring]
 ---
 
@@ -33,7 +33,7 @@ next:
 ```
 
 - **How to write it** is in `WRITING.md`: what a page answers, its length, its prose, and how to name the language. Its words and the examples' shop are in `WORDS-AND-EXAMPLES.md`.
-- **`references`** are the files the page is written from, for whoever rewrites it. The site ends a page with where to go next, by title and description, so the text never lists that. In the sections read in order it starts with the page after this one; **`next`** are the slugs of up to three others, none of an earlier page.
+- **`references`** are the files the page is written from, for whoever rewrites it. The site ends a page with where to go next, by title and description, so the text never lists that. In the sections read in order it starts with the page after this one; **`next`** are the slugs of up to three others, an earlier page among them where it is the relevant one.
 - **`description` is the page's answer.** It stands under the title, in search and in `llms.txt`, so the text doesn't repeat it.
 - **Remove `stub: true`** when you write a page. It keeps a page out of `llms.txt` and says so on it.
 - **Plain Markdown only,** no MDX: each page is also served as Markdown, and a component would be missing there.

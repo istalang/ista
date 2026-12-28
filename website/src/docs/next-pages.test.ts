@@ -24,7 +24,13 @@ it('leads from a page read in order to the one after it, then to those it names'
   expect(nextPages('how-to/deadlines', ['how-to/reminders'])).toEqual(['how-to/reminders']);
 });
 
-it('refuses a named page the reader has been to, or is led to anyway', () => {
-  expect(() => nextPages('tutorials/payment', ['tutorials/approval'])).toThrow('comes before it');
+it('leads back to an earlier page that a page names', () => {
+  expect(nextPages('tutorials/payment', ['tutorials/approval'])).toEqual([
+    'tutorials/agent',
+    'tutorials/approval',
+  ]);
+});
+
+it('refuses a named page the reader is led to anyway', () => {
   expect(() => nextPages('tutorials/payment', ['tutorials/agent'])).toThrow('right after');
 });
