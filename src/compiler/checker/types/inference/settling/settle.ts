@@ -10,7 +10,8 @@
  *    typed value given beside an open one advises it the same way, where it is given
  *    (system/bounding/binding.ts `#guideSiblings`);
  * 3. the join of the lower bounds (types/fitting/join.ts), which every upper bound takes, a literal
- *    one of them holds kept (fillings.ts); a struct
+ *    one of them holds kept (fillings.ts), before it what the part's siblings agree on where it is
+ *    a part of a value written in place (aggregate-agreement.ts, its `guide`); a struct
  *    literal's shape joins only where no typed lower bound stands beside it (../shapes.ts), so
  *    `same(Params{…}, struct{…})` settles `Params` and the literal is built as one, or says which
  *    field it lacks;
@@ -61,7 +62,7 @@ import {
   type VariableBounds,
 } from '../variable-bounds.ts';
 import { type CallVariables, isPlaceholderKey } from '../variables.ts';
-import { aggregateGuides } from './aggregate-agreement.ts';
+import { aggregateGuides, type Guides } from './aggregate-agreement.ts';
 import { boundFallback } from './bound-fallback.ts';
 import { discounted } from './condition-bounds.ts';
 import { nextToSettle, settlesAsTaken } from './settle-order.ts';
@@ -80,6 +81,13 @@ export interface Settling {
    * still decide it (proposal 21, Rule 2); as it is where not given.
    */
   readonly chosenNow?: ((type: Type) => Type) | undefined;
+  /**
+   * What the parts among the variables settled together are guided to by their siblings
+   * (aggregate-agreement.ts), derived once for the pass over the variables it settles (`settleAll`,
+   * system/fixing.ts `fixingToward`). A variable settled alone, read before its siblings are
+   * (`fixVariable`) or probed (system/uses.ts), has none.
+   */
+  readonly guides?: Guides | undefined;
 }
 
 /**
@@ -171,7 +179,7 @@ export function settleAll(
     const read = closing.substitution;
     const settlement =
       taken === undefined
-        ? settleOne(parameter, read, view, { ...settling, numericGuide: guides.get(parameter) })
+        ? settleOne(parameter, read, view, { ...settling, guides })
         : { type: substitute(taken, read, view.rules) };
     if (settlement?.upperChoice !== undefined) {
       upperChoices.set(parameter, settlement.upperChoice);
@@ -222,11 +230,12 @@ export function settleOne(
   parameter: OpenKey,
   settled: Substitution,
   view: SettlingView,
-  settling: Settling & { readonly numericGuide?: Type | undefined },
+  settling: Settling,
 ): Settlement | undefined {
-  const guide = settling.numericGuide;
+  const guide = settling.guides?.get(parameter);
+  const closed = closedBounds(parameter, settled, view, settling.guides);
   const related = discounted(
-    withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
+    withRelatives(closed, view.relatedOf(parameter), {
       settled,
       callOf: view.callOf,
       advises: settlesAsTaken(parameter, view),
@@ -239,7 +248,7 @@ export function settleOne(
   const bounds = isTaken
     ? { ...given, lower: given.lower.filter(({ isApart }) => isApart !== true) }
     : given;
-  // Rules 1 to 3, the numeric guide before the join.
+  // Rules 1 to 3, the guide of its aggregate's siblings before the join.
   const byFirstRules = (of: VariableBounds) =>
     (of.equal === undefined || isAdvice(of.equal) ? undefined : of.equal.type) ??
     (view.isAtTop(parameter) ? undefined : expectedChoice(parameter, of, view, settling)) ??

@@ -22,8 +22,8 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
-import { blockTail, type Produced, settleAgreement } from '../../agreement/agreement.ts';
-import { openAgreement } from '../../agreement/open-agreement.ts';
+import { blockTail, type Produced } from '../../agreement/agreement.ts';
+import { agreedIn } from '../../agreement/open-agreement.ts';
 
 export class Branches {
   readonly #context: BodyContext;
@@ -80,16 +80,7 @@ export class Branches {
   agreedType(): Type {
     const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>
       checkerDiagnostics.branchTypes(span, typeText(agreed), typeText(found));
-    const context = this.#context;
-    return (
-      openAgreement(context, {
-        node: this.#node,
-        produced: this.#produced,
-        expected: this.#expected,
-        mismatch,
-      })?.type ??
-      settleAgreement(context, this.#produced, this.#expected, mismatch) ??
-      neverType
-    );
+    const producers = { node: this.#node, produced: this.#produced, expected: this.#expected };
+    return agreedIn(this.#context, { ...producers, mismatch }) ?? neverType;
   }
 }

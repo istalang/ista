@@ -705,7 +705,7 @@
       // keys a type is).
       "src/compiler/checker/types/type/computed/computed-types.ts=15",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
-      "src/compiler/checker/types/inference/variable-bounds.ts=26",
+      "src/compiler/checker/types/inference/variable-bounds.ts=24",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.
       "src/compiler/checker/types/type/conditions/conditions.ts=12",
       // The algebra's surface: constructors (a union of each one's answer among them), the normal

@@ -148,3 +148,16 @@ fn invariantKey(m: Map<(1, Int), String>, b: Bool):
 fn pendingBeside(k: "a") -> "a":
   const tuple = id((1.5, k))
   tuple.1
+
+fn halfOf() -> Float: 0.5
+
+fn listOf<T>(item: T) -> Array<T>: [item]
+
+fn floatList(x: Array<Float>): ()
+
+# A generic call's result is a part written in place, and a branch inside a part is read through.
+fn throughCallsAndBranches(c: Bool):
+  floatList(if c: listOf(1) else: listOf(halfOf()))
+  floatList(pick(listOf(1), listOf(halfOf()), listOf(2)))
+  const nested = pick([if c: 1 else: 2], [halfOf()], [3])
+  floatList(nested)

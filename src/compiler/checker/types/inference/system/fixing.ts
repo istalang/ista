@@ -17,6 +17,7 @@ import type { Substitution } from '../../parts/substitution.ts';
 import { substitute } from '../../parts/substitution.ts';
 import { mentionsAnyOf, mentionsError, openKeysIn } from '../../parts/type-parts.ts';
 import { type OpenKey, openKeyType, type Type } from '../../type/index.ts';
+import { aggregateGuides, type Guides } from '../settling/aggregate-agreement.ts';
 import {
   expectedChoiceOf,
   type Settling,
@@ -239,11 +240,18 @@ function fixingToward(
     }
   }
   const mentionedNear = new Set([...near].flatMap((each) => mentionedBy(reading.boundsOf(each))));
-  // What every variable tells so far is read only once one turns out stuck, as few do.
-  let told: Substitution | undefined;
-  const toldSoFar = (): Substitution => {
-    told ??= tentativeSubstitution(reading, reading.variables());
-    return told;
+  // What every variable tells so far, a part what its siblings agree on (aggregate-agreement.ts),
+  // is read only once one turns out stuck, as few do. Either is a reading before settling: a part
+  // whose own bounds refuse its guide settles otherwise, and what was fixed by the reading then
+  // conflicts with it and is reported, as with any other thing told so far.
+  let read: { readonly told: Substitution; readonly guides: Guides } | undefined;
+  const soFar = () => {
+    if (read === undefined) {
+      const guides = aggregateGuides([...reading.variables()], view);
+      const told = tentativeSubstitution(reading, reading.variables());
+      read = { guides, told: new Map([...told, ...guides]) };
+    }
+    return read;
   };
   const isStuck = (variable: OpenKey) =>
     !near.has(variable) &&
@@ -252,7 +260,11 @@ function fixingToward(
     knownAs(variable, reading) === undefined;
   return foundBy(reading.variables(), (variable) => {
     const type = isStuck(variable)
-      ? settledByFree(variable, settlingOf(variable), { near, view, told: toldSoFar })
+      ? settledByFree(
+          variable,
+          { ...settlingOf(variable), guides: soFar().guides },
+          { near, view, told: () => soFar().told },
+        )
       : undefined;
     return type === undefined || openKeysIn(type).some(reading.isVariable) ? undefined : type;
   });

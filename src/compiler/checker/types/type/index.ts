@@ -53,6 +53,7 @@ import {
   type NominalDeclaration,
 } from '../../../syntax/declarations/associated-types.ts';
 import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import type { FieldedDeclaration } from '../../../syntax/declarations/field-defaults.ts';
 import type { FieldSpread } from '../../../syntax/declarations/fields.ts';
 import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type {
@@ -139,6 +140,11 @@ export interface NominalType extends WrittenThrough {
   readonly entity: NominalEntity;
   readonly arguments: readonly Type[];
 }
+
+/** A declared type with fields, named with type arguments: an instantiation of it (§8.1). */
+export type TypeUse = NominalType & {
+  readonly entity: { readonly declaration: FieldedDeclaration };
+};
 
 /** Whether `entity` declares a nominal type: a struct, an enum or an extern type. */
 export function isNominalEntity(entity: TypeEntity): entity is NominalEntity {

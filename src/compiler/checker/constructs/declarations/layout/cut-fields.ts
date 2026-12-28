@@ -55,6 +55,7 @@ export class CutFields {
   /** `fields` of `declaration`, typed, each as `one` reads it: the very list where none is cut. */
   of(declaration: FieldedDeclaration, fields: readonly FieldMember[]): readonly FieldMember[] {
     const anyCut =
+      this.#expansion.isPast(declaration) ||
       this.#expansion.endlessWritten(declaration).size > 0 ||
       this.#expansion.anyEndlessDefaulted(declaration, defaultedIn(fields));
     return anyCut ? mappedItems(fields, (member) => this.one(declaration, member)) : fields;
