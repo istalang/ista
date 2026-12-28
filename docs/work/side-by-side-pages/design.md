@@ -23,7 +23,8 @@ tags: [website, docs, design]
   3. **The table, as the last section:** a row for each thing, a column for each way they differ.
 - **It links to every page it draws on,** each thing in its section and in its row. They stand before
   the reference, so a term of it is said in a clause where it first appears, as on any concept page.
-- **It states no fact the page of the thing doesn't state,** so the two can't drift apart.
+- **It states no fact its references and the pages of its things don't state,** so they can't drift
+  apart.
 - **These pages look alike on purpose:** the rule against one template for all pages doesn't hold for
   them. Headings still say what their section says.
 
