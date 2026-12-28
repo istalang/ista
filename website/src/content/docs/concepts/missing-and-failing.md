@@ -36,6 +36,6 @@ A `Result` that nobody uses is an error. `_ =` says that you ignore one on purpo
 
 ## A panic is for bugs, not for failures
 
-`!` and `panic` are for what should never happen. No `catch` sees a panic, and the instance stays frozen until someone [retries or ends it](/concepts/errors-and-panics/). So `!` gets a warning outside tests, because `??`, `?` or a test nearly always says better what should happen.
+`!` and `panic` are for what should never happen. No `catch` sees a panic, and the instance stays frozen until someone [retries or ends it](/concepts/errors-and-panics/). `!` gets a warning outside tests, because `??`, `?` or a test nearly always says better what should happen.
 
 `todo()` stands for a body you haven't written. Each one is a warning, and a release build refuses a program that still has one.

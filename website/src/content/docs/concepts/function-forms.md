@@ -16,7 +16,7 @@ next:
   - reference/trailing-lambdas
 ---
 
-Every function is written with `fn`, but the word stands in many forms, and where a function is declared decides how it is called.
+A function can be written in many forms, and where it is declared decides how it is called.
 
 | Form | Written | Called |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ The name `self` for the first parameter makes a function a method, in any file a
 
 ## Written in place, it takes its types from there
 
-A lambda is a function without a name, written where it is used, and a closure once it remembers variables around it. It needs a name only to call itself.
+A lambda is a function without a name, written where it is used, and a closure once it remembers variables around it. Its parameters' types come from the place it is given to, so you write them only where there is none, as in a constant. It needs a name only to call itself.
 
 ## After the parentheses when it is the last argument
 
