@@ -388,7 +388,7 @@ describe('a pattern place', () => {
     expect(labels).not.toContain('Never');
   });
 
-  it("offers the primitives and aliases a type pattern may name: meeting an `any` value's traits, a type parameter, or the type matched", () => {
+  it("offers the primitives and aliases a type pattern may name: meeting an `any` value's traits, or the type matched", () => {
     const named = [
       'trait Named:',
       '  fn name(self: Self) -> String',
@@ -400,7 +400,6 @@ describe('a pattern place', () => {
     const onAny = labelsAt(...named, 'fn f(x: any(Named)) -> Int:', '  match x:', '    case ‸');
     expect(onAny).toEqual(expect.arrayContaining(['Int', 'Count']));
     expect(onAny).not.toContain('String');
-    expect(labelsAt(...named, 'fn f<T>(x: any(Named)) -> Bool: x is ‸')).toContain('T');
     const onInt = labelsAt(...named, 'fn f(x: Int) -> Int:', '  match x:', '    case ‸');
     expect(onInt).toEqual(expect.arrayContaining(['Int', 'Count']));
     expect(onInt).not.toContain('Bool');

@@ -1,8 +1,9 @@
 /**
- * A type parameter in a pattern against an `any` value: its test is judged at each instantiation
- * (§11.3, §8.3), so completion offers it wherever it is in scope and the value's type doesn't rule
- * it out, by the one rule checking reads. A type the value never holds stays out beside it, so a
- * rule loosened to offer the parameter by offering everything fails here.
+ * A type parameter in a pattern: its test is judged at each instantiation (§11.3, §8.3), so
+ * completion offers it wherever it is in scope and the value's type doesn't rule it out, by the
+ * one judge checking reads, whatever the value's type: an `any` type, an optional or a union of
+ * one, or none. A type the value never holds stays out beside it, so a rule loosened to offer the
+ * parameter by offering everything fails here.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,7 @@ const declared = [
 ];
 const offered = (...lines: readonly string[]) => labelsAt(...declared, ...lines);
 
-describe('a pattern place against an `any` value, a type parameter in scope', () => {
+describe('a pattern place, a type parameter in scope', () => {
   it.each([
     ['an `is` test', ['fn f<T>(x: any(Named)) -> Bool: x is ‸']],
     ['an `is not` test', ['fn f<T>(x: any(Named)) -> Bool: x is not ‸']],
@@ -34,6 +35,35 @@ describe('a pattern place against an `any` value, a type parameter in scope', ()
   ])('offers the parameter at %s, and no type the value never holds', (_, lines) => {
     const labels = offered(...lines);
     expect(labels).toEqual(expect.arrayContaining(['T', 'Car']));
+    expect(labels).not.toContain('Rock');
+  });
+
+  it.each([
+    'fn f<T>(x: any(Named)?) -> Bool: x is ‸',
+    'fn f<T>(x: any(Named) | String) -> Bool: x is ‸',
+    'fn f<T>(x: Int) -> Bool: x is ‸',
+    'fn f<T>(x: Int | String) -> Bool: x is ‸',
+  ])('offers the parameter against a value no bare `any` type lays out: %s', (line) => {
+    const labels = offered(line);
+    expect(labels).toContain('T');
+    expect(labels).not.toContain('Rock');
+  });
+
+  it('offers a concrete type against a value of a type parameter', () => {
+    expect(offered('fn f<T>(x: T) -> Bool: x is ‸')).toEqual(
+      expect.arrayContaining(['Car', 'Int']),
+    );
+  });
+
+  it.each([
+    'fn f<T>(x: any(Named)?) -> Bool: x is ‸',
+    'fn f<T>(x: any(Named) | String) -> Bool: x is ‸',
+    'fn f<T>(x: Int) -> Bool: x is ‸',
+    'fn f<T>(x: Int | String) -> Bool: x is ‸',
+    'fn f<T, V>(x: V) -> Bool: x is ‸',
+  ])('offers the parameter against a value of any other type: %s', (line) => {
+    const labels = offered(line);
+    expect(labels).toContain('T');
     expect(labels).not.toContain('Rock');
   });
 
