@@ -11,60 +11,33 @@
  * isn't known yet, closed over the calls it makes (../expansion/closed-over-uses.ts).
  */
 
-import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
 import type { TypeTested } from '../../../surface/body/checked-body.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
-import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { type AnyType, membersOf, type Type } from '../../../types/type/index.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
-import type { ClosedUses } from '../expansion/closed-over-uses.ts';
+import type { InstantiatedItems } from './instantiated-items.ts';
 
-export class AnyReads {
-  readonly #checker: CheckerContext;
-  readonly #reads: (declaration: FunctionDeclaration) => readonly TypeTested[];
-
-  constructor(checker: CheckerContext, closed: ClosedUses) {
-    this.#checker = checker;
-    const typesOf = ({ from, member }: TypeTested) => [from, member];
-    this.#reads = closed.over<TypeTested>({
-      name: 'reads left',
-      own: (declaration) =>
-        codeBodiesOf(checker, declaration)
-          .flatMap((body) => body.typeTests())
-          .filter(({ from, member }) => !(isKnown(from) && isKnown(member))),
-      typesOf,
-      mapped: (read, { type }) => ({ ...read, from: type(read.from), member: type(read.member) }),
-      keyedBy: typesOf,
-    });
-  }
-
-  /** That a read `declaration` reaches takes a value out of an `any` type as another (the banner). */
-  problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    const { typeRules } = this.#checker;
-    const read = this.#reads(declaration)
-      .map(({ from, member }) => ({
-        from: substitute(from, typeArguments, typeRules),
-        member: substitute(member, typeArguments, typeRules),
-      }))
-      .find(({ from, member }) => anyTypesReadOutOf(from, member).length > 0);
-    return (
-      read &&
-      ((at: AnchoredSpan) =>
-        checkerDiagnostics.anyReadInstantiated(
-          at,
-          declaredFunctionName(declaration),
-          typeText(read.from),
-          typeText(read.member),
-        ))
-    );
-  }
+/** The reads a function reaches, one taking a value out of an `any` type as another failing (the banner). */
+export function anyReads(checker: CheckerContext): InstantiatedItems<TypeTested> {
+  const typesOf = ({ from, member }: TypeTested) => [from, member];
+  return {
+    name: 'reads left',
+    own: (declaration) =>
+      codeBodiesOf(checker, declaration)
+        .flatMap((body) => body.typeTests())
+        .filter(({ from, member }) => !(isKnown(from) && isKnown(member))),
+    typesOf,
+    mapped: (read, { type }) => ({ ...read, from: type(read.from), member: type(read.member) }),
+    keyedBy: typesOf,
+    failing: ({ from, member }) =>
+      anyTypesReadOutOf(from, member).length > 0 ? [typeText(from), typeText(member)] : undefined,
+    diagnostic: checkerDiagnostics.anyReadInstantiated,
+  };
 }
 
 /** The `any` types a read of `member` out of a value of `from` names that `from` doesn't hold as they are. */

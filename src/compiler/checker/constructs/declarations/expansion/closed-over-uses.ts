@@ -166,12 +166,11 @@ export class ClosedUses {
   }
 
   /**
-   * The items of one kind each function holds, its callees' among them; none for a function with
-   * no type parameters, or one past the budget.
+   * The items of one kind an instance's function holds, its callees' among them, each as the
+   * instance's type arguments make it; none for a function with no type parameters, or one past
+   * the budget.
    */
-  over<Item extends object>(
-    items: FunctionItems<Item>,
-  ): (declaration: FunctionDeclaration) => readonly Item[] {
+  over<Item extends object>(items: FunctionItems<Item>): (instance: Instance) => readonly Item[] {
     const checker = this.#checker;
     const { identityOf, typeKey } = checker.typeKeys;
     const { name, own: ownItems, mapped, typesOf, keyedBy } = items;
@@ -193,13 +192,18 @@ export class ClosedUses {
       },
       keyOf: (item) => keyedBy(item).map(typeKey).join(' '),
     });
-    return (declaration) =>
-      declaration.typeParameters.length === 0 || this.isPast(declaration) ? [] : held(declaration);
+    return ({ function: declaration, typeArguments }) => {
+      if (declaration.typeParameters.length === 0 || this.isPast(declaration)) {
+        return [];
+      }
+      const mapping = typeMappingOf(checker, declaration.typeParameters, typeArguments);
+      return held(declaration).map((item) => mapped(item, mapping));
+    };
   }
 }
 
 /** How a use giving `typeParameters` the `typeArguments` maps the types of what it uses holds. */
-export function typeMappingOf(
+function typeMappingOf(
   { typeRules }: Pick<CheckerContext, 'typeRules'>,
   typeParameters: TypeParameters,
   typeArguments: readonly Type[],

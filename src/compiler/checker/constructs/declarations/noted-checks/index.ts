@@ -58,9 +58,10 @@ import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
 import { type ClosedUses, isCounted } from '../expansion/closed-over-uses.ts';
 import { isFielded } from '../expansion/types.ts';
 import { AnnotationReads, instanceAt, type Reading } from './annotation-reads.ts';
-import { AnyEntries } from './any-entries.ts';
-import { AnyReads } from './any-reads.ts';
-import { NarrowedTraits } from './narrowed-traits.ts';
+import { anyEntries } from './any-entries.ts';
+import { anyReads } from './any-reads.ts';
+import { problemOf } from './instantiated-items.ts';
+import { narrowedTraits } from './narrowed-traits.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
 
@@ -80,10 +81,12 @@ export class NotedChecks {
       checker,
       closed,
       requirements: new ReductionRequirements(checker),
-      anyEntries: new AnyEntries(checker, closed),
-      anyReads: new AnyReads(checker, closed),
+      problems: [
+        problemOf(closed, anyEntries(checker)),
+        problemOf(closed, anyReads(checker)),
+        problemOf(closed, narrowedTraits(checker)),
+      ],
       annotationReads: new AnnotationReads(checker, chains),
-      narrowedTraits: new NarrowedTraits(checker, closed),
     };
     this.#checks = checker.entries.table({
       name: 'noted checks',
@@ -156,10 +159,9 @@ interface Instantiating {
   readonly checker: CheckerContext;
   readonly closed: ClosedUses;
   readonly requirements: ReductionRequirements;
-  readonly anyEntries: AnyEntries;
-  readonly anyReads: AnyReads;
+  /** Each kind of item an instantiation may fail (instantiated-items.ts), the first failing told. */
+  readonly problems: readonly ReturnType<typeof problemOf>[];
   readonly annotationReads: AnnotationReads;
-  readonly narrowedTraits: NarrowedTraits;
 }
 
 /** What a check runs with: its module, its site, and what checks each kind. */
@@ -226,7 +228,7 @@ function instantiated(
   declaration: Instantiable,
   typeArguments: Substitution,
 ): Reading {
-  const { checker, closed, requirements, anyEntries, anyReads, narrowedTraits } = checks;
+  const { checker, closed, requirements, problems } = checks;
   // Asked first: what a declaration past the budget holds was never closed (5146). It is refused
   // where its type arguments are known. Given a user's own type parameters it is left to that
   // user where the user is past too, refused in its turn: a function by whoever instantiates it,
@@ -254,12 +256,13 @@ function instantiated(
   if (declaration.kind !== 'FunctionDeclaration') {
     return { problem: undefined, carried: [] };
   }
-  const problem =
-    anyEntries.problem(declaration, typeArguments) ??
-    anyReads.problem(declaration, typeArguments) ??
-    narrowedTraits.problem(declaration, typeArguments);
+  const instance = instanceAt(declaration, typeArguments);
+  const problem = problems.reduce<Reading['problem']>(
+    (found, of) => found ?? of(instance),
+    undefined,
+  );
   return problem === undefined
-    ? checks.annotationReads.reading(instanceAt(declaration, typeArguments))
+    ? checks.annotationReads.reading(instance)
     : { problem, carried: [] };
 }
 
