@@ -181,6 +181,11 @@ function argumentGiven(
   return widened(type, fresh ? 'joined' : 'inferred', fitting);
 }
 
+/** Whether `type`, what a part settled to or tells so far, is the `guide` its siblings agree on. */
+function isGuidedTo(guide: Type | undefined, type: Type): boolean {
+  return guide !== undefined && sameNormalForm(guide, type);
+}
+
 /** The type argument made by a composite holding written literals, where it holds any.
  * Only those open positions widen in a fresh composite (`(1, k)` keeps a declared `k`), and none
  * that settled on what its siblings agree on (`guides`), which a typed value among them gave. */
@@ -193,7 +198,7 @@ export function writtenJoinOf(
   for (const [key, type] of settled) {
     if (
       standingParameter(key) === undefined &&
-      guides?.get(key) !== type &&
+      !isGuidedTo(guides?.get(key), type) &&
       boundsOf(key).lower.some((bound) => bound.fresh || bound.numeric !== undefined)
     ) {
       written.set(key, widened(type, 'joined', rules));
