@@ -68,9 +68,10 @@ describe('types multiplying through their fields', { timeout: longTestTimeout },
   });
 
   // Counting is itself within the bound: a chain that doubles nowhere, each naming the next at
-  // `Array<T>`, is one instantiation a level, of 20,100 types in all at 200 levels and 180,300 at
-  // 600. Before the budget counted types the structs checked under this heap (288 and 598 MB);
-  // the functions, counted since P16 by sets kept per function, took 4.5 GB at 600.
+  // `Array<T>`, is one instantiation a level, of 180,300 types in all at 600 levels. Sets kept per
+  // declaration summed to millions (P16's for functions took 4.5 GB at 600). At 200 levels it is
+  // within the count but nests a type 200 deep, which no later walk survives (a build ended in a
+  // RangeError): refused as past the budget; 90 levels build.
   const chains = {
     types: (count: number) =>
       [
@@ -92,16 +93,22 @@ describe('types multiplying through their fields', { timeout: longTestTimeout },
       ].join('\n'),
   };
   it.each([
-    ['types', 200, { code: 0, refused: false }],
+    ['types', 90, { code: 0, refused: false }],
+    ['types', 200, { code: 1, refused: true }],
     ['types', 600, { code: 1, refused: true }],
-    ['functions', 200, { code: 0, refused: false }],
+    ['functions', 90, { code: 0, refused: false }],
     ['functions', 600, { code: 1, refused: true }],
   ] as const)(
     'are counted in bounded memory where none doubles: %s, %i levels',
     (kind, count, expected) => {
       const root = tempProject({ 'main.ista': chains[kind](count) });
-      const { code, out, err } = istaProcessWith(heap, root, 'check', 'main.ista');
-      expect({ code, refused: (out + err).includes('error 5146') }).toEqual(expected);
+      for (const args of [
+        ['check', 'main.ista'],
+        ['build', 'main.ista', '--out', 'out.js'],
+      ]) {
+        const { code, out, err } = istaProcessWith(heap, root, ...args);
+        expect({ code, refused: (out + err).includes('error 5146') }).toEqual(expected);
+      }
     },
   );
 
