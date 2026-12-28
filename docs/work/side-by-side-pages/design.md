@@ -14,19 +14,18 @@ tags: [website, docs, design]
 
 `website/WRITING.md` gains a shape beside Concept, Reference, Tutorial and How-to:
 
-- **Side by side** (the group of that name in `concepts/`, at most 400 words): the description says
-  which things the page tells apart. The text opens with one sentence on why they are confused, then
-  the table: a row for each thing, a column for each way they differ. After it, one short section for
-  each choice a reader faces, named by that choice.
-- **The table is the content,** so the page has no single explained example. A row may have a snippet
-  of one or two lines where the words alone don't show the form.
-- **Nothing is taught here.** A cell is a clause, and each thing links to the page that explains it.
-  The page states no fact that page doesn't state, so the two can't drift apart.
+- **Side by side** (the group of that name in `concepts/`, at most 1,200 words), in three parts:
+  1. **All of them together,** before any heading: what the things have in common and why they are
+     confused.
+  2. **A section for each thing:** where it can be used, what problem it solves, why a reader may need
+     it, how it differs from the ones most like it, with a small example where the form is new. Things
+     that only make sense together may share a section.
+  3. **The table, as the last section:** a row for each thing, a column for each way they differ.
+- **It links to every page it draws on,** each thing in its section and in its row. They stand before
+  the reference, so a term of it is said in a clause where it first appears, as on any concept page.
+- **It states no fact the page of the thing doesn't state,** so the two can't drift apart.
 - **These pages look alike on purpose:** the rule against one template for all pages doesn't hold for
   them. Headings still say what their section says.
-- **They link to every page they draw on:** each thing in the table to the page that explains it, and
-  each section to the pages its choice leads to. They stand before the reference, so a term of it is
-  said in a clause where it first appears, as on any concept page.
 
 ## Where the pages stand
 
@@ -47,8 +46,10 @@ Examples come from the shop of `WORDS-AND-EXAMPLES.md`.
 
 ## The pages
 
-Each entry: the things compared, the sections, and the spec files it is written from (its
-`references`, beside the single pages it links to).
+Each entry: the things compared, each with a section of its own unless they share one, the table's
+columns (its first bullet), and the spec files it is written from (its `references`, beside the single
+pages it links to). An entry's other bullets are choices a reader faces: the sections of the things say
+them where they differ, and they are no headings.
 
 ### `words-before-fn` — Words before fn and struct (P2a)
 
