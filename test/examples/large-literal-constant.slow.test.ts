@@ -1,8 +1,9 @@
 /**
- * A constant may be a large table written out (§5.1): every value the build computes is run, and
- * a literal with nothing to compute is one constant of its code (checker/rules/flow/build/constants.ts),
- * so its size is no limit on what a build's runner holds or the code generator walks. Run as
- * users run it, since only the built command's runner, a worker, has a memory limit.
+ * A constant may be a large table written out (§5.1): every value the build computes is run, and a
+ * literal with nothing to compute is one constant of its code
+ * (checker/rules/flow/build/builder/constants.ts), so its size is no limit on what a build's runner
+ * holds or the code generator walks. Run as users run it, since only the built command's runner, a
+ * worker, has a memory limit.
  *
  * A function giving such a table is checked as code is, by every rule of its body. With nothing to
  * compute it is one value of its flow, so 20,000 rows check in half a gigabyte of heap, where each

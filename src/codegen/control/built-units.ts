@@ -12,23 +12,24 @@
  *   (foundation/language/values `setEntryInPlace`), and a value put into a union at a placement
  *   only the run reads.
  * - **A constant built where it stands** is priced by what writes it, node by node at the same
- *   price: the instructions it stands for aren't the Definition's (literal.ts `builtInPlace`).
+ *   price: the instructions it stands for aren't the Definition's (instructions/built-in-place.ts
+ *   `builtInPlace`).
  */
 
 import type { Instruction } from '../../definition/instructions/instruction.ts';
-import { recordUnits } from '../../foundation/language/fuel-units.ts';
+import { nodeUnits, recordUnits } from '../../foundation/language/fuel-units.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 
 const nothing = (): number => 0;
+/** A value's record alone: what holds parts stored later, or none. */
 const record = (): number => recordUnits;
-const recordOf = (parts: readonly unknown[]): number => recordUnits + parts.length;
 
 const built: Handlers<undefined, Instruction, [], number> = {
-  tuple: (_, i) => recordOf(i.elements),
-  struct: (_, i) => recordOf(i.fields),
-  variant: (_, i) => recordOf(i.fields),
-  closure: (_, i) => recordOf(i.captures),
-  array: (_, i) => recordOf(i.elements.filter((element) => !element.spread)),
+  tuple: (_, i) => nodeUnits(i.kind, i.elements.length),
+  struct: (_, i) => nodeUnits(i.kind, i.fields.length),
+  variant: (_, i) => nodeUnits(i.kind, i.fields.length),
+  closure: (_, i) => nodeUnits(i.kind, i.captures.length),
+  array: (_, i) => nodeUnits(i.kind, i.elements.filter((element) => !element.spread).length),
   // Its fields are stored one by one, each a write into a record already paid for.
   blankStruct: record,
   newCell: record,
@@ -37,7 +38,7 @@ const built: Handlers<undefined, Instruction, [], number> = {
   appendEntry: nothing,
   append: () => 1,
   // A variant of one field where the placement is written; the run's builder spends for any other.
-  intoUnion: (_, i) => (i.placement.kind === 'member' ? recordUnits + 1 : 0),
+  intoUnion: (_, i) => (i.placement.kind === 'member' ? nodeUnits('variant', 1) : 0),
   constant: nothing,
   move: nothing,
   copy: nothing,

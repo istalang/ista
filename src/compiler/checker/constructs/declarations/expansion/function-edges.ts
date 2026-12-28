@@ -112,7 +112,7 @@ export function metEdges(
 }
 
 /** `edges` apart from where their calls stand. */
-export function unsited(edges: readonly SitedEdge[]): readonly Edge[] {
+export function apartFromSites(edges: readonly SitedEdge[]): readonly Edge[] {
   return edges.map(({ site: _site, ...edge }) => edge);
 }
 

@@ -28,10 +28,13 @@ import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { callsMadeWith, type ReachedCall } from '../../../surface/calls/call-walks.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import { conversionsPutBy, type SitedConversion } from '../../../types/fitting/any-conversions.ts';
+import {
+  type Conversion,
+  conversionsPutBy,
+  type SitedConversion,
+} from '../../../types/fitting/any-conversions.ts';
 import { type PutRequirement, putRequirements } from '../../../types/traits/met-requirements.ts';
 import { namesReadUnder } from '../used-code/names-read.ts';
-import type { DecidedConversion } from './chains/left-conversions.ts';
 import { isGeneric } from './edges.ts';
 
 /** The code a module of `items` runs: its functions, those its fields read as, and its constants. */
@@ -42,7 +45,7 @@ export function runCodeOf(items: readonly (Declaration | Invalid)[]): readonly R
 /** What the code of one checker's program reaches, puts into an `any` and reads (the banner). */
 export class RunCodeReads {
   readonly #checker: CheckerContext;
-  readonly #decidedBy: (call: FunctionCall) => readonly DecidedConversion[];
+  readonly #decidedBy: (call: FunctionCall) => readonly Conversion[];
   /** The witnesses each one's values carry into an `any`: read per edge, per report and per run. */
   readonly #puts: EntryTable<CheckerNote, RunCode, readonly PutRequirement[]>;
 
@@ -50,10 +53,7 @@ export class RunCodeReads {
    * `decidedBy` gives the values a call's instantiation puts into an `any`: what its function left
    * it, and what its reads of annotations take (chains/instance-chains.ts).
    */
-  constructor(
-    checker: CheckerContext,
-    decidedBy: (call: FunctionCall) => readonly DecidedConversion[],
-  ) {
+  constructor(checker: CheckerContext, decidedBy: (call: FunctionCall) => readonly Conversion[]) {
     this.#checker = checker;
     this.#decidedBy = decidedBy;
     this.#puts = checker.entries.table({
@@ -107,7 +107,7 @@ export class RunCodeReads {
   #conversions(code: RunCode): readonly SitedConversion[] {
     const atCalls = this.#reached(code).flatMap(({ site, call }) =>
       call.kind === 'function' && isGeneric(call.function)
-        ? this.#decidedBy(call).map(({ conversion }) => ({ site, conversion }))
+        ? this.#decidedBy(call).map((conversion) => ({ site, conversion }))
         : [],
     );
     const written = this.#bodies(code).flatMap((body) => conversionsPutBy(this.#checker, body));

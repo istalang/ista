@@ -19,39 +19,25 @@ import {
   readBy,
 } from '../../../../surface/declared/annotations/annotation-queries.ts';
 import { isKnown } from '../../../../types/parts/knowing.ts';
-import { substitute } from '../../../../types/parts/substitution.ts';
-import { substitutionFor } from '../../../../types/parts/substitution-building.ts';
 import { mentionsError } from '../../../../types/parts/type-parts.ts';
 import { rangedNames } from '../../../../types/type/fields/ranged-keys.ts';
-import { parameterType, type Type } from '../../../../types/type/index.ts';
+import { parameterType } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
 import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 
-export class DecidedReads {
-  readonly #checker: CheckerContext;
-  /** Each function's reads, as its code asks them (the banner). */
-  readonly #reads: (declaration: FunctionDeclaration) => readonly AnnotationQuery[];
-
-  constructor(checker: CheckerContext, closed: ClosedUses) {
-    this.#checker = checker;
-    this.#reads = closed.over<AnnotationQuery>({
-      name: 'annotation reads',
-      own: (declaration) => ownReads(checker, declaration),
-      typesOf: askedTypes,
-      mapped: (query, { type }) => concreteQuery(query, type),
-      keyedBy: askedTypes,
-    });
-  }
-
-  /** Each read `call`'s function reaches whose types its type arguments decide, once per field. */
-  decided({ function: declaration, typeArguments }: Instance): readonly AnnotationQuery[] {
-    const { typeRules } = this.#checker;
-    const given = substitutionFor(declaration.typeParameters, typeArguments);
-    const concrete = (type: Type) => substitute(type, given, typeRules);
-    return this.#reads(declaration).flatMap((open) =>
-      perField(concreteQuery(open, concrete)).filter(isDecided),
-    );
-  }
+/** Each read a call's function reaches whose types the call's type arguments decide, once per field. */
+export function decidedReads(
+  checker: CheckerContext,
+  closed: ClosedUses,
+): (call: Instance) => readonly AnnotationQuery[] {
+  const reads = closed.over<AnnotationQuery>({
+    name: 'annotation reads',
+    own: (declaration) => ownReads(checker, declaration),
+    typesOf: askedTypes,
+    mapped: (query, { type }) => concreteQuery(query, type),
+    keyedBy: askedTypes,
+  });
+  return (call) => reads(call).flatMap((read) => perField(read).filter(isDecided));
 }
 
 /**

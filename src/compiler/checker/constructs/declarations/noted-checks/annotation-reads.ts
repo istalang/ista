@@ -25,11 +25,9 @@
  * types its caller chose, and need a channel from instantiations back to a body checked once.
  */
 
-import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
@@ -44,13 +42,14 @@ import { parameterType } from '../../../types/type/index.ts';
 import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
 import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
 import type { Instance } from '../expansion/closed-over-uses.ts';
+import type { Problem } from './instantiated-items.ts';
 
 /**
  * What an instantiation makes of what its function asks: the diagnostic of the first thing it
  * fails, made at the site instantiating it, or the calls it makes with no call written.
  */
-export interface Reading {
-  readonly problem: ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined;
+export interface InstanceReading {
+  readonly problem: Problem | undefined;
   readonly carried: readonly FunctionCall[];
 }
 
@@ -70,7 +69,7 @@ export class AnnotationReads {
    */
   computeValues(declaration: FunctionDeclaration, typeArguments: Substitution): void {
     const readers = writtenReaders(this.#checker);
-    for (const decided of this.#chains.reads.decided(instanceAt(declaration, typeArguments))) {
+    for (const decided of this.#chains.reads(instanceAt(declaration, typeArguments))) {
       computeRead(readers, decided);
     }
   }
@@ -79,10 +78,10 @@ export class AnnotationReads {
    * What `call`'s function's reads make of its type arguments (the banner): the first thing one
    * fails, or the calls the values it puts into an `any` with no code writing them carry there.
    */
-  reading(call: Instance): Reading {
+  reading(call: Instance): InstanceReading {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    const [unread] = this.#chains.reads.decided(call).flatMap((decided) => {
+    const [unread] = this.#chains.reads(call).flatMap((decided) => {
       const annotation = unreadType(readers, decided, checker);
       return annotation === undefined ? [] : [{ annotation, asked: decided.asked }];
     });

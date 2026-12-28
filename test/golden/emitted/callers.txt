@@ -86,9 +86,9 @@ function «/pkg/main.main»(cl) {
 function «/pkg/main.main»(frame) {
   if (--fuel.left < 0) fuel.ranOut();
   const cl = frame.closure;
-  let [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41] = frame.registers;
+  let [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37] = frame.registers;
   try {
-  let pc = frame.parkedAt === undefined ? 0 : 49 + frame.parkedAt;
+  let pc = frame.parkedAt === undefined ? 0 : 45 + frame.parkedAt;
   for (;;) switch (pc) {
   case 0:
     if ((fuel.left -= 6) < 0) fuel.ranOut(); r0 = closure(«/pkg/main.main.lambda», []);
@@ -98,55 +98,51 @@ function «/pkg/main.main»(frame) {
     r4 = 4n;
     r5 = 3n;
     r6 = «/pkg/main.twice»(r4, r5);
-    r7 = 2n;
-    if ((fuel.left -= 7) < 0) fuel.ranOut(); r8 = struct(1, [r7]);
-    r9 = «/pkg/main.Square.unit»();
-    if ((fuel.left -= 8) < 0) fuel.ranOut(); r10 = array([r8, r9]); r8 = r9 = undefined;
-    r11 = «/pkg/main.total<_>»(r10, I[…]);
-    r12 = 2n;
-    r13 = 3n;
-    if ((fuel.left -= 8) < 0) fuel.ranOut(); r14 = struct(0, [r13, r12]);
-    if ((fuel.left -= 7) < 0) fuel.ranOut(); r15 = array([r14]); r14 = undefined;
-    r16 = «/pkg/main.total<_>»(r15, I[…]);
-    r17 = 1n;
-    r18 = «/pkg/main.apply»(r0, r17);
+    if ((fuel.left -= 7) < 0) fuel.ranOut(); r7 = struct(1, [2n]);
+    r8 = «/pkg/main.Square.unit»();
+    if ((fuel.left -= 8) < 0) fuel.ranOut(); r9 = array([r7, r8]); r7 = r8 = undefined;
+    r10 = «/pkg/main.total<_>»(r9, I[…]);
+    if ((fuel.left -= 15) < 0) fuel.ranOut(); r11 = array([struct(0, [3n, 2n])]);
+    r12 = «/pkg/main.total<_>»(r11, I[…]);
+    r13 = 1n;
+    r14 = «/pkg/main.apply»(r0, r13);
     r0 = letGo(r0);
-    if ((fuel.left -= 6) < 0) fuel.ranOut(); r19 = closure(«/pkg/main.main.lambda», []);
-    r20 = 5n;
-    r21 = «/pkg/main.apply»(r19, r20);
-    r22 = 6n;
-    r23 = 1n;
-    r24 = callValue2(r1, r22, r23);
+    if ((fuel.left -= 6) < 0) fuel.ranOut(); r15 = closure(«/pkg/main.main.lambda», []);
+    r16 = 5n;
+    r17 = «/pkg/main.apply»(r15, r16);
+    r18 = 6n;
+    r19 = 1n;
+    r20 = callValue2(r1, r18, r19);
     r1 = letGo(r1);
-    r25 = 1n;
-    r26 = 2n;
-    if ((fuel.left -= 8) < 0) fuel.ranOut(); r27 = struct(0, [r26, r25]);
-    if ((fuel.left -= 7) < 0) fuel.ranOut(); r28 = variant(36, 0, [r27]); r27 = undefined;
-    r29 = «/pkg/main.boxed»(r28);
-    r30 = 7n;
-    r31 = start(«/pkg/main.later<#/std/prelude.Live<>>», [r30], undefined);
-    r32 = frame.execution;
-    r33 = «/std/prelude._wait<#/std/prelude.Live<>>»(r32);
-    r34 = «/std/prelude._caseInto<Int>»();
-    r35 = 0n;
-    r36 = «/std/prelude._caseResolver<Int, #/std/prelude.Live<>>»(r33, r35, r34);
-    r37 = «/std/prelude.onAwait<Int, #/std/prelude.Live<>>»(r31, r36);
-    r36 = letGo(r36);
-    r38 = «/std/prelude._parking<#/std/prelude.Live<>>»(r33);
-    if (frame.stopping) { pc = 47; continue; } frame.parkedAt = 42; pc = 98; continue;
-  case 91:
-    r39 = frame.decision; frame.decision = undefined; if (r39 === STOP) { pc = 47; continue; }
-    r40 = «/std/prelude._caseTaken<Int>»(r34);
-    r33 = letGo(r33);
-    if ((fuel.left -= 15) < 0) fuel.ranOut(); r41 = array([r3, r6, r11, r16, r18, r21, r24, r29, r40]);
-    if (frame.stopping) { letGo(r10, r15, r19, r28, r31, r41); return STOPPED; } letGo(r10, r15, r19, r28, r31); return r41;
-  case 47:
-    letGo(r10, r15, r19, r28, r31, r33);
+    r21 = 1n;
+    r22 = 2n;
+    if ((fuel.left -= 8) < 0) fuel.ranOut(); r23 = struct(0, [r22, r21]);
+    if ((fuel.left -= 7) < 0) fuel.ranOut(); r24 = variant(36, 0, [r23]); r23 = undefined;
+    r25 = «/pkg/main.boxed»(r24);
+    r26 = 7n;
+    r27 = start(«/pkg/main.later<#/std/prelude.Live<>>», [r26], undefined);
+    r28 = frame.execution;
+    r29 = «/std/prelude._wait<#/std/prelude.Live<>>»(r28);
+    r30 = «/std/prelude._caseInto<Int>»();
+    r31 = 0n;
+    r32 = «/std/prelude._caseResolver<Int, #/std/prelude.Live<>>»(r29, r31, r30);
+    r33 = «/std/prelude.onAwait<Int, #/std/prelude.Live<>>»(r27, r32);
+    r32 = letGo(r32);
+    r34 = «/std/prelude._parking<#/std/prelude.Live<>>»(r29);
+    if (frame.stopping) { pc = 43; continue; } frame.parkedAt = 38; pc = 90; continue;
+  case 83:
+    r35 = frame.decision; frame.decision = undefined; if (r35 === STOP) { pc = 43; continue; }
+    r36 = «/std/prelude._caseTaken<Int>»(r30);
+    r29 = letGo(r29);
+    if ((fuel.left -= 15) < 0) fuel.ranOut(); r37 = array([r3, r6, r10, r12, r14, r17, r20, r25, r36]);
+    if (frame.stopping) { letGo(r9, r11, r15, r24, r27, r37); return STOPPED; } letGo(r9, r11, r15, r24, r27); return r37;
+  case 43:
+    letGo(r9, r11, r15, r24, r27, r29);
     return STOPPED;
-  case 98:
-    frame.registers = [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41]; return PARKED;
+  case 90:
+    frame.registers = [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37]; return PARKED;
   }
-  } catch (error) { unwound(error, r0, r1, r8, r9, r10, r14, r15, r19, r28, r31, r33, r36); throw error; }
+  } catch (error) { unwound(error, r0, r1, r7, r8, r9, r11, r15, r24, r27, r29, r32); throw error; }
 }
 
 // /pkg/main.main.lambda

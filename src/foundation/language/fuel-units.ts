@@ -39,3 +39,11 @@ export const entryUnits = 13;
 export function nodeUnits(kind: string, parts: number): number {
   return recordUnits + (kind === 'map' ? 0 : parts);
 }
+
+/**
+ * Whether a value of `kind` and no more than `parts` holds nothing and never will, a collection
+ * apart, which grows: a literal shares the pool's own, at no cost, as a bare one is the constant.
+ */
+export function isPartless(kind: string, parts: number): boolean {
+  return parts === 0 && kind !== 'array' && kind !== 'map';
+}

@@ -27,8 +27,8 @@ import {
   isNoneOf,
   literalTypeForm,
 } from '../../checker/surface/declared/constants/literal-forms.ts';
+import { entriesOf, namedParts } from '../../checker/surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
-import { entriesOf, namedParts } from '../../checker/surface/flow/made-parts.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';

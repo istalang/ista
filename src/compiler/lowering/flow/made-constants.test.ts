@@ -1,8 +1,8 @@
 /**
  * A collection with nothing to compute is written as the one constant the flow gives it as
- * (operations.ts `madeConstant`, checker/rules/flow/build/constants.ts): whatever its depth, its
- * function builds none of its parts in registers, so a table of thousands of rows costs its code
- * one instruction; a part computed leaves only itself and what holds it built in code.
+ * (operations.ts `madeConstant`, checker/rules/flow/build/builder/constants.ts): whatever its
+ * depth, its function builds none of its parts in registers, so a table of thousands of rows costs
+ * its code one instruction; a part computed leaves only itself and what holds it built in code.
  */
 
 import { describe, expect, it } from 'vitest';

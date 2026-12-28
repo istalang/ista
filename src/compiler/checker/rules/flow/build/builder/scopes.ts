@@ -13,7 +13,7 @@ import type { BlockId, Exit, Operation, ValueId } from '../../../../surface/flow
  * What a construct made that its end releases: its temporaries, and apart the reads of variables
  * at a name, which end nothing but a read holding its value (flow-ir.ts `namedReads`).
  */
-export interface Made {
+export interface MadeSince {
   readonly temporaries: readonly ValueId[];
   readonly namedReads: readonly ValueId[];
 }
@@ -25,10 +25,10 @@ interface Releasing {
   /** How many values the flow has made so far. */
   readonly made: () => number;
   /** What the flow made since value `first`. */
-  readonly madeSince: (first: number) => Made;
+  readonly madeSince: (first: number) => MadeSince;
 }
 
-const nothingMade: Made = { temporaries: [], namedReads: [] };
+const nothingMade: MadeSince = { temporaries: [], namedReads: [] };
 
 interface Scope {
   readonly node: SyntaxNode;
@@ -70,7 +70,7 @@ export class Scopes {
    * Ends what the innermost scope declared so far, on a path leaving it early, releasing `also`,
    * what a header made, with its variables.
    */
-  leave(site: SyntaxNode, also: Made = nothingMade): void {
+  leave(site: SyntaxNode, also: MadeSince = nothingMade): void {
     const scope = this.#scopes.at(-1);
     if (scope !== undefined) {
       this.releaseMade({ ...also, temporaries: [...scope.variables, ...also.temporaries] }, site);
@@ -137,7 +137,7 @@ export class Scopes {
   }
 
   /** What `build` gives, and what it made (`Made`), as lowering allocates registers. */
-  madeIn<Result>(build: () => Result): { readonly result: Result; readonly made: Made } {
+  madeIn<Result>(build: () => Result): { readonly result: Result; readonly made: MadeSince } {
     const first = this.#flow.made();
     const result = build();
     return { result, made: this.#flow.madeSince(first) };
@@ -147,7 +147,10 @@ export class Scopes {
    * What `build` gives, and what it made that no scope releases yet, claimed for its construct to
    * release (`claim`): a header's, released on each path out of it, once.
    */
-  claimedIn<Result>(build: () => Result): { readonly result: Result; readonly made: Made } {
+  claimedIn<Result>(build: () => Result): {
+    readonly result: Result;
+    readonly made: MadeSince;
+  } {
     const { result, made } = this.madeIn(build);
     return { result, made: this.claim(made) };
   }
@@ -156,7 +159,7 @@ export class Scopes {
    * Of what a construct made, what no scope releases and nothing has released yet, now released
    * where the construct releases it, each once.
    */
-  claim({ temporaries, namedReads }: Made): Made {
+  claim({ temporaries, namedReads }: MadeSince): MadeSince {
     const claimed = (values: readonly ValueId[]) => {
       const unowned = values.filter((value) => !this.#owned.has(value));
       for (const value of unowned) {
@@ -173,7 +176,7 @@ export class Scopes {
   }
 
   /** Releases what a construct made at `site`, if it made any. */
-  releaseMade({ temporaries, namedReads }: Made, site: SyntaxNode): void {
+  releaseMade({ temporaries, namedReads }: MadeSince, site: SyntaxNode): void {
     if (temporaries.length > 0 || namedReads.length > 0) {
       this.#flow.emit({
         op: 'release',

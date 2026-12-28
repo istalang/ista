@@ -141,14 +141,14 @@ export type Argument =
 
 /**
  * What a `make` makes, of its parts in order: a struct, each part the field `fields` names (a
- * literal's in declaration order, then a comprehension's, one per pass, none for a pass visiting
- * no field, and a leading spread's value giving the fields known only per instantiation, at
- * `rest`), put behind a new handle by `new S{…}`; a tuple; an array of its items, a `Map` of its
- * entries' keys and values, either holding every item of the collections at `spreads` among them
- * (§6.1); the `variant`-th variant of the enum `type` (its fields in order); a closure of a nested
- * function and the values it captures; a function named as a value, which `call` runs; or a
- * literal with nothing to compute, of no parts: the constant `form`, its reader's own value as
- * any value made is, where a constant computed is every reader's (rules/flow/build/constants.ts).
+ * literal's in declaration order, then a comprehension's, one per pass, none for a pass visiting no
+ * field, and a leading spread's value giving the fields known only per instantiation, at `rest`),
+ * put behind a new handle by `new S{…}`; a tuple; an array of its items, a `Map` of its entries'
+ * keys and values, either holding every item of the collections at `spreads` among them (§6.1); the
+ * `variant`-th variant of the enum `type` (its fields in order); a closure of a nested function and
+ * the values it captures; a function named as a value, which `call` runs; or a literal with nothing
+ * to compute, of no parts: the constant `form`, its reader's own value as any value made is, where
+ * a constant computed is every reader's (rules/flow/build/builder/constants.ts).
  */
 export type Made =
   | {

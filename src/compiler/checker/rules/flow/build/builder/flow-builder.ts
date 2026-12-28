@@ -35,9 +35,9 @@ import type {
 } from '../../../../surface/flow/flow-ir.ts';
 import { holdsNoValue } from '../../../../types/algebra/questions.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { type Constant, constantAlone, givingConstant, trailingConstants } from '../constants.ts';
+import { type Constant, constantAlone, givingConstant, trailingConstants } from './constants.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';
-import { type Made as MadeSince, Scopes } from './scopes.ts';
+import { type MadeSince, Scopes } from './scopes.ts';
 
 /** Where an operation gives its value: a value made already, or a temporary of `type` to make. */
 export type Target = { readonly into: ValueId } | { readonly type: Type | undefined };
@@ -138,7 +138,7 @@ export class FlowBuilder {
 
   /**
    * The value `made` of `parts` at `site`, given in `target`: one constant where its parts are
-   * constants (../constants.ts), else a `make` of them.
+   * constants (constants.ts), else a `make` of them.
    */
   make(site: NodeOf<string>, made: Made, parts: readonly ValueId[], target: Target): ValueId {
     const given = 'into' in target ? target.into : undefined;
@@ -159,7 +159,7 @@ export class FlowBuilder {
    * temporary of its type, with what gave the parts taken back; undefined, and nothing changed,
    * where `of` makes none of them, or they are not constants and the last things built, which
    * nothing read or claimed yet and no value follows. Parts that are `items` of a collection are
-   * values made of constants, no constants yet (../constants.ts).
+   * values made of constants, no constants yet (constants.ts).
    */
   folded(
     site: NodeOf<string>,

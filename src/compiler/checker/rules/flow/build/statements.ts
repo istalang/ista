@@ -16,8 +16,8 @@ import { droppedName } from '../../../../syntax/statements/readings.ts';
 import { type AssignedPart, isKeyedFit } from '../../../surface/body/checked-fit.ts';
 
 import type { BlockId, ValueId } from '../../../surface/flow/flow-ir.ts';
+import { convertedBy, copiedAs, fittedAt } from './builder/conversions.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
-import { convertedBy, copiedAs, fittedAt } from './conversions.ts';
 import { effectBlock, guarded } from './expressions/control.ts';
 import { closureOf, unitAt } from './expressions/index.ts';
 import { resolvedCall } from './implicit-calls.ts';

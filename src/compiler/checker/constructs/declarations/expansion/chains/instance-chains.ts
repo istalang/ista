@@ -35,9 +35,9 @@ import { type Conversion, conversionsOf } from '../../../../types/fitting/any-co
 import { isKnown } from '../../../../types/parts/knowing.ts';
 import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 import { isGeneric } from '../edges.ts';
-import { chainBudget, instanceCost } from './chain-budget.ts';
-import { DecidedReads } from './decided-reads.ts';
-import { type DecidedConversion, LeftConversions } from './left-conversions.ts';
+import { budgetCount, keyWithinBudget } from './chain-budget.ts';
+import { decidedReads } from './decided-reads.ts';
+import { leftConversions } from './left-conversions.ts';
 
 /** What following an instance gave (`InstanceChains.followed`). */
 export interface Followed {
@@ -50,27 +50,27 @@ const past: Followed = { carried: [], isPast: true };
 
 export class InstanceChains {
   readonly #checker: CheckerContext;
-  readonly #left: LeftConversions;
+  readonly #left: ReturnType<typeof leftConversions>;
   /** The instances a walk that passed visited, by their keys (`followed`). */
   readonly #passed = new Set<string>();
   /** What each generic function holds closed over its calls, and whether they pass the budget. */
   readonly closed: ClosedUses;
   /** The reads each function reaches, and what an instantiation decides of them. */
-  readonly reads: DecidedReads;
+  readonly reads: ReturnType<typeof decidedReads>;
 
   constructor(checker: CheckerContext, closed: ClosedUses) {
     this.#checker = checker;
     this.closed = closed;
-    this.#left = new LeftConversions(checker, this.closed);
-    this.reads = new DecidedReads(checker, this.closed);
+    this.#left = leftConversions(checker, this.closed);
+    this.reads = decidedReads(checker, this.closed);
   }
 
   /**
    * Every value `call` decides is put into an `any` (§8.3): what its function left it, and each
    * annotation a read it decides takes, into the type asked for.
    */
-  decidedBy(call: Instance): readonly DecidedConversion[] {
-    return [...this.#left.decidedBy(call), ...this.#taken(call)];
+  decidedBy(call: Instance): readonly Conversion[] {
+    return [...this.#left(call), ...this.#taken(call)];
   }
 
   /**
@@ -79,19 +79,16 @@ export class InstanceChains {
    * one, and reported by whoever checks `call`.
    */
   followed(call: Instance): Followed {
-    // One past a whole budget is told before its key is spelled, as long as the instance is large.
-    if (instanceCost(call.typeArguments) > chainBudget) {
+    const key = keyWithinBudget(this.#checker.typeKeys, call);
+    if (key === undefined) {
       return past;
     }
-    const key = instanceKey(this.#checker.typeKeys, call);
-    const all = this.decidedBy(call);
-    if (!(this.#passed.has(key) || this.#passes(all))) {
+    const taken = this.#taken(call);
+    if (!(this.#passed.has(key) || this.#passes([...this.#left(call), ...taken]))) {
       return past;
     }
-    const carried = all
-      .filter(({ by }) => by !== 'code')
-      .flatMap(({ conversion }) => this.#carriedBy(conversion));
-    return { carried, isPast: false };
+    // Only an annotation's witnesses are carried from here: code names its own where it puts them.
+    return { carried: taken.flatMap((conversion) => this.#carriedBy(conversion)), isPast: false };
   }
 
   /**
@@ -99,28 +96,21 @@ export class InstanceChains {
    * counted once, whichever value reached it first, so the order values are written in decides
    * nothing. Every instance it visited passes then, its walk being part of this one.
    */
-  #passes(first: readonly DecidedConversion[]): boolean {
-    const seen = new Set<string>();
-    let left = chainBudget;
-    const pending = first.map(({ conversion }) => conversion);
+  #passes(first: readonly Conversion[]): boolean {
+    const budget = budgetCount(this.#checker.typeKeys);
+    const pending = [...first];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       for (const call of this.#carriedBy(next)) {
-        const cost = instanceCost(call.typeArguments);
-        if (cost > chainBudget || this.closed.isPast(call.function)) {
+        const counted = budget.count(call);
+        if (counted === 'past' || this.closed.isPast(call.function)) {
           return false;
         }
-        const key = instanceKey(this.#checker.typeKeys, call);
-        if (!seen.has(key)) {
-          seen.add(key);
-          left -= cost;
-          if (left < 0) {
-            return false;
-          }
-          pending.push(...this.decidedBy(call).map(({ conversion }) => conversion));
+        if (counted === 'new') {
+          pending.push(...this.decidedBy(call));
         }
       }
     }
-    for (const key of seen) {
+    for (const key of budget.counted) {
       this.#passed.add(key);
     }
     return true;
@@ -134,29 +124,18 @@ export class InstanceChains {
   }
 
   /** Each annotation the reads `reader` decides take, put into the `any` asked for. */
-  #taken(reader: Instance): readonly DecidedConversion[] {
+  #taken(reader: Instance): readonly Conversion[] {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    return this.reads
-      .decided(reader)
+    return this.reads(reader)
       .filter((decided) => decided.read === 'every')
       .flatMap((decided) =>
         annotationsTaken(readers, decided).flatMap(({ type }) => {
           const fit = checker.fitOf(type, decided.asked);
-          const conversions =
-            fit === undefined
-              ? []
-              : conversionsOf(checker, { from: type, into: decided.asked, fit });
-          return conversions.map((conversion) => ({ conversion, by: 'annotation' as const }));
+          return fit === undefined
+            ? []
+            : conversionsOf(checker, { from: type, into: decided.asked, fit });
         }),
       );
   }
-}
-
-/** What tells one instance of a function from another: the function and its type arguments. */
-function instanceKey(
-  typeKeys: CheckerContext['typeKeys'],
-  { function: declaration, typeArguments }: Instance,
-): string {
-  return [typeKeys.identityOf(declaration), ...typeArguments.map(typeKeys.typeKey)].join(' ');
 }

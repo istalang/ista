@@ -16,42 +16,20 @@ import {
 } from '../../../../types/fitting/any-conversions.ts';
 import { mentionsAnyOf } from '../../../../types/parts/type-parts.ts';
 import type { OpenKey } from '../../../../types/type/index.ts';
-import { type ClosedUses, type Instance, typeMappingOf } from '../closed-over-uses.ts';
+import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 
-/** A value an instantiation puts into an `any`. */
-export interface DecidedConversion {
-  readonly conversion: Conversion;
-  /**
-   * What puts the value in: code writing it there, or a read by trait, of an annotation it takes.
-   * Only code names the witnesses carried: an annotation's are instantiated with the
-   * instantiation deciding the value, and judged there.
-   */
-  readonly by: 'code' | 'annotation';
-}
-
-export class LeftConversions {
-  readonly #checker: CheckerContext;
-  readonly #left: (declaration: FunctionDeclaration) => readonly Conversion[];
-
-  constructor(checker: CheckerContext, closed: ClosedUses) {
-    this.#checker = checker;
-    this.#left = closed.over<Conversion>({
-      name: 'conversions left',
-      own: (declaration, own) => ownLeft(checker, declaration, own),
-      mapped: ({ to, member }, mapping) => ({ to: mapping.any(to), member: mapping.type(member) }),
-      typesOf,
-      keyedBy: typesOf,
-    });
-  }
-
-  /** What `call`'s function left, as its type arguments decide it. */
-  decidedBy(call: Instance): readonly DecidedConversion[] {
-    const mapping = typeMappingOf(this.#checker, call.function.typeParameters, call.typeArguments);
-    return this.#left(call.function).map(({ to, member }) => ({
-      conversion: { to: mapping.any(to), member: mapping.type(member) },
-      by: 'code',
-    }));
-  }
+/** What a call's function left, as the call's type arguments decide it (the banner). */
+export function leftConversions(
+  checker: CheckerContext,
+  closed: ClosedUses,
+): (call: Instance) => readonly Conversion[] {
+  return closed.over<Conversion>({
+    name: 'conversions left',
+    own: (declaration, own) => ownLeft(checker, declaration, own),
+    mapped: ({ to, member }, mapping) => ({ to: mapping.any(to), member: mapping.type(member) }),
+    typesOf,
+    keyedBy: typesOf,
+  });
 }
 
 /** What `declaration`'s own code leaves, `own` its type parameters (the banner). */

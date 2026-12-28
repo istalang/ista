@@ -14,27 +14,19 @@
  *   given.
  */
 
-import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
-import {
-  type Substitution,
-  substitute,
-  substituteAny,
-  substituteTraitBound,
-  traitAsAny,
-} from '../../../types/parts/substitution.ts';
+import { substituteTraitBound, traitAsAny } from '../../../types/parts/substitution.ts';
 import { mentionsAnyOf, mentionsError } from '../../../types/parts/type-parts.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey } from '../../../types/type/index.ts';
 import { type AnyType, membersOf, soleTraitBound, type Type } from '../../../types/type/index.ts';
-import type { ClosedUses } from '../expansion/closed-over-uses.ts';
+import type { InstantiatedItems } from './instantiated-items.ts';
 
 /** A narrowed type, and the trait asked of it as `any` takes it. */
 interface NarrowedNeed {
@@ -42,46 +34,22 @@ interface NarrowedNeed {
   readonly through: AnyType;
 }
 
-export class NarrowedTraits {
-  readonly #checker: CheckerContext;
-  readonly #needs: (declaration: FunctionDeclaration) => readonly NarrowedNeed[];
-
-  constructor(checker: CheckerContext, closed: ClosedUses) {
-    this.#checker = checker;
-    this.#needs = closed.over<NarrowedNeed>({
-      name: 'narrowed needs',
-      own: (declaration, own) => ownNeeds(checker, declaration, own),
-      typesOf: ({ on }) => [on],
-      mapped: ({ on, through }, { type, any }) => ({ on: type(on), through: any(through) }),
-      keyedBy: ({ on, through }) => [on, through],
-    });
-  }
-
-  /** That the first trait `declaration` needs of a narrowed type is no longer met (the banner). */
-  problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    const { typeRules, traitObjects } = this.#checker;
-    const unmet = this.#needs(declaration)
-      .map(({ on, through }) => ({
-        type: substitute(on, typeArguments, typeRules),
-        through: substituteAny(through, typeArguments, typeRules),
-      }))
-      .find(
-        ({ type, through }) =>
-          isKnown(type) &&
-          !mentionsError(type) &&
-          traitObjects.memberWitnesses(through, type) === undefined,
-      );
-    return (
-      unmet &&
-      ((at: AnchoredSpan) =>
-        checkerDiagnostics.narrowedUnmet(
-          at,
-          declaredFunctionName(declaration),
-          typeText(unmet.type),
-          traitBoundText(soleTraitBound(unmet.through)),
-        ))
-    );
-  }
+/** The traits a function needs of a narrowed type, one no longer met failing (the banner). */
+export function narrowedTraits(checker: CheckerContext): InstantiatedItems<NarrowedNeed> {
+  return {
+    name: 'narrowed needs',
+    own: (declaration, own) => ownNeeds(checker, declaration, own),
+    typesOf: ({ on }) => [on],
+    mapped: ({ on, through }, { type, any }) => ({ on: type(on), through: any(through) }),
+    keyedBy: ({ on, through }) => [on, through],
+    failing: ({ on, through }) =>
+      isKnown(on) &&
+      !mentionsError(on) &&
+      checker.traitObjects.memberWitnesses(through, on) === undefined
+        ? [typeText(on), traitBoundText(soleTraitBound(through))]
+        : undefined,
+    diagnostic: checkerDiagnostics.narrowedUnmet,
+  };
 }
 
 /** The needs of `declaration`'s own code (the banner). */

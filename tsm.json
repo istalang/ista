@@ -725,13 +725,13 @@
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts=14",
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
-      // The flow IR's node vocabulary: its ids, values, operations, blocks, function and the
-      // parameters it takes, and how a call fills its context.
-      "src/compiler/checker/surface/flow/flow-ir.ts=17",
+      // The flow IR's node vocabulary: its ids, values, operations and what a `make` makes, blocks,
+      // function and the parameters it takes, and how a call fills its context.
+      "src/compiler/checker/surface/flow/flow-ir.ts=18",
       // What every reader asks of a flow's graph: its blocks, operations, exits, what an operation
-      // reads and writes, and its parameters by their positions, each lookup written once for the
-      // rules and lowering.
-      "src/compiler/checker/surface/flow/flow-graph.ts=14",
+      // reads and writes, how the parts of a value made read, and its parameters by their
+      // positions, each lookup written once for the rules and lowering.
+      "src/compiler/checker/surface/flow/flow-graph.ts=16",
       // A parameter's readings and its list's (the written ones, the defaults, each name's place),
       // beside the `Parameter` node every phase reads.
       "src/compiler/syntax/expressions/closures/parameters.ts=11",

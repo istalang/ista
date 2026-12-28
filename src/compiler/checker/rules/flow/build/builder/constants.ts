@@ -5,13 +5,18 @@
  * parts.
  *
  * - **A struct, a tuple or a variant is one only as an item of a collection,** made of constants,
- *   by its constructor or converted, folded where the collection takes it (expressions/literals.ts)
+ *   by its constructor or converted, folded where the collection takes it (../expressions/literals.ts)
  *   whatever the other items are: standing on its own it is made of its parts, which the rules
  *   tell apart (`two.a` is none of `two.b`), where a collection's items were never told apart.
  *   A value of no parts has none to tell.
- * - **Decided where it is built** (builder/flow-builder.ts `folded`): the parts must be the last
+ * - **Decided where it is built** (flow-builder.ts `folded`): the parts must be the last
  *   things built, so nothing read them and taking them back leaves the flow as if the literal had
  *   been written as one constant. Nothing is held unwritten and no later reader is guessed at.
+ *   - Rejected: an expression giving "a value or a constant" before anything is emitted, so that
+ *     nothing is taken back. Every builder of ../expressions/ would return either and every reader
+ *     of one would emit it first; or a reading of the syntax before it is built would say again
+ *     what the builders say (a constructor's call, a conversion's fit), the second reader P21
+ *     deleted. Taking back touches three states, each named where it is gained (`temporary`).
  * - **Made, or computed.** What a literal or a constructor made is its reader's own, to change in
  *   place: a `make` of a constant, which lowering reads as a copy of the pool's. A constant that
  *   was one before (a number, a `none` an optional holds, `()`) is a `compute`, the pool's own.
@@ -22,34 +27,36 @@
  *   type holds, whose variant grows, and a conversion that runs code.
  */
 
-import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { FlowChecker } from '../../../surface/body/checked-body.ts';
-import { isKeyedFit, type WrittenFit } from '../../../surface/body/checked-fit.ts';
-import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import type { NodeOf } from '../../../../../syntax/tree/node.ts';
+import type { FlowChecker } from '../../../../surface/body/checked-body.ts';
+import { isKeyedFit, type WrittenFit } from '../../../../surface/body/checked-fit.ts';
+import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
 import {
   type ConstantForm,
   formSemantics,
-} from '../../../surface/declared/constants/constant-form.ts';
+} from '../../../../surface/declared/constants/constant-form.ts';
 import {
   isNoneOf,
   numericForm,
   numericType,
   unitForm,
-} from '../../../surface/declared/constants/literal-forms.ts';
-import { variantConstructed } from '../../../surface/fields/named-variants.ts';
-import type { FlowValue, Made, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
-import { entriesOf, namedParts } from '../../../surface/flow/made-parts.ts';
-import type { Conversion } from '../../../types/fitting/fit/conversions/conversion.ts';
-import { directHolding } from '../../../types/identity/identity.ts';
-import { laidOut } from '../../../types/type/fields/field-order.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { baseOf } from '../../../types/type/literals.ts';
-import { noneType } from '../../../types/type/primitives.ts';
-import { unfolded } from '../../../types/type/recursive-types.ts';
+} from '../../../../surface/declared/constants/literal-forms.ts';
+import { variantConstructed } from '../../../../surface/fields/named-variants.ts';
+import { entriesOf, namedParts } from '../../../../surface/flow/flow-graph.ts';
+import type { FlowValue, Made, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { Conversion } from '../../../../types/fitting/fit/conversions/conversion.ts';
+import { directHolding } from '../../../../types/identity/holdings.ts';
+import { laidOut } from '../../../../types/type/fields/field-order.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { baseOf } from '../../../../types/type/literals.ts';
+import { noneType } from '../../../../types/type/primitives.ts';
+import { unfolded } from '../../../../types/type/recursive-types.ts';
 
 /**
  * A constant a flow gives: its form, the type its value is of, which a conversion's temporary need
- * not record (conversions.ts), and whether code made it, its reader's own (the banner).
+ * not record (conversions.ts), and whether code made it, its reader's own (the banner). `made`
+ * is no reading of the form: a duration literal is a struct the pool owns, computed, and one
+ * derived from "has parts" would be copied and paid for each time it runs.
  */
 export interface Constant {
   readonly form: ConstantForm;

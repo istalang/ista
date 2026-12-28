@@ -188,6 +188,44 @@ describe('a budget', () => {
     expect(await finishing('written')).toBe(await finishing('built'));
   });
 
+  it.each([
+    ['fieldless variants', (last: string) => `colours([Red, Green, ${last}])`, 'Blue', 'c'],
+    ['fieldless structs', (last: string) => `nils([Nil, Nil, ${last}])`, 'Nil', 'n'],
+    ['structs holding one', (last: string) => `boxes([Box{c: Red}, Box{c: ${last}}])`, 'Blue', 'c'],
+  ])(
+    'charges a literal of %s what one beside a computed part costs',
+    async (_what, body, written, computed) => {
+      const source = encodedLines(
+        'enum Colour { Red, Green, Blue }',
+        'struct Nil {}',
+        'struct Box { c: Colour }',
+        'fn colours(a: Array<Colour>) -> Int: 0',
+        'fn nils(a: Array<Nil>) -> Int: 0',
+        'fn boxes(a: Array<Box>) -> Int: 0',
+        ...[written, computed].flatMap((last) => [
+          `live async fn ${last === written ? 'written' : 'computed'}() -> Int:`,
+          '  const c = Blue',
+          '  const n = Nil',
+          `  ${body(last)}`,
+        ]),
+        'live async fn main(): return',
+      );
+      const least = async (name: string) => {
+        const ends = await Promise.all(
+          Array.from({ length: 120 }, (_, fuel) =>
+            startToEnd(testRuntime({ budget: { fuel } }), source, {
+              function: `/pkg/main.${name}()`,
+              arguments: [],
+            }),
+          ),
+        );
+        return ends.findIndex((end) => end.kind === 'finished');
+      };
+      expect(await least('written')).toBeGreaterThan(0);
+      expect(await least('written')).toBe(await least('computed'));
+    },
+  );
+
   it("charges a log record by its fields' size", async () => {
     const logged = (text: string) =>
       startToEnd(testRuntime({ budget: { fuel: 50_000 } }), working, {

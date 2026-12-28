@@ -3,6 +3,8 @@
  * whole expression is the body of a function of no parameters, lowered and run by the program's
  * evaluator (`CheckerContext.computed`), and what the run gave is read back as a form; the checker builds
  * no value of its own, so compile time and run time can't disagree on what an expression gives.
+ * What a flow folds is no such value: a collection of constants written in code that runs, one
+ * constant of its flow (../flow/build/builder/constants.ts), which nothing here reads.
  *
  * - **Nothing runs over a mistake**: the value's own checking must hold none, and lowering asks of
  *   each declaration it reaches (`CheckedClean`). The mistake is reported where it is, so the value

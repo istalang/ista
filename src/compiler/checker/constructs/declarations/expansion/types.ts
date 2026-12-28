@@ -114,9 +114,7 @@ export class TypeExpansion {
     this.#writtenEdges = checker.entries.table({
       name: 'field edges',
       compute: (declaration) =>
-        this.#edgesOf(declaration, writtenFieldsOf(declaration), (field, module) =>
-          field.type === undefined ? undefined : checker.resolveType(module, field.type),
-        ),
+        this.#edgesOf(declaration, writtenFieldsOf(declaration), this.#writtenType),
       equal: sameEdges,
     });
     this.#endless = checker.entries.table({
@@ -131,7 +129,7 @@ export class TypeExpansion {
     this.#defaultedEdges = checker.entries.table({
       name: 'defaulted field edges',
       compute: (field, declaration) =>
-        this.#edgesOf(declaration, [field], () => fieldTypes.get(field, declaration).type),
+        this.#edgesOf(declaration, [field], this.#defaultedType(declaration)),
       equal: sameEdges,
     });
     this.#cut = checker.entries.table({
@@ -194,16 +192,16 @@ export class TypeExpansion {
       (field) => !this.#cut.get(field, declaration),
     );
     return [
-      ...this.#usesOf(declaration, written, (field, module) =>
-        field.type === undefined ? undefined : this.#checker.resolveType(module, field.type),
-      ),
-      ...this.#usesOf(
-        declaration,
-        defaulted,
-        (field) => this.#fieldTypes.get(field, declaration).type,
-      ),
+      ...this.#usesOf(declaration, written, this.#writtenType),
+      ...this.#usesOf(declaration, defaulted, this.#defaultedType(declaration)),
     ].map(({ use }) => use);
   }
+
+  /** The type a field writes, and the one a field of `declaration` takes from its default. */
+  readonly #writtenType = (field: DeclaredField, module: ModuleId): Type | undefined =>
+    field.type === undefined ? undefined : this.#checker.resolveType(module, field.type);
+  readonly #defaultedType = (declaration: FieldedDeclaration) => (field: DeclaredField) =>
+    this.#fieldTypes.get(field, declaration).type;
 
   /**
    * Whether the types the fields of `declaration` reach are past the budget (§8.1), so each field
