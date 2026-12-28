@@ -12,12 +12,18 @@
  *   as code compiled in process does: swc's mangling names variables but never merges them, and a
  *   large entry's hundreds of variables would take two-letter names that compress poorly. A debug
  *   build names each by its index, for its reader.
+ * - A standalone build of either imports no runtime library: it is the library's own text
+ *   (live/standalone.ts, bundled), in which the name that file leaves free is replaced by the
+ *   program. It begins with the line by which a system runs a file with Node, so the one file is
+ *   an executable; a module's first line may be one.
  */
 
 import { minifySync } from '@swc/core';
 import { keyedTablesOf } from '../../definition/run/program-identity.ts';
+import type { ProgramMain } from '../../definition/run/program-main.ts';
 import { type EmbeddedTables, runTablesFormat } from '../../definition/run/run-tables.ts';
 import type { Definition } from '../../definition/tables/index.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { emitProgram } from '../emit.ts';
 import { literal } from '../literal.ts';
 import type { CompiledCode } from '../program-debug.ts';
@@ -26,15 +32,43 @@ import type { CompiledCode } from '../program-debug.ts';
  * The module of a debug build of `definition`, its code keeping its debug information and naming
  * each register by its index, as the IR does.
  */
-export function builtModule(definition: Definition): string {
+export function builtModule(definition: Definition, standalone?: Standalone): string {
   const { body, debug } = emitProgram(definition, { naming: 'indexed' });
-  return moduleOf(definition, { debug: literal(debug), instantiate: instantiator(body) });
+  const written = { debug: literal(debug), instantiate: instantiator(body) };
+  return executable(moduleOf(definition, written, standalone), standalone);
 }
 
 /** The module of a release build of `definition`. */
-export function releaseModule(definition: Definition): string {
+export function releaseModule(definition: Definition, standalone?: Standalone): string {
   const { body } = emitProgram(definition);
-  return minified(moduleOf(definition, { instantiate: instantiator(body) }));
+  const written = { instantiate: instantiator(body) };
+  return executable(minified(moduleOf(definition, written, standalone)), standalone);
+}
+
+/** What makes a build standalone: what it is made of, and what it runs with. */
+export interface Standalone {
+  /** The runtime library's bundle, the program left free in it (live/standalone.ts). */
+  readonly runtime: string;
+  /** The files of the host modules its program lists, each from the module's own. */
+  readonly hosts: readonly string[];
+  /** The `main` it runs, which a standalone build keeps. */
+  readonly main: ProgramMain;
+}
+
+/** `module` as the file written: an executable of Node's where it is `standalone`. */
+function executable(module: string, standalone: Standalone | undefined): string {
+  return standalone === undefined ? module : `#!/usr/bin/env node\n${module}`;
+}
+
+/** The name live/standalone.ts leaves free for its program. */
+const standaloneName = 'istaStandalone';
+
+/** `runtime` with the name it reads its program by, once, replaced by `program`, an expression. */
+function completed(runtime: string, program: string): string {
+  const around = runtime.split(standaloneName);
+  return around.length === 2
+    ? around.join(`(${program})`)
+    : unreachable(`A standalone runtime reads ${standaloneName} once.`);
 }
 
 /** `text`, an ES module's, minified: names mangled and code compressed. */
@@ -50,10 +84,19 @@ function instantiator(body: string): string {
 /** A program's code as its module writes it: each of its fields as an expression. */
 type WrittenProgram = { readonly [Field in keyof CompiledCode<unknown>]: string };
 
-function moduleOf(definition: Definition, written: WrittenProgram): string {
+function moduleOf(
+  definition: Definition,
+  written: WrittenProgram,
+  standalone: Standalone | undefined,
+): string {
   const tables = literal(embeddedOf(definition));
   const fields = Object.entries(written).map(([field, expression]) => `${field}: ${expression}`);
   const code = `{ ${fields.join(', ')} }`;
+  if (standalone !== undefined) {
+    const { hosts, main } = standalone;
+    const rest = `hosts: ${literal(hosts)}, main: ${literal(main)}`;
+    return completed(standalone.runtime, `{ tables: ${tables}, code: ${code}, ${rest} }`);
+  }
   return `import { program } from "@istalang/ista/live";\n\nexport default program(${tables}, ${code});\n`;
 }
 

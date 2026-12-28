@@ -27,7 +27,7 @@ body:
     id: version
     attributes:
       label: Ista version
-      description: What `npx ista --version` prints.
+      description: What `ista --version` prints.
     validations:
       required: true
   - type: input

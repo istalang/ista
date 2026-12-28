@@ -1,6 +1,6 @@
 {
   "name": "@istalang/ista",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Toolchain for Ista, the typed language that replaces your workflow engine: an await survives a crash or restart",
   "keywords": [
     "workflow-engine",
@@ -28,6 +28,7 @@
   "files": [
     "dist",
     "skills",
+    "templates",
     "!skills/**/*.setup.ista"
   ],
   "bin": {

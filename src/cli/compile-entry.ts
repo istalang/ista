@@ -19,10 +19,10 @@ import {
   compileProgram,
   type DescribedBuild,
   diagnose,
-  type ProgramMain,
 } from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
+import type { ProgramMain } from '../definition/run/program-main.ts';
 import { defaultSideFuel, type SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
@@ -64,13 +64,7 @@ export function compiledEntry(
   entry: string | undefined,
   sideRunner: SideProgramRunner,
   build: BuildRequest = {},
-):
-  | ({
-      readonly definition: Definition;
-      readonly main: ProgramMain | undefined;
-      readonly described?: DescribedBuild;
-    } & LoadedEntry)
-  | Stopped {
+): CompiledEntry | Stopped {
   const loaded = loadedEntry(environment, entry, sideRunner);
   if ('exit' in loaded) {
     return loaded;
@@ -80,6 +74,14 @@ export function compiledEntry(
   return compilation.kind === 'compiled'
     ? { ...compilation, ...loaded }
     : stoppedBy(environment, loaded.path, compilation);
+}
+
+/** The program an entry names, compiled. */
+export interface CompiledEntry extends LoadedEntry {
+  readonly definition: Definition;
+  /** Its `main`, where it declares one. */
+  readonly main: ProgramMain | undefined;
+  readonly described?: DescribedBuild;
 }
 
 /** The program an entry names, loaded from its package. */

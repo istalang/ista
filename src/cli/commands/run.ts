@@ -26,16 +26,24 @@
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import type { Command } from 'commander';
-import type { ProgramMain } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
+import type { ProgramMain } from '../../definition/run/program-main.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { realTime } from '../../runtime/clock.ts';
 import type { HostReports } from '../../runtime/host/binding.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
+import { logLine } from '../../runtime/host/boundary/log-lines.ts';
+import {
+  type MainEnd,
+  mainArguments,
+  mainEndWritten,
+  unheardPanicText,
+} from '../../runtime/host/boundary/main-run.ts';
 import type { DeployedProgram } from '../../runtime/host/entries/programs.ts';
 import type { Runtime } from '../../runtime/host/index.ts';
 import type { Advanced } from '../../runtime/instance-state.ts';
 import { freshSeed } from '../../runtime/random-draws.ts';
+import { unlessRefused } from '../../runtime/refusal.ts';
 import { type InstanceStore, memoryStore } from '../../runtime/store.ts';
 import {
   type CliEnvironment,
@@ -46,8 +54,6 @@ import {
 import { type ConstantFuelOption, compiledEntry, withConstantFuel } from '../compile-entry.ts';
 import { directoryStore } from '../directory-store.ts';
 import { hostExternsOf } from '../hosts/program-hosts.ts';
-import { logLine } from '../log-lines.ts';
-import { unlessRefused } from '../report.ts';
 
 interface RunOptions extends ConstantFuelOption {
   readonly store?: string;
@@ -107,10 +113,9 @@ async function run(
     );
     return exitCodes.problems;
   }
-  if (!main.takesArguments && asked.given.length > 0) {
-    environment.writeError(
-      `ista: ${path}'s 'main' takes no arguments: declare 'main(args: Array<String>)' to read ${asked.given.join(' ')}.\n`,
-    );
+  const given = mainArguments(main, asked.given, path);
+  if (typeof given === 'string') {
+    environment.writeError(`ista: ${given}\n`);
     return exitCodes.problems;
   }
   const hosts = await hostExternsOf(compiled, options.host, environment);
@@ -134,7 +139,7 @@ async function run(
     reports,
   });
   const session = { runtime, store, reports, environment, main, externs: hosts.externs };
-  return start(session, definition, asked.given, options);
+  return start(session, definition, given, options);
 }
 
 /** What the command line names to run: a program or a file, and the arguments given to it. */
@@ -171,22 +176,22 @@ function errorStreamReports(environment: CliEnvironment): RunReports {
         environment.writeError(`${logLine(record)}\n`);
       }
     },
-    panicked: (instance, { message, trace }) => {
+    panicked: (instance, panic) => {
       failed = true;
-      environment.writeError(`ista: instance ${instance} panicked: ${message}\n${trace}\n`);
+      environment.writeError(unheardPanicText(instance, panic));
     },
     failed: () => failed,
   };
 }
 
-/** Starts `definition`'s `main` with `given`, the command line's arguments; the exit code. */
+/** Starts `definition`'s `main` with `given`, its arguments; the exit code. */
 function start(
   session: Session,
   definition: Definition,
-  given: readonly string[],
+  given: readonly unknown[],
   options: RunOptions,
 ): Promise<ExitCode> {
-  const { runtime, environment, main } = session;
+  const { runtime, environment } = session;
   const running = async () => {
     const deployed = runtime.deploy(encodeDefinition(definition));
     const name = randomUUID();
@@ -194,10 +199,7 @@ function start(
       environment.writeError(`ista: run ${name}\n`);
     }
     const { externs } = session;
-    const started = deployed.start(name, {
-      externs,
-      arguments: main.takesArguments ? [given] : [],
-    });
+    const started = deployed.start(name, { externs, arguments: given });
     return finish(session, deployed, await untilIdle(session, started));
   };
   return unlessRefused(running, (message) => {
@@ -231,31 +233,30 @@ function finish(
   { state, logs }: Advanced,
 ): ExitCode {
   reports.logs(logs);
-  switch (state.kind) {
-    case 'finished':
-      if (main.givesValue) {
-        environment.write(`${program.outcomeText(state)}\n`);
-      }
-      return reports.failed() ? exitCodes.problems : exitCodes.clean;
-    case 'panicked':
-    case 'terminated':
-      environment.writeError(`panic: ${state.message}\n${state.trace}\n`);
-      return exitCodes.problems;
-    default:
-      environment.writeError(
-        `ista: main waits on nothing that can wake it${waitsOf(runtime, store)}.\n`,
-      );
-      return exitCodes.problems;
+  const { out, err, failed } = mainEndWritten(main, endOf(), reports.failed());
+  environment.writeError(err);
+  environment.write(out);
+  return failed ? exitCodes.problems : exitCodes.clean;
+
+  function endOf(): MainEnd {
+    switch (state.kind) {
+      case 'finished':
+        return { kind: 'finished', outcome: program.outcomeText(state) };
+      case 'panicked':
+      case 'terminated':
+        return { kind: 'panicked', message: state.message, trace: state.trace };
+      default:
+        return { kind: 'stuck', at: waitsOf(runtime, store) };
+    }
   }
 }
 
-/** Where the store's instances that wait stand, the contexts `main` called among them, as `, at …`. */
-function waitsOf(runtime: Runtime, store: InstanceStore): string {
-  const where = store.instances().flatMap((instance) => {
+/** Where the store's instances that wait stand, the contexts `main` called among them. */
+function waitsOf(runtime: Runtime, store: InstanceStore): readonly string[] {
+  return store.instances().flatMap((instance) => {
     const { state, waitingAt } = runtime.inspect(instance);
     return state.kind === 'waiting'
       ? waitingAt.map(({ waypoint, location }) => waypoint ?? location)
       : [];
   });
-  return where.length === 0 ? '' : `, at ${where.join(', ')}`;
 }

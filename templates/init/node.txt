@@ -1,0 +1,1 @@
+a first program inside a Node.js application that starts it (package.json, host.ts)

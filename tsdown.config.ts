@@ -10,6 +10,9 @@
  * tsdown's declaration plugin needs either TypeScript's JS API, which TypeScript 7 doesn't have, or
  * code whose exported types are all written out, which the definition layer's schemas aren't.
  *
+ * A standalone build's text (`ista build --standalone`) is built into `dist/bundles`, one bundle
+ * of the runtime library and everything it imports.
+ *
  * The VS Code client is built beside the package, into its extension folder. VS Code loads an
  * extension with `require` and installs it from that folder alone, with no node_modules, so the
  * client is one CommonJS bundle of everything it imports except `vscode`, which the editor
@@ -38,6 +41,20 @@ export default defineConfig([
     dts: false,
     sourcemap: true,
     plugins: [istaTextPlugin()],
+  },
+  {
+    // What a standalone build is made of (src/live/standalone.ts): the runtime library in one
+    // text, importing nothing but Node's own modules. It lies in the package's `dist`, which the
+    // build above empties as it starts, so this one leaves the folder as it is.
+    entry: { standalone: 'src/live/standalone.ts' },
+    outDir: 'dist/bundles',
+    clean: false,
+    format: 'esm',
+    platform: 'node',
+    dts: false,
+    minify: true,
+    plugins: [istaTextPlugin()],
+    deps: { alwaysBundle: () => true, onlyBundle: false },
   },
   {
     entry: { extension: 'src/editor/vscode-client/extension.ts' },

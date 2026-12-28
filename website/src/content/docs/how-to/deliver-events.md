@@ -42,7 +42,7 @@ The name of the instance comes from what the event carries. The shop runs order 
 The route `POST /payments` calls `paid` with `host.call`. It names the function by its [key](/reference/externs/): the file, the function's name and the types of its parameters. This command writes the keys of all your functions to `orders.json`:
 
 ```sh
-npx ista build orders.ista --out orders.mjs --interface orders.json
+ista build orders.ista --out orders.mjs --interface orders.json
 ```
 
 `host.call` is the host's, which [Write a host in Node.js](/how-to/node-host/) sets up. Live Ista code makes the same call with [`rt.call`](/reference/instances/).

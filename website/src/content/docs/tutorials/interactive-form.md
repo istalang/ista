@@ -32,11 +32,11 @@ A form changes with every key someone presses, and an expense claim waits for da
 
 This is one simple way to connect a form and [durable](/reference/marks/) work, made of plain functions and messages.
 
-It takes about half an hour, and it assumes you have [installed Ista](/start/install/). In the project where you installed `ista`, make a folder for this program:
+It takes about half an hour, and it assumes you have [installed Ista](/start/install/). Make a folder for this program:
 
 ```sh
 mkdir expense && cd expense
-npx ista init
+ista init blank
 ```
 
 ## Two parts, and what passes between them
@@ -192,10 +192,10 @@ This host believes the address: whoever opens `/dana` is Dana. A real host takes
 
 ## Try it
 
-Check the program first. `npx ista check` prints nothing when all is well. Then start it:
+Check the program first. `ista check` prints nothing when all is well. Then start it:
 
 ```sh
-npx ista run --store saved --host host.mjs
+ista run main.ista --store saved --host host.mjs
 ```
 
 1. Open `http://localhost:3000/sam`, and `http://localhost:3000/dana` in a second window. As Sam, type `Train`.
@@ -221,7 +221,7 @@ A [test](/reference/testing/) calls `did`, as the host does for a browser. Put t
 
 `#0` and `#1` are the keys of the first and the second state. Events wait in the inboxes, so a test can send them all at once, even Dana's answer before the question. In the second test nobody answers, and a fake clock moves two days ahead.
 
-Run `npx ista test`, and you should see:
+Run `ista test`, and you should see:
 
 ```text
 ✓ the claim › asks Dana for more than 500 euros, and pays

@@ -5,7 +5,9 @@
   // The Geist fonts are read as files, by a family's name and weight (brand/outlined-text.ts).
   "ignoreDependencies": ["vscode", "@fontsource/geist", "@fontsource/geist-mono"],
   // A scenario's host module is loaded by its path, as `ista run --host` loads one.
-  "ignoreFiles": ["test/golden/scenarios/*.host.mjs"],
+  // A starter's files are what `ista init` writes into a user's folder, read as text
+  // (src/cli/commands/init.ts).
+  "ignoreFiles": ["test/golden/scenarios/*.host.mjs", "templates/**"],
   "workspaces": {
     ".": {
       // The combination engine loads its generator files by reading their folders

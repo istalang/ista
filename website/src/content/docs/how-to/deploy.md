@@ -19,7 +19,7 @@ related:
 A deploy adds a build and takes none away. This continues [the shop's host](/how-to/node-host/), whose server loads every file in `builds`. After a change to the program, build it under a new name:
 
 ```sh
-npx ista build orders.ista --out builds/2.mjs
+ista build orders.ista --out builds/2.mjs
 ```
 
 Restart the server, and it has both:
@@ -85,7 +85,7 @@ The instance shouldn't [`spawn`](/reference/instances/) the next one itself, bec
 ## A smaller build
 
 ```sh
-npx ista build orders.ista --out builds/2.mjs --release
+ista build orders.ista --out builds/2.mjs --release
 ```
 
 A release build leaves out names and lines, so the trace of a [panic](/reference/errors/) is empty. That suits a browser, where size matters. On a server, keep the traces.

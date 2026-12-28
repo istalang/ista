@@ -25,11 +25,11 @@ related:
 
 An agent spends most of its time waiting: seconds for a model, minutes for a tool, days for the person who must approve. This one does all of that in one [loop](/reference/loops/). Building it teaches you to hand slow calls to the host, wait for a person, write a host module, and carry on after a stop.
 
-It takes about fifteen minutes, and it assumes you have [installed Ista](/start/install/). You need no model yet, because a stand-in answers in its place. In the project where you installed `ista`, make a folder for this program:
+It takes about fifteen minutes, and it assumes you have [installed Ista](/start/install/). You need no model yet, because a stand-in answers in its place. Make a folder for this program:
 
 ```sh
 mkdir agent && cd agent
-npx ista init
+ista init blank
 ```
 
 The agent goes in `research.ista`.
@@ -95,7 +95,7 @@ Beside it, `passOn` listens to the terminal. Add it below:
 It is `live`, because the terminal belongs to the process. `Runtime.open` opens the store where instances are saved, and `store.call("acme")` calls `reviewed` in the agent's instance with what you typed. In a web application, a route does this. Run it:
 
 ```sh
-npx ista run --store saved --host host.mjs
+ista run main.ista --store saved --host host.mjs
 ```
 
 After a second there is a draft. Type a question and press Enter. The agent searches and drafts again. This is the output, without the line in which `ista run` names the run:
@@ -138,7 +138,7 @@ A [test](/reference/testing/) needs no model and no terminal. Put this in `resea
 - **It plays the analyst** by calling `reviewed`, as the host does. Both answers wait in the inbox until the agent asks for them.
 - **`tool.calls()`** lists the arguments of every search. `("Q3 margins?",)` is a group of one argument, and the comma sets it apart from a value in parentheses.
 
-Run `npx ista test`, and you should see:
+Run `ista test`, and you should see:
 
 ```text
 ✓ research › revises until the analyst approves

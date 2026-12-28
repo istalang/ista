@@ -33,7 +33,7 @@ related:
 | [`ista add`, `remove`, `update`, `vendor`, `verify`](#packages) | manage the packages you use |
 | [`ista lsp`](#lsp) | serves your editor |
 
-In a project that has the npm package, write `npx` before each: `npx ista check`. A command works anywhere inside a package, because it looks for `package.ista` in the folder you are in and those above it. `ista help build` lists the options of one command, and `ista --version` prints the version.
+These are written as you type them after a [global install](/start/install/). In a project that installed the npm package itself, `ista` runs that copy, so the project is built by the version it depends on. A command works anywhere inside a package, because it looks for `package.ista` in the folder you are in and those above it. `ista help build` lists the options of one command, and `ista --version` prints the version.
 
 Every command tells by its exit code how it went, so each fits a CI script as it is:
 
@@ -47,11 +47,20 @@ Every command tells by its exit code how it went, so each fits a CI script as it
 
 ```sh
 ista init
+ista init node
 ```
 
-Writes a `package.ista`, the file that describes a package, and a first program, `main.ista`, which `ista run` starts. A `main.ista` that is there already stays as it is. The package is named after your Git remote `origin`. Without one, it gets a placeholder name for you to change.
+Writes `package.ista`, the file that describes a package, and the files of a starter. At a terminal it asks which starter; a script gets `ista` unless it names one.
 
-If there is a `package.ista` already, the command refuses and ends with 2. A folder inside another package becomes a package of its own, and a warning says so.
+| Starter | Writes | Run it with |
+| --- | --- | --- |
+| `blank` | `package.ista` alone | |
+| `ista` | a first program, its [`extern`](/reference/externs/) functions and a `Makefile` | `make run`, which builds one file that Node.js runs by itself |
+| `node` | the same program inside a Node.js application: `host.ts` and `package.json`, installed with `npm install` unless you give `--no-install` | `npm start` |
+
+The package is named after your Git remote `origin`. Without one, it gets a placeholder name for you to change.
+
+If one of the starter's files is there already, the command writes nothing and ends with 2. A folder inside another package becomes a package of its own, and a warning says so.
 
 ## check
 
@@ -131,6 +140,7 @@ With `--store`, the run also prints its own name to the error stream. It is what
 ista build --out app.mjs
 ista build orders.ista --out orders.mjs --interface orders.json
 ista build --out app.mjs --start render --start save --release
+ista build --out app.mjs --standalone
 ```
 
 Compiles a program to one JavaScript module, for [a host in Node.js](/how-to/node-host/) or [a page in the browser](/how-to/browser/). It takes a program's name or a file, as `run` does. No `main` is needed, because a host starts functions by their keys.
@@ -142,6 +152,7 @@ Compiles a program to one JavaScript module, for [a host in Node.js](/how-to/nod
 | `--out <file>` | the module to write. This option is required, and the file's folder must exist |
 | `--start <function>` | keeps only this function for the host to start, and what it uses. Repeat it for more. Without it, every function a host can start is kept |
 | `--release` | leaves out names and places in the code. The module is smaller, but a panic's trace is empty. It refuses a program that still has a [`todo()`](/reference/own-messages/) |
+| `--standalone` | writes a file that Node.js runs by itself, as in `./app.mjs`: it holds the runtime library, so it needs no installed package, and it is marked as executable. Run so, it runs `main` with the host modules that `package.ista` lists for the program, which stay in their own files, and prints what `ista run` prints. A host can still import it. It refuses a program that lists a host module of a linked package, and one without a `main`, or whose `--start` options leave `main` out |
 | `--interface <file>` | also writes what the program offers and asks for, as JSON |
 | `--const <name>` | also writes the value of this constant to the interface, so it needs `--interface`. It is a constant at the top level of a file. Repeat it for more |
 | `--constant-fuel <units>` | how much work a constant at the top level of a file, or an annotation, may spend working out its value, since that happens while the program is compiled. 50,000,000 without it |
@@ -204,10 +215,10 @@ They use the `git` on your machine. [Packages](/reference/packages/) explains th
 These four check a package, in this order:
 
 ```sh
-npx ista verify
-npx ista fmt --check
-npx ista check
-npx ista test
+ista verify
+ista fmt --check
+ista check
+ista test
 ```
 
 `verify` is only for a package that uses others.

@@ -1,0 +1,1 @@
+a first program, built into one file that Node runs by itself (Makefile)

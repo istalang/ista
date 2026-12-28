@@ -23,11 +23,11 @@ related:
 
 When the courier refuses a parcel, the customer must get their money back and the lamp must go back on the shelf. In this program each undo stands beside the step it undoes. Building it teaches you to pass on a failure, run code when a function ends, and test what a crash repeats.
 
-It takes about ten minutes, and it assumes you have [installed Ista](/start/install/). In the project where you installed `ista`, make a folder for this program:
+It takes about ten minutes, and it assumes you have [installed Ista](/start/install/). Make a folder for this program:
 
 ```sh
 mkdir payment && cd payment
-npx ista init
+ista init blank
 ```
 
 The program goes in `order.ista`, and its tests in `order.test.ista`.
@@ -117,7 +117,7 @@ This [test](/reference/testing/) lets the courier refuse, and notes in which ord
 Run it:
 
 ```sh
-npx ista test
+ista test
 ```
 
 You should see:

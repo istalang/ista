@@ -25,7 +25,7 @@ A shop lets its customers write rules, such as when an order gets a discount. Be
 The language has no files, no network and no way to load code, so an [`extern`](/reference/externs/) function of your host is the only way out. A build can list those that a program asks for:
 
 ```sh
-npx ista build rules.ista --out rules.mjs --interface rules.json
+ista build rules.ista --out rules.mjs --interface rules.json
 ```
 
 `body.externs` in `rules.json` has each one with its key and types, those of the [packages](/reference/packages/) it uses too. Compare the keys with the ones you allow before you run it. If the program asks for one that you don't provide, the runtime refuses to run it.

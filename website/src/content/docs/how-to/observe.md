@@ -5,8 +5,8 @@ references:
   - src/stdlib/log/log.ista
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/14-persistence/00-persistence.md
+  - src/runtime/host/boundary/log-lines.ts
   - src/runtime/instance-state.ts
-  - src/cli/log-lines.ts
 related:
   - std/log
   - how-to/fix-frozen

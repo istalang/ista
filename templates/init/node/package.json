@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "ista check",
+    "dev": "ista run",
+    "build": "ista build --out main.mjs",
+    "start": "npm run build && node host.ts"
+  },
+  "dependencies": {
+    "@istalang/ista": "^{{major}}"
+  }
+}

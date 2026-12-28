@@ -23,11 +23,13 @@ import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
 import { rootManifest } from '../../project/package-root.ts';
 import { hostFileOf } from '../../project/packages/host-files.ts';
 import { diskFiles } from '../../project/project-files.ts';
+import { externsTogether, type RepeatedExtern } from '../../runtime/host/boundary/host-modules.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { mountedExterns } from '../../runtime/host/boundary/mounted-externs.ts';
+import { unlessRefused } from '../../runtime/refusal.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../command.ts';
 import type { LoadedEntry } from '../compile-entry.ts';
-import { reportDiagnostics, unlessRefused } from '../report.ts';
+import { reportDiagnostics } from '../report.ts';
 import { loadHostModule } from './host-module.ts';
 
 type ProgramExterns = { readonly externs: HostExterns } | { readonly exit: ExitCode };
@@ -45,35 +47,42 @@ export async function hostExternsOf(
     const loaded = await loadHostModule(resolve(environment.cwd, replacement));
     return loaded.kind === 'loaded' ? loaded : unfit(loaded.problem, environment);
   }
-  const hosts = entry.listed?.hosts ?? [];
+  const hosts = listedHostFiles(entry);
   const loads = await Promise.all(hosts.map((host) => listedExterns(entry, host)));
-  const implementing = new Map<string, { host: string; extern: HostExterns[string] }>();
-  for (const [index, host] of hosts.entries()) {
-    const loaded = loads[index] ?? unreachable('Every host listed was loaded.');
-    if (typeof loaded === 'string') {
-      return unfit(loaded, environment);
+  const loaded: { host: string; externs: HostExterns }[] = [];
+  for (const [index, { host }] of hosts.entries()) {
+    const externs = loads[index] ?? unreachable('Every host listed was loaded.');
+    if (typeof externs === 'string') {
+      return unfit(externs, environment);
     }
-    for (const [key, extern] of Object.entries(loaded)) {
-      const other = implementing.get(key);
-      if (other !== undefined) {
-        return repeated(entry, { index, host, other: other.host, key }, environment);
-      }
-      implementing.set(key, { host, extern });
-    }
+    loaded.push({ host, externs });
   }
-  const externs = [...implementing].map(([key, { extern }]) => [key, extern] as const);
-  return { externs: Object.fromEntries(externs) };
+  const together = externsTogether(loaded);
+  return 'repeated' in together ? repeated(entry, together.repeated, environment) : together;
 }
 
-/** The externs of `host`, as the manifest of `entry`'s package names it, keyed as the program's are; or why it has none. */
+/** A host module `entry`'s manifest lists: as it names it, its file, and the package copy it is of. */
+export interface ListedHostFile {
+  readonly host: string;
+  readonly file: string;
+  readonly copy: string;
+}
+
+/** The host modules `entry`'s manifest lists for it, each with its file. */
+export function listedHostFiles({ listed, place }: LoadedEntry): readonly ListedHostFile[] {
+  return (listed?.hosts ?? []).map((host) => {
+    const found = hostFileOf(host, place, diskFiles);
+    return typeof found === 'string'
+      ? unreachable(`The manifest's check let '${host}' pass, which is a ${found}.`)
+      : { host, ...found };
+  });
+}
+
+/** The externs of `found`, a host of `program`, keyed as the program's are; or why it has none. */
 async function listedExterns(
-  { program, place }: LoadedEntry,
-  host: string,
+  { program }: LoadedEntry,
+  found: ListedHostFile,
 ): Promise<HostExterns | string> {
-  const found = hostFileOf(host, place, diskFiles);
-  if (typeof found === 'string') {
-    return unreachable(`The manifest's check let '${host}' pass, which is a ${found}.`);
-  }
   const loaded = await loadHostModule(found.file);
   if (loaded.kind === 'unfit') {
     return loaded.problem;
@@ -92,18 +101,10 @@ function unfit(problem: string, environment: CliEnvironment): ProgramExterns {
   return { exit: exitCodes.couldNotRun };
 }
 
-/** An extern two of a program's hosts implement: the later one, its place in the list, and the earlier. */
-interface Repeated {
-  readonly index: number;
-  readonly host: string;
-  readonly other: string;
-  readonly key: string;
-}
-
 /** Reports at the manifest of `entry`'s package that two hosts implement one extern. */
 function repeated(
   { program, listed }: LoadedEntry,
-  { index, host, other, key }: Repeated,
+  { index, host, other, key }: RepeatedExtern,
   environment: CliEnvironment,
 ): ProgramExterns {
   const { value } = constantReadingOf(program, rootManifest, manifestConstant);

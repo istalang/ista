@@ -31,7 +31,7 @@ You need Node.js 24 from 24.19, or 26.4 or later. These commands make a package 
 mkdir shop && cd shop
 npm init -y
 npm install @istalang/ista
-npx ista init
+ista init blank
 mkdir builds
 ```
 
@@ -58,7 +58,7 @@ There is no [`main`](/reference/programs/), because a host starts functions by n
 ## 3. Build it
 
 ```sh
-npx ista build orders.ista --out builds/1.mjs
+ista build orders.ista --out builds/1.mjs
 ```
 
 This compiles the program to one JavaScript module. The `1` in its name is the version. The next version becomes `2.mjs` beside it, because orders that are still open [stay on the build they began with](/concepts/versions/).

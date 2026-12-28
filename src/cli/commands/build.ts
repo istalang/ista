@@ -12,6 +12,12 @@
  * - `--release` builds for release (codegen/build/built-module.ts): no names, source locations or
  *   function keys, minified; its traces are empty (§12). A use of a function marked
  *   `@BlocksRelease` (`todo()`), packages included, is reported as an error and builds nothing.
+ * - `--standalone` writes a module that imports no runtime library, holding it instead
+ *   (codegen/build/built-module.ts), and that Node runs by itself, as an executable: run so, it
+ *   runs `main` with the host modules the manifest lists for the program, which it loads from
+ *   their files, so they stay where they are. Those of a linked package key their externs as that
+ *   package sees them, which only `ista run` rekeys, so such a program builds no standalone; nor
+ *   does one with no `main`, or whose `--start` options leave `main` out.
  * - `--interface` also writes the program's interface (program-interface.ts), of the module written
  *   beside it, from the same compilation; `--const`, repeatable, exports a top-level constant's
  *   value in it, by its qualified name or its name, every function it holds kept as a start, so a
@@ -21,28 +27,37 @@
  * the error stream as `check` renders them.
  * A host starts what it builds by key, so a build needs no `main`.
  * Exit codes: 0 when the module is written; 1 when the program has errors, has no start a `--start`
- * names or constant a `--const` names, or a constant can't be exported; 2 when the entry can't be read or a file can't
+ * names or constant a `--const` names, a constant can't be exported, or a standalone build has no
+ * `main`; 2 when the entry can't be read or a file can't
  * be written.
  */
 
-import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { builtModule, releaseModule } from '../../codegen/build/built-module.ts';
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+import { builtModule, releaseModule, type Standalone } from '../../codegen/build/built-module.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
-import type { Definition } from '../../definition/tables/index.ts';
+import { rootCopy } from '../../foundation/language/names/package-paths.ts';
+import { toolchainFile } from '../../project/toolchain-files.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { type ConstantFuelOption, compiledEntry, withConstantFuel } from '../compile-entry.ts';
+import {
+  type CompiledEntry,
+  type ConstantFuelOption,
+  compiledEntry,
+  withConstantFuel,
+} from '../compile-entry.ts';
+import { listedHostFiles } from '../hosts/program-hosts.ts';
 import { programInterface } from '../program-interface.ts';
 
 interface BuildOptions extends ConstantFuelOption {
   readonly out: string;
   readonly start: readonly string[];
   readonly release?: true;
+  readonly standalone?: true;
   readonly interface?: string;
   readonly const: readonly string[];
 }
@@ -64,6 +79,7 @@ export const defineBuildCommand: CommandDefinition = (cli, { environment, exitWi
         [],
       )
       .option('--release', 'leave out names and source locations, and minify')
+      .option('--standalone', 'hold the runtime library, and run main when Node runs the file')
       .option('--interface <file>', "also write the program's interface as JSON")
       .option(
         '--const <name>',
@@ -99,8 +115,27 @@ async function build(
     return compiled.exit;
   }
   const { definition, described } = compiled;
+  const standalone =
+    options.standalone === true
+      ? standaloneOf(compiled, resolve(environment.cwd, options.out))
+      : undefined;
+  if (standalone !== undefined && 'problem' in standalone) {
+    environment.writeError(`ista: ${standalone.problem}\n`);
+    return standalone.exit;
+  }
+  const text =
+    options.release === true
+      ? releaseModule(definition, standalone)
+      : builtModule(definition, standalone);
+  const module = (): ExitCode =>
+    writtenFile(
+      options.out,
+      text,
+      environment,
+      standalone === undefined ? undefined : executableMode,
+    );
   if (described === undefined || options.interface === undefined) {
-    return written(definition, options, environment);
+    return module();
   }
   const outcome = programInterface(described, sideRunner);
   if (outcome.kind === 'problems') {
@@ -109,27 +144,81 @@ async function build(
     }
     return exitCodes.problems;
   }
-  const module = written(definition, options, environment);
-  return module === exitCodes.clean
+  const wrote = module();
+  return wrote === exitCodes.clean
     ? writtenFile(options.interface, interfaceFormat.write(outcome.value), environment)
-    : module;
+    : wrote;
 }
 
-/** Writes `definition`'s module as `options` asks; the exit code. */
-function written(
-  definition: Definition,
-  options: BuildOptions,
+/** The mode of a file anyone may run, and its owner write. */
+const executableMode = 0o755;
+
+/** Where the build leaves the runtime library's bundle, in the toolchain (tsdown.config.ts). */
+const standaloneRuntime = 'dist/bundles/standalone.mjs';
+
+/** Why a build can't be standalone, and the exit code it stops with. */
+interface NotStandalone {
+  readonly problem: string;
+  readonly exit: ExitCode;
+}
+
+/**
+ * What makes the build of `entry`'s program at `out`, the module's path, standalone: the runtime
+ * library's bundle, the `main` it runs, which the build must keep, and its hosts' files, each from
+ * the folder of `out`; or why it can't be one.
+ */
+function standaloneOf(entry: CompiledEntry, out: string): Standalone | NotStandalone {
+  const { main, definition, path } = entry;
+  if (main === undefined) {
+    return {
+      problem: `a standalone build runs 'main', and ${path} declares no 'live async fn main()' or 'main(args: Array<String>)'.`,
+      exit: exitCodes.problems,
+    };
+  }
+  const { purpose, starts } = definition;
+  const kept = purpose.kind === 'program' && starts.some(({ key }) => key === purpose.main);
+  if (!kept) {
+    return {
+      problem: "a standalone build runs 'main', which its --start options leave out: name it too.",
+      exit: exitCodes.problems,
+    };
+  }
+  const hosts = listedHostFiles(entry);
+  const linked = hosts.find(({ copy }) => copy !== rootCopy);
+  if (linked !== undefined) {
+    return {
+      problem: `a standalone build loads the hosts of its own package, and '${linked.host}' is a linked package's.`,
+      exit: exitCodes.couldNotRun,
+    };
+  }
+  try {
+    return {
+      runtime: readFileSync(toolchainFile(standaloneRuntime), 'utf8'),
+      hosts: hosts.map(({ file }) => relative(dirname(out), file)),
+      main,
+    };
+  } catch (error) {
+    return {
+      problem: `this toolchain has no ${standaloneRuntime}, which its build writes: ${String(error)}`,
+      exit: exitCodes.couldNotRun,
+    };
+  }
+}
+
+/** Writes `text` to `file`, from the working folder, with `mode` where one is given; the exit code. */
+function writtenFile(
+  file: string,
+  text: string,
   environment: CliEnvironment,
+  mode?: number,
 ): ExitCode {
-  const text = options.release === true ? releaseModule(definition) : builtModule(definition);
-  return writtenFile(options.out, text, environment);
-}
-
-/** Writes `text` to `file`, from the working folder; the exit code. */
-function writtenFile(file: string, text: string, environment: CliEnvironment): ExitCode {
   const path = resolve(environment.cwd, file);
   try {
     writeFileSync(path, text);
+    if (mode !== undefined) {
+      // A file there already keeps its mode when written over.
+      chmodSync(path, mode);
+    }
   } catch (error) {
     environment.writeError(`ista: can't write ${path}: ${String(error)}\n`);
     return exitCodes.couldNotRun;

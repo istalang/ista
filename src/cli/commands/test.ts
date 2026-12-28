@@ -22,6 +22,7 @@ import { packageRootOf } from '../../project/package-root.ts';
 import { loadProjectAfter } from '../../project/project.ts';
 import { findSources } from '../../project/sources.ts';
 import { realTime } from '../../runtime/clock.ts';
+import { logLine } from '../../runtime/host/boundary/log-lines.ts';
 import type { TestReport } from '../../runtime/testing/run-tests.ts';
 import {
   type CliEnvironment,
@@ -30,7 +31,6 @@ import {
   exitCodes,
 } from '../command.ts';
 import { type ConstantFuelOption, withConstantFuel } from '../compile-entry.ts';
-import { logLine } from '../log-lines.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
 
 interface TestOptions extends ConstantFuelOption {

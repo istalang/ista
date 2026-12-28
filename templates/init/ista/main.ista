@@ -1,0 +1,7 @@
+from '/std/log' import * as log
+
+# The host provides this function: externs.ts implements it, and package.ista lists that file.
+extern fn greeting(name: String) -> String
+
+# The program starts here.
+live async fn main(): log.info(greeting("world"))

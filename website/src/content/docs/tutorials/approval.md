@@ -42,11 +42,11 @@ sequenceDiagram
   end
 ```
 
-It takes about fifteen minutes, and it assumes you have [installed Ista](/start/install/). In the project where you installed `ista`, make a folder for this program:
+It takes about fifteen minutes, and it assumes you have [installed Ista](/start/install/). Make a folder for this program:
 
 ```sh
 mkdir approval && cd approval
-npx ista init
+ista init blank
 ```
 
 The program goes in `leave.ista`, and its test in `leave.test.ista`.
@@ -138,7 +138,7 @@ In the first test, one day brings one reminder, and four more reach the deadline
 Run both tests:
 
 ```sh
-npx ista test
+ista test
 ```
 
 You should see:

@@ -35,7 +35,7 @@ mkdir tea && cd tea
 npm init -y
 npm install @istalang/ista buffer util
 npm install -D vite
-npx ista init
+ista init blank
 mkdir builds
 ```
 
@@ -48,7 +48,7 @@ export default { define: { 'process.env.NODE_DEBUG': 'false' } };
 Put the program in `timer.ista` and build it. `--release` leaves out names and line numbers, for a smaller file:
 
 ```sh
-npx ista build timer.ista --out builds/timer.mjs --release
+ista build timer.ista --out builds/timer.mjs --release
 ```
 
 ## The page's part

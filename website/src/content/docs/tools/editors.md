@@ -26,7 +26,7 @@ Install [Ista from the marketplace](https://marketplace.visualstudio.com/items?i
 code --install-extension istalang.ista
 ```
 
-It needs the `@istalang/ista` package in your project (`npm i -D @istalang/ista`). Without it you get colors only.
+It needs `ista`, in your project (`npm i -D @istalang/ista`) or [installed globally](/start/install/). Without it you get colors only.
 
 - **Which `ista` it uses:** the one your open file's package installed, so the errors are those of the version you build with. Without one, it takes the workspace's, then `ista` from your `PATH`. The setting `ista.server.path` names another.
 - **After you install or update Ista,** run **Ista: Restart Language Server** from the command palette.
@@ -70,7 +70,7 @@ args = ["ista", "lsp", "--stdio"]
 
 ## Any other editor
 
-An editor that speaks the Language Server Protocol needs two things: the command `npx ista lsp --stdio`, started in the project's folder, and the ending `.ista` of the files it is for. The server speaks over standard input and output.
+An editor that speaks the Language Server Protocol needs two things: the command `ista lsp --stdio`, started in the project's folder, and the ending `.ista` of the files it is for. The server speaks over standard input and output.
 
 It answers these requests:
 
@@ -91,5 +91,5 @@ A file belongs to the nearest `package.ista` above it, so one server can serve a
 
 ## When nothing shows
 
-- **No errors, no colors from the server, nothing on hover:** run `npx ista check` in a terminal. If that works, the editor didn't start the server. Its log shows the command it tried.
+- **No errors, no colors from the server, nothing on hover:** run `ista check` in a terminal. If that works, the editor didn't start the server. Its log shows the command it tried.
 - **"No module is named …" in every file:** the editor opened a folder outside the package. Open the one with `package.ista`, or one above it.

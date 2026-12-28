@@ -8,7 +8,7 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/14-persistence/00-persistence.md
-  - src/cli/log-lines.ts
+  - src/runtime/host/boundary/log-lines.ts
   - docs/spec/18-testing/00-testing.md
   - website/programs/greeting
 related:
@@ -19,7 +19,7 @@ related:
   - tutorials/approval
 ---
 
-In five minutes you will see a program wait, stop it in the middle, and watch it go on from where it was. You need the folder from [Install](/start/install/), where `npx ista run` works.
+In five minutes you will see a program wait, stop it in the middle, and watch it go on from where it was. You need the folder from [Install](/start/install/), where `ista run` works.
 
 ## Write a program that waits
 
@@ -38,7 +38,7 @@ The loop is an ordinary loop, and nothing in it is about saving.
 ## Run it, and kill it
 
 ```sh
-npx ista run --store saved
+ista run --store saved
 ```
 
 `--store saved` keeps what the program saves in a folder named `saved`. The first line names this run. Then the steps appear, five seconds apart:
@@ -56,7 +56,7 @@ Press Ctrl+C after `step 2`. The process is gone, with everything it had in memo
 Use the same command:
 
 ```sh
-npx ista run --store saved
+ista run --store saved
 ```
 
 It begins at step 3:
@@ -93,7 +93,7 @@ A test needn't take twenty seconds. Put this in `main.test.ista`:
 `withClock` gives the test a clock that moves only when it is told to. `spawn` starts a count, and `run.idle()` lets it work until it waits. Then `clock.advance(5s)` moves the time on, once for each of the four steps. At the end, `assertEq` compares the outcome with the expected one.
 
 ```sh
-npx ista test
+ista test
 ```
 
 It passes at once:

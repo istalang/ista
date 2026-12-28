@@ -160,6 +160,18 @@
       }
     },
     {
+      // What `ista init` writes into a user's folder: a host module default-exports its externs
+      // (§17.3), and a host prints to the terminal and imports the build written there.
+      "includes": ["templates/**"],
+      "linter": {
+        "rules": {
+          "style": { "noDefaultExport": "off" },
+          "suspicious": { "noConsole": "off" },
+          "correctness": { "noUnresolvedImports": "off" }
+        }
+      }
+    },
+    {
       // A model provider's JSON names its fields in snake_case.
       "includes": ["scripts/skill-bench/models/**"],
       "linter": { "rules": { "style": { "useNamingConvention": "off" } } }

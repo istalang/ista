@@ -79,7 +79,7 @@ live async fn main() -> String:
 The option `--host` names the module with your functions:
 
 ```sh
-npx ista run weather.ista --host host.mjs
+ista run weather.ista --host host.mjs
 ```
 
 In production, the same function goes into [your own host](/how-to/node-host/).

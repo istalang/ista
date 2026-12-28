@@ -1,0 +1,1 @@
+only package.ista, the manifest: the programs are yours to write

@@ -35,8 +35,8 @@ For an agent that reads a single file of instructions, such as `AGENTS.md`, add 
 Ista code is in `.ista` files. Before writing any, read
 node_modules/@istalang/ista/skills/ista/SKILL.md.
 
-After each change run `npx ista check`, and fix what it reports.
-Before you finish, run `npx ista fmt` and `npx ista test`.
+After each change run `ista check`, and fix what it reports.
+Before you finish, run `ista fmt` and `ista test`.
 ```
 
 An agent that can't read your files finds the skill at `https://istalang.com/skill.md`. The files it names under `references/` are there too, such as `https://istalang.com/references/durability.md`.
@@ -51,7 +51,7 @@ An agent that can't read your files finds the skill at `https://istalang.com/ski
 
 ## Let the compiler check its work
 
-`npx ista check` reports every problem at once, each with its line, and often says what to write instead. An agent can work from that without asking you. Here it forgot that a charge can fail:
+`ista check` reports every problem at once, each with its line, and often says what to write instead. An agent can work from that without asking you. Here it forgot that a charge can fail:
 
 ```ista error 5025
 fn close(id: String):

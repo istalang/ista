@@ -23,12 +23,12 @@ A dependency is imported by its mount: `from '/lib/forms/input' import Input`. N
 
 | Command | Does |
 | --- | --- |
-| `ista init` | makes this folder a package, with a first `main.ista` |
+| `ista init` | makes this folder a package from a starter: a first `main.ista`, its host module `externs.ts` and a `Makefile`; `ista init node` writes one run with npm instead, with a `package.json` and a `host.ts` starting the build; `ista init blank` writes `package.ista` alone |
 | `ista check [files]` | reports problems, in what the files import too; of other packages, only in the code used |
 | `ista fmt [files]` | rewrites files in the one format |
 | `ista test [paths] [--filter text]` | runs the tests |
 | `ista run [entry] [--store dir] [--host module.js] [-- args]` | runs `live async fn main()`, or `main(args: Array<String>)`, with the program's `hosts`, or `--host` in their place; on the same store, unfinished work carries on |
-| `ista build [entry]` | compiles to a JavaScript module |
+| `ista build [entry]` | compiles to a JavaScript module; with `--standalone`, to one executable file that Node runs by itself |
 | `ista add <mount> <url>`, `remove`, `update` | change dependencies |
 | `ista vendor`, `ista verify` | make `vendor/` match the manifest; check it |
 

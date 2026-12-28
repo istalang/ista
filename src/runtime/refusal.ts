@@ -11,6 +11,8 @@
  * request failing. Anything else the runtime throws is a bug, and propagates with its stack.
  */
 
+import { FormatError } from '../definition/formats/format.ts';
+
 type RefusalReason =
   | 'missingNatives'
   | 'noJsonForm'
@@ -35,5 +37,24 @@ export class Refusal extends Error {
   constructor(reason: RefusalReason, message: string, options?: ErrorOptions) {
     super(message, options);
     this.reason = reason;
+  }
+}
+
+/**
+ * What `action` gives, or what `refused` makes of the message of a refusal it raised, such as a
+ * Definition the runtime can't run or an outcome without a JSON form. Anything else the runtime
+ * throws is a bug in the toolchain and propagates with its stack.
+ */
+export async function unlessRefused<Result, Refused>(
+  action: () => Result | Promise<Result>,
+  refused: (message: string) => Refused,
+): Promise<Result | Refused> {
+  try {
+    return await action();
+  } catch (error) {
+    if (!(error instanceof Refusal || error instanceof FormatError)) {
+      throw error;
+    }
+    return refused(error.message);
   }
 }

@@ -11,6 +11,7 @@
  * know which to clear.
  */
 
+import type { ProgramMain } from '../definition/run/program-main.ts';
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { rootCopy } from '../foundation/language/names/package-paths.ts';
@@ -171,14 +172,6 @@ export function formattingOf(program: Program, id: ModuleId) {
  * by module: what a compile reports, and all it checks.
  */
 type Compilation = { readonly diagnostics: ProgramDiagnostics } & Compiled;
-
-/** A program's `main`, as whoever starts it needs to know it. */
-export interface ProgramMain {
-  /** Whether it takes the program's arguments, an `Array<String>`. */
-  readonly takesArguments: boolean;
-  /** Whether its outcome is a value to show: any but `Unit`'s. */
-  readonly givesValue: boolean;
-}
 
 type Compiled =
   | {

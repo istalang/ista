@@ -22,10 +22,10 @@ A folder with a `package.ista` is [a package](/reference/packages/). Files insid
 
 ```sh
 mkdir prices && cd prices
-npx ista init
+ista init blank
 ```
 
-`ista init` writes `package.ista` and a first program, `main.ista`. Others only import this package, so delete `main.ista`, and `programs` in `package.ista`. Change the `name` there to the package's Git address, such as `github.com/acme/prices`. The code goes in `prices.ista`:
+`ista init blank` writes `package.ista` alone, which is all that a package others import needs. Change the `name` there to the package's Git address, such as `github.com/acme/prices`. The code goes in `prices.ista`:
 
 ::program{file="prices/prices.ista"}
 
@@ -40,30 +40,30 @@ The till links the folder in its own `package.ista`, under a path of your choice
 After a change to `links`, this command brings the lockfile `package-lock.ista` in line:
 
 ```sh
-npx ista vendor
+ista vendor
 ```
 
 An import then begins with the path from `links`, followed by the file:
 
 ::program{file="till/main.ista"}
 
-`npx ista run` prints `119`. Nothing is copied, so a change in `prices` is seen at once.
+`ista run` prints `119`. Nothing is copied, so a change in `prices` is seen at once.
 
 ## Use it from Git
 
 For programs elsewhere, push the package to a Git repository and give the version a tag, such as `v0.1.0`. Each program then adds it:
 
 ```sh
-npx ista add /lib/prices github.com/acme/prices
+ista add /lib/prices github.com/acme/prices
 ```
 
 This links the newest version tag, copies the code to `vendor/` and records the exact commit in `package-lock.ista`. Commit both, so that your colleagues and your build server download nothing.
 
 | To | Do |
 | --- | --- |
-| choose a version | `npx ista add /lib/prices github.com/acme/prices#v0.1.0` |
-| move to another | change `ref` in `package.ista`, then `npx ista vendor` |
-| check that nobody changed the copy | `npx ista verify` |
+| choose a version | `ista add /lib/prices github.com/acme/prices#v0.1.0` |
+| move to another | change `ref` in `package.ista`, then `ista vendor` |
+| check that nobody changed the copy | `ista verify` |
 
 The repository is the package, so there is nothing else to publish.
 
