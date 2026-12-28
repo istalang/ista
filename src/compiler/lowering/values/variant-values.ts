@@ -20,11 +20,9 @@ import {
   type FunctionInstance,
   substitutionOf,
 } from '../../checker/surface/calls/witness-closing/index.ts';
-import { variantNamedIn } from '../../checker/surface/fields/named-variants.ts';
-import { laidOut, namedValues } from '../../checker/types/type/fields/field-order.ts';
+import { variantConstructed, variantNamedIn } from '../../checker/surface/fields/named-variants.ts';
 import type { AnyType, NominalType, Type, UnionType } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
-import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';
@@ -114,16 +112,11 @@ export function constructedOf<Field>(
   { instance, fields }: ConstructorCall<Field>,
 ): { readonly type: NominalType; readonly name: string; readonly fields: Field[] } {
   const { declaration } = instance;
-  const constructed = constructedVariant(declaration);
   const type = declared.resultOf(declaration, substitutionOf(instance));
-  if (constructed === undefined || type.kind !== 'nominal') {
-    return unreachable(`'${declaration.name.text}' is no variant's constructor.`);
-  }
-  const name = constructed.variant.name.text;
-  const { variant } =
-    variantNamedIn(declared, type, name) ??
-    unreachable(`No variant '${name}'; the checker should have said so.`);
-  return { type, name, fields: laidOut(variant.fields, namedValues(variant.declared, fields)) };
+  return (
+    variantConstructed(declared, type, declaration, fields) ??
+    unreachable(`'${declaration.name.text}' is no variant's constructor.`)
+  );
 }
 
 /** Jumps to `matched` when the value holds one of the variants tested, else to `otherwise`. */

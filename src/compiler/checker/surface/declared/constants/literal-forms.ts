@@ -5,7 +5,10 @@ import {
   defaultFloat,
   type NumericSource,
 } from '../../../../syntax/expressions/literals/numbers.ts';
+import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
+import { mayBeNone } from '../../../types/algebra/index.ts';
 import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
+import { mayHold } from '../../../types/type/answers.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { floatType } from '../../../types/type/primitives.ts';
 import type { ConstantForm } from './constant-form.ts';
@@ -55,3 +58,10 @@ export function numericForm(value: NumericValue): ConstantForm {
 
 /** The one value of `Unit` and of `None`. */
 export const unitForm: ConstantForm = { kind: 'primitive', value: null };
+
+/** Whether `form`, of `type`, is `none`: a `null` wherever `none` may be held, since a layout never decides past a not yet. */
+export function isNoneOf(rules: AlgebraRules, form: ConstantForm, type: Type): boolean {
+  return (
+    form.kind === 'primitive' && form.value === null && mayHold(mayBeNone(type, rules), 'holds')
+  );
+}

@@ -24,7 +24,10 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
 import { equalityFit } from '../../checker/surface/body/equality-fit.ts';
 import type { ConstantForm } from '../../checker/surface/declared/constants/constant-form.ts';
-import { literalTypeForm } from '../../checker/surface/declared/constants/literal-forms.ts';
+import {
+  isNoneOf,
+  literalTypeForm,
+} from '../../checker/surface/declared/constants/literal-forms.ts';
 import type { Operation, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { entriesOf, namedParts } from '../../checker/surface/flow/made-parts.ts';
 import type { Type } from '../../checker/types/type/index.ts';
@@ -38,7 +41,7 @@ import { closureOf, fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { arrayOf } from '../values/array-values.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
-import { isNoneOf, noneOf } from '../values/optionals.ts';
+import { noneOf } from '../values/optionals.ts';
 import { fieldsRead, structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
 import { annotationValue } from './annotation-values.ts';
@@ -119,7 +122,7 @@ function constantOf(
   span: AnchoredSpan,
 ): Register {
   const { context } = writer;
-  return isNoneOf(context, form, type)
+  return isNoneOf(context.checker.typeRules, form, type)
     ? noneOf(context, type, span)
     : context.constant(constantValue(context, form), type, span);
 }

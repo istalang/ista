@@ -219,7 +219,8 @@ export class FlowBuilder {
   /**
    * A temporary computed at `site`, of `type`, undefined where checking recorded none. `role` tells
    * it apart where `site` makes several (a loop's `step`); a further one with none is told apart by
-   * its order among `site`'s, which the flow, built from the checked tree alone, fixes.
+   * its order among `site`'s, which the flow, built from the checked tree alone, fixes. What it and
+   * `emit` record, `folded` takes back: a state either gains is undone there too.
    */
   temporary(site: NodeOf<string>, type: Type | undefined, role?: string): ValueId {
     const made = this.#temporaries.get(site) ?? 0;

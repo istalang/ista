@@ -22,7 +22,6 @@
  *   type holds, whose variant grows, and a conversion that runs code.
  */
 
-import { constructedVariant } from '../../../../syntax/declarations/field-defaults.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FlowChecker } from '../../../surface/body/checked-body.ts';
 import { isKeyedFit, type WrittenFit } from '../../../surface/body/checked-fit.ts';
@@ -32,18 +31,17 @@ import {
   formSemantics,
 } from '../../../surface/declared/constants/constant-form.ts';
 import {
+  isNoneOf,
   numericForm,
   numericType,
   unitForm,
 } from '../../../surface/declared/constants/literal-forms.ts';
-import { variantNamedIn } from '../../../surface/fields/named-variants.ts';
+import { variantConstructed } from '../../../surface/fields/named-variants.ts';
 import type { FlowValue, Made, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { entriesOf, namedParts } from '../../../surface/flow/made-parts.ts';
-import { mayBeNone } from '../../../types/algebra/index.ts';
 import type { Conversion } from '../../../types/fitting/fit/conversions/conversion.ts';
 import { directHolding } from '../../../types/identity/identity.ts';
-import { mayHold } from '../../../types/type/answers.ts';
-import { laidOut, namedValues } from '../../../types/type/fields/field-order.ts';
+import { laidOut } from '../../../types/type/fields/field-order.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { noneType } from '../../../types/type/primitives.ts';
@@ -88,10 +86,7 @@ function constantGiven(
     return undefined;
   }
   const constant = { form: operation.computation.form, type, made: false };
-  if (constant.form.kind !== 'primitive' || constant.form.value !== null || type === undefined) {
-    return constant;
-  }
-  return mayHold(mayBeNone(type, checker.typeRules), 'holds')
+  return type !== undefined && isNoneOf(checker.typeRules, constant.form, type)
     ? heldIn(type, { ...constant, type: noneType })
     : constant;
 }
@@ -290,21 +285,12 @@ function constantConstructed(
   type: Type,
   given: readonly Constant[],
 ): Constant | undefined {
-  const constructed = call.kind === 'function' ? constructedVariant(call.function) : undefined;
-  const variant =
-    constructed && variantNamedIn(checker, type, constructed.variant.name.text)?.variant;
   const fields = call.binding.flatMap((source) =>
     source.kind === 'argument' ? (given[source.index]?.form ?? []) : [],
   );
-  return type.kind === 'nominal' && variant !== undefined && fields.length === call.binding.length
-    ? made(
-        {
-          kind: 'variant',
-          type,
-          name: variant.name,
-          fields: laidOut(variant.fields, namedValues(variant.declared, fields)),
-        },
-        type,
-      )
-    : undefined;
+  const built =
+    call.kind === 'function' && fields.length === call.binding.length
+      ? variantConstructed(checker, type, call.function, fields)
+      : undefined;
+  return built && made({ kind: 'variant', ...built }, built.type);
 }
