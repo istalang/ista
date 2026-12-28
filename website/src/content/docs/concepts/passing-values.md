@@ -60,7 +60,7 @@ Messages that come before anyone waits are kept, so nothing is lost by coming ea
 
 ## A revertible message: taken back when nobody needs the answer
 
-`sendRevertible` sends a message that leaves the inbox when its sender lets go of it:
+[`sendRevertible`](/reference/inboxes/) sends a message that leaves the inbox when its sender lets go of it:
 
 ```ista
 ista async fn ask(desk: Inbox<String>, answers: Inbox<Bool>) -> Bool?:
@@ -110,7 +110,7 @@ Only [externs](/reference/externs/), the functions the host provides, do somethi
 | a [future](/reference/futures/) | one value, which arrives once and stays | whoever awaits it | no | — |
 | a [slot](/reference/slots/) | one value at a time | the sender for room, the taker for a value | no | goes with the slot |
 | an [inbox](/reference/inboxes/), with `send` | any number of messages, oldest first | only the receiver | no | is kept until taken, and goes with the inbox |
-| an inbox, with `sendRevertible` | a message that can be taken back | only the receiver | no | leaves when its sender lets go of it |
+| [an inbox, with `sendRevertible`](/reference/inboxes/) | a message that can be taken back | only the receiver | no | leaves when its sender lets go of it |
 | a [shared struct](/reference/shared-structs/) | fields that every holder reads and changes | nobody | no | — |
 | a [call into an instance](/reference/instances/) | its arguments, as copies | the caller, for the result | yes | — |
 | an [`extern sendable struct`](/reference/externs/) | what the host's functions take | as the host decides | yes | — |

@@ -34,7 +34,7 @@ A customer's `email` may be missing, `findOrder` may find nothing, and `parseAmo
 
 ## `is` and `match` give each outcome code of its own
 
-A test tells the cases apart, and after it the compiler knows which one it has. It is the form to choose when the missing value or the failure needs an answer of its own:
+A test with [`is` or `match`](/reference/patterns/) tells the cases apart, and after it the compiler knows which one it has. It is the form to choose when the missing value or the failure needs an answer of its own:
 
 ```ista
 fn addressOf(customer: Customer) -> String:
@@ -103,8 +103,8 @@ fn warmUp(text: String):
 
 A [panic](/concepts/errors-and-panics/) is for what should never happen: a bug, not a failure somebody can answer. It freezes the instance, the running piece of work, at its last save, and no `catch` sees it.
 
-- **`panic("…")`** stops where your code finds the bug.
-- **`value!`** gives the value, and panics when it is missing or an `Err`. It gets a warning outside tests, because `??`, `?` or a test nearly always says better what should happen.
+- **[`panic("…")`](/reference/errors/)** stops where your code finds the bug.
+- **[`value!`](/reference/optionals/)** gives the value, and panics when it is missing or an `Err`. It gets a warning outside tests, because `??`, `?` or a test nearly always says better what should happen.
 - **[`todo()`](/reference/own-messages/)** stands for a body you haven't written, as in `fn shippingCost(order: Order) -> Int: todo()`. Each one is a warning, running one panics, and a release build refuses a program that still has one.
 
 ```ista
@@ -117,12 +117,12 @@ fn firstPrice(prices: Array<Int>) -> Int:
 
 | Write | On `none` | On an `Err` | On a bug |
 | --- | --- | --- | --- |
-| [`x is None`, `x is Ok(v)`, `match`](/reference/patterns/) | runs that case's code | runs that case's code | |
-| [`x ?? other`](/reference/optionals/) | gives the value on the right | is refused on a `Result` | |
-| [`x?.name`](/reference/optionals/) | skips the rest of the chain, gives `none` | | |
-| [`x?`](/reference/errors/) | leaves the function with `none` | leaves the function with the `Err` | |
+| [`x is None`, `x is Ok(v)`, `match`](/reference/patterns/) | runs that case's code | runs that case's code | — |
+| [`x ?? other`](/reference/optionals/) | gives the value on the right | is refused on a `Result` | — |
+| [`x?.name`](/reference/optionals/) | skips the rest of the chain, gives `none` | — | — |
+| [`x?`](/reference/errors/) | leaves the function with `none` | leaves the function with the `Err` | — |
 | [`try { … } catch …`](/reference/errors/) | gives the handler's value | gives the handler's value | never sees a panic |
-| [`_ = f()`](/reference/errors/) | | ignores the `Result` | |
-| [`x!`](/reference/optionals/) | panics | panics with the error's text | |
-| [`panic("…")`](/reference/errors/) | | | freezes the instance at its last save |
-| [`todo()`](/reference/own-messages/) | | | panics when it runs |
+| [`_ = f()`](/reference/errors/) | — | ignores the `Result` | — |
+| [`x!`](/reference/optionals/) | panics | panics with the error's text | — |
+| [`panic("…")`](/reference/errors/) | — | — | freezes the instance at its last save |
+| [`todo()`](/reference/own-messages/) | — | — | panics when it runs |

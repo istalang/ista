@@ -68,7 +68,7 @@ In the language, `ista` is also a word you write: the mark of durable code. The 
 
 Someone who can write small programs but is new to this subject, and maybe to English. They want to understand it and get back to work.
 
-They read the docs in order: the start, the concepts, the tutorials, the how-tos, then the language reference. That order (`src/docs/page-list.ts`) goes from the whole to its parts, so a page may use what the pages before it taught, and nothing only a later page explains. Where it must touch such a thing, it says in a clause what it is and links there. A how-to stands before the reference, so it says a term of the reference in a clause and links there. Tools pages come after all of those. So:
+They read the docs in order: the start, the concepts, the tutorials, then the language reference. That order (`src/docs/page-list.ts`) goes from the whole to its parts, so a page may use what the pages before it taught, and nothing only a later page explains. Where it must touch such a thing, it says in a clause what it is and links there. How-to pages are listed before the reference, so that they are found, but they are looked up one at a time and not read in that order: a how-to says a term of the reference in a clause and links there, and a reference page may name a how-to among its next pages. Tools pages come after all of those. So:
 
 - Say in a few plain words what a term means where it first appears ("an inbox, a queue of messages inside the program"), then use that one term. Don't assume async code, queues, timers, or handlers are known.
 - Explain syntax that differs from common languages, once, in a clause. Don't explain what any programmer knows: variables, loops, strings, what a function's argument is.
@@ -110,9 +110,10 @@ Word counts leave out code. They are limits, not targets: shorter is better when
 - **Side by side** (the group of that name in `concepts/`, at most 1,200 words): a page that tells look-alike things apart, such as every word that stands before `fn`. Its description says which things. It has three parts, in this order:
   1. **All of them together,** before any heading: what the things have in common, and why they are taken for one another, in a paragraph or two.
   2. **A section for each thing,** named by the thing and what it is for. It says where the thing can be used, what problem it solves, why a reader may need it, and how it differs from the ones most like it, with a small example where the form is new. Things that only make sense together may share a section.
-  3. **The table, as the last section:** a row for each thing, a column for each way they differ, each cell a clause. It repeats nothing but the differences, so a reader who knows the things can look one up.
+  3. **The table, as the last section:** a row for each thing, a column for each way they differ, each cell a clause, and `—` where a column doesn't apply. It repeats nothing but the differences, so a reader who knows the things can look one up.
   - **It links to every page it draws on:** each thing to the page that explains it fully, in its section and in its row.
   - **It states no fact that its references and the pages of its things don't state.** It repeats their rules in its own sections, since a reader learns the difference there. Rare cases stay on the thing's page.
+  - **A reader may land on one cold,** from a search, so it says in a clause a term that an earlier concept page taught, and links there.
   - **These pages look alike on purpose.** Their headings still say what the section says.
 - **Reference** (`reference/`, at most 700 words): the problem in two or three sentences and one explained example. Then every form and rule the references give to someone writing programs, grouped under headings, each with a small example only where the sentence isn't enough.
 - **Tutorial** (`tutorials/`, at most 1,000 words): open with what the program does and what building it teaches, in two or three sentences. Each `##` is a step, and the site numbers it, so don't write the number. A step says why it is needed in a sentence, shows its code, and explains what is new in it. Say what the reader should see when they run something. Show the finished program whole at the end.
@@ -124,7 +125,7 @@ Word counts leave out code. They are limits, not targets: shorter is better when
 - Some facts on the current page have no source among the references, such as a measured output, a command, a link to another site or a fact about another product. Keep those as they are, and don't extend them.
 - Show output only where the current page has that output.
 - Don't lose a warning of the current page, nor a fact or link that a reader needs.
-- A rule that changes on a page changes on the side-by-side pages that compare its thing too: they repeat it, and nothing but a reader holds the two together.
+- A rule that changes on a page changes on the side-by-side pages that compare its thing too: they repeat it. Those are the pages of `concepts/` that link to the changed page, since each links every thing it compares.
 - Leave out how the compiler and runtime are built, section numbers of the specification, and paths in the repository. Say what the user meets.
 - Never mention these instructions, the references, or an earlier version of the page.
 

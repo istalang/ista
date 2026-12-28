@@ -92,8 +92,7 @@ From: spec 15.1, 15.2, 15.3, 5.4, 17.1, 17.2.
 Things: the kind (plain, durable, live), value or handle, sendable, inert, disposable.
 
 - Table: the question, the property, who decides it, what is refused.
-- Common types side by side: `Int`, a struct, `Array`, `Future`, `Inbox`, `Slot`, `Shared`, `WeakRef`,
-  `Instance`, a function value.
+- The table names the types that have each property; there is no second table of types.
 - A struct takes them from its fields.
 - Asking for one in generic code.
 

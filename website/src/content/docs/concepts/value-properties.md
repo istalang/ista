@@ -1,6 +1,6 @@
 ---
 title: What a value may do
-description: 'What decides where a value may go, side by side: its kind, whether it is a value or a handle, and whether it is sendable, inert or cleaned up. With the common types compared.'
+description: 'What decides where a value may go, side by side: its kind, whether it is a value or a handle, and whether it is sendable, inert or cleaned up.'
 references:
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
   - docs/spec/07-variables-and-references/04-sendable-and-inert-types.md

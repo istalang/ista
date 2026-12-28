@@ -19,7 +19,7 @@ Each of those has a word of its own, written where it happens. They are easy to 
 
 ## A copy: what giving a value away does
 
-Assigning, passing or returning a value gives a copy, and nothing is written for it. It is the right choice whenever the other side should not see what you do next:
+Assigning, passing or returning a value gives [a copy](/reference/copies/), and nothing is written for it. It is the right choice whenever the other side should not see what you do next:
 
 ```ista
 fn withoutCharge(order: Order) -> Order:
@@ -150,7 +150,7 @@ fn receipt() -> String:
 
 | Written | Where | What it does | Who sees a change |
 | --- | --- | --- | --- |
-| nothing | anywhere | gives a copy | only who made it |
+| [nothing](/reference/copies/) | anywhere | gives a copy | only who made it |
 | [`clone(items)`](/reference/copies/) | at a second holder of a list or a map | marks where a change copies | only who made it |
 | [`mut items`](/reference/parameter-words/) | before a parameter | makes it the function's own copy | the function alone |
 | [`esc order`](/reference/parameter-words/) | before a parameter | says the function keeps it | nobody: nothing changes |

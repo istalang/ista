@@ -146,4 +146,4 @@ An async function's type has a [mark](/reference/marks/), the word `ista` or `li
 | [trailing block](/reference/trailing-lambdas/) | `orders.filter { it.total > 100 }` | by `filter`, with `it` |
 | [block with parameters](/reference/trailing-lambdas/) | `orders.reduce(0) fn(sum, order): …` | by `reduce` |
 | [call for later](/reference/trailing-lambdas/) | `spawn place(order)` | by `spawn`, in a new instance |
-| [function's type](/reference/closures/) | `fn(Int) -> Unit` | |
+| [function's type](/reference/closures/) | `fn(Int) -> Unit` | — |

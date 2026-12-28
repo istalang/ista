@@ -91,13 +91,13 @@ fn total<S: { price: Int }>(items: Array<S>) -> Int:
 fn isOrigin<T extends Point>(point: T) -> Bool: point.x == 0 and point.y == 0
 ```
 
-`total` takes a list of items or a list of rooms. `T extends Point` asks the same with the fields of a struct that exists: any struct that has an `x` and a `y`.
+`total` takes a list of items or a list of rooms. [`T extends Point`](/reference/type-conditions/) asks the same with the fields of a struct that exists: any struct that has an `x` and a `y`.
 
 As the type of a parameter, the same braces mean something else: a [struct with exactly those fields](/reference/anonymous-structs/). A [getter](/reference/methods/) doesn't count as a field, and an enum, a union or a [shared struct](/reference/shared-structs/) has no shape. For those, use a trait.
 
 ## `S in Status` takes one member, and remembers which
 
-A parameter of a union type forgets which member it was given. Two conditions keep it. `T: Status` gives the caller's own type back, which may be one member or several. [`S in Status`](/reference/member-parameters/) stands for exactly one member, for code that differs for each:
+A parameter of a union type forgets which member it was given. Two conditions keep it. [`T: Status`](/reference/type-conditions/) gives the caller's own type back, which may be one member or several. [`S in Status`](/reference/member-parameters/) stands for exactly one member, for code that differs for each:
 
 ```ista
 type Status = "draft" | "sent" | "paid"
@@ -134,11 +134,11 @@ Inside the function nothing is known about the types in a pack, not even how man
 | Write | The type is known | A list of it holds | The body may |
 | --- | --- | --- | --- |
 | [`contact: Email \| Sms`](/reference/unions/) | while the program runs | a mix of its members | use what all members share, and `match` |
-| [two functions `send`](/reference/overloads/) | while compiling, from the arguments | | use its one type |
+| [two functions `send`](/reference/overloads/) | while compiling, from the arguments | — | use its one type |
 | [`<N: Notifier>`](/reference/type-conditions/) | at each call, while compiling | one type | call the trait's functions |
 | [`any(Notifier)`](/reference/any-types/) | while the program runs | a mix | call the trait's functions, read its getters |
 | [`<S: { price: Int }>`](/reference/shapes/) | at each call, while compiling | one struct type | read those fields |
 | [`<T extends Point>`](/reference/type-conditions/) | at each call, while compiling | one struct type | read `Point`'s fields |
-| [`<T: Status>`](/reference/type-conditions/) | at each call, while compiling | | use a `T` where a `Status` is asked |
-| [`<S in Status>`](/reference/member-parameters/) | at each call, while compiling | | count on one member |
-| [`<...A>`](/reference/packs/) | at each call, while compiling | | only pass them on |
+| [`<T: Status>`](/reference/type-conditions/) | at each call, while compiling | — | use a `T` where a `Status` is asked |
+| [`<S in Status>`](/reference/member-parameters/) | at each call, while compiling | — | count on one member |
+| [`<...A>`](/reference/packs/) | at each call, while compiling | — | only pass them on |
