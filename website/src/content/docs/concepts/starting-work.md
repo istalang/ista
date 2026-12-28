@@ -18,16 +18,16 @@ A call, a held future, `spawn` and a job all start work. They differ in where th
 
 | Write | The work runs | It is saved | Letting go of it | It gives |
 | --- | --- | --- | --- | --- |
-| `f(x)`, a [plain call](/reference/functions/) | at once, in your code | with your code | | its value |
-| [`await f(x)`](/reference/awaiting/) | in your instance | at the `await`, in durable code | | its value |
+| `f(x)`, a [plain call](/reference/functions/) | at once, in your code | with your code | — | its value |
+| [`await f(x)`](/reference/awaiting/) | in your instance | at the `await`, in durable code | — | its value |
 | `const call = f(x)`, an async call you hold | beside your code, in your instance | with your instance | stops it | a [future](/reference/futures/) |
 | [`await select:`](/reference/select/) | as its cases do | at the `await`, in durable code | cancels what the losing cases made | the winning case's value |
 | [`spawn f(x)`](/reference/instances/) | in a new instance | by itself, from your next save on | stops nothing | an `Instance` |
 | [`runtime.delegate f(x)`](/reference/jobs/) | in the process, after your next save | only the wait for its result | cancels it | a future |
-| [`runtime.once(name) f(x)`](/reference/programs/) | in the instance of that name, the first time only | in that instance | | its value |
-| `runtime.run(name) f(x)` | the same, every time | in that instance | | its value |
-| [`rt.call(name) f(x)`](/reference/instances/) | the same, every time | in that instance | stops nothing | a future of a `Result` |
-| [`await runtime.commit()`](/reference/awaiting/) | starts nothing | now, without waiting | | |
+| [`await runtime.once(name) f(x)`](/reference/programs/) | in the instance of that name, the first time only | in that instance | — | its value |
+| `await runtime.run(name) f(x)` | the same, every time | in that instance | — | its value |
+| [`rt.call(name) f(x)`](/reference/instances/) | the same, every time | in that instance | stops nothing | a `Result`, when awaited |
+| [`await runtime.commit()`](/reference/awaiting/) | starts nothing | now, without waiting | — | — |
 
 ## Inside one instance
 

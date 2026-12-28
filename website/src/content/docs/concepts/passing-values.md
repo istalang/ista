@@ -18,13 +18,13 @@ Futures, slots, inboxes and shared structs all take a value from one piece of ru
 
 | Thing | Carries | Who waits | Reaches another instance | An unread value |
 | --- | --- | --- | --- | --- |
-| a [future](/reference/futures/) | one value, which arrives once and stays | whoever awaits it | no | |
+| a [future](/reference/futures/) | one value, which arrives once and stays | whoever awaits it | no | — |
 | a [slot](/reference/slots/) | one value at a time | the sender until it is empty, the taker until it is full | no | goes with the slot |
 | an [inbox](/reference/inboxes/), with `send` | any number of messages, oldest first | only the receiver | no | is kept until taken, and goes with the inbox |
 | an inbox, with `sendRevertible` | a message that can be taken back | only the receiver | no | leaves the inbox when its sender lets go of it |
-| a [shared struct](/reference/shared-structs/) | fields that every holder reads and changes | nobody | no | |
-| a [call into an instance](/reference/instances/) | its arguments, as copies | the caller, for the result | yes | |
-| an [`extern sendable struct`](/reference/externs/), such as a queue of the host's | what the host's functions take | as the host decides | yes: all instances share it | |
+| a [shared struct](/reference/shared-structs/) | fields that every holder reads and changes | nobody | no | — |
+| a [call into an instance](/reference/instances/) | its arguments, as copies | the caller, for the result | yes | — |
+| an [`extern sendable struct`](/reference/externs/), such as a queue of the host's | what the host's functions take | as the host decides | yes: all instances share it | — |
 
 ## One value or many
 
@@ -38,7 +38,7 @@ A shared struct carries no message. Every holder sees its fields as they are now
 
 ## Inside an instance or across
 
-The first five belong to the memory of one instance. They are saved with it, and [none of them can be sent](/reference/sendable-values/) to another instance or to the host.
+Futures, slots, inboxes and shared structs belong to the memory of one instance, and [none of them can be sent](/reference/sendable-values/) to another instance or to the host.
 
 Another instance, or the host, calls a function in the instance by its name, and that function sends into an inbox there. The inbox is an `ista const`, which each instance makes for itself, so every order has its own. [Deliver an event to running work](/how-to/deliver-events/) shows the host's side.
 

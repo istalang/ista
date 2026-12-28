@@ -15,7 +15,7 @@ next:
   - reference/externs
 ---
 
-Several words can stand before `fn`, and three of them also stand before `struct`, where they say something else.
+Several words can stand before `fn` or `struct`, and two of them, `live` and `sendable`, say one thing before `fn` and another before `struct`.
 
 | Word | Stands before | It says |
 | --- | --- | --- |
@@ -28,8 +28,10 @@ Several words can stand before `fn`, and three of them also stand before `struct
 | `extern` | `fn`, `struct`, a value's name | [the host provides it](/reference/externs/), so it has no body |
 | `sendable` | `fn` in a type | such a function [may go to another instance](/reference/sendable-values/) |
 | `inert` | `fn` in a type | such a function [holds nothing that needs cleanup](/reference/sendable-values/) |
+| `live` | `extern struct` | a [value of the host's](/reference/externs/) that belongs to this process, such as a connection |
+| `sendable` | `extern struct` | one thing of the host's that [all instances share](/reference/externs/), such as a queue |
 | `shared` | `struct` | a struct made with `new`, whose [copies all lead to the same fields](/reference/shared-structs/) |
-| `shared`, `sendable`, `live` | `extern struct` | how a [type of the host's](/reference/externs/) behaves |
+| `shared` | `extern struct` | a value of the host's that [stays in one instance](/reference/externs/) |
 
 ## Only a mark decides who calls whom
 
@@ -37,13 +39,9 @@ A mark is `ista`, `live` or a type parameter in their place. Durable code calls 
 
 No other word changes that. An `async fn` without a mark isn't plain, though: it [takes the mark of the code that calls it](/reference/marks/). An `extern live async fn` is live like any other, so durable code hands it over as a [job](/reference/jobs/).
 
-## Before `struct`, three words mean something else
+## `live` and `sendable` stand in two places
 
-| Word | Before `fn` | Before `struct` |
-| --- | --- | --- |
-| `live` | the function is live code | `extern live struct`: a value of this process, such as a connection, which only live code holds |
-| `sendable` | in a type, the function may be sent | `extern sendable struct`: one thing that all instances share, such as a queue |
-| `shared` | never stands there | `shared struct`: your own, reached from many places. `extern shared struct`: the host's, which stays in one instance |
+Each has two rows above. Before `fn`, `live` is about code: the function waits in memory. Before `extern struct` it is about values, which only live code may hold. Before `fn` in a type, `sendable` lets a function go to another instance. Before `extern struct` it names one thing that every instance reaches.
 
 ## Which go together, and in what order
 
