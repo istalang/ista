@@ -18,11 +18,13 @@
 import { type Building, builtTypeOf } from '../../definition/analysis/built-types.ts';
 import type { Instruction, InstructionOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
+import { isSlot } from '../../definition/tables/dictionaries.ts';
 import { startsExecution } from '../../definition/tables/functions.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';
-import { constantExpression, literal } from '../literal.ts';
+import { spending } from '../control/fuel.ts';
+import { builtInPlace, constantExpression, literal } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionaries.ts';
 import type { EntryScope } from './entry-scope.ts';
@@ -71,19 +73,23 @@ function building<Built extends Instruction & { readonly dst: Register }>(
 
 /** Each kind's line, of the instruction at `at`. */
 const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], string> = {
-  constant: (scope, i) =>
-    assigned(
-      scope,
-      i.dst,
-      freshRead(
-        scope,
-        i,
-        operandRead(scope, i.constant, (constant) =>
-          constantExpression(scope.constants, constant, scope.spell.constant),
-        ),
-      ),
-      '',
-    ),
+  // The pool's own; or, `fresh` in a counted register, a value of the register's own: built
+  // where it stands when small, else the copy `fresh` walks. Any other register's value is copied
+  // by every write.
+  constant: (scope, i) => {
+    const anew = i.fresh === true && holdsCounted(scope, i.dst);
+    const inPlace =
+      anew && !isSlot(i.constant)
+        ? builtInPlace(scope.constants[i.constant], scope.spell.type)
+        : undefined;
+    if (inPlace !== undefined) {
+      return `${spending(inPlace.units)} ${assigned(scope, i.dst, inPlace.text, '')}`;
+    }
+    const pooled = operandRead(scope, i.constant, (constant) =>
+      constantExpression(scope.constants, constant, scope.spell.constant),
+    );
+    return assigned(scope, i.dst, anew ? `fresh(${pooled})` : pooled, '');
+  },
   move: building((scope, i) => scope.nameOf(i.src)),
   copy: (scope, i) =>
     i.cause === 'clone'
@@ -228,18 +234,6 @@ export function parking(scope: EntryScope): string {
 export function resumed(scope: EntryScope, park: InstructionOf<'park'>, edges: Edges): string {
   const decision = scope.nameOf(park.dst);
   return `${decision} = frame.decision; frame.decision = undefined; ${when(`${decision} === STOP`, edges.to(park.stop))}`;
-}
-
-/**
- * What a `constant` reads of the pool's `pooled`: itself, or for a `fresh` one in a counted
- * register a copy of its own; any other register's value is copied by every write.
- */
-function freshRead(
-  scope: HolderScope,
-  { dst, fresh }: { readonly dst: Register; readonly fresh?: true | undefined },
-  pooled: string,
-): string {
-  return fresh === true && holdsCounted(scope, dst) ? `fresh(${pooled})` : pooled;
 }
 
 /**

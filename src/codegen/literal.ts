@@ -10,7 +10,9 @@
  *   move every line after and so the instruction each line names (entry.ts).
  */
 
-import type { Value } from '../definition/values/values.ts';
+import { childValues, type Value } from '../definition/values/values.ts';
+import { recordUnits } from '../foundation/language/fuel-units.ts';
+import { recordOf } from './control/built-units.ts';
 
 /**
  * The expression of constant `index` of `constants`: a primitive inline, anything else its local,
@@ -37,6 +39,66 @@ export function constantLines(constants: readonly Value[]): readonly string[] {
 
 function isComposite(value: Value | undefined): boolean {
   return value !== null && typeof value === 'object';
+}
+
+/** How many values, nodes and their parts, a constant is built of where it stands: past them the pool's is walked, in less code. */
+const fewParts = 16;
+
+/** A constant built where it stands: the calls building it, and the units they spend. */
+interface BuiltInPlace {
+  readonly text: string;
+  readonly units: number;
+}
+
+/**
+ * `value` as the calls of the builders making it anew, each node held by what holds it
+ * (runtime/run/compiled/value-builders.ts), at the units the instructions building it would spend
+ * (control/built-units.ts): a loop making a small literal runs them faster than a walk of the
+ * pool's. None for one of many parts, or holding what no builder here makes.
+ */
+export function builtInPlace(
+  value: Value | undefined,
+  spellType: (index: number) => string,
+): BuiltInPlace | undefined {
+  const built = { units: 0, parts: 0 };
+  const text = value === undefined ? undefined : builderCall(value, spellType, built);
+  return text === undefined || built.parts > fewParts ? undefined : { text, units: built.units };
+}
+
+function builderCall(
+  value: Value,
+  spellType: (index: number) => string,
+  built: { units: number; parts: number },
+): string | undefined {
+  built.parts += 1;
+  if (value === null || typeof value !== 'object') {
+    return literal(value);
+  }
+  const parts = childValues(value).flatMap((part) => builderCall(part, spellType, built) ?? []);
+  if (parts.length < childValues(value).length) {
+    return undefined;
+  }
+  const listed = `[${parts.join(', ')}]`;
+  switch (value.kind) {
+    case 'tuple':
+    case 'array':
+      built.units += recordOf(parts);
+      return `${value.kind}(${listed})`;
+    case 'struct':
+      built.units += recordOf(parts);
+      return `struct(${spellType(value.type)}, ${listed})`;
+    case 'variant':
+      built.units += recordOf(parts);
+      return `variant(${spellType(value.type)}, ${String(value.variant)}, ${listed})`;
+    case 'map': {
+      // Its entries are spent as the map takes them (control/built-units.ts).
+      built.units += recordUnits;
+      const entries = value.entries.map((_, at) => `[${parts[2 * at]}, ${parts[2 * at + 1]}]`);
+      return `mapOf([${entries.join(', ')}])`;
+    }
+    default:
+      return undefined;
+  }
 }
 
 /** `data`, built of JSON, bigints and numbers, as a JavaScript expression. */
