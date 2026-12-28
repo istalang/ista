@@ -35,7 +35,7 @@ import { type Conversion, conversionsOf } from '../../../../types/fitting/any-co
 import { isKnown } from '../../../../types/parts/knowing.ts';
 import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 import { isGeneric } from '../edges.ts';
-import { chainBudget, instanceCost } from './chain-budget.ts';
+import { budgetCount, keyWithinBudget } from './chain-budget.ts';
 import { DecidedReads } from './decided-reads.ts';
 import { type DecidedConversion, LeftConversions } from './left-conversions.ts';
 
@@ -79,11 +79,10 @@ export class InstanceChains {
    * one, and reported by whoever checks `call`.
    */
   followed(call: Instance): Followed {
-    // One past a whole budget is told before its key is spelled, as long as the instance is large.
-    if (instanceCost(call.typeArguments) > chainBudget) {
+    const key = keyWithinBudget(this.#checker.typeKeys, call.function, call.typeArguments);
+    if (key === undefined) {
       return past;
     }
-    const key = instanceKey(this.#checker.typeKeys, call);
     const all = this.decidedBy(call);
     if (!(this.#passed.has(key) || this.#passes(all))) {
       return past;
@@ -100,27 +99,20 @@ export class InstanceChains {
    * nothing. Every instance it visited passes then, its walk being part of this one.
    */
   #passes(first: readonly DecidedConversion[]): boolean {
-    const seen = new Set<string>();
-    let left = chainBudget;
+    const budget = budgetCount(this.#checker.typeKeys);
     const pending = first.map(({ conversion }) => conversion);
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       for (const call of this.#carriedBy(next)) {
-        const cost = instanceCost(call.typeArguments);
-        if (cost > chainBudget || this.closed.isPast(call.function)) {
+        const counted = budget.count(call.function, call.typeArguments);
+        if (counted === 'past' || this.closed.isPast(call.function)) {
           return false;
         }
-        const key = instanceKey(this.#checker.typeKeys, call);
-        if (!seen.has(key)) {
-          seen.add(key);
-          left -= cost;
-          if (left < 0) {
-            return false;
-          }
+        if (counted === 'new') {
           pending.push(...this.decidedBy(call).map(({ conversion }) => conversion));
         }
       }
     }
-    for (const key of seen) {
+    for (const key of budget.counted) {
       this.#passed.add(key);
     }
     return true;
@@ -151,12 +143,4 @@ export class InstanceChains {
         }),
       );
   }
-}
-
-/** What tells one instance of a function from another: the function and its type arguments. */
-function instanceKey(
-  typeKeys: CheckerContext['typeKeys'],
-  { function: declaration, typeArguments }: Instance,
-): string {
-  return [typeKeys.identityOf(declaration), ...typeArguments.map(typeKeys.typeKey)].join(' ');
 }

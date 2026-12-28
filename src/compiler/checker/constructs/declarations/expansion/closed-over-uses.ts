@@ -38,7 +38,7 @@ import { substitute, substituteAny } from '../../../types/parts/substitution.ts'
 import { substitutionFor } from '../../../types/parts/substitution-building.ts';
 import { mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import type { AnyType, OpenKey, Type } from '../../../types/type/index.ts';
-import { chainBudget, instanceCost } from './chains/chain-budget.ts';
+import { budgetCount } from './chains/chain-budget.ts';
 import { isFielded, typeUsesIn } from './types.ts';
 
 /** How a call maps the types of what its callee holds. */
@@ -124,35 +124,19 @@ export class ClosedUses {
    */
   #reachesPast(root: Generic): boolean {
     const checker = this.#checker;
-    const { identityOf, typeKey } = checker.typeKeys;
     const own = ownParametersOf(root);
-    const counted = new Set<string>();
-    /** What counting `use` adds: nothing counted before; a key is spelled only within the budget. */
-    const adds = ({ used, typeArguments }: Use): number => {
-      const cost = instanceCost(typeArguments);
-      if (cost > chainBudget) {
-        return cost;
-      }
-      const key = [identityOf(used), ...typeArguments.map(typeKey)].join(' ');
-      if (counted.has(key)) {
-        return 0;
-      }
-      counted.add(key);
-      return cost;
-    };
+    const budget = budgetCount(checker.typeKeys);
     const through = new Set<Generic>([root]);
     const pending: (Use | { readonly left: Generic })[] = [...this.#usesOf(root)];
-    let cost = 0;
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       if ('left' in next) {
         through.delete(next.left);
       } else {
-        const added = adds(next);
-        cost += added;
-        if (cost > chainBudget) {
+        const counted = budget.count(next.used, next.typeArguments);
+        if (counted === 'past') {
           return true;
         }
-        if (added > 0 && !through.has(next.used)) {
+        if (counted === 'new' && !through.has(next.used)) {
           through.add(next.used);
           const { type } = typeMappingOf(checker, next.used.typeParameters, next.typeArguments);
           const brought = this.#usesOf(next.used)
