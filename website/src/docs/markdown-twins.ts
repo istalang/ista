@@ -55,7 +55,7 @@ export function everyPage(pages: readonly Page[]): string {
 
 const introduction = `# ${site.name}
 
-> A strongly typed language for durable workflows: programs that wait for days, survive restarts, and clean up after themselves, in plain control flow.
+> A typed language where an \`await\` survives a crash or restart: durable workflows, written as ordinary code, that wait for days and clean up after themselves.
 
 - [The skill for coding agents](${site.url}/skill.md): what an agent needs to write ${site.name}, in one file.
 - [Every page in one file](${site.url}/llms-full.txt)`;

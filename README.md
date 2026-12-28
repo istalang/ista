@@ -6,11 +6,11 @@
 </picture>
 </h1>
 
-**A typed language for programs that wait.** A function can pause for days, survive a crash or a restart, and carry on from the same line. It is saved at every `await`.
+**A typed language where an `await` survives a crash or restart.** Durable workflows, written as ordinary code: a function is saved at every `await`, so it can pause for days and carry on from the same line, with no replay and no workflow server to run.
 
-[Documentation](https://istalang.com) · [Quickstart](https://istalang.com/start/quickstart/) · [Why Ista](https://istalang.com/start/why-ista/) · [Agent skill](skills/ista/SKILL.md)
+[Why Ista](https://istalang.com/start/why-ista/) · [Quickstart](https://istalang.com/start/quickstart/) · [Agent skill](skills/ista/SKILL.md) · [VS Code extension](https://marketplace.visualstudio.com/items?itemName=istalang.ista)
 
-```ista title="expense.ista"
+```py title="expense.ista"
 from '/std/inbox' import Inbox
 from '/std/time' import * as time
 
@@ -76,14 +76,14 @@ Each has a limit. [Why Ista](https://istalang.com/start/why-ista/) gives them, a
 
 ## How it compares
 
-| | You write | To continue after a crash | You run |
-| --- | --- | --- | --- |
-| **Ista** | its own language | loads the saved program, and goes on from its last `await` | your own process and a store |
-| **Temporal** | [a library in your language](https://docs.temporal.io/encyclopedia/temporal-sdks) | [replays](https://docs.temporal.io/workflow-definition) the workflow's code, which must be deterministic | [the Temporal Service](https://docs.temporal.io/temporal-service) and your workers |
-| **Restate** | [a library in your language](https://docs.restate.dev/) | [replays a journal](https://docs.restate.dev/concepts/durable_execution) of the steps it finished | [the Restate server](https://docs.restate.dev/references/architecture) and your services |
-| **DBOS** | [a library in your language](https://docs.dbos.dev/architecture) | runs [the workflow, which must be deterministic](https://docs.dbos.dev/typescript/tutorials/workflow-tutorial), from its last finished step | [your own process and Postgres](https://docs.dbos.dev/architecture) |
-| **AWS Step Functions** | [a state machine in JSON](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-amazon-states-language.html) | in a Standard workflow, [the service saves the state between steps](https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html) | [nothing: it is a service of AWS](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html) |
-| **Camunda** | [a BPMN diagram](https://docs.camunda.io/docs/components/modeler/bpmn/bpmn-primer/) | [its engine](https://docs.camunda.io/docs/components/zeebe/technical-concepts/internal-processing/) keeps where the process stands | the engine [on your servers](https://docs.camunda.io/docs/self-managed/about-self-managed/), or [their cloud](https://docs.camunda.io/docs/components/saas/saas/) |
+|                        | You write                                                                                                            | To continue after a crash                                                                                                                             | You run                                                                                                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ista**               | its own language                                                                                                     | loads the saved program, and goes on from its last `await`                                                                                            | your own process and a store                                                                                                                                      |
+| **Temporal**           | [a library in your language](https://docs.temporal.io/encyclopedia/temporal-sdks)                                    | [replays](https://docs.temporal.io/workflow-definition) the workflow's code, which must be deterministic                                              | [the Temporal Service](https://docs.temporal.io/temporal-service) and your workers                                                                                |
+| **Restate**            | [a library in your language](https://docs.restate.dev/)                                                              | [replays a journal](https://docs.restate.dev/concepts/durable_execution) of the steps it finished                                                     | [the Restate server](https://docs.restate.dev/references/architecture) and your services                                                                          |
+| **DBOS**               | [a library in your language](https://docs.dbos.dev/architecture)                                                     | runs [the workflow, which must be deterministic](https://docs.dbos.dev/typescript/tutorials/workflow-tutorial), from its last finished step           | [your own process and Postgres](https://docs.dbos.dev/architecture)                                                                                               |
+| **AWS Step Functions** | [a state machine in JSON](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-amazon-states-language.html) | in a Standard workflow, [the service saves the state between steps](https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html) | [nothing: it is a service of AWS](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)                                                              |
+| **Camunda**            | [a BPMN diagram](https://docs.camunda.io/docs/components/modeler/bpmn/bpmn-primer/)                                  | [its engine](https://docs.camunda.io/docs/components/zeebe/technical-concepts/internal-processing/) keeps where the process stands                    | the engine [on your servers](https://docs.camunda.io/docs/self-managed/about-self-managed/), or [their cloud](https://docs.camunda.io/docs/components/saas/saas/) |
 
 Ista has no hosted service and no dashboard, and its workflows are written in one language. If you need one of those, take an engine that has it.
 
@@ -91,12 +91,12 @@ Ista has no hosted service and no dashboard, and its workflows are written in on
 
 Models have seen little Ista. [The skill](skills/ista/SKILL.md) ships in the package and teaches it in about 5,800 tokens. We measure it on 14 tasks, from small functions to apps with screens, asked three times each, nine for DeepSeek with the skill. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
 
-| Answers that passed | With nothing | With the skill's main file |
-| --- | --- | --- |
-| Claude Opus 5.6, the 10 tasks | 4 of 30 | 30 of 30 |
-| Claude Opus 5.6, the 4 kept aside | 0 of 12 | 12 of 12 |
-| DeepSeek V4.1 Flash, the 10 tasks | 1 of 30 | 50 of 90 |
-| DeepSeek V4.1 Flash, the 4 kept aside | 0 of 12 | 7 of 36 |
+| Answers that passed                   | With nothing | With the skill's main file |
+| ------------------------------------- | ------------ | -------------------------- |
+| Claude Opus 5.6, the 10 tasks         | 4 of 30      | 30 of 30                   |
+| Claude Opus 5.6, the 4 kept aside     | 0 of 12      | 12 of 12                   |
+| DeepSeek V4.1 Flash, the 10 tasks     | 1 of 30      | 50 of 90                   |
+| DeepSeek V4.1 Flash, the 4 kept aside | 0 of 12      | 7 of 36                    |
 
 [Set up your coding agent](https://istalang.com/start/coding-agents/) shows how to install it. The full results are in [the benchmark's report](scripts/skill-bench/reports/skill.md), and those with nothing in [the first one](scripts/skill-bench/reports/skill-first.md).
 

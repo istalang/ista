@@ -1,9 +1,9 @@
 {
   "name": "ista",
   "displayName": "Ista",
-  "description": "Ista (.ista): colors, errors as you type, completion, hover, navigation, rename and formatting",
+  "description": "Ista, the typed language where an await survives a crash or restart: highlighting, errors as you type, completion, hover, go to definition, find references, rename, quick fixes and formatting.",
   "publisher": "istalang",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "license": "Apache-2.0 WITH LLVM-exception",
   "homepage": "https://istalang.com/tools/editors/",
   "repository": {

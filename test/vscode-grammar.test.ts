@@ -1,9 +1,7 @@
 /**
  * The VS Code grammar is JSON that VS Code loads as is, so it cannot import the scanner's word
- * list, the heads' modifiers or the language's primitive types. It spells them out instead, the
- * reserved words grouped by highlighting scope, and this test holds those copies to the
- * originals: a keyword, a modifier or a primitive added to the language fails here until it is
- * highlighted.
+ * list or the heads' modifiers. It spells them out instead, and this test holds those copies to
+ * the originals: a keyword or a modifier added to the language fails here until it is highlighted.
  */
 
 import { readFileSync } from 'node:fs';
@@ -14,7 +12,6 @@ import { isKeyword, keywords } from '../src/compiler/syntax/tokens/words/keyword
 import { modifierGroups } from '../src/compiler/syntax/tokens/words/modifiers.ts';
 import { parameterWords } from '../src/compiler/syntax/tokens/words/parameter-words.ts';
 import { conditionRelations } from '../src/compiler/syntax/tokens/words/type-words.ts';
-import { primitiveNames } from '../src/foundation/language/primitives.ts';
 import { compareOrdered } from '../src/foundation/language/values/order.ts';
 
 const grammarShape = z.object({
@@ -25,8 +22,7 @@ const grammarShape = z.object({
     }),
     modifier: z.object({ match: z.string() }),
     declaration: z.object({ patterns: z.array(z.object({ match: z.string() })) }),
-    keyword: z.object({ patterns: z.array(z.object({ match: z.string() })) }),
-    type: z.object({ patterns: z.array(z.object({ name: z.string(), match: z.string() })) }),
+    keyword: z.object({ match: z.string() }),
   }),
 });
 
@@ -45,17 +41,8 @@ function alternationWords(pattern: string): string[] {
 }
 
 it('highlights exactly the reserved words', () => {
-  const highlighted = grammar.repository.keyword.patterns.flatMap((p) => alternationWords(p.match));
-  expect(highlighted.toSorted()).toEqual(keywords.toSorted());
-});
-
-it('highlights exactly the primitive types as primitives', () => {
-  const primitives = grammar.repository.type.patterns.filter(
-    ({ name }) => name === 'support.type.primitive.ista',
-  );
-  expect(primitives.flatMap((p) => alternationWords(p.match)).toSorted()).toEqual(
-    primitiveNames.toSorted(compareOrdered),
-  );
+  const highlighted = alternationWords(grammar.repository.keyword.match);
+  expect(highlighted.toSorted(compareOrdered)).toEqual(keywords.toSorted(compareOrdered));
 });
 
 const isContextual = (word: string) => !isKeyword(word);

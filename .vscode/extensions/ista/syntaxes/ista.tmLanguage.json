@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "Ista",
   "scopeName": "source.ista",
+  "comment": "The server highlights after this grammar has (src/editor/language-service/semantic-tokens/), and VS Code colors each of its kinds as a scope of its own: a keyword as keyword.control, an operator as keyword.operator, a variable as variable.other.readwrite, a property as variable.other.property, a type as entity.name.type and else support.type, a function as entity.name.function and else support.function, a method as entity.name.function.member, a decorator as entity.name.decorator, a regex as constant.regexp. So a token here takes the scope of the kind the server gives it, with nothing finer a theme could color apart, and a kind of two scopes takes both, the first innermost: the colors then stay as they are when the server answers.",
   "patterns": [
     { "include": "#comment" },
     { "include": "#string" },
@@ -11,11 +12,11 @@
     { "include": "#modifier" },
     { "include": "#contextual" },
     { "include": "#keyword" },
-    { "include": "#variable" },
-    { "include": "#type" },
     { "include": "#call" },
+    { "include": "#member" },
+    { "include": "#type" },
     { "include": "#number" },
-    { "include": "#item" },
+    { "include": "#name" },
     { "include": "#operator" },
     { "include": "#punctuation" }
   ],
@@ -75,48 +76,86 @@
     },
     "regex": {
       "match": "(?:^(?=[ \\t]*/[^/])|(?<=[(\\[{:;,=+*/%&|^~<>-])|(?<=\\?\\?)|(?<=\\bwhile)|(?<=\\belif)|(?<=\\bcase)|(?<=\\bmatch)|(?<=\\breturn)|(?<=\\bif)|(?<=\\bin)|(?<=\\bawait)|(?<=\\band)|(?<=\\bor)|(?<=\\bnot))[ \\t]*(/(?!/)(?:\\\\.|\\[\\^?\\]?(?:\\\\.|\\[:\\^?[A-Za-z]+:\\]|[^\\]\\\\])*\\]|[^/\\\\\\[\\r\\n])+/[a-zA-Z]*)",
-      "captures": { "1": { "name": "string.regexp.ista" } }
+      "captures": { "1": { "name": "constant.regexp.ista" } }
     },
     "annotation": {
-      "name": "storage.type.annotation.ista",
-      "match": "@[A-Za-z_][A-Za-z0-9_]*"
+      "comment": "An annotation is a struct value (spec §5.5): its name is the struct's, a type.",
+      "match": "(@)(?:([A-Za-z_][A-Za-z0-9_]*)\\b(?!\\.))?",
+      "captures": {
+        "1": { "name": "entity.name.function.ista entity.name.decorator.ista" },
+        "2": { "name": "support.type.ista entity.name.type.ista" }
+      }
     },
     "declaration": {
       "patterns": [
         {
           "comment": "`implements` is a word only on a struct's or an enum's head, after its name and type parameters (spec §8.2): `fn implements(…)` keeps it a name.",
-          "match": "\\b(struct|enum)\\s+([A-Za-z_][A-Za-z0-9_]*)(\\s*<[^<>]*(?:<[^<>]*>[^<>]*)*>)?\\s+(implements)\\b",
+          "match": "\\b(struct)\\s+([A-Za-z_][A-Za-z0-9_]*)(\\s*<[^<>]*(?:<[^<>]*>[^<>]*)*>)?\\s+(implements)\\b",
           "captures": {
-            "1": { "name": "storage.type.ista" },
-            "2": { "name": "entity.name.type.ista" },
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "entity.name.type.struct.ista" },
             "3": { "patterns": [{ "include": "$self" }] },
-            "4": { "name": "keyword.other.implements.ista" }
+            "4": { "name": "keyword.control.ista" }
           }
         },
         {
-          "match": "\\b(struct|enum|trait)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "\\b(enum)\\s+([A-Za-z_][A-Za-z0-9_]*)(\\s*<[^<>]*(?:<[^<>]*>[^<>]*)*>)?\\s+(implements)\\b",
           "captures": {
-            "1": { "name": "storage.type.ista" },
-            "2": { "name": "entity.name.type.ista" }
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "entity.name.type.enum.ista" },
+            "3": { "patterns": [{ "include": "$self" }] },
+            "4": { "name": "keyword.control.ista" }
+          }
+        },
+        {
+          "match": "\\b(struct)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "entity.name.type.struct.ista" }
+          }
+        },
+        {
+          "match": "\\b(enum)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "entity.name.type.enum.ista" }
+          }
+        },
+        {
+          "match": "\\b(trait)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "entity.name.type.interface.ista" }
           }
         },
         {
           "comment": "`shape` is a word only before a declaration's name (spec §8.6), the name then followed by its entries, its type parameters or the line's end: `fn f(shape: Figure)` and `for shape in shapes:` keep it a name.",
           "match": "\\b(shape)\\s+([A-Za-z_][A-Za-z0-9_]*)(?=\\s*(?:[{:<]|$))",
           "captures": {
-            "1": { "name": "storage.type.ista" },
-            "2": { "name": "entity.name.type.ista" }
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "entity.name.type.interface.ista" }
+          }
+        },
+        {
+          "comment": "A function whose first parameter is `self` is a method (spec §6.2).",
+          "match": "\\b(fn)\\s+(?:(get)\\s+(?=[A-Za-z_]))?(?:([A-Za-z_][A-Za-z0-9_]*)(\\.))?([A-Za-z_][A-Za-z0-9_]*)(?=(?:<.*>)?\\(\\s*self\\b)",
+          "captures": {
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "keyword.control.ista" },
+            "3": { "name": "support.type.ista entity.name.type.ista" },
+            "4": { "name": "punctuation.accessor.ista" },
+            "5": { "name": "support.function.ista entity.name.function.member.ista" }
           }
         },
         {
           "comment": "Only `fn name(` and `fn name<` declare: `fn x: x > 0` is a lambda. `get` before a name makes a getter (spec §5.2): `fn get(` names a function `get`.",
           "match": "\\b(fn)\\s+(?:(get)\\s+(?=[A-Za-z_]))?(?:([A-Za-z_][A-Za-z0-9_]*)(\\.))?([A-Za-z_][A-Za-z0-9_]*)(?=\\s*[(<])",
           "captures": {
-            "1": { "name": "storage.type.function.ista" },
-            "2": { "name": "storage.modifier.ista" },
-            "3": { "name": "entity.name.type.ista" },
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "keyword.control.ista" },
+            "3": { "name": "support.type.ista entity.name.type.ista" },
             "4": { "name": "punctuation.accessor.ista" },
-            "5": { "name": "entity.name.function.ista" }
+            "5": { "name": "support.function.ista entity.name.function.ista" }
           }
         }
       ]
@@ -124,7 +163,7 @@
     "modifier": {
       "comment": "A head's contextual modifiers, before its other modifiers and its `fn`, `struct` or `const`, in any order (spec §2.2); test/vscode-grammar.test.ts holds them to the parser's.",
       "match": "\\b(confined|shared|sendable|inert|live|ista)\\b(?=(?:\\s+(?:confined|extern|async|shared|sendable|inert|live|ista))*\\s+(?:fn|struct|const)\\b)",
-      "captures": { "1": { "name": "storage.modifier.ista" } }
+      "captures": { "1": { "name": "keyword.control.ista" } }
     },
     "contextual": {
       "comment": "Keywords only in one position each (spec §2.2), ordinary names everywhere else.",
@@ -132,65 +171,75 @@
         {
           "match": "^\\s*(type)\\s+([A-Za-z_][A-Za-z0-9_]*)(?=\\s*(<[^=]*>)?\\s*=)",
           "captures": {
-            "1": { "name": "storage.type.alias.ista" },
-            "2": { "name": "entity.name.type.ista" }
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "support.type.ista entity.name.type.ista" }
           }
         },
         {
           "comment": "A trait's associated type requirement, `type Key` or `type Key: C` (spec §8.2, proposal 22).",
           "match": "^\\s*(type)\\s+([A-Z][A-Za-z0-9_]*)(?=\\s*(?:(?::|\\b(?:in|extends|within|exactly)\\b).*)?$)",
           "captures": {
-            "1": { "name": "storage.type.alias.ista" },
-            "2": { "name": "entity.name.type.ista" }
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "support.type.ista entity.name.type.ista" }
           }
         },
         {
           "comment": "A type `match` case's type variable, `infer T` (spec §4.6).",
           "match": "\\b(infer)\\s+(?=[A-Za-z_(])",
-          "captures": { "1": { "name": "keyword.operator.type.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "comment": "A value's declared type in a type, `typeof(app.forms)` (spec §5.2): a keyword only before `(`.",
           "match": "\\b(typeof)(?=\\()",
-          "captures": { "1": { "name": "keyword.operator.type.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "comment": "A condition's relation words before what they relate (proposal 22, Rule 7); test/vscode-grammar.test.ts holds them to the parser's.",
           "match": "\\b(extends|within|exactly)\\s+(?=[A-Za-z_({\"0-9-])",
-          "captures": { "1": { "name": "keyword.operator.type.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "comment": "A signature's context clause after its parameters, `using{…}`, `using Ctx` (spec §6.1).",
           "match": "(?<=\\))\\s*(using)\\b(?=\\s*[A-Za-z_{])",
-          "captures": { "1": { "name": "storage.modifier.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "match": "\\b(new)\\s+(?=[A-Za-z_])",
-          "captures": { "1": { "name": "keyword.operator.new.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "comment": "An import or a re-export starts a module item with `from` and its path; `export` follows the path (§13.1).",
           "match": "^(from)(?=\\s*['\"])",
-          "captures": { "1": { "name": "keyword.control.import.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
+        },
+        {
+          "comment": "A whole module imported under a name (§13.1): the name is a namespace where it is given, a variable where it is used.",
+          "match": "\\b(import)\\s*(\\*)\\s*(as)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.ista" },
+            "2": { "name": "keyword.operator.ista" },
+            "3": { "name": "keyword.control.ista" },
+            "4": { "name": "entity.name.namespace.ista" }
+          }
         },
         {
           "match": "(?<=['\"])\\s+(export)\\b",
-          "captures": { "1": { "name": "keyword.control.import.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "comment": "`gives` and `takes` before a type parameter's name or `...` (§8.1).",
           "match": "\\b(gives|takes)\\s+(?=(?:\\.\\.\\.)?[A-Z])",
-          "captures": { "1": { "name": "storage.modifier.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "comment": "A parameter's words before its name, a pattern or a function type's item, in any order (spec §6.1, §6.4); test/vscode-grammar.test.ts holds them to the parser's.",
           "match": "\\b(mut|esc)\\b(?=(?:\\s+(?:mut|esc))*\\s+(?:[A-Za-z_&]|\\.\\.\\.|[({]))",
-          "captures": { "1": { "name": "storage.modifier.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "comment": "`transient` before the `let` it modifies (§7.1).",
           "match": "^\\s*(transient)(?=\\s+let\\b)",
-          "captures": { "1": { "name": "storage.modifier.ista" } }
+          "captures": { "1": { "name": "keyword.control.ista" } }
         },
         {
           "comment": "A loop label stands before `for` or `while`.",
@@ -210,40 +259,40 @@
       ]
     },
     "keyword": {
-      "comment": "Together these list exactly the scanner's reserved words; test/vscode-grammar.test.ts keeps them in sync.",
+      "comment": "Exactly the scanner's reserved words; test/vscode-grammar.test.ts keeps them in sync.",
+      "name": "keyword.control.ista",
+      "match": "\\b(if|elif|else|for|in|while|match|case|select|return|break|continue|await|drop|import|fn|let|const|struct|enum|trait|async|extern|and|or|not|is|as|keyof|true|false|none)\\b"
+    },
+    "call": {
+      "comment": "What is called is a function, a variant made as `Ok(1)` too, and after a `.` a method: a name before its arguments, its type arguments and them, or a template it tags; one not cased as a type's before a block or a lambda, which it is then given.",
       "patterns": [
         {
-          "name": "keyword.control.ista",
-          "match": "\\b(if|elif|else|for|in|while|match|case|select|return|break|continue|await|drop)\\b"
-        },
-        { "name": "keyword.control.import.ista", "match": "\\b(import)\\b" },
-        { "name": "storage.type.ista", "match": "\\b(fn|let|const|struct|enum|trait)\\b" },
-        { "name": "storage.modifier.ista", "match": "\\b(async|extern)\\b" },
-        { "name": "keyword.operator.word.ista", "match": "\\b(and|or|not|is|as)\\b" },
-        { "name": "keyword.operator.type.ista", "match": "\\b(keyof)\\b" },
-        { "name": "constant.language.ista", "match": "\\b(true|false|none)\\b" }
-      ]
-    },
-    "variable": {
-      "name": "variable.language.self.ista",
-      "match": "\\bself\\b"
-    },
-    "type": {
-      "patterns": [
-        {
-          "name": "support.type.primitive.ista",
-          "match": "\\b(Int|Float|Bool|String|Unit|Never|None)\\b"
+          "name": "support.function.ista entity.name.function.member.ista",
+          "match": "(?<=[^.]\\.)[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*\\(|<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>\\(|`)"
         },
         {
-          "comment": "Every type name, primitives included, and every variant is PascalCase (spec §4.1); the primitives match first.",
-          "name": "entity.name.type.ista",
-          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+          "name": "support.function.ista entity.name.function.member.ista",
+          "match": "(?<=[^.]\\.)_*[a-z][A-Za-z0-9_]*\\b(?=\\s*\\{|\\s+fn\\b)"
+        },
+        {
+          "name": "support.function.ista entity.name.function.ista",
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*\\(|<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>\\(|`)"
+        },
+        {
+          "name": "support.function.ista entity.name.function.ista",
+          "match": "\\b_*[a-z][A-Za-z0-9_]*\\b(?=\\s*\\{|\\s+fn\\b)"
         }
       ]
     },
-    "call": {
-      "name": "entity.name.function.call.ista",
-      "match": "\\b[a-z_][A-Za-z0-9_]*\\b(?=\\s*\\()"
+    "member": {
+      "comment": "A field read after one `.`, not a range's end after two.",
+      "name": "variable.other.property.ista",
+      "match": "(?<=[^.]\\.)[A-Za-z_][A-Za-z0-9_]*\\b"
+    },
+    "type": {
+      "comment": "Every type name, primitives included, and every variant is cased as a type (spec §4.1), a private one after its `_`.",
+      "name": "support.type.ista entity.name.type.ista",
+      "match": "\\b_*[A-Z][A-Za-z0-9_]*\\b"
     },
     "number": {
       "patterns": [
@@ -261,22 +310,22 @@
         { "name": "constant.numeric.integer.ista", "match": "\\b[0-9](_?[0-9])*\\b" }
       ]
     },
-    "item": {
-      "comment": "An indented value's item (spec §3.2): a `-` first on its line, then a space or the line's end; `-1` there is a number.",
-      "match": "^\\s*(-)(?=\\s|$)",
-      "captures": { "1": { "name": "punctuation.definition.list.begin.ista" } }
+    "name": {
+      "comment": "Any other name is a variable, as the server has it.",
+      "name": "variable.other.readwrite.ista",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
     },
     "operator": {
       "patterns": [
-        { "name": "keyword.operator.arrow.ista", "match": "->" },
-        { "name": "keyword.operator.spread.ista", "match": "\\.\\.\\." },
-        { "name": "keyword.operator.range.ista", "match": "\\.\\.=?" },
-        { "name": "keyword.operator.optional.ista", "match": "\\?->|\\?\\.(?!\\.)|\\?\\?|\\?" },
-        { "name": "keyword.operator.reference.ista", "match": "&" },
+        { "name": "keyword.operator.ista", "match": "->" },
+        { "name": "keyword.operator.ista", "match": "\\.\\.\\." },
+        { "name": "keyword.operator.ista", "match": "\\.\\.=?" },
+        { "name": "keyword.operator.ista", "match": "\\?->|\\?\\.(?!\\.)|\\?\\?|\\?" },
+        { "name": "keyword.operator.ista", "match": "&" },
         { "name": "invalid.illegal.operator.ista", "match": "//=?" },
         {
           "name": "keyword.operator.ista",
-          "match": "\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|[-+*/%<>=]"
+          "match": "\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|[-+*/%<>=|!^~]"
         }
       ]
     },
