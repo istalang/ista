@@ -70,7 +70,7 @@ export class AnnotationReads {
    */
   computeValues(declaration: FunctionDeclaration, typeArguments: Substitution): void {
     const readers = writtenReaders(this.#checker);
-    for (const decided of this.#chains.reads.decided(instanceAt(declaration, typeArguments))) {
+    for (const decided of this.#chains.reads(instanceAt(declaration, typeArguments))) {
       computeRead(readers, decided);
     }
   }
@@ -82,7 +82,7 @@ export class AnnotationReads {
   reading(call: Instance): InstanceReading {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    const [unread] = this.#chains.reads.decided(call).flatMap((decided) => {
+    const [unread] = this.#chains.reads(call).flatMap((decided) => {
       const annotation = unreadType(readers, decided, checker);
       return annotation === undefined ? [] : [{ annotation, asked: decided.asked }];
     });

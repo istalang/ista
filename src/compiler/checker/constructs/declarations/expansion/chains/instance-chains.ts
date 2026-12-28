@@ -36,8 +36,8 @@ import { isKnown } from '../../../../types/parts/knowing.ts';
 import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 import { isGeneric } from '../edges.ts';
 import { budgetCount, keyWithinBudget } from './chain-budget.ts';
-import { DecidedReads } from './decided-reads.ts';
-import { type DecidedConversion, LeftConversions } from './left-conversions.ts';
+import { decidedReads } from './decided-reads.ts';
+import { type DecidedConversion, leftConversions } from './left-conversions.ts';
 
 /** What following an instance gave (`InstanceChains.followed`). */
 export interface Followed {
@@ -50,19 +50,19 @@ const past: Followed = { carried: [], isPast: true };
 
 export class InstanceChains {
   readonly #checker: CheckerContext;
-  readonly #left: LeftConversions;
+  readonly #left: ReturnType<typeof leftConversions>;
   /** The instances a walk that passed visited, by their keys (`followed`). */
   readonly #passed = new Set<string>();
   /** What each generic function holds closed over its calls, and whether they pass the budget. */
   readonly closed: ClosedUses;
   /** The reads each function reaches, and what an instantiation decides of them. */
-  readonly reads: DecidedReads;
+  readonly reads: ReturnType<typeof decidedReads>;
 
   constructor(checker: CheckerContext, closed: ClosedUses) {
     this.#checker = checker;
     this.closed = closed;
-    this.#left = new LeftConversions(checker, this.closed);
-    this.reads = new DecidedReads(checker, this.closed);
+    this.#left = leftConversions(checker, this.closed);
+    this.reads = decidedReads(checker, this.closed);
   }
 
   /**
@@ -70,7 +70,7 @@ export class InstanceChains {
    * annotation a read it decides takes, into the type asked for.
    */
   decidedBy(call: Instance): readonly DecidedConversion[] {
-    return [...this.#left.decidedBy(call), ...this.#taken(call)];
+    return [...this.#left(call), ...this.#taken(call)];
   }
 
   /**
@@ -129,8 +129,7 @@ export class InstanceChains {
   #taken(reader: Instance): readonly DecidedConversion[] {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    return this.reads
-      .decided(reader)
+    return this.reads(reader)
       .filter((decided) => decided.read === 'every')
       .flatMap((decided) =>
         annotationsTaken(readers, decided).flatMap(({ type }) => {

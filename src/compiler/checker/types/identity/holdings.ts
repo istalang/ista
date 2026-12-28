@@ -21,15 +21,15 @@ export function memberHolding(type: Type, held: Type): Type | undefined {
   return base !== undefined && hasMember(type, base) ? base : undefined;
 }
 
-/**
- * Where a value of `member` sits in a value of `given` with no `any` type between (§4.2, §8.1), for
- * open types and closed ones alike: `given` itself, or the variant of the union's member holding it
- * (`memberHolding`); undefined where neither holds it.
- */
+/** Where `directHolding` finds a value: its holder itself, or the variant of a union's member. */
 export type DirectHolding =
   | { readonly kind: 'itself' }
   | { readonly kind: 'variant'; readonly union: UnionType; readonly variant: Type };
 
+/**
+ * Where a value of `member` sits in a value of `given`, for open types and closed ones alike:
+ * `given` itself, or the variant of the member holding it; undefined where neither holds it.
+ */
 export function directHolding(given: Type, member: Type): DirectHolding | undefined {
   const holder = unfolded(given);
   const variant = memberHolding(holder, member);

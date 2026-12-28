@@ -1,9 +1,7 @@
 /**
- * A small constant written where it stands, as the calls of the builders making it anew
+ * A small constant written where it stands, as the calls of the run's builders
  * (runtime/run/compiled/value-builders.ts): a loop making a small literal runs them faster than a
- * walk of the pool's (runtime/run/holders/lifetimes/ `fresh`), at the same fuel, node by node
- * (foundation/language/fuel-units.ts), since the instructions it stands for aren't the
- * Definition's to price (../control/built-units.ts).
+ * walk of the pool's (`Lifetimes.fresh`), at the same fuel, node by node (`nodeUnits`).
  */
 
 import { childValues, type Value } from '../../definition/values/values.ts';

@@ -29,23 +29,19 @@ export interface DecidedConversion {
   readonly by: 'code' | 'annotation';
 }
 
-export class LeftConversions {
-  readonly #left: (instance: Instance) => readonly Conversion[];
-
-  constructor(checker: CheckerContext, closed: ClosedUses) {
-    this.#left = closed.over<Conversion>({
-      name: 'conversions left',
-      own: (declaration, own) => ownLeft(checker, declaration, own),
-      mapped: ({ to, member }, mapping) => ({ to: mapping.any(to), member: mapping.type(member) }),
-      typesOf,
-      keyedBy: typesOf,
-    });
-  }
-
-  /** What `call`'s function left, as its type arguments decide it. */
-  decidedBy(call: Instance): readonly DecidedConversion[] {
-    return this.#left(call).map((conversion) => ({ conversion, by: 'code' }));
-  }
+/** What a call's function left, as the call's type arguments decide it (the banner). */
+export function leftConversions(
+  checker: CheckerContext,
+  closed: ClosedUses,
+): (call: Instance) => readonly DecidedConversion[] {
+  const left = closed.over<Conversion>({
+    name: 'conversions left',
+    own: (declaration, own) => ownLeft(checker, declaration, own),
+    mapped: ({ to, member }, mapping) => ({ to: mapping.any(to), member: mapping.type(member) }),
+    typesOf,
+    keyedBy: typesOf,
+  });
+  return (call) => left(call).map((conversion) => ({ conversion, by: 'code' }));
 }
 
 /** What `declaration`'s own code leaves, `own` its type parameters (the banner). */

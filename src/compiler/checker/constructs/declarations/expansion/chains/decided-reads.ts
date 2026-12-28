@@ -25,24 +25,19 @@ import { parameterType } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
 import type { ClosedUses, Instance } from '../closed-over-uses.ts';
 
-export class DecidedReads {
-  /** Each instance's reads, as its function's code asks them (the banner). */
-  readonly #reads: (instance: Instance) => readonly AnnotationQuery[];
-
-  constructor(checker: CheckerContext, closed: ClosedUses) {
-    this.#reads = closed.over<AnnotationQuery>({
-      name: 'annotation reads',
-      own: (declaration) => ownReads(checker, declaration),
-      typesOf: askedTypes,
-      mapped: (query, { type }) => concreteQuery(query, type),
-      keyedBy: askedTypes,
-    });
-  }
-
-  /** Each read `call`'s function reaches whose types its type arguments decide, once per field. */
-  decided(call: Instance): readonly AnnotationQuery[] {
-    return this.#reads(call).flatMap((read) => perField(read).filter(isDecided));
-  }
+/** Each read a call's function reaches whose types the call's type arguments decide, once per field. */
+export function decidedReads(
+  checker: CheckerContext,
+  closed: ClosedUses,
+): (call: Instance) => readonly AnnotationQuery[] {
+  const reads = closed.over<AnnotationQuery>({
+    name: 'annotation reads',
+    own: (declaration) => ownReads(checker, declaration),
+    typesOf: askedTypes,
+    mapped: (query, { type }) => concreteQuery(query, type),
+    keyedBy: askedTypes,
+  });
+  return (call) => reads(call).flatMap((read) => perField(read).filter(isDecided));
 }
 
 /**
