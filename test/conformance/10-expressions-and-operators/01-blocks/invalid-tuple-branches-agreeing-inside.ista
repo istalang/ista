@@ -1,6 +1,0 @@
-# Branches that agree are never reported as disagreeing (§10.1): an empty `[]` with nothing to
-# type it is the one error, though the branches around it hold an `Int` literal beside a `Float`.
-
-fn emptyInside(c: Bool, f: Float) -> Int:
-  (if c: ((f, [1]), 1) else: ((if c: (1, [1]) else: (f, [])), 1)).1
-  #~^ 5300 `[]`

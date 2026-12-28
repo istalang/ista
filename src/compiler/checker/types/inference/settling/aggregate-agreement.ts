@@ -88,12 +88,15 @@ function needsNumericContext(bound: LowerBound, target: Type, view: SettlingView
   return !view.fits({ type: base }, target) && view.fits({ type: base, numeric: source }, target);
 }
 
-/** The producer variables that supplied the pending values of a branch used in another join. */
+/**
+ * The variables below `key` that supplied its pending values, whatever made them: a branch's
+ * producers, and a call giving its argument back (`id("high")`).
+ */
 function pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
   const below = (of: OpenKey) =>
     [...view.relatedOf(of).below.keys()].filter(
       (child) =>
-        producesValue(child) &&
+        constructionVariable(child) !== undefined &&
         view.boundsOf(child).lower.some((bound) => waitsOnSiblings(bound, view)),
     );
   return eachReachedFrom(below(key), below);

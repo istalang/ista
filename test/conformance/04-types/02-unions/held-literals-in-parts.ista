@@ -130,3 +130,52 @@ fn aBranchInAStruct(d: Bool) -> Box<"low" | "high">:
 fn aBranchInATuple(d: Bool) -> ("low" | "high", Int):
   const picked = pick(((if d: "high" else: "low"), 1), (level(), 2))
   picked
+
+# A part given by a call that gives its argument back is read through too, wherever the values
+# agree, and so is a branch in an anonymous struct's field.
+
+fn same<T>(value: T) -> T: value
+
+fn aCallInAStruct(c: Bool) -> Box<"low" | "high">:
+  const picked = if c: Box{v: same("high")} else: Box{v: level()}
+  picked
+
+fn aCallInAStructOfATypeParameter() -> Box<"low" | "high">:
+  const picked = pick(Box{v: same("high")}, Box{v: level()})
+  picked
+
+fn aCallInAStructOfAnArray() -> Array<Box<"low" | "high">>:
+  const picked = [Box{v: same("high")}, Box{v: level()}]
+  picked
+
+fn aCallInACall(c: Bool) -> Array<"low" | "high">:
+  const picked = if c: arr(same("high")) else: arr(level())
+  picked
+
+fn aCallInACallOfATypeParameter() -> Array<"low" | "high">:
+  const picked = pick(arr(level()), arr(same("high")))
+  picked
+
+fn aCallInATuple(c: Bool) -> ("low" | "high", Int):
+  const picked = if c: (same("high"), 1) else: (level(), 2)
+  picked
+
+fn aCallInAnArray(c: Bool) -> Array<"low" | "high">:
+  const picked = if c: [same("high")] else: [level()]
+  picked
+
+fn aCallInAnArrayOfATypeParameter() -> Array<"low" | "high">:
+  const picked = pick([same("high")], [level()])
+  picked
+
+fn aBranchInAMap(c: Bool, d: Bool) -> Map<String, "low" | "high">:
+  const picked = if c: ["a": if d: "high" else: "low"] else: ["a": level()]
+  picked
+
+fn aBranchInAnAnonymousStruct(c: Bool, d: Bool) -> struct { v: "low" | "high" }:
+  const picked = if c: struct{v: if d: "high" else: "low"} else: struct{v: level()}
+  picked
+
+fn aBranchInAnAnonymousStructOfATypeParameter(d: Bool) -> struct { v: "low" | "high" }:
+  const picked = pick(struct{v: if d: "high" else: "low"}, struct{v: level()})
+  picked

@@ -241,17 +241,16 @@ function fixingToward(
     }
   }
   const mentionedNear = new Set([...near].flatMap((each) => mentionedBy(reading.boundsOf(each))));
-  // What every variable tells so far is read only once one turns out stuck, as few do.
-  let told: Substitution | undefined;
-  const toldSoFar = (): Substitution => {
-    told ??= tentativeSubstitution(reading, reading.variables());
-    return told;
-  };
-  // Derived for the pass, and only once a stuck variable settles.
-  let derived: Guides | undefined;
-  const guides = () => {
-    derived ??= aggregateGuides([...reading.variables()], view);
-    return derived;
+  // What every variable tells so far, a part what its siblings agree on (aggregate-agreement.ts),
+  // is read only once one turns out stuck, as few do.
+  let read: { readonly told: Substitution; readonly guides: Guides } | undefined;
+  const soFar = () => {
+    if (read === undefined) {
+      const guides = aggregateGuides([...reading.variables()], view);
+      const told = tentativeSubstitution(reading, reading.variables());
+      read = { guides, told: new Map([...told, ...guides]) };
+    }
+    return read;
   };
   const isStuck = (variable: OpenKey) =>
     !near.has(variable) &&
@@ -262,8 +261,8 @@ function fixingToward(
     const type = isStuck(variable)
       ? settledByFree(
           variable,
-          { ...settlingOf(variable), guides: guides() },
-          { near, view, told: toldSoFar },
+          { ...settlingOf(variable), guides: soFar().guides },
+          { near, view, told: () => soFar().told },
         )
       : undefined;
     return type === undefined || openKeysIn(type).some(reading.isVariable) ? undefined : type;
