@@ -12,7 +12,7 @@ import { heldResult } from '../../../../types/fitting/unwrapped.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { readPayload } from '../parts.ts';
 import { madeVariant, variantTest } from '../variants.ts';
-import { presentOr } from './chains.ts';
+import { fittedTo, presentOr } from './chains.ts';
 
 export function propagateNone(builder: FlowBuilder, node: Propagate, operand: ValueId): ValueId {
   const into = builder.temporaryOf(node);
@@ -30,9 +30,9 @@ export function propagateErr(builder: FlowBuilder, node: Propagate, operand: Val
   const passed = readPayload(builder, { from: operand, variant: resultVariants.err }, node);
   const { inputs, result } = builder;
   const made = result && heldResult(inputs.checker, result);
-  const converted = builder.fittedTo(node, passed, made?.err);
+  const converted = fittedTo(builder, node, passed, made?.err);
   const err = { site: node, type: made?.type, name: resultVariants.err };
-  const value = builder.fittedTo(node, madeVariant(builder, err, [converted]), result);
+  const value = fittedTo(builder, node, madeVariant(builder, err, [converted]), result);
   builder.end({ kind: 'return', value, site: node });
   builder.resumeIn(ok);
   return readPayload(builder, { from: operand, variant: resultVariants.ok }, node);

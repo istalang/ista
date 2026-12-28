@@ -20,7 +20,6 @@
  *   through program-inputs.ts so each entry records what its answer depends on.
  */
 
-import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { Entries } from '../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -40,24 +39,24 @@ import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { BodyPasses } from '../../constructs/declarations/body-passes.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
-import { checkedCleanOf } from '../../constructs/declarations/constants/checked-clean.ts';
+import { computed } from '../../constructs/declarations/constants/computed.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
-import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
+import { ClosedUses } from '../../constructs/declarations/expansion/closed-over-uses.ts';
 import { FunctionContexts } from '../../constructs/declarations/functions/contexts/contexts.ts';
 import { DeclaredOverloads } from '../../constructs/declarations/functions/declared-overloads.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
 import { Parameters } from '../../constructs/declarations/functions/parameters.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
-import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
+import type { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
 import type { ContextRecords } from '../../contexts/body/pass-records.ts';
-import type {
-  CheckerContext,
-  CheckerNote,
-  CheckNote,
-  NotedCheck,
-  ProgramInputs,
+import {
+  type CheckerContext,
+  type CheckerNote,
+  isErrorNote,
+  type NotedCheck,
+  type ProgramInputs,
 } from '../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { RootGoals } from '../../contexts/goals.ts';
@@ -80,10 +79,7 @@ import { externHeldOf, heldAliveOf } from '../../rules/lifetimes/type-facts/exte
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { StartInstance, StartName } from '../../surface/calls/start-names.ts';
-import type {
-  ConstantEvaluator,
-  ConstantEvaluatorOf,
-} from '../../surface/declared/constants/constant-evaluator.ts';
+import type { ConstantEvaluatorOf } from '../../surface/declared/constants/constant-evaluator.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
@@ -177,11 +173,17 @@ export class ProgramChecker implements CheckerContext {
     this.#layouts.declaredVariantsOf(declaration);
   readonly isEndlessField: CheckerContext['isEndlessField'] = (declaration, field) =>
     this.#layouts.isEndlessField(declaration, field);
+  readonly typeUsesOf: CheckerContext['typeUsesOf'] = (declaration) =>
+    this.#layouts.typeUsesOf(declaration);
+  readonly isPastBudget: CheckerContext['isPastBudget'] = (declaration) =>
+    this.#closed.isPast(declaration);
   readonly #functions: FunctionChecks;
   readonly #bodyChecks = new BodyChecks(this);
   readonly #constants: ConstantChecks;
   readonly contextConstants: ContextConstantChecks;
   readonly #layouts: Layouts;
+  /** What each generic declaration reaches, closed, and whether that is past the budget. */
+  readonly #closed: ClosedUses;
   readonly #parameters: Parameters;
   /** Each function's context, declared and solved. */
   readonly #contexts: FunctionContexts;
@@ -204,8 +206,7 @@ export class ProgramChecker implements CheckerContext {
   readonly rootGoals: RootGoals;
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
-  /** Made with the checker: a constant taken over replays its reads of the evaluator's tables. */
-  readonly constantEvaluator: ConstantEvaluator;
+  readonly computed: CheckerContext['computed'];
 
   /** What each body's provisional pass recorded. */
   readonly #contextRecords: HeldBodies<ContextRecords> = {
@@ -249,24 +250,24 @@ export class ProgramChecker implements CheckerContext {
     this.#contexts = new FunctionContexts(this, this.#contextRecords);
     this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
-    this.#notedChecks = new NotedChecks(this);
     this.startInstance = startInstancesOf(this);
     this.lifetimes = new Lifetimes(this);
-    const expansion = new Expansion(this, this.#notedChecks);
-    this.expansionRun = () => expansion.run();
-    this.#moduleChecks = new ModuleChecks(
-      this,
-      moduleRulesOf(this, { expansion, notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
-    );
+    this.#closed = new ClosedUses(this);
+    const rules = moduleRulesOf(this, this.lifetimes, this.#closed);
+    this.#notedChecks = rules.notedChecks;
+    this.expansionRun = () => rules.expansion.run();
+    this.#moduleChecks = new ModuleChecks(this, rules);
     this.#annotationBodies = new BodyPasses(this, this.#bodyChecks.annotationBodies);
     const valued = { checker: this, bodies: this.#annotationBodies };
-    this.annotations = new Annotations({ ...valued, cleanOf: checkedCleanOf });
+    this.annotations = new Annotations(valued);
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
-    this.constantEvaluator = options.evaluatorOf(this, this.entries);
+    // Made with the checker: a constant taken over replays its reads of the evaluator's tables.
+    const evaluator = options.evaluatorOf(this, this.entries);
+    this.computed = (owner) => computed(this, evaluator, owner);
   }
 
   /** The declaration checkers, each checking its bodies through `#bodyChecks`. */
@@ -298,7 +299,8 @@ export class ProgramChecker implements CheckerContext {
     this.#moduleChecks.diagnosticsReachedIn(module, from);
   readonly usedCode = () => this.#moduleChecks.usedCode();
   readonly checkItem: CheckerContext['checkItem'] = (m, i) => this.#moduleChecks.checkItem(m, i);
-  readonly checkCode: CheckerContext['checkCode'] = (m, i) => this.#moduleChecks.checkCode(m, i);
+  readonly holdsCleanCode: CheckerContext['holdsCleanCode'] = (m, i) =>
+    this.#moduleChecks.holdsCleanCode(m, i);
   readonly resolvingType = (node: TypeNode): boolean => this.#resolvedTypes.running(node);
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
@@ -306,9 +308,7 @@ export class ProgramChecker implements CheckerContext {
   }
 
   errorCount(): number {
-    return this.entries
-      .notesMade()
-      .filter((note) => note.kind === 'diagnostic' && isError(note.diagnostic)).length;
+    return this.entries.notesMade().filter(isErrorNote).length;
   }
 
   /** Each type node resolves once: in its own module, it always denotes the same type. */
@@ -368,10 +368,6 @@ export class ProgramChecker implements CheckerContext {
 
   checkNoted(module: ModuleId): void {
     this.#notedChecks.checkNoted(module);
-  }
-
-  runNotedCheck(note: CheckNote): void {
-    this.#notedChecks.runNoted(note);
   }
 
   overloadSetsIn(module: ModuleId): DeclaredOverloadSets {

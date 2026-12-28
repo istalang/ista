@@ -58,3 +58,61 @@ phases:
     title: A witness found by a type test, judged
     needs: [p9]
     worktree: own
+  - id: p12
+    title: A held literal stays one in a branching value too
+    worktree: own
+  - id: p13
+    title: A line added above a constant runs nothing again
+    worktree: own
+  - id: p14
+    title: A shared entry's notes read once
+    worktree: own
+  - id: p15
+    title: A field loop over a named struct, linear in its fields
+    worktree: own
+  - id: p16
+    title: "Chains of instances: one home, and a walk that ends"
+    worktree: own
+  - id: p17
+    title: "No rule for compile-time functions; `@NotCompileTime` fails the run"
+    worktree: own
+  - id: p18
+    title: One answer to "may this code run"
+    worktree: own
+  - id: p19
+    title: Small second solutions
+    needs: [p16, p17]
+    worktree: own
+  - id: p20
+    title: "A library's kept functions, said once"
+    worktree: own
+  - id: p21
+    title: The literal reader, measured
+    worktree: own
+  - id: p22
+    title: A literal with nothing to compute is one constant
+    needs: [p21]
+    worktree: own
+  - id: p23
+    title: "A literal with nothing to compute is one value of the flow, and the lifetimes are linear"
+    needs: [p22]
+    worktree: own
+  - id: p24
+    title: "A held literal in every part written in place, and `??` agreeing as values beside each other do"
+    worktree: own
+  - id: p25
+    title: "One budget over calls and types, and no clean code over a stopped operation"
+    worktree: own
+  - id: p26
+    title: "A statement's further targets are decided before they are parsed"
+    worktree: own
+  - id: p27
+    title: "A branching value holding a written literal goes into a union with an open member"
+    needs: [p24]
+    worktree: own
+  - id: p28
+    title: "The merge review's findings, and the cohesion the last phases broke"
+    worktree: own
+  - id: p29
+    title: "The slow tier passes: the editor follows the task's constructs"
+    worktree: own

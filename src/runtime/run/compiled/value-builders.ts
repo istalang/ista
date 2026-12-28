@@ -26,7 +26,7 @@ import {
 } from '../../../definition/values/builders.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
-import { recordUnits } from '../../../foundation/language/fuel-units.ts';
+import { nodeUnits } from '../../../foundation/language/fuel-units.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Cell } from '../objects/cell.ts';
@@ -137,12 +137,12 @@ export class ValueBuilders {
       case 'itself':
         return value;
       case 'member':
-        this.#lifetimes.spend(recordUnits + 1);
+        this.#lifetimes.spend(nodeUnits('variant', 1));
         return built(placement.variant, [value]);
       case 'members': {
         const { variant, fields } = value as VariantValue;
         const into = placement.variants[variant] ?? unreachable('A member ruled out goes nowhere.');
-        this.#lifetimes.spend(recordUnits + (typeof into === 'number' ? fields.length : 1));
+        this.#lifetimes.spend(nodeUnits('variant', typeof into === 'number' ? fields.length : 1));
         if (typeof into === 'number') {
           this.#keptAgain(fields, counted);
         }

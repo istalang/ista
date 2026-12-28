@@ -54,8 +54,11 @@ export interface PostponedMember {
    * `struct{…}`'s fields: judging relates them to what it builds, so it bounds what they reach.
    */
   readonly shape?: Type | undefined;
-  /** Checks it where `expected` is what is known of what is expected of it: its type then. */
-  readonly judge: (expected: Type | undefined) => Type;
+  /**
+   * Checks it where `expected` is what is known of what is expected of it, `advised` where no
+   * match requires it (expectation-reading.ts `isAdvisedIn`): its type then.
+   */
+  readonly judge: (expected: Type | undefined, advised: boolean) => Type;
 }
 
 /**

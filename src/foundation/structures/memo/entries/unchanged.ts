@@ -82,7 +82,6 @@ export class UnchangedEntries<Note> {
         const alike =
           read === undefined ||
           read.kind === 'notes' ||
-          read.kind === 'newNotes' ||
           (read.kind === 'entry' ? read.entry.isAlike : this.answersAlike(read));
         if (read !== undefined && alike) {
           top.read += 1;

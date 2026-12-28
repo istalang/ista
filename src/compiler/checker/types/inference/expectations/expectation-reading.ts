@@ -44,6 +44,19 @@ export function expectationIn(
 }
 
 /**
+ * Whether what is expected of `type` (`expectationIn`) only advises: nothing requires it
+ * (`requirementOf`), of its own or of a variable above, so only an expected type or the values
+ * beside it tell.
+ */
+export function isAdvisedIn(type: Type, reading: SystemReading): boolean {
+  return (
+    type.kind === 'variable' &&
+    toldFromAbove(type.variable, reading, { own: (each) => requirementOf(each, reading) }) ===
+      undefined
+  );
+}
+
+/**
  * What is expected of `variable` so far (i2-scope.md §3): the error type where it met it, as a
  * placeholder an unmade call abandoned did; what it is taken as, else its equality, else an upper
  * bound, the arguments' first; else what a variable it is related to from below is expected to
@@ -61,8 +74,19 @@ export function expectationOf(
   });
 }
 
-/** What `variable` itself tells is expected of it (`expectationOf`), none from a related one. */
+/**
+ * What `variable` itself tells is expected of it (`expectationOf`), none from a related one: what
+ * requires it, else what an expected type or the values beside it advise.
+ */
 function ownExpectation(variable: OpenKey, reading: SystemReading): Type | undefined {
+  return requirementOf(variable, reading) ?? reading.boundsOf(variable).upper.find(isAdvice)?.type;
+}
+
+/**
+ * What `variable` itself must be: the error type it met, the struct it builds, what it is fixed
+ * as, its equality, else an upper bound a match made, advice set aside.
+ */
+function requirementOf(variable: OpenKey, reading: SystemReading): Type | undefined {
   if (reading.fallbackOf(variable)?.kind === 'error') {
     return errorType;
   }
@@ -73,8 +97,7 @@ function ownExpectation(variable: OpenKey, reading: SystemReading): Type | undef
     return anonymousStruct;
   }
   const { equal, upper } = reading.boundsOf(variable);
-  const bound = equal ?? upper.find((each) => !isAdvice(each)) ?? upper.find(isAdvice);
-  return reading.fixedOf(variable) ?? bound?.type;
+  return reading.fixedOf(variable) ?? (equal ?? upper.find((each) => !isAdvice(each)))?.type;
 }
 
 /** What a walk up from a variable reads (`toldFromAbove`). */

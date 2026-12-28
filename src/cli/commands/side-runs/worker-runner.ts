@@ -18,6 +18,10 @@
  *   program, waits on a shared flag (`Atomics.wait`) and takes the answer off the port
  *   (`receiveMessageOnPort`). A blocked thread hears no event, so a third thread, the supervisor,
  *   starts each runner and wakes the caller when one dies (supervisor.ts).
+ * - **The first runner starts with the command**, when its runner is made, and loads while the
+ *   command reads and parses: started at the first program it cost that program 140 ms, a manifest's
+ *   one value 172 ms where the caller's thread takes 33 (docs/work/compile-time-functions/research/
+ *   p21-measurement.md). A command running nothing pays a thread it never waits on.
  * - **One runner for as long as it lives**, the program and its answer crossing straight between it
  *   and the caller. The functions the build's side programs share are written once and kept in the
  *   runner; the caller names each kept slot by a number and tells the runner once the slot is
@@ -32,8 +36,11 @@ import {
   receiveMessageOnPort,
   Worker,
 } from 'node:worker_threads';
-import type { LiveEnd } from '../../../definition/run/live-ends.ts';
-import type { SideProgram, SideProgramRunner } from '../../../definition/run/side-programs.ts';
+import type {
+  SideEnd,
+  SideProgram,
+  SideProgramRunner,
+} from '../../../definition/run/side-programs.ts';
 import { heapOverrunMessage } from '../../../foundation/language/failure-messages.ts';
 import {
   type RunAnswer,
@@ -61,9 +68,9 @@ interface LiveRunner {
 }
 
 /** How every start of `program` ends where its run passed the runner's memory. */
-function endsOutOfMemory({ keys }: SideProgram): readonly LiveEnd[] {
+function endsOutOfMemory({ keys }: SideProgram): readonly SideEnd[] {
   const failure = { kind: 'panicked', message: heapOverrunMessage, trace: '' } as const;
-  return keys.map(() => ({ kind: 'failed', failure }));
+  return keys.map(() => ({ end: { kind: 'failed', failure }, traced: false }));
 }
 
 /** The thread starting runners of at most `runnerMemoryMb`, and the caller's port to it. */
@@ -88,9 +95,10 @@ class WorkerSideRunner implements SideProgramRunner {
 
   constructor(fuel: number | undefined) {
     this.#fuel = fuel;
+    this.#live = this.#started();
   }
 
-  readonly run = (program: SideProgram): readonly LiveEnd[] => {
+  readonly run = (program: SideProgram): readonly SideEnd[] => {
     // A runner that died since its last answer left its signal with nobody waiting: it is no
     // answer to this program, which goes to a fresh one.
     if (Atomics.exchange(this.#woken, 0, signals.waiting) !== signals.waiting) {

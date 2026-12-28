@@ -22,6 +22,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import { formsIn } from '../../surface/declared/constants/constant-form.ts';
 import { isCloneFunction, isLanguageFunction } from '../../surface/declared/language-functions.ts';
 import { ownsParameter } from '../../surface/declared/parameters.ts';
 import { operationAt, referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
@@ -37,7 +38,7 @@ import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { type FlowOwnership, holderKindOf } from '../../surface/flow/holder-kinds.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import { usesOf, writesOf } from '../../surface/flow/uses.ts';
+import { onlyWriteOf, usesOf, writesOf } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
 import { elementSlotOf, wellKnownArguments } from '../../types/type/well-known.ts';
 import { clonesOf } from '../flow/given-values.ts';
@@ -60,7 +61,7 @@ export interface CopyFlow {
   readonly producerOf: (value: ValueId) => Operation | undefined;
   /** The operations writing variable `value`, at their positions. */
   readonly writersOf: (value: ValueId) => readonly Positioned[];
-  /** Whether `value`, a variable, is alive right after `at`. */
+  /** Whether `value`, a variable or a temporary, is alive right after `at` (liveness.ts). */
   readonly liveAfter: (value: ValueId, at: FlowPosition) => boolean;
   /**
    * Whether `value` may hold a node a write opens: its type may hold an unbounded node by value; a
@@ -154,6 +155,7 @@ export function copyFlowOf(
   },
 ): CopyFlow {
   const positions = positionsOf(flow);
+  const siteIn = sitesIn(flow);
   // A temporary several paths write is produced by the last of them, as the demands read it.
   const producerOf = (value: ValueId) => writesOf(flow, value).at(-1);
   const runsBefore = runsBeforeIn(flow);
@@ -202,7 +204,7 @@ export function copyFlowOf(
     sourceOf: (value) => sourceVariable(flow, value),
     elementReadBy: (call) => elementRead(checker, flow, call),
     valueCallOf: valueCall,
-    siteOf: (value) => siteIn(flow, convertedFrom(producerOf(value)) ?? value),
+    siteOf: (value) => siteIn(convertedFrom(producerOf(value)) ?? value),
   };
   return copy;
 }
@@ -220,8 +222,17 @@ function typeFactsOf(
     mayHoldNodes: (value) => unknownOr(typeOf(value), relations.holdsUnbounded),
     itemsMayHoldNodes: (value) => itemsMayHold(checker, relations, typeOf(value)),
     mayShare: (first, second) => relations.mayShare(first, second),
-    mayReachDisposable: (value) =>
-      unknownOr(typeOf(value), (type) => checker.reachesDisposable(type)),
+    mayReachDisposable: (value) => {
+      // A literal given as one constant, by the structs and variants in it, as each made apart is.
+      const written = onlyWriteOf(flow, value);
+      return written?.op === 'make' && written.made.kind === 'constant'
+        ? [...formsIn(written.made.form)].some(
+            (form) =>
+              (form.kind === 'struct' || form.kind === 'variant') &&
+              checker.reachesDisposable(form.type),
+          )
+        : unknownOr(typeOf(value), (type) => checker.reachesDisposable(type));
+    },
   };
 }
 
@@ -305,16 +316,16 @@ function runsBeforeIn(flow: FlowFunction): (from: FlowPosition, to: FlowPosition
     (from.block === to.block && from.index < to.index) || reachedFrom(from.block).has(to.block);
 }
 
-/** The expression computing temporary `value`; none where a pattern binds it at its name. */
-function siteIn(flow: FlowFunction, value: ValueId): NodeOf<string> | undefined {
-  const found = flow.values[value];
-  if (found?.kind !== 'temporary') {
-    return undefined;
-  }
-  const binds = flow.values.some(
-    (each) => each.kind === 'variable' && each.entity.name === found.site,
-  );
-  return binds ? undefined : found.site;
+/** The expression computing each temporary of `flow`; none where a pattern binds it at its name. */
+function sitesIn(flow: FlowFunction): (value: ValueId) => NodeOf<string> | undefined {
+  let names: ReadonlySet<NodeOf<string>> | undefined;
+  return (value) => {
+    const found = flow.values[value];
+    names ??= new Set(
+      flow.values.flatMap((each) => (each.kind === 'variable' ? [each.entity.name] : [])),
+    );
+    return found?.kind !== 'temporary' || names.has(found.site) ? undefined : found.site;
+  };
 }
 
 /** What `producer` converts to fit a place, where it is such a conversion. */

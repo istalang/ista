@@ -1,7 +1,7 @@
 /**
  * Programs checked over the real side runner, counting the side programs it runs: what a test of
- * the values the build computes (§5.1) asserts that no diagnostic shows, a value read with no run
- * and a run made once.
+ * the values the build computes (§5.1) asserts that no diagnostic shows: a run made once,
+ * or never.
  */
 
 import type { SideProgramRunner } from '../../../../definition/run/side-programs.ts';

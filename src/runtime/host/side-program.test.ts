@@ -60,10 +60,31 @@ describe("the side programs' runner", () => {
       keys: [keyOf('answer'), keyOf('refused'), keyOf('answer')],
     });
     expect(ends).toMatchObject([
-      { kind: 'finished', value: 42n },
-      { kind: 'failed', failure: { kind: 'panicked', message: 'no' } },
-      { kind: 'finished', value: 42n },
+      { end: { kind: 'finished', value: 42n }, traced: false },
+      { end: { kind: 'failed', failure: { kind: 'panicked', message: 'no' } }, traced: true },
+      { end: { kind: 'finished', value: 42n }, traced: false },
     ]);
+  });
+
+  // An `Error`'s trace fills itself in, so making one prints a trace; a failure's is printed too.
+  it.each([
+    ['a value', 'fn read() -> Int: 6 * 7', false],
+    ['an `Error` it made', 'fn read() -> String: Error{message: "m", code: "c"}.message', true],
+    [
+      'an `Error` given its trace',
+      'fn read() -> String: Error{message: "m", code: "c", trace: ""}.message',
+      false,
+    ],
+    ['its panic', 'fn read() -> Int: panic("no")', true],
+  ])('says whether a run printed a trace: %s', (_, read, traced) => {
+    const program = encodedLines(read, 'live async fn main(): ()');
+    const key =
+      keyedTablesOf(program).tables.starts.find((each) => each.key.endsWith('.read()'))?.key ?? '';
+    const [ran] = sideProgramRunner(stdNatives).run({
+      definition: program.definition,
+      keys: [key],
+    });
+    expect(ran?.traced).toBe(traced);
   });
 });
 
@@ -75,22 +96,33 @@ describe('a side run refuses', () => {
       keyedTablesOf(program).tables.starts.find((each) => each.key.endsWith(`.${name}()`))?.key ??
       '';
     const runner = sideProgramRunner(stdNatives, fuel === undefined ? {} : { fuel });
-    const [end] = runner.run({ definition: program.definition, keys: [key] });
-    return end ?? { kind: 'unsettled' };
+    const [ran] = runner.run({ definition: program.definition, keys: [key] });
+    return ran?.end ?? { kind: 'unsettled' };
   };
 
   it.each([
-    ['clock', ["from '/std/time' import * as time", 'fn read() -> Int: time.now().value']],
+    ['/std/time.now', ["from '/std/time' import * as time", 'fn read() -> Int: time.now().value']],
     [
-      'random',
+      '/std/random.integer',
       ["from '/std/random' import * as random", 'fn read() -> Int: random.integer(0..10)'],
     ],
-    ['log', ["from '/std/log' import * as log", 'fn read() -> Int:', '  log.info("hi")', '  1']],
-    ['host', ['extern fn ask() -> Int', 'fn read() -> Int: ask()']],
-  ])('%s, as its own failure where reached', (capability, body) => {
+    [
+      '/std/log.write',
+      ["from '/std/log' import * as log", 'fn read() -> Int:', '  log.info("hi")', '  1'],
+    ],
+    [
+      '/std/runtime.id',
+      ["from '/std/runtime' import id", 'fn read() -> Int: if id() == "": 0 else: 1'],
+    ],
+    ['/pkg/main.ask', ['extern fn ask() -> Int', 'fn read() -> Int: ask()']],
+    [
+      '/pkg/main.perRun',
+      ['@NotCompileTime', 'fn perRun() -> Int: 1', 'fn read() -> Int: perRun()'],
+    ],
+  ])('a call of %s, as its own failure where it is made', (called, body) => {
     expect(sideEnded(body, 'read')).toMatchObject({
       kind: 'failed',
-      failure: { kind: 'refused', capability },
+      failure: { kind: 'refused', called },
     });
   });
 

@@ -92,10 +92,10 @@ describe('lifeEndsOf', () => {
   });
 
   it('ends a read holding its value after its last use, a part read out of it too', () => {
-    // `p` and `p.x` each hold, as the block replaces `p` before `both` reads `p.x`.
+    // `p.x` holds, as the block replaces `p` before `both` reads it; the block's `5` is no read.
     expect(
       heldReadEndsOf('let p = Point{x: 1, y: 2}\nboth(p.x, { p = Point{x: 3, y: 4}; 5 })\nside()'),
-    ).toEqual([['call both'], ['call both']]);
+    ).toEqual([['call both']]);
     expect(heldReadEndsOf('let p = Point{x: 1, y: 2}\nboth(p.x, side())\nside()')).toEqual([]);
   });
 });

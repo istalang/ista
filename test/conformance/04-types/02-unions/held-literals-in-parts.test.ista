@@ -1,0 +1,35 @@
+# A value whose part kept a literal beside a typed sibling (§4.2) runs as its narrow type: each
+# part is read back and matched by its literals alone, whichever sibling the run takes. The types
+# themselves are held by held-literals-in-parts.ista.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Box<T> { v: T }
+
+fn second<R>(first: R, second: R) -> R: second
+fn arr<T>(item: T) -> Array<T>: [item]
+
+fn level() -> "low" | "high": "low"
+
+# No `case _`: it checks only where the part is a `"low" | "high"`.
+fn rank(l: "low" | "high") -> Int:
+  match l:
+    case "low": 1
+    case "high": 2
+
+fn parts(c: Bool) -> Array<Int>:
+  const ofAStruct = second(Box{v: level()}, Box{v: "high"})
+  const ofACall = if c: arr("high") else: arr(level())
+  const ofTuples = [("high", 1), (level(), 2)]
+  const ofALambda = if c: fn(): "high" else: fn(): level()
+  const ofAMap = second(["a": level()], ["a": "high"])
+  const nested = if c: Box{v: Box{v: "high"}} else: Box{v: Box{v: level()}}
+  const ofAnonymous = [struct{v: level()}, struct{v: "high"}]
+  [rank(ofAStruct.v), rank(ofACall[0]), rank(ofTuples[0].0), rank(ofTuples[1].0), rank(ofALambda()),
+   rank(ofAMap["a"]), rank(nested.v.v), rank(ofAnonymous[0].v), rank(ofAnonymous[1].v)]
+
+@Suite{"held literals in parts"}
+fn suite() -> Array<Test>: [
+  test("each part gives the literal written in it", fn(): assertEq(parts(true), [2, 2, 2, 1, 2, 2, 2, 1, 2]))
+  test("each part gives its typed sibling's value", fn(): assertEq(parts(false), [2, 1, 2, 1, 1, 2, 1, 1, 2]))
+]

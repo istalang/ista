@@ -48,7 +48,7 @@ import {
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
-import { entryUnits, recordUnits } from '../../../../foundation/language/fuel-units.ts';
+import { entryUnits, isPartless, nodeUnits } from '../../../../foundation/language/fuel-units.ts';
 import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
 import { forgetDerived } from '../../../../foundation/structures/memo/derived.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -66,9 +66,28 @@ import { WrittenJson } from './written-json.ts';
 /** What `node`, built whole, costs in fuel: its record, and its parts or a map's entries. */
 function builtUnitsOf(node: CompositeValue): number {
   return (
-    recordUnits +
-    (node.kind === 'map' ? node.entries.length * entryUnits : childValues(node).length)
+    nodeUnits(node.kind, childValues(node).length) +
+    (node.kind === 'map' ? node.entries.length * entryUnits : 0)
   );
+}
+
+/**
+ * `value` anew (`Lifetimes.fresh`), adding to `built` what its nodes cost in fuel: each what the
+ * instructions building it would spend, so a literal has one price however it is written. A node
+ * with no part stays the pool's own, at no cost (`isPartless`).
+ */
+function anew(value: Value, built: { units: number }): Value {
+  const parts = isNode(value) ? childValues(value) : [];
+  if (!isNode(value) || isPartless(value.kind, parts.length)) {
+    return value;
+  }
+  built.units += builtUnitsOf(value);
+  const node = withChildValues(
+    value,
+    parts.map((part) => anew(part, built)),
+  );
+  heldOnce(node);
+  return node;
 }
 
 /** What disposing an object that lost its last holder does: its `dispose`, its stop, its contents. */
@@ -148,6 +167,19 @@ export class Lifetimes {
     }
     holdOnce(value);
     return value;
+  };
+
+  /**
+   * A copy of the constant `value` of its reader's own, as the literal it was written as built it
+   * (lowering/flow/operations.ts `madeConstant`): each node anew, held once by what holds it, at the fuel
+   * building it costs; a node with no part, which no write changes, is the pool's own, as a `none`
+   * was before. One walk, on the host's stack: a literal nests no deeper than it is written.
+   */
+  readonly fresh = (value: Value): Value => {
+    const built = { units: 0 };
+    const made = anew(value, built);
+    this.spend(built.units);
+    return made;
   };
 
   /**
@@ -323,7 +355,7 @@ export class Lifetimes {
     }
     this.testMode.copied?.(node);
     // The copy's record, and each part it copies; a map's entries are spent as its copy takes them.
-    this.spend(recordUnits + (node.kind === 'map' ? 0 : childValues(node).length));
+    this.spend(nodeUnits(node.kind, childValues(node).length));
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {

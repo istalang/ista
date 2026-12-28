@@ -23,14 +23,17 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
 import { equalityFit } from '../../checker/surface/body/equality-fit.ts';
 import type { ConstantForm } from '../../checker/surface/declared/constants/constant-form.ts';
-import { literalTypeForm } from '../../checker/surface/declared/constants/literal-forms.ts';
+import {
+  isNoneOf,
+  literalTypeForm,
+} from '../../checker/surface/declared/constants/literal-forms.ts';
+import { entriesOf, namedParts } from '../../checker/surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
-import { mayBeNone } from '../../checker/types/algebra/index.ts';
-import { mayHold } from '../../checker/types/type/answers.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import type { CodeContext } from '../context.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
 import { closureOf, fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
@@ -117,11 +120,21 @@ function constantOf(
   span: AnchoredSpan,
 ): Register {
   const { context } = writer;
-  // A `null` is `none` wherever `none` may be held: a layout never decides past a not yet.
-  const holdsNone = () => mayHold(mayBeNone(type, context.checker.typeRules), 'holds');
-  return form.kind === 'primitive' && form.value === null && holdsNone()
+  return isNoneOf(context.checker.typeRules, form, type)
     ? noneOf(context, type, span)
     : context.constant(constantValue(context, form), type, span);
+}
+
+/** The constant `form` a literal made, of `type`: its reader's own, a copy of the pool's built in one walk. */
+function madeConstant(
+  context: CodeContext,
+  form: ConstantForm,
+  type: Type,
+  span: AnchoredSpan,
+): Register {
+  const { code, tables } = context;
+  const constant = tables.constant(constantValue(context, form));
+  return code.constant(constant, tables.types.reference(type), span, true);
 }
 
 function made(
@@ -134,6 +147,9 @@ function made(
   const type = writer.typeOf(into);
   if (what.kind === 'struct' || what.kind === 'handle') {
     return structMade(writer, type, { ...what, parts }, span);
+  }
+  if (what.kind === 'constant') {
+    return madeConstant(context, what.form, type, span);
   }
   const registers = parts.map((part) => writer.registerOf(part));
   switch (what.kind) {
@@ -152,7 +168,11 @@ function made(
         kind: 'map',
         span,
         dst,
-        entries: mapEntries(writer, registers, what.spreads, span),
+        entries: entriesOf(registers, what.spreads).map((entry) =>
+          entry.kind === 'spread'
+            ? entry
+            : { ...entry, key: code.take(entry.key, span), value: code.take(entry.value, span) },
+        ),
       });
       return dst;
     }
@@ -197,31 +217,6 @@ function closureMade(
   return closureOf(context, { entry: context.nestedIndex(node), captures }, reference, span);
 }
 
-/** A `Map`'s entries of `registers`: each spread whole at `spreads`, any other two a pair. */
-function mapEntries(
-  writer: FlowWriter,
-  registers: readonly Register[],
-  spreads: readonly number[],
-  span: AnchoredSpan,
-) {
-  const { code } = writer.context;
-  const entries: (
-    | { kind: 'spread'; value: Register }
-    | { kind: 'entry'; key: Register; value: Register }
-  )[] = [];
-  for (let index = 0; index < registers.length; index += 1) {
-    const key = registers[index] as Register;
-    if (spreads.includes(index)) {
-      entries.push({ kind: 'spread', value: key });
-    } else {
-      index += 1;
-      const value = registers[index] as Register;
-      entries.push({ kind: 'entry', key: code.take(key, span), value: code.take(value, span) });
-    }
-  }
-  return entries;
-}
-
 /** A struct of `type` made of `registers`, each the field `fields` names (§5.2). */
 function structMade(
   writer: FlowWriter,
@@ -241,12 +236,11 @@ function structMade(
   // a field loop run at run time stored are in its struct already.
   const struct = writer.loops.comprehendedInto(parts);
   const named = new Map(
-    fields.flatMap((name, index) => {
-      const part = parts[index] as ValueId;
-      return name === undefined || (struct !== undefined && writer.loops.comprehendedInto([part]))
+    namedParts(fields, parts).flatMap(([name, part]) =>
+      struct !== undefined && writer.loops.comprehendedInto([part])
         ? []
-        : [[name, writer.registerOf(part)] as const];
-    }),
+        : [[name, writer.registerOf(part)] as const],
+    ),
   );
   if (type.kind !== 'nominal' && type.kind !== 'anonymous') {
     return unreachable(`A struct of a ${type.kind} type is made.`);

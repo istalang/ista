@@ -39,13 +39,9 @@ import {
   settleAll,
   type UpperChoice,
 } from '../settling/settle.ts';
+import { freshLiteralsIn } from '../settling/written-literals.ts';
 import { type SystemReading, settlingViewOf } from '../system-reading.ts';
-import {
-  type BoundUse,
-  fixedBound,
-  freshLiteralsIn,
-  type VariableBounds,
-} from '../variable-bounds.ts';
+import { type BoundUse, fixedBound, type VariableBounds } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import { advised } from './advised-apart.ts';
 import { VariableBinding } from './bounding/binding.ts';
@@ -373,6 +369,7 @@ export class ConstraintSystem {
       relatedOf: (variable) => this.#store.relatedOf(variable),
       rangesOverLiterals: (variable) => this.#binding.rangesOverLiterals(variable),
       join: (variable, lower, upper) => this.#binding.join(variable, lower, upper),
+      heldBy: (variable, lower) => this.#binding.held(variable, lower),
       fallbackOf: (variable) => this.#notes.fallbackOf(variable),
       refusedOf: (variable) => this.#notes.refusedUses.get(variable) ?? [],
       variables: () => this.#variables.keys(),

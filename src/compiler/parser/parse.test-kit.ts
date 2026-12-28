@@ -53,10 +53,20 @@ export function parseText(text: string): SyntaxTree {
   return parseSource(createSourceText('example.ista', text));
 }
 
-export function parseAs(category: Category, text: string): Parsed {
+/** `text` scanned, and a parser at its first token. */
+function scannedParser(text: string) {
   const source = createSourceText('test.ista', text);
   const scanned = scan(source);
-  const parser = createParser(source, scanned);
+  return { source, scanned, parser: createParser(source, scanned) };
+}
+
+/** A parser at the first token of `text`, for a test driving it itself. */
+export function parserOf(text: string): Parser {
+  return scannedParser(text).parser;
+}
+
+export function parseAs(category: Category, text: string): Parsed {
+  const { source, scanned, parser } = scannedParser(text);
   const node = categories[category](parser);
   const rest = scanned.tokens.length - 1 - parser.cursor.index;
   return {

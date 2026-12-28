@@ -239,7 +239,7 @@ export function enteredByHost(
   const bodyOf = (each: FunctionDeclaration) => checker.inputs.bodyOf(module, each);
   return (
     (!checker.isStd(module) && isMain(declaration, bodyOf)) ||
-    checker.annotations.suiteTitleOf(module, declaration) !== undefined
+    checker.annotations.carries(declaration, 'suite')
   );
 }
 

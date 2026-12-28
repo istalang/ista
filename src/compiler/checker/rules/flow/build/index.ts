@@ -36,6 +36,7 @@ import type { NestedFunction } from '../../../surface/body/checked-function.ts';
 import { isSugar } from '../../../surface/body/sugars.ts';
 import { codeParameters } from '../../../surface/declared/parameters.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
+import { fittedAt } from './builder/conversions.ts';
 import { FlowBuilder } from './builder/flow-builder.ts';
 import type { Constructs, FlowInputs } from './builder/flow-inputs.ts';
 import { closeChain, openChain, stepTarget } from './expressions/chains.ts';
@@ -169,7 +170,7 @@ function stopped(builder: FlowBuilder, node: Expression, operands: readonly Expr
 }
 
 const constructs: Constructs = {
-  expression: (builder, node) => builder.fit(node, computed(builder, node)),
+  expression: (builder, node) => fittedAt(builder, node, computed(builder, node)),
   unfitted: computed,
   statement: (builder, node) => {
     if (node.kind === 'Invalid') {

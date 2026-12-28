@@ -12,7 +12,7 @@
  * (.dependency-cruiser.mjs).
  */
 
-import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
+import { type Diagnostic, isError } from '../../../foundation/diagnostics/diagnostic.ts';
 import type {
   LanguageModule,
   WellKnownDeclaration,
@@ -51,14 +51,20 @@ import type {
 } from '../surface/declared/annotations/checked-annotation.ts';
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { ComputedAliasQueries } from '../surface/declared/computed-aliases.ts';
-import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
+import type { Computed, ValueOwner } from '../surface/declared/constants/constant-evaluator.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { FunctionFlows } from '../surface/flow/function-flows.ts';
 import type { Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Condition, ConditionStage, Shape } from '../types/type/conditions/conditions.ts';
-import type { FieldMember, NestedCondition, TraitBound, Type } from '../types/type/index.ts';
+import type {
+  FieldMember,
+  NestedCondition,
+  TraitBound,
+  Type,
+  TypeUse,
+} from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
 import type { TraitRecord } from '../types/type/traits/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
@@ -118,6 +124,11 @@ export type CheckerNote =
     }
   | ConstantRunNote
   | CheckNote;
+
+/** Whether `note` is an error reported: what stops whoever runs or uses the code it stands in. */
+export function isErrorNote(note: CheckerNote): boolean {
+  return note.kind === 'diagnostic' && isError(note.diagnostic);
+}
 
 /** Top-level items of one module, in source order: all of them, or those a rule is asked of. */
 export type ModuleItems = SyntaxTree['root']['items'];
@@ -221,10 +232,11 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly expansionRun: () => ExpansionRun;
   /**
-   * What computes a constant's or an annotation's value at build time, as the app making the checker gave
-   * it (surface/declared/constants/constant-evaluator.ts).
+   * The value `owner` owns, a constant's, an annotation's or a computed alias's use's, computed at
+   * build time by the evaluator the app making the checker gave it, nothing of it reported
+   * (constructs/declarations/constants/computed.ts).
    */
-  readonly constantEvaluator: ConstantEvaluator;
+  readonly computed: (owner: ValueOwner) => Computed;
   /**
    * The type of the top-level constant `name` denotes in `module`, what a body reading it checks
    * against, never its value: so checking a body runs no constant's value; undefined when it denotes
@@ -237,10 +249,12 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
    */
   readonly checkItem: (module: ModuleId, item: Declaration) => void;
   /**
-   * Checks the top-level item `item` of `module` but the annotations it carries itself, once: all
-   * that running its code needs right (constructs/declarations/declarations.ts).
+   * Whether the code of `item`, of `module`, holds no mistake, by the item alone, once: the item
+   * checked but the annotations it carries itself, all that running its code needs right
+   * (constructs/declarations/declarations.ts), the checks that noted for its module, and no error
+   * among all those reached.
    */
-  readonly checkCode: (module: ModuleId, item: Declaration) => void;
+  readonly holdsCleanCode: (module: ModuleId, item: Declaration) => boolean;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
   readonly report: (module: ModuleId, diagnostic: CheckerDiagnostic) => void;
   /**
@@ -287,6 +301,16 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly isEndlessField: (
     declaration: DeclaredStruct | EnumDeclaration,
     field: DeclaringField,
+  ) => boolean;
+  /** The declared types the fields of `declaration` name, each an instantiation of one (§8.1). */
+  readonly typeUsesOf: (declaration: DeclaredStruct | EnumDeclaration) => readonly TypeUse[];
+  /**
+   * Whether what `declaration` reaches at types built from its own type parameters, a function's
+   * calls and the types its code makes, a type's fields, is past the budget (§8.1,
+   * constructs/declarations/expansion/closed-over-uses.ts).
+   */
+  readonly isPastBudget: (
+    declaration: FunctionDeclaration | DeclaredStruct | EnumDeclaration,
   ) => boolean;
   /**
    * Whether a function's defaults are being checked to type its parameters, as a field typed by its
@@ -372,8 +396,6 @@ export interface CheckerContext extends Omit<Checker, 'program'>, FunctionFlows 
   readonly noteCheck: (module: ModuleId, check: NotedCheck) => void;
   /** Runs the checks noted for `module` by the entry computing now and by everything it read. */
   readonly checkNoted: (module: ModuleId) => void;
-  /** Runs the check `note` asked for, read by the entry computing now. */
-  readonly runNotedCheck: (note: CheckNote) => void;
 }
 
 /** Whether values of a type may reach a disposable: never, always, or as instantiation decides. */

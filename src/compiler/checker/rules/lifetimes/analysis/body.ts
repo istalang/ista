@@ -180,13 +180,17 @@ export class BodyAnalysis {
     return found?.kind === 'temporary' ? undefined : value;
   }
 
-  /** `value` ends, and the paths from it. */
+  /**
+   * `value` ends, and the paths from it; so does what it named, which only a read of it asked:
+   * kept, every ended temporary stayed in the state each block copies and each end walks.
+   */
   release(state: FlowState, value: ValueId): void {
     endPathsFrom(this.nodes, state, value);
     if (this.nodes.isCell(value)) {
       endPathsFrom(this.nodes, state, this.nodes.cell(value));
     }
     state.reach.kill(value);
+    state.canon.delete(value);
     state.callees.delete(value);
     state.gives.delete(value);
     state.parts.delete(value);

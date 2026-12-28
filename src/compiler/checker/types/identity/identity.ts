@@ -55,18 +55,6 @@ export function hasMember(type: Type, member: Type): boolean {
 }
 
 /**
- * The member of `type` a value of `held` is held as (§4.3, §8.1): `held` itself, else a literal's
- * or a struct key's base, whose value it is; undefined when `type` has neither.
- */
-export function memberHolding(type: Type, held: Type): Type | undefined {
-  if (hasMember(type, held)) {
-    return held;
-  }
-  const base = literalBaseOf(held);
-  return base !== undefined && hasMember(type, base) ? base : undefined;
-}
-
-/**
  * The base a literal type, or a union of literals of one base, widens to, the keys of a struct not
  * known yet being Strings (§5.2); else undefined.
  */

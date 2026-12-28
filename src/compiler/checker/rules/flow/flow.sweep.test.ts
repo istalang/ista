@@ -2,14 +2,15 @@
  * A body's flow holds everything checking recorded of it (../../surface/flow/flow-ir.ts): over
  * every corpus program and spec example, each expression checking typed has a value at its node, or
  * at the node it stands for (`standsFor`), or is part of a place the flow writes or passes by `&`;
- * and each call the body makes, written or implicit, is a call of the flow, or a function it names
- * as a value; and a program checking accepts runs no code of unknown value, tests nothing it can't
- * tell, and computes no value of no type. Its every body is swept: functions', defaults', and
- * constants' initializers. Four calls checking records are never made: the prelude's `annotation`,
- * whose answer the flow computes (§5.5), the `op_index` of an element an assignment writes with
- * `op_setIndex` alone, the `op_index` of an `Array`'s or a `Map`'s element a place reaches, a place
- * of its own (build/places.ts), and an array pattern's item or rest no test or binding reads, as a
- * wildcard's.
+ * or is part of a literal the flow gives as one constant (build/builder/constants.ts), a
+ * constructor's call in it never made; and each call the body makes, written or implicit, is a call
+ * of the flow, or a function it names as a value; and a program checking accepts runs no code of
+ * unknown value, tests nothing it can't tell, and computes no value of no type. Its every body is
+ * swept: functions', defaults', and constants' initializers. Four calls checking records are never
+ * made: the prelude's `annotation`, whose answer the flow computes (§5.5), the `op_index` of an
+ * element an assignment writes with `op_setIndex` alone, the `op_index` of an `Array`'s or a
+ * `Map`'s element a place reaches, a place of its own (build/places.ts), and an array pattern's
+ * item or rest no test or binding reads, as a wildcard's.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { checkerOf, diagnoseModule } from '../../../compile.ts';
 import { cleanModuleExamples } from '../../../parser/clean-examples.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
+import { constructedVariant, functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { placePath } from '../../../syntax/expressions/access/places.ts';
 import { calledName } from '../../../syntax/expressions/calls/readings.ts';
@@ -63,6 +64,8 @@ interface Held {
   readonly answered: Set<unknown>;
   /** Where code checking found a mistake in runs, which a program it accepts has none of. */
   readonly unknown: SyntaxNode[];
+  /** The literals given as one constant. */
+  readonly constants: SyntaxNode[];
   /** Values of no type, which a program checking accepts has none of. */
   readonly untyped: FlowValue[];
 }
@@ -102,6 +105,12 @@ function holdOperation(operation: Operation, held: Held): void {
   }
   if (operation.op === 'compute' && operation.computation.kind === 'annotation') {
     held.answered.add(operation.site);
+  }
+  const constant =
+    (operation.op === 'compute' && operation.computation.kind === 'constant') ||
+    (operation.op === 'make' && operation.made.kind === 'constant');
+  if (constant) {
+    held.constants.push(operation.site as SyntaxNode);
   }
   if (operation.op === 'call') {
     held.calls.add(operation.call);
@@ -250,15 +259,20 @@ function missedBy(
     written: new Set(),
     unknown: [],
     untyped: [],
+    constants: [],
   };
   for (const flow of flows) {
     heldBy(flow, held);
+  }
+  const folded = new Set<unknown>();
+  for (const constant of held.constants) {
+    walk(constant, { local, body }, (node) => folded.add(node));
   }
   const missing: string[] = [];
   for (const root of roots) {
     const callees = calleesUnder(body, root, local);
     const hasValue = (node: SyntaxNode): boolean =>
-      held.nodes.has(node) || standsFor(body, node).some(hasValue);
+      held.nodes.has(node) || folded.has(node) || standsFor(body, node).some(hasValue);
     walk(root, { local, body }, (node) => {
       const typed = body.typeOf(node as Expression) !== undefined;
       if (typed && !callees.has(node) && !hasValue(node)) {
@@ -273,6 +287,7 @@ function missedBy(
   for (const made of body.madeCalls()) {
     const accounted =
       held.calls.has(made.call) ||
+      (folded.has(made.site) && constructedVariant(made.call.function) !== undefined) ||
       isAnswered(made) ||
       neverMadeIn.some((isNeverMade) => isNeverMade(made));
     if (!accounted) {

@@ -50,9 +50,6 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
-      // What running code calls has one home, rules/reach/: `callsRunBy` lists the sources index.ts
-      // lists for an instantiation, with none left out, whoever judges them (`@CompileTime` today).
-      "src/compiler/checker/rules/reach/run-calls.ts",
       // What a `ResultSource`'s relation means, each question beside the type though one reader
       // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
@@ -103,9 +100,7 @@
       // Models later phases read, split from the surface files above by subject.
       "src/compiler/checker/surface/patterns/checked-tests.ts",
       "src/compiler/checker/surface/declared/constants/literal-forms.ts",
-      // What types a constant form names, and the form with them made concrete, read by lowering and
-      // the checker's rules alike; what a call reading annotations asks, likewise.
-      "src/compiler/checker/surface/declared/constants/form-types.ts",
+      // What a call reading annotations asks, read by lowering and the checker's rules alike.
       "src/compiler/checker/surface/declared/annotations/annotation-queries.ts",
       // What such a call reads, decided in one home for lowering, which writes it into code, and
       // for the check of a read's instantiation, each reading types its own way.
@@ -255,6 +250,9 @@
       "src/compiler/checker/constructs/patterns/matching.ts"
     ],
     "unit": [
+      // The measures of a type (its parts, depth and size) are one module's, whoever asks: `typeSize`
+      // has one user yet, the budget of a chain of instances, and belongs with `nestsTooDeep`.
+      "src/compiler/checker/types/type/type-children.ts",
       // What a flow's operations let go of, one rule for lowering and the checker's rules: lowering
       // reads where a named read ends, the rules also what a release and a frame's end let go of.
       "src/compiler/checker/surface/flow/releases.ts",
@@ -608,8 +606,9 @@
       // lists (key-of-starts.ts, whose one caller is call-operations.ts), the annotation a call of
       // `annotation` reads (annotation-values.ts, whose one caller is operations.ts), beside a
       // folder per family of places, waits and field loops, and what a park keeping a value's
-      // register names it by (value-keys.ts).
-      "src/compiler/lowering/flow=14"
+      // register names it by (value-keys.ts), and the constant a value with nothing to compute is
+      // held as (constant-values.ts, which the writer asks of every operation).
+      "src/compiler/lowering/flow=15"
     ],
     "max-exports-for": [
       // The names and modules the language knows by role, one constant each, every phase's one home.
@@ -672,7 +671,7 @@
       "src/compiler/checker/types/conditions/condition/index.ts=12",
       // The one walk over a type's parts, its rebuilding, and the questions asked by walking it,
       // the two that make a new list or question of a walk among them (`partsOfKind`, `holdsPart`).
-      "src/compiler/checker/types/type/type-children.ts=14",
+      "src/compiler/checker/types/type/type-children.ts=15",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=12",
       // Lines of a text by offset: where one starts, ends, is indented to, and what a map of them answers.
@@ -689,7 +688,7 @@
       // they come from, all of them, a struct's one or a variant's by name.
       "src/compiler/syntax/declarations/field-defaults.ts=12",
       // The checker's own contract: what its units ask of each other, and what an entry notes.
-      "src/compiler/checker/contexts/context.ts=11",
+      "src/compiler/checker/contexts/context.ts=12",
       // The declaration nodes beside a struct's, and the head clause each kind holds its own way,
       // which one reader reads with the word starting it.
       "src/compiler/syntax/declarations/type-declarations.ts=12",
@@ -706,7 +705,7 @@
       // keys a type is).
       "src/compiler/checker/types/type/computed/computed-types.ts=15",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
-      "src/compiler/checker/types/inference/variable-bounds.ts=25",
+      "src/compiler/checker/types/inference/variable-bounds.ts=24",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.
       "src/compiler/checker/types/type/conditions/conditions.ts=12",
       // The algebra's surface: constructors (a union of each one's answer among them), the normal
@@ -726,13 +725,13 @@
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts=14",
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
-      // The flow IR's node vocabulary: its ids, values, operations, blocks, function and the
-      // parameters it takes, and how a call fills its context.
-      "src/compiler/checker/surface/flow/flow-ir.ts=17",
+      // The flow IR's node vocabulary: its ids, values, operations and what a `make` makes, blocks,
+      // function and the parameters it takes, and how a call fills its context.
+      "src/compiler/checker/surface/flow/flow-ir.ts=18",
       // What every reader asks of a flow's graph: its blocks, operations, exits, what an operation
-      // reads and writes, and its parameters by their positions, each lookup written once for the
-      // rules and lowering.
-      "src/compiler/checker/surface/flow/flow-graph.ts=14",
+      // reads and writes, how the parts of a value made read, and its parameters by their
+      // positions, each lookup written once for the rules and lowering.
+      "src/compiler/checker/surface/flow/flow-graph.ts=16",
       // A parameter's readings and its list's (the written ones, the defaults, each name's place),
       // beside the `Parameter` node every phase reads.
       "src/compiler/syntax/expressions/closures/parameters.ts=11",

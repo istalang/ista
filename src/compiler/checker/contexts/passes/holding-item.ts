@@ -9,19 +9,30 @@ import { lastIndexAtMost } from '../../../../foundation/structures/collections/s
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import {
+  fieldsDeclarationOf,
+  isFieldsFunction,
+} from '../../../syntax/declarations/field-defaults.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import { isModuleDirective } from '../../../syntax/declarations/module-directives.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../syntax/tree/index.ts';
 import { extentIn } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../context.ts';
 
-/** The top-level item of `module` that `node` is or stands in. */
+/**
+ * The top-level item of `module` that `node` is or stands in: a fields function's is its struct or
+ * enum, whose text it is made from.
+ */
 export function itemHolding(
   { inputs }: Pick<CheckerContext, 'inputs'>,
   module: ModuleId,
   node: SyntaxNode,
 ): Declaration | undefined {
-  const outermost = inputs.holdersOf(module, node).at(-1);
+  const written =
+    node.kind === 'FunctionDeclaration' && isFieldsFunction(node)
+      ? fieldsDeclarationOf(node)
+      : node;
+  const outermost = inputs.holdersOf(module, written).at(-1);
   return inputs
     .itemsOf(module)
     .find((item): item is Declaration => item.kind !== 'Invalid' && item === outermost);

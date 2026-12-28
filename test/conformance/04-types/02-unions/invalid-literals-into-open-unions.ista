@@ -1,0 +1,8 @@
+# A branch that goes into no member written without a type parameter is the parameter's (§4.2,
+# §8.1), which then has no one type beside what else bounds it.
+
+fn first<T>(value: T | Int | String, other: T) -> T: other
+
+fn aBranchOfNoMember(c: Bool) -> Bool:
+  first(if c: "s" else: 2.5, true)
+  #~^ 5100 `first(if c: "s" else: 2.5, true)` #~^ 5005 `2.5`

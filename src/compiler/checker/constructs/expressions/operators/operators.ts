@@ -27,6 +27,7 @@
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { signedNumberOf } from '../../../../syntax/expressions/literals/numbers.ts';
 import { isImplicitOperator } from '../../../../syntax/expressions/operators/calling.ts';
 import {
   type Comparison,
@@ -47,8 +48,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { implicitCall, implicitOperatorCall } from '../../../resolution/applying/implicit.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { boolType, errorType, isPrimitive } from '../../../types/type/primitives.ts';
-import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { boolType, errorType, floatType, isPrimitive } from '../../../types/type/primitives.ts';
 import { isRecording, recordingCandidates } from '../../patterns/recording-types.ts';
 import { checkNullish } from '../access/optionals.ts';
 import { literalAt } from '../literals/literal-types.ts';
@@ -97,17 +97,21 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type): 
   if (node.operator === 'not') {
     return checkNot(context, node, expected);
   }
+  // A number written with its sign is one literal (§4.3): no call of a negation, no operand of its own.
+  const number = signedNumberOf(node);
+  if (number !== undefined) {
+    return number.kind === 'integer' ? literalAt(context, node, number.value, expected) : floatType;
+  }
   const operands = [{ node: node.operand, type: operandType(context, node.operand, node) }];
-  const type =
+  return (
     stoppedOperation(context, node, operands) ??
     resolveOperator(context, {
       site: node,
       operator: unaryApplied(node.operator),
       operands,
       expected,
-    });
-  const written = writtenLiteral(node);
-  return written === undefined ? type : literalAt(context, node, written.value, expected);
+    })
+  );
 }
 
 /**

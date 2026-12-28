@@ -1,0 +1,141 @@
+/**
+ * The witnesses an instantiation instantiates with no call written, and whether following them ends
+ * (§5.5, §8.1, §8.3). An instantiation decides values put into an `any` that its function left it
+ * (left-conversions.ts), and a read `annotations<any(C), S, K>()` puts each annotation it takes
+ * into the `any` asked for, as a value written there would be, in no body: the witnesses each
+ * carries are instantiated with it (`carriedBy`). A witness may decide more in turn,
+ * `counts<S>(self: Box<S>)` reading the annotations of `S`, so the instances make a chain, and one
+ * whose declarations grow their own argument has no end: `@Box<Grow<Array<S>>>{1}` on `Grow<S>`
+ * reads `Grow<Array<Int>>` after `Grow<Int>`, for good.
+ *
+ * - **A walk ends by its budget alone** (chain-budget.ts), an endless chain as one too long:
+ *   both are more than a build makes, and one error says so (5146). What the calls a function
+ *   writes reach is counted of the function, before any instance (../closed-over-uses.ts);
+ *   what an instance's reads of annotations bring is known only of the instance, and walked.
+ * - **One reporter:** the check of the instantiation whose walk passes the budget, which every
+ *   instance has, where it is noted.
+ * - **Walked once:** a walk that passed visited all that a walk from any instance it visited
+ *   would, so those pass without one (`#passed`).
+ *
+ * Rejected: telling an endless chain apart by the edges its steps make over declarations, a
+ * cycle of them holding an expanding one (built in P11, deleted in P16, the human's decision).
+ * It gave an endless chain its own error at its first step, for three files, a record of every
+ * type as written on each value decided, and a split of who reports which chain; and it refused
+ * some chains that end.
+ */
+
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { witnessCallsPutIn } from '../../../../rules/reach/carried-witnesses.ts';
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
+import {
+  annotationsTaken,
+  writtenReaders,
+} from '../../../../surface/declared/annotations/annotation-answers.ts';
+import { type Conversion, conversionsOf } from '../../../../types/fitting/any-conversions.ts';
+import { isKnown } from '../../../../types/parts/knowing.ts';
+import type { ClosedUses, Instance } from '../closed-over-uses.ts';
+import { isGeneric } from '../edges.ts';
+import { budgetCount, keyWithinBudget } from './chain-budget.ts';
+import { decidedReads } from './decided-reads.ts';
+import { leftConversions } from './left-conversions.ts';
+
+/** What following an instance gave (`InstanceChains.followed`). */
+export interface Followed {
+  readonly carried: readonly FunctionCall[];
+  /** Whether the walk from all the instance decides passed its budget. */
+  readonly isPast: boolean;
+}
+
+const past: Followed = { carried: [], isPast: true };
+
+export class InstanceChains {
+  readonly #checker: CheckerContext;
+  readonly #left: ReturnType<typeof leftConversions>;
+  /** The instances a walk that passed visited, by their keys (`followed`). */
+  readonly #passed = new Set<string>();
+  /** What each generic function holds closed over its calls, and whether they pass the budget. */
+  readonly closed: ClosedUses;
+  /** The reads each function reaches, and what an instantiation decides of them. */
+  readonly reads: ReturnType<typeof decidedReads>;
+
+  constructor(checker: CheckerContext, closed: ClosedUses) {
+    this.#checker = checker;
+    this.closed = closed;
+    this.#left = leftConversions(checker, this.closed);
+    this.reads = decidedReads(checker, this.closed);
+  }
+
+  /**
+   * Every value `call` decides is put into an `any` (§8.3): what its function left it, and each
+   * annotation a read it decides takes, into the type asked for.
+   */
+  decidedBy(call: Instance): readonly Conversion[] {
+    return [...this.#left(call), ...this.#taken(call)];
+  }
+
+  /**
+   * The calls the values `call` decides with no code writing them carry into an `any`, none where
+   * the walk from all it decides passes its budget (the banner), which is asked before following
+   * one, and reported by whoever checks `call`.
+   */
+  followed(call: Instance): Followed {
+    const key = keyWithinBudget(this.#checker.typeKeys, call);
+    if (key === undefined) {
+      return past;
+    }
+    const taken = this.#taken(call);
+    if (!(this.#passed.has(key) || this.#passes([...this.#left(call), ...taken]))) {
+      return past;
+    }
+    // Only an annotation's witnesses are carried from here: code names its own where it puts them.
+    return { carried: taken.flatMap((conversion) => this.#carriedBy(conversion)), isPast: false };
+  }
+
+  /**
+   * Whether one walk from `first` stays within its budget: each instance a value carries is
+   * counted once, whichever value reached it first, so the order values are written in decides
+   * nothing. Every instance it visited passes then, its walk being part of this one.
+   */
+  #passes(first: readonly Conversion[]): boolean {
+    const budget = budgetCount(this.#checker.typeKeys);
+    const pending = [...first];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      for (const call of this.#carriedBy(next)) {
+        const counted = budget.count(call);
+        if (counted === 'past' || this.closed.isPast(call.function)) {
+          return false;
+        }
+        if (counted === 'new') {
+          pending.push(...this.decidedBy(call));
+        }
+      }
+    }
+    for (const key of budget.counted) {
+      this.#passed.add(key);
+    }
+    return true;
+  }
+
+  /** The instances the witnesses `conversion` puts into its `any` make, their types known. */
+  #carriedBy(conversion: Conversion): readonly FunctionCall[] {
+    return (witnessCallsPutIn(this.#checker, conversion) ?? [])
+      .flatMap(({ calls }) => calls)
+      .filter((call) => isGeneric(call.function) && call.typeArguments.every(isKnown));
+  }
+
+  /** Each annotation the reads `reader` decides take, put into the `any` asked for. */
+  #taken(reader: Instance): readonly Conversion[] {
+    const checker = this.#checker;
+    const readers = writtenReaders(checker);
+    return this.reads(reader)
+      .filter((decided) => decided.read === 'every')
+      .flatMap((decided) =>
+        annotationsTaken(readers, decided).flatMap(({ type }) => {
+          const fit = checker.fitOf(type, decided.asked);
+          return fit === undefined
+            ? []
+            : conversionsOf(checker, { from: type, into: decided.asked, fit });
+        }),
+      );
+  }
+}

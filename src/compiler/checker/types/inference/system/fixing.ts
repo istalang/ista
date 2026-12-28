@@ -17,6 +17,7 @@ import type { Substitution } from '../../parts/substitution.ts';
 import { substitute } from '../../parts/substitution.ts';
 import { mentionsAnyOf, mentionsError, openKeysIn } from '../../parts/type-parts.ts';
 import { type OpenKey, openKeyType, type Type } from '../../type/index.ts';
+import { aggregateGuides, type Guides } from '../settling/aggregate-agreement.ts';
 import {
   expectedChoiceOf,
   type Settling,
@@ -24,8 +25,14 @@ import {
   type SettlingView,
   settleOne,
 } from '../settling/settle.ts';
-import { fixedIn, openIn, type SystemReading, settlingViewOf } from '../system-reading.ts';
-import { type Bound, hasBounds, mentionedBy, relativesOf } from '../variable-bounds.ts';
+import {
+  fixedIn,
+  openIn,
+  type SystemReading,
+  settlingViewOf,
+  tentativeIn,
+} from '../system-reading.ts';
+import { type Bound, hasBounds, mentionedBy, relativesOf, usesIn } from '../variable-bounds.ts';
 import {
   defaultsIn,
   knownAs,
@@ -222,9 +229,10 @@ export function guidedThrough(fixing: Fixing, type: Type, settlingOf: SettlingOf
  * expected of it (i2-scope.md §3), as Kotlin's inference fixes a variable a postponed argument is
  * stuck on: each one not fixed yet whose bounds mention a variable a placeholder is related to,
  * or that such a variable's bounds mention, settled by its other bounds, what the variables they
- * mention tell so far in their place, so a sibling of a type of its own tells the placeholders
- * theirs: `[Ok(1)]` beside an `Array<Result<Int, String>>` for one `T`, and `[]` beside `[1]` and
- * `[2, 3]` their `Array<Int>`.
+ * mention tell so far in their place, at any depth (`tentativeIn`), so a sibling, typed or written
+ * in place, tells the placeholders theirs: `[Ok(1)]` beside an `Array<Result<Int, String>>` for one
+ * `T`, `[]` beside `[1]` and `[2, 3]` their `Array<Int>`, and `Box{v: []}` beside a
+ * `Box{v: [level()]}` its `Array<"low" | "high">`.
  */
 function fixingToward(
   waiting: readonly OpenKey[],
@@ -238,12 +246,34 @@ function fixingToward(
       near.add(related);
     }
   }
+  // What only they bound waits with them, a part of a part: `Box{v: Box{v: []}}`'s inner `Box`.
+  const onlyNear = () =>
+    [...reading.variables()].filter((variable) => {
+      const uses = usesIn(reading.boundsOf(variable));
+      return (
+        !near.has(variable) &&
+        uses.length > 0 &&
+        uses.every(({ bound }) => mentionsAnyOf(bound.type, near))
+      );
+    });
+  for (let held = onlyNear(); held.length > 0; held = onlyNear()) {
+    for (const variable of held) {
+      near.add(variable);
+    }
+  }
   const mentionedNear = new Set([...near].flatMap((each) => mentionedBy(reading.boundsOf(each))));
-  // What every variable tells so far is read only once one turns out stuck, as few do.
-  let told: Substitution | undefined;
-  const toldSoFar = (): Substitution => {
-    told ??= tentativeSubstitution(reading, reading.variables());
-    return told;
+  // What every variable tells so far, a part what its siblings agree on (aggregate-agreement.ts),
+  // is read only once one turns out stuck, as few do. Either is a reading before settling: a part
+  // whose own bounds refuse its guide settles otherwise, and what was fixed by the reading then
+  // conflicts with it and is reported, as with any other thing told so far.
+  let read: { readonly told: Substitution; readonly guides: Guides } | undefined;
+  const soFar = () => {
+    if (read === undefined) {
+      const guides = aggregateGuides([...reading.variables()], view);
+      const told = tentativeSubstitution(reading, reading.variables());
+      read = { guides, told: new Map([...told, ...guides]) };
+    }
+    return read;
   };
   const isStuck = (variable: OpenKey) =>
     !near.has(variable) &&
@@ -252,9 +282,13 @@ function fixingToward(
     knownAs(variable, reading) === undefined;
   return foundBy(reading.variables(), (variable) => {
     const type = isStuck(variable)
-      ? settledByFree(variable, settlingOf(variable), { near, view, told: toldSoFar })
+      ? settledByFree(
+          variable,
+          { ...settlingOf(variable), guides: soFar().guides },
+          { near, view, told: () => soFar().told },
+        )
       : undefined;
-    return type === undefined || openKeysIn(type).some(reading.isVariable) ? undefined : type;
+    return type === undefined ? undefined : tentativeIn(type, reading);
   });
 }
 

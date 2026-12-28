@@ -32,6 +32,7 @@ import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Argument, BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { arrayOf } from '../../../../types/type/well-known.ts';
+import { fittedAt } from '../builder/conversions.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { implicitCall, resolvedCall } from '../implicit-calls.ts';
 import { fieldLoop, itemLoop, targetsLoop } from '../loops.ts';
@@ -76,8 +77,7 @@ export function structLiteral(builder: FlowBuilder, node: FieldsLiteral): ValueI
   }
   const kind: 'handle' | 'struct' = node.kind === 'NewStructLiteral' ? 'handle' : 'struct';
   const made = rest === undefined ? { kind, fields } : { kind, fields, rest };
-  builder.emit({ op: 'make', site: node, into, made, parts });
-  return into;
+  return builder.make(node, made, parts, { into });
 }
 
 /** A literal's items, evaluated in the order written: each value, and a comprehension's fields. */
@@ -176,21 +176,21 @@ function built(
   let parts: ValueId[] = [];
   let spreads: number[] = [];
   const make = () => {
-    builder.emit({ op: 'make', site, into, made: { kind, spreads }, parts });
+    builder.make(site, { kind, spreads }, parts, { into });
     [parts, spreads] = [[into], [0]];
   };
   for (const node of nodes) {
     if (node.kind === 'MapEntry') {
-      parts.push(builder.expression(node.key), builder.expression(node.value));
+      parts.push(itemOf(builder, node.key), itemOf(builder, node.value));
     } else if (node.kind !== 'Spread') {
-      parts.push(builder.expression(node));
+      parts.push(itemOf(builder, node));
     } else if (builder.body.iterationOf(node)?.kind === 'copied') {
       spreads.push(parts.length);
       parts.push(builder.expression(node.expression));
     } else {
       make();
       itemLoop(builder, node, node.expression, {
-        pass: (item) => appendTo(builder, node, into, builder.fit(node, item)),
+        pass: (item) => appendTo(builder, node, into, fittedAt(builder, node, item)),
       });
     }
   }
@@ -199,6 +199,15 @@ function built(
     make();
   }
   return into;
+}
+
+/**
+ * The value of `node`, an item of a collection or a part of its entry: one constant where it is
+ * made of constants alone, the collection's or not (../builder/constants.ts).
+ */
+function itemOf(builder: FlowBuilder, node: Expression): ValueId {
+  const value = builder.expression(node);
+  return builder.folded(node, [value], { items: true }, ([constant]) => constant) ?? value;
 }
 
 /** A collection of a declared type: its `default()`, each entry inserted with `op_setIndex`. */
@@ -235,7 +244,7 @@ function declaredLiteral(
 
 export function comprehension(builder: FlowBuilder, node: Comprehension): ValueId {
   const result = builder.temporaryOf(node);
-  builder.emit({ op: 'make', site: node, into: result, made: emptyArray, parts: [] });
+  builder.make(node, emptyArray, [], { into: result });
   targetsLoop(builder, node, undefined, () => {
     const keep = () => appendTo(builder, node, result, builder.expression(node.body));
     if (node.condition === undefined) {
@@ -253,7 +262,7 @@ export function comprehension(builder: FlowBuilder, node: Comprehension): ValueI
 
 export function fieldComprehension(builder: FlowBuilder, node: FieldComprehension): ValueId {
   const result = builder.temporaryOf(node);
-  builder.emit({ op: 'make', site: node, into: result, made: emptyArray, parts: [] });
+  builder.make(node, emptyArray, [], { into: result });
   fieldLoop(builder, node, undefined, () =>
     appendTo(builder, node, result, builder.expression(node.body)),
   );

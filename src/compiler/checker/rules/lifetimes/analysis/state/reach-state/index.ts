@@ -317,8 +317,10 @@ export class ReachState {
       this.#relations.carry(each, into);
     }
     this.#addReachRow(into, rowIn(this.#relations.reach));
-    for (const each of [...this.#live].filter((live) => kept(live) && this.reaches(live, part))) {
-      this.addReach(each, into, this.#relations.reach.viaOf(each, part));
+    for (const each of this.#relations.reach.sources(part)) {
+      if (kept(each) && this.#live.has(each)) {
+        this.addReach(each, into, this.#relations.reach.viaOf(each, part));
+      }
     }
     this.#relations.addShareRow(into, rowIn(this.#relations.share));
     this.#relations.moved.addAllOf(into, part);
@@ -346,8 +348,8 @@ export class ReachState {
   share(into: NodeId, node: NodeId, via?: Via): void {
     this.addShare(into, node, via);
     this.#relations.carry(into, node);
-    for (const each of this.#live) {
-      if (each !== into && (this.reaches(each, node) || this.aliases(each, node))) {
+    for (const each of new Set([...this.#relations.reach.sources(node), ...this.aliasesOf(node)])) {
+      if (each !== into && this.#live.has(each)) {
         this.addShare(into, each, through(via, this.#holdVia(each, node)));
       }
     }

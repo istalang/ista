@@ -249,12 +249,20 @@ function sameStruct(first: StructValueType, second: StructValueType): boolean {
     : sameNormalForm(first, second);
 }
 
+/** Whether two computations of a value gave the same form, or both none. */
+export function sameComputedForm(
+  first: ConstantForm | undefined,
+  second: ConstantForm | undefined,
+): boolean {
+  return first === undefined || second === undefined ? first === second : sameForm(first, second);
+}
+
 /**
  * Whether two forms are alike part by part, in order, their struct types spelled alike: what
  * lowering emits alike, so a constant computed again to an equal form is the one before. Unlike
  * `==`, a map's entries count in order, and a lambda is itself.
  */
-export function sameForm(first: ConstantForm, second: ConstantForm): boolean {
+function sameForm(first: ConstantForm, second: ConstantForm): boolean {
   const pending: [ConstantForm, ConstantForm][] = [[first, second]];
   for (let pair = pending.pop(); pair !== undefined; pair = pending.pop()) {
     const [left, right] = pair;
@@ -375,7 +383,10 @@ export function* formsIn(form: ConstantForm): Iterable<ConstantForm> {
   const pending = [form];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     yield next;
-    pending.push(...[...childrenOf(next)].reverse());
+    // Pushed one by one: a table's rows are more than a call takes as arguments.
+    for (const child of childrenOf(next).toReversed()) {
+      pending.push(child);
+    }
   }
 }
 

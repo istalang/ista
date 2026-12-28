@@ -7,6 +7,7 @@ import { partitionMembers } from '../../parts/union-partition.ts';
 import { budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { type AnyType, isBareOpen, type Type, type UnionType } from '../../type/index.ts';
 import { unfolded } from '../../type/recursive-types.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 import { splitProducts } from '../conversion-parts.ts';
 import { convertedInto } from './conversions/conversion.ts';
 import { singleConversion } from './conversions/one-element-tuples.ts';
@@ -102,38 +103,41 @@ function intoAnyMember(found: UnionType, expected: UnionType, rules: Matching): 
 }
 
 /**
- * A member of `expected` that `member`, a member of a union found, goes into: its own, its base
- * when it is a literal or a member parameter standing for one (`sharedLiteralBase`), or an `any`
- * member holding its values (§4.2, the algebra's `isBelow`), which holds it as its own type; or
- * undefined.
+ * A member of `expected` that `member`, a member of a union found, goes into: its own
+ * (`ownMember`), or an `any` member holding its values (§4.2, the algebra's `isBelow`), which
+ * holds it as its own type; or undefined.
  */
 function intoMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
   const holding = (each: Type): each is AnyType =>
     each.kind === 'any' && mustHold(isBelow(member, each, rules), budgetReadingOf(rules));
-  return (
-    ownMember(member, expected, rules) ??
-    baseMember(member, expected, rules) ??
-    expected.members.find(holding)
-  );
+  return ownMember(member, expected, rules) ?? expected.members.find(holding);
 }
 
-/** The member of `expected` that `member`'s values are values of as their base, if any. */
-function baseMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
+/**
+ * The member of `expected` that `member`'s values are values of as their base, a literal's or a
+ * member parameter's standing for one (`sharedLiteralBase`), if any.
+ */
+export function baseMember(
+  member: Type,
+  expected: UnionType,
+  rules: Pick<TypeRules, 'openBoundOf'>,
+): Type | undefined {
   const base = sharedLiteralBase(unionStoodFor(member, rules) ?? member);
   return base !== undefined && hasMember(expected, base) ? base : undefined;
 }
 
 /**
- * The member of `expected` that is `found`'s own type: one written without a type parameter, else
- * one written with one that takes it, so inference binds a parameter only to what the others don't
- * take (§4.2, §8.1). A member that is a bare type parameter takes any value, so it is tried after
- * the members built of one: `T | Thunk<T>` and `Thunk<T> | T` take a closure alike, as `Thunk<T>`,
- * binding `T` to its result.
+ * The member of `expected` that is `found`'s own type: one written without a type parameter, its
+ * base's where it is a literal (`baseMember`), else one written with one that takes it, so
+ * inference binds a parameter only to what the others don't take (§4.2, §8.1): `"s"` given for a
+ * `T | Int | String` is the `String`'s, alone or as a member of a union found. A member that is a
+ * bare type parameter takes any value, so it is tried after the members built of one:
+ * `T | Thunk<T>` and `Thunk<T> | T` take a closure alike, as `Thunk<T>`, binding `T` to its result.
  */
 function ownMember(found: Type, expected: UnionType, rules: Matching): Type | undefined {
   const { fixed, open } = partitionMembers(expected.members);
   const isOwn = (member: Type) => rules.exact(member, found);
-  return fixed.find(isOwn) ?? catchAllLast(open).find(isOwn);
+  return fixed.find(isOwn) ?? baseMember(found, expected, rules) ?? catchAllLast(open).find(isOwn);
 }
 
 /** `members` with the bare type parameters among them moved last, the rest in written order. */

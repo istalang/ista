@@ -16,6 +16,7 @@ import { droppedName } from '../../../../syntax/statements/readings.ts';
 import { type AssignedPart, isKeyedFit } from '../../../surface/body/checked-fit.ts';
 
 import type { BlockId, ValueId } from '../../../surface/flow/flow-ir.ts';
+import { convertedBy, copiedAs, fittedAt } from './builder/conversions.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
 import { effectBlock, guarded } from './expressions/control.ts';
 import { closureOf, unitAt } from './expressions/index.ts';
@@ -86,7 +87,7 @@ function compound(builder: FlowBuilder, node: Assignment, only: AssignedPart): v
   // A value narrowing narrowed is read as it reads there, and written whole.
   const read =
     step === undefined ? place.read() : readAlong(builder, place.read(), [step], only.target);
-  const current = builder.fit(only.target, read);
+  const current = fittedAt(builder, only.target, read);
   const value = builder.expression(node.value);
   const call = builder.body.resolved.get(node);
   const into = builder.temporary(node, only.type);
@@ -101,11 +102,11 @@ function compound(builder: FlowBuilder, node: Assignment, only: AssignedPart): v
  */
 function fitted(builder: FlowBuilder, part: AssignedPart, value: ValueId): ValueId {
   return isKeyedFit(part.fits)
-    ? builder.copied(part.target, value, {
+    ? copiedAs(builder, part.target, value, {
         to: builder.body.typeOf(part.target),
         fit: part.fits,
       })
-    : builder.converted(part.target, value, part.fits, part.type);
+    : convertedBy(builder, part.target, value, { steps: part.fits, last: part.type });
 }
 
 /**

@@ -26,6 +26,7 @@ import type { CoreExpression, Sugar } from '../../../../surface/body/sugars.ts';
 import { literalForm, unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
 import type { Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
+import { fittedAt } from '../builder/conversions.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { resolvedCall } from '../implicit-calls.ts';
 import { narrowedRead, narrowedStep, readAlong } from '../parts.ts';
@@ -75,9 +76,7 @@ export function coreFlow(builder: FlowBuilder, node: Sugar): ValueId {
 function named(builder: FlowBuilder, name: Identifier, read: Identifier | MemberAccess): ValueId {
   const call = builder.body.functionValues.get(read);
   if (call !== undefined) {
-    const into = builder.temporaryOf(read);
-    builder.emit({ op: 'make', site: read, into, made: { kind: 'function', call }, parts: [] });
-    return into;
+    return builder.make(read, { kind: 'function', call }, [], { type: builder.typeAt(read) });
   }
   const entity = entityInBody(builder.inputs, name);
   if (namesTypeParameter(entity)) {
@@ -106,9 +105,7 @@ function named(builder: FlowBuilder, name: Identifier, read: Identifier | Member
 
 /** A struct without fields written bare, with type arguments or not (§5.2): a value of its own. */
 function bareStruct(builder: FlowBuilder, node: Expression): ValueId {
-  const into = builder.temporaryOf(node);
-  builder.emit({ op: 'make', site: node, into, made: { kind: 'struct', fields: [] }, parts: [] });
-  return into;
+  return builder.make(node, { kind: 'struct', fields: [] }, [], { type: builder.typeAt(node) });
 }
 
 /** `a.b`: a field read, a getter's call (§5.2), or what a namespace's or a type's member names. */
@@ -160,14 +157,12 @@ function index(builder: FlowBuilder, node: Index): ValueId {
 export function closureOf(builder: FlowBuilder, node: Lambda | FunctionDeclaration): ValueId {
   const captures = builder.body.functionOf(node)?.captures ?? [];
   const into = builder.temporary(node, builder.body.functionOf(node)?.type);
-  builder.emit({
-    op: 'make',
-    site: node,
-    into,
-    made: { kind: 'closure', function: builder.body.nestedFlowOf(node, builder.inputs.checker) },
-    parts: captures.map(({ entity }) => builder.variable(entity)),
-  });
-  return into;
+  const made = {
+    kind: 'closure',
+    function: builder.body.nestedFlowOf(node, builder.inputs.checker),
+  } as const;
+  const parts = captures.map(({ entity }) => builder.variable(entity));
+  return builder.make(node, made, parts, { into });
 }
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
@@ -185,9 +180,7 @@ export const expressionFlows: Handlers<FlowBuilder, CoreExpression, [], ValueId>
   FieldComprehension: fieldComprehension,
   Tuple: (builder, node) => {
     const parts = node.elements.map((element) => builder.expression(element));
-    const into = builder.temporaryOf(node);
-    builder.emit({ op: 'make', site: node, into, made: { kind: 'tuple' }, parts });
-    return into;
+    return builder.make(node, { kind: 'tuple' }, parts, { type: builder.typeAt(node) });
   },
   Parenthesized: (builder, node) => builder.expression(node.expression),
   // Its operand is fitted to the type written, as checking fitted it (../index.ts `expression`).
@@ -207,9 +200,7 @@ export const expressionFlows: Handlers<FlowBuilder, CoreExpression, [], ValueId>
     if (call === undefined) {
       return unknown(builder, node, [builder.expression(target)]);
     }
-    const into = builder.temporaryOf(node);
-    builder.emit({ op: 'make', site: node, into, made: { kind: 'function', call }, parts: [] });
-    return into;
+    return builder.make(node, { kind: 'function', call }, [], { type: builder.typeAt(node) });
   },
   // `&x` passes a place only as an argument (calls.ts); anywhere else checking refused it.
   Reference: (builder, node) => unknown(builder, node, [builder.expression(node.expression)]),
@@ -249,6 +240,6 @@ export const expressionFlows: Handlers<FlowBuilder, CoreExpression, [], ValueId>
 
 /** The `Unit` a block with no tail or a bare `return` gives, fitted as checking fitted it there. */
 export function unitAt(builder: FlowBuilder, site: Block | Return): ValueId {
-  return builder.fit(site, builder.constant(site, unitType, unitForm));
+  return fittedAt(builder, site, builder.constant(site, unitType, unitForm));
 }
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.

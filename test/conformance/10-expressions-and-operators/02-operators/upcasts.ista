@@ -285,7 +285,7 @@ fn optionalCoalesceNospace(x: Int?) -> Int:
 
 fn unionThenCoalesce(x: Int?) -> Int:
   (x as Int | String | None) ?? 0 + 1
-  #~^ 5001 `(x as Int | String | None) ?? 0 + 1`
+  #~^ 5001 `(x as Int | String | None)`
 
 fn assignRhs() -> Int:
   let y: Int | String = 1

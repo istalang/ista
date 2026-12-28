@@ -1,7 +1,5 @@
 /** Instance keys and names: how an instance of an owner or a nested body is keyed and spelled. */
 
-import { lineMapOf } from '../../../../foundation/text/line-map.ts';
-import { positionText } from '../../../../foundation/text/locations.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
@@ -79,18 +77,15 @@ export function nestedPlace(
   return { module, tree, span: spanIn(tree, nestedSpanOf(checker.program, module, nested.node)) };
 }
 
-/** A nested function's name: its owner's, then its own name, or the line and column of a lambda. */
+/**
+ * A nested function's name: its owner's, then its own name, or `lambda`. A lambda's name says
+ * nothing of where it is written, which its entry's spans alone say: a name is part of the code a
+ * build-time run is keyed by, which holds no location (side-programs/constant-evaluator.ts).
+ */
 export function nestedNameParts(checker: LoweringChecker, nested: NestedInstance): NameParts {
-  const { node } = nested;
-  const own =
-    node.name === undefined ? `lambda@${lambdaPosition(checker, nested)}` : node.name.text;
+  const own = nested.node.name?.text ?? 'lambda';
   const passes = (nested.owner.passes ?? []).flatMap(({ field }) => ['[', field, ']']);
   return [...ownerNameParts(checker, nested.owner), ...passes, `.${own}`];
-}
-
-function lambdaPosition(checker: LoweringChecker, nested: NestedInstance): string {
-  const { tree, span } = nestedPlace(checker, nested);
-  return positionText(lineMapOf(tree.source).positionAt(span.start));
 }
 
 function ownerNameParts(checker: LoweringChecker, owner: BodyOwner): NameParts {

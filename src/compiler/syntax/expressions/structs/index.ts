@@ -17,6 +17,11 @@ import type { Expression } from '../index.ts';
 export interface StructLiteral extends NodeOf<'StructLiteral'>, WrittenIndented {
   readonly type: NamedType | undefined;
   readonly items: readonly LiteralItem[];
+  /**
+   * An annotation naming its struct and giving no field (§5.5), written as the name alone or
+   * before empty braces: the struct with every field left to its default, none where it has none.
+   */
+  readonly bare?: true;
 }
 
 /**

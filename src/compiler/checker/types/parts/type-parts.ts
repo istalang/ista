@@ -77,14 +77,6 @@ export const anyTypesIn = partsOfKind((type): type is AnyType => type.kind === '
 /** The types computed from types not known yet that `type` is or is built from, outermost first. */
 export const computedTypesIn = partsOfKind(isComputed, { inside: false });
 
-/**
- * The meets `type` is or is built from, outermost first: each of a type not known yet, since the
- * algebra reduces any other (Rule 6).
- */
-export const meetsIn = partsOfKind((type): type is MeetType => type.kind === 'meet', {
-  inside: false,
-});
-
 /** Whether `type` is, or is built from, the error type. */
 export function mentionsError(type: Type): boolean {
   return errorIn(type) !== undefined;

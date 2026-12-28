@@ -10,8 +10,8 @@
  *   for a literal. Whether an `any` type, alone or a union's member, holds a type is the checker's
  *   one rule (`TraitObjects.canHold`, variance included, §8.2), which a type test asks too, so a
  *   test never names a variant for a type the `any` type can't hold: it jumps past it. An `any`
- *   type whose values it holds all of (`any(A & B)` in `any(A)`, an `any(X)` pattern's) is the
- *   variants it may hold, read converted into it (`anyConverted`).
+ *   type whose values it holds all of (`any(A & B)` in `any(A)`) goes in converted
+ *   (`anyConverted`).
  * - A member's variant holds its value as its one field; a member with one value, a literal or
  *   `none`, holds nothing there.
  * - A recursive type is laid out as what it unfolds to (§4.6), one type, and a recursive union in
@@ -23,7 +23,8 @@ import type { Register } from '../../../../definition/operands.ts';
 import type { Placement } from '../../../../definition/tables/placement.ts';
 import { variantValue } from '../../../../definition/values/builders.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { memberHolding, sameNormalForm } from '../../../checker/types/identity/identity.ts';
+import { type DirectHolding, directHolding } from '../../../checker/types/identity/holdings.ts';
+import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { unfolded } from '../../../checker/types/type/recursive-types.ts';
@@ -42,9 +43,8 @@ import { variantAt } from '../variant-values.ts';
  * the first, so a test and a read look in each.
  */
 type Holding =
-  | { readonly kind: 'itself' }
+  | DirectHolding
   | { readonly kind: 'inAny'; readonly any: AnyType }
-  | { readonly kind: 'variant'; readonly union: UnionType; readonly variant: Type }
   | {
       readonly kind: 'variantInAny';
       readonly union: UnionType;
@@ -54,18 +54,15 @@ type Holding =
 /** Where `holder` holds a value of `member` (`Holding`); undefined when it holds none. */
 export function holdingOf(context: CodeContext, given: Type, member: Type): Holding | undefined {
   const { traitObjects } = context.checker;
+  const direct = directHolding(given, member);
+  if (direct !== undefined) {
+    return direct;
+  }
   const holder = unfolded(given);
-  const variant = memberHolding(holder, member);
   if (holder.kind !== 'union') {
-    if (variant !== undefined) {
-      return { kind: 'itself' };
-    }
     return holder.kind === 'any' && traitObjects.holds(member, holder)
       ? { kind: 'inAny', any: holder }
       : undefined;
-  }
-  if (variant !== undefined) {
-    return { kind: 'variant', union: holder, variant };
   }
   const [first, ...others] = traitObjects.holdingMembers(holder.members, member);
   return first === undefined
@@ -76,8 +73,8 @@ export function holdingOf(context: CodeContext, given: Type, member: Type): Hold
 /**
  * The variants of the `any` type `from` holding values of `member`: a type's own, its base's for a
  * literal; for an `any` type, every one so far whose type it may hold, so code naming them is
- * written again once the enum gains one (tables/type-table/index.ts). A test and a conversion of an
- * `any(X)` pattern's value both read it, so they pick out the same variants.
+ * written again once the enum gains one (tables/type-table/index.ts): what a test for a type
+ * parameter an instantiation made an `any` type asks.
  */
 export function heldVariants(context: CodeContext, from: AnyType, member: Type): readonly number[] {
   const { tables, checker } = context;
@@ -142,9 +139,9 @@ export function heldIn(
 }
 
 /**
- * `value`, of the `any` type `from`, as a value of the `any` type `to`: itself where they are one
- * type, else through the entry converting it variant by variant (synthesized/trait-objects.ts),
- * which takes only the variants `to` holds, so a test made sure it is one where `to` holds fewer.
+ * `value`, of the `any` type `from`, as a value of the `any` type `to`, whose traits are among
+ * `from`'s: itself where they are one type, else through the entry converting it variant by
+ * variant (synthesized/trait-objects.ts).
  */
 export function anyConverted(
   context: CodeContext,

@@ -10,14 +10,12 @@
  *
  * - A function's entries are the conversions its code records into a type holding an `any` type
  *   (`CheckedBody.madeFits`), from a type naming its own type parameters, closed over the calls it
- *   makes (closed-over-calls.ts).
+ *   makes (../expansion/closed-over-uses.ts).
  * - Only `any` entries are fitted again: they are what a union meeting a trait through its own
  *   function breaks, which the body's check can't see.
  */
 
-import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
@@ -26,52 +24,32 @@ import {
   instantiatedPairs,
 } from '../../../surface/body/instantiated-conversions.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
-import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { anyTypesIn, mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
+import type { OpenKey } from '../../../types/type/index.ts';
+import type { InstantiatedItems } from './instantiated-items.ts';
 
-export class AnyEntries implements InstantiationCheck {
-  readonly #checker: CheckerContext;
-  readonly #entries: (declaration: FunctionDeclaration) => readonly InstantiatedConversion[];
-
-  constructor(checker: CheckerContext) {
-    this.#checker = checker;
-    this.#entries = closedOverCalls<InstantiatedConversion>(checker, {
-      name: 'any entries',
-      own: (declaration, own) => ownEntries(checker, declaration, own),
-      typesOf: ({ from }) => [from],
-      mapped: ({ from, to, member }, { type: mapped }) => ({
-        from: mapped(from),
-        to: mapped(to),
-        member: member === undefined ? undefined : mapped(member),
-      }),
-      keyedBy: ({ from, to, member }) => [from, to, ...(member === undefined ? [] : [member])],
-    });
-  }
-
-  /** That the first entry into an `any` type `declaration` reaches no longer fits (the banner). */
-  problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    const { typeRules, fitOf } = this.#checker;
-    const concrete = (type: Type) => substitute(type, typeArguments, typeRules);
-    const unfitting = this.#entries(declaration)
-      .flatMap((entry) => {
-        const { intoMember, into } = instantiatedPairs(entry, concrete);
-        return intoMember === undefined ? [into] : [intoMember, into];
-      })
-      .find(({ from, to }) => isKnown(from) && isKnown(to) && fitOf(from, to) === undefined);
-    return (
-      unfitting &&
-      ((at: AnchoredSpan) =>
-        checkerDiagnostics.memberOutsideAny(
-          at,
-          declaredFunctionName(declaration),
-          typeText(unfitting.from),
-          typeText(unfitting.to),
-        ))
-    );
-  }
+/** The entries into an `any` type a function reaches, one no longer fitting failing (the banner). */
+export function anyEntries(checker: CheckerContext): InstantiatedItems<InstantiatedConversion> {
+  return {
+    name: 'any entries',
+    own: (declaration, own) => ownEntries(checker, declaration, own),
+    typesOf: ({ from }) => [from],
+    mapped: ({ from, to, member }, { type: mapped }) => ({
+      from: mapped(from),
+      to: mapped(to),
+      member: member === undefined ? undefined : mapped(member),
+    }),
+    keyedBy: ({ from, to, member }) => [from, to, ...(member === undefined ? [] : [member])],
+    failing: (entry) => {
+      const { intoMember, into } = instantiatedPairs(entry, (type) => type);
+      const unfitting = [...(intoMember === undefined ? [] : [intoMember]), into].find(
+        ({ from, to }) => isKnown(from) && isKnown(to) && checker.fitOf(from, to) === undefined,
+      );
+      return unfitting && [typeText(unfitting.from), typeText(unfitting.to)];
+    },
+    diagnostic: checkerDiagnostics.memberOutsideAny,
+  };
 }
 
 /** The entries `declaration`'s own code makes from a type naming its type parameters (the banner). */

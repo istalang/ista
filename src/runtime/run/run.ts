@@ -37,6 +37,7 @@ import { Executions, PARKED, STOP, STOPPED } from './executions/executions.ts';
 import { Fuel } from './executions/fuel.ts';
 import { PanicGuard } from './executions/panic-guard.ts';
 import { type PersistedReady, type Ready, ReadyQueue } from './executions/ready-queue.ts';
+import { CallRefused } from './executions/refused-calls.ts';
 import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
@@ -157,6 +158,11 @@ export class Run {
       guarded: (run) => this.#guard.guarded(run),
     });
     this.#natives = bindNatives(this, seams);
+    this.notAtBuild = (index) => {
+      if (seams.buildTime === true) {
+        throw new CallRefused(this.traces.nameOf(index, ''));
+      }
+    };
     this.closureCalls = new ClosureCalls(this);
     const { site, entries, arities } = program.instantiate(this);
     this.entries = entries;
@@ -165,6 +171,7 @@ export class Run {
       { tables, debug: program.debug },
       (unwinding) => this.executions.awaitChain(unwinding),
       site,
+      seams.traced,
     );
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }
@@ -213,6 +220,9 @@ export class Run {
     this.executions.start(index, passed, closure);
 
   readonly unreachableHere = unreachableHere;
+
+  /** Entered by a function marked `@NotCompileTime`, entry `index`: refuses in a build's side run. */
+  readonly notAtBuild: (index: number) => void;
 
   /** The native bound to extern `index`, of `signature`. */
   native(index: number, signature: ExternSignature): Entry {

@@ -199,7 +199,7 @@ export class FlowWriter {
     for (const [index, operation] of operations.entries()) {
       const { code } = this.context;
       const first = code.registerCount;
-      writerOf(operation)(this, operation);
+      handlerBy('op', operationWriters, operation)(this, operation);
       const registers = code.registersSince(first);
       const own = 'into' in operation ? operation.into : undefined;
       const value = own === undefined ? undefined : this.#knownRegister(own);
@@ -443,8 +443,4 @@ export class FlowWriter {
   leave(span: AnchoredSpan): void {
     this.context.code.jump(this.#after, span);
   }
-}
-
-function writerOf(operation: Operation): (writer: FlowWriter, operation: Operation) => void {
-  return handlerBy('op', operationWriters, operation);
 }

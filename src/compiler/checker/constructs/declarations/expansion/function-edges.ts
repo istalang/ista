@@ -5,14 +5,15 @@
  */
 
 import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
-import { type TypeBinder, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { ownParametersOf } from '../../../rules/reach/index.ts';
 import type { RunCode } from '../../../surface/calls/expansion-run.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { metRequirements } from '../../../types/traits/met-requirements.ts';
-import type { ParameterKey, Type } from '../../../types/type/index.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { type ArgumentEdge, argumentEdges, growingAmong } from './edges.ts';
 
 /** An edge of the graph, leading from `caller` to `callee`, wherever the call making it stands. */
@@ -87,7 +88,7 @@ export function usedBy(
   callee: FunctionDeclaration,
   typeArguments: readonly Type[],
 ): readonly Omit<Edge, 'maker'>[] {
-  const own = new Set<ParameterKey>(typeParametersOf(caller.typeParameters));
+  const own = ownParametersOf(caller);
   return argumentEdges(own, callee.typeParameters, typeArguments).map((edge) => ({
     ...edge,
     caller,
@@ -108,4 +109,17 @@ export function metEdges(
   return metRequirements(checker, call.witnesses).flatMap(({ required, witness }) =>
     usedBy(required, witness.function, witness.typeArguments),
   );
+}
+
+/** `edges` apart from where their calls stand. */
+export function apartFromSites(edges: readonly SitedEdge[]): readonly Edge[] {
+  return edges.map(({ site: _site, ...edge }) => edge);
+}
+
+/**
+ * The function `edge`'s report names as never done instantiating: the one whose code makes it, or,
+ * made by a constant, which nothing instantiates, the one it leads to.
+ */
+export function instantiatedBy({ maker, callee }: Edge): string {
+  return (maker.kind === 'FunctionDeclaration' ? maker : callee).name.text;
 }

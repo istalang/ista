@@ -68,6 +68,14 @@ const working = encodedLines(
   '    last = [Pair{first: n, second: [n]}]',
   '    n += 1',
   '  last.length()',
+  // `built`, of a literal with nothing to compute, which is one constant read anew each turn.
+  'live async fn written(turns: Int) -> Int:',
+  '  let last = [Pair{first: 0, second: []}]',
+  '  let n = 0',
+  '  while n < turns:',
+  '    last = [Pair{first: 7, second: [7]}]',
+  '    n += 1',
+  '  last.length()',
   'live async fn logged(text: String):',
   '  log.info("note", text)',
   // Fields whose parts are shared, a tree of 2^n leaves built in n steps.
@@ -164,6 +172,59 @@ describe('a budget', () => {
     expect(await ending(within)).toMatchObject({ kind: 'finished' });
     expect(await ending(past)).toMatchObject({ kind: 'panicked', message: outOfFuelMessage });
   });
+
+  it('charges a literal with nothing to compute what building it part by part costs', async () => {
+    const finishes = async (name: string, count: number) =>
+      (
+        await startToEnd(testRuntime({ budget: { fuel: 10_000 } }), working, {
+          function: `/pkg/main.${name}(Int)`,
+          arguments: [count],
+        })
+      ).kind === 'finished';
+    // A unit more a turn moves the turn the fuel runs out at by more than one of these steps.
+    const turns = Array.from({ length: 96 }, (_, at) => 100 + at * 20);
+    const finishing = async (name: string) =>
+      (await Promise.all(turns.map((each) => finishes(name, each)))).filter(Boolean).length;
+    expect(await finishing('written')).toBe(await finishing('built'));
+  });
+
+  it.each([
+    ['fieldless variants', (last: string) => `colours([Red, Green, ${last}])`, 'Blue', 'c'],
+    ['fieldless structs', (last: string) => `nils([Nil, Nil, ${last}])`, 'Nil', 'n'],
+    ['structs holding one', (last: string) => `boxes([Box{c: Red}, Box{c: ${last}}])`, 'Blue', 'c'],
+  ])(
+    'charges a literal of %s what one beside a computed part costs',
+    async (_what, body, written, computed) => {
+      const source = encodedLines(
+        'enum Colour { Red, Green, Blue }',
+        'struct Nil {}',
+        'struct Box { c: Colour }',
+        'fn colours(a: Array<Colour>) -> Int: 0',
+        'fn nils(a: Array<Nil>) -> Int: 0',
+        'fn boxes(a: Array<Box>) -> Int: 0',
+        ...[written, computed].flatMap((last) => [
+          `live async fn ${last === written ? 'written' : 'computed'}() -> Int:`,
+          '  const c = Blue',
+          '  const n = Nil',
+          `  ${body(last)}`,
+        ]),
+        'live async fn main(): return',
+      );
+      const least = async (name: string) => {
+        const ends = await Promise.all(
+          Array.from({ length: 120 }, (_, fuel) =>
+            startToEnd(testRuntime({ budget: { fuel } }), source, {
+              function: `/pkg/main.${name}()`,
+              arguments: [],
+            }),
+          ),
+        );
+        return ends.findIndex((end) => end.kind === 'finished');
+      };
+      expect(await least('written')).toBeGreaterThan(0);
+      expect(await least('written')).toBe(await least('computed'));
+    },
+  );
 
   it("charges a log record by its fields' size", async () => {
     const logged = (text: string) =>

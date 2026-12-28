@@ -49,7 +49,6 @@ import type { LoweredEntry } from '../entries.ts';
 import { type UnfoldedFunction, unfoldedFunction } from '../folding/unfolded.ts';
 import type { FamilyMember } from '../function-table.ts';
 import type { CleanQuestion, RequestKind, RequestOwner, TableRequest } from '../requests.ts';
-import type { VariantRead } from '../type-table/index.ts';
 
 /** How a kept entry's references move between a program's numbers and the cache's. */
 type KeptRenumbering = Required<Pick<Renumbering, RequestKind>>;
@@ -70,14 +69,6 @@ export interface LoweredFunction extends Lowered<UnfoldedFunction> {
    * programs of that checker; the std's, outliving every checker, keeps none.
    */
   readonly entry: LoweredEntry | undefined;
-  /**
-   * What its lowering read of `any` types' variants, which are each program's own (type-table/
-   * `VariantRead`), and what tells apart the versions of one entry those answered otherwise for;
-   * none for an entry reading none, which every program lowers alike.
-   */
-  readonly variants:
-    | { readonly reads: readonly VariantRead[]; readonly version: string }
-    | undefined;
 }
 
 /**
@@ -162,8 +153,6 @@ export class KeptEntries {
   /** Each kept constant's value, by its id, referring by the cache's numbers. */
   readonly #constants: { readonly contents: Value }[] = [];
   readonly #functions = new Map<string, KeptLowered>();
-  /** The kept entries reading `any` types' variants, by key: each version, by what tells it apart. */
-  readonly #readers = new Map<string, Map<string, KeptLowered>>();
   readonly #types = new Map<string, Lowered<TypeDefinition>>();
   /** What the snapshot's checker made each entry a kept one asks for of, by key (`OfferedEntries.made`). */
   readonly #made = { function: new Map<string, LoweredEntry>(), type: new Map<string, Type>() };
@@ -181,55 +170,38 @@ export class KeptEntries {
     this.over = over;
   }
 
-  /**
-   * The function entry kept under `key`, here or in a layer beneath, if any: one reading no `any`
-   * type's variants, which every program takes over alike.
-   */
+  /** The function entry kept under `key`, here or in a layer beneath, if any. */
   function(key: string): KeptFunction | undefined {
     const kept = this.#functions.get(key);
-    return kept === undefined ? this.over?.function(key) : this.#handed(kept);
-  }
-
-  /**
-   * The versions kept under `key` of an entry reading `any` types' variants, each with what it read
-   * of them: a program takes over the one its own types answer alike for.
-   */
-  versions(key: string): readonly (KeptFunction & { readonly reads: readonly VariantRead[] })[] {
-    return [...(this.#readers.get(key)?.values() ?? [])].map((kept) => ({
-      ...this.#handed(kept),
-      reads: kept.variants?.reads ?? [],
-    }));
-  }
-
-  #handed(kept: KeptLowered): KeptFunction {
-    return {
-      family: kept.family,
-      entry: kept.entry,
-      written: kept.written,
-      questions: kept.questions,
-      logged: this.over !== undefined,
-      adopted: (numbering) => this.#adopted(unfoldedFunction, kept, numbering),
-    };
+    return kept === undefined
+      ? this.over?.function(key)
+      : {
+          family: kept.family,
+          entry: kept.entry,
+          written: kept.written,
+          ...this.#handed(unfoldedFunction, kept),
+        };
   }
 
   /** The type entry kept under the table key `key`, here or in a layer beneath, if any. */
   type(key: string): Kept<TypeDefinition> | undefined {
     const kept = this.#types.get(key);
-    return kept === undefined
-      ? this.over?.type(key)
-      : {
-          questions: kept.questions,
-          logged: this.over !== undefined,
-          adopted: (numbering) => this.#adopted(typeDefinition, kept, numbering),
-        };
+    return kept === undefined ? this.over?.type(key) : this.#handed(typeDefinition, kept);
   }
 
-  #adopted<Entry>(schema: z.ZodType<Entry>, kept: Lowered<Entry>, numbering: KeyNumbering): Entry {
-    const fromKeys = this.#fromKeys(numbering);
-    for (const { kind, index } of kept.requests) {
-      fromKeys[kind](index);
-    }
-    return renumbered(schema, kept.definition, fromKeys);
+  /** `kept`, an entry of `schema` this layer keeps, as it hands one to a program. */
+  #handed<Entry>(schema: z.ZodType<Entry>, kept: Lowered<Entry>): Kept<Entry> {
+    return {
+      questions: kept.questions,
+      logged: this.over !== undefined,
+      adopted: (numbering) => {
+        const fromKeys = this.#fromKeys(numbering);
+        for (const { kind, index } of kept.requests) {
+          fromKeys[kind](index);
+        }
+        return renumbered(schema, kept.definition, fromKeys);
+      },
+    };
   }
 
   #fromKeys(numbering: KeyNumbering): KeptRenumbering {
@@ -267,20 +239,13 @@ export class KeptEntries {
     });
     for (const [index, function_] of lowered.functions) {
       const key = lowered.keys.function(index);
-      const { variants } = function_;
-      const versions =
-        variants === undefined
-          ? this.#functions
-          : memo(this.#readers, key, () => new Map<string, KeptLowered>());
-      const version = variants?.version ?? key;
       if (kept.has(ownerKey({ kind: 'function', index }))) {
-        const held = memo(versions, version, () => {
+        const held = memo(this.#functions, key, () => {
           this.#keepMade(lowered, function_.requests);
           return {
             ...keyed(unfoldedFunction, function_),
             family: function_.family,
             entry: function_.entry,
-            variants,
             written: { number: keyNumberOf(key), slot: { written: undefined } },
           };
         });
@@ -300,17 +265,13 @@ export class KeptEntries {
 
   /** Keeps what `lowered`'s checker made each function and type among `requests` of, by key. */
   #keepMade({ made, keys }: OfferedEntries, requests: readonly TableRequest[]): void {
+    const keep = <Made>(kept: Map<string, Made>, key: string, of: Made | undefined) =>
+      of === undefined || kept.set(key, of);
     for (const { kind, index } of requests) {
       if (kind === 'function') {
-        const entry = made?.function(index);
-        if (entry !== undefined) {
-          this.#made.function.set(keys.function(index), entry);
-        }
+        keep(this.#made.function, keys.function(index), made?.function(index));
       } else if (kind === 'type') {
-        const type = made?.type(index);
-        if (type !== undefined) {
-          this.#made.type.set(keys.type(index), type);
-        }
+        keep(this.#made.type, keys.type(index), made?.type(index));
       }
     }
   }

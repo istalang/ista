@@ -32,14 +32,14 @@ import { emitCall, emitPrimitive } from '../calls/call-instructions.ts';
 import type { Lowering } from '../context.ts';
 import { hostCallOf, writeHostCall } from '../synthesized/boundary/host-externs.ts';
 import { structValue } from '../values/struct-values.ts';
-import { buildConstructed } from '../values/variant-values.ts';
+import { buildVariant, constructedOf } from '../values/variant-values.ts';
 import { builtLowering } from './index.ts';
 
 /** The entry of `instance`, a variant's constructor: its fields built into the variant. */
 export function constructorEntry(lowering: Lowering, instance: FunctionInstance): CodeFunction {
   const { span } = instance.declaration.name;
   return builtLowering(lowering, instance).lowerBuilt((context, fields) =>
-    buildConstructed(context, { instance, fields }, span),
+    buildVariant(context, constructedOf(context.tables.declared, { instance, fields }), span),
   );
 }
 

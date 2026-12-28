@@ -252,7 +252,7 @@ export class BodyScopes implements Scopes {
   postpone(member: PostponedMember): Type {
     const scope = this.#stack.current ?? unreachable('A placeholder joins only an open scope.');
     const here = this.#seams.here();
-    scope.postpone({ ...member, judge: (expected) => here(() => member.judge(expected)) });
+    scope.postpone({ ...member, judge: (...told) => here(() => member.judge(...told)) });
     return member.type;
   }
 

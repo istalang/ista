@@ -9,7 +9,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { TypedProducer } from '../fitting/producer.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import type { LiteralType, OpenKey, Type } from '../type/index.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import type { CallVariables } from './variables.ts';
 
 /**
@@ -194,14 +194,6 @@ export function mentionedBy(bounds: VariableBounds): readonly OpenKey[] {
  * What `mentionedBy` found, by the bounds it read: a store's bounds are replaced, never changed.
  */
 const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();
-
-/**
- * The literals written open `bounds` hold as fresh lower bounds (§4.3), several where branches join
- * into one variable (`if c: 1 else: "b"`).
- */
-export function freshLiteralsIn({ lower }: VariableBounds): readonly LiteralType[] {
-  return lower.flatMap(({ fresh, type }) => (fresh && type.kind === 'literal' ? [type] : []));
-}
 
 /** Whether `bounds` hold any bound at all. */
 export function hasBounds({ equal, lower, upper }: VariableBounds): boolean {

@@ -11,7 +11,7 @@ import type { TargetOwner as DeclaredTargetOwner } from '../../../syntax/stateme
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { PartStep, TargetStep } from './checked-steps.ts';
-import type { PatternTest } from './checked-tests.ts';
+import type { PatternTest, TypeTest } from './checked-tests.ts';
 
 /**
  * What binds targets (§4.5): a declaration, a `for` or comprehension for each item, a parameter's
@@ -73,12 +73,12 @@ export function namesBound(pattern: CheckedPattern): readonly PartBinding[] {
   ];
 }
 
-/** Every name `pattern` binds, in each alternative of its or-patterns. */
-export function everyNameBound(pattern: CheckedPattern): readonly PartBinding[] {
-  return [
-    ...pattern.bindings,
-    ...pattern.tests.flatMap((test) =>
-      test.kind === 'or' ? test.alternatives.flatMap(everyNameBound) : [],
-    ),
-  ];
+/** Every type test `pattern` asks, in each alternative of its or-patterns. */
+export function everyTypeTest(pattern: CheckedPattern): readonly TypeTest[] {
+  return pattern.tests.flatMap((test) => {
+    if (test.kind === 'or') {
+      return test.alternatives.flatMap(everyTypeTest);
+    }
+    return test.kind === 'equal' || test.kind === 'compare' || test.kind === 'never' ? [] : [test];
+  });
 }

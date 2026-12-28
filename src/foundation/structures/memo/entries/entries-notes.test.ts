@@ -29,36 +29,6 @@ describe('the notes of entries', () => {
     expect(revisionOver('two', first.entries).reading.get('reading')).toBe('two');
   });
 
-  it('are read as new once each, and again in a revision over changed ones', () => {
-    const revisionOver = (texts: readonly string[], previous?: Entries<string>) => {
-      const entries = new Entries<string>({ previous });
-      const input = entries.input({ name: 'note', read: (at: number) => texts[at] ?? '' });
-      const noting = entries.table<number, number>({
-        name: 'noting',
-        compute: (at) => {
-          entries.note(input(at));
-          return 0;
-        },
-      });
-      const reading = entries.table<'reading', string>({
-        name: 'reading',
-        compute: () =>
-          [0, 0, 1]
-            .map((at) => {
-              noting.get(at);
-              return `[${entries.newNotesRead().join()}]`;
-            })
-            .join(''),
-      });
-      return { entries, reading };
-    };
-    const first = revisionOver(['a', 'b']);
-    expect(first.reading.get('reading')).toBe('[a][][b]');
-    const second = revisionOver(['a', 'c'], first.entries);
-    expect(second.reading.get('reading')).toBe('[a][][c]');
-    expect(revisionOver(['d', 'c'], second.entries).reading.get('reading')).toBe('[d][][c]');
-  });
-
   it("keep a try's notes only where it is kept, and the notes of entries it read either way", () => {
     const entries = new Entries<string>();
     const inner = entries.table<number, number>({

@@ -49,6 +49,7 @@ const helpers = [
       'callValue',
       'start',
       'unreachableHere',
+      'notAtBuild',
       'fuel',
     ],
   ],
@@ -56,7 +57,7 @@ const helpers = [
     'rt.closureCalls',
     Array.from({ length: directCallArities + 1 }, (_, count) => closureCallHelper(count)),
   ],
-  ['rt.lifetimes', ['hold', 'cloned', 'pin', 'letGo', 'unwound']],
+  ['rt.lifetimes', ['hold', 'cloned', 'fresh', 'pin', 'letGo', 'unwound']],
   [
     'rt.builders',
     [
@@ -105,14 +106,14 @@ export interface Emitting {
    */
   readonly order?: readonly number[];
   /**
-   * How each entry's registers are named: sharing names, as what runs, unless a reader of the
-   * code asks for each by its index (registers/names.ts).
+   * How each entry's registers are named: sharing names, as what ships, unless a reader of the
+   * code asks for each by its index, or the code is the build's own to run (registers/names.ts).
    */
   readonly naming?: RegisterNaming;
   /**
    * Where given, the slots of the entries other programs hold too, each emitted from what its slot
    * keeps and kept there once written (definition/run/written-functions.ts): for a program left
-   * unfolded, its registers named as a run names them.
+   * unfolded, every program sharing a slot naming registers one way.
    */
   readonly written?: WrittenSlots | undefined;
 }
@@ -124,7 +125,7 @@ export function emitProgram(
 ): EmittedProgram {
   const { functions } = definition;
   const kept =
-    written === undefined || naming !== 'shared'
+    written === undefined
       ? undefined
       : writtenOnce(definition, written, (index, spell) =>
           emittedFunction(definition, index, naming, spell),

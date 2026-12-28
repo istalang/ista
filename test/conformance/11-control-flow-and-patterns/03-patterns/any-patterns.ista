@@ -26,25 +26,7 @@ fn sizeOfInSelects(x: A | B | C) -> String:
     case any(Sized) as s: `sized ${s.size()}`
     case rest: rest.show()
 
-# tests an any value's type inside when it runs, binding both traits
-fn both(x: any(Shows)) -> String:
-  match x:
-    case any(Sized) as s: `${s.show()}${s.size()}`
-    case _: "other"
-
-fn sizedInTests(x: any(Shows)) -> Bool: x is any(Sized)
-
-# tests a type parameter's value per instantiation
-fn sizedInTests2<T>(x: T) -> Bool: x is any(Sized)
-
-# binds a union member meeting its traits in part as their meet, which reads through both
-fn sizeOfInBinds(x: any(Shows) | C) -> Int:
-  match x:
-    case any(Sized) as s: s.size()
-    case _: 0
-
-# tests a type parameter's member beside one the body decides, per instantiation
-fn sizedInTests3<T>(x: T | C) -> Bool: x is any(Sized)
+# An any value or a type parameter's is never asked for more traits (invalid-any-out-of-any.ista).
 
 # is decided by any other value's type, as always true or always false
 fn decidedAnyOtherValueTypeAlways(x: A) -> Bool: x is any(Shows & Sized)
@@ -67,21 +49,10 @@ fn coversMembersSelectsAnyValueOnly3(x: any(Sized & Shows)) -> Int:
   match x:
     case any(Sized): 1
 
-fn coversMembersSelectsAnyValueOnly4(x: any(Shows)) -> Int:
-  match x:
-  #~^ 5400 `x`
-    case any(Sized): 1
-
 # leaves a bare any a name, which binds
 fn kept(n: Int) -> Int:
   match n:
     case any: any + 1
-
-# passes over a downcast no type inside the any value meets, and runs
-fn sizeOfInPasses(x: any(Shows)) -> Int:
-  match x:
-    case any(Sized) as s: s.size()
-    case _: 0
 
 # reports traits that do not resolve once, refusing the pattern and nothing after it
 fn reportsTraitsDoNotResolveOnce(x: A) -> Bool: x is any(Int)

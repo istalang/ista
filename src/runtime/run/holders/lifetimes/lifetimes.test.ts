@@ -8,7 +8,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { arrayValue, holdersOf, tupleValue } from '../../../../definition/values/builders.ts';
+import {
+  arrayValue,
+  holdersOf,
+  tupleValue,
+  variantValue,
+} from '../../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
 import type { CompositeValue } from '../../../../definition/values/values.ts';
 import { recordUnits } from '../../../../foundation/language/fuel-units.ts';
@@ -151,5 +156,23 @@ describe('a write copying a node', () => {
     lifetimes.hold(node);
     lifetimes.owned(node);
     expect(spent).toEqual([recordUnits + 3]);
+  });
+});
+
+describe('a constant made anew', () => {
+  it("spends what the code building it part by part would, a node with no part the pool's own, whatever its size", () => {
+    const spent: number[] = [];
+    const lifetimes = new Lifetimes(
+      () => [],
+      valueSemanticsOf([]),
+      (units) => {
+        spent.push(units);
+      },
+    );
+    const colours = (count: number) =>
+      arrayValue(Array.from({ length: count }, (_, variant) => variantValue(0, variant, [])));
+    lifetimes.fresh(colours(3));
+    lifetimes.fresh(colours(20));
+    expect(spent).toEqual([recordUnits + 3, recordUnits + 20]);
   });
 });

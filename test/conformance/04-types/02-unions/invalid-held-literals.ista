@@ -1,0 +1,114 @@
+# A literal stays one only where a typed value beside it holds it (§4.2): one it doesn't hold
+# widens with it as ever, beside `none` too, literals alone hold each other in nothing, as does a
+# value of one literal type. Inside a value written in place each position is judged alone, and a
+# value stored first has its type already.
+
+fn level() -> "low" | "high": "low"
+
+fn notHeldOfAnIf(c: Bool) -> "low" | "high":
+  const picked = if c: level() else: "other"
+  picked
+  #~^ 5001 `picked`
+
+fn notHeldOfAMatch(n: Int) -> "low" | "high":
+  const picked = match n:
+    case 0: level()
+    case _: "other"
+  picked
+  #~^ 5001 `picked`
+
+fn notHeldOfAnArray() -> Array<"low" | "high">:
+  const picked = [level(), "other"]
+  picked
+  #~^ 5001 `picked`
+
+fn oneNotHeld(c: Bool, n: Int) -> "low" | "high":
+  const picked = if c: level() else: if n > 2: "high" else: "other"
+  picked
+  #~^ 5001 `picked`
+
+fn twoLiteralsOfAnIf(c: Bool) -> "low" | "high":
+  const picked = if c: "low" else: "high"
+  picked
+  #~^ 5001 `picked`
+
+fn twoLiteralsOfAnArray() -> Array<"low" | "high">:
+  const picked = ["low", "high"]
+  picked
+  #~^ 5001 `picked`
+
+fn notHeldBesideNone(c: Bool, d: Bool) -> ("low" | "high")?:
+  const picked = if c: level() else: if d: "other" else: none
+  picked
+  #~^ 5001 `picked`
+
+fn aLiteralAndNone(c: Bool) -> ("low" | "high")?:
+  const picked = if c: "high" else: none
+  picked
+  #~^ 5001 `picked`
+
+fn besideOneLiteralType(c: Bool) -> "high":
+  const high: "high" = "high"
+  const picked = if c: high else: "high"
+  picked
+  #~^ 5001 `picked`
+
+# Inside a value written in place.
+
+struct Box<T> { v: T }
+struct Two<A, B> { a: A, b: B }
+
+fn notHeldInside(c: Bool) -> Box<"low" | "high">:
+  const picked = if c: Box{v: "other"} else: Box{v: level()}
+  picked
+  #~^ 5001 `picked`
+
+fn notHeldAtItsPosition(c: Bool) -> Two<"low" | "high", "low" | "high">:
+  const picked = if c: Two{a: "high", b: "x"} else: Two{a: level(), b: level()}
+  picked
+  #~^ 5001 `picked`
+
+fn twoLiteralsInside(c: Bool) -> Box<"low" | "high">:
+  const picked = if c: Box{v: "low"} else: Box{v: "high"}
+  picked
+  #~^ 5001 `picked`
+
+fn twoLiteralsInTuples(c: Bool) -> ("low" | "high", Int):
+  const picked = if c: ("low", 1) else: ("high", 2)
+  picked
+  #~^ 5001 `picked`
+
+fn storedFirst(c: Bool) -> Box<"low" | "high">:
+  const stored = Box{v: "high"}
+  const picked = if c: stored else: Box{v: level()}
+  picked
+  #~^ 5001 `picked`
+
+# A branch that agrees on nothing is reported alone, though a literal in it is held above it.
+
+struct Held<T> { v: T }
+
+fn brokenBetween(c: Bool, d: Bool):
+  const picked = Held{v: if c: (if d: 1 else: "high") else: level()}
+  #~^ 5005 `"high"`
+  _ = picked
+
+fn brokenBetweenAfter(c: Bool, d: Bool):
+  const picked = Held{v: if c: (if d: "high" else: 2.5) else: level()}
+  #~^ 5005 `2.5`
+  _ = picked
+
+fn typedFunction() -> fn() -> "low" | "high": fn(): "low"
+fn same<T>(value: T) -> T: value
+
+# A lambda a written type or a parameter takes is held to it, beside a typed function or alone.
+fn takes(given: fn() -> "low" | "high") -> Int: 1
+
+fn aLambdaHeldByAParameter() -> Int:
+  takes(same(fn(): "other"))
+  #~^ 5001 `"other"`
+
+fn aLambdaNotHeldByAnExpectedType() -> fn() -> "low" | "high":
+  const picked: fn() -> "low" | "high" = same(fn(): "other")
+  #~^ 5001 `same(fn(): "other")`
+  picked

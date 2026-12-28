@@ -8,16 +8,14 @@
  * the read being an instantiation of the prelude's `annotations`; else where the instantiation of
  * the function reading is written, as an entry into an `any` type is (any-entries.ts).
  *
- * - A function's reads are the queries its calls of `annotations` ask, closed over the calls it
- *   makes (closed-over-calls.ts): `annotations` itself asks one, of its own type parameters.
- * - A read in a field loop over a struct the instantiation makes known asks once per field the
- *   loop's key ranges over (`rangedNames`), as lowering writes one pass per field.
+ * - A function's reads, and what an instantiation decides of them, are the chains'
+ *   (../expansion/chains/decided-reads.ts).
  * - A read converts each annotation it takes into the type asked for, as code converts a value,
  *   in no body: the witnesses one carries into an `any` are instantiated where the read is
  *   decided (`carried`), with those of every value the instantiation puts into an `any` with no
- *   code writing it, unless following them has no end (chains/instance-chains.ts), an endless
- *   instantiation reported there as a function calling itself so is (5111).
- * - `annotation` reads by identity, so it has no such case; it is a read all the same.
+ *   code writing it, unless the walk of all the instantiation decides, the values its code
+ *   writes too, passes its budget (../expansion/chains/instance-chains.ts): reported there
+ *   (5146), an endless chain and one too long alike.
  * - **A value only the instantiation closes is computed here** (`computeValues`): an annotation
  *   naming its declaration's type parameters is computed per closed instantiation, so its
  *   failure is reported, at the annotation, where a read first decides its types, never while
@@ -27,11 +25,9 @@
  * types its caller chose, and need a channel from instantiations back to a body checked once.
  */
 
-import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
@@ -40,49 +36,31 @@ import {
   unreadType,
   writtenReaders,
 } from '../../../surface/declared/annotations/annotation-answers.ts';
-import {
-  type AnnotationQuery,
-  annotationQuery,
-  askedTypes,
-  concreteQuery,
-  readBy,
-} from '../../../surface/declared/annotations/annotation-queries.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { parameterType } from '../../../types/type/index.ts';
-import { InstanceChains } from './chains/instance-chains.ts';
-import { closedOverCalls, type InstantiationCheck } from './closed-over-calls.ts';
-import { type Instance, LeftConversions } from './left-conversions.ts';
+import { chainPastBudget } from '../expansion/chains/chain-budget.ts';
+import type { InstanceChains } from '../expansion/chains/instance-chains.ts';
+import type { Instance } from '../expansion/closed-over-uses.ts';
+import type { Problem } from './instantiated-items.ts';
 
-/** What a function's reads make of an instantiation: its first failure, or what they carry. */
-interface Reading {
-  readonly problem: ((at: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined;
+/**
+ * What an instantiation makes of what its function asks: the diagnostic of the first thing it
+ * fails, made at the site instantiating it, or the calls it makes with no call written.
+ */
+export interface InstanceReading {
+  readonly problem: Problem | undefined;
   readonly carried: readonly FunctionCall[];
 }
 
-export class AnnotationReads implements InstantiationCheck {
+export class AnnotationReads {
   readonly #checker: CheckerContext;
-  /**
-   * What an instantiation decides and carries, for whoever walks instances
-   * (chains/instance-chains.ts).
-   */
-  readonly chains: InstanceChains;
+  readonly #chains: InstanceChains;
 
-  constructor(checker: CheckerContext) {
+  /** `chains` gives what an instantiation decides and carries, and follows it. */
+  constructor(checker: CheckerContext, chains: InstanceChains) {
     this.#checker = checker;
-    const reads = closedOverCalls<AnnotationQuery>(checker, {
-      name: 'annotation reads',
-      own: (declaration) => ownReads(checker, declaration),
-      typesOf: askedTypes,
-      mapped: (query, { type }) => concreteQuery(query, type),
-      keyedBy: askedTypes,
-    });
-    this.chains = new InstanceChains(checker, reads, new LeftConversions(checker));
-  }
-
-  /** That a read `declaration` reaches can't read an annotation it finds (the banner). */
-  problem(declaration: FunctionDeclaration, typeArguments: Substitution) {
-    return this.reading(instanceAt(declaration, typeArguments)).problem;
+    this.#chains = chains;
   }
 
   /**
@@ -91,7 +69,7 @@ export class AnnotationReads implements InstantiationCheck {
    */
   computeValues(declaration: FunctionDeclaration, typeArguments: Substitution): void {
     const readers = writtenReaders(this.#checker);
-    for (const { decided } of this.chains.decided(instanceAt(declaration, typeArguments))) {
+    for (const decided of this.#chains.reads(instanceAt(declaration, typeArguments))) {
       computeRead(readers, decided);
     }
   }
@@ -100,10 +78,10 @@ export class AnnotationReads implements InstantiationCheck {
    * What `call`'s function's reads make of its type arguments (the banner): the first thing one
    * fails, or the calls the values it puts into an `any` with no code writing them carry there.
    */
-  reading(call: Instance): Reading {
+  reading(call: Instance): InstanceReading {
     const checker = this.#checker;
     const readers = writtenReaders(checker);
-    const [unread] = this.chains.decided(call).flatMap(({ decided }) => {
+    const [unread] = this.#chains.reads(call).flatMap((decided) => {
       const annotation = unreadType(readers, decided, checker);
       return annotation === undefined ? [] : [{ annotation, asked: decided.asked }];
     });
@@ -115,24 +93,9 @@ export class AnnotationReads implements InstantiationCheck {
         carried: [],
       };
     }
-    const { carried, grows } = this.chains.followed(call);
-    return grows
-      ? { problem: (at) => checkerDiagnostics.expandingInstantiation(at, name), carried: [] }
-      : { problem: undefined, carried };
+    const { carried, isPast } = this.#chains.followed(call);
+    return isPast ? { problem: chainPastBudget, carried: [] } : { problem: undefined, carried };
   }
-}
-
-/**
- * The read `declaration` itself is, the prelude's `annotation` or `annotations` asking of its type
- * parameters.
- */
-function ownReads(
-  checker: CheckerContext,
-  declaration: FunctionDeclaration,
-): readonly AnnotationQuery[] {
-  const parameters = typeParametersOf(declaration.typeParameters).map(parameterType);
-  const read = readBy(checker, declaration);
-  return read === undefined ? [] : [annotationQuery(read, parameters)];
 }
 
 /** `declaration` at `typeArguments`, as a call instantiating it gives them. */

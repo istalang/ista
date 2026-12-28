@@ -10,10 +10,19 @@ import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../../../../test/broken.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkerOf, diagnose } from '../../../../compile.ts';
+import { programModule } from '../../../../program/modules.ts';
+import { idOf } from '../../../../program/program.test-kit.ts';
+import { topLevelConstant } from '../../../../syntax/statements/top-level-constants.ts';
 import {
   checkedAcross,
   countingRunner,
 } from '../../../rules/computed-values/computed-values.test-kit.ts';
+import { dataOf } from '../../../surface/declared/constants/constant-data.ts';
+
+/** Every diagnostic `program`'s modules report. */
+function notes(program: Parameters<typeof diagnose>[0]) {
+  return [...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics);
+}
 
 /** The codes every module of `files` reports, its constants' calls run. */
 function codesAcross(files: Record<string, string>): readonly number[] {
@@ -90,14 +99,18 @@ const mistypedTypes: Record<string, Record<string, string>> = {
 const ap = 'fn ap(f: fn(Int) -> Int) -> Int: f(1)';
 
 /** Two constants of one name (4005), whose calls or the lambdas they hold each reach lowering. */
-const declaredTwice: Record<string, Record<string, string>> = {
+const declaredTwice: Record<string, { main: string; lib?: string; runs: number }> = {
   'each a call given a lambda': {
+    runs: 1,
     main: `${ap}\nconst held = ap(fn(n: Int) -> Int: n)\nconst held = ap(fn(n: Int) -> Int: n)\n`,
   },
   'by a tuple pattern': {
+    runs: 1,
     main: `${ap}\nconst (a, b) = (ap(fn(n: Int) -> Int: n), 2)\nconst (a, c) = (ap(fn(n: Int) -> Int: n), 2)\n`,
   },
+  // The module's first declaration is a value of its own, run beside the first call.
   'in a module the calls get their lambdas from': {
+    runs: 2,
     main: `from './lib' import f, g\n${ap}\nconst x = ap(f)\nconst y = ap(g)\n`,
     lib: 'const (a, f) = (1, fn(n: Int) -> Int: n)\nconst (a, g) = (2, fn(n: Int) -> Int: n)\n',
   },
@@ -122,22 +135,25 @@ const annotationsReadingBack: Record<string, string> = {
 
 describe("a constant's call", () => {
   it.each([
-    ['directly', ['fn f() -> Int: x', 'const x: Int = f()']],
+    ['directly', ['fn f() -> Int: x', 'const x: Int = f()'], [5027]],
     [
       'through a function it calls',
       ['fn h() -> Int: x', 'fn f() -> Int: h()', 'const x: Int = f()'],
+      [5027],
     ],
+    // The lambda is a constant's value, run as any is, so its constant is on the cycle too.
     [
       "through a constant's lambda",
       ['const g = fn() -> Int: x', 'fn f() -> Int: g()', 'const x: Int = f()'],
+      [5027, 5027],
     ],
-  ])('reaching its own constant %s is a cycle (5027), and runs nothing', (_, lines) => {
-    expect(checkedAcross({ main: lines.join('\n') })).toEqual({ codes: [5027], runs: 0 });
+  ])('reaching its own constant %s is a cycle (5027), and runs nothing', (_, lines, codes) => {
+    expect(checkedAcross({ main: lines.join('\n') })).toEqual({ codes, runs: 0 });
   });
 
   it.each([
-    ['in a body', ['fn f() -> Int: "no"'], 5001],
-    ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001],
+    ['in a body', ['fn f() -> Int: "no"'], 5001, 0],
+    ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001, 0],
     [
       "of its module's names",
       [
@@ -148,10 +164,12 @@ describe("a constant's call", () => {
         '    case A(n): n',
       ],
       4025,
+      // `n`, a constant of the callee's module, is a value of its own.
+      1,
     ],
-  ])('reaching an error %s reports only the error, and runs nothing', (_, callee, code) => {
+  ])('reaching an error %s reports only the error, and runs nothing', (_, callee, code, others) => {
     const main = [...callee, 'const x = f()', 'const y = x'].join('\n');
-    expect(checkedAcross({ main })).toEqual({ codes: [code], runs: 0 });
+    expect(checkedAcross({ main })).toEqual({ codes: [code], runs: others });
   });
 
   it.each(Object.entries(mistypedValues))(
@@ -181,8 +199,8 @@ describe("a constant's call", () => {
 
   it.each(Object.entries(declaredTwice))(
     'reports only the duplicate (4005) of a constant declared twice, %s, and runs the first alone',
-    (_, files) => {
-      expect(checkedAcross(files)).toEqual({ codes: [4005], runs: 1 });
+    (_, { runs, ...files }) => {
+      expect(checkedAcross(files)).toEqual({ codes: [4005], runs });
     },
   );
 
@@ -214,11 +232,12 @@ describe("a constant's call", () => {
     expect(runs()).toBe(1);
   });
 
-  // A run's key holds each location as the line and column a trace prints, never its offset.
+  // A run's key holds no location of its code, unless the run printed a trace, which names them.
   it.each([
-    { edit: 'a line above it growing longer', above: 'fn other() -> Int: 10\n', runs: 1 },
-    { edit: 'a line added above it, moving what a trace would say', above: '\n\n', runs: 2 },
-  ])('runs $runs time(s) over an edit of $edit', ({ above, runs: expected }) => {
+    { edit: 'a line above it growing longer', above: 'fn other() -> Int: 10\n' },
+    { edit: 'lines added above it', above: '\n\nfn other() -> Int: 9\n' },
+    { edit: 'the line above it removed', above: '' },
+  ])('runs nothing again over an edit of $edit', ({ above }) => {
     const { runner: counting, runs } = countingRunner();
     const constant = 'fn made() -> Int: 1\nconst c = made()\n';
     const before = stdProgramOf(
@@ -231,8 +250,70 @@ describe("a constant's call", () => {
     expect(runs()).toBe(1);
     const after = stdProgramOf({ main: `${above}${constant}` }, before, ['main'], counting);
     checkerOf(after, { previous: before });
+    expect(notes(after)).toEqual([]);
+    expect(runs()).toBe(1);
+  });
+
+  it('runs nothing again over a line added above the code it calls in another module', () => {
+    const { runner: counting, runs } = countingRunner();
+    const main = "from './lib' import made\nconst c = made()\n";
+    const lib = 'fn made() -> Int: 1\n';
+    const before = stdProgramOf({ main, lib }, undefined, ['main'], counting);
+    diagnose(before);
+    const after = stdProgramOf({ main, lib: `\n${lib}` }, before, ['main'], counting);
+    checkerOf(after, { previous: before });
+    expect(notes(after)).toEqual([]);
+    expect(runs()).toBe(1);
+  });
+
+  /** `text` checked below a line, then below two as an editor checks the edit: both programs. */
+  const movedDown = (text: string) => {
+    const { runner: counting, runs } = countingRunner();
+    const before = stdProgramOf({ main: `\n${text}` }, undefined, ['main'], counting);
+    const first = notes(before);
+    const after = stdProgramOf({ main: `\n\n${text}` }, before, ['main'], counting);
+    checkerOf(after, { previous: before });
+    return { before, first, after, second: notes(after), runs };
+  };
+
+  /** The value of `program`'s constant `c`, as text. */
+  const valueOfC = (program: Parameters<typeof diagnose>[0]): string => {
+    const declared = topLevelConstant(programModule(program, idOf('main')).tree, 'c');
+    const checker = checkerOf(program);
+    const form = declared && checker.constantNamed(idOf('main'), declared.name)?.form;
+    return JSON.stringify(form && dataOf(form, checker));
+  };
+
+  // What a run says by position is right after the move: the trace names the lines as they are.
+  it("gives a panic's trace as its lines are after a line is added above it", () => {
+    const { first, second } = movedDown('fn made() -> Int: panic("no")\nconst c = made()\n');
+    expect(first.map(({ message }) => message).join()).toContain('main:2:19');
+    expect(second.map(({ message }) => message).join()).toContain('main:3:19');
+    expect(second.map(({ span }) => span.start)).toEqual(first.map(({ span }) => span.start + 1));
+  });
+
+  it("gives an `Error`'s own trace as its lines are after a line is added above it", () => {
+    const made = 'fn made() -> String: Error{message: "m", code: "c"}.trace';
+    const { before, after, runs } = movedDown(`${made}\nconst c = made()\n`);
+    expect(valueOfC(before)).toContain('main:2:');
+    expect(valueOfC(after)).toContain('main:3:');
+    expect(runs()).toBe(2);
+  });
+
+  it('keeps a run that printed a trace while its lines stay', () => {
+    const { runner: counting, runs } = countingRunner();
+    const main = 'fn made() -> String: Error{message: "m", code: "c"}.trace\nconst c = made()\n';
+    const before = stdProgramOf({ main }, undefined, ['main'], counting);
+    diagnose(before);
+    const after = stdProgramOf(
+      { main: `${main}fn other() -> Int: 2\n` },
+      before,
+      ['main'],
+      counting,
+    );
+    checkerOf(after, { previous: before });
     diagnose(after);
-    expect(runs()).toBe(expected);
+    expect(runs()).toBe(1);
   });
 
   it('never throws, however a module holding constant calls and what they reach is broken', () => {

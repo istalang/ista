@@ -20,11 +20,9 @@ import {
   type FunctionInstance,
   substitutionOf,
 } from '../../checker/surface/calls/witness-closing/index.ts';
-import { variantNamedIn } from '../../checker/surface/fields/named-variants.ts';
-import { laidOut, namedValues } from '../../checker/types/type/fields/field-order.ts';
+import { variantConstructed, variantNamedIn } from '../../checker/surface/fields/named-variants.ts';
 import type { AnyType, NominalType, Type, UnionType } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
-import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';
@@ -100,33 +98,25 @@ export function variantIndexOf(declared: DeclaredTypes, type: Type, name: string
 }
 
 /** A call of a variant's constructor: the instance called, and its parameters, the fields as declared. */
-interface ConstructorCall {
+interface ConstructorCall<Field> {
   readonly instance: FunctionInstance;
-  readonly fields: readonly Register[];
+  readonly fields: readonly Field[];
 }
 
 /**
- * The value `call` builds, in `dst`: the variant of the enum its constructor gives, in that
- * instance, holding the fields.
+ * The variant `call` builds: the enum its constructor gives, in that instance, the variant's name,
+ * and its fields laid out, whatever stands for each, a register or a constant.
  */
-export function buildConstructed(
-  context: CodeContext,
-  { instance, fields }: ConstructorCall,
-  span: AnchoredSpan,
-  dst?: Register,
-): Register {
+export function constructedOf<Field>(
+  declared: DeclaredTypes,
+  { instance, fields }: ConstructorCall<Field>,
+): { readonly type: NominalType; readonly name: string; readonly fields: Field[] } {
   const { declaration } = instance;
-  const constructed = constructedVariant(declaration);
-  const type = context.tables.declared.resultOf(declaration, substitutionOf(instance));
-  if (constructed === undefined || type.kind !== 'nominal') {
-    return unreachable(`'${declaration.name.text}' is no variant's constructor.`);
-  }
-  const name = constructed.variant.name.text;
-  const { variant } =
-    variantNamedIn(context.tables.declared, type, name) ??
-    unreachable(`No variant '${name}'; the checker should have said so.`);
-  const laid = laidOut(variant.fields, namedValues(variant.declared, fields));
-  return buildVariant(context, { type, name, fields: laid }, span, dst);
+  const type = declared.resultOf(declaration, substitutionOf(instance));
+  return (
+    variantConstructed(declared, type, declaration, fields) ??
+    unreachable(`'${declaration.name.text}' is no variant's constructor.`)
+  );
 }
 
 /** Jumps to `matched` when the value holds one of the variants tested, else to `otherwise`. */

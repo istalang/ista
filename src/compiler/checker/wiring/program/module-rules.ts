@@ -3,11 +3,16 @@
  * checker: the expansion of functions, which the checker asks too (`expansionRun`), the noted
  * checks, and the rules reading the lifetimes analysis (lends, parameter words, mocks, copies),
  * which all share its one `Lifetimes`.
+ *
+ * The noted checks and the expansion share one `InstanceChains`, what an instantiation decides
+ * and carries with no call written: each judges those instances its own way, over one answer.
  */
 
-import type { Expansion } from '../../constructs/declarations/expansion/functions.ts';
+import { InstanceChains } from '../../constructs/declarations/expansion/chains/instance-chains.ts';
+import type { ClosedUses } from '../../constructs/declarations/expansion/closed-over-uses.ts';
+import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import type { ModuleRules } from '../../constructs/declarations/module-checks.ts';
-import type { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
+import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { Copies } from '../../rules/copies/copies.ts';
 import { Lends } from '../../rules/lends/lends.ts';
@@ -15,21 +20,16 @@ import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { MockFits } from '../../rules/testing/mock-fits.ts';
 import { Words } from '../../rules/words/words.ts';
 
-/** The rules of `checker`'s module checks, over its `expansion`, `notedChecks` and `lifetimes`. */
+/** The rules of `checker`'s module checks, over its `lifetimes` and its `closed` sets. */
 export function moduleRulesOf(
   checker: CheckerContext,
-  {
-    expansion,
-    notedChecks,
-    lifetimes,
-  }: {
-    readonly expansion: Expansion;
-    readonly notedChecks: NotedChecks;
-    readonly lifetimes: Lifetimes;
-  },
+  lifetimes: Lifetimes,
+  closed: ClosedUses,
 ): ModuleRules {
+  const chains = new InstanceChains(checker, closed);
+  const notedChecks = new NotedChecks(checker, chains);
   return {
-    expansion,
+    expansion: new Expansion(checker, chains),
     notedChecks,
     lifetimes,
     lends: new Lends(checker, lifetimes),

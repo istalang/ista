@@ -30,7 +30,6 @@
  *   checking a module at once does.
  */
 
-import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { WalkedEntries } from '../../../../../foundation/structures/memo/entries/notes.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
@@ -40,15 +39,11 @@ import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import { programModule } from '../../../../program/modules.ts';
 import type { Program } from '../../../../program/program.ts';
-import {
-  fieldsDeclarationOf,
-  isFieldsFunction,
-} from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { type AnchoredSpan, type Segment, spanIn } from '../../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
+import { type CheckerContext, type CheckerNote, isErrorNote } from '../../../contexts/context.ts';
 import { itemAt, itemHolding } from '../../../contexts/passes/holding-item.ts';
 import type { Hints } from '../../../rules/annotations/hints/index.ts';
 import type { ExpansionRun } from '../../../surface/calls/expansion-run.ts';
@@ -278,7 +273,7 @@ export class UsedCode implements UsedCodeQueries {
     item: Declaration | undefined,
   ): void {
     this.#found.push(note);
-    if (note.kind === 'diagnostic' && isError(note.diagnostic)) {
+    if (isErrorNote(note)) {
       this.#mistake(item);
     }
   }
@@ -318,15 +313,10 @@ export class UsedCode implements UsedCodeQueries {
     return [...declared, ...called];
   }
 
-  /** The top-level item `declaration` is or stands in; a fields function's struct or enum. */
+  /** The top-level item `declaration` is or stands in. */
   #itemOf(declaration: KeyedDeclaration | Declaration): UsedItem {
     return memo(this.#items, declaration, () =>
-      this.#holding(
-        this.#checks.checker.moduleOf(declaration),
-        declaration.kind === 'FunctionDeclaration' && isFieldsFunction(declaration)
-          ? fieldsDeclarationOf(declaration)
-          : declaration,
-      ),
+      this.#holding(this.#checks.checker.moduleOf(declaration), declaration),
     );
   }
 

@@ -14,7 +14,6 @@
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
-import type { Refusing } from '../run/executions/refused-capabilities.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
 import type { InstanceStore } from '../store.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
@@ -32,11 +31,10 @@ export interface HostBinding {
   readonly store: InstanceStore;
   readonly reports?: HostReports;
   readonly budget?: Budget;
-  /**
-   * The capabilities its runs refuse, each where it is reached
-   * (run/executions/refused-capabilities.ts).
-   */
-  readonly refusing?: Refusing;
+  /** Set for a build's side runs, which refuse some calls (run/executions/refused-calls.ts). */
+  readonly buildTime?: true;
+  /** Called as a run of its prints a trace (run/compiled/traces.ts), for who asks what a run read. */
+  readonly traced?: () => void;
   readonly holderTestMode?: HolderTestMode;
 }
 

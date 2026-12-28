@@ -115,7 +115,8 @@ writes, or a `park`, which saves every register (registers/unwinding.ts `readAft
 to let go of, so it is left as it is. A let-go is printed as it stands: the optimizer left it naming
 only registers some path reaching it leaves owning (`compiler/optimizer/transformations/exact-releases.ts`). A `copy` that `clone` makes
 reads through `cloned`, which gives the value held once more, or in a test build a copy of its own
-(proposal 25B, rule 3). A composite constant is pinned as the program is instantiated (`pin`).
+(proposal 25B, rule 3). A composite constant is pinned as the program is instantiated (`pin`), and
+a `constant` read `fresh` into a counted register is a value of its own: one of up to 16 values is built where it stands, the calls of the builders its instructions would be, at their units (`literal.ts` `builtInPlace`), which a loop making a small literal runs as fast as code building it part by part; a larger one goes through `fresh`, a copy the run walks, in one line of code.
 `newCell` passes the shared struct it is the value of, if of one, whose type says whether the cell's
 holders are counted and which `dispose` runs as it loses its last; a variable's passes none.
 

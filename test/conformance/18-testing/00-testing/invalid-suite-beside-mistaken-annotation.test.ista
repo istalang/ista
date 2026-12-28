@@ -1,0 +1,18 @@
+#
+# Whether a function is a suite is read from its annotation's head, never from its title's value
+# (§18, §5.5): a mistake elsewhere in the module, which stops the title's run, silences nothing
+# of the suite's own check.
+
+from '/std/testing' import Suite
+
+@Missing{1}
+#~^ 4000 `Missing`
+from '/std/json' export JsonBigInt
+
+@Suite{"gives"}
+fn gives() -> Int: 1
+#~^ 5950 `gives`
+
+@Suite{"extern"}
+extern fn given() -> Int
+#~^ 5950 `given`

@@ -1,0 +1,29 @@
+# A value of a literal type put into a union holding a type parameter runs as the member of its
+# base (§4.2, §8.1), whichever branch gave it; literals-into-open-unions.ista holds the types.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn member<T>(value: T | Int | String, other: T) -> String:
+  match value:
+    case Int: "Int"
+    case String: "String"
+    case _: "T"
+
+fn level() -> "low" | "high": "low"
+
+fn members(c: Bool, n: Int?) -> Array<String>:
+  [member("s", true), member(level(), true), member(if c: "s" else: 2, true), member(n ?? "s", true),
+   member(if c: level() else: 2, true), member(true, false)]
+
+@Suite{"literals into open unions"}
+fn suite() -> Array<Test>: [
+  test("a literal is its base's member", fn(): assertEq(members(true, none), ["String", "String", "String", "String", "String", "T"]))
+  test("the other branch is its own", fn(): assertEq(members(false, 4), ["String", "String", "Int", "Int", "Int", "T"]))
+]
+
+fn ofAUnion(held: "low" | Bool) -> String: member(held, true)
+
+@Suite{"unions holding a literal into open unions"}
+fn unions() -> Array<Test>: [
+  test("each member given goes to its own", fn(): assertEq([ofAUnion("low"), ofAUnion(true)], ["String", "T"]))
+]

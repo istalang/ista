@@ -48,7 +48,10 @@
  * named `ista` and std's own `clone`s (todo-backlog P10, P11): 549,223 and 54,403. Fuel spent for
  * each value the code builds, by its parts, in the check its line carries (compile-time-functions
  * P7, codegen/control/built-units.ts), 2,163 lines of the form's: 606,713 and 55,753, from 549,211
- * and 54,277, the checks alike enough to compress to 1,476 bytes.
+ * and 54,277, the checks alike enough to compress to 1,476 bytes. An array or a map with nothing to
+ * compute read as one constant of the module (compile-time-functions P22): 610,661 raw. That fold
+ * made by the flow, a struct, tuple or variant alone built of its parts again and a fresh constant
+ * of up to 16 values written as its builders' calls (P23, codegen/literal.ts): 614,140 and 56,316.
  */
 
 import { expect, it } from 'vitest';
@@ -57,7 +60,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { sizeOf, supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 606_800, brotli: 55_800 };
+const limits = { raw: 614_200, brotli: 56_400 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,

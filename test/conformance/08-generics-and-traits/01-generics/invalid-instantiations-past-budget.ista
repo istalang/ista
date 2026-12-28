@@ -1,0 +1,275 @@
+# A value put into an `any` type carries its witnesses in, each an instantiation no call writes,
+# and a witness may put in more (§8.1, §8.3). A chain of them that ends may still be more than a
+# build makes: past the budget it is a compile error where the first is written, never a check
+# that runs out of memory.
+
+trait Counts { fn counts(self: Self) -> Int }
+
+struct Box<S> { n: Int }
+fn counts<S>(self: Box<S>) -> Int:
+    annotations<any(Counts), S>().map(fn(each): each.counts()).length()
+
+struct Bag<S> { n: Int }
+fn counts<S>(self: Bag<S>) -> Int:
+    annotations<any(Counts), S>().map(fn(each): each.counts()).length()
+
+# Each reads the next at two types built from its own argument: twice the instances at each step,
+# and no cycle.
+@Box<D1<Array<S>>>{1}
+@Bag<D1<(S, S)>>{2}
+struct D0<S> { a: Int }
+@Box<D2<Array<S>>>{1}
+@Bag<D2<(S, S)>>{2}
+struct D1<S> { a: Int }
+@Box<D3<Array<S>>>{1}
+@Bag<D3<(S, S)>>{2}
+struct D2<S> { a: Int }
+@Box<D4<Array<S>>>{1}
+@Bag<D4<(S, S)>>{2}
+struct D3<S> { a: Int }
+@Box<D5<Array<S>>>{1}
+@Bag<D5<(S, S)>>{2}
+struct D4<S> { a: Int }
+@Box<D6<Array<S>>>{1}
+@Bag<D6<(S, S)>>{2}
+struct D5<S> { a: Int }
+@Box<D7<Array<S>>>{1}
+@Bag<D7<(S, S)>>{2}
+struct D6<S> { a: Int }
+@Box<D8<Array<S>>>{1}
+@Bag<D8<(S, S)>>{2}
+struct D7<S> { a: Int }
+@Box<D9<Array<S>>>{1}
+@Bag<D9<(S, S)>>{2}
+struct D8<S> { a: Int }
+@Box<D10<Array<S>>>{1}
+@Bag<D10<(S, S)>>{2}
+struct D9<S> { a: Int }
+@Box<D11<Array<S>>>{1}
+@Bag<D11<(S, S)>>{2}
+struct D10<S> { a: Int }
+@Box<D12<Array<S>>>{1}
+@Bag<D12<(S, S)>>{2}
+struct D11<S> { a: Int }
+struct D12<S> { a: Int }
+
+fn branches() -> Int:
+    Box<D0<Int>>{1}.counts()
+    #~^ 5146 `Box<D0<Int>>{1}.counts()`
+
+# Three steps of it are a few dozen instances.
+fn branchesLittle() -> Int: Box<D9<Int>>{1}.counts()
+
+# Each reads the next at a type twice its own: one instance at each step, the last of a type no
+# build spells.
+@Box<L1<(S, S)>>{1}
+struct L0<S> { a: Int }
+@Box<L2<(S, S)>>{1}
+struct L1<S> { a: Int }
+@Box<L3<(S, S)>>{1}
+struct L2<S> { a: Int }
+@Box<L4<(S, S)>>{1}
+struct L3<S> { a: Int }
+@Box<L5<(S, S)>>{1}
+struct L4<S> { a: Int }
+@Box<L6<(S, S)>>{1}
+struct L5<S> { a: Int }
+@Box<L7<(S, S)>>{1}
+struct L6<S> { a: Int }
+@Box<L8<(S, S)>>{1}
+struct L7<S> { a: Int }
+@Box<L9<(S, S)>>{1}
+struct L8<S> { a: Int }
+@Box<L10<(S, S)>>{1}
+struct L9<S> { a: Int }
+@Box<L11<(S, S)>>{1}
+struct L10<S> { a: Int }
+@Box<L12<(S, S)>>{1}
+struct L11<S> { a: Int }
+@Box<L13<(S, S)>>{1}
+struct L12<S> { a: Int }
+@Box<L14<(S, S)>>{1}
+struct L13<S> { a: Int }
+@Box<L15<(S, S)>>{1}
+struct L14<S> { a: Int }
+@Box<L16<(S, S)>>{1}
+struct L15<S> { a: Int }
+@Box<L17<(S, S)>>{1}
+struct L16<S> { a: Int }
+struct L17<S> { a: Int }
+
+fn doubles() -> Int:
+    Box<L0<Int>>{1}.counts()
+    #~^ 5146 `Box<L0<Int>>{1}.counts()`
+
+fn doublesLittle() -> Int: Box<L11<Int>>{1}.counts()
+
+# Each reads the next at its own argument: as many instances as declarations, however many a
+# program writes.
+@Box<Same1<S>>{1}
+struct Same0<S> { a: Int }
+@Box<Same2<S>>{1}
+struct Same1<S> { a: Int }
+@Box<Same3<S>>{1}
+struct Same2<S> { a: Int }
+struct Same3<S> { a: Int }
+
+fn same() -> Int: Box<Same0<Int>>{1}.counts()
+
+# The budget is one for all an instantiation makes: each of two chains within it, both together
+# past it, whichever order they are written in and whatever else reaches one of them first.
+@Box<L3<S>>{1}
+@Bag<L4<Array<S>>>{2}
+struct Both<S> { a: Int }
+@Box<Both<S>>{1}
+@Bag<L3<S>>{2}
+struct BothFirst<S> { a: Int }
+@Bag<L3<S>>{2}
+@Box<Both<S>>{1}
+struct BothLast<S> { a: Int }
+
+fn one() -> Int: Box<L3<Bool>>{1}.counts()
+fn other() -> Int: Box<L4<Array<Bool>>>{1}.counts()
+
+fn both() -> Int:
+    Box<Both<Bool>>{1}.counts()
+    #~^ 5146 `Box<Both<Bool>>{1}.counts()`
+
+fn bothFirst() -> Int:
+    Box<BothFirst<Bool>>{1}.counts()
+    #~^ 5146 `Box<BothFirst<Bool>>{1}.counts()`
+
+fn bothLast() -> Int:
+    Box<BothLast<Bool>>{1}.counts()
+    #~^ 5146 `Box<BothLast<Bool>>{1}.counts()`
+
+# The values a witness's own code puts in count as the annotations a read takes do: each of
+# `W0`..`W12` putting in the next at two types built from its own argument is as many instances
+# again at each step, known before any is made.
+struct W0<S> { a: Int }
+fn counts<S>(self: W0<S>) -> Int:
+    const x: any(Counts) = W1<Array<S>>{1}
+    const y: any(Counts) = W1<(S, S)>{2}
+    x.counts() + y.counts()
+struct W1<S> { a: Int }
+fn counts<S>(self: W1<S>) -> Int:
+    const x: any(Counts) = W2<Array<S>>{1}
+    const y: any(Counts) = W2<(S, S)>{2}
+    x.counts() + y.counts()
+struct W2<S> { a: Int }
+fn counts<S>(self: W2<S>) -> Int:
+    const x: any(Counts) = W3<Array<S>>{1}
+    const y: any(Counts) = W3<(S, S)>{2}
+    x.counts() + y.counts()
+struct W3<S> { a: Int }
+fn counts<S>(self: W3<S>) -> Int:
+    const x: any(Counts) = W4<Array<S>>{1}
+    const y: any(Counts) = W4<(S, S)>{2}
+    x.counts() + y.counts()
+struct W4<S> { a: Int }
+fn counts<S>(self: W4<S>) -> Int:
+    const x: any(Counts) = W5<Array<S>>{1}
+    const y: any(Counts) = W5<(S, S)>{2}
+    x.counts() + y.counts()
+struct W5<S> { a: Int }
+fn counts<S>(self: W5<S>) -> Int:
+    const x: any(Counts) = W6<Array<S>>{1}
+    const y: any(Counts) = W6<(S, S)>{2}
+    x.counts() + y.counts()
+struct W6<S> { a: Int }
+fn counts<S>(self: W6<S>) -> Int:
+    const x: any(Counts) = W7<Array<S>>{1}
+    const y: any(Counts) = W7<(S, S)>{2}
+    x.counts() + y.counts()
+struct W7<S> { a: Int }
+fn counts<S>(self: W7<S>) -> Int:
+    const x: any(Counts) = W8<Array<S>>{1}
+    const y: any(Counts) = W8<(S, S)>{2}
+    x.counts() + y.counts()
+struct W8<S> { a: Int }
+fn counts<S>(self: W8<S>) -> Int:
+    const x: any(Counts) = W9<Array<S>>{1}
+    const y: any(Counts) = W9<(S, S)>{2}
+    x.counts() + y.counts()
+struct W9<S> { a: Int }
+fn counts<S>(self: W9<S>) -> Int:
+    const x: any(Counts) = W10<Array<S>>{1}
+    const y: any(Counts) = W10<(S, S)>{2}
+    x.counts() + y.counts()
+struct W10<S> { a: Int }
+fn counts<S>(self: W10<S>) -> Int:
+    const x: any(Counts) = W11<Array<S>>{1}
+    const y: any(Counts) = W11<(S, S)>{2}
+    x.counts() + y.counts()
+struct W11<S> { a: Int }
+fn counts<S>(self: W11<S>) -> Int:
+    const x: any(Counts) = W12<Array<S>>{1}
+    const y: any(Counts) = W12<(S, S)>{2}
+    x.counts() + y.counts()
+struct W12<S> { a: Int }
+fn counts<S>(self: W12<S>) -> Int: 1
+
+fn written() -> Int:
+    const a: any(Counts) = W0<Int>{1}
+    #~^ 5146 `W0<Int>{1}`
+    a.counts()
+
+fn writtenLittle() -> Int:
+    const a: any(Counts) = W9<Int>{1}
+    a.counts()
+
+# Calls written count too, where a type argument is built from the caller's own: each of
+# `twice0`..`twice17` calling the next at a type twice its own asks of its instantiation a value
+# of a type no build spells.
+fn twice0<S>() -> Int: twice1<(S, S)>()
+fn twice1<S>() -> Int: twice2<(S, S)>()
+fn twice2<S>() -> Int: twice3<(S, S)>()
+fn twice3<S>() -> Int: twice4<(S, S)>()
+fn twice4<S>() -> Int: twice5<(S, S)>()
+fn twice5<S>() -> Int: twice6<(S, S)>()
+fn twice6<S>() -> Int: twice7<(S, S)>()
+fn twice7<S>() -> Int: twice8<(S, S)>()
+fn twice8<S>() -> Int: twice9<(S, S)>()
+fn twice9<S>() -> Int: twice10<(S, S)>()
+fn twice10<S>() -> Int: twice11<(S, S)>()
+fn twice11<S>() -> Int: twice12<(S, S)>()
+fn twice12<S>() -> Int: twice13<(S, S)>()
+fn twice13<S>() -> Int: twice14<(S, S)>()
+fn twice14<S>() -> Int: twice15<(S, S)>()
+fn twice15<S>() -> Int: twice16<(S, S)>()
+fn twice16<S>() -> Int: twice17<(S, S)>()
+fn twice17<S>() -> Int:
+    const a: any(Counts) = Box<S>{1}
+    a.counts()
+
+fn called() -> Int:
+    twice0<Int>()
+    #~^ 5146 `twice0<Int>()`
+
+fn calledLittle() -> Int: twice11<Int>()
+
+# So do calls that leave nothing behind: the instantiations themselves are what is counted.
+fn plain0<S>(x: Array<S>) -> Int: plain1<(S, S)>([])
+fn plain1<S>(x: Array<S>) -> Int: plain2<(S, S)>([])
+fn plain2<S>(x: Array<S>) -> Int: plain3<(S, S)>([])
+fn plain3<S>(x: Array<S>) -> Int: plain4<(S, S)>([])
+fn plain4<S>(x: Array<S>) -> Int: plain5<(S, S)>([])
+fn plain5<S>(x: Array<S>) -> Int: plain6<(S, S)>([])
+fn plain6<S>(x: Array<S>) -> Int: plain7<(S, S)>([])
+fn plain7<S>(x: Array<S>) -> Int: plain8<(S, S)>([])
+fn plain8<S>(x: Array<S>) -> Int: plain9<(S, S)>([])
+fn plain9<S>(x: Array<S>) -> Int: plain10<(S, S)>([])
+fn plain10<S>(x: Array<S>) -> Int: plain11<(S, S)>([])
+fn plain11<S>(x: Array<S>) -> Int: plain12<(S, S)>([])
+fn plain12<S>(x: Array<S>) -> Int: plain13<(S, S)>([])
+fn plain13<S>(x: Array<S>) -> Int: plain14<(S, S)>([])
+fn plain14<S>(x: Array<S>) -> Int: plain15<(S, S)>([])
+fn plain15<S>(x: Array<S>) -> Int: plain16<(S, S)>([])
+fn plain16<S>(x: Array<S>) -> Int: plain17<(S, S)>([])
+fn plain17<S>(x: Array<S>) -> Int: x.length()
+
+fn plainly() -> Int:
+    plain0<Int>([])
+    #~^ 5146 `plain0<Int>([])`
+
+fn plainlyLittle() -> Int: plain11<Int>([])

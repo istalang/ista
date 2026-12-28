@@ -16,6 +16,7 @@
  *   as well, which a flow doesn't see.
  */
 
+import { lastIndexAtMost } from '../../../../foundation/structures/collections/sorted.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { blockAt, predecessorsOf, successorsOf } from './flow-graph.ts';
 import type { BlockId, FlowFunction, ValueId } from './flow-ir.ts';
@@ -173,7 +174,11 @@ function lifeOf({ flow, events }: Uses): Life {
       }
     }
   }
-  const isAliveAfter = ({ block, index }: FlowPosition) =>
-    events.get(block)?.find((event) => event.index > index)?.uses ?? left.has(block);
+  // A value a block uses thousands of times is asked at each: its next event is bisected.
+  const isAliveAfter = ({ block, index }: FlowPosition) => {
+    const inBlock = events.get(block) ?? [];
+    const next = inBlock[lastIndexAtMost(inBlock, (event) => event.index, index) + 1];
+    return next?.uses ?? left.has(block);
+  };
   return { entered, left, isAliveAfter };
 }

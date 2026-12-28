@@ -39,13 +39,7 @@ import { budgetReadingOf, mayHold, mustHold } from '../../types/type/answers.ts'
 import type { Type } from '../../types/type/index.ts';
 import { neverType, noneType, unitType } from '../../types/type/primitives.ts';
 import { wellKnownOf } from '../../types/type/well-known.ts';
-import {
-  agreedType,
-  fitProduced,
-  type Produced,
-  producedBy,
-  settleProduced,
-} from '../agreement/agreement.ts';
+import { fitProduced, type Produced, producedBy, settleAgreement } from '../agreement/agreement.ts';
 import { type OpenAgreement, openAgreement } from '../agreement/open-agreement.ts';
 
 /** An inferred result, and, where the scope still infers it, how a later `?` exit joins it. */
@@ -205,14 +199,7 @@ export class ReturnScope implements Returns {
         return open;
       }
     }
-    const { decided, disagreeing } = agreedType(produced, context.checker.fitting);
-    if (decided === undefined) {
-      return { type: tail.type };
-    }
-    for (const each of disagreeing) {
-      settleProduced(context, each, { decided, expected: undefined, mismatch });
-    }
-    return { type: decided };
+    return { type: settleAgreement(context, produced, undefined, mismatch) ?? tail.type };
   }
 
   /**

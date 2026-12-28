@@ -21,20 +21,26 @@
  *   anything covers it.
  */
 
+import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Pattern, PatternPart } from '../../../../../syntax/patterns/index.ts';
 import { isTakingApart, patternHead } from '../../../../../syntax/patterns/readings.ts';
 import type { StructPattern, VariantCallPattern } from '../../../../../syntax/patterns/structs.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
-import { spanAcross } from '../../../../../syntax/tree/positions.ts';
+import { type AnchoredSpan, spanAcross } from '../../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../../types/algebra/index.ts';
-import type { CoverJudged } from '../../../../types/algebra/patterns/coverage.ts';
+import { coverJudged, testsAny } from '../../../../types/algebra/patterns/coverage.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
-import type { AnyType, Type, UnionType } from '../../../../types/type/index.ts';
+import {
+  type AnyType,
+  membersOf,
+  type Type,
+  type UnionType,
+} from '../../../../types/type/index.ts';
 import { isPrimitive } from '../../../../types/type/primitives.ts';
-import { outerLayoutOf } from '../../../../types/type/recursive-types.ts';
+import { outerLayoutOf, unfolded } from '../../../../types/type/recursive-types.ts';
 import { literalMembers, namesOwnType } from '../../../../types/written/patterns/pattern-types.ts';
 import type { Selection } from '../outcomes/pattern-tests.ts';
 import { bareAliasProblem, type JudgedCover, type PatternHead } from '../taking/covers.ts';
@@ -111,7 +117,13 @@ export function selectionOf(
     return 'refused';
   }
   // An `any(…)` whose traits don't resolve was reported where they are written.
-  if (node.kind === 'AnyPattern' && cover === undefined) {
+  if (cover === undefined && node.kind === 'AnyPattern') {
+    return 'refused';
+  }
+  const refusal =
+    cover && testsAny(cover.covers) ? anyTestProblem(walk.context, node, own, cover) : undefined;
+  if (refusal !== undefined) {
+    walk.report(refusal);
     return 'refused';
   }
   const decided = cover === undefined ? undefined : judgedSelection(walk, node, part, cover);
@@ -138,9 +150,9 @@ function selectionThroughAny(
   if (node.kind === 'LiteralPattern') {
     return literalThroughAny(context, cover?.covers, part, from);
   }
-  const judged = node.kind === 'AnyPattern' ? cover?.judged() : undefined;
-  if (judged?.kind === 'met') {
-    return traitsWithin(part, from, judged, context.checker.typeRules);
+  // A test for an `any` type reaching here matches every value of its part (`anyTestProblem`).
+  if (cover !== undefined && testsAny(cover.covers)) {
+    return undefined;
   }
   return isDowncasting(head, from) ? downcastSelection(walk, head, part, from) : undefined;
 }
@@ -250,25 +262,31 @@ function downcastSelection(
   return castWithin(part, { from, to, decided: false }, walk.context.checker.typeRules);
 }
 
-/** What the one judge says of a pattern covering some of its part's values. */
-type MetCover = Extract<CoverJudged, { readonly kind: 'met' }>;
-
 /**
- * An `any(X)` pattern against `part`, whose own type is laid out as the `any` type `from` (§11.3),
- * as the one judge `met` it: nothing to test where every value of the part meets `X`, else a
- * downcast to the values that do, their meet laid out as the `any` type a downcast tests
- * (`any(A) & any(X)` is `any(A & X)`), which picks out the variants of a type meeting `X`.
+ * Why the pattern `node`, testing for an `any(X)`, can't test a part whose own type is `own`
+ * (§8.3, §11.3): the functions of `X` are instantiated where a value's type is known, so the
+ * pattern asks only what is known where it is written. A member of `own` that is an `any` type
+ * not naming `X`'s traits
+ * holds types only the code putting them in knows, and one not known yet is whatever an
+ * instantiation makes it, an `any` type too.
  */
-function traitsWithin(
-  part: ValuePart,
-  from: AnyType,
-  met: MetCover,
-  rules: AlgebraRules,
-): Selection | undefined {
-  if (met.whole) {
-    return undefined;
+function anyTestProblem(
+  context: BodyContext,
+  node: Pattern | PatternPart,
+  own: Type,
+  cover: JudgedCover,
+): Diagnostic<AnchoredSpan> | undefined {
+  const rules = context.checker.typeRules;
+  for (const held of membersOf(unfolded(own))) {
+    const judged = coverJudged(held, cover.covers, rules);
+    if (judged.kind === 'undecided') {
+      return checkerDiagnostics.anyOfUnknown(node.span, typeText(held), typeText(cover.covers));
+    }
+    if (judged.kind === 'met' && !judged.whole && outerLayoutOf(judged.type).kind === 'any') {
+      return checkerDiagnostics.anyOutOfAny(node.span, typeText(held), typeText(cover.covers));
+    }
   }
-  return castWithin(part, { from, to: outerLayoutOf(met.type), decided: true }, rules);
+  return undefined;
 }
 
 /** A checked downcast changes the path and the value seen by any remaining tests. */

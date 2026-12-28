@@ -237,14 +237,14 @@ src/
                                                                  (call-marks.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
                                                                  the places a call or an assignment changes and the writes of their parts (part-writes.ts)
-      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with compile-time.ts, `@CompileTime`: a function judged at its declaration by the names it writes and the heads of what it calls, and hints/: what
+      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with hints/: what
                                                                  a declaration's annotations say about the diagnostics it causes, `@OnEmpty` on aliases,
                                                                  `@OnUnmet` on traits, `@MustUse` on structs and enums, `@Warn` on functions: a report site
                                                                  attaches what a diagnostic is about, contexts/diagnostic-about.ts, and the hint is read and
                                                                  rendered where a module's diagnostics leave the checker,
                                                                  constructs/declarations/module-checks.ts), tests' rules
                                                                  (testing/: the calls of `mock` and `handle` as a body checks them, and a mock's replacement
-                                                                 fitting its target, mock-fits.ts over the `nodes` grain's summaries) and the calls a body reaches (reach/) at its root; computed-values/ (a value the build computes: read from literal syntax, or run whole),
+                                                                 fitting its target, mock-fits.ts over the `nodes` grain's summaries) and the calls a body reaches (reach/) at its root; computed-values/ (a value the build computes: run whole),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
                                                                  lends/ (what a call may do with the places it is passed by `&`, proposal 25B rule 7: overlap, lends to
                                                                  async calls, writes to a lent place by closures or the callee's summary, lends into function parameters
@@ -310,10 +310,10 @@ src/
                                                                  every reader of a condition sees them; checks/ what is refused or warned of a condition as written,
                                                                  shapes/ a struct type read as a shape and a shape's traits), type-parameters/ (stated type
                                                                  parameters, defaults, traits for `any`, variance markers), noted-checks/ (what a use notes for its module, run per site once it is checked: the arguments
-                                                                 given for conditions, and what a generic declaration asks of each instantiation: its reductions, its entries into `any`, the traits of narrowed types and its reads of annotations, closed over its calls, a read by trait's chain of witnesses ended by a cycle over declarations; the witnesses a module passes over), functions/ (signatures, parameters, statics, overload clashes,
+                                                                 given for conditions, and what a generic declaration asks of each instantiation: its reductions, its entries into `any`, the traits of narrowed types and its reads of annotations, closed over its calls; the witnesses a module passes over; it reads expansion/, never the other way), functions/ (signatures, parameters, statics, overload clashes,
                                                                  what `fn get` asks of a function: getters.ts), bodies/ (aliases, associated types and type parameters' defaults, their
                                                                  recursion), layout/ (declared types' fields and variants, the rules structs keep), expansion/
-                                                                 (generics needing endlessly many instantiations; held-members.ts what an `any` holds where a read takes it out into another, per module over the code it runs)
+                                                                 (generics needing endlessly many instantiations; closed-over-uses.ts what a generic function leaves its instantiations, closed over its callees, and the one budget of the instantiations a generic function or type reaches, calls and the types code and fields name counted over one graph, a type past it cut by types.ts as an endless one; chains/ what an instantiation decides and carries with no call written, a chain of such instances walked within that budget, for the noted checks and the expansion alike)
         closures/                                                the functions a body nests (§6.4), their scopes, returns and captures, lambdas and local fns
         expressions/                                             the handler table and what stops an operation at its root, then by family: calls/ (written
                                                                  calls, value calls, callable structs, their arguments and receivers), structs/ (struct and variant
@@ -642,14 +642,13 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
 
 - **One producer of values.** The checker builds no value of its own: a constant's and an annotation's value is its
   expression run whole (`checker/rules/computed-values/`), so compile time and run time can't disagree on what an
-  expression gives. What it reads with no run is a shortcut giving the value the run would
-  (`computed-values/literal-value.ts`: literal syntax, an enum variant of it, a lambda capturing nothing; an annotation of a struct with no
-  fields is its type), held by a property reading each value both ways. An annotation naming its declaration's type
+  expression gives. Nothing is read from syntax instead: only an annotation of a struct with no fields, which is
+  its type, costs no run. An annotation naming its declaration's type
   parameters is computed per closed instantiation, the request at the owner's closed type arguments
   (`rules/annotations/value.ts`), where a read first decides its types (`noted-checks/annotation-reads.ts`).
 - **A run needs code, never annotations.** An item's check is two entries, its code and its own annotations
   (`constructs/declarations/declarations.ts`, `declaration-annotations.ts`); a run asks only the first of what it
-  reaches (`constants/checked-clean.ts`), and a body's check asks for none of its statements' annotations, which are
+  reaches (`constants/checked-clean.ts`; whether an item's code holds, by the item alone, is an entry too, `holdsCleanCode`), and a body's check asks for none of its statements' annotations, which are
   its item's own. So `@Hook{fn(): f()}` on `f` is no cycle, and a mistaken annotation nothing reads stops no run.
 - **An annotation's type and its value are entries apart,** as a constant's are (`rules/annotations/`): asking which
   annotations stand on an item computes none, and a reader computes the one it chose (`AnnotationQueries.valueAt`, the
@@ -668,7 +667,7 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
 - **A run may reach what is still computed,** a body being checked or a struct being laid out, of any table: a type
   is asked for from inside both. The entries layer answers it in one place
   (`foundation/structures/memo/entries/cycles.ts`): every build-time value is computed inside a cut
-  (`Entries.cutting`, `rules/computed-values/` `computed`), which stands for a cycle no table on it answers, the value
+  (`Entries.cutting`, `constants/computed.ts`, behind `CheckerContext.computed`), which stands for a cycle no table on it answers, the value
   a member of it. A table may own the cycles its entries lie on (the `owns` of its `cyclic` options), as a computed alias's reductions do:
   the cycle is reported once, at each use, whichever declaration is checked first, and no other member reports its
   own. The path a cycle was found by names its links (`EntryTable.cycleOf`, `bodies/computed-aliases/links.ts`).
@@ -683,16 +682,17 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   (`definition/run/live-ends.ts`): the value its function returned, its JSON only where a codec writes it (a start lists
   no encoder only for such a call), or a typed `RunFailure` (`foundation/language/run-failure.ts`, beneath every layer, as
   the language's outcomes: panics §12, fuel and refusals §14), never told apart by a message's text.
-- **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
-  (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
+- **One policy**: every side run refuses a call of a function whose entry says so (`notCompileTime`, set by lowering
+  from `@NotCompileTime`, §5.5: the std's clock, random values, log and `runtime.id`) and of a host's extern
+  (`runtime/run/executions/refused-calls.ts`), and spends a fuel budget (§14), so what a build computes depends on
   its program and environment alone and a call that never ends fails.
 - **Constants' programs share their code.** A check runs one side program per value it computes, most of whose functions
-  the others hold too, so a snapshot lowers each once (`lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
+  the others hold too, so a snapshot lowers each once, but for what no layer keeps (definition.md, Names: `lowering/tables/kept/snapshot-lowering.ts`) and its JavaScript is
   written once (`SideProgram.written`, a slot per kept entry the runner hands the code generator; definition.md, Names).
   Both are kept by the snapshot's evaluator and go with it.
 - **Constants have no run-time initialization; values run while checking.** The checker owns the `ConstantEvaluator`
   seam, one request, a body's owner at closed type arguments; lowering implements it
-  (`side-programs/constant-evaluator.ts`: the body lowered, run, and its value read back as a form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes, each location read as the line and column a trace prints, so an edit moving neither runs nothing again, a later
+  (`side-programs/constant-evaluator.ts`: the body lowered, run, and its value read back as a form, `result-forms.ts`), its runs a table of the checker's entries keyed by the side Definition's bytes with no location in them, so an edit that only moves its code runs nothing again, and a run that printed a trace (`SideEnd.traced`: an `Error` it made, its failure), which names lines, kept by the lines its code cited too, a later
   snapshot takes over those it asks for again and the rest go with their snapshot; a value is read in process, so no codec of
   its result runs. A `Program` names its runner (`Program.sideRunner`, an app seam like its loaders, required of every program and of every reader of a package's manifest, `project/packages/manifests.ts` `PackageReading`), and
   `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator: the one place a checker is made
@@ -761,7 +761,7 @@ Every analysis result is a memoized function of immutable inputs: text → token
 - **`Decimal` is Ista over ints.** The `decimal` module computes on its units and scale with ints and keeps the result in one form, so every backend runs the same code; decimal.js is only the tests' oracle. A `Decimal` is still a value of an extern type, whose payload is that form (`_decimal`, `_parts`): fields can't be private (spec §5.2), so a struct could be built in a second form, and `==` and map keys would compare forms, not numbers. `time.Zone` is an extern type for the same reason, its payload the zone's canonical IANA id.
 - **`regex` runs on re2js,** a pure JavaScript port of RE2: matching is linear in the text, so no pattern can make an instance hang, and RE2's syntax refuses backreferences and lookaround. A regex is its pattern's text, so its compiled program is derived from that text: memoized by it in one bounded, process-wide cache (`lru-cache`).
 - **A wait on another instance's end** (spec §17.1) is a watch future of the waiting run, which the world settles as the watched instance commits its end, and which the waiter's snapshot keeps, so a restored waiter watches again (docs/arch/runtime.md).
-- **Static lifetimes' relations are rows of bits** (rules/lifetimes/analysis/state/reach-state/node-relation.ts, on `typedfastbitset`, pinned exactly). The analysis's relations run dense, and most writes re-add pairs that hold: a set paid a hash per pair, a bitset a word, and Biome refuses hand-written bitwise code. A row a join widens is trimmed back, since the library widens a row to twice the width of a wider row joined into it.
+- **Static lifetimes' relations are rows of bits** (rules/lifetimes/analysis/state/reach-state/node-relation.ts, on `typedfastbitset`, pinned exactly). The analysis's relations run dense, and most writes re-add pairs that hold: a set paid a hash per pair, a bitset a word, and Biome refuses hand-written bitwise code. A row a join widens is trimmed back, since the library widens a row to twice the width of a wider row joined into it. Each relation keeps what relates to a node beside what it relates to, written by the same `add`, so ending a value costs what it relates to, never a pass over every row. A row is as wide as its highest node, which a body of thousands of live temporaries pays the square of (tracker B967: rows of a few numbers were measured and cost every other check 4 to 10%).
 - **Context is one hidden struct parameter** (proposal 24; docs/work/done/context-params/design.md). A function whose context holds entries (`__caller` today) takes one parser-added parameter, `__context`, last in the checker's order and first in its entry's (lowering/tables/entry-parameters.ts), so adding an entry changes that parameter's type and never another's position. A function type carries it as `FunctionType.context`, a role of `functionSlots` related as the same or unrelated; a value of one context fits a function type of another only through the wrap conversion (`contextFitOf`). Implicit arguments are passed only through lowering/calls/contexts.ts `withContext`, one path for declared and value calls, starts and wraps, by name, `none` for an optional field nothing provides; a function's own entries never provide.
 - **Methods taking a function are language code.** So the prelude's `map`, `filter`, `sort` and the rest are prelude.ista code, and `collections.WeakMap` is the collections module's.
 - **Test capabilities are built into the runtime** (spec §18):
