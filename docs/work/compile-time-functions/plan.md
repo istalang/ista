@@ -482,7 +482,7 @@ then the lifetimes' state fixed, in that order, in this phase.
   array and map parts folded, so the rules telling its parts apart read the flow they read before
   (`let two = Two{a: [0], b: [1]}`, `let a = two.a`, `two.b.push(4)` copies nothing); a test holds that case.
 - **Then the lifetimes' state is linear** in live tracked temporaries, measured after the move
-  (`rules/lifetimes/analysis/state/reach-state/`): rows are sparse; `NodeRelation.delete` costs what the node
+  (`rules/lifetimes/analysis/state/reach-state/`): rows stay bit sets; `NodeRelation.delete` costs what the node
   relates to, reading its own row and, for the directed relations, a reverse row kept inside `NodeRelation` by the
   same `add` (an index of the one class, with one writer; no other module holds or syncs it);
   `ReachState.#contained` asks the relation and scans no live set. Lazy forgetting was measured 3.5 times slower
