@@ -52,6 +52,16 @@ For VS Code, add the [Ista extension](https://marketplace.visualstudio.com/items
 
 One package brings the compiler, the runtime, the test runner, the formatter and the language server. The [quickstart](https://istalang.com/start/quickstart/) has a program killed and carried on in a few minutes.
 
+## For coding agents
+
+Models have seen little Ista. [The skill](skills/ista/SKILL.md) teaches it in about 5,800 tokens:
+
+```sh
+npx skills add istalang/ista -g
+```
+
+The skill is available [online](https://istalang.com/skill.md) and in plain text [llms.txt](https://istalang.com/llms.txt) as well.
+
 ## Why a language
 
 You can add a workflow library to the language you know. It leaves you rules to remember, which that language's compiler can't check. Ista makes them part of the language:
@@ -86,19 +96,6 @@ Each has a limit. [Why Ista](https://istalang.com/start/why-ista/) gives them, a
 | **Camunda**            | [a BPMN diagram](https://docs.camunda.io/docs/components/modeler/bpmn/bpmn-primer/)                                  | [its engine](https://docs.camunda.io/docs/components/zeebe/technical-concepts/internal-processing/) keeps where the process stands                    | the engine [on your servers](https://docs.camunda.io/docs/self-managed/about-self-managed/), or [their cloud](https://docs.camunda.io/docs/components/saas/saas/) |
 
 Ista has no hosted service and no dashboard, and its workflows are written in one language. If you need one of those, take an engine that has it.
-
-## For coding agents
-
-Models have seen little Ista. [The skill](skills/ista/SKILL.md) ships in the package and teaches it in about 5,800 tokens. We measure it on 14 tasks, from small functions to apps with screens, asked three times each, nine for DeepSeek with the skill. An answer passes when its hidden tests do, after at most three rounds of corrections. We improved the skill with 10 of the tasks, and kept 4 aside that it never saw:
-
-| Answers that passed                   | With nothing | With the skill's main file |
-| ------------------------------------- | ------------ | -------------------------- |
-| Claude Opus 5.6, the 10 tasks         | 4 of 30      | 30 of 30                   |
-| Claude Opus 5.6, the 4 kept aside     | 0 of 12      | 12 of 12                   |
-| DeepSeek V4.1 Flash, the 10 tasks     | 1 of 30      | 50 of 90                   |
-| DeepSeek V4.1 Flash, the 4 kept aside | 0 of 12      | 7 of 36                    |
-
-[Set up your coding agent](https://istalang.com/start/coding-agents/) shows how to install it. The full results are in [the benchmark's report](scripts/skill-bench/reports/skill.md), and those with nothing in [the first one](scripts/skill-bench/reports/skill-first.md).
 
 ## Work on Ista
 

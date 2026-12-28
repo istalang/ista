@@ -370,6 +370,8 @@ every step twice.
 
 ## Read next, when you need it
 
+[Website docs llms.txt](https://istalang.com/llms.txt)
+
 In the npm package: `node_modules/@istalang/ista/skills/ista/references/`.
 
 - `references/apps.md`: context parameters, reactive state in depth, roles, tables, writing a component.

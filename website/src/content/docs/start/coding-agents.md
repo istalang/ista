@@ -1,6 +1,6 @@
 ---
 title: Set up your coding agent
-description: The npm package has a skill that teaches coding agents to write Ista. This page covers adding it to Claude Code and to other agents, and these docs as plain text.
+description: The npm package has a skill that teaches coding agents to write Ista. This page covers adding it to your agents with one command, and these docs as plain text.
 references:
   - package.json
   - website/src/pages/skill.md.ts
@@ -15,20 +15,19 @@ next:
 
 Models have seen little Ista. Without help they write something close to Python or TypeScript, and guess the rest. The package brings a skill that corrects this: one short file for daily work, and a few more that the agent opens when it needs them.
 
-## Claude Code
-
-Copy the skill from the installed package into your project:
+## Add the skill
 
 ```sh
-mkdir -p .claude/skills
-cp -R node_modules/@istalang/ista/skills/ista .claude/skills/
+npx skills add istalang/ista -g
 ```
 
-Claude Code reads it by itself when a task has to do with Ista. After updating the package, copy it again, so that the skill matches the compiler.
+[`skills`](https://www.npmjs.com/package/skills) takes the skill from Ista's repository and asks which agents you use. With `-g` it is there for all your projects; without it, only for the one you are in. The agent then reads it by itself when a task has to do with Ista.
 
-## Other agents
+After updating the package, run `npx skills update -g`, so that the skill matches the compiler.
 
-An agent that reads skills from another folder takes the same copy. For one that reads a single file of instructions, such as `AGENTS.md`, add these lines to it:
+## Agents without skills
+
+For an agent that reads a single file of instructions, such as `AGENTS.md`, add these lines to it:
 
 ```md
 Ista code is in `.ista` files. Before writing any, read

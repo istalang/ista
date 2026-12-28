@@ -1,6 +1,6 @@
 {
   "name": "@istalang/ista",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Toolchain for Ista, a typed language where an await survives a crash or restart: durable workflows, written as ordinary code",
   "license": "Apache-2.0 WITH LLVM-exception",
   "author": "Arash Shakery",
