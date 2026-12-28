@@ -97,3 +97,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** one cause in the checker, unprofiled, old for `if`; P24 only makes `??` share it. A separate piece of work.
 - **Alternatives:** profile in P24.
 - **Where:** `docs/work/tracker.md` B969.
+
+## P25 · A past type named with a generic function's own parameter reports at the parameter too
+
+- **Question (noka, P25):** `fn f<T>(w: W0<T>?) -> Int: 1`, `f<Int>(none) + f<String>(none)`, `W0` past the budget. Report 5146 at the parameter and at each call (A, 3 reports), or at the calls only (B, 2 reports, one filter line less, but a generic function never called says nothing in `check`)?
+- **Decided:** A, as built.
+- **Why:** the plan's criterion from its review: a generic function never called still reports in `check`, so a library author sees it before a user does; B saves one line and loses that.
+- **Alternatives:** B.
+- **Where:** P25's noted check of a type's use; its conformance case.
