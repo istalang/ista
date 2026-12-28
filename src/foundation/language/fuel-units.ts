@@ -31,3 +31,11 @@ export const recordUnits = 6;
 
 /** An entry a map takes: its pair and its place in the key table. */
 export const entryUnits = 13;
+
+/**
+ * What a value of `kind` costs as it is built of `parts`: its record, and a unit for each part
+ * moved in; a map's entries are spent as it takes them, so it moves none in.
+ */
+export function nodeUnits(kind: string, parts: number): number {
+  return recordUnits + (kind === 'map' ? 0 : parts);
+}

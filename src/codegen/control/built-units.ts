@@ -11,8 +11,8 @@
  *   (runtime/run/compiled/value-builders.ts), every entry a map takes
  *   (foundation/language/values `setEntryInPlace`), and a value put into a union at a placement
  *   only the run reads.
- * - **A constant built where it stands** is priced by what writes it, at these prices: the
- *   instructions it stands for aren't the Definition's (literal.ts `builtInPlace`).
+ * - **A constant built where it stands** is priced by what writes it, node by node at the same
+ *   price: the instructions it stands for aren't the Definition's (literal.ts `builtInPlace`).
  */
 
 import type { Instruction } from '../../definition/instructions/instruction.ts';
@@ -21,8 +21,7 @@ import { type Handlers, handlerOf } from '../../foundation/structures/kind-table
 
 const nothing = (): number => 0;
 const record = (): number => recordUnits;
-/** A record's units and one for each of `parts` it moves in. */
-export const recordOf = (parts: readonly unknown[]): number => recordUnits + parts.length;
+const recordOf = (parts: readonly unknown[]): number => recordUnits + parts.length;
 
 const built: Handlers<undefined, Instruction, [], number> = {
   tuple: (_, i) => recordOf(i.elements),

@@ -11,8 +11,7 @@
  */
 
 import { childValues, type Value } from '../definition/values/values.ts';
-import { recordUnits } from '../foundation/language/fuel-units.ts';
-import { recordOf } from './control/built-units.ts';
+import { nodeUnits } from '../foundation/language/fuel-units.ts';
 
 /**
  * The expression of constant `index` of `constants`: a primitive inline, anything else its local,
@@ -72,23 +71,42 @@ function builderCall(
   if (parts.length < childValues(value).length) {
     return undefined;
   }
-  // A map's entries are spent as it takes them (control/built-units.ts).
-  built.units += value.kind === 'map' ? recordUnits : recordOf(parts);
-  const listed = `[${parts.join(', ')}]`;
+  built.units += nodeUnits(value.kind, parts.length);
   switch (value.kind) {
     case 'tuple':
     case 'array':
-      return `${value.kind}(${listed})`;
+      return builderCalls[value.kind](parts);
     case 'struct':
-      return `struct(${spellType(value.type)}, ${listed})`;
+      return builderCalls.struct(spellType(value.type), parts);
     case 'variant':
-      return `variant(${spellType(value.type)}, ${String(value.variant)}, ${listed})`;
+      return builderCalls.variant(spellType(value.type), String(value.variant), parts);
     case 'map':
-      return `mapOf([${value.entries.map((_, at) => `[${parts[2 * at]}, ${parts[2 * at + 1]}]`).join(', ')}])`;
+      return builderCalls.mapOf(
+        value.entries.map((_, at) => listed(parts.slice(2 * at, 2 * at + 2))),
+      );
     default:
       return undefined;
   }
 }
+
+/** `values` as an array's elements. */
+export const listed = (values: readonly string[]): string => `[${values.join(', ')}]`;
+
+/**
+ * The calls of the run's builders (runtime/run/compiled/value-builders.ts `ValueBuilders`), spelled
+ * here alone: `into` is what says whether the value is born held (instructions/holders.ts
+ * `builtInto`), nothing for one that is.
+ */
+export const builderCalls = {
+  tuple: (elements: readonly string[], into = ''): string => `tuple(${listed(elements)}${into})`,
+  array: (items: readonly string[], into = ''): string => `array(${listed(items)}${into})`,
+  struct: (type: string, fields: readonly string[], into = ''): string =>
+    `struct(${type}, ${listed(fields)}${into})`,
+  variant: (type: string, variant: string, fields: readonly string[], into = ''): string =>
+    `variant(${type}, ${variant}, ${listed(fields)}${into})`,
+  /** Each of `entries` a key and a value `listed`, or a spread of entries. */
+  mapOf: (entries: readonly string[], into = ''): string => `mapOf(${listed(entries)}${into})`,
+};
 
 /** `data`, built of JSON, bigints and numbers, as a JavaScript expression. */
 export function literal(data: unknown): string {

@@ -48,7 +48,7 @@ import {
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
-import { entryUnits, recordUnits } from '../../../../foundation/language/fuel-units.ts';
+import { entryUnits, nodeUnits } from '../../../../foundation/language/fuel-units.ts';
 import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
 import { forgetDerived } from '../../../../foundation/structures/memo/derived.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -66,8 +66,8 @@ import { WrittenJson } from './written-json.ts';
 /** What `node`, built whole, costs in fuel: its record, and its parts or a map's entries. */
 function builtUnitsOf(node: CompositeValue): number {
   return (
-    recordUnits +
-    (node.kind === 'map' ? node.entries.length * entryUnits : childValues(node).length)
+    nodeUnits(node.kind, childValues(node).length) +
+    (node.kind === 'map' ? node.entries.length * entryUnits : 0)
   );
 }
 
@@ -351,7 +351,7 @@ export class Lifetimes {
     }
     this.testMode.copied?.(node);
     // The copy's record, and each part it copies; a map's entries are spent as its copy takes them.
-    this.spend(recordUnits + (node.kind === 'map' ? 0 : childValues(node).length));
+    this.spend(nodeUnits(node.kind, childValues(node).length));
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {
