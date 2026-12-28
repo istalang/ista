@@ -42,5 +42,5 @@ export function nextSection(slugs: readonly string[], headOf: (slug: string) => 
     const { title, description } = headOf(slug);
     return `- [${title}](/${slug}/): ${description}`;
   });
-  return `\n\n## Next\n\n${items.join('\n')}`;
+  return `\n\n## Related\n\n${items.join('\n')}`;
 }
