@@ -145,3 +145,19 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** the moved report is the same one a typed call result gets; the wider cause is the root, fixed in its one home.
 - **Alternatives:** a lambda-only report at the literal.
 - **Where:** P27's fitting and relating changes.
+
+## P27 · Empty literals at crossed positions, and in two lambdas, stay 5300
+
+- **Question (fazuna, P27):** QA found two forms still 5300: `pick(Two{a: [], b: [1]}, Two{a: ["x"], b: []})` with its tuple twin `pick(([], [1]), (["x"], []))` (the tuple form old), and `pick(fn(): [], fn(): [1])`. Cause: an empty literal is told by a whole value beside it, and two values that each wait on the other tell nothing. Tracker and a narrowed §4.2 sentence (A), or a phase for telling empty literals per position (B, a redesign of the agreement rule, well past the budget)?
+- **Decided:** A.
+- **Why:** rare shapes with a one-annotation workaround; B redesigns a rule P24 just settled, for growth the human has asked this task to stop. The spec says what holds.
+- **Alternatives:** B as P28.
+- **Where:** `docs/work/tracker.md`; spec §4.2.
+
+## P27 · A value of a literal type takes a union's base member before its open one
+
+- **Question (fazuna, P27):** following the new §8.1 sentence, for `fn only<T>(v: T | String) -> Array<T>`, `only(level())` was `Array<"low" | "high">` and is now `Array<Never>` with no report, as `only("s")` always was; `only(x)` for `x: "low" | Int` is `Array<Int>`; `pick(typed(), fn(): 1)` is 5100 for `R` where it was 5001 at the `1`. Accept?
+- **Decided:** accept: one rule for written and typed literal values.
+- **Why:** the old answer differed between `only("s")` and `only(level())`, the double standard P27 removes.
+- **Alternatives:** keep typed literal values going to `T`.
+- **Where:** fitting, where a union picks its member. Named in the final report: a `T` nothing tells becoming `Never` without a report is old, and is a question for the human (should it be 5100?).
