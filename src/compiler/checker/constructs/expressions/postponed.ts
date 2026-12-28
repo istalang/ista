@@ -202,13 +202,10 @@ function judgeLambda(
   advised: boolean,
 ): Type {
   const shape = expectedFunction(expected);
-  if (shape !== undefined && advised) {
-    return context.inferLambda(node, shape);
-  }
   // A result of `Never` tells nothing: it is what a lambda's own written parameters bound it with
   // (`writtenInputs`), and so is a simple mark there, its body's to decide (§6.4): a bare `T` is
-  // that bound alone (`id(fn(): live())` in live code).
-  if (shape !== undefined && isPrimitive(shape.result, 'Never')) {
+  // that bound alone (`id(fn(): live())` in live code). Nor does a result that only advises.
+  if (shape !== undefined && (advised || isPrimitive(shape.result, 'Never'))) {
     const { parameters, pack, mark, context: taken } = shape;
     return context.inferLambda(
       node,
