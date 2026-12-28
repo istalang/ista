@@ -16,10 +16,11 @@ import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { differenceOf } from '../../../../types/algebra/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { boolType } from '../../../../types/type/primitives.ts';
+import { fittedAt } from '../builder/conversions.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
-import { fittedAt, fittedTo } from '../conversions.ts';
 import { resolvedCall } from '../implicit-calls.ts';
 import { readAlong } from '../parts.ts';
+import { fittedTo } from './chains.ts';
 
 export function logicFlow(builder: FlowBuilder, node: Binary, rightWhen: boolean): ValueId {
   const call = builder.body.resolved.get(node);

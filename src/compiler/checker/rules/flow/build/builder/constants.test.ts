@@ -7,8 +7,8 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
-import { subjectFlow } from './flow.test-kit.ts';
+import type { FlowFunction, Operation } from '../../../../surface/flow/flow-ir.ts';
+import { subjectFlow } from '../flow.test-kit.ts';
 
 /** What `operation` is: a constant by its value, a literal folded by the kind of its form, any other by its kind. */
 function told(operation: Operation): unknown {

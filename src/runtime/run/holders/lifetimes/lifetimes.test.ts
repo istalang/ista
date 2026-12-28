@@ -173,7 +173,7 @@ describe('a constant made anew', () => {
       arrayValue(Array.from({ length: count }, (_, variant) => variantValue(0, variant, [])));
     lifetimes.fresh(colours(3));
     lifetimes.fresh(colours(20));
-    // The price the code writing the small one in place spends (codegen/literal.test.ts).
+    // The price the code writing the small one in place spends (codegen/instructions/built-in-place.test.ts).
     expect(spent).toEqual([recordUnits + 3 + 3 * recordUnits, recordUnits + 20 + 20 * recordUnits]);
   });
 });

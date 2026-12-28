@@ -12,7 +12,8 @@
  *   (foundation/language/values `setEntryInPlace`), and a value put into a union at a placement
  *   only the run reads.
  * - **A constant built where it stands** is priced by what writes it, node by node at the same
- *   price: the instructions it stands for aren't the Definition's (literal.ts `builtInPlace`).
+ *   price: the instructions it stands for aren't the Definition's (instructions/built-in-place.ts
+ *   `builtInPlace`).
  */
 
 import type { Instruction } from '../../definition/instructions/instruction.ts';

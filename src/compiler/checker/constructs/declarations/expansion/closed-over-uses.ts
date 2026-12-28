@@ -42,7 +42,7 @@ import { budgetCount } from './chains/chain-budget.ts';
 import { isFielded, typeUsesIn } from './types.ts';
 
 /** How a call maps the types of what its callee holds. */
-export interface TypeMapping {
+interface TypeMapping {
   readonly type: (type: Type) => Type;
   readonly any: (type: AnyType) => AnyType;
 }

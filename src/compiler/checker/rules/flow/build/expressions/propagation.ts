@@ -10,10 +10,9 @@ import { unitForm } from '../../../../surface/declared/constants/literal-forms.t
 import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { heldResult } from '../../../../types/fitting/unwrapped.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
-import { fittedTo } from '../conversions.ts';
 import { readPayload } from '../parts.ts';
 import { madeVariant, variantTest } from '../variants.ts';
-import { presentOr } from './chains.ts';
+import { fittedTo, presentOr } from './chains.ts';
 
 export function propagateNone(builder: FlowBuilder, node: Propagate, operand: ValueId): ValueId {
   const into = builder.temporaryOf(node);

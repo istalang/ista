@@ -14,11 +14,14 @@
 
 import { chainStepOf, isOptionalStep } from '../../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../../../syntax/tree/node.ts';
 import { unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { isExact } from '../../../../types/fitting/fit/index.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { convertedBy, fittedAt } from '../builder/conversions.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import type { OpenChain } from '../builder/flow-inputs.ts';
-import { fittedAt, fittedTo } from '../conversions.ts';
 
 /** The chain open around a node, and the one the node itself opens, if it opens one. */
 interface ChainFrame {
@@ -126,4 +129,24 @@ interface PresenceTest {
   readonly site: Expression;
   readonly tested: Expression;
   readonly into: ValueId;
+}
+
+/**
+ * `value` converted into `type` at `site`, as checking fits a value of its type there, in the
+ * view the body is read through; `value` itself where either type isn't known.
+ */
+export function fittedTo(
+  builder: FlowBuilder,
+  site: NodeOf<string>,
+  value: ValueId,
+  type: Type | undefined,
+): ValueId {
+  const from = builder.valueOf(value).type;
+  if (from === undefined || type === undefined) {
+    return value;
+  }
+  const fit = builder.inputs.checker.fitOf(from, type);
+  return fit === undefined || isExact(fit)
+    ? value
+    : convertedBy(builder, site, value, { steps: [{ from, to: type, fit }] });
 }

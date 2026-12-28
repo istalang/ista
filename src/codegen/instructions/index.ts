@@ -24,7 +24,8 @@ import { type Handlers, handlerOf } from '../../foundation/structures/kind-table
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';
 import { spending } from '../control/fuel.ts';
-import { builderCalls, builtInPlace, constantExpression, listed, literal } from '../literal.ts';
+import { constantExpression, literal } from '../literal.ts';
+import { builderCalls, builtInPlace, listed } from './built-in-place.ts';
 import { callLine } from './calls.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionaries.ts';
 import type { EntryScope } from './entry-scope.ts';

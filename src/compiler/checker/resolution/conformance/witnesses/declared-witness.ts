@@ -31,7 +31,7 @@ import { searchSite } from '../../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { equivalent } from '../../../types/algebra/questions.ts';
-import { memberHolding } from '../../../types/identity/identity.ts';
+import { memberHolding } from '../../../types/identity/holdings.ts';
 import { isMarkVariable } from '../../../types/marks/marks.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';

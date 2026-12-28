@@ -32,8 +32,8 @@ import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Argument, BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { arrayOf } from '../../../../types/type/well-known.ts';
+import { fittedAt } from '../builder/conversions.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
-import { fittedAt } from '../conversions.ts';
 import { implicitCall, resolvedCall } from '../implicit-calls.ts';
 import { fieldLoop, itemLoop, targetsLoop } from '../loops.ts';
 import { readAlong } from '../parts.ts';
@@ -203,7 +203,7 @@ function built(
 
 /**
  * The value of `node`, an item of a collection or a part of its entry: one constant where it is
- * made of constants alone, the collection's or not (../constants.ts).
+ * made of constants alone, the collection's or not (../builder/constants.ts).
  */
 function itemOf(builder: FlowBuilder, node: Expression): ValueId {
   const value = builder.expression(node);

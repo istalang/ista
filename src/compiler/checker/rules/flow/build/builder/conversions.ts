@@ -4,13 +4,12 @@
  * constant converts is the constant it gives, with no copy (constants.ts).
  */
 
-import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { FitStep, ValueSite, WrittenFit } from '../../../surface/body/checked-fit.ts';
-import type { ValueId } from '../../../surface/flow/flow-ir.ts';
-import { isExact } from '../../../types/fitting/fit/index.ts';
-import type { Type } from '../../../types/type/index.ts';
-import type { FlowBuilder } from './builder/flow-builder.ts';
+import type { NodeOf } from '../../../../../syntax/tree/node.ts';
+import type { FitStep, ValueSite, WrittenFit } from '../../../../surface/body/checked-fit.ts';
+import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import { constantCopied } from './constants.ts';
+import type { FlowBuilder } from './flow-builder.ts';
 
 /**
  * `value`, converted to the type expected at `site`, as checking fitted it there; as it is where
@@ -19,26 +18,6 @@ import { constantCopied } from './constants.ts';
 export function fittedAt(builder: FlowBuilder, site: ValueSite, value: ValueId): ValueId {
   const fit = builder.body.fitsAt(site);
   return fit === 'misfit' ? value : convertedBy(builder, site, value, { steps: fit });
-}
-
-/**
- * `value` converted into `type` at `site`, as checking fits a value of its type there, in the
- * view the body is read through; `value` itself where either type isn't known.
- */
-export function fittedTo(
-  builder: FlowBuilder,
-  site: NodeOf<string>,
-  value: ValueId,
-  type: Type | undefined,
-): ValueId {
-  const from = builder.valueOf(value).type;
-  if (from === undefined || type === undefined) {
-    return value;
-  }
-  const fit = builder.inputs.checker.fitOf(from, type);
-  return fit === undefined || isExact(fit)
-    ? value
-    : convertedBy(builder, site, value, { steps: [{ from, to: type, fit }] });
 }
 
 /**

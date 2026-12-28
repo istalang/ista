@@ -73,8 +73,9 @@ function builtUnitsOf(node: CompositeValue): number {
 
 /**
  * `value` anew (`Lifetimes.fresh`), adding to `built` what its nodes cost in fuel: each what the
- * code building it would spend (codegen/literal.ts `builtInPlace`), so a literal has one price
- * however it is written. A node with no part stays the pool's own, at the same price.
+ * code building it would spend (codegen/instructions/built-in-place.ts `builtInPlace`), so a
+ * literal has one price however it is written. A node with no part stays the pool's own, at the
+ * same price.
  */
 function anew(value: Value, built: { units: number }): Value {
   if (!isNode(value)) {

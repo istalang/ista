@@ -2,15 +2,15 @@
  * A body's flow holds everything checking recorded of it (../../surface/flow/flow-ir.ts): over
  * every corpus program and spec example, each expression checking typed has a value at its node, or
  * at the node it stands for (`standsFor`), or is part of a place the flow writes or passes by `&`;
- * or is part of a literal the flow gives as one constant (build/constants.ts), a constructor's call
- * in it never made; and each call the body makes, written or implicit, is a call of the flow, or a
- * function it names as a value; and a program checking accepts runs no code of unknown value, tests nothing it can't
- * tell, and computes no value of no type. Its every body is swept: functions', defaults', and
- * constants' initializers. Four calls checking records are never made: the prelude's `annotation`,
- * whose answer the flow computes (§5.5), the `op_index` of an element an assignment writes with
- * `op_setIndex` alone, the `op_index` of an `Array`'s or a `Map`'s element a place reaches, a place
- * of its own (build/places.ts), and an array pattern's item or rest no test or binding reads, as a
- * wildcard's.
+ * or is part of a literal the flow gives as one constant (build/builder/constants.ts), a
+ * constructor's call in it never made; and each call the body makes, written or implicit, is a call
+ * of the flow, or a function it names as a value; and a program checking accepts runs no code of
+ * unknown value, tests nothing it can't tell, and computes no value of no type. Its every body is
+ * swept: functions', defaults', and constants' initializers. Four calls checking records are never
+ * made: the prelude's `annotation`, whose answer the flow computes (§5.5), the `op_index` of an
+ * element an assignment writes with `op_setIndex` alone, the `op_index` of an `Array`'s or a
+ * `Map`'s element a place reaches, a place of its own (build/places.ts), and an array pattern's
+ * item or rest no test or binding reads, as a wildcard's.
  */
 
 import { describe, expect, it } from 'vitest';

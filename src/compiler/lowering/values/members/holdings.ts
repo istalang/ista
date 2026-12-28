@@ -23,11 +23,8 @@ import type { Register } from '../../../../definition/operands.ts';
 import type { Placement } from '../../../../definition/tables/placement.ts';
 import { variantValue } from '../../../../definition/values/builders.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import {
-  type DirectHolding,
-  directHolding,
-  sameNormalForm,
-} from '../../../checker/types/identity/identity.ts';
+import { type DirectHolding, directHolding } from '../../../checker/types/identity/holdings.ts';
+import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { unfolded } from '../../../checker/types/type/recursive-types.ts';
