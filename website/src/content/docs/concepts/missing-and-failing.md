@@ -10,32 +10,119 @@ next:
   - reference/errors
 ---
 
-Three things can go wrong with a value, and the signs for them look alike: it may be missing, the step that gives it may fail, or the program may have a bug. An [optional](/reference/optionals/), written `String?`, holds a value or `none`. A [`Result`](/reference/errors/) holds a value in an `Ok` or an error in an `Err`. A [panic](/concepts/errors-and-panics/) is the stop a bug causes.
+Three things can go wrong with a value. It may be missing, such as the email of a customer who gave none. The step that gives it may fail, such as a card that is declined. Or the program may have a bug. Ista has a type for each of the first two, and a stop, called a panic, for the third.
+
+The signs that deal with them look alike, and `?` stands in four of them. They differ in what they do next: carry on with another value, hand the decision to the caller, or stop the work.
+
+## `T?` and `Result` say what can go wrong
+
+`String?` is an [optional](/reference/optionals/): a `String`, or `none` when it is missing. A [`Result`](/reference/errors/) holds its value in an `Ok`, or an error in an `Err`. Use it when the caller should know why there is no value. Both are ordinary types, so a function's head shows what can go wrong, and the compiler refuses code that uses the value without a look at the other case.
+
+```ista
+struct Customer { name: String, email: String? }
+struct Order { id: String, total: Int, customer: Customer }
+
+extern fn findOrder(id: String) -> Order?
+
+fn parseAmount(text: String) -> Result<Int>:
+  const amount = Int.parse(text.trim())?
+  if amount <= 0: return Err(Error{message: `${amount} is no amount to pay.`, code: "amount"})
+  Ok(amount)
+```
+
+A customer's `email` may be missing, `findOrder` may find nothing, and `parseAmount` may fail with a message.
+
+## `is` and `match` give each outcome code of its own
+
+A test tells the cases apart, and after it the compiler knows which one it has. It is the form to choose when the missing value or the failure needs an answer of its own:
+
+```ista
+fn addressOf(customer: Customer) -> String:
+  if customer.email is None: return "no address"
+  customer.email.toLowerCase()              # a String from here on
+
+fn describe(text: String) -> String:
+  match parseAmount(text):
+    case Ok(amount): `${amount} euros`
+    case Err(error): "Refused: " + error.message
+```
+
+`is` asks for one case, and [`match`](/reference/patterns/) must cover all of them. The signs below are shorter.
+
+## `??` and `?.` carry on without the value
+
+Both are for a value that may be missing. `email ?? "unknown"` gives the email, or the value on the right when it is missing. `?.` reads a field or calls a method if the value is there. If it isn't, the rest of the chain is skipped and the whole gives `none`:
+
+```ista
+fn emailFor(id: String) -> String: findOrder(id)?.customer.email ?? "unknown"
+```
+
+`??` is only for missing values, so it is refused on a `Result`. There a `try` puts a value in the failure's place.
+
+## `?` hands the decision to the caller
+
+`?` after a value gives what is inside, or leaves the function at once: with `none` after an optional, and with the `Err` after a `Result`. The function's own result must be able to hold what is passed on:
+
+```ista
+fn domain(customer: Customer) -> String?:
+  const email = customer.email?
+  email.split("@").at(1)
+
+fn doubled(text: String) -> Result<Int>:
+  const amount = parseAmount(text)?
+  Ok(amount * 2)
+```
+
+It differs from `?.` in how far it goes: `?.` gives up on one chain, and `?` on the whole function. An `Err` never becomes `none` by itself, because its reason would be lost.
+
+## `try` and `catch` answer several steps at once
+
+[`try`](/reference/errors/) runs a block of steps. If one fails, the handler after `catch` gives the value that takes the block's place:
+
+```ista
+fn sum(first: String, second: String) -> Int:
+  try {
+    const a = parseAmount(first)?
+    const b = parseAmount(second)?
+    Ok(a + b)
+  } catch { 0 }
+```
+
+Inside the block, a `?` goes to the handler and not out of `sum`. Choose it over `match` when several steps share one answer. A block that gives an optional works too, and its handler runs on `none`.
+
+## `_ =` ignores a `Result` on purpose
+
+A `Result` that nobody uses is an error, so a failure can't go unnoticed. Where you don't care how a step went, say so:
+
+```ista
+fn warmUp(text: String):
+  _ = parseAmount(text)
+```
+
+## `!`, `panic` and `todo()` stop the work
+
+A [panic](/concepts/errors-and-panics/) is for what should never happen: a bug, not a failure somebody can answer. It freezes the instance, the running piece of work, at its last save, and no `catch` sees it.
+
+- **`panic("…")`** stops where your code finds the bug.
+- **`value!`** gives the value, and panics when it is missing or an `Err`. It gets a warning outside tests, because `??`, `?` or a test nearly always says better what should happen.
+- **[`todo()`](/reference/own-messages/)** stands for a body you haven't written, as in `fn shippingCost(order: Order) -> Int: todo()`. Each one is a warning, running one panics, and a release build refuses a program that still has one.
+
+```ista
+fn firstPrice(prices: Array<Int>) -> Int:
+  if prices.length() == 0: panic("An order has at least one item.")
+  prices[0]
+```
+
+## Sign by sign
 
 | Write | On `none` | On an `Err` | On a bug |
 | --- | --- | --- | --- |
-| [`order?.total`](/reference/optionals/) | skips the rest of the chain and gives `none` | | |
-| [`email ?? "unknown"`](/reference/optionals/) | gives the value on the right | is refused on a `Result` | |
-| [`findOrder(id)?`](/reference/errors/) | leaves the function with `none` | leaves the function with the `Err` | |
-| [`try { … } catch { 0 }`](/reference/errors/) | gives the handler's value | gives the handler's value | never sees a panic |
-| [`is None`, `is Ok(x)`, `match`](/reference/patterns/) | runs the code you give that case | runs the code you give that case | |
-| [`_ = save(x)`](/reference/errors/) | | ignores the `Result` on purpose | |
-| [`email!`](/reference/optionals/) | panics | panics with the error's text | |
+| [`x is None`, `x is Ok(v)`, `match`](/reference/patterns/) | runs that case's code | runs that case's code | |
+| [`x ?? other`](/reference/optionals/) | gives the value on the right | is refused on a `Result` | |
+| [`x?.name`](/reference/optionals/) | skips the rest of the chain, gives `none` | | |
+| [`x?`](/reference/errors/) | leaves the function with `none` | leaves the function with the `Err` | |
+| [`try { … } catch …`](/reference/errors/) | gives the handler's value | gives the handler's value | never sees a panic |
+| [`_ = f()`](/reference/errors/) | | ignores the `Result` | |
+| [`x!`](/reference/optionals/) | panics | panics with the error's text | |
 | [`panic("…")`](/reference/errors/) | | | freezes the instance at its last save |
 | [`todo()`](/reference/own-messages/) | | | panics when it runs |
-
-## A value in its place, or code of its own
-
-`??` puts a value where one is missing, and `?.` reads on only if a value is there. `??` is refused on a `Result`, where a `try` with a `catch` gives the value instead. When the two outcomes need different code, a test with `is` or a [`match`](/reference/patterns/) names what is inside, and a `match` must cover every case.
-
-## `?` lets the caller decide
-
-`?` passes `none` or the `Err` on, so the function's own result must be able to hold it. An `Err` never becomes `none` by itself, because its reason would be lost. Inside a `try` block, a `?` goes to the handler and not out of the function.
-
-A `Result` that nobody uses is an error. `_ =` says that you ignore one on purpose.
-
-## A panic is for bugs, not for failures
-
-`!` and `panic` are for what should never happen. No `catch` sees a panic, and the instance stays frozen until someone [retries or ends it](/concepts/errors-and-panics/). `!` gets a warning outside tests, because `??`, `?` or a test nearly always says better what should happen.
-
-`todo()` stands for a body you haven't written. Each one is a warning, and a release build refuses a program that still has one.

@@ -1,0 +1,4 @@
+from '/std/log' import * as log
+
+extern fn sendEmail(to: String, text: String)
+extern fn sendText(number: String, text: String)
