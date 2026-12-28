@@ -122,26 +122,10 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Alternatives:** send the growth back for cuts (the reviewer found none left); leave the crash in the tracker.
 - **Where:** reports/p25.md, NET LINES; the crash fix as its own commit in P25.
 
-## P25 · A type whose arguments nest past 100 levels is past the budget
+## P25 · The stack overflow on long chains of structs goes to the tracker
 
-- **Question (noka, P25):** the `refOf` crash: making it iterative only moves the overflow to the next recursive walk, as every walk over a 200-deep type recurses. Fixed by the budget: an instantiation whose type arguments nest past `nestsTooDeep` (the existing 100-level limit lowering already has) is past the budget, 5146 in `check` and `build` (+5 lines). So a chain like `W{i+1}<Array<T>>` deeper than 100 levels is refused in `check` too, where it passed `check` and crashed the build; 90 levels check and build. Accept?
-- **Decided:** accept.
-- **Why:** it reduces to a limit that exists, for five lines; the alternative is every type walk made iterative. No real program nests a type 100 deep, and `check` and `build` now agree.
-- **Alternatives:** iterative walks everywhere (large); the crash left in the tracker.
-- **Where:** commit `7e54577d67` in P25; spec §8.1 and the text of 5146.
-
-## P23 · Negative number literals: no call resolved, within 1.5 times the positive ones
-
-- **Question (neti, P23):** the plan said 500,000 negative Ints check as fast as positive ones; QA measures 1.4× CPU and 1.37× memory. The call resolution is gone; what is left is the Unary node each `-n` is in the tree. Restate the bound (a), or make a signed number one node of the tree (b: parser, formatter and every reader of Unary change)?
-- **Decided:** a.
-- **Why:** b is a change of the tree's shape across phases for a literal of half a million negative numbers; the defect the human ruled on (45 s against 7.6 s) is gone.
-- **Alternatives:** b.
-- **Where:** plan.md P23.
-
-## P23 · A small folded literal is written by codegen as builder calls
-
-- **Question (neti, P23):** a loop building one small folded literal is 150–180 ns slower than before P22 for `[(1, 2)]`, `[[1, 2]]`, `["a": 1]`, `[P{a: 1}]` (about 3.2 → 4.0 s over 5M passes); only flat arrays of up to 8 numbers or texts hold, by a 22-line arm in lowering. (A) codegen writes a fresh constant of few nodes as nested builder calls and lowering's arm goes (+45 −22); (B) a per-kind walk in `Lifetimes.fresh` (+15, narrows only); (C) restate the bound, no code.
-- **Decided:** A.
-- **Why:** the human ruled this slowdown be fixed in P22 or P23, and a 25% slower loop is a user-visible regression. A closes it for every shape and moves the choice by size into the one layer that owns layout (the project's principle), deleting lowering's special arm, so the number of ways does not grow; net about +23.
-- **Alternatives:** B leaves 50–80 ns; C ships the regression with a debt line.
-- **Where:** `codegen/`; lowering's 8-items arm deleted; plan.md P23.
+- **Question (noka, P25):** the `refOf` crash is not about nesting: `struct S0 { a: S1? }` … `S250`, no generics, ends a build in RangeError (150 build; `check` overflows at 1,500), the same before this task and on `main`. The walks over a type's fields recurse on the host stack one after another (`spelled-parts.ts` `refOf`, `type-keys/keys.ts` `keyWith`/`ownKeyOf`, `types/parts/substitution.ts`, likely more). A first fix (the budget refusing types nested past 100 levels, `7e54577d67`) was refused by QA and reverted, and with it the decision recorded here earlier to accept that limit. (A) merge P25 and give stack-safe field walks their own phase (4–6 walks, +60..150 lines, unknown until followed to the end), or (B) hold P25 and do it there?
+- **Decided:** merge P25; the crash is filed in `docs/work/tracker.md` with the repro, the walks found and the two shapes of a fix, and is not made a phase of this task.
+- **Why:** it is old, on `main`, independent of the budget and of compile-time functions, and of unknown size; the human's standing rules: old bugs left for later go in the tracker, and tracker work is not started without his say. The earlier condition (fix here if about +15 lines) is not met.
+- **Alternatives:** a phase P28 for one shared deep walk (growth of 60–150 lines in a task he wants smaller); B.
+- **Where:** `docs/work/tracker.md`; named in the final report for his ruling.
