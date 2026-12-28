@@ -199,3 +199,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Why:** both files are the flow's vocabulary, already excepted for that reason; the new exports belong to it, and splitting a vocabulary file to hold a count would scatter one contract. Reviewer and QA approved.
 - **Alternatives:** split each file.
 - **Where:** `tsm.json`, each entry with its reason.
+
+## P29 · The slow tier's 12 failures are a phase
+
+- **Question:** the full `verify` after P28 is green up to the slow tier, which fails 12 tests in 7 files: hover over a bare annotation shows nothing (8), a type parameter is not offered at a forbidden `is` test (3), and `futures-live.ista` ends differently in real time (1). No phase ran the editor's sweeps. Fix or file?
+- **Decided:** P29, budget +30 lines.
+- **Why:** the task is done when `verify` passes; these are the editor not following constructs this task added.
+- **Alternatives:** none that ends the task green.
+- **Where:** plan.md P29; `research/verify-slow-failures.txt`.

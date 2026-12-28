@@ -113,3 +113,6 @@ phases:
   - id: p28
     title: "The merge review's findings, and the cohesion the last phases broke"
     worktree: own
+  - id: p29
+    title: "The slow tier passes: the editor follows the task's constructs"
+    worktree: own

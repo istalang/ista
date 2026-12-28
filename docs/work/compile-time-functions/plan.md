@@ -636,3 +636,19 @@ the lead; a bullet that cannot shrink says why in the report.
   the reason beside `Constant` (a duration literal is a struct form the pool owns). `fixingToward`,
   `PostponedMember.judge` and the generic call result inside a part move to `docs/work/tracker.md` under the
   review's root cause 1, a question for the human.
+
+## P29 · The slow tier passes: the editor follows the task's constructs
+
+The lead's full `verify` after P28: quick tier green (681 files), slow tier 12 failures in 7 files
+(`research/verify-slow-failures.txt`), none run by a phase since the release. Reviewer and QA each. Budget: at
+most +30 lines of non-test source; a fix that reduces to what the editor already does for a neighbour is preferred.
+
+- **Hover over a bare annotation** (`@MustUse` alone on its line, P17's ruling): "StructLiteral is shown nowhere"
+  in the corpus sweeps over `time`, `runtime`, `log`, `testing`, `prelude` and three conformance files. A bare
+  annotation hovers as the written `@Name{}` does, through the same reading.
+- **Completion of a type parameter** in `invalid-any-out-of-any.ista` and
+  `invalid-any-test-of-type-parameter.ista` (`T` not offered at an `is` test, P16's forbidden read): `T` is
+  offered where it is in scope, whatever the checker reports there.
+- **`futures-live.ista` `realTime`** ends `["firstOfTwo"]` where `[]` is stated: found whether it is the
+  machine's load or a phase's change (run alone, then at the release commit `922154adfa`), and fixed at its cause.
+- `npx vitest run` of the seven files passes; nothing else of the slow tier is run by the phase.
