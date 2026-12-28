@@ -13,7 +13,7 @@ next:
   - reference/testing
 ---
 
-A test has no host, so there is nobody to print a receipt or ask a service. `mock` puts a function of yours in the place of another. Here `finish` ends an order and calls the host's `printReceipt`:
+A [test](/reference/testing/) has no host, so there is nobody to print a receipt or ask a service. [`mock`](/reference/mocks/) puts a function of yours in the place of another. Here `finish` ends an order and calls the host's `printReceipt`:
 
 ```ista
 extern fn printReceipt(id: String, total: Int)
@@ -36,15 +36,15 @@ fn receipt() -> Array<Test>: [
 ]
 ```
 
-The program needs no preparation for this. `mock` takes any function with a name: an `extern`, one of your own, or one of the standard library's.
+The program needs no preparation for this. `mock` takes any function with a name: an [`extern`](/reference/externs/), one of your own, or one of the standard library's.
 
 - **The mock works as long as you hold it.** When the constant `receipts` goes, at the end of the test, the real function is back.
-- **`calls()`** lists the arguments of each call as a tuple. A single argument gives `("17",)`, with a comma.
-- **An `extern` without a mock panics** when it is called, so a test never reaches the real world by accident.
+- **`calls()`** lists the arguments of each call as a [tuple](/reference/tuples/). A single argument gives `("17",)`, with a comma.
+- **An `extern` without a mock [panics](/reference/errors/)** when it is called, so a test never reaches the real world by accident.
 
 ## A call made through a job
 
-A [job](/reference/jobs/), a call handed over with `runtime.delegate`, is made by the host's process. A test has none and runs no jobs, so replace the durable function around the call:
+A [job](/reference/jobs/), a call handed over with `runtime.delegate`, is made by the host's process. A test has none and runs no jobs, so replace the [durable](/reference/marks/) function around the call:
 
 ```ista
 extern live async fn fetchRate(currency: String) -> Decimal
@@ -97,7 +97,7 @@ ista fn retries() -> Array<Test>: [
 ]
 ```
 
-The stand-in runs in the test, even when an instance the test started calls it, so both see the same `tries`.
+The stand-in runs in the test, even when an [instance](/reference/testing-instances/) the test started calls it, so both see the same `tries`.
 
 ## An answer that never comes
 

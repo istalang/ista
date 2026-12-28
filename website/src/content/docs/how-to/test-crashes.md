@@ -13,18 +13,18 @@ next:
   - reference/testing
 ---
 
-After a crash, durable code goes on from its last save and [repeats the step after it](/concepts/awaits-and-commits/). That is rare, so you may first see it in production. A test can make it happen at every step:
+After a crash, [durable code](/reference/marks/) goes on from its last save and [repeats the step after it](/concepts/awaits-and-commits/). That is rare, so you may first see it in production. A [test](/reference/testing/) can make it happen at every step:
 
 ::program{file="shop/orders.test.ista" part="crash"}
 
-`spawnCrashingEveryAwait` starts an instance like `spawn` does. But before each save it throws away what the code did and runs that step again.
+[`spawnCrashingEveryAwait`](/reference/testing-instances/) starts an instance like [`spawn`](/reference/instances/) does. But before each save it throws away what the code did and runs that step again.
 
-The order itself is unharmed, since it goes on from what was saved. The outside is different: the host was asked for the invoice **twice**. `calls()` shows both, as tuples of one argument.
+The order itself is unharmed, since it goes on from what was saved. The outside is different: the host was asked for the invoice **twice**. `calls()` shows both, as [tuples](/reference/tuples/) of one argument.
 
 ## Reading what it shows
 
-- **A direct call appears twice.** Every `extern fn` that durable code calls does. That is fine if the host [knows a repeat by its key](/how-to/idempotent-calls/), so check that it does.
-- **The outcome changed.** The work depends on something outside that answered differently the second time, such as a counter in the host. If the code acts on that answer, put an `await runtime.commit()` before it does. The answer is then saved, and a repeat acts on the same one.
+- **A direct call appears twice.** Every [`extern fn`](/reference/externs/) that durable code calls does. That is fine if the host [knows a repeat by its key](/how-to/idempotent-calls/), so check that it does.
+- **The outcome changed.** The work depends on something outside that answered differently the second time, such as a counter in the host. If the code acts on that answer, put an [`await runtime.commit()`](/reference/awaiting/) before it does. The answer is then saved, and a repeat acts on the same one.
 - **Two calls belong together.** The first may have run when the crash comes, and the second not. If you can't live with that state for a while, make it one call to the host. If only the repeat of the first is the trouble, an `await runtime.commit()` between them makes it rarer.
 
 ## Run the tests you have this way

@@ -19,7 +19,7 @@ The runtime saves through a **store**, an object with seven functions that you w
 
 | Function | Does |
 | --- | --- |
-| `readSnapshot(name)` | gives an instance's saved text, or `undefined` |
+| `readSnapshot(name)` | gives an [instance](/reference/instances/)'s saved text, or `undefined` |
 | `writeSnapshots(changed)` | writes each text of a `Map` under its name, over the old one |
 | `instances()` | gives all names |
 | `readLegend(hash)`, `writeLegend(hash, text)` | keep a build's legend, which says what its saves mean. A newer build needs it to [take over an instance](/concepts/versions/) whose own build is gone |
@@ -74,7 +74,7 @@ const ran = await sql.begin(async (transaction) => {
 });
 ```
 
-The transaction stays open while jobs run, so keep them short, or cut them off with the activation's [`signal`](/tools/runtime-api/).
+The transaction stays open while [jobs](/reference/jobs/) run, so keep them short, or cut them off with the activation's [`signal`](/tools/runtime-api/).
 
 ## Several servers
 

@@ -17,7 +17,7 @@ next:
   - how-to/deploy
 ---
 
-`ista run` is a host for development. In production your own application runs the program: it takes requests, provides the outside functions, and keeps the instances in a database. This is such a host for a small shop, in about fifteen minutes. The part that is the same for every program comes with the `@istalang/ista` package.
+`ista run` is a host for development. In production your own application runs the program: it takes requests, provides the outside functions, and keeps the [instances](/reference/instances/) in a database. This is such a host for a small shop, in about fifteen minutes. The part that is the same for every program comes with the `@istalang/ista` package.
 
 ## 1. Set up a folder
 
@@ -46,10 +46,10 @@ An order sends its invoice, waits up to two weeks for the money, and ships. This
 
 Two groups of functions connect it to the host:
 
-- **The host provides** the four `extern` functions: the status, the invoice, the shelf and the carrier.
-- **The host calls** `place` and `paid`. `place` runs for the whole life of an order. `paid` puts a payment into the order's inbox, and skips one that it has seen.
+- **The host provides** the four [`extern`](/reference/externs/) functions: the status, the invoice, the shelf and the carrier.
+- **The host calls** `place` and `paid`. `place` runs for the whole life of an order. `paid` puts a payment into the order's [inbox](/reference/inboxes/), and skips one that it has seen.
 
-There is no `main`, because a host starts functions by name.
+There is no [`main`](/reference/programs/), because a host starts functions by name.
 
 ## 3. Build it
 
@@ -76,7 +76,7 @@ The runtime finds each function by its [key](/reference/externs/): the file, the
 After a crash, a call can come a second time, so two of them need a way to recognize a repeat:
 
 - **`sendInvoice` is called directly,** so it gets a key for the call as `effect`. A repeat has the same key, and `insert or ignore` skips it.
-- **`ship` is a job,** which gets no such key. The order's id takes its place.
+- **`ship` is a [job](/reference/jobs/),** which gets no such key. The order's id takes its place.
 
 [Make a call safe to repeat](/how-to/idempotent-calls/) has more on both. All functions that the program declares must be there. If one is missing, the runtime runs nothing and names it.
 
@@ -88,7 +88,7 @@ The runtime runs one instance when you ask it to, and does nothing in between. S
 
 - **It runs an instance on the build it began with,** or on the newest, the last of `programs`, if it is new.
 - **It lets activations of one instance wait for each other,** because two at once would save over each other. Different instances run side by side.
-- **It wakes an instance** when its next timer is due, or when another instance that it waits for has ended. If that fails, perhaps because the database is down, it calls `report.failed` and tries again a minute later.
+- **It wakes an instance** when its next [timer](/reference/awaiting/) is due, or when another instance that it waits for has ended. If that fails, perhaps because the database is down, it calls `report.failed` and tries again a minute later.
 - **`resume`** wakes everything in the store when the process starts, since the timers were lost with the old process.
 
 [The JavaScript API](/tools/runtime-api/#istalangistahost) lists its options.
@@ -165,7 +165,7 @@ node server.mjs
 
 | Your function | What happens |
 | --- | --- |
-| gives back an `Err` | the program handles it |
+| gives back an [`Err`](/reference/errors/) | the program handles it |
 | is called directly, and gives a value of the wrong type | the instance [freezes](/how-to/fix-frozen/) |
 | is called directly, and throws | the activation fails |
 | does a job, and throws, rejects its promise or gives a value of the wrong type | the activation fails |

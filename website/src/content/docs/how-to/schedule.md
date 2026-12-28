@@ -27,7 +27,7 @@ ista async fn everyMorning(zone: time.Zone):
     spawn sendReport(date)
 ```
 
-- `next` is what a clock in `zone` shows, beginning with tomorrow at seven. `Time.of` turns it into the point in time that `time.at` waits for.
+- `next` is what a clock in `zone` shows, beginning with tomorrow at seven. [`Time.of`](/reference/dates-and-times/) turns it into the point in time that [`time.at`](/reference/awaiting/) waits for.
 - [`spawn`](/reference/instances/) runs each report in an instance of its own, so a slow or broken one doesn't hold up the next morning.
 
 The wait is saved. If the process is down at seven, the report goes out as soon as it is back.
@@ -58,7 +58,7 @@ Each line counts from the planned time, never from `time.now()`. The loop always
 
 `time.now() + 24h` isn't "tomorrow at the same time". Where clocks change, a day in spring has 23 hours and one in autumn 25, so the report would come an hour off. `addDays` counts calendar days, and seven stays seven.
 
-A date that doesn't exist makes `Time.of` panic. 29 February is missing in most years, and the 31st in five months, so plan for a day that is always there.
+A date that doesn't exist makes `Time.of` [panic](/reference/errors/). 29 February is missing in most years, and the 31st in five months, so plan for a day that is always there.
 
 ## After a long stop
 
@@ -83,7 +83,7 @@ After the stop, the loop wakes once. `lastMorning` then gives today's date, and 
 
 ## Start it only once
 
-Two loops would send every report twice. An instance with a fixed name and `runtime.once` keep it to one:
+Two loops would send every report twice. An instance with a fixed name and [`runtime.once`](/reference/programs/) keep it to one:
 
 ```ista
 live async fn main():

@@ -9,7 +9,7 @@ next:
   - std/decimal
 ---
 
-A `Float` can't hold most amounts exactly: `0.1 + 0.2` gives `0.30000000000000004`. `Decimal` holds them as you write them. This function adds prices and works out the tax:
+A [`Float`](/reference/numbers/) can't hold most amounts exactly: `0.1 + 0.2` gives `0.30000000000000004`. `Decimal` holds them as you write them. This function adds prices and works out the tax:
 
 ```ista
 from '/std/decimal' import Decimal
@@ -40,7 +40,7 @@ fn interest(balance: Decimal, rate: Decimal) -> Decimal:
   (balance * rate).round(2, Rounding.HalfEven)
 ```
 
-Only dividing rounds by itself, to 34 digits, because a third has no end. Dividing by zero panics.
+Only dividing rounds by itself, to 34 digits, because a third has no end. Dividing by zero [panics](/reference/errors/).
 
 ## Split without losing a cent
 
@@ -54,11 +54,11 @@ fn split(total: Decimal, people: Int) -> Array<Decimal>:
   [for i in 0..people: Decimal(if i < left: each + 1 else: each) / 100]
 ```
 
-`split(10, 3)` is `[3.34, 3.33, 3.33]`. `floorDiv` divides and rounds down, and `mod` gives what is left. Together they also split a negative amount, such as a refund, correctly. `Int(…)` drops what is smaller than a cent, so round the total first.
+`split(10, 3)` is `[3.34, 3.33, 3.33]`. `floorDiv` divides and rounds down, and `mod` gives what is left. Together they also split a negative amount, such as a refund, correctly. [`Int(…)`](/reference/built-in-types/) drops what is smaller than a cent, so round the total first.
 
 ## Keep the currency with the amount
 
-Ten euros and ten dollars don't make twenty of anything. A struct keeps the two parts together:
+Ten euros and ten dollars don't make twenty of anything. A [struct](/reference/structs/) keeps the two parts together:
 
 ```ista
 struct Money { amount: Decimal, currency: "EUR" | "USD" }
@@ -72,8 +72,8 @@ It panics because adding two currencies is a mistake in the program, not somethi
 
 ## From text, to text, as JSON
 
-- **From text:** `Decimal.parse("12.50")` gives a `Result`. It takes a point, no comma and no currency sign.
+- **From text:** `Decimal.parse("12.50")` gives a [`Result`](/reference/errors/). It takes a point, no comma and no currency sign.
 - **To text:** `toFixed(2)` always shows two digits. `toString()` drops zeros at the end, so 12.50 reads `12.5`.
-- **As JSON** a `Decimal` is text, `"12.5"`, so no reader rounds it. A JavaScript host gets it, and gives it, the same way.
+- **As [JSON](/reference/json-values/)** a `Decimal` is text, `"12.5"`, so no reader rounds it. A JavaScript host gets it, and gives it, the same way.
 
 If a service works in whole cents, an `Int` of cents is just as exact.

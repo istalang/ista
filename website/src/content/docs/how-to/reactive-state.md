@@ -48,7 +48,7 @@ fn badge() using ReactiveSetup -> Computed<String>:
   computed { label }
 ```
 
-Inside the braces, it is read each time the computed runs:
+Inside the [braces](/reference/trailing-lambdas/), it is read each time the computed runs:
 
 ```ista
 fn badge() using ReactiveSetup -> Computed<String>:
@@ -82,7 +82,7 @@ fn picker(names: Array<String>) using ReactiveSetup -> Computed<Array<String>>:
 
 ## One field of a form
 
-Fields that belong together can be one state that holds a struct. `field` gives one of them to an input:
+Fields that belong together can be one state that holds a [struct](/reference/structs/). `field` gives one of them to an input:
 
 ```ista
 struct Contact { name = "", email = "" }
@@ -97,6 +97,6 @@ The input changes only that field, and whatever reads `form()` follows. A name t
 
 ## Drawing it
 
-The library works out values and draws nothing. A component library, or a short loop of your own, runs the setup, reads what to show, sends it to the page, and puts what a person typed back into its state. In a durable loop the states are saved too, so a half-typed form survives a restart.
+The library works out values and draws nothing. A component library, or a short loop of your own, runs the setup, reads what to show, sends it to the page, and puts what a person typed back into its state. In a [durable](/reference/marks/) loop the states are saved too, so a half-typed form survives a restart.
 
 [A form that drives a workflow](/tutorials/interactive-form/) has such a loop, whole. [`/std/reactives`](/std/reactives/) lists every function.

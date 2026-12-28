@@ -28,7 +28,7 @@ ista async fn approved(manager: String, id: String) -> Bool:
   await answers.receive()
 ```
 
-Calling `remindDaily` without `await` starts it, and the constant `reminding` keeps it running. When the answer comes, `approved` returns and lets go of the constant, which stops the loop in the middle of its wait. Your host calls `answer`, as in [Deliver an event](/how-to/deliver-events/).
+Calling `remindDaily` without [`await`](/reference/awaiting/) starts it, and the constant `reminding` keeps it running. When the answer comes, `approved` returns and lets go of the constant, which stops the loop in the middle of its wait. Your host calls `answer`, as in [Deliver an event](/how-to/deliver-events/).
 
 :::caution[Watch out]
 The constant is needed, although nothing reads it. A call that is neither awaited nor kept would stop at once, so the compiler [refuses it](/concepts/lifetimes/).
@@ -66,7 +66,7 @@ ista async fn remindMornings(person: String, id: String, zone: time.Zone):
 - `inZone` gives the date and time a clock there shows, and `Time.of` turns such a date back into a point in time.
 - `addDays` counts calendar days. Nine therefore stays nine when the clocks change, where `24h` would be an hour off.
 
-The zone comes from `time.Zone.parse("Europe/Berlin")`, which gives a `Result` because the name may be wrong. [Dates, times and durations](/reference/dates-and-times/) has more.
+The zone comes from `time.Zone.parse("Europe/Berlin")`, which gives a [`Result`](/reference/errors/) because the name may be wrong. [Dates, times and durations](/reference/dates-and-times/) has more.
 
 ## Ask somebody else after three days
 
@@ -81,6 +81,6 @@ ista async fn approvedBySomebody(manager: String, deputy: String, id: String) ->
   await answers.receive()
 ```
 
-After three days the `select` runs its second case. The assignment lets go of the first loop, so Dana's reminders stop after the second and the deputy's begin.
+After three days the [`select`](/reference/select/) runs its second case. The assignment lets go of the first loop, so Dana's reminders stop after the second and the deputy's begin.
 
-Both waits read the same inbox, so an answer counts whoever gives it, Dana included. The first wait took nothing when it lost, so no answer can be lost between the two. To end the waiting as well, [set a deadline](/how-to/deadlines/).
+Both waits read the same [inbox](/reference/inboxes/), so an answer counts whoever gives it, Dana included. The first wait took nothing when it lost, so no answer can be lost between the two. To end the waiting as well, [set a deadline](/how-to/deadlines/).

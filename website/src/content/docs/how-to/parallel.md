@@ -20,9 +20,9 @@ ista async fn quotes(suppliers: Array<String>, item: String) -> Result<Array<Int
   await futures.all([for supplier in suppliers: quoteFrom(supplier, item)])
 ```
 
-An async call starts when it is made. The [comprehension](/reference/comprehensions/), a list made by a loop, makes one for each supplier, so all of them run side by side. `futures.all` gives the prices in the order of the list.
+An [async call](/reference/awaiting/) starts when it is made. The [comprehension](/reference/comprehensions/), a list made by a loop, makes one for each supplier, so all of them run side by side. [`futures.all`](/reference/futures/) gives the prices in the order of the list.
 
-If one call gives an `Err`, `all` returns that `Err` at once and the calls still running are stopped.
+If one call gives an [`Err`](/reference/errors/), `all` returns that `Err` at once and the calls still running are stopped.
 
 ## Different things at once
 
@@ -68,11 +68,11 @@ ista async fn cheapest(suppliers: Array<String>, item: String) -> Int?:
   best
 ```
 
-`answer is Ok(price)` tests for success and names the price. If nobody answered, the result is `none`. A supplier that never answers would hold this up, so [give each request a time limit](/how-to/call-an-api/).
+[`answer is Ok(price)`](/reference/patterns/) tests for success and names the price. If nobody answered, the result is [`none`](/reference/optionals/). A supplier that never answers would hold this up, so [give each request a time limit](/how-to/call-an-api/).
 
 ## A few at a time
 
-A service may not take a hundred calls at once. Let a few workers share one inbox, a queue that here holds the work to do:
+A service may not take a hundred calls at once. Let a few workers share one [inbox](/reference/inboxes/), a queue that here holds the work to do:
 
 ```ista
 ista async fn printAll(ids: Array<String>, workers: Int):
@@ -91,7 +91,7 @@ With three workers, three labels are printed at any time, and each worker takes 
 
 ## In instances of their own
 
-All calls above belong to one instance. They are saved together, and a panic in one freezes them all. Long work whose parts don't depend on each other fits better into instances of its own, started with [`spawn`](/reference/instances/):
+All calls above belong to one [instance](/reference/instances/). They are saved together, and a panic in one freezes them all. Long work whose parts don't depend on each other fits better into instances of its own, started with [`spawn`](/reference/instances/):
 
 ```ista
 ista async fn prepareAll(ids: Array<String>) -> Int:

@@ -23,7 +23,7 @@ next:
   - std/reactives
 ---
 
-A form changes with every key someone presses, and an expense claim waits for days. Here both are one program and share their types and rules. Building it teaches you to give each person an inbox, write a form that keeps itself up to date, and check what a browser sends.
+A form changes with every key someone presses, and an expense claim waits for days. Here both are one program and share their types and rules. Building it teaches you to give each person an [inbox](/reference/inboxes/), write a form that keeps itself up to date, and check what a browser sends.
 
 This is one simple way to connect a form and durable work, made of plain functions and messages.
 
@@ -36,7 +36,7 @@ npx ista init
 
 ## Two parts, and what passes between them
 
-A **claim** is one expense on its way from the form to the payment. It is the durable part, and runs as one [instance](/concepts/instances-and-messages/). The other part is the browser. The claim sends what to show, and the browser sends back what a person did:
+A **claim** is one expense on its way from the form to the payment. It is the [durable](/reference/marks/) part, and runs as one [instance](/concepts/instances-and-messages/). The other part is the browser. The claim sends what to show, and the browser sends back what a person did:
 
 ```mermaid
 sequenceDiagram
@@ -62,7 +62,7 @@ After a restart, the server has to draw every screen again. So the claim keeps t
 
 ::program{file="expense/screen.ista" part="show"}
 
-An `ista const` is made once in each instance and saved with it, so every claim has its own map from a person to their parts. `Shared` lets all functions change the same map, and `->` reaches the value inside. `show` keeps a screen and draws it, and `showAgain` draws them all.
+An [`ista const`](/reference/instances/) is made once in each instance and saved with it, so every claim has its own [map](/reference/maps/) from a person to their parts. [`Shared`](/reference/shared-structs/) lets all functions change the same map, and `->` reaches the value inside. `show` keeps a screen and draws it, and `showAgain` draws them all.
 
 In the other direction, each person gets an inbox, a queue of messages, made when it is first needed:
 
@@ -76,7 +76,7 @@ In the other direction, each person gets an inbox, a queue of messages, made whe
 
 ::program{file="expense/form.ista" part="rules"}
 
-`expenseOf` gives an expense only from a filled form with an amount above zero, and `none` until then. The form calls `needsApproval` to say what comes next, and the claim calls it to decide. So the two can't disagree.
+`expenseOf` gives an expense only from a filled form with an amount above zero, and [`none`](/reference/optionals/) until then. The form calls `needsApproval` to say what comes next, and the claim calls it to decide. So the two can't disagree.
 
 ## Make the form keep itself up to date
 
@@ -86,8 +86,8 @@ Some values in a form are typed, and others follow from them. The library `/std/
 
 - **`what` and `amount` are states.** `expense` follows from them, and `parts`, the whole screen, follows from all three.
 - **You read one by calling it,** as in `amount()`. A computed that reads `amount()` depends on it from then on. That is why no code here says "when the amount changes, update the button".
-- **`expenseForm` runs once, to set the form up.** `using ReactiveSetup` says that its caller must provide a place for its states.
-- **`...ending(expense())`** puts the parts of another list into this one.
+- **`expenseForm` runs once, to set the form up.** [`using ReactiveSetup`](/reference/context-parameters/) says that its caller must provide a place for its states.
+- **[`...ending(expense())`](/reference/arrays/)** puts the parts of another list into this one.
 
 [Keep values up to date on a page](/how-to/reactive-state/) has the rules for states and computeds.
 
@@ -104,10 +104,10 @@ Now the form needs a loop that shows it, waits for an event, applies the event, 
 ::program{file="expense/form.ista" part="loop"}
 
 - **`scope()`** makes the place that holds the form's states, and `Using{view: mounted}` provides it to `expenseForm`.
-- **`tracked { … }`** is a block in which code outside a computed may read them.
+- **`tracked { … }`** is a [block](/reference/trailing-lambdas/) in which code outside a computed may read them.
 - **`edit`** finds a state by its key and changes it. A key that doesn't exist changes nothing.
 
-The loop is durable, so everything is saved at each `await`, the states included. A half-typed form survives a restart.
+The loop is durable, so everything is saved at each [`await`](/reference/awaiting/), the states included. A half-typed form survives a restart.
 
 The imports of `form.ista` go at its top:
 
@@ -143,7 +143,7 @@ Anyone can send your server anything, so hiding a button protects nothing. The c
 2. **Whether they may.** The claim checks when the answer arrives, because a person's role may have changed since the question was shown.
 3. **Whether it still applies.** Once a claim is settled, nothing waits for Dana's events, so a late press changes nothing. In the same way, `askForExpense` ignores **Send** until the form is filled. An answer that nobody took does stay in the inbox, so a claim that asked Dana twice would need an id for each question.
 
-This program trusts the manager it is given. If roles can change, put the rule in a function, where `isManager` is an `extern` that asks your user accounts:
+This program trusts the manager it is given. If roles can change, put the rule in a function, where `isManager` is an [`extern`](/reference/externs/) that asks your user accounts:
 
 ```ista
 fn mayDecide(person: String, claimant: String) -> Bool:
@@ -165,7 +165,7 @@ A screen calls the same `mayDecide` to choose whether to show the buttons.
 
 ::program{file="expense/main.ista" part="main"}
 
-`runtime.once` starts the claim only the first time. A second run of the program waits for that same claim. Beside it, `passOn` tells the claim what people do. Add it below:
+[`runtime.once`](/reference/programs/) starts the claim only the first time. A second run of the program waits for that same claim. Beside it, `passOn` tells the claim what people do. Add it below:
 
 ::program{file="expense/main.ista" part="listen"}
 
@@ -210,7 +210,7 @@ The web server keeps running after that. Stop it with Ctrl+C, and delete the fol
 
 ## Test it without a browser
 
-A test calls `did`, as the host does for a browser. Put this in `expense.test.ista`:
+A [test](/reference/testing/) calls `did`, as the host does for a browser. Put this in `expense.test.ista`:
 
 ::program{file="expense/expense.test.ista" part="claim"}
 
