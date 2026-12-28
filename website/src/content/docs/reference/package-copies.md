@@ -3,7 +3,7 @@ title: Two copies of one package
 description: Two packages may need different versions of a third. A program then holds both versions, or shares one where they are compatible, as the links in its package.ista say.
 references:
   - docs/spec/13-modules-and-packages/02-packages.md
-next:
+related:
   - reference/packages
   - how-to/share-code
   - concepts/versions

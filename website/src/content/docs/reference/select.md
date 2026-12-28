@@ -6,7 +6,7 @@ references:
   - docs/spec/15-concurrency/02-futures-and-resolvers.md
   - docs/spec/15-concurrency/03-inboxes.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
-next:
+related:
   - concepts/starting-work
   - reference/awaiting
   - reference/futures

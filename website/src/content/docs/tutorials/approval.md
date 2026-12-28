@@ -13,7 +13,7 @@ references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/18-testing/00-testing.md
   - website/src/content/docs/how-to/deliver-events.md
-next:
+related:
   - how-to/deadlines
   - how-to/reminders
   - how-to/deliver-events

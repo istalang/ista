@@ -11,7 +11,7 @@ references:
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
   - docs/spec/06-functions/05-trailing-lambdas.md
   - src/foundation/diagnostics
-next:
+related:
   - tools/cli
   - tools/editors
   - reference/own-messages

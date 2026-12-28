@@ -11,7 +11,7 @@ references:
   - src/cli/log-lines.ts
   - docs/spec/18-testing/00-testing.md
   - website/programs/greeting
-next:
+related:
   - how-to/node-host
   - concepts/awaits-and-commits
   - concepts/versions

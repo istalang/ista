@@ -5,7 +5,7 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
-next:
+related:
   - concepts/starting-work
   - reference/externs
   - reference/awaiting

@@ -4,7 +4,7 @@ description: A function that can fail returns a Result, which holds its value or
 references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/10-expressions-and-operators/04-optionals.md
-next:
+related:
   - concepts/missing-and-failing
   - concepts/errors-and-panics
   - reference/optionals

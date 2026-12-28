@@ -4,7 +4,7 @@ description: Variance is the rule that decides when a generic type fits another,
 references:
   - docs/spec/08-generics-and-traits/01-generics.md
   - docs/spec/08-generics-and-traits/03-trait-objects.md
-next:
+related:
   - concepts/types
   - reference/generics
   - reference/any-types

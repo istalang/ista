@@ -4,7 +4,7 @@ description: A deploy leaves running work alone. An instance stays on the build 
 references:
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
-next:
+related:
   - how-to/deploy
   - reference/instances
   - how-to/fix-frozen

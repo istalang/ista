@@ -3,7 +3,7 @@ title: A tour of the language
 description: Everyday Ista on one page, shown on the order of a small shop, from variables to waiting for a payment. It is enough to follow the programs in these docs.
 references:
   - docs/spec/00-cheat-sheet/00-cheat-sheet.md
-next:
+related:
   - concepts/overview
   - tutorials/approval
   - concepts/values-and-handles

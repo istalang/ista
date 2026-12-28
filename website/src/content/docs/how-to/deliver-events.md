@@ -9,7 +9,7 @@ references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
-next:
+related:
   - concepts/passing-values
   - reference/inboxes
   - reference/instances

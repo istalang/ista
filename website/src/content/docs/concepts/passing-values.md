@@ -8,7 +8,7 @@ references:
   - docs/spec/05-declarations/04-shared-structs.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
-next:
+related:
   - reference/futures
   - reference/slots
   - reference/inboxes

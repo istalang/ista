@@ -11,7 +11,7 @@ references:
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - src/runtime/store.ts
-next:
+related:
   - tools/runtime-api
   - concepts/host
   - reference/externs

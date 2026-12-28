@@ -6,7 +6,7 @@ references:
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/14-persistence/00-persistence.md
-next:
+related:
   - how-to/reminders
   - reference/dates-and-times
   - std/time

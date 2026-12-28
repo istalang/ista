@@ -3,7 +3,7 @@ title: Functions as values
 description: A function is a value you can pass, store and return. One written in place can use the variables around it, and remembers them.
 references:
   - docs/spec/06-functions/04-function-types-and-closures.md
-next:
+related:
   - concepts/function-forms
   - reference/functions
   - reference/sendable-values

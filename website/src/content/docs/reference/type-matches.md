@@ -4,7 +4,7 @@ description: A match on a type gives another type, such as the item type of a li
 references:
   - docs/spec/04-types/06-type-aliases.md
   - docs/spec/05-declarations/05-annotations.md
-next:
+related:
   - reference/mapped-types
   - reference/type-aliases
   - reference/associated-types

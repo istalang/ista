@@ -4,7 +4,7 @@ description: An annotation attaches a value to a declaration, such as a column's
 references:
   - docs/spec/05-declarations/05-annotations.md
   - docs/spec/05-declarations/01-top-level-declarations.md
-next:
+related:
   - reference/json-values
   - reference/field-loops
   - reference/testing

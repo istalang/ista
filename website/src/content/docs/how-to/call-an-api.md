@@ -7,7 +7,7 @@ references:
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
   - docs/spec/14-persistence/00-persistence.md
   - src/stdlib/futures/futures.ista
-next:
+related:
   - reference/externs
   - reference/jobs
   - how-to/retry

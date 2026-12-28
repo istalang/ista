@@ -5,7 +5,7 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/08-generics-and-traits/01-generics.md
-next:
+related:
   - reference/traits
   - reference/any-types
   - reference/type-conditions

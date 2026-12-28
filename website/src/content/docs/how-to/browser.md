@@ -10,7 +10,7 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/15-concurrency/04-select.md
   - src/runtime/store.ts
-next:
+related:
   - concepts/durable-and-live
   - how-to/reactive-state
   - tutorials/interactive-form

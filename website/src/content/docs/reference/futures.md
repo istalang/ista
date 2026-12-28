@@ -5,7 +5,7 @@ references:
   - docs/spec/15-concurrency/02-futures-and-resolvers.md
   - docs/spec/06-functions/01-function-declarations.md
   - src/stdlib/futures/futures.ista
-next:
+related:
   - concepts/starting-work
   - concepts/passing-values
   - std/types/future

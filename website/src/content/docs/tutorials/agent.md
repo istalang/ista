@@ -14,7 +14,7 @@ references:
   - docs/spec/15-concurrency/03-inboxes.md
   - docs/spec/18-testing/00-testing.md
   - website/programs/agent
-next:
+related:
   - how-to/call-an-api
   - how-to/parallel
   - how-to/deliver-events

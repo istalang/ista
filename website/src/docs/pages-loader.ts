@@ -16,9 +16,9 @@ import { setupPathOf } from '@istalang/ista/documentation';
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { parseFrontmatter } from 'astro/markdown';
 import { withDiagramsDrawn } from './diagrams.ts';
-import { nextPages, nextSection, type PageHead } from './next-pages.ts';
 import { sections } from './page-list.ts';
 import { quotesProgram, readerText } from './page-text.ts';
+import { type PageHead, relatedPages, relatedSection } from './related-pages.ts';
 import { slugsOf } from './sections.ts';
 import { type GeneratedPage, stdPages } from './std/std-pages.ts';
 
@@ -97,15 +97,15 @@ async function loadWritten(slug: string, folders: Sources, context: LoaderContex
     setup: existsSync(setupPath) ? readFileSync(setupPath, 'utf8') : '',
     readProgram: (file) => readFileSync(join(folders.programs, file), 'utf8'),
   });
-  const next = nextSection(nextPages(slug, namedNext(frontmatter)), (each) =>
+  const related = relatedSection(relatedPages(slug, namedRelated(frontmatter)), (each) =>
     headOf(each, folders),
   );
-  await store({ slug, data: frontmatter, body: `${body.trim()}${next}` }, path, context);
+  await store({ slug, data: frontmatter, body: `${body.trim()}${related}` }, path, context);
 }
 
 /** The slugs a page's front matter names; its shape is the collection's schema's to refuse. */
-function namedNext({ next }: Record<string, unknown>): readonly string[] {
-  return Array.isArray(next) ? next.map(String) : [];
+function namedRelated({ related }: Record<string, unknown>): readonly string[] {
+  return Array.isArray(related) ? related.map(String) : [];
 }
 
 /** The title and description of the page at `slug`, written or generated. */
@@ -115,7 +115,7 @@ function headOf(slug: string, { pages, generated }: Sources): PageHead {
     ? parseFrontmatter(readFileSync(path, 'utf8')).frontmatter
     : generated.find((page) => page.slug === slug);
   if (head === undefined) {
-    throw new Error(`No page is at '${slug}', which a page's 'next' names.`);
+    throw new Error(`No page is at '${slug}', which a page's 'related' names.`);
   }
   return { title: String(head.title), description: String(head.description) };
 }

@@ -7,7 +7,7 @@ references:
   - website/programs/shop/orders.test.ista
   - website/programs/shop/orders.ista
   - docs/spec/15-concurrency/01-slots.md
-next:
+related:
   - reference/mocks
   - reference/testing
   - how-to/test-time

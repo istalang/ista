@@ -9,7 +9,7 @@ references:
   - src/runtime/run/executions/fuel.ts
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
-next:
+related:
   - tools/runtime-api
   - concepts/host
   - reference/externs

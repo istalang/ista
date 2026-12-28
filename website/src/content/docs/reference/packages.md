@@ -4,7 +4,7 @@ description: A package is a folder with a package.ista, the file that names it a
 references:
   - docs/spec/13-modules-and-packages/02-packages.md
   - src/stdlib/package/package.ista
-next:
+related:
   - how-to/share-code
   - reference/modules
   - tools/cli

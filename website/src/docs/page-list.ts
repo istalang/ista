@@ -28,7 +28,7 @@ export interface Section {
   readonly kind: string;
   /** Whether the sidebar shows it closed until a page of it is open: a long list to look things up in. */
   readonly collapsed?: boolean;
-  /** Whether its pages are read in order, so each leads to the one after it (next-pages.ts). */
+  /** Whether its pages are read in order, so each leads to the one after it (related-pages.ts). */
   readonly inOrder?: boolean;
   readonly pages: readonly (string | PageGroup)[];
 }

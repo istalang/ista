@@ -4,7 +4,7 @@ description: 'A name for a value: let declares one that may change, const one th
 references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/05-declarations/01-top-level-declarations.md
-next:
+related:
   - concepts/changing-and-sharing
   - reference/destructuring
   - reference/copies

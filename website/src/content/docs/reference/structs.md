@@ -3,7 +3,7 @@ title: Structs
 description: A struct is a type that groups named fields into one value. It is for data that belongs together, such as an order with its id, its items and its total.
 references:
   - docs/spec/05-declarations/02-structs.md
-next:
+related:
   - concepts/choosing-a-data-type
   - reference/anonymous-structs
   - reference/shared-structs

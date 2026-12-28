@@ -5,7 +5,7 @@ references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - src/stdlib/lifetimes/lifetimes.ista
-next:
+related:
   - reference/disposal
   - reference/errors
   - reference/trailing-lambdas

@@ -3,7 +3,7 @@ title: Marks
 description: A mark is a word before fn that says whether a function is durable or live. It decides which functions the code may call and which values it may hold.
 references:
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
-next:
+related:
   - concepts/words-before-fn
   - concepts/durable-and-live
   - reference/mark-parameters

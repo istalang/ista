@@ -18,7 +18,7 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - website/programs/expense
-next:
+related:
   - how-to/reactive-state
   - how-to/browser
   - std/reactives

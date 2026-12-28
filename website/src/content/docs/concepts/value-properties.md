@@ -7,7 +7,7 @@ references:
   - docs/spec/09-marks/01-marks-and-the-data-rule.md
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
-next:
+related:
   - reference/sendable-values
   - concepts/values-and-handles
   - reference/marks

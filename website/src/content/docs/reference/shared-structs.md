@@ -4,7 +4,7 @@ description: A shared struct is made once and reached from many places. Every co
 references:
   - docs/spec/05-declarations/04-shared-structs.md
   - docs/spec/10-expressions-and-operators/02-operators.md
-next:
+related:
   - concepts/changing-and-sharing
   - concepts/choosing-a-data-type
   - concepts/passing-values

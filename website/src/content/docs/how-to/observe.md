@@ -7,7 +7,7 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/instance-state.ts
   - src/cli/log-lines.ts
-next:
+related:
   - std/log
   - how-to/fix-frozen
   - tools/runtime-api

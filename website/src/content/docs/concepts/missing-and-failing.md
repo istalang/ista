@@ -5,7 +5,7 @@ references:
   - docs/spec/10-expressions-and-operators/04-optionals.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
-next:
+related:
   - reference/optionals
   - reference/errors
   - reference/patterns

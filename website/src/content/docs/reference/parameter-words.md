@@ -4,7 +4,7 @@ description: 'The words mut, esc and confined say what a function does with its 
 references:
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/06-functions/04-function-types-and-closures.md
-next:
+related:
   - concepts/changing-and-sharing
   - concepts/words-before-fn
   - reference/copies

@@ -3,7 +3,7 @@ title: Values over several lines
 description: A struct, a map or an array can be written as an indented block, with one entry on each line and no brackets. It is for long nested values, such as a configuration.
 references:
   - docs/spec/03-literals-and-values/02-indented-values.md
-next:
+related:
   - reference/structs
   - reference/maps
   - reference/arrays

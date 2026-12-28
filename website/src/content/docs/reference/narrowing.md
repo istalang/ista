@@ -4,7 +4,7 @@ description: Narrowing means that a test gives a variable a smaller type in the 
 references:
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
   - docs/spec/10-expressions-and-operators/02-operators.md
-next:
+related:
   - reference/patterns
   - reference/optionals
   - reference/unions

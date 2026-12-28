@@ -10,7 +10,7 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
-next:
+related:
   - reference/functions
   - reference/methods
   - reference/closures

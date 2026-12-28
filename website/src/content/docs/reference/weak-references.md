@@ -4,7 +4,7 @@ description: A WeakRef leads to a value without keeping it alive, and tells when
 references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/15-concurrency/03-inboxes.md
-next:
+related:
   - concepts/changing-and-sharing
   - reference/shared-structs
   - reference/disposal

@@ -4,7 +4,7 @@ description: An if chooses between values, and a block of code is worth its last
 references:
   - docs/spec/10-expressions-and-operators/01-blocks.md
   - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
-next:
+related:
   - reference/patterns
   - reference/narrowing
   - reference/optionals

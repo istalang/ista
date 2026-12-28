@@ -7,7 +7,7 @@ references:
   - docs/spec/18-testing/00-testing.md
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
-next:
+related:
   - reference/testing-instances
   - how-to/idempotent-calls
   - concepts/awaits-and-commits

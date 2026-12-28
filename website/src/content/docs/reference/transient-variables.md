@@ -3,7 +3,7 @@ title: One value for nested calls
 description: A transient let is a variable that a function shares with all the calls made inside it. It suits a recursive function that keeps the answers it has found.
 references:
   - docs/spec/07-variables-and-references/01-variables.md
-next:
+related:
   - concepts/changing-and-sharing
   - reference/context-parameters
   - reference/shared-structs

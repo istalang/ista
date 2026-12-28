@@ -3,7 +3,7 @@ title: Tuples
 description: A tuple is a few values in parentheses, known by their position. It is for giving back two results from a function without declaring a struct for them.
 references:
   - docs/spec/04-types/05-tuples.md
-next:
+related:
   - concepts/choosing-a-data-type
   - reference/structs
   - reference/anonymous-structs

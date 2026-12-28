@@ -4,7 +4,7 @@ description: An extern is a function, value or type that a program declares and 
 references:
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
-next:
+related:
   - concepts/words-before-fn
   - concepts/host
   - reference/jobs

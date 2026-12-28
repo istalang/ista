@@ -4,7 +4,7 @@ description: An awaitable is a type that await and select can wait on. Declaring
 references:
   - docs/spec/15-concurrency/02-futures-and-resolvers.md
   - docs/spec/19-standard-library/01-prelude.md
-next:
+related:
   - reference/awaiting
   - reference/select
   - reference/futures

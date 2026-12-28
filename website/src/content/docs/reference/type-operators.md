@@ -7,7 +7,7 @@ references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/04-types/06-type-aliases.md
   - docs/spec/08-generics-and-traits/03-trait-objects.md
-next:
+related:
   - concepts/types
   - reference/unions
   - reference/literal-types

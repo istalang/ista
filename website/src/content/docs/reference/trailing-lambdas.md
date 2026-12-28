@@ -3,7 +3,7 @@ title: Blocks after a call
 description: 'The last argument of a call, when it is a function, can stand after the parentheses: as a block in braces, with parameters, or as one call to make later.'
 references:
   - docs/spec/06-functions/05-trailing-lambdas.md
-next:
+related:
   - concepts/function-forms
   - reference/closures
   - reference/cleanup

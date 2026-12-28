@@ -3,7 +3,7 @@ title: Enums
 description: An enum is a type whose value is exactly one of several named forms, each with its own fields. It fits data that comes in kinds, such as a payment that was made, declined or never came.
 references:
   - docs/spec/05-declarations/03-enums.md
-next:
+related:
   - concepts/choosing-a-data-type
   - reference/unions
   - reference/literal-types

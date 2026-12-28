@@ -4,7 +4,7 @@ description: A failure is something a program expects and handles, such as a dec
 references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/14-persistence/00-persistence.md
-next:
+related:
   - concepts/missing-and-failing
   - reference/errors
   - how-to/fix-frozen

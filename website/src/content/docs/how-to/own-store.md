@@ -9,7 +9,7 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - src/runtime/host/entries/activation.ts
   - src/definition/formats/format.ts
-next:
+related:
   - how-to/node-host
   - tools/runtime-api
   - how-to/deploy

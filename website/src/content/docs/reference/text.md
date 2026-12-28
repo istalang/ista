@@ -6,7 +6,7 @@ references:
   - docs/spec/19-standard-library/03-built-in-types.md
   - src/stdlib/strings/strings.ista
   - src/stdlib/regex/regex.ista
-next:
+related:
   - std/types/string
   - std/strings
   - std/regex

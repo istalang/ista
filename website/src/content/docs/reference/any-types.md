@@ -4,7 +4,7 @@ description: The type any(Notifier) holds a value of any type that meets the tra
 references:
   - docs/spec/08-generics-and-traits/03-trait-objects.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
-next:
+related:
   - concepts/taking-many-types
   - reference/traits
   - reference/unions

@@ -12,7 +12,7 @@ references:
   - src/cli/commands/fmt.ts
   - src/cli/commands/run.ts
   - src/cli
-next:
+related:
   - tools/compiler-errors
   - reference/programs
   - reference/testing

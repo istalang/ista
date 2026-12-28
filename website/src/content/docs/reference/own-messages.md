@@ -3,7 +3,7 @@ title: Compiler messages of your own
 description: Annotations let a library explain a mistake in its own words, warn of a function to avoid, and make a forgotten value an error. The compiler shows its text at the user's line.
 references:
   - docs/spec/05-declarations/05-annotations.md
-next:
+related:
   - reference/annotations
   - tools/compiler-errors
   - concepts/missing-and-failing

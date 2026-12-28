@@ -9,7 +9,7 @@ references:
   - docs/spec/08-generics-and-traits/03-trait-objects.md
   - docs/spec/08-generics-and-traits/05-type-conditions.md
   - docs/spec/08-generics-and-traits/06-shapes.md
-next:
+related:
   - reference/unions
   - reference/overloads
   - reference/type-conditions

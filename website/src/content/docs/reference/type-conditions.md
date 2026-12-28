@@ -4,7 +4,7 @@ description: A condition says what a type parameter must be, such as a type with
 references:
   - docs/spec/08-generics-and-traits/05-type-conditions.md
   - docs/spec/08-generics-and-traits/01-generics.md
-next:
+related:
   - concepts/taking-many-types
   - reference/generics
   - reference/shapes

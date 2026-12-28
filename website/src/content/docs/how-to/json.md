@@ -4,7 +4,7 @@ description: How JSON text becomes a value of your own type, or an error that na
 references:
   - src/stdlib/json/json.ista
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
-next:
+related:
   - reference/json-values
   - std/json
   - how-to/validate

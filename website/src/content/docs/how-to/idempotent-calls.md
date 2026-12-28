@@ -8,7 +8,7 @@ references:
   - src/stdlib/random/random.ista
   - website/programs/shop/shop.mjs
   - website/programs/shop/store.mjs
-next:
+related:
   - how-to/test-crashes
   - how-to/retry
   - concepts/awaits-and-commits

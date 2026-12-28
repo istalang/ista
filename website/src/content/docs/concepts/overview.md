@@ -6,7 +6,7 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/store.ts
-next:
+related:
   - concepts/durable-and-live
   - concepts/awaits-and-commits
   - concepts/instances-and-messages

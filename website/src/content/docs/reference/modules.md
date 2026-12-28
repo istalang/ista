@@ -4,7 +4,7 @@ description: A module is one file. How files import names from each other, how a
 references:
   - docs/spec/13-modules-and-packages/01-modules.md
   - docs/spec/19-standard-library/01-prelude.md
-next:
+related:
   - reference/packages
   - reference/files-and-names
   - std/prelude

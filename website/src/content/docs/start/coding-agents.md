@@ -9,7 +9,7 @@ references:
   - src/cli/commands/check.ts
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - skills/ista
-next:
+related:
   - tools/compiler-errors
   - tools/editors
   - tools/cli

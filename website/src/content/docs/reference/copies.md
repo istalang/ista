@@ -3,7 +3,7 @@ title: Copies and clone
 description: Copying a list or a map costs nothing until one of the copies changes. The word clone marks the places where such a change makes a real copy.
 references:
   - docs/spec/07-variables-and-references/02-value-semantics-and-handles.md
-next:
+related:
   - concepts/changing-and-sharing
   - reference/parameter-words
   - reference/shared-structs

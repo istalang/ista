@@ -6,7 +6,7 @@ references:
   - docs/spec/15-concurrency/03-inboxes.md
   - docs/spec/15-concurrency/01-slots.md
   - docs/spec/07-variables-and-references/01-variables.md
-next:
+related:
   - concepts/passing-values
   - reference/instances
   - reference/inboxes

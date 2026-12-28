@@ -4,7 +4,7 @@ description: A context parameter is a value that a function takes from around it
 references:
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/19-standard-library/01-prelude.md
-next:
+related:
   - concepts/changing-and-sharing
   - reference/functions
   - reference/shapes

@@ -4,7 +4,7 @@ description: Several functions may share a name when they take different things.
 references:
   - docs/spec/06-functions/03-overloading.md
   - docs/spec/05-declarations/05-annotations.md
-next:
+related:
   - concepts/taking-many-types
   - concepts/function-forms
   - reference/generics

@@ -7,7 +7,7 @@ references:
   - docs/spec/18-testing/00-testing.md
   - src/stdlib/testing/testing.ista
   - src/stdlib/time/time.ista
-next:
+related:
   - reference/testing
   - reference/testing-instances
   - reference/mocks

@@ -11,7 +11,7 @@ references:
   - src/editor/language-service/semantic-tokens/semantic-tokens.ts
   - src/documentation
   - src/formatter
-next:
+related:
   - tools/editors
   - tools/cli
   - tools/runtime-api

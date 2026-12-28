@@ -4,7 +4,7 @@ description: What a program lets go of is cleaned up by itself. A timer stops, a
 references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/07-variables-and-references/01-variables.md
-next:
+related:
   - concepts/lifetimes
   - concepts/value-properties
   - reference/disposable-types

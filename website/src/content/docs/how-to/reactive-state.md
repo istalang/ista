@@ -3,7 +3,7 @@ title: Keep values up to date on a page
 description: How totals, messages and buttons follow what a person types. The library /std/reactives works them out again when something they depend on changes.
 references:
   - src/stdlib/reactives/reactives.ista
-next:
+related:
   - std/reactives
   - reference/context-parameters
   - tutorials/interactive-form

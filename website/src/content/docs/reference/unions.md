@@ -5,7 +5,7 @@ references:
   - docs/spec/04-types/02-unions.md
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/08-generics-and-traits/05-type-conditions.md
-next:
+related:
   - concepts/choosing-a-data-type
   - concepts/taking-many-types
   - reference/enums

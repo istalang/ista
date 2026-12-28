@@ -9,7 +9,7 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/14-persistence/00-persistence.md
   - src/runtime/host/entries/instance-calls.ts
-next:
+related:
   - concepts/errors-and-panics
   - how-to/observe
   - how-to/deploy

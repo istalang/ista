@@ -6,7 +6,7 @@ references:
   - docs/spec/02-lexical-structure/02-reserved-words-and-modifiers.md
   - docs/spec/02-lexical-structure/03-docstrings.md
   - docs/spec/05-declarations/01-top-level-declarations.md
-next:
+related:
   - reference/modules
   - reference/blocks-and-conditions
 ---

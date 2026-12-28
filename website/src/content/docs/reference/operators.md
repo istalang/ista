@@ -4,7 +4,7 @@ description: The signs and words that combine values, with how tightly each bind
 references:
   - docs/spec/10-expressions-and-operators/02-operators.md
   - docs/spec/10-expressions-and-operators/03-precedence.md
-next:
+related:
   - concepts/missing-and-failing
   - reference/operator-functions
   - reference/optionals

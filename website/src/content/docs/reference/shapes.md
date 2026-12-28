@@ -4,7 +4,7 @@ description: A shape lists fields that a struct must store. It is a condition fo
 references:
   - docs/spec/08-generics-and-traits/06-shapes.md
   - docs/spec/08-generics-and-traits/05-type-conditions.md
-next:
+related:
   - concepts/taking-many-types
   - reference/type-conditions
   - reference/traits

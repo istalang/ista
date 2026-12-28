@@ -4,7 +4,7 @@ description: A mock replaces a function while a test runs and records each call 
 references:
   - docs/spec/18-testing/00-testing.md
   - src/stdlib/testing/testing.ista
-next:
+related:
   - how-to/mock
   - std/testing
   - reference/testing

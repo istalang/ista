@@ -5,7 +5,7 @@ references:
   - docs/spec/19-standard-library/03-built-in-types.md
   - docs/spec/03-literals-and-values/01-literals.md
   - docs/spec/10-expressions-and-operators/02-operators.md
-next:
+related:
   - std/types/range
   - reference/arrays
   - reference/text

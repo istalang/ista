@@ -4,7 +4,7 @@ description: 'How a function is declared and called: its result, arguments by po
 references:
   - docs/spec/06-functions/01-function-declarations.md
   - docs/spec/04-types/04-type-annotations.md
-next:
+related:
   - concepts/function-forms
   - concepts/words-before-fn
   - reference/parameter-words

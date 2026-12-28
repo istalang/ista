@@ -7,7 +7,7 @@ references:
   - docs/spec/15-concurrency/03-inboxes.md
   - docs/spec/15-concurrency/04-select.md
   - docs/spec/17-programs-and-the-host/01-program-structure.md
-next:
+related:
   - concepts/starting-work
   - reference/futures
   - std/futures

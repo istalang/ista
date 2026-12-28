@@ -9,7 +9,7 @@ references:
   - docs/spec/09-marks/02-mark-parameters.md
   - docs/spec/05-declarations/04-shared-structs.md
   - docs/spec/17-programs-and-the-host/02-extern-declarations.md
-next:
+related:
   - reference/marks
   - reference/externs
   - reference/shared-structs

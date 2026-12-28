@@ -6,7 +6,7 @@ references:
   - docs/spec/03-literals-and-values/04-numbers.md
   - docs/spec/10-expressions-and-operators/02-operators.md
   - src/stdlib/math/math.ista
-next:
+related:
   - how-to/money
   - std/types/numbers
   - std/math

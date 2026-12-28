@@ -4,7 +4,7 @@ description: JSON is the form in which values go to the host and come back. Ever
 references:
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
   - src/stdlib/json/json.ista
-next:
+related:
   - how-to/json
   - std/json
   - reference/externs

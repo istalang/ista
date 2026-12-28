@@ -8,7 +8,7 @@ references:
   - docs/spec/08-generics-and-traits/01-generics.md
   - docs/spec/08-generics-and-traits/02-traits.md
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
-next:
+related:
   - concepts/choosing-a-data-type
   - concepts/taking-many-types
   - reference/unions

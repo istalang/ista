@@ -5,7 +5,7 @@ references:
   - docs/spec/11-control-flow-and-patterns/01-conditionals-and-loops.md
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/08-generics-and-traits/04-built-in-traits.md
-next:
+related:
   - reference/field-loops
   - reference/built-in-traits
   - reference/ranges

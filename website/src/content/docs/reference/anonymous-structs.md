@@ -4,7 +4,7 @@ description: A struct type can be written in place, as its fields in braces, wit
 references:
   - docs/spec/05-declarations/02-structs.md
   - docs/spec/04-types/06-type-aliases.md
-next:
+related:
   - concepts/choosing-a-data-type
   - reference/structs
   - reference/tuples

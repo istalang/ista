@@ -4,7 +4,7 @@ description: A Duration is a length of time, a Time is a point in time, and a Da
 references:
   - src/stdlib/time/time.ista
   - docs/spec/03-literals-and-values/01-literals.md
-next:
+related:
   - std/time
   - reference/awaiting
   - how-to/schedule

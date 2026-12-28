@@ -4,7 +4,7 @@ description: An inbox is a queue of messages inside an instance. One part of the
 references:
   - docs/spec/15-concurrency/03-inboxes.md
   - src/stdlib/inbox/inbox.ista
-next:
+related:
   - concepts/passing-values
   - reference/instances
   - reference/select

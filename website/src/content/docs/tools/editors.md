@@ -8,7 +8,7 @@ references:
   - src/editor/vscode-client/server-command.ts
   - src/editor/vscode-client/extension.ts
   - src/editor
-next:
+related:
   - tools/cli
   - tools/compiler-errors
   - start/coding-agents

@@ -3,7 +3,7 @@ title: Testing an instance
 description: Functions of the testing library wait until an instance waits, say where it stands and crash it at every step. They are for tests of durable work that runs beside the test.
 references:
   - docs/spec/18-testing/00-testing.md
-next:
+related:
   - how-to/test-crashes
   - how-to/test-time
   - reference/testing

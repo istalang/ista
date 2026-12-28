@@ -3,7 +3,7 @@ title: Literal types
 description: A literal type is a type with a single value, such as the text "draft". Joined in a union, literal types make a closed list of allowed words or numbers.
 references:
   - docs/spec/04-types/03-literal-types.md
-next:
+related:
   - concepts/choosing-a-data-type
   - reference/unions
   - reference/enums

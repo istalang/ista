@@ -6,7 +6,7 @@ references:
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - docs/spec/05-declarations/02-structs.md
   - src/stdlib/regex/regex.ista
-next:
+related:
   - how-to/json
   - reference/errors
   - concepts/missing-and-failing

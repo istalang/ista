@@ -11,7 +11,7 @@ references:
   - docs/spec/07-variables-and-references/01-variables.md
   - docs/spec/18-testing/00-testing.md
   - website/programs/payment
-next:
+related:
   - how-to/idempotent-calls
   - how-to/retry
   - how-to/cancel

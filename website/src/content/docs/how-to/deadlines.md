@@ -5,7 +5,7 @@ references:
   - docs/spec/15-concurrency/04-select.md
   - src/stdlib/time/time.ista
   - docs/spec/15-concurrency/03-inboxes.md
-next:
+related:
   - how-to/reminders
   - reference/select
   - reference/dates-and-times

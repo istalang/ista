@@ -5,7 +5,7 @@ references:
   - package.json
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - src/cli
-next:
+related:
   - tools/editors
   - tools/cli
   - start/coding-agents

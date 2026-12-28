@@ -10,7 +10,7 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - website/src/content/docs/start/why-ista.md
   - website/src/content/docs/how-to/deliver-events.md
-next:
+related:
   - start/quickstart
   - start/tour
   - concepts/overview

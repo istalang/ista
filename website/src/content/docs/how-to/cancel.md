@@ -9,7 +9,7 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/12-errors-and-panics/00-errors-and-panics.md
   - src/runtime/host/boundary/host-natives.ts
-next:
+related:
   - concepts/lifetimes
   - reference/disposal
   - reference/cleanup

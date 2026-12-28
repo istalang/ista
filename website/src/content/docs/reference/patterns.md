@@ -4,7 +4,7 @@ description: A pattern describes what a value looks like and names its parts. It
 references:
   - docs/spec/11-control-flow-and-patterns/03-patterns.md
   - docs/spec/11-control-flow-and-patterns/04-exhaustiveness.md
-next:
+related:
   - concepts/missing-and-failing
   - reference/narrowing
   - reference/enums

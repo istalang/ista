@@ -7,7 +7,7 @@ references:
   - website/programs/shop/server.mjs
   - docs/spec/17-programs-and-the-host/01-program-structure.md
   - docs/spec/17-programs-and-the-host/03-host-interface.md
-next:
+related:
   - concepts/versions
   - how-to/fix-frozen
   - how-to/node-host

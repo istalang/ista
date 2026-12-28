@@ -3,7 +3,7 @@ title: Type aliases
 description: A type alias gives a type another name, with the word type. It is for long types that you would otherwise repeat, and for types that contain themselves, such as a tree.
 references:
   - docs/spec/04-types/06-type-aliases.md
-next:
+related:
   - concepts/choosing-a-data-type
   - reference/generics
   - reference/type-matches

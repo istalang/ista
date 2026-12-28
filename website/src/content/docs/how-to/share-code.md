@@ -8,7 +8,7 @@ references:
   - website/programs/till/main.ista
   - docs/spec/13-modules-and-packages/01-modules.md
   - docs/spec/13-modules-and-packages/02-packages.md
-next:
+related:
   - reference/packages
   - reference/package-copies
   - reference/modules

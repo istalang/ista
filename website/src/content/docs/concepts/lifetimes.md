@@ -4,7 +4,7 @@ description: A timer, a running call or an unread message lives as long as somet
 references:
   - docs/spec/16-lifetimes-and-disposal/00-lifetimes-and-disposal.md
   - docs/spec/15-concurrency/04-select.md
-next:
+related:
   - concepts/value-properties
   - reference/disposal
   - reference/cleanup

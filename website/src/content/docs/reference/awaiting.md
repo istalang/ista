@@ -5,7 +5,7 @@ references:
   - docs/spec/14-persistence/00-persistence.md
   - docs/spec/06-functions/01-function-declarations.md
   - src/stdlib/runtime/runtime.ista
-next:
+related:
   - concepts/starting-work
   - concepts/awaits-and-commits
   - reference/futures
