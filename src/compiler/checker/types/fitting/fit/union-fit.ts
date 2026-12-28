@@ -7,6 +7,7 @@ import { partitionMembers } from '../../parts/union-partition.ts';
 import { budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { type AnyType, isBareOpen, type Type, type UnionType } from '../../type/index.ts';
 import { unfolded } from '../../type/recursive-types.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 import { splitProducts } from '../conversion-parts.ts';
 import { convertedInto } from './conversions/conversion.ts';
 import { singleConversion } from './conversions/one-element-tuples.ts';
@@ -119,7 +120,7 @@ function intoMember(member: Type, expected: UnionType, rules: Matching): Type | 
 export function baseMember(
   member: Type,
   expected: UnionType,
-  rules: Parameters<typeof unionStoodFor>[1],
+  rules: Pick<TypeRules, 'openBoundOf'>,
 ): Type | undefined {
   const base = sharedLiteralBase(unionStoodFor(member, rules) ?? member);
   return base !== undefined && hasMember(expected, base) ? base : undefined;
@@ -130,8 +131,8 @@ export function baseMember(
  * base's where it is a literal (`baseMember`), else one written with one that takes it, so
  * inference binds a parameter only to what the others don't take (§4.2, §8.1): `"s"` given for a
  * `T | Int | String` is the `String`'s, alone or as a member of a union found. A member that is a
- * bare type parameter takes any value, so it is tried after the members built of one: `T | Thunk<T>` and `Thunk<T> | T` take a closure alike, as `Thunk<T>`,
- * binding `T` to its result.
+ * bare type parameter takes any value, so it is tried after the members built of one:
+ * `T | Thunk<T>` and `Thunk<T> | T` take a closure alike, as `Thunk<T>`, binding `T` to its result.
  */
 function ownMember(found: Type, expected: UnionType, rules: Matching): Type | undefined {
   const { fixed, open } = partitionMembers(expected.members);
