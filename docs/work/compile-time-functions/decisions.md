@@ -183,3 +183,11 @@ Each decision the lead made in the human's place while autopilot was on (from 20
 - **Question (the merge review's root cause 1):** the rule has no single home in inference; P12, P24 and P27 each added a reading of it, about 300 lines, three open debts and one inconsistency still open (`pick([res()], [Ok("other")])` is 5001 where the `if` twin checks). The spec option: a written literal keeps its literal type only under a declared expected type (a parameter, an annotation) and widens otherwise, as before P12; most of that code goes, and `if c: level() else: "high"` is a `String` unless annotated.
 - **Decided:** not decided on autopilot. It reverses the human's own rulings (P12; debts plan D1 A). No further case is added to the rule meanwhile.
 - **Where:** the final report; tracker lines point here.
+
+## P28 · A literal's fuel is what the instructions building it cost, on both paths
+
+- **Question (deho, P28):** the plan said a node with no part costs nothing on both paths. Built in place that needs a shared pinned value per partless child (hoisted locals, about +20 lines) or building it anew for free, which breaks the fuel unit's bound on bytes. (Y) the other direction: `fresh` charges every node its `nodeUnits`, partless ones too, still sharing the pool's own; `[Red, Green, Blue]` is 27 units either way and 20 such items 146 (26 through `fresh` since P22). About −2 lines. (X) the plan as written.
+- **Decided:** Y; plan.md P28 amended.
+- **Why:** one rule, the price before P22, fewer lines; over-charging stays inside "a unit stands for at most that many bytes".
+- **Alternatives:** X.
+- **Where:** `runtime/run/holders/lifetimes/index.ts` `anew`; the budgets test.

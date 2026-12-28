@@ -620,7 +620,8 @@ the lead; a bullet that cannot shrink says why in the report.
   key's spelling; `closed-over-uses.ts` `#reachesPast` and `instance-chains.ts` `#passes` keep their traversals.
 - **One price of a built node.** `codegen/control/built-units.ts` and the runtime's builders read
   `foundation/language/fuel-units.ts` `nodeUnits`; and a literal costs the same fuel built in place as through
-  `fresh`: a node with no part is the pool's own at no cost in both (the review's correctness 1; `[Red, Green,
+  `fresh`: `fresh` charges every node its `nodeUnits`, one with no part too, while still sharing the pool's own, so a
+  literal costs what the instructions building it cost, as before P22 (the review's correctness 1; `[Red, Green,
   Blue]` and twenty such items are counted by a test).
 - **`FlowBuilder.folded` takes nothing back** if an item's expression can give "a value or a constant" before
   anything is emitted; if it cannot, the banner names the rejected alternative. `expansion/types.ts` reads one
