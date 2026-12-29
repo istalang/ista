@@ -19,6 +19,7 @@
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { Site } from '../../runtime/instance-state.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
+import type { Awaited } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { RecordedValue } from './record-protocol.ts';
@@ -66,18 +67,9 @@ export type Answerer =
   | { readonly kind: 'person' };
 
 /** Where a context or a start waits. */
-export interface WaitShown {
-  readonly kind: 'timer' | 'instance' | 'call' | 'job' | 'other';
+export interface WaitShown extends Awaited {
   /** When the session first heard of it. */
   readonly since: number;
-  /** A timer's due time. */
-  readonly until?: number;
-  /** The context it waits for the end of, or a call into. */
-  readonly instance?: string;
-  /** The external call it waits on, where one is open: its own, or its delegated job's. */
-  readonly call?: number;
-  /** The stand-in whose module implements that call: the panel the wait belongs to. */
-  readonly standIn?: string;
   readonly site: Site | undefined;
   readonly waypoint: string | undefined;
   /**

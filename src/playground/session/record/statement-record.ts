@@ -9,17 +9,20 @@
  * - **Read as a page shows it:** a function and a variable by name, a statement by its line, a
  *   value by shown-values.ts. A future says what it is of as the session knows it when read: an
  *   external call by its number, which the calls know by the future it fills (run/calls.ts).
- * - **A context is named by its record** (design.md §4.2). The call a context runs is written as
- *   a call (`runtime.once("id") work(order)`), which the language makes a closure of: the first
- *   call of the person's code in a context's stream is that closure, and the first it makes is
- *   the function the context runs, with its first input.
- * - **A wait stands at a step:** the statement its call of the person's code stands at, whose
- *   stack is the wait's.
+ * - **What a context runs is said by its record and its build** (design.md §4.2). A context runs
+ *   a block, the first call of the person's code in its stream. Where the build says that block
+ *   is one call of a function (build/record-names.ts `soleCalls`: the short form
+ *   `runtime.once("id") work(order)`, or the same in braces), the context runs that function,
+ *   with the first input that call gave it; any other block is named as itself. Rejected: naming
+ *   it by the first call the block happens to make, which is a helper's in a longer block.
+ * - **A wait stands at a step:** the one its frame stands at, which the runtime names in the wait
+ *   (`Wait.frame`), whose stack is the wait's.
  */
 
-import type { Site } from '../../../runtime/instance-state.ts';
 import type { RecordEvent } from '../../../runtime/run/compiled/recording/events.ts';
+import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
+import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type {
@@ -41,8 +44,8 @@ export interface RecordSeams {
   readonly names: RecordNames | undefined;
   /** How many steps of each stream are kept; `stepsKept` unless said. */
   readonly size: number | undefined;
-  /** The number of the external call filling the future `future` of `of`'s runs. */
-  readonly callOf: (of: RanBy, future: number) => number | undefined;
+  /** What the runs of `of` await by `cause`, as a wait on it is told. */
+  readonly awaited: (of: RanBy, cause: WaitCause) => Awaited;
   /** The context `name` runs `function_`, given `input` first, if anything. */
   readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;
 }
@@ -50,10 +53,8 @@ export interface RecordSeams {
 interface Kept {
   readonly of: RanBy;
   readonly stream: StreamSteps;
-  /** The frame of a context's first call of the person's code, until a call it made named it. */
-  entry: number | undefined;
-  /** Whether its context was named by it. */
-  isNamed: boolean;
+  /** Whether what its context runs was said, and the block's frame while its one call is to come. */
+  named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
 }
 
 export class StatementRecord {
@@ -72,8 +73,7 @@ export class StatementRecord {
       kept = {
         of,
         stream: new StreamSteps(this.#seams.size ?? stepsKept),
-        entry: undefined,
-        isNamed: false,
+        named: 'context' in of ? 'no' : 'yes',
       };
       this.#streams.set(name, kept);
     }
@@ -84,29 +84,30 @@ export class StatementRecord {
     this.#seams.emit({ kind: 'record', stream: name, ...kept.stream.span });
   }
 
-  /** The first call of the person's code a context's own first one makes names it. */
+  /** Says what `kept`'s context runs, once `event` tells it (the banner). */
   #names(kept: Kept, event: RecordEvent): void {
+    const { named, of } = kept;
+    if (named === 'yes' || event.kind !== 'call' || event.library || !('context' in of)) {
+      return;
+    }
     const reading = this.#reading(kept);
-    if (
-      reading === undefined ||
-      kept.isNamed ||
-      !('context' in kept.of) ||
-      event.kind !== 'call' ||
-      event.library
-    ) {
+    if (reading === undefined) {
       return;
     }
-    if (kept.entry === undefined) {
-      kept.entry = event.frame;
+    const calls = reading.names.soleCalls[event.function];
+    if (named === 'no' && calls !== undefined) {
+      kept.named = { block: event.frame, calls };
       return;
     }
-    if (event.parent !== kept.entry) {
+    const isItsCall =
+      named !== 'no' && event.parent === named.block && event.function === named.calls;
+    if (named !== 'no' && !isItsCall) {
       return;
     }
-    kept.isNamed = true;
-    const input = event.inputs?.[0];
+    kept.named = 'yes';
+    const input = isItsCall ? event.inputs?.[0] : undefined;
     this.#seams.contextRuns(
-      kept.of.context,
+      of.context,
       functionName(reading.names, event.function),
       input === undefined ? undefined : readValue(input, reading),
     );
@@ -114,35 +115,19 @@ export class StatementRecord {
 
   /** What reads a value of `kept`'s stream; none with no build's names. */
   #reading({ of, stream }: Kept): Reading | undefined {
-    const { names, callOf } = this.#seams;
+    const { names, awaited } = this.#seams;
     return (
       names && {
         names,
         causeOf: (frame) => stream.causeOf(frame),
-        callOf: (future) => callOf(of, future),
+        awaited: (cause) => awaited(of, cause),
       }
     );
   }
 
-  /**
-   * The step of `of`'s stream a wait at `site` stands at: the statement the last call of the
-   * person's code running on that line of that function stands at; none where the record holds no
-   * such call's. By the line, since a wait is placed at what it awaits and a statement at its start.
-   */
-  standsAt(of: RanBy, site: Site | undefined): number | undefined {
-    const kept = this.#streams.get(streamOf(of));
-    const { names } = this.#seams;
-    if (kept === undefined || names === undefined || site === undefined) {
-      return undefined;
-    }
-    const standing = kept.stream.running.findLast((frame) => {
-      const stands =
-        frame.at === undefined ? undefined : statementSite(names, frame.function, frame.at);
-      return stands?.function === site.function && stands.line === site.line;
-    });
-    return standing === undefined || standing.last < kept.stream.span.first
-      ? undefined
-      : standing.last;
+  /** The step of `of`'s stream its frame `frame` stands at; none where the stream holds it no more. */
+  standsAt(of: RanBy, frame: number): number | undefined {
+    return this.#streams.get(streamOf(of))?.stream.standsAt(frame);
   }
 
   /** The steps `from` to `to` of the stream `stream` that it holds; none for a stream not kept. */

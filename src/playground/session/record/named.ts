@@ -8,8 +8,8 @@
  *   nothing of its build, so one is a bug to see, not to hide.
  */
 
-import { positionIn } from '../../../foundation/text/line-map.ts';
 import type { Site } from '../../../runtime/instance-state.ts';
+import { siteAt } from '../../../runtime/run/compiled/traces/sites.ts';
 import type { RecordNames } from '../../build/record-names.ts';
 
 /** The name of function `index`, as a trace names it. */
@@ -29,6 +29,5 @@ export function statementSite(names: RecordNames, index: number, at: number): Si
   if (source === undefined || lineStarts === undefined || id === undefined) {
     return undefined;
   }
-  const { line, column } = positionIn(lineStarts, source.offsets[at] ?? source.offset);
-  return { function: source.name, module: id, line: line + 1, column: column + 1 };
+  return siteAt(source.name, id, lineStarts, source.offsets[at] ?? source.offset);
 }

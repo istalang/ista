@@ -41,7 +41,7 @@ export const stepsFixture: StepsAnswer = {
       step: 3,
       frame: 1,
       kind: 'return',
-      value: { kind: 'future', id: 1, of: { kind: 'job', job: 1 } },
+      value: { kind: 'future', id: 1, of: { kind: 'job' } },
     },
     {
       step: 4,

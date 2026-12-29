@@ -80,13 +80,13 @@ export class RunKept {
       now,
       calls: this.calls,
       standInOf: (key) => this.#implementer(key)?.standIn,
-      stepOf: (by, site) => this.record.standsAt(by, site),
+      stepOf: (by, frame) => this.record.standsAt(by, frame),
     });
     this.record = new StatementRecord({
       emit,
       names: build?.record,
       size: seams.stepsKept,
-      callOf: (of, future) => this.calls.filling(of, future)?.call,
+      awaited: (of, cause) => this.standing.awaited(of, cause),
       contextRuns: (name, called, input) => this.standing.contextRuns(name, called, input),
     });
   }

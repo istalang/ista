@@ -63,8 +63,11 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   steps of each (10,000 unless its seams say) with the state of the calls before them, so a step
   dropped keeps its number and the stack at any step kept is found by applying the steps up to
   it. Numbers become names, and a future what it is of, only as a page reads (`steps`,
-  `variables`): a future of an external call names the session's call by the run and the
-  future's id, which `called` and a wait on it both carry. A wait says the step it stands at.
+  `variables`). Nothing is found by searching: a future of an external call names the session's
+  call by the run and the future's id, which `called` and a wait on it both carry; a wait says
+  the step it stands at by the frame the runtime names in it; a context says the function it
+  runs where its build says its block is one call. What is awaited has one shape (`Awaited`),
+  a wait's and a recorded future's alike.
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's
   `playground` export, connects the stand-ins, watches the externs and drives the paced run.
   `thread-runner.ts` is its Node host; a page writes its worker's.

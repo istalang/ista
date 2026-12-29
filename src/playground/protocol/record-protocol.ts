@@ -12,12 +12,14 @@
  * - **A value is the record's own** (`Shown`, runtime/run/compiled/recording/events.ts) as JSON
  *   carries it, its names resolved: a whole number as its digits, since JSON's number is a float;
  *   a struct's type and fields by name; a future by what it is of, as the session knows it now
- *   (`FutureOf`): a context, a timer, or an external call by the number its `call` event has.
+ *   and as a wait on it is told (awaited.ts): a context, a timer, or an external call by the
+ *   number its `call` event has.
  * - Types alone: the session's record (session/record/) gives the answers.
  */
 
 import type { SpecialFloat } from '../../definition/values/values.ts';
 import type { Site } from '../../runtime/instance-state.ts';
+import type { Awaited } from './awaited.ts';
 
 /** A text past the record's size: its start, and how long it is. */
 interface CutText {
@@ -31,16 +33,6 @@ export interface RecordedField {
   readonly name: string;
   readonly value: RecordedValue;
 }
-
-/** What a future is of: what a page shows as it stands now, a wait on it being told the same. */
-export type FutureOf =
-  | { readonly kind: 'timer'; readonly until: number }
-  /** The end of a context, or a call into it. */
-  | { readonly kind: 'context'; readonly name: string }
-  /** An external call: the extern's key, and its `call` event's number once the session knows it. */
-  | { readonly kind: 'call'; readonly extern: string; readonly call: number | undefined }
-  | { readonly kind: 'job'; readonly job: number }
-  | { readonly kind: 'other' };
 
 /**
  * A value as the record shows it: `null` the unit, a boolean, a text and a float as they are, and
@@ -76,7 +68,7 @@ export type RecordedValue =
       readonly fields: readonly RecordedField[];
     }
   | { readonly kind: 'function'; readonly name: string }
-  | { readonly kind: 'future'; readonly id: number; readonly of: FutureOf | undefined }
+  | { readonly kind: 'future'; readonly id: number; readonly of: Awaited | undefined }
   /** A shared struct, by its identity, with what it holds. */
   | {
       readonly kind: 'shared';

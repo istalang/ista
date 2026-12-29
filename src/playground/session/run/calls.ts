@@ -78,9 +78,12 @@ export class Calls {
     return call === undefined ? undefined : this.#calls.get(call);
   }
 
-  /** The open call the live code of the context `context`'s job `job` made. */
-  madeByJob(context: string, job: number): CallShown | undefined {
-    const delegated = jobKey(context, job);
+  /** The open call the live code of `by`'s job `job` made; none of a start's, which delegates none. */
+  madeByJob(by: RanBy, job: number): CallShown | undefined {
+    const delegated = 'context' in by ? jobKey(by.context, job) : undefined;
+    if (delegated === undefined) {
+      return undefined;
+    }
     return [...this.#calls.values()].findLast(
       (call) =>
         (call.state === 'open' || call.state === 'held') && this.#jobs.get(call.call) === delegated,

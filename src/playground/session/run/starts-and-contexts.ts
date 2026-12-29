@@ -14,7 +14,8 @@
  *   code made, known only once that call is: its waits are told again then (`callChanged`).
  */
 
-import type { Site } from '../../../runtime/instance-state.ts';
+import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing, WaitShown } from '../../protocol/page-events.ts';
 import type { RanBy } from '../../protocol/ran-by.ts';
 import type { RecordedValue } from '../../protocol/record-protocol.ts';
@@ -29,8 +30,8 @@ interface Seams {
   readonly calls: Calls;
   /** The stand-in whose module implements the extern `key`, if one does. */
   readonly standInOf: (key: string) => string | undefined;
-  /** The step of `by`'s statement record a wait at `site` stands at, where it holds one. */
-  readonly stepOf: (by: RanBy, site: Site | undefined) => number | undefined;
+  /** The step of `by`'s statement record its frame `frame` stands at, where it holds one. */
+  readonly stepOf: (by: RanBy, frame: number) => number | undefined;
 }
 
 /** A wait as heard, with when it first was. */
@@ -154,43 +155,42 @@ export class StartsAndContexts {
     this.#seams.emit({ ...standing, ...runs, waits } as EventOf<'start'> | EventOf<'context'>);
   }
 
-  /** The call `wait` of `by` is on: the one filling the future it awaits, or its job's open one. */
-  #callAwaited(by: RanBy, wait: Extract<WaitTold, { kind: 'call' | 'job' }>) {
-    const { calls } = this.#seams;
-    if (wait.kind === 'call') {
-      return calls.filling(by, wait.future);
+  /**
+   * What `by` awaits by `cause`, as a page is told it: a wait's, or a future's a variable holds.
+   * A call is the one filling the future awaited, or its job's open one.
+   */
+  awaited(by: RanBy, cause: WaitCause | WaitTold): Awaited {
+    const { calls, standInOf } = this.#seams;
+    switch (cause.kind) {
+      case 'timer':
+        return { kind: 'timer', until: Number(cause.until) };
+      case 'instance':
+        return { kind: 'instance', instance: cause.instance };
+      case 'call':
+      case 'job': {
+        const call =
+          cause.kind === 'call' ? calls.filling(by, cause.future) : calls.madeByJob(by, cause.job);
+        const standIn = call === undefined ? undefined : standInOf(call.key);
+        return {
+          kind: cause.kind,
+          ...(call === undefined ? {} : { call: call.call }),
+          ...(standIn === undefined ? {} : { standIn }),
+        };
+      }
+      default:
+        return { kind: 'other' };
     }
-    return 'context' in by ? calls.madeByJob(by.context, wait.job) : undefined;
   }
 
   #shown(by: RanBy, wait: WaitTold, since: number): WaitShown {
-    const { standInOf, stepOf } = this.#seams;
-    const step = stepOf(by, wait.site);
-    const place = {
+    const step = wait.frame === undefined ? undefined : this.#seams.stepOf(by, wait.frame);
+    return {
+      ...this.awaited(by, wait),
+      since,
       site: wait.site,
       waypoint: wait.waypoint,
       ...(step === undefined ? {} : { step }),
     };
-    switch (wait.kind) {
-      case 'timer':
-        return { kind: 'timer', since, until: wait.until, ...place };
-      case 'instance':
-        return { kind: 'instance', since, instance: wait.instance, ...place };
-      case 'call':
-      case 'job': {
-        const call = this.#callAwaited(by, wait);
-        const standIn = call === undefined ? undefined : standInOf(call.key);
-        return {
-          kind: wait.kind,
-          since,
-          ...(call === undefined ? {} : { call: call.call }),
-          ...(standIn === undefined ? {} : { standIn }),
-          ...place,
-        };
-      }
-      default:
-        return { kind: 'other', since, ...place };
-    }
   }
 }
 

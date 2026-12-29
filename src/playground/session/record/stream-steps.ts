@@ -9,11 +9,11 @@
  *   write belongs to the moment it was told at, never to the statement that began it.
  * - **A ring:** past its size the oldest step is folded into the state before the window (each
  *   call running, where it stands, what its variables hold) and dropped. So the present is always
- *   that state with the window applied, whatever was dropped, and a step keeps its number.
+ *   that state with the window applied, whatever was dropped, and a step keeps its number. The
+ *   steps are an array read from a head that moves, cut once the head passed a window's worth:
+ *   shifting it at every step moved the whole window, a run telling millions.
  * - **The state at a step is found by applying the window up to it.** Keeping a state per step was
- *   rejected: a window's worth of copies, for a read a page makes once per step it shows. The
- *   present alone is kept beside it, as each event is heard, since each commit asks where its
- *   context stands.
+ *   rejected: a window's worth of copies, for a read a page makes once per step it shows.
  * - **`restored` drops what never happened** (runtime/run/compiled/recording/events.ts): the steps
  *   told since the event it names, and what followed the last one standing. One naming an event
  *   already folded away leaves no state to go back to: the window empties, the calls stay as known
@@ -28,15 +28,19 @@
  */
 
 import type { RecordEvent, Shown } from '../../../runtime/run/compiled/recording/events.ts';
+import { withParts } from '../../../runtime/run/compiled/recording/shown-parts.ts';
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 
-type EventOf<Kind extends RecordEvent['kind']> = Extract<RecordEvent, { readonly kind: Kind }>;
+type RecordEventOf<Kind extends RecordEvent['kind']> = Extract<
+  RecordEvent,
+  { readonly kind: Kind }
+>;
 
 /** An event that is a step. */
-export type StepEvent = EventOf<'call' | 'statement' | 'return' | 'unwound'>;
+export type StepEvent = RecordEventOf<'call' | 'statement' | 'return' | 'unwound'>;
 
 /** What is told between two steps. */
-type Following = EventOf<'set' | 'of'>;
+type Following = RecordEventOf<'set' | 'of'>;
 
 /** Where an event stands among all its stream was told, `restored` ones counted. */
 interface Told<Event> {
@@ -57,31 +61,11 @@ interface Cause {
 
 /** `value`, each future in it that names a frame saying what `causeOf` gives for that frame. */
 function withCauses(value: Shown, causeOf: (frame: number) => WaitCause | undefined): Shown {
-  if (value === null || typeof value !== 'object') {
-    return value;
+  if (value !== null && typeof value === 'object' && value.kind === 'future') {
+    const of = value.of ?? (value.frame === undefined ? undefined : causeOf(value.frame));
+    return of === undefined ? value : { ...value, of };
   }
-  const within = (each: Shown) => withCauses(each, causeOf);
-  switch (value.kind) {
-    case 'future': {
-      const of = value.of ?? (value.frame === undefined ? undefined : causeOf(value.frame));
-      return of === undefined ? value : { ...value, of };
-    }
-    case 'array':
-    case 'tuple':
-      return { ...value, items: value.items.map(within) };
-    case 'struct':
-    case 'variant':
-      return { ...value, fields: value.fields.map(within) };
-    case 'map':
-      return {
-        ...value,
-        entries: value.entries.map(([key, held]) => [within(key), within(held)] as const),
-      };
-    case 'shared':
-      return { ...value, value: within(value.value) };
-    default:
-      return value;
-  }
+  return withParts(value, (part) => withCauses(part, causeOf));
 }
 
 /** A call running, as it stands at some step. */
@@ -92,8 +76,6 @@ export interface FrameHeld {
   readonly library: boolean;
   /** The instruction of the statement it stands at; none before its first. */
   at: number | undefined;
-  /** The number of its last step: its call, or the statement it stands at. */
-  last: number;
   /** What each variable holds, by its position among its function's. */
   readonly variables: Map<number, Shown>;
 }
@@ -107,13 +89,8 @@ const copied = (frames: Frames): Frames =>
     [...frames].map(([frame, held]) => [frame, { ...held, variables: new Map(held.variables) }]),
   );
 
-/** Applies the step numbered `step`, `event`, to `frames`; a frame it ends stays where `ending` says so. */
-function applyStep(
-  frames: Frames,
-  step: number,
-  event: StepEvent,
-  ending: 'leaves' | 'stays',
-): void {
+/** Applies the step `event` to `frames`; a frame it ends stays where `ending` says so. */
+function applyStep(frames: Frames, event: StepEvent, ending: 'leaves' | 'stays'): void {
   const held = frames.get(event.frame);
   if (event.kind === 'call') {
     const { frame, function: called, parent, library } = event;
@@ -123,13 +100,11 @@ function applyStep(
       parent,
       library,
       at: undefined,
-      last: step,
       variables: new Map(),
     });
   } else if (event.kind === 'statement') {
     if (held !== undefined) {
       held.at = event.at;
-      held.last = step;
     }
   } else if (ending === 'leaves') {
     frames.delete(event.frame);
@@ -151,22 +126,25 @@ export interface StepRead {
   readonly step: number;
   readonly event: StepEvent;
   readonly function: number | undefined;
-  readonly changed: readonly EventOf<'set'>[];
+  readonly changed: readonly RecordEventOf<'set'>[];
 }
 
 export class StreamSteps {
   readonly #size: number;
+  /** The window's steps, from `#head` on: what stands before it left the window (the banner). */
   #steps: Step[] = [];
+  #head = 0;
   /** The number of the window's first step. */
   #first = 0;
   /** How many events were told, `restored` ones among them. */
   #told = 0;
-  /** How the calls stood before the window's first step, and how they stand now. */
+  /** How the calls stood before the window's first step. */
   readonly #before: Frames = new Map();
-  #now: Frames = new Map();
   /** Whether a step ever left the window. */
   #dropped = false;
   readonly #causes = new Map<number, Cause>();
+  /** How many of them are of a frame that ended. */
+  #endedCauses = 0;
 
   /** A stream keeping its last `size` steps. */
   constructor(size: number) {
@@ -175,11 +153,17 @@ export class StreamSteps {
 
   /** The numbers of the steps held, `last` below `first` with none; whether earlier ones were dropped. */
   get span(): { readonly first: number; readonly last: number; readonly dropped: boolean } {
-    return {
-      first: this.#first,
-      last: this.#first + this.#steps.length - 1,
-      dropped: this.#dropped,
-    };
+    return { first: this.#first, last: this.#first + this.#held - 1, dropped: this.#dropped };
+  }
+
+  /** How many steps the window holds. */
+  get #held(): number {
+    return this.#steps.length - this.#head;
+  }
+
+  /** The window's steps, the oldest first. */
+  #window(): readonly Step[] {
+    return this.#head === 0 ? this.#steps : this.#steps.slice(this.#head);
   }
 
   /** What the frame `frame`'s future is of, where its code said. */
@@ -203,8 +187,7 @@ export class StreamSteps {
         if (event.kind === 'of') {
           this.#causes.set(event.frame, { of: event.of, at, endedAt: undefined });
         }
-        applyFollowing(this.#now, event);
-        const last = this.#steps.at(-1);
+        const last = this.#held === 0 ? undefined : this.#steps.at(-1);
         if (last === undefined) {
           this.#fold(event);
         } else {
@@ -216,10 +199,10 @@ export class StreamSteps {
         const cause = event.kind === 'call' ? undefined : this.#causes.get(event.frame);
         if (cause !== undefined && event.kind !== 'statement') {
           cause.endedAt = at;
+          this.#endedCauses += 1;
         }
-        applyStep(this.#now, this.#first + this.#steps.length, event, 'leaves');
         this.#steps.push({ event, at, following: [] });
-        if (this.#steps.length > this.#size) {
+        if (this.#held > this.#size) {
           this.#drop();
         }
       }
@@ -228,8 +211,12 @@ export class StreamSteps {
 
   /** `event`, each value it tells saying what its futures of calls that ended are of (the banner). */
   #withEndedCauses<Event extends StepEvent | Following>(event: Event): Event {
-    const ended = [...this.#causes.values()].some(({ endedAt }) => endedAt !== undefined);
-    if (!ended || event.kind === 'of' || event.kind === 'statement' || event.kind === 'unwound') {
+    if (
+      this.#endedCauses === 0 ||
+      event.kind === 'of' ||
+      event.kind === 'statement' ||
+      event.kind === 'unwound'
+    ) {
       return event;
     }
     const settled = (value: Shown) =>
@@ -243,26 +230,34 @@ export class StreamSteps {
     return { ...event, value: settled(event.value) };
   }
 
-  /** The calls running now, in the order they began. */
-  get running(): readonly FrameHeld[] {
-    return [...this.#now.values()];
-  }
-
   /** The oldest step leaves the window, folded into the state before it. */
   #drop(): void {
-    const oldest = this.#steps.shift();
+    const oldest = this.#steps[this.#head];
     if (oldest === undefined) {
       return;
     }
-    applyStep(this.#before, this.#first, oldest.event, 'leaves');
+    this.#head += 1;
+    if (this.#head > this.#size) {
+      this.#steps = this.#steps.slice(this.#head);
+      this.#head = 0;
+    }
+    applyStep(this.#before, oldest.event, 'leaves');
     this.#first += 1;
     this.#dropped = true;
     for (const { event } of oldest.following) {
       this.#fold(event);
     }
-    if (oldest.event.kind === 'return' || oldest.event.kind === 'unwound') {
-      this.#causes.delete(oldest.event.frame);
+    if (oldest.event.kind !== 'call' && oldest.event.kind !== 'statement') {
+      this.#forget(oldest.event.frame);
     }
+  }
+
+  /** The cause of `frame`'s future is kept no longer. */
+  #forget(frame: number): void {
+    if (this.#causes.get(frame)?.endedAt !== undefined) {
+      this.#endedCauses -= 1;
+    }
+    this.#causes.delete(frame);
   }
 
   /** `event` into the state before the window: a value written takes its future's cause with it. */
@@ -278,14 +273,17 @@ export class StreamSteps {
   #restored(kept: number): void {
     for (const [frame, cause] of this.#causes) {
       if (cause.at >= kept) {
-        this.#causes.delete(frame);
-      } else if ((cause.endedAt ?? 0) >= kept) {
+        this.#forget(frame);
+      } else if (cause.endedAt !== undefined && cause.endedAt >= kept) {
         cause.endedAt = undefined;
+        this.#endedCauses -= 1;
       }
     }
-    const standing = this.#steps.filter(({ at }) => at < kept);
-    const horizon = this.#steps[0]?.at ?? this.#told - 1;
+    const window = this.#window();
+    const standing = window.filter(({ at }) => at < kept);
+    const horizon = window[0]?.at ?? this.#told - 1;
     this.#steps = standing;
+    this.#head = 0;
     const last = standing.at(-1);
     if (last !== undefined) {
       last.following.splice(0, last.following.length, ...last.following.filter((f) => f.at < kept));
@@ -297,7 +295,6 @@ export class StreamSteps {
         held.variables.clear();
       }
     }
-    this.#now = this.#at(this.#steps.length - 1, 'leaves');
   }
 
   /**
@@ -306,8 +303,10 @@ export class StreamSteps {
    */
   #at(index: number, ending: 'leaves' | 'stays'): Frames {
     const frames = copied(this.#before);
-    for (const [each, { event, following }] of this.#steps.slice(0, index + 1).entries()) {
-      applyStep(frames, this.#first + each, event, each === index ? ending : 'leaves');
+    for (const [each, { event, following }] of this.#window()
+      .slice(0, index + 1)
+      .entries()) {
+      applyStep(frames, event, each === index ? ending : 'leaves');
       for (const after of following) {
         applyFollowing(frames, after.event);
       }
@@ -322,13 +321,13 @@ export class StreamSteps {
    */
   read(from: number, to: number): readonly StepRead[] {
     const start = Math.max(from, this.#first) - this.#first;
-    const end = Math.min(to - this.#first, this.#steps.length - 1);
-    const read: (StepRead & { readonly changed: EventOf<'set'>[] })[] = [];
+    const end = Math.min(to - this.#first, this.#held - 1);
+    const read: (StepRead & { readonly changed: RecordEventOf<'set'>[] })[] = [];
     /** By frame: the function it is a call of. */
     const called = new Map([...this.#before].map(([frame, held]) => [frame, held.function]));
     /** By frame: the statement of the stretch it stands at, which its writes are of. */
-    const open = new Map<number, EventOf<'set'>[]>();
-    for (const [index, { event, following }] of this.#steps.entries()) {
+    const open = new Map<number, RecordEventOf<'set'>[]>();
+    for (const [index, { event, following }] of this.#window().entries()) {
       if (index > end && open.size === 0) {
         break;
       }
@@ -338,7 +337,7 @@ export class StreamSteps {
         open.delete(event.frame);
       }
       if (index >= start && index <= end) {
-        const changed: EventOf<'set'>[] = [];
+        const changed: RecordEventOf<'set'>[] = [];
         read.push({ step: this.#first + index, event, function: called.get(event.frame), changed });
         if (event.kind === 'statement') {
           open.set(event.frame, changed);
@@ -360,7 +359,7 @@ export class StreamSteps {
    */
   stackAt(step: number): readonly FrameHeld[] | undefined {
     const index = step - this.#first;
-    const asked = this.#steps[index];
+    const asked = index < 0 ? undefined : this.#steps[this.#head + index];
     if (asked === undefined) {
       return undefined;
     }
@@ -372,5 +371,21 @@ export class StreamSteps {
       frame = frame.parent === undefined ? undefined : frames.get(frame.parent);
     }
     return stack;
+  }
+
+  /**
+   * The number of the step the running frame `frame` stands at, its statement or its call; none
+   * for a frame that ended, or whose last step left the window.
+   */
+  standsAt(frame: number): number | undefined {
+    for (let index = this.#steps.length - 1; index >= this.#head; index -= 1) {
+      const kind =
+        this.#steps[index]?.event.frame === frame ? this.#steps[index]?.event.kind : undefined;
+      if (kind !== undefined) {
+        const stands = kind === 'call' || kind === 'statement';
+        return stands ? this.#first + index - this.#head : undefined;
+      }
+    }
+    return undefined;
   }
 }

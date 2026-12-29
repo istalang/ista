@@ -5,10 +5,11 @@
  */
 
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import type { Shown } from '../../../runtime/run/compiled/recording/events.ts';
+import type { Shown, ShownByKind } from '../../../runtime/run/compiled/recording/events.ts';
 import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
 import type { RecordNames } from '../../build/record-names.ts';
-import type { FutureOf, RecordedField, RecordedValue } from '../../protocol/record-protocol.ts';
+import type { Awaited } from '../../protocol/awaited.ts';
+import type { RecordedField, RecordedValue } from '../../protocol/record-protocol.ts';
 import { functionName } from './named.ts';
 
 /** What reading a value asks of the stream it is of. */
@@ -16,21 +17,8 @@ export interface Reading {
   readonly names: RecordNames;
   /** What the frame `frame`'s future is of, where its code said. */
   readonly causeOf: (frame: number) => WaitCause | undefined;
-  /** The number of the external call filling the future `future` of the stream's runs. */
-  readonly callOf: (future: number) => number | undefined;
-}
-
-function futureOf(cause: WaitCause, { callOf }: Reading): FutureOf {
-  switch (cause.kind) {
-    case 'timer':
-      return { kind: 'timer', until: Number(cause.until) };
-    case 'instance':
-      return { kind: 'context', name: cause.instance };
-    case 'call':
-      return { kind: 'call', extern: cause.extern, call: callOf(cause.future) };
-    default:
-      return cause;
-  }
+  /** `cause` as a page is told what is awaited, a wait on it alike. */
+  readonly awaited: (cause: WaitCause) => Awaited;
 }
 
 /** `values` as the parts named `names`, one past the names by its position. */
@@ -44,10 +32,8 @@ const fieldsOf = (
     value: readValue(value, reading),
   }));
 
-type Composite = Exclude<Shown, null | boolean | string | bigint | number>;
-
 /** A text cut short, as a page reads it. */
-const cutText = ({ start, length }: Extract<Composite, { kind: 'text' }>) =>
+const cutText = ({ start, length }: Extract<ShownByKind, { kind: 'text' }>) =>
   ({ kind: 'cutText', start, length }) as const;
 
 const typeName = ({ names }: Reading, type: number) => names.types[type]?.name ?? `type ${type}`;
@@ -56,7 +42,7 @@ const itemsOf = (reading: Reading, items: readonly Shown[]) =>
   items.map((each) => readValue(each, reading));
 
 /** What a value of each kind is to a page. */
-const composites: Handlers<Reading, Composite, [], RecordedValue> = {
+const composites: Handlers<Reading, ShownByKind, [], RecordedValue> = {
   absent: (_, value) => value,
   cut: (_, value) => value,
   text: (_, value) => cutText(value),
@@ -94,7 +80,7 @@ const composites: Handlers<Reading, Composite, [], RecordedValue> = {
   }),
   future: (reading, { id, of, frame }) => {
     const cause = of ?? (frame === undefined ? undefined : reading.causeOf(frame));
-    return { kind: 'future', id, of: cause && futureOf(cause, reading) };
+    return { kind: 'future', id, of: cause && reading.awaited(cause) };
   },
   shared: (reading, { id, type, value }) => ({
     kind: 'shared',

@@ -10,6 +10,7 @@
  */
 
 import { type ProgramDebug, sourcesOf } from '../../codegen/program-debug.ts';
+import { type FunctionDefinition, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 
 /** A type's name, and its parts' where it has parts: a struct's fields, an enum's variants. */
@@ -23,6 +24,12 @@ export interface RecordNames {
   readonly sources: Omit<ProgramDebug, 'lines'>;
   /** By function: its module's number; none for one that is no code. */
   readonly functionModules: readonly (number | undefined)[];
+  /**
+   * By function: the function its body calls, where its body is one statement making that one
+   * call the author wrote, and nothing else of theirs: what a block of one call runs, the short
+   * form's (`once("id") work(x)`, spec §6.5) and the same in braces.
+   */
+  readonly soleCalls: readonly (number | undefined)[];
   /** By module: its id. */
   readonly modules: readonly string[];
   readonly types: readonly TypeNames[];
@@ -34,6 +41,7 @@ export function recordNamesOf(definition: Definition): RecordNames {
     functionModules: definition.functions.map((entry) =>
       entry.kind === 'code' ? entry.module : undefined,
     ),
+    soleCalls: definition.functions.map((entry) => soleCallOf(definition, entry)),
     modules: definition.modules.map(({ id }) => id),
     types: definition.types.map((type) => ({
       name: type.name,
@@ -48,4 +56,25 @@ export function recordNamesOf(definition: Definition): RecordNames {
         : {}),
     })),
   };
+}
+
+/** The function `entry`'s body calls, where that call is all its author wrote there (`soleCalls`). */
+function soleCallOf(definition: Definition, entry: FunctionDefinition): number | undefined {
+  if (!isToldByStatement(entry)) {
+    return undefined;
+  }
+  const statements = entry.instructions.filter(({ kind }) => kind === 'statement');
+  const [call, ...others] = entry.instructions.filter(
+    (each) => each.kind === 'call' && each.written === true,
+  );
+  if (statements.length !== 1 || others.length > 0 || call?.kind !== 'call') {
+    return undefined;
+  }
+  const { callee } = call;
+  if (callee.kind === 'entry') {
+    return callee.function;
+  }
+  return callee.kind === 'instance'
+    ? definition.dictionaries[callee.dictionary]?.function
+    : undefined;
 }

@@ -26,6 +26,7 @@ export { nothingProjected, type Projected, projected } from './page/projection.t
 export { sessionTransport } from './page/session-transport.ts';
 export type { Transport } from './page/transport.ts';
 export { type OpenedPanel, type View, type Viewed, viewOf } from './page/view.ts';
+export type { Awaited } from './protocol/awaited.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type { Answered, CommandKind, CommandOf, Commands } from './protocol/page-commands.ts';
 export type {
@@ -43,7 +44,6 @@ export type {
 export { type RanBy, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
 export type {
   FrameShown,
-  FutureOf,
   RecordedField,
   RecordedStep,
   RecordedValue,

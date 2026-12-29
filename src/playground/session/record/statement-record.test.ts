@@ -186,6 +186,75 @@ describe('a waiting context', () => {
   });
 });
 
+describe('what a context runs', () => {
+  const blocks = program(
+    runtimeImport,
+    'fn twice(n: Int) -> Int: n * 2',
+    'ista async fn work(n: Int) -> Int: n + 1',
+    'live async fn main() -> Int:',
+    '  const short = await runtime.once("short") work(1)',
+    '  const braced = await runtime.once("braced") { work(2) }',
+    '  const longer = await runtime.once("longer") {',
+    '    const doubled = twice(3)',
+    '    work(doubled)',
+    '  }',
+    '  short + braced + longer',
+  );
+
+  it('is the function a block of one call calls, with its input; any other block is itself', async () => {
+    const { startMain, ended } = testing(buildOf(blocks));
+    await startMain();
+    const { contexts } = await ended();
+    const runs = (name: string) => {
+      const { function: called, input } = contexts.get(name) ?? {};
+      return { called, input };
+    };
+    expect(runs('short')).toEqual({ called: '/pkg/main.work', input: int(1) });
+    expect(runs('braced')).toEqual({ called: '/pkg/main.work', input: int(2) });
+    // Its first call is a helper's: the block is what the context runs.
+    expect(runs('longer')).toEqual({ called: '/pkg/main.main.lambda', input: undefined });
+  });
+});
+
+describe('a wait in a statement written over several lines', () => {
+  it('stands at that statement, by the call it is in and not by its line', async () => {
+    const spread = program(
+      'extern live async fn ask(question: String) -> Int',
+      'live async fn count(depth: Int) -> Int:',
+      '  if depth == 0:',
+      '    return await ask("deep")',
+      '  const below = [',
+      '    1,',
+      '    await count(depth - 1),',
+      '  ]',
+      '  below[1]',
+      'live async fn main() -> Int:',
+      '  await count(2)',
+    );
+    expect(buildOf(spread)).toMatchObject({ kind: 'built' });
+    const { startMain, leftToPerson, startIs, done } = testing(buildOf(spread));
+    await startMain();
+    await leftToPerson(1);
+    const { starts } = await startIs('main', 'waiting');
+    const [wait] = starts.get('main')?.waits ?? [];
+    expect(wait).toMatchObject({ kind: 'call', call: 1, site: { line: 4 } });
+    const { stack } = await done({ kind: 'variables', stream: 'start:main', at: wait?.step ?? -1 });
+    // The innermost of three calls of one function, each standing at a line of its own.
+    expect(stack.map((frame) => [frame.function, frame.site?.line])).toEqual([
+      ['/pkg/main.count', 4],
+      ['/pkg/main.count', 5],
+      ['/pkg/main.count', 5],
+      ['/pkg/main.main', 11],
+    ]);
+    expect(stack.map((frame) => named(frame.variables).depth)).toEqual([
+      int(0),
+      int(1),
+      int(2),
+      undefined,
+    ]);
+  });
+});
+
 describe('a future', () => {
   it('of a context says which', async () => {
     const { stackAt, viewed } = await orderingWaits();
@@ -194,7 +263,7 @@ describe('a future', () => {
     const [main] = await stackAt('start:main', wait?.step ?? -1);
     expect(named(main?.variables ?? []).pending).toMatchObject({
       kind: 'future',
-      of: { kind: 'context', name: 'job' },
+      of: { kind: 'instance', instance: 'job' },
     });
   });
 
@@ -215,10 +284,9 @@ describe('a future', () => {
     const [wait] = starts.get('main')?.waits ?? [];
     expect(wait).toMatchObject({ kind: 'call', call: 2, site: { line: 5 } });
     const { stack } = await done({ kind: 'variables', stream: 'start:main', at: wait?.step ?? -1 });
-    const extern = '/pkg/main.ask(String)';
     expect(named(stack[0]?.variables ?? [])).toMatchObject({
-      first: { kind: 'future', of: { kind: 'call', extern, call: 1 } },
-      second: { kind: 'future', of: { kind: 'call', extern, call: 2 } },
+      first: { kind: 'future', of: { kind: 'call', call: 1 } },
+      second: { kind: 'future', of: { kind: 'call', call: 2 } },
     });
     await done({ kind: 'answer', call: 2, outcome: { kind: 'value', json: '5' } });
     const moved = await until(

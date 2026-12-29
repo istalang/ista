@@ -67,11 +67,14 @@ export class Recorder {
       types: run.tables.types,
       deref: (reference) => run.places.deref(reference),
       matterOf: (future) => causeOf(run, future) ?? this.#derived.get(future),
-      frameOf: (execution) => {
-        const frame = to?.frameOf(execution);
-        return frame?.toldAt === undefined ? undefined : frame.id;
-      },
+      frameOf: (execution) => this.toldFrame(execution),
     };
+  }
+
+  /** The frame, as the stream was told it, of the async call running as `execution`; none untold. */
+  toldFrame(execution: number): number | undefined {
+    const frame = this.#to?.frameOf(execution);
+    return frame?.toldAt === undefined ? undefined : frame.id;
   }
 
   /** Whether the run tells a stream: what the run's own hooks ask before doing any work. */
