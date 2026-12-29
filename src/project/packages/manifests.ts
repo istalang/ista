@@ -20,16 +20,11 @@
  *   (`readManifest`) checks against the disk too (a program's entry), so it is read afresh.
  */
 
-import { join } from 'node:path';
 import { LRUCache } from 'lru-cache';
+import { join } from 'pathe';
 import { constantReadingOf, diagnoseModule } from '../../compiler/compile.ts';
 import type { ConstantCheck } from '../../compiler/program/constant-checks.ts';
-import {
-  buildProgram,
-  type LocatedModule,
-  type ModuleLoader,
-  type Program,
-} from '../../compiler/program/program.ts';
+import type { LocatedModule, ModuleLoader, Program } from '../../compiler/program/program.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
@@ -45,12 +40,11 @@ import {
   manifestOfReading,
   type SchemaValue,
 } from '../../packages/schema/manifest-check.ts';
-import { stdBase } from '../../stdlib/std-base.ts';
-import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
+import { programOverStd } from '../../stdlib/std-program.ts';
 import { fileLoader, locateFile } from '../file-loader.ts';
 import { lockFileName, manifestFileName, rootLock, rootManifest } from '../package-root.ts';
-import { diskFiles, type ProjectFiles } from '../project-files.ts';
-import { toolchainVersion } from '../toolchain-version.ts';
+import type { ProjectFiles } from '../project-files.ts';
+import { toolchainVersion } from '../toolchain/toolchain-version.ts';
 import { noPackages } from './package-layout.ts';
 
 /**
@@ -59,7 +53,7 @@ import { noPackages } from './package-layout.ts';
  */
 export interface PackageReading {
   readonly sideRunner: SideProgramRunner;
-  readonly files?: ProjectFiles;
+  readonly files: ProjectFiles;
 }
 
 /** A file of the schema: none written, decoded, or with problems its program's diagnostics state. */
@@ -74,7 +68,7 @@ export type SchemaRead<Value> =
  */
 export function readManifest(
   root: string,
-  { sideRunner, files = diskFiles }: PackageReading,
+  { sideRunner, files }: PackageReading,
   links: readonly Problem[] = [],
 ): SchemaRead<Manifest> {
   const file = join(root, manifestFileName);
@@ -103,10 +97,7 @@ export function readManifest(
 }
 
 /** The lockfile of the root package at `root`. */
-export function readLock(
-  root: string,
-  { sideRunner, files = diskFiles }: PackageReading,
-): SchemaRead<Lock> {
+export function readLock(root: string, { sideRunner, files }: PackageReading): SchemaRead<Lock> {
   const lockfile = lockfileAt(root, files);
   if (lockfile === undefined) {
     return { kind: 'none' };
@@ -121,10 +112,7 @@ export function readLock(
 }
 
 /** The root's lockfile as the module it is read as, when there is one. */
-export function lockfileAt(
-  root: string,
-  files: ProjectFiles = diskFiles,
-): LocatedModule | undefined {
+export function lockfileAt(root: string, files: ProjectFiles): LocatedModule | undefined {
   const file = join(root, lockFileName);
   return files.isFile(file)
     ? { id: rootLock, label: lockFileName, read: () => files.read(file) }
@@ -141,10 +129,7 @@ function schemaProgram(
   sideRunner: SideProgramRunner,
   constantChecks: readonly ConstantCheck[],
 ): Program {
-  return buildProgram(
-    { roots: [module], ...stdEnvironment([loader]), constantChecks, sideRunner },
-    stdBase(),
-  );
+  return programOverStd({ roots: [module], loaders: [loader], constantChecks, sideRunner });
 }
 
 /**
@@ -188,7 +173,7 @@ function declaredValue<Value extends Manifest | Lock>(
 /** The manifest the package at `root` declares, as resolving packages reads it, by its value alone. */
 export function declaredManifest(
   root: string,
-  { sideRunner, files = diskFiles }: PackageReading,
+  { sideRunner, files }: PackageReading,
 ): SchemaRead<Manifest> {
   const place = { root, cwd: root, packages: noPackages };
   const file = join(root, manifestFileName);
@@ -201,7 +186,7 @@ export function declaredManifest(
 /** The lock the root package at `root` declares, as resolving packages reads it. */
 export function declaredLock(
   root: string,
-  { sideRunner, files = diskFiles }: PackageReading,
+  { sideRunner, files }: PackageReading,
 ): SchemaRead<Lock> {
   const lockfile = lockfileAt(root, files);
   return lockfile === undefined

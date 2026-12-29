@@ -29,8 +29,7 @@ import type { Lock } from '../../packages/lock.ts';
 import type { Manifest } from '../../packages/manifest.ts';
 import type { Problem } from '../../packages/schema/data-decoding.ts';
 import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
-import { vendoredPathsIn } from '../vendor/package-files.ts';
-import { vendoredFolderOf, vendoredKnown } from '../vendor/vendored.ts';
+import { vendoredFolderOf, vendoredKnown, vendoredModulesIn } from '../vendor/vendored.ts';
 import { declaredLock, declaredManifest, type PackageReading, whyUnread } from './manifests.ts';
 import { type CopyFolder, noPackages, type PackageLayout } from './package-layout.ts';
 
@@ -63,7 +62,7 @@ export function packageLayoutOf(root: string, reading: PackageReading): PackageL
       const stale = [...missing, ...extra, ...changed];
       return stale.length > 0
         ? staleLayout(manifest.value, stale)
-        : layoutOf(root, resolution.graph, lock);
+        : layoutOf(root, resolution.graph, lock, reading);
     }
     default:
       return resolution satisfies never;
@@ -114,7 +113,12 @@ function unreadableProblem(
 }
 
 /** The layout of `graph`'s copies, each in the folder its entry of `lock` vendors it in. */
-function layoutOf(root: string, graph: PackageGraph, lock: Lock): PackageLayout {
+function layoutOf(
+  root: string,
+  graph: PackageGraph,
+  lock: Lock,
+  reading: PackageReading,
+): PackageLayout {
   const copies = new Map<CopyPath, CopyFolder>();
   for (const [copy, entry] of lock) {
     if (graph.copies.has(copy)) {
@@ -122,7 +126,7 @@ function layoutOf(root: string, graph: PackageGraph, lock: Lock): PackageLayout 
       copies.set(copy, {
         folder,
         source: entry.source.kind,
-        files: new Set(vendoredPathsIn(folder)),
+        files: new Set(vendoredModulesIn(folder, reading.files)),
       });
     }
   }

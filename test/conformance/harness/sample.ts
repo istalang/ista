@@ -31,6 +31,7 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
+import { diskFiles } from '../../../src/project/files/disk-files.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { testSideRunner } from '../../../src/runtime/host/side-program.test-kit.ts';
 import { isNightly } from '../../nightly.ts';
@@ -130,7 +131,7 @@ function importedBy(roots: readonly ConformanceFile[]): readonly ConformanceFile
   const { program } = loadProject(
     conformanceDirectory,
     roots.map(({ name }) => join(conformanceDirectory, name)),
-    { sideRunner: testSideRunner },
+    { files: diskFiles, sideRunner: testSideRunner },
   );
   return conformanceFiles.filter(({ name }) =>
     program.modules.has(moduleIdIn(join(conformanceDirectory, name), conformanceDirectory)),

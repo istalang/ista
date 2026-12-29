@@ -12,6 +12,7 @@ import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+import { diskFiles } from '../files/disk-files.ts';
 import { loadProject } from '../project.ts';
 import {
   app,
@@ -38,7 +39,7 @@ function rootedCodesOf(root: string, files: readonly string[], module: string): 
   const { program } = loadProject(
     root,
     files.map((file) => join(root, file)),
-    { sideRunner: testSideRunner },
+    { files: diskFiles, sideRunner: testSideRunner },
   );
   return codesIn(diagnose(program).get(module as ModuleId)?.diagnostics ?? []);
 }

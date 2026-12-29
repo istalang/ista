@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../test/project.test-kit.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
+import { keptDiskFiles } from '../../project/files/disk-files.ts';
 import {
   app,
   dependencies,
@@ -35,7 +36,7 @@ describe('the served projects', () => {
     'sub/package.ista': manifest('inner'),
     'sub/deep/inner.ista': broken,
   });
-  const projects = servedProjects(root, testSideRunner);
+  const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
   const uriOf = (path: string) => pathToFileURL(join(root, path)).href;
 
   it("give a nested package's file its own project, named as a module of that package", () => {
@@ -63,7 +64,7 @@ describe('the served projects', () => {
 describe("a copy's folder", () => {
   it('of a vendored package belongs to the root that vendors it, as the copy the lock lists first', () => {
     const root = project(app(''), dependencies);
-    const projects = servedProjects(root, testSideRunner);
+    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
     const folder = packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b')));
     const uri = pathToFileURL(join(root, folder, 'form.ista')).href;
     const served = projects.of(uri);
@@ -91,7 +92,7 @@ describe("a copy's folder", () => {
       'shared/package.ista': packageManifest('github.com/acme/shared', '0.1.0'),
       'shared/util.ista': 'fn u() -> Int: 1\n',
     });
-    const projects = servedProjects(root, testSideRunner);
+    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
     const uri = pathToFileURL(join(root, 'shared/util.ista')).href;
     const served = projects.of(uri);
     expect(served).toBe(projects.of(pathToFileURL(join(root, 'package.ista')).href));
@@ -109,7 +110,7 @@ describe("a copy's folder", () => {
       'shared/util.ista': 'fn u() -> Int: 1\n',
     });
     const root = join(outer, 'app');
-    const projects = servedProjects(root, testSideRunner);
+    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
     const uri = pathToFileURL(join(outer, 'shared/util.ista')).href;
     expect(projects.of(uri).documents.moduleOf(uri)).toBe('/mono/shared/util');
     expect(projects.of(uri)).toBe(projects.of(pathToFileURL(join(root, 'package.ista')).href));
@@ -117,7 +118,7 @@ describe("a copy's folder", () => {
 
   it('is asked of the packages above it without making a project for any of them', () => {
     const root = project(app(''), dependencies);
-    const projects = servedProjects(root, testSideRunner);
+    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
     const folder = packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b')));
     projects.of(pathToFileURL(join(root, folder, 'form.ista')).href);
     expect(projects.all()).toHaveLength(1);
@@ -128,7 +129,7 @@ describe("a copy's folder", () => {
       'package.ista': packageManifest('github.com/acme/app', '1.0.0'),
       'sub/deep/x.ista': 'fn x() -> Int: 1\n',
     });
-    const projects = servedProjects(root, testSideRunner);
+    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
     const uri = pathToFileURL(join(root, 'sub/deep/x.ista')).href;
     expect(projects.of(uri).documents.moduleOf(uri)).toBe('/pkg/sub/deep/x');
     writeFileSync(join(root, 'sub/package.ista'), packageManifest('github.com/acme/sub', '1.0.0'));
@@ -145,7 +146,7 @@ describe("a copy's folder", () => {
       'shared/package.ista': packageManifest('github.com/acme/shared', '0.1.0'),
       'shared/util.ista': 'fn u() -> Int: 1\n',
     });
-    const projects = servedProjects(root, testSideRunner);
+    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
     const uri = pathToFileURL(join(root, 'shared/util.ista')).href;
     expect(projects.of(uri).documents.moduleOf(uri)).toBe('/mono/shared/util');
     writeFileSync(join(root, 'package.ista'), packageManifest('github.com/acme/app', '1.0.0'));

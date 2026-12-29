@@ -370,8 +370,8 @@ snapshot another program runs is `translated` into its terms.
 - **What a host hears as it happens** (`HostReports`, `host/binding.ts`): `committed`, each commit
   of an instance (`Commit`) with where it waits, what made it (`Resident.parent`) and whether the
   program's own work ran in the segment (`own`, `Executions.ranOwn`: a call into the instance no
-  job loop made, or a call of the program's packages resumed, or the std's that such code awaits;
-  any other is the job loop's bookkeeping); `waiting`, a live run's waits each time they change,
+  job loop made, or a call of the program's packages resumed; any other is the job loop's
+  bookkeeping, or a step of the std's alone); `waiting`, a live run's waits each time they change,
   since it commits nothing; `delegated`, a job with the author's line that led to it, told at its
   commit. A wait (`Wait`, `run/executions/waits.ts`) is a parked
   call's on something outside its run, at the nearest line of the author's own code (`Site`: the

@@ -7,6 +7,7 @@ import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import type { StdSources } from '../../stdlib/stdlib-loader.ts';
+import { keptDiskFiles } from '../files/disk-files.ts';
 import { loadProject } from '../project.ts';
 import { app, d, forms, project } from './packages.test-kit.ts';
 
@@ -23,6 +24,7 @@ function loading(api: string, main: string, std?: StdSources) {
   ]);
   return () =>
     loadProject(root, [join(root, 'main.ista')], {
+      files: keptDiskFiles,
       sideRunner: testSideRunner,
       ...(std === undefined ? {} : { std }),
     });

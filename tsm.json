@@ -50,6 +50,9 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
+      // Whose code an entry is, both readings in one home though one reader asks the second
+      // (`isProgramCode`, a commit's): apart, the question had two homes.
+      "src/runtime/run/compiled/code-owners.ts",
       // What a `ResultSource`'s relation means, each question beside the type though one reader
       // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
@@ -77,8 +80,6 @@
       "src/definition/analysis/host-externs.ts",
       // An extern key's text read back: the inverse of extern-key.ts, whose spelling it follows.
       "src/definition/keys/key-reading.ts",
-      // `@istalang/ista/externs`: a host's own binding of a linked package's externs, as `ista run` binds.
-      "src/runtime/host/boundary/mounted-externs.ts",
       // Beneath every layer: the language's vocabulary, generic structures and source text.
       "src/foundation/language/**",
       "src/foundation/structures/**",
@@ -164,12 +165,15 @@
       "src/compiler/binder/entities/types.ts",
       // Namespace entities.
       "src/compiler/binder/entities/namespaces.ts",
-      // Where a vendored copy lies and whether it holds what the lock recorded (proposal 18): one
-      // home for the loader and the package manager, though only the manager asks for the hash.
-      "src/project/vendor/vendored.ts",
+      // Whether a vendored copy holds what the lock recorded (proposal 18): beside where it lies
+      // (vendored.ts), the layout's one home, though only the package manager asks for the hash.
+      "src/project/vendor/vendored-state.ts",
       // What a module asks of its host, read from its tree: apps reach trees only through the
       // program layer (depcruise), so the package manager's reading lives here.
       "src/compiler/program/extern-heads.ts",
+      // The loading core's entry, which does no I/O and knows no std: every app's program is
+      // assembled over it in one place (stdlib/std-program.ts), which is then its one caller.
+      "src/compiler/program/program.ts",
       // What a Program answers of a module: roles and privacy (§13.1).
       "src/compiler/program/modules.ts",
       // Bind's phase contract: the bindings its constructors build.
@@ -589,7 +593,7 @@
       // either, and no part of a built program's runtime library (live/).
       "src=14",
       // One folder per std module that has natives, beside the registry and loader files.
-      "src/stdlib=23",
+      "src/stdlib=24",
       // A body's analysis: its record, its context's contract, its operation table, its captures and
       // the openings it notes for the copy demands, beside one folder per concern they share.
       "src/compiler/checker/rules/lifetimes/analysis=12",

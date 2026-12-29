@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { builtModule, releaseModule } from '../../../codegen/build/built-module.ts';
+import { builtModule } from '../../../codegen/build/built-module.ts';
+import { releaseModule } from '../../../codegen/build/release-module.ts';
 import { builtProgram } from '../../../live/built-program.test-kit.ts';
 import { call, recordingStore, testRuntime } from '../../runtime.test-kit.ts';
 import { compiled, recording } from './host-contexts.test-kit.ts';

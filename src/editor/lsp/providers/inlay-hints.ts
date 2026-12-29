@@ -1,6 +1,6 @@
 /** Inlay hints (editor/language-service/inlay-hints.ts), as LSP's type hints. */
 
-import { InlayHintKind } from 'vscode-languageserver/node';
+import { InlayHintKind } from 'vscode-languageserver';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import { inlayHintsIn } from '../../language-service/inlay-hints.ts';
 import { spanOf } from '../locations.ts';

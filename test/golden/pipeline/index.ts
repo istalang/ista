@@ -13,7 +13,7 @@
  */
 
 import { join } from 'node:path';
-import { loadHostModule } from '../../../src/cli/hosts/host-module.ts';
+import { hostModuleUrl } from '../../../src/cli/hosts/host-module.ts';
 import { overCheckedStd } from '../../../src/compiler/binder/bind.test-kit.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
@@ -25,8 +25,10 @@ import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import { failureMessage } from '../../../src/foundation/language/failure-messages.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
+import { diskFiles } from '../../../src/project/files/disk-files.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
+import { importedHostModule } from '../../../src/runtime/host/boundary/host-modules.ts';
 import {
   callHostExtern,
   type HostCall,
@@ -95,6 +97,7 @@ export function loadedApart(directory: string, path: string, text: string) {
 function loadedOver(previous: ParsedModules, directory: string, path: string, text: string) {
   const id = moduleIdIn(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
+    files: diskFiles,
     buffers: [{ id, label: path, read: () => text }],
     sideRunner: testSideRunner,
     previous,
@@ -159,11 +162,15 @@ let hostLoads = 0;
 
 /**
  * The externs of the host module at `path`, as an instance of its own: a module may keep what it
- * served, and runs may overlap (a run a timed-out test left going, with the next test's).
+ * served in its top-level state, and runs may overlap (a run a timed-out test left going, with the
+ * next test's). A URL of its own is a module of its own, whatever other loads are in flight;
+ * resetting a module registry instead is global, so two loads overlapping would share one module.
  */
 async function freshHost(path: string): Promise<HostExterns> {
   hostLoads += 1;
-  const loaded = await loadHostModule(path, String(hostLoads));
+  const url = new URL(hostModuleUrl(path));
+  url.searchParams.set('instance', String(hostLoads));
+  const loaded = await importedHostModule(url.href, path);
   if (loaded.kind === 'unfit') {
     throw new Error(loaded.problem);
   }

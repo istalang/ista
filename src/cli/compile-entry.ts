@@ -112,6 +112,7 @@ function loadedEntry(
     return located;
   }
   const { program, place, named, unloadable } = loadProject(environment.cwd, [located.path], {
+    files: environment.files,
     root: located.root,
     sideRunner,
   });
@@ -166,13 +167,13 @@ function entryFileOf(
   entry: string | undefined,
   sideRunner: SideProgramRunner,
 ): (Pick<LoadedEntry, 'path' | 'listed'> & { readonly root: string }) | Stopped {
-  const { cwd } = environment;
+  const { cwd, files } = environment;
   if (entry !== undefined && !isProgramName(entry)) {
     const path = entry.endsWith('.ista') ? entry : `${entry}.ista`;
-    return { path, root: packageRootOf(dirname(resolve(cwd, path))), listed: undefined };
+    return { path, root: packageRootOf(dirname(resolve(cwd, path)), files), listed: undefined };
   }
-  const root = packageRootOf(cwd);
-  const read = readManifest(root, { sideRunner });
+  const root = packageRootOf(cwd, files);
+  const read = readManifest(root, { files, sideRunner });
   if (read.kind === 'invalid') {
     reportDiagnostics(diagnose(read.program), environment.writeError);
     return { exit: exitCodes.problems };

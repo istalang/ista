@@ -5,11 +5,7 @@
  * without its handlers or the other way around.
  */
 
-import type {
-  ClientCapabilities,
-  Connection,
-  ServerCapabilities,
-} from 'vscode-languageserver/node';
+import type { ClientCapabilities, Connection, ServerCapabilities } from 'vscode-languageserver';
 import type { ServedProjects } from '../served-projects.ts';
 
 export interface Provider {

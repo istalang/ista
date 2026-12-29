@@ -13,6 +13,7 @@ import { isStdModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { isWrittenName } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
+import { keptDiskFiles } from '../../../project/files/disk-files.ts';
 import { loadProject } from '../../../project/project.ts';
 import { findProjectSources } from '../../../project/sources.ts';
 import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
@@ -169,8 +170,8 @@ describe('the names denoting a declaration across the corpus', () => {
   }, () => {
     const { program } = loadProject(
       conformanceDirectory,
-      findProjectSources(conformanceDirectory),
-      { sideRunner: testSideRunner },
+      findProjectSources(conformanceDirectory, keptDiskFiles),
+      { files: keptDiskFiles, sideRunner: testSideRunner },
     );
     const byEntity = namesByEntity(program);
     const missed = [...byEntity.values()]

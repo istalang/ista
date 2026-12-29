@@ -23,6 +23,7 @@
   },
   "workspaces": [
     "examples",
+    "playground",
     "website"
   ],
   "files": [
@@ -47,6 +48,10 @@
       "types": "./dist/formatter/format.d.ts",
       "default": "./dist/formatter/format.js"
     },
+    "./language-server": {
+      "types": "./dist/editor/lsp/language-server.d.ts",
+      "default": "./dist/editor/lsp/language-server.js"
+    },
     "./documentation": {
       "types": "./dist/documentation/index.d.ts",
       "default": "./dist/documentation/index.js"
@@ -54,6 +59,10 @@
     "./live": {
       "types": "./dist/live/program.d.ts",
       "default": "./dist/live/program.js"
+    },
+    "./browser-shims": {
+      "types": "./dist/live/browser-shims.d.ts",
+      "default": "./dist/live/browser-shims.js"
     },
     "./host": {
       "types": "./dist/hosting/host.d.ts",
@@ -86,12 +95,24 @@
     "./refusal": {
       "types": "./dist/runtime/refusal.d.ts",
       "default": "./dist/runtime/refusal.js"
+    },
+    "./compiler": {
+      "types": "./dist/compiler/entry.d.ts",
+      "default": "./dist/compiler/entry.js"
+    },
+    "./language-service": {
+      "types": "./dist/editor/language-service/workspace.d.ts",
+      "default": "./dist/editor/language-service/workspace.js"
+    },
+    "./interface": {
+      "types": "./dist/definition/formats/interface.d.ts",
+      "default": "./dist/definition/formats/interface.js"
     }
   },
   "scripts": {
-    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild @istalang/ista --ignore-scripts --silent",
-    "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p website",
-    "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples website",
+    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild @istalang/ista --ignore-scripts --silent && npm run build --silent --workspace playground",
+    "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p playground && tsc -p website",
+    "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples playground website",
     "fix": "biome check --write",
     "own-install": "node scripts/own-install.ts",
     "test": "vitest run --project quick --bail=1",
@@ -107,7 +128,7 @@
     "verify": "npm run build && npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run test:std && npm run site",
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
-    "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p website/tsconfig.json cohesion",
+    "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p playground/tsconfig.json -p website/tsconfig.json cohesion",
     "citations": "stale=$(tsm mentions --stale docs/reuse docs/arch) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
     "sweep:comments": "node --import ./scripts/ista-text-hook.ts scripts/formatter-comment-sweep.ts",
@@ -148,6 +169,7 @@
     "commander": "15.0.0",
     "lossless-json": "4.3.3",
     "lru-cache": "11.5.3",
+    "pathe": "2.0.3",
     "prettier": "3.9.10",
     "re2js": "2.9.0",
     "semver": "7.8.5",

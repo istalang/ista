@@ -1,9 +1,9 @@
 /**
- * The toolchain's own files, under its root: two levels up from this module, in `src` and in
+ * The toolchain's own files, under its root: three levels up from this module, in `src` and in
  * `dist` alike. There stand its npm manifest (toolchain-version.ts) and, in a checkout of the
  * toolchain, the sources of its std modules (`src/stdlib/<name>/<name>.ista`, as
  * stdlib/std-sources.ts imports them), which a project naming one loads as that std module rather
- * than as a file of its own (project.ts): its externs are natives, and the prelude it may be is
+ * than as a file of its own (../project.ts): its externs are natives, and the prelude it may be is
  * no second prelude.
  *
  * A std source is told by its place in the running toolchain's checkout, never by its text, which
@@ -15,11 +15,11 @@
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sourceExtension } from '../foundation/language/names/source-files.ts';
-import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
-import type { ProjectFiles } from './project-files.ts';
+import { sourceExtension } from '../../foundation/language/names/source-files.ts';
+import { type StdModuleName, stdModuleSources } from '../../stdlib/std-sources.ts';
+import { orNothing } from '../errno.ts';
 
-const toolchainRoot = fileURLToPath(new URL('../../', import.meta.url));
+const toolchainRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** The path of the toolchain's file at `path`, relative to its root. */
 export function toolchainFile(path: string): string {
@@ -44,13 +44,10 @@ function stdModulesUnder(root: string): ReadonlyMap<string, StdModuleName> {
 }
 
 /**
- * The std module whose source is the file at the absolute path `file` of `files`; none for any
- * other file, and for one the disk doesn't hold, such as an editor's unsaved buffer.
+ * The std module whose source is the file at the absolute path `file`, as the disk resolves it;
+ * none for any other file, and for one the disk doesn't hold, such as an editor's unsaved buffer.
  */
-export function stdModuleSourcedAt(
-  file: string,
-  files: Pick<ProjectFiles, 'resolvedPath'>,
-): StdModuleName | undefined {
-  const resolved = files.resolvedPath(file);
+export function stdModuleSourcedAt(file: string): StdModuleName | undefined {
+  const resolved = orNothing(() => realpathSync.native(file));
   return resolved === undefined ? undefined : stdModulesBySourceOnDisk().get(resolved);
 }

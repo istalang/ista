@@ -13,19 +13,19 @@
  *   lock lists first among those whose folder holds it most closely (`copyHolding`).
  */
 
-import { isAbsolute, relative, sep } from 'node:path';
+import { isAbsolute, relative } from 'pathe';
 import type { PackageIdentity } from '../../compiler/program/program.ts';
 import { noMounts, type PackageMounts } from '../../foundation/language/names/import-paths.ts';
 import { type CopyPath, rootCopy } from '../../foundation/language/names/package-paths.ts';
 import type { Pinned } from '../../packages/lock.ts';
 import type { Problem } from '../../packages/schema/data-decoding.ts';
 
-/** Where a dependency's copy lies: its folder, and the files of it the vendored set holds. */
+/** Where a dependency's copy lies: its folder, and the modules of it the vendored set holds. */
 export interface CopyFolder {
   readonly folder: string;
   /** Whether it is a folder of the root's repository, or one fetched from Git. */
   readonly source: Pinned['kind'];
-  /** Its vendored files' `/`-separated paths (vendor/package-files.ts), which alone it serves. */
+  /** Its vendored modules' `/`-separated paths (vendor/vendored.ts), which alone it serves. */
   readonly files: ReadonlySet<string>;
 }
 
@@ -63,8 +63,7 @@ export function copyHolding(
   const folders = [...layout.copies].map(([copy, { folder }]) => [copy, folder] as const);
   for (const [copy, folder] of [[rootCopy, root] as const, ...folders]) {
     const path = relative(folder, file);
-    const inside =
-      path !== '' && !path.startsWith(`..${sep}`) && path !== '..' && !isAbsolute(path);
+    const inside = path !== '' && !path.startsWith('../') && path !== '..' && !isAbsolute(path);
     if (inside && (held === undefined || folder.length > held.folder.length)) {
       held = { copy, folder, path };
     }

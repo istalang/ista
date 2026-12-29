@@ -23,6 +23,7 @@ import { constantEvaluatorOf } from '../../src/compiler/lowering/synthesized/sid
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { SideProgramRunner } from '../../src/definition/run/side-programs.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
+import { diskFiles } from '../../src/project/files/disk-files.ts';
 import { loadProject } from '../../src/project/project.ts';
 import { findProjectSources } from '../../src/project/sources.ts';
 import { longTestTimeout } from '../timeouts.ts';
@@ -49,7 +50,10 @@ it('lowers and writes each function the tables share once', {
       return runner.run(side);
     },
   };
-  const { program } = loadProject(folder, findProjectSources(folder), { sideRunner: counting });
+  const { program } = loadProject(folder, findProjectSources(folder, diskFiles), {
+    files: diskFiles,
+    sideRunner: counting,
+  });
   let lowered = 0;
   const checker = checkProgram(program, {
     evaluatorOf: constantEvaluatorOf(counting, () => {

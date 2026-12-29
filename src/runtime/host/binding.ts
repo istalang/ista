@@ -55,9 +55,10 @@ export interface Commit {
    */
   readonly parent: string | undefined;
   /**
-   * Whether the program's own code ran in the segment, its author's or a library's, or the std's
-   * that such code awaits, or the segment ended the instance. Any other is the runtime's
-   * bookkeeping: the job loop taking over, taking a job, letting go of one.
+   * Whether the program's own work ran in the segment (a call into the instance no job loop made,
+   * or code of its packages resumed, its author's or a library's), or the segment ended the
+   * instance. Any other is the runtime's bookkeeping: the job loop taking over, taking a job,
+   * letting go of one, or a step of the std's alone.
    */
   readonly own: boolean;
   /**

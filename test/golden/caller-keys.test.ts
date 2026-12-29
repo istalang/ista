@@ -14,7 +14,7 @@ import { programModule } from '../../src/compiler/program/modules.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
 import { calleeNameOf } from '../../src/compiler/syntax/expressions/calls/readings.ts';
 import { nodesUnder } from '../../src/compiler/syntax/tree/traversal.ts';
-import { toolchainVersion } from '../../src/project/toolchain-version.ts';
+import { toolchainVersion } from '../../src/project/toolchain/toolchain-version.ts';
 
 const source = new URL('./caller-keys/callers.ista', import.meta.url);
 const file = new URL('./caller-keys/callers.txt', import.meta.url);

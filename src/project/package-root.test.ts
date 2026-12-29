@@ -10,6 +10,7 @@ import { tempProject } from '../../test/project.test-kit.ts';
 import { diagnose } from '../compiler/compile.ts';
 import { programDiagnostics } from '../compiler/program/diagnostics.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
+import { diskFiles } from './files/disk-files.ts';
 import { packageRootOf } from './package-root.ts';
 import { loadProject } from './project.ts';
 import { findProjectSources } from './sources.ts';
@@ -23,14 +24,14 @@ describe('packageRootOf', () => {
       'a/b/c.ista': '',
       'n/package.ista': manifest,
     });
-    expect(packageRootOf(join(root, 'a', 'b'))).toBe(root);
-    expect(packageRootOf(root)).toBe(root);
-    expect(packageRootOf(join(root, 'n'))).toBe(join(root, 'n'));
+    expect(packageRootOf(join(root, 'a', 'b'), diskFiles)).toBe(root);
+    expect(packageRootOf(root, diskFiles)).toBe(root);
+    expect(packageRootOf(join(root, 'n'), diskFiles)).toBe(join(root, 'n'));
   });
 
   it('is the start itself when no directory above holds a manifest', () => {
     const root = tempProject({ 'a/b.ista': '' });
-    expect(packageRootOf(join(root, 'a'))).toBe(join(root, 'a'));
+    expect(packageRootOf(join(root, 'a'), diskFiles)).toBe(join(root, 'a'));
   });
 });
 
@@ -45,7 +46,7 @@ describe("a package's sources", () => {
       'shared/deep/c.ista': '',
     });
     const relative = (path: string) => path.slice(root.length + 1);
-    expect(findProjectSources(join(root, 'src')).map(relative)).toEqual([
+    expect(findProjectSources(join(root, 'src'), diskFiles).map(relative)).toEqual([
       'package.ista',
       'src/a.ista',
     ]);
@@ -57,7 +58,10 @@ describe("a package's sources", () => {
       'package-lock.ista': '',
       'main.ista': "from '/pkg/package' import * as p\nfrom '/pkg/package-lock' import * as l\n",
     });
-    const { program } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner });
+    const { program } = loadProject(root, ['main.ista'], {
+      files: diskFiles,
+      sideRunner: testSideRunner,
+    });
     const [main] = [...diagnose(program).values()];
     expect(main?.diagnostics.map(({ code }) => code)).toEqual([
       programDiagnostics.unresolvedImport.code,
@@ -73,6 +77,7 @@ describe("a package's sources", () => {
       'shared/deep/c.ista': '',
     });
     const { program, unloadable } = loadProject(root, ['main.ista', 'shared/b.ista'], {
+      files: diskFiles,
       sideRunner: testSideRunner,
     });
     expect(unloadable).toEqual([{ path: 'shared/b.ista', reason: 'nested' }]);
@@ -85,7 +90,10 @@ describe("a package's sources", () => {
 
   it('are named in diagnostics from where the toolchain runs, below the root', () => {
     const root = tempProject({ 'package.ista': manifest, 'src/a.ista': 'fn f() -> Int: "x"\n' });
-    const { program } = loadProject(join(root, 'src'), ['a.ista'], { sideRunner: testSideRunner });
+    const { program } = loadProject(join(root, 'src'), ['a.ista'], {
+      files: diskFiles,
+      sideRunner: testSideRunner,
+    });
     const labels = [...program.modules.values()].map(({ tree }) => tree.source.path);
     expect(labels).toContain('a.ista');
   });

@@ -23,6 +23,7 @@ import type { Program } from '../../compiler/program/program.ts';
 import { scan } from '../../compiler/scanner/scan.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
+import { keptDiskFiles } from '../../project/files/disk-files.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { Workspace } from '../language-service/workspace.ts';
@@ -59,11 +60,10 @@ export const corpus: Corpus = {
   files: sampledWithImports(),
 };
 
-export const corpusDocumentsOf = projectDocuments(
-  corpus.directory,
-  () => corpusNothingOpen,
-  testSideRunner,
-);
+export const corpusDocumentsOf = projectDocuments(corpus.directory, () => corpusNothingOpen, {
+  files: keptDiskFiles,
+  sideRunner: testSideRunner,
+});
 
 /** Every corpus module, by its file's URI, then every std module, by its document's (`uriOf`). */
 export const corpusDocuments: readonly OpenDocument[] = [
@@ -125,7 +125,9 @@ async function corpusClient(): Promise<CorpusClient> {
  * A workspace over the corpus project, loaded as the server's loads it, which only `readEdited`
  * writes to, and writes back.
  */
-const corpusWorkspace = new Workspace(projectProgramLoader(corpus.directory, testSideRunner));
+const corpusWorkspace = new Workspace(
+  projectProgramLoader(corpus.directory, { files: keptDiskFiles, sideRunner: testSideRunner }),
+);
 
 /**
  * The corpus project as the server loads it, which the corpus client's documents equal: the

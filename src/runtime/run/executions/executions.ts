@@ -17,9 +17,9 @@
 import { frameOf, ownedParametersOf, type RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
-import { stdRoot } from '../../../foundation/language/names/path-segments.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { JobLink } from '../../natives/instance-capabilities.ts';
+import { isProgramCode } from '../compiled/code-owners.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
 import type { Invocation } from '../instances/invocations.ts';
@@ -72,8 +72,6 @@ export class Executions {
   lastParked: Execution | undefined;
   /** How many steps of the program's own work ran since the instance last committed (`ranOwn`). */
   #ownSteps = 0;
-  /** The std's calls resumed since then, any of which the program's code may await. */
-  readonly #resumedStd = new Set<Execution>();
 
   constructor(seams: ExecutionSeams) {
     this.#seams = seams;
@@ -103,35 +101,20 @@ export class Executions {
     this.#ownSteps += invocation.ofJobLoop === true ? 0 : 1;
   }
 
-  /** Notes that `resumed` runs on (`ranOwn`). */
-  #ran(resumed: Execution): void {
-    if (isProgramCode(this.#seams.tables, resumed.frame.function)) {
-      this.#ownSteps += 1;
-    } else if (this.#ownSteps === 0) {
-      this.#resumedStd.add(resumed);
-    }
-  }
-
   /**
    * Whether the program's own work ran since the instance last committed: a call into the instance
-   * began that no job loop made, a call of its own packages' code resumed, its author's or a
-   * library's, or one of the std's that such code awaits. A segment with none is the runtime's
-   * bookkeeping (a job loop's). Never noted at each plain call, a cost on the hot path: a plain
-   * function of the program's is counted by the call into the instance that reached it, or by
-   * the call awaiting the std's code that called it, read from the chain when asked.
+   * began that no job loop made, or a call of its own packages' code resumed, its author's or a
+   * library's. A segment with none is the runtime's bookkeeping (a job loop's), or the std's own
+   * step under the program's wait. Never noted at each plain call, a cost on the hot path: a
+   * plain function of the program's is counted by the call into the instance that reached it.
    */
   ranOwn(): boolean {
-    const isOwn = ({ function: index }: Frame) => isProgramCode(this.#seams.tables, index);
-    return (
-      this.#ownSteps > 0 ||
-      [...this.#resumedStd].some((call) => call.parked && this.awaitersOf(call).some(isOwn))
-    );
+    return this.#ownSteps > 0;
   }
 
   /** Begins what the next commit tells: nothing ran, nothing parked. */
   committed(): void {
     this.#ownSteps = 0;
-    this.#resumedStd.clear();
     this.parkedSinceCommit = false;
   }
 
@@ -256,7 +239,7 @@ export class Executions {
     }
     this.#running.push(execution);
     const { frame } = execution;
-    this.#ran(execution);
+    this.#ownSteps += isProgramCode(this.#seams.tables, frame.function) ? 1 : 0;
     frame.decision = decision as Value;
     execution.parked = false;
     try {
@@ -369,14 +352,4 @@ export class Executions {
       this.#live.add(execution);
     }
   }
-}
-
-/**
- * Whether entry `index` of `program` is code of the program's own packages, its author's or a
- * library's: any code but the std's, which is the language's and its runtime's own.
- */
-function isProgramCode(program: Pick<RunTables, 'functions' | 'modules'>, index: number): boolean {
-  const entry = program.functions[index];
-  const module = entry?.kind === 'code' ? program.modules[entry.module]?.id : undefined;
-  return module !== undefined && !module.startsWith(`${stdRoot}/`);
 }

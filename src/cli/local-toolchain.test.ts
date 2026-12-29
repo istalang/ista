@@ -7,7 +7,7 @@ import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempProject as project } from '../../test/project.test-kit.ts';
-import { toolchainFile } from '../project/toolchain-files.ts';
+import { toolchainFile } from '../project/toolchain/toolchain-files.ts';
 import { localToolchain } from './local-toolchain.ts';
 
 const installed = 'node_modules/@istalang/ista';

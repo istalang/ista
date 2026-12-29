@@ -21,7 +21,7 @@ A Definition is persisted for an instance's whole life as avsc bytes in a versio
 (`formats/binary-format.ts`), keyed by their SHA-256. Its zod schema is the one description: the Avro
 type is derived from it once (`formats/avro/`), and zod never runs on a Definition. A decoded
 Definition is plain objects, an absent optional field absent, as lowering builds it. avsc is
-imported through its types-only entry; a browser bundle shims the `buffer` and `util` it needs. Everything that
+imported through its types-only entry; a browser bundle shims the `buffer` and `util` it needs (`browserShims`, live/browser-shims.ts). Everything that
 carries one carries an `EncodedDefinition` (value, bytes, hash), made and read by `definition.ts`
 alone, so a change of encoding stays there; a built module carries the run tables instead (Run
 tables). The host checks the envelope before admitting an in-memory deployment and when loading a

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 /**
  * The `ista` executable: binds the CLI to this process's working directory, output streams, exit
  * code and running out of work (`beforeExit`, which Node emits when nothing is left that could
@@ -11,6 +12,7 @@
 
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
+import { diskFiles } from '../project/files/disk-files.ts';
 import { runCli } from './cli.ts';
 import { type ExitCode, exitCodes } from './command.ts';
 import { workerSideRunnerOf } from './commands/side-runs/runners.ts';
@@ -28,6 +30,7 @@ process.exitCode =
 function ownRun(): Promise<ExitCode> {
   return runCli(process.argv.slice(2), {
     cwd: process.cwd(),
+    files: diskFiles,
     write: (text) => process.stdout.write(text),
     writeError: (text) => process.stderr.write(text),
     idle: new Promise((resolve) => {

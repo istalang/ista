@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { tempProject } from '../../../../test/project.test-kit.ts';
 import { formatText } from '../../../formatter/format.ts';
+import { diskFiles } from '../../../project/files/disk-files.ts';
 import { manifestFileName } from '../../../project/package-root.ts';
 import { readManifest } from '../../../project/packages/manifests.ts';
 import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
@@ -16,7 +17,7 @@ import { manifestText } from './manifest.ts';
 /** `written` read back from a project on disk. */
 function readBack(written: string) {
   const root = tempProject({ [manifestFileName]: written, 'main.ista': 'fn main() -> Int: 1\n' });
-  return readManifest(root, { sideRunner: testSideRunner });
+  return readManifest(root, { files: diskFiles, sideRunner: testSideRunner });
 }
 
 /** The fields a manifest leaves at their defaults. */
