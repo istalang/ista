@@ -1,0 +1,33 @@
+diff --color -ru /Users/arash/Projects/istalang/.work/playground--p0/src/compiler/lowering/synthesized/boundary/program-interface/assemble.ts src/compiler/lowering/synthesized/boundary/program-interface/assemble.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/compiler/lowering/synthesized/boundary/program-interface/assemble.ts	2026-12-29 19:45:10
++++ src/compiler/lowering/synthesized/boundary/program-interface/assemble.ts	2026-12-29 19:51:18
+@@ -88,8 +88,12 @@
+   leaves: ReadonlyMap<ConstantLeaf, JsonValue | undefined>,
+ ): JsonValue {
+   switch (json.kind) {
+-    case 'leaf':
+-      return leaves.get(json.leaf) ?? unreachable("The leaves' program wrote every leaf.");
++    case 'leaf': {
++      const written = leaves.get(json.leaf);
++      return written === undefined
++        ? unreachable("The leaves' program wrote every leaf.")
++        : written;
++    }
+     case 'key':
+       return json.key;
+     case 'text':
+diff --color -ru /Users/arash/Projects/istalang/.work/playground--p0/src/compiler/lowering/synthesized/boundary/program-interface/constant-export.ts src/compiler/lowering/synthesized/boundary/program-interface/constant-export.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/compiler/lowering/synthesized/boundary/program-interface/constant-export.ts	2026-12-29 19:45:10
++++ src/compiler/lowering/synthesized/boundary/program-interface/constant-export.ts	2026-12-29 19:51:18
+@@ -151,7 +151,10 @@
+         return this.#function(form, type, at);
+       case 'member':
+         if (!this.#lowering.checker.json.tellsMembersApart(form.holder)) {
+-          return this.#refuse(at, `this part needs ${noJsonFormText('union')}`);
++          // A union with a codec of its own (`Json`) says by it which member it holds.
++          return this.#lowering.checker.json.codecOf(type, 'write') === undefined
++            ? this.#refuse(at, `this part needs ${noJsonFormText('union')}`)
++            : this.#leaf({ form, type }, at);
+         }
+         // `none` is an optional's only member without a value of its own (§17.4).
+         return form.value.kind === 'primitive' && form.value.value === null

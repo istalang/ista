@@ -1,0 +1,814 @@
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/playground/protocol.ts src/playground/protocol.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/playground/protocol.ts	1970-01-01 02:00:00
++++ src/playground/protocol.ts	2026-12-29 19:54:25
+@@ -0,0 +1,47 @@
++/** The messages between a session and its runner. JSON of the program crosses as canonical text. */
++export type Json = string;
++export type Outcome =
++  | { readonly kind: 'value'; readonly json: Json }
++  | { readonly kind: 'crash'; readonly message: string };
++export interface HostAddress { readonly host: string; readonly url: string }
++/** What the session asks, each numbered so `quiet` says which it has seen. */
++export type Ask = { readonly n: number } & (
++  | { readonly kind: 'load'; readonly program: string; readonly hosts: readonly HostAddress[]; readonly now: bigint }
++  | { readonly kind: 'start'; readonly name: string; readonly function: string; readonly arguments: Json }
++  | { readonly kind: 'call'; readonly id: string; readonly context: string; readonly function: string; readonly arguments: Json }
++  | { readonly kind: 'settle'; readonly call: number; readonly outcome: Outcome }
++  | { readonly kind: 'fire'; readonly instance: string; readonly at: bigint; readonly now: bigint }
++  | { readonly kind: 'time'; readonly now: bigint }
++  /** Answered at once by the runner's event loop, so silence means its thread is busy. */
++  | { readonly kind: 'ping' }
++  /** Keeps the contexts running with no live code of the program's. */
++  | { readonly kind: 'serve' }
++  | { readonly kind: 'command'; readonly standIn: string; readonly command: unknown }
++);
++export interface TimerDue { readonly instance: string; readonly live: boolean; readonly at: bigint }
++export interface StandInInfo { readonly id: string; readonly host: string; readonly summary?: string; readonly panels: readonly unknown[] }
++export type Told =
++  | { readonly kind: 'pong' }
++  | { readonly kind: 'failed'; readonly message: string }
++  | { readonly kind: 'loaded'; readonly standIns: readonly StandInInfo[]; readonly unanswered: readonly string[]; readonly refusals: readonly string[] }
++  | { readonly kind: 'published'; readonly standIn: string; readonly state: unknown }
++  | { readonly kind: 'needsPerson'; readonly standIn: string; readonly open: boolean }
++  | { readonly kind: 'called'; readonly call: number; readonly key: string; readonly arguments: Json; readonly instance: string; readonly delegatedBy: string | undefined; readonly trace: string; readonly by: string | undefined; readonly waits: boolean }
++  | { readonly kind: 'described'; readonly call: number; readonly words: { readonly title?: string; readonly result?: string; readonly answeredBy?: string } }
++  | { readonly kind: 'held'; readonly call: number }
++  | { readonly kind: 'answered'; readonly call: number; readonly outcome: Outcome }
++  | { readonly kind: 'withdrawn'; readonly call: number }
++  | { readonly kind: 'committed'; readonly instance: string; readonly lineage: readonly string[]; readonly time: bigint; readonly own: boolean; readonly state: string; readonly until: bigint | undefined; readonly watching: readonly string[]; readonly waitingAt: readonly { readonly waypoint: string | undefined; readonly location: string }[]; readonly ran: readonly string[] }
++  | { readonly kind: 'logged'; readonly records: readonly unknown[] }
++  | { readonly kind: 'panicked'; readonly instance: string; readonly message: string; readonly trace: string }
++  | { readonly kind: 'ended'; readonly start: string; readonly end: { readonly kind: string; readonly json?: Json; readonly message?: string; readonly trace?: string } }
++  /** Nothing is ready: all asks up to `after` were applied, and only an ask or a module moves it. */
++  | { readonly kind: 'quiet'; readonly after: number; readonly timers: readonly TimerDue[]; readonly running: readonly string[] };
++export interface Channel<Send, Receive> {
++  readonly send: (message: Send) => void;
++  readonly receive: (heard: (message: Receive) => void) => void;
++}
++/** A runner as the session holds it. */
++export interface RunnerHandle extends Channel<Ask, Told> {
++  readonly kill: () => Promise<void> | void;
++}
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/playground/runner-worker.ts src/playground/runner-worker.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/playground/runner-worker.ts	1970-01-01 02:00:00
++++ src/playground/runner-worker.ts	2026-12-29 19:51:33
+@@ -0,0 +1,9 @@
++/** The one module both a worker thread and a web worker run. */
++import type { Ask } from './protocol.ts';
++import { runner } from './runner.ts';
++interface Port { postMessage: (message: unknown) => void; on?: (event: 'message', heard: (message: Ask) => void) => void }
++const scope = globalThis as unknown as Port & { onmessage: ((event: { data: Ask }) => void) | null; process?: { getBuiltinModule?: (name: string) => { parentPort: Port | null } } };
++const port = scope.process?.getBuiltinModule?.('node:worker_threads').parentPort ?? undefined;
++runner(port === undefined
++  ? { send: (told) => scope.postMessage(told), receive: (heard) => { scope.onmessage = ({ data }) => heard(data); } }
++  : { send: (told) => port.postMessage(told), receive: (heard) => port.on?.('message', heard) });
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/playground/runner.ts src/playground/runner.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/playground/runner.ts	1970-01-01 02:00:00
++++ src/playground/runner.ts	2026-12-29 19:54:25
+@@ -0,0 +1,157 @@
++/** The runner: a program, its host modules and the runtime, behind a channel. No Node built-in, no DOM. */
++import { decodeJson, encodeJson } from '../definition/formats/codec.ts';
++import { type EmbeddedTables, embeddedTables } from '../definition/run/run-tables.ts';
++import { failureMessage } from '../foundation/language/failure-messages.ts';
++import { externsTogether, importedHostModule } from '../runtime/host/boundary/host-modules.ts';
++import type { HostCall, HostExterns } from '../runtime/host/boundary/host-natives.ts';
++import { type PacedRun, pacedRun } from '../runtime/host/entries/paced-run.ts';
++import { freshSeed } from '../runtime/random-draws.ts';
++import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
++import { memoryStore } from '../runtime/store.ts';
++import { stdNatives } from '../stdlib/natives.ts';
++import type { Ask, Channel, Outcome, StandInInfo, Told } from './protocol.ts';
++
++interface ProgramModule {
++  readonly default: readonly [EmbeddedTables, CompiledProgram];
++  readonly externs: readonly { readonly key: string; readonly async: boolean }[];
++}
++interface Playground { readonly id: string; readonly summary?: string; readonly panels?: readonly unknown[]; readonly connect?: (base: unknown) => void }
++
++export function runner({ send, receive }: Channel<Told, Ask>): void {
++  const asks: Ask[] = [];
++  let wake: (() => void) | undefined;
++  let applied = 0;
++  let now = 0n;
++  let run: PacedRun | undefined;
++  let calls = 0;
++  const commands = new Map<string, (command: unknown) => void>();
++  /** How each open call is settled, by its number. */
++  const open = new Map<number, (outcome: Outcome) => void>();
++  const numbers = new WeakMap<object, number>();
++  receive((ask) => {
++    if (ask.kind === 'load') void load(ask);
++    // A command is the stand-in's own business: it needs no turn of the program.
++    else if (ask.kind === 'ping') send({ kind: 'pong' });
++    else if (ask.kind === 'command') commands.get(ask.standIn)?.(ask.command);
++    else { asks.push(ask); wake?.(); }
++  });
++
++  const baseFor = (standIn: string) => ({
++    publish: (state: unknown) => send({ kind: 'published', standIn, state }),
++    commands: (handler: (command: unknown) => void) => commands.set(standIn, handler),
++    needsPerson: (isOpen: boolean) => send({ kind: 'needsPerson', standIn, open: isOpen }),
++    describe: (call: object, words: object) => send({ kind: 'described', call: numbers.get(call) ?? -1, words }),
++    // Never settles: the person's answer settles the call past the module.
++    hold: (call: object) => { send({ kind: 'held', call: numbers.get(call) ?? -1 }); return new Promise(() => {}); },
++  });
++
++  /** `extern` as the program calls it: told, and where it waits, settled by the session alone. */
++  const watched = (key: string, waits: boolean, by: string | undefined, extern: ((...given: never[]) => unknown) | undefined) =>
++    (...given: unknown[]) => {
++      const call = given.pop() as HostCall;
++      calls += 1;
++      const id = calls;
++      const outcomeOf = (value: unknown): Outcome => ({ kind: 'value', json: encodeJson(value ?? null) });
++      const crashOf = (error: unknown): Outcome => ({ kind: 'crash', message: error instanceof Error ? error.message : String(error) });
++      send({ kind: 'called', call: id, key, arguments: encodeJson(given), instance: call.instance, delegatedBy: call.delegatedBy, trace: call.trace(), by, waits });
++      if (!waits) {
++        numbers.set(call, id);
++        try {
++          const value = (extern as (...all: unknown[]) => unknown)(...given, call);
++          send({ kind: 'answered', call: id, outcome: outcomeOf(value) });
++          return value;
++        } catch (error) { send({ kind: 'answered', call: id, outcome: crashOf(error) }); throw error; }
++      }
++      const resolver = call.resolver();
++      const cancels: (() => void)[] = [];
++      resolver.onCancel(() => { open.delete(id); send({ kind: 'withdrawn', call: id }); for (const each of cancels) each(); });
++      let isAnswered = false;
++      const answered = (outcome: Outcome) => { if (isAnswered) return false; isAnswered = true; send({ kind: 'answered', call: id, outcome }); return true; };
++      const crashed = new Promise<never>((_, reject) => {
++        open.set(id, (outcome) => {
++          open.delete(id);
++          if (outcome.kind === 'value') resolver.tryResolve(decodeJson(outcome.json, undefined, 'exact'));
++          else reject(new Error(outcome.message));
++        });
++      });
++      if (extern !== undefined) {
++        let taken = false;
++        const theirs: HostCall = { ...call, resolver: () => { taken = true; return {
++          resolve: (value) => void answered(outcomeOf(value)), tryResolve: (value) => answered(outcomeOf(value)), onCancel: (callback) => void cancels.push(callback) }; } };
++        numbers.set(theirs, id);
++        try {
++          Promise.resolve((extern as (...all: unknown[]) => unknown)(...given, theirs)).then(
++            (value) => { if (!taken) answered(outcomeOf(value)); }, (error: unknown) => void answered(crashOf(error)));
++        } catch (error) { answered(crashOf(error)); }
++      } else send({ kind: 'held', call: id });
++      return crashed;
++    };
++
++  async function load(ask: Extract<Ask, { kind: 'load' }>): Promise<void> {
++    now = ask.now;
++    applied = ask.n;
++    const { default: [embedded, code], externs: declared } = (await import(/* @vite-ignore */ ask.program)) as ProgramModule;
++    const refusals: string[] = [];
++    const standIns: StandInInfo[] = [];
++    const listed: { host: string; externs: HostExterns }[] = [];
++    for (const { host, url } of ask.hosts) {
++      const loaded = await importedHostModule(url, host);
++      if (loaded.kind === 'unfit') { refusals.push(loaded.problem); continue; }
++      listed.push({ host, externs: loaded.externs });
++      // The export importedHostModule drops; the module is loaded once, so this reads the same one.
++      const { playground } = (await import(/* @vite-ignore */ url)) as { playground?: Playground };
++      if (playground === undefined) continue;
++      standIns.push({ id: playground.id, host, panels: playground.panels ?? [], ...(playground.summary === undefined ? {} : { summary: playground.summary }) });
++      try { playground.connect?.(baseFor(playground.id)); }
++      catch (error) { refusals.push(`${host}: ${String(error)}`); }
++    }
++    const together = externsTogether(listed);
++    if ('repeated' in together) refusals.push(`'${together.repeated.host}' implements ${together.repeated.key}, which '${together.repeated.other}' does too.`);
++    const given = 'externs' in together ? together.externs : {};
++    const ofHost = (key: string) => listed.find(({ externs }) => Object.hasOwn(externs, key))?.host;
++    const unanswered = declared.filter((each) => !each.async && given[each.key] === undefined).map(({ key }) => key);
++    const externs = Object.fromEntries(declared.map(({ key, async: waits }) => [key, watched(key, waits, ofHost(key), given[key])]));
++    send({ kind: 'loaded', standIns, unanswered, refusals });
++    if (refusals.length > 0 || unanswered.length > 0) return;
++    const { tables, hash, keys } = embeddedTables(embedded);
++    run = pacedRun({ tables, hash, ...(keys === undefined ? {} : { keys }), code }, {
++      natives: stdNatives, seed: freshSeed(), store: memoryStore(), externs,
++      clock: { now: () => now, until: () => new Promise(() => {}) },
++      reports: {
++        logs: (records) => send({ kind: 'logged', records: records.map(({ instance, time, level, message }) => ({ instance, time, level, message })) }),
++        panicked: (instance, { message, trace }) => send({ kind: 'panicked', instance, message, trace }),
++        committed: ({ instance, lineage, time, ran, callers, state, waitingAt }) => send({ kind: 'committed', instance, lineage, time, own: state.kind !== 'waiting' || callers.some((caller) => caller !== 'jobs') || ran.some((module) => !module.startsWith('/std/')), ran, waitingAt, state: state.kind,
++          until: state.kind === 'waiting' ? state.until : undefined, watching: state.kind === 'waiting' ? state.watching : [] }),
++      },
++      answered: () => {},
++      ended: (start, { end, logs }) => {
++        if (logs.length > 0) send({ kind: 'logged', records: logs.map(({ instance, time, level, message }) => ({ instance, time, level, message })) });
++        send({ kind: 'ended', start, end: end.kind === 'finished' ? { kind: 'finished', ...(end.encoded === undefined ? {} : { json: end.encoded.text }) }
++          : end.kind === 'failed' ? { kind: 'panicked', message: failureMessage(end.failure), trace: end.failure.trace } : { kind: 'unsettled' } });
++      },
++      admit,
++    });
++    run.drive().catch((error: unknown) => send({ kind: 'failed', message: String(error) }));
++  }
++
++  async function admit(): Promise<boolean> {
++    if (asks.length === 0) {
++      send({ kind: 'quiet', after: applied, timers: run?.timers() ?? [], running: run?.running() ?? [] });
++      await new Promise<void>((resolve) => { wake = resolve; });
++      wake = undefined;
++    }
++    const ask = asks.shift();
++    if (ask === undefined || run === undefined) return false;
++    applied = ask.n;
++    switch (ask.kind) {
++      case 'start': run.start(ask.name, { function: ask.function, arguments: decodeJson(ask.arguments, undefined, 'exact') as unknown[] }); break;
++      case 'call': run.call(ask.context, { id: ask.id, start: ask.function, arguments: decodeJson(ask.arguments, undefined, 'exact') as unknown[] }); break;
++      case 'settle': open.get(ask.call)?.(ask.outcome); await Promise.resolve(); await Promise.resolve(); break;
++      case 'fire': now = ask.now; run.fire(ask.instance, ask.at); break;
++      case 'serve': run.serve(); break;
++      case 'time': now = ask.now; break;
++      default:
++    }
++    return true;
++  }
++}
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/playground/session.ts src/playground/session.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/playground/session.ts	1970-01-01 02:00:00
++++ src/playground/session.ts	2026-12-29 19:53:17
+@@ -0,0 +1,112 @@
++/** The thinnest session: the clock, the queue of what is held, play and pause. Knows no environment. */
++import type { Ask, HostAddress, Outcome, RunnerHandle, TimerDue, Told } from './protocol.ts';
++type Unnumbered<T> = T extends unknown ? Omit<T, 'n'> : never;
++export type Next = { readonly kind: 'answer'; readonly call: number } | { readonly kind: 'timer'; readonly timer: TimerDue } | undefined;
++interface OpenCall { readonly key: string; readonly waits: boolean; readonly by: string | undefined; answered: boolean }
++
++export class Session {
++  readonly events: Told[] = [];
++  mode: 'playing' | 'paused' = 'paused';
++  now = 0n;
++  lastHeard = Date.now();
++  /** Answers given and not let through, in order. */
++  readonly answers: { call: number; outcome: Outcome }[] = [];
++  readonly calls = new Map<number, OpenCall>();
++  readonly #runner: RunnerHandle;
++  readonly #needing = new Set<string>();
++  #sent = 0;
++  #pinged: number | undefined;
++  /** How long the runner's thread has been busy, in milliseconds; asked every `every`. */
++  get busyFor(): number { return this.#pinged === undefined ? 0 : Date.now() - this.#pinged; }
++  watch(every = 200): () => void { const timer = setInterval(() => { if (this.#pinged === undefined) { this.#pinged = Date.now(); this.#ask({ kind: 'ping' }); } }, every); return () => clearInterval(timer); }
++  serve(): void { this.#ask({ kind: 'serve' }); }
++  #quiet: Extract<Told, { kind: 'quiet' }> | undefined;
++  /** Where the clock is being moved to by hand. */
++  #target: bigint | undefined;
++  readonly #waiting: { test: (told: Told) => boolean; found: (told: Told) => void }[] = [];
++
++  constructor(runner: RunnerHandle, program: string, hosts: readonly HostAddress[]) {
++    this.#runner = runner;
++    runner.receive((told) => this.#heard(told));
++    this.#ask({ kind: 'load', program, hosts, now: this.now });
++  }
++  #ask(ask: Unnumbered<Ask>): void {
++    if (ask.kind !== 'command' && ask.kind !== 'ping') {
++      this.#sent += 1;
++      this.#quiet = undefined;
++    }
++    this.#runner.send({ ...ask, n: this.#sent } as Ask);
++  }
++  #heard(told: Told): void {
++    this.lastHeard = Date.now();
++    if (told.kind === 'pong') { this.#pinged = undefined; return; }
++    this.events.push(told);
++    if (told.kind === 'called') this.calls.set(told.call, { ...told, answered: false });
++    if (told.kind === 'answered') this.#answered(told.call, told.outcome);
++    if (told.kind === 'withdrawn') { this.calls.delete(told.call); const at = this.answers.findIndex(({ call }) => call === told.call); if (at >= 0) this.answers.splice(at, 1); }
++    if (told.kind === 'needsPerson') this.#needing[told.open ? 'add' : 'delete'](told.standIn);
++    // One told before the last ask reached the runner is no longer true.
++    if (told.kind === 'quiet' && told.after === this.#sent) this.#quiet = told;
++    for (const each of [...this.#waiting]) if (each.test(told)) { this.#waiting.splice(this.#waiting.indexOf(each), 1); each.found(told); }
++    this.#pace();
++  }
++  #answered(call: number, outcome: Outcome): void {
++    const open = this.calls.get(call);
++    if (open === undefined) return;
++    if (!open.waits) { this.calls.delete(call); return; }
++    if (open.answered) return;
++    open.answered = true;
++    this.answers.push({ call, outcome });
++  }
++  /** What one step would let through: held answers first, then the earliest timer due. */
++  get next(): Next {
++    const [answer] = this.answers;
++    if (answer !== undefined) return { kind: 'answer', call: answer.call };
++    const [timer] = this.#quiet?.timers ?? [];
++    return timer === undefined ? undefined : { kind: 'timer', timer };
++  }
++  #let(next: Exclude<Next, undefined>): void {
++    if (next.kind === 'answer') {
++      const answer = this.answers.shift() as { call: number; outcome: Outcome };
++      this.calls.delete(answer.call);
++      this.#ask({ kind: 'settle', ...answer });
++    } else {
++      const { instance, at } = next.timer;
++      if (at > this.now) this.now = at;
++      this.#ask({ kind: 'fire', instance, at, now: this.now });
++    }
++  }
++  #pace(): void {
++    if (this.#quiet === undefined || this.mode === 'paused') return;
++    const { next } = this;
++    if (next === undefined) return this.#arrived();
++    if (next.kind === 'answer') return this.#let(next);
++    const { at } = next.timer;
++    if (this.#target !== undefined) return at <= this.#target ? this.#let(next) : this.#arrived();
++    // The jump: any call still open may yet be answered, by its module or by the person.
++    if (at <= this.now || (this.calls.size === 0 && this.#needing.size === 0)) this.#let(next);
++  }
++  #arrived(): void {
++    if (this.#target === undefined) return;
++    this.now = this.#target; this.#target = undefined;
++    this.#ask({ kind: 'time', now: this.now });
++  }
++  start(name: string, start: string, given = '[]'): void { this.#ask({ kind: 'start', name, function: start, arguments: given }); }
++  call(context: string, start: string, given = '[]'): void { this.#ask({ kind: 'call', id: `call-${this.#sent}`, context, function: start, arguments: given }); }
++  answer(call: number, outcome: Outcome): void { this.#answered(call, outcome); this.#pace(); }
++  command(standIn: string, command: unknown): void { this.#ask({ kind: 'command', standIn, command }); }
++  play(): void { this.mode = 'playing'; this.#pace(); }
++  pause(): void { this.mode = 'paused'; }
++  step(): void { this.pause(); const { next } = this; if (next !== undefined && this.#quiet !== undefined) this.#let(next); }
++  moveTo(at: bigint): void {
++    if (at < this.now) throw new Error('never back');
++    if (this.mode === 'paused') { this.now = at; this.#ask({ kind: 'time', now: at }); }
++    else { this.#target = at; this.#pace(); }
++  }
++  kill() { return this.#runner.kill(); }
++  until(test: (told: Told) => boolean, within = 3000): Promise<Told | undefined> {
++    return new Promise((resolve) => { const timer = setTimeout(() => resolve(undefined), within); this.#waiting.push({ test, found: (told) => { clearTimeout(timer); resolve(told); } }); });
++  }
++  /** Settles once the runner is quiet having applied all that was asked, and pacing asked no more. */
++  async settled(): Promise<void> { for (;;) { if (this.#quiet !== undefined) { await new Promise((r) => setTimeout(r, 2)); if (this.#quiet !== undefined) return; } if ((await this.until((t) => t.kind === 'quiet', 3000)) === undefined) return; } }
++}
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/binding.ts src/runtime/host/binding.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/binding.ts	2026-12-29 19:45:10
++++ src/runtime/host/binding.ts	2026-12-29 19:53:51
+@@ -12,7 +12,7 @@
+  */
+ 
+ import type { Clock } from '../clock.ts';
+-import type { LogRecord } from '../instance-state.ts';
++import type { Inspection, LogRecord } from '../instance-state.ts';
+ import type { Natives } from '../natives/index.ts';
+ import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
+ import type { InstanceStore } from '../store.ts';
+@@ -42,6 +42,21 @@
+ export interface HostReports {
+   readonly logs: (records: readonly LogRecord[]) => void;
+   readonly panicked: (instance: string, panic: ReportedPanic) => void;
++  /** An instance committed a segment, told before what the segment did leaves it. */
++  readonly committed?: (commit: Commit) => void;
++}
++
++/** One commit of an instance. */
++export interface Commit extends Inspection {
++  readonly instance: string;
++  /** The instances it was spawned from, nearest first. */
++  readonly lineage: readonly string[];
++  /** When its segment started, as its clock read. */
++  readonly time: bigint;
++  /** The modules whose calls ran in the segment: the job loop's own alone in one of its bookkeeping. */
++  readonly ran: readonly string[];
++  /** Who called into it in the segment; the job loop alone, with only the std run, is bookkeeping. */
++  readonly callers: readonly ('program' | 'jobs' | 'host')[];
+ }
+ 
+ /** What a host hears of a panic no call heard. */
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/boundary/host-natives.ts src/runtime/host/boundary/host-natives.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/boundary/host-natives.ts	2026-12-29 19:45:10
++++ src/runtime/host/boundary/host-natives.ts	2026-12-29 19:53:51
+@@ -67,6 +67,10 @@
+    * the extern runs; the same one each time.
+    */
+   readonly resolver: () => HostResolver;
++  /** Where the code calling it stands, innermost first, as a trace reads. */
++  readonly trace: () => string;
++  /** The instance whose delegated job makes the call, `instance` being the live run serving it. */
++  readonly delegatedBy: string | undefined;
+ }
+ 
+ /** A live future's resolver, as a host resolves it with JSON (proposal 8, Rule 9). */
+@@ -141,6 +145,8 @@
+       instance: context.instance,
+       program: context.version,
+       effect: context.effects.key(),
++      trace: () => context.trace(),
++      delegatedBy: context.futures.served(),
+       resolver: () => {
+         if (!running || filled === undefined) {
+           throw new Panic(`The host's ${context.name} took a resolver for no future of its call.`);
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/durable-world.ts src/runtime/host/durable-world.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/durable-world.ts	2026-12-29 19:45:10
++++ src/runtime/host/durable-world.ts	2026-12-29 19:53:51
+@@ -177,6 +177,7 @@
+     // Only a live run calls into a context, the call rule keeping ista code from its natives
+     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
+     const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');
++    this.residents.held(key)?.callers.add(maker);
+     const withdraw = this.into.invoke(calling, key, into, (end) =>
+       caller.arrivals.arrive(future, (run, answered) =>
+         run.settleArrived(answered, instanceEnding(end)),
+@@ -332,6 +333,40 @@
+       return;
+     }
+     this.#live.fireDue(now);
++  }
++
++  /** The live run driven last, which a panic escaping a drive is of. */
++  get drivenLive(): Run | undefined {
++    return this.#live.driven;
++  }
++
++  /**
++   * Each run waiting on a timer, with when its earliest comes due, in the order `fireDue` fires
++   * them: the earliest first, at one instant the instances before the live runs (§15.1).
++   */
++  timers(): readonly { readonly instance: string; readonly live: boolean; readonly at: bigint }[] {
++    const live = new Set(this.#live.runs);
++    const residents = this.#storeWorkRuns ? this.residents.running().map(({ run }) => run) : [];
++    return [...residents, ...live]
++      .flatMap((run) => {
++        const at = run.timers.next();
++        return at === undefined
++          ? []
++          : [{ instance: run.instance.name, live: live.has(run), at }];
++      })
++      .toSorted((first, second) => Number(first.at - second.at));
++  }
++
++  /** Fires the timers of `instance` alone due at `at`, as one event (§15.2), late or not. */
++  fireOf(instance: string, at: bigint): void {
++    const resident = this.residents.get(instance);
++    if (resident === undefined) {
++      const run = this.#live.runs.find((each) => each.instance.name === instance);
++      this.#live.driven = run;
++      run?.fireDue(at);
++    } else {
++      resident.feed((run) => run.fireDue(at), this.binding.clock.now());
++    }
+   }
+ 
+   get awaitsHost(): boolean {
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/entries/activation.ts src/runtime/host/entries/activation.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/entries/activation.ts	2026-12-29 19:45:10
++++ src/runtime/host/entries/activation.ts	2026-12-29 19:50:32
+@@ -113,7 +113,7 @@
+ }
+ 
+ /** Makes the host's `call` into `context`, held as `held` or made if the call may make it. */
+-function called(
++export function called(
+   world: DurableWorld,
+   program: WorldProgram,
+   context: string,
+@@ -142,7 +142,7 @@
+  * runtime does (runtime.ista `Runtime.open`), in a live run named `name`; what stops it, or none
+  * for a program that delegates nothing and so has no loop.
+  */
+-function servingJobs(
++export function servingJobs(
+   world: DurableWorld,
+   program: WorldProgram,
+   name: string,
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/entries/paced-run.ts src/runtime/host/entries/paced-run.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/entries/paced-run.ts	1970-01-01 02:00:00
++++ src/runtime/host/entries/paced-run.ts	2026-12-29 19:54:25
+@@ -0,0 +1,101 @@
++/**
++ * A paced run: one world holding every start and context call of a host that decides what happens
++ * next (a playground's runner). Unlike `deployed`'s calls, each in a world of its own, they
++ * share residents, so a start joins what an earlier one began.
++ */
++
++import type { LiveEnd } from '../../../definition/run/live-ends.ts';
++import type { Value } from '../../../definition/values/values.ts';
++import { unreachable } from '../../../foundation/structures/unreachable.ts';
++import type { Answer } from '../../instance-state.ts';
++import { Future } from '../../run/objects/future.ts';
++import type { Run } from '../../run/run.ts';
++import type { HostBinding, HostEntry } from '../binding.ts';
++import { onlyProgram } from '../programs/known-programs.ts';
++import type { WorldProgram } from '../programs/program.ts';
++import { runUntil } from '../world-driving.ts';
++import { called } from './activation.ts';
++import { EntryWorlds } from './entry-worlds.ts';
++import { type StartRun, starting } from './programs.ts';
++
++export interface PacedOptions extends HostBinding, Pick<HostEntry, 'externs'> {
++  /** Lets one thing in once nothing is ready: it applies it to the run and settles; false ends it. */
++  readonly admit: () => Promise<boolean>;
++  readonly ended: (start: string, run: StartRun) => void;
++  readonly answered: (answer: Answer) => void;
++}
++
++interface Going {
++  readonly name: string;
++  readonly steps: ReturnType<typeof starting>;
++  readonly given: unknown;
++  readonly run: Run | undefined;
++}
++
++export function pacedRun(program: WorldProgram, options: PacedOptions) {
++  const { externs, admit, ended, answered, ...binding } = options;
++  const worlds = new EntryWorlds(binding, onlyProgram(() => program));
++  const world = worlds.world(externs === undefined ? {} : { externs }, { running: program });
++  const going = new Set<Going>();
++  const settled = ({ given }: Going) => !(given instanceof Future) || given.settled;
++  const finish = (each: Going, step: IteratorResult<unknown, StartRun>) => {
++    going.delete(each);
++    ended(each.name, step.done === true ? step.value : unreachable('A start yields once.'));
++  };
++  const drive = async (): Promise<void> => {
++    for (;;) {
++      try {
++        // biome-ignore lint/performance/noAwaitInLoops: one thing at a time is the point.
++        const why = await runUntil(world, () => [...going].some(settled), {
++          admit: async () => {
++            for (const answer of world.answers.splice(0)) answered(answer);
++            return (await admit()) ? undefined : 'aborted';
++          },
++        });
++        if (why === 'aborted') return;
++      } catch (error) {
++        const failed = [...going].find(({ run }) => run === world.drivenLive);
++        if (failed === undefined) throw error;
++        finish(failed, failed.steps.throw(error));
++        continue;
++      }
++      for (const each of [...going].filter(settled)) {
++        const { given } = each;
++        finish(each, each.steps.next(given instanceof Future ? given.value : (given as Value)));
++      }
++    }
++  };
++  return {
++    drive,
++    timers: () => world.timers(),
++    fire: (instance: string, at: bigint) => world.fireOf(instance, at),
++    /** The names of the starts still running. */
++    running: () => [...going].map(({ name }) => name),
++    start: (name: string, request: { function: string; arguments: readonly unknown[] }) => {
++      const steps = starting(world, program, name, {
++        ...request,
++        logged: (record) => binding.reports?.logs([record]),
++      });
++      const pending = steps.next();
++      const run = world.runs.find(({ instance }) => instance.name === name);
++      const each: Going = { name, steps, given: pending.value, run };
++      if (pending.done === true) finish(each, pending);
++      else going.add(each);
++    },
++    call: (context: string, call: { id: string; start: string; arguments: readonly unknown[] }) => {
++      const held = world.residents.held(context);
++      called(world, program, context, { call: { ...call, create: true }, held });
++      world.residents.get(context)?.callers.add('host');
++    },
++    /** Keeps the instances running, their jobs served, once no live code has a runtime open. */
++    serve: () => serving(world, program),
++  };
++}
++
++export type PacedRun = ReturnType<typeof pacedRun>;
++export type { LiveEnd };
++
++import { servingJobs } from './activation.ts';
++const serving = (world: Parameters<typeof servingJobs>[0], program: WorldProgram) =>
++  // A program that delegates nothing has no loop to serve, and its instances still need a runtime open.
++  servingJobs(world, program, '(host)') ?? world.openServing(program);
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/entries/programs.ts src/runtime/host/entries/programs.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/entries/programs.ts	2026-12-29 19:45:10
++++ src/runtime/host/entries/programs.ts	2026-12-29 19:53:17
+@@ -56,6 +56,8 @@
+ export interface StartRequest extends StartOptions, HostEntry {
+   readonly function?: string | undefined;
+   readonly arguments?: readonly unknown[];
++  /** Told of each record as the live run logs it, rather than all of them with its end. */
++  readonly logged?: (record: LogRecord) => void;
+ }
+ 
+ /** A start's end, with the records it logged. */
+@@ -151,7 +153,7 @@
+  * A start of `program` as the live run `name`: it yields what its root call gave, to be settled,
+  * and is given back what that settled to, if it did (the banner).
+  */
+-function* starting(
++export function* starting(
+   world: DurableWorld,
+   program: WorldProgram,
+   name: string,
+@@ -161,7 +163,12 @@
+   const passed = request.arguments ?? [];
+   const start = startOf(tables, functionNamed(request), { count: passed.length, runs: 'run' });
+   const logs: LogRecord[] = [];
+-  const run = world.liveRun(program, name, (record) => logs.push(record), request);
++  const run = world.liveRun(
++    program,
++    name,
++    (record) => (request.logged === undefined ? logs.push(record) : request.logged(record)),
++    request,
++  );
+   try {
+     // What the host passes is built here: the call holds it while it runs, as a caller would.
+     const values = passed.map((each) => run.lifetimes.adopt(jsonIn(tables, each)));
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/instances/commits.ts src/runtime/host/instances/commits.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/instances/commits.ts	2026-12-29 19:45:10
++++ src/runtime/host/instances/commits.ts	2026-12-29 19:53:51
+@@ -27,6 +27,7 @@
+ import type { Run } from '../../run/run.ts';
+ import type { InstanceStore } from '../../store.ts';
+ import type { HostReports } from '../binding.ts';
++import { committedInspection } from '../entries/standing.ts';
+ import { tracedOf } from '../programs/program.ts';
+ import type { Resident } from './resident.ts';
+ import { auditCounts } from './snapshot/count-audit.ts';
+@@ -60,6 +61,7 @@
+   }
+   resident.inputs = [];
+   resident.unstarted = false;
++  const ran = resident.run.executions.takeRan();
+   resident.replay = undefined;
+   resident.run.executions.parkedSinceCommit = false;
+   const running = resident.run.invocations.persisted();
+@@ -69,7 +71,30 @@
+   resident.callsAtCommit = new Map(
+     running.map(({ future, invocation }) => [future.object, invocation]),
+   );
++  if (before.kind === 'active') {
++    seams.reports?.committed?.({
++      instance: resident.name,
++      lineage: resident.lineage,
++      time: resident.startedAt,
++      ran: modulesOf(resident.program, ran),
++      callers: [...resident.callers],
++      ...committedInspection(resident.program, resident.committed),
++    });
++  }
++  resident.callers.clear();
+   return letOut(resident, before, seams.reports);
++}
++
++/** The modules of the entries `ran`, by index, each once. */
++function modulesOf({ tables }: Resident['program'], ran: readonly number[]): readonly string[] {
++  return [
++    ...new Set(
++      ran.flatMap((index) => {
++        const entry = tables.functions[index];
++        return entry?.kind === 'code' ? [tables.modules[entry.module]?.id ?? '?'] : [];
++      }),
++    ),
++  ];
+ }
+ 
+ /** Writes `resident`'s segment as its last commit: what it did, or the panic that failed it. */
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/instances/resident.ts src/runtime/host/instances/resident.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/instances/resident.ts	2026-12-29 19:45:10
++++ src/runtime/host/instances/resident.ts	2026-12-29 19:53:51
+@@ -64,6 +64,8 @@
+   committed: Snapshot | undefined;
+   /** Whether it was spawned and hasn't run yet. */
+   unstarted: boolean;
++  /** Who called into it since its last commit. */
++  readonly callers = new Set<'program' | 'jobs' | 'host'>();
+   /** What woke its segment, since its last commit. */
+   inputs: Input[] = [];
+   /**
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/live-runs/index.ts src/runtime/host/live-runs/index.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/live-runs/index.ts	2026-12-29 19:45:10
++++ src/runtime/host/live-runs/index.ts	2026-12-29 19:50:32
+@@ -12,6 +12,8 @@
+ 
+ export class LiveRuns {
+   readonly #running = new Map<Run, CallingProgram>();
++  /** The run driven now, which what escapes a drive panicked. */
++  driven: Run | undefined;
+ 
+   /** Has `run` run the program and options `start` says, until it ends. */
+   began(run: Run, start: CallingProgram): void {
+@@ -44,6 +46,7 @@
+   drive(done: () => boolean): boolean {
+     let busy = false;
+     for (const run of this.runs) {
++      this.driven = run;
+       refilledAfterWaiting(run);
+       busy = run.takeArrivals(done) || busy;
+       busy = run.drain(done) || busy;
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/world-driving.ts src/runtime/host/world-driving.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/host/world-driving.ts	2026-12-29 19:45:10
++++ src/runtime/host/world-driving.ts	2026-12-29 19:50:32
+@@ -24,6 +24,11 @@
+   readonly waitsForHost?: boolean;
+   /** What aborts its waits. */
+   readonly signal?: AbortSignal | undefined;
++  /**
++   * Lets the next thing in once nothing is ready, in place of the host's answers and the clock, for
++   * a host that decides what happens next (entries/paced-run.ts); why driving stops, if it does.
++   */
++  readonly admit?: () => Promise<Driven | undefined>;
+ }
+ 
+ /**
+@@ -36,7 +41,7 @@
+ export async function runUntil(
+   world: DurableWorld,
+   done: () => boolean,
+-  { progressed = () => false, deadline, waitsForHost = false, signal }: Driving = {},
++  { progressed = () => false, deadline, waitsForHost = false, signal, admit }: Driving = {},
+ ): Promise<Driven> {
+   for (;;) {
+     world.drain(done);
+@@ -45,11 +50,13 @@
+     }
+     if (!progressed()) {
+       // biome-ignore lint/performance/noAwaitInLoops: each turn waits on what the last one left.
+-      const stopped = await waited(world, { deadline, waitsForHost, signal });
++      const stopped = await (admit?.() ?? waited(world, { deadline, waitsForHost, signal }));
+       if (stopped !== undefined) {
+         return stopped;
+       }
+-      world.fireDue(world.binding.clock.now(), done);
++      if (admit === undefined) {
++        world.fireDue(world.binding.clock.now(), done);
++      }
+     }
+   }
+ }
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/natives/run-capabilities.ts src/runtime/natives/run-capabilities.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/natives/run-capabilities.ts	2026-12-29 19:45:10
++++ src/runtime/natives/run-capabilities.ts	2026-12-29 19:53:51
+@@ -17,6 +17,8 @@
+   readonly timer: (at: bigint) => Value;
+   /** How a host fills `future`, the pending future its extern's call gives (§17.2). */
+   readonly filling: (future: Value) => HostFilling;
++  /** The instance whose job the calling live code runs, if it runs one. */
++  readonly served: () => string | undefined;
+ }
+ 
+ /**
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/run/capabilities.ts src/runtime/run/capabilities.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/run/capabilities.ts	2026-12-29 19:45:10
++++ src/runtime/run/capabilities.ts	2026-12-29 19:53:51
+@@ -106,6 +106,7 @@
+   return {
+     timer: (at) => run.timer(at) as unknown as Value,
+     filling: (future) => run.filling(future as unknown as Future),
++    served: () => run.servedInstance(),
+   };
+ }
+ 
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/run/executions/executions.ts src/runtime/run/executions/executions.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/run/executions/executions.ts	2026-12-29 19:45:10
++++ src/runtime/run/executions/executions.ts	2026-12-29 19:53:51
+@@ -65,6 +65,8 @@
+   readonly #escaped = new WeakMap<object, Execution>();
+   /** Whether an execution parked since the instance last committed: each await commits (§15.2). */
+   parkedSinceCommit: boolean;
++  /** The entries whose calls ran since the instance last committed. */
++  #ran = new Set<number>();
+   /** The execution that parked last, whose await a commit that fails names. */
+   lastParked: Execution | undefined;
+ 
+@@ -73,6 +75,18 @@
+     this.parkedSinceCommit = false;
+   }
+ 
++  /** The entries whose calls ran since this was last asked. */
++  takeRan(): readonly number[] {
++    const ran = [...this.#ran];
++    this.#ran.clear();
++    return ran;
++  }
++
++  /** Every frame the code running now stands in: those running, then those awaiting the outermost. */
++  standing(): readonly Frame[] {
++    return [...this.#running.map(({ frame }) => frame).filter(Boolean), ...this.awaitChain()];
++  }
++
+   /** The execution whose code runs now, as simple code nested in it reads its call (§16). */
+   readonly current = (): Execution | undefined => this.#running.at(-1);
+ 
+@@ -179,6 +193,7 @@
+     this.#running.push(execution);
+     const { frame } = execution;
+     frame.decision = decision as Value;
++    this.#ran.add(frame.function);
+     execution.parked = false;
+     try {
+       const result = guarded(() => entry(frame.function)(frame));
+diff --color -ruN -x node_modules -x dist /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/run/run.ts src/runtime/run/run.ts
+--- /Users/arash/Projects/istalang/.work/playground--p0/src/runtime/run/run.ts	2026-12-29 19:45:10
++++ src/runtime/run/run.ts	2026-12-29 19:53:51
+@@ -274,6 +274,15 @@
+     }
+   }
+ 
++  /** The instance whose job this live run runs now (runtime.ista `_runJob`), if it runs one. */
++  servedInstance(): string | undefined {
++    const frame = this.executions
++      .standing()
++      .find((each) => this.traces.nameOf(each.function, '') === '/std/runtime._runJob');
++    const key = frame?.registers[1];
++    return typeof key === 'string' ? key : undefined;
++  }
++
+   /** How a host fills `future`, the pending future of the extern being called here (§17.2). */
+   filling(future: Future): HostFilling {
+     return this.arrivals.filling(this, future, stackSite("the host extern's call"));

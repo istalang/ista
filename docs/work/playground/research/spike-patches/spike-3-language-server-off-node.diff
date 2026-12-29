@@ -1,0 +1,2136 @@
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/build.ts b/repo/src/cli/commands/build.ts
+index 45a35b1..101d58c 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/build.ts
++++ b/repo/src/cli/commands/build.ts
+@@ -34,7 +34,8 @@
+ 
+ import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+ import { dirname, relative, resolve } from 'node:path';
+-import { builtModule, releaseModule, type Standalone } from '../../codegen/build/built-module.ts';
++import { builtModule, type Standalone } from '../../codegen/build/built-module.ts';
++import { releaseModule } from '../../codegen/build/release-module.ts';
+ import { interfaceFormat } from '../../definition/formats/interface.ts';
+ import { rootCopy } from '../../foundation/language/names/package-paths.ts';
+ import { toolchainFile } from '../../project/toolchain-files.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/check.ts b/repo/src/cli/commands/check.ts
+index c4d77d7..6ea9927 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/check.ts
++++ b/repo/src/cli/commands/check.ts
+@@ -7,6 +7,7 @@
+  * file can't be read, which is a mistake in the command line rather than in the code.
+  */
+ 
++import { diskFiles } from '../../project/disk-files.ts';
+ import { diagnose } from '../../compiler/compile.ts';
+ import { loadProject } from '../../project/project.ts';
+ import { findProjectSources } from '../../project/sources.ts';
+@@ -38,8 +39,8 @@ async function check(
+   const { cwd } = environment;
+   const { program, unloadable } = loadProject(
+     cwd,
+-    files.length > 0 ? files : findProjectSources(cwd),
+-    { sideRunner: await environment.sideRunner(constantFuel) },
++    files.length > 0 ? files : findProjectSources(cwd, diskFiles),
++    { files: diskFiles, sideRunner: await environment.sideRunner(constantFuel) },
+   );
+   if (unloadable.length > 0) {
+     reportUnloadable(unloadable, environment.writeError);
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/fmt.ts b/repo/src/cli/commands/fmt.ts
+index 469891d..2e9b1ef 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/fmt.ts
++++ b/repo/src/cli/commands/fmt.ts
+@@ -17,6 +17,7 @@
+  * syntax errors or `--check` found one to change, and 2 when a named file can't be read.
+  */
+ 
++import { diskFiles } from '../../project/disk-files.ts';
+ import { writeFileSync } from 'node:fs';
+ import { relative } from 'node:path';
+ import { formattingOf } from '../../compiler/compile.ts';
+@@ -55,8 +56,8 @@ function fmt(
+   sideRunner: SideProgramRunner,
+ ): ExitCode {
+   const { cwd } = environment;
+-  const named = files.length > 0 ? files : findProjectSources(cwd);
+-  const { program, named: modules, unloadable } = loadProject(cwd, named, { sideRunner });
++  const named = files.length > 0 ? files : findProjectSources(cwd, diskFiles);
++  const { program, named: modules, unloadable } = loadProject(cwd, named, { files: diskFiles, sideRunner });
+   if (unloadable.length > 0) {
+     reportUnloadable(unloadable, environment.writeError);
+     return exitCodes.couldNotRun;
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/init.ts b/repo/src/cli/commands/init.ts
+index 529f600..d037dd4 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/init.ts
++++ b/repo/src/cli/commands/init.ts
+@@ -26,6 +26,7 @@
+  * there already, a file can't be written, or the install fails.
+  */
+ 
++import { diskFiles } from '../../project/disk-files.ts';
+ import { execFileSync } from 'node:child_process';
+ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+ import { basename, dirname, join, relative, resolve } from 'node:path';
+@@ -106,7 +107,7 @@ function init(template: string, { install }: InitOptions, environment: CliEnviro
+     );
+     return exitCodes.couldNotRun;
+   }
+-  const enclosing = packageRootOf(cwd);
++  const enclosing = packageRootOf(cwd, diskFiles);
+   try {
+     const values = templateValues(cwd);
+     for (const file of files) {
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/lsp.ts b/repo/src/cli/commands/lsp.ts
+index d5c1fa5..53f9dfb 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/lsp.ts
++++ b/repo/src/cli/commands/lsp.ts
+@@ -8,6 +8,9 @@
+  */
+ 
+ import { finished } from 'node:stream/promises';
++import { fileURLToPath } from 'node:url';
++import { keptDiskFiles } from '../../project/disk-files.ts';
++import { packageRootOf } from '../../project/package-root.ts';
+ import { type CommandDefinition, exitCodes } from '../command.ts';
+ import { type ConstantFuelOption, withConstantFuel } from '../compile-entry.ts';
+ 
+@@ -21,17 +24,22 @@ export const defineLspCommand: CommandDefinition = (cli, { environment, exitWith
+     const [
+       { createConnection, StreamMessageReader, StreamMessageWriter },
+       { serveLanguage },
++      { servedProjects },
+       sideRunner,
+     ] = await Promise.all([
+       import('vscode-languageserver/node'),
+       import('../../editor/lsp/server.ts'),
++      import('../../editor/lsp/served-projects.ts'),
+       environment.sideRunner(constantFuel),
+     ]);
+     const { input, output } = environment.stdio;
+     serveLanguage(
+       createConnection(new StreamMessageReader(input), new StreamMessageWriter(output)),
+-      environment.cwd,
+-      sideRunner,
++      ({ workspaceFolders, rootUri }) => {
++        const uri = workspaceFolders?.[0]?.uri ?? rootUri;
++        const opened = uri === undefined || uri === null ? environment.cwd : fileURLToPath(uri);
++        return servedProjects(packageRootOf(opened, keptDiskFiles), { files: keptDiskFiles, sideRunner });
++      },
+     );
+     await finished(input);
+     exitWith(exitCodes.clean);
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/packages/vendoring/resolve.ts b/repo/src/cli/commands/packages/vendoring/resolve.ts
+index b6c7934..5d445e5 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/packages/vendoring/resolve.ts
++++ b/repo/src/cli/commands/packages/vendoring/resolve.ts
+@@ -24,7 +24,8 @@ import { type Lock, type PinnedGit, pins } from '../../../../packages/lock.ts';
+ import type { FetchedSource, Manifest } from '../../../../packages/manifest.ts';
+ import { manifestFileName } from '../../../../project/package-root.ts';
+ import { type PackageReading, readManifest } from '../../../../project/packages/manifests.ts';
+-import { isIntact, vendoredHash, vendoredKnown } from '../../../../project/vendor/vendored.ts';
++import { vendoredKnown } from '../../../../project/vendor/vendored.ts';
++import { isIntact, vendoredHash } from '../../../../project/vendor/vendored-state.ts';
+ import { commitOf, fetchCommit, type Remote } from './git.ts';
+ import { PackageError } from './package-error.ts';
+ import { stagedPackage } from './staged-package.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/packages/vendoring/sync.ts b/repo/src/cli/commands/packages/vendoring/sync.ts
+index 4b83aca..0f23a76 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/packages/vendoring/sync.ts
++++ b/repo/src/cli/commands/packages/vendoring/sync.ts
+@@ -15,6 +15,7 @@
+  * functions in running work.
+  */
+ 
++import { diskFiles } from '../../../../project/disk-files.ts';
+ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { externHeadsOf } from '../../../../compiler/program/extern-heads.ts';
+@@ -52,8 +53,7 @@ import {
+   readManifest,
+ } from '../../../../project/packages/manifests.ts';
+ import { loadProject } from '../../../../project/project.ts';
+-import { diskFiles, overlaidFiles } from '../../../../project/project-files.ts';
+-import { findSources } from '../../../../project/sources.ts';
++import { overlaidFiles } from '../../../../project/project-files.ts';
+ import { type CliEnvironment, type ExitCode, exitCodes } from '../../../command.ts';
+ import { PackageError, reportingPackageErrors } from './package-error.ts';
+ import { linksRefusal, type PendingPackage, resolvePackages } from './resolve.ts';
+@@ -99,7 +99,7 @@ export async function syncPackages(
+ ): Promise<ExitCode> {
+   const sideRunner = await environment.sideRunner();
+   return reportingPackageErrors(environment, () => {
+-    const read = rootPackage(environment.cwd, { sideRunner });
++    const read = rootPackage(environment.cwd, { files: diskFiles, sideRunner });
+     const edited =
+       change.links === undefined ? read : editedLinks(read, change.links(read.manifest));
+     const unshared = withoutSharing(edited.manifest);
+@@ -127,7 +127,7 @@ export async function syncPackages(
+ 
+ /** The root package `cwd` lies in; a PackageError when its manifest or lock doesn't read. */
+ function rootPackage(cwd: string, reading: PackageReading): RootPackage {
+-  const root = packageRootOf(cwd);
++  const root = packageRootOf(cwd, diskFiles);
+   const manifest = readManifest(root, reading);
+   if (manifest.kind === 'none') {
+     throw new PackageError(`no ${manifestFileName} here or above; \`ista init\` writes one.`, {
+@@ -273,7 +273,7 @@ function listExterns(
+ ): void {
+   for (const folder of folders) {
+     const at = join(root, folder);
+-    const { program } = loadProject(at, findSources(at, sourceExtension), { root: at, sideRunner });
++    const { program } = loadProject(at, diskFiles.sourcesIn(at, sourceExtension), { files: diskFiles, root: at, sideRunner });
+     const copies = [...lock].flatMap(([copy, locked]) =>
+       packageFolderOf(locked) === folder ? [copy] : [],
+     );
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/packages/verify.ts b/repo/src/cli/commands/packages/verify.ts
+index 2e55c09..79fad45 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/packages/verify.ts
++++ b/repo/src/cli/commands/packages/verify.ts
+@@ -8,6 +8,7 @@
+  * Exit codes: 0 when `vendor/` matches the lock; 1 when it doesn't, or the lock doesn't read.
+  */
+ 
++import { diskFiles } from '../../../project/disk-files.ts';
+ import type { CopyPath } from '../../../foundation/language/names/package-paths.ts';
+ import { packageFolderOf } from '../../../packages/hash.ts';
+ import type { Locked } from '../../../packages/lock.ts';
+@@ -17,7 +18,8 @@ import {
+   readLock,
+   readManifest,
+ } from '../../../project/packages/manifests.ts';
+-import { vendoredFolderOf, vendoredStateOf } from '../../../project/vendor/vendored.ts';
++import { vendoredFolderOf } from '../../../project/vendor/vendored.ts';
++import { vendoredStateOf } from '../../../project/vendor/vendored-state.ts';
+ import {
+   type CliEnvironment,
+   type CommandDefinition,
+@@ -34,12 +36,12 @@ export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitW
+     .description('check vendor/ against package-lock.ista')
+     .action(async () => {
+       const sideRunner = await environment.sideRunner();
+-      exitWith(reportingPackageErrors(environment, () => verify(environment, { sideRunner })));
++      exitWith(reportingPackageErrors(environment, () => verify(environment, { files: diskFiles, sideRunner })));
+     });
+ };
+ 
+ function verify(environment: CliEnvironment, reading: PackageReading): ExitCode {
+-  const root = packageRootOf(environment.cwd);
++  const root = packageRootOf(environment.cwd, diskFiles);
+   const lock = readLock(root, reading);
+   if (lock.kind === 'invalid') {
+     throw new PackageError(`${lockFileName} has errors.`, { program: lock.program });
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/test.ts b/repo/src/cli/commands/test.ts
+index ec79f18..7579858 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/commands/test.ts
++++ b/repo/src/cli/commands/test.ts
+@@ -11,6 +11,7 @@
+  * test was found; 2 when a path can't be read or the options don't fit.
+  */
+ 
++import { diskFiles } from '../../project/disk-files.ts';
+ import { statSync } from 'node:fs';
+ import { resolve } from 'node:path';
+ import { compileTests } from '../../compiler/compile.ts';
+@@ -20,7 +21,6 @@ import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
+ import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
+ import { packageRootOf } from '../../project/package-root.ts';
+ import { loadProjectAfter } from '../../project/project.ts';
+-import { findSources } from '../../project/sources.ts';
+ import { realTime } from '../../runtime/clock.ts';
+ import { logLine } from '../../runtime/host/boundary/log-lines.ts';
+ import type { TestReport } from '../../runtime/testing/run-tests.ts';
+@@ -146,8 +146,8 @@ export function testProgramOf(
+   sideRunner: SideProgramRunner,
+   snapshot?: Program,
+ ) {
+-  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd)]);
+-  const { program, unloadable } = loadProjectAfter(snapshot, cwd, found.modules, { sideRunner });
++  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd, diskFiles)]);
++  const { program, unloadable } = loadProjectAfter(snapshot, cwd, found.modules, { files: diskFiles, sideRunner });
+   const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
+   return { program, unloadable: [...missing, ...unloadable] };
+ }
+@@ -162,7 +162,7 @@ function testModulesOf(
+   for (const path of paths) {
+     const stats = statSync(resolve(cwd, path), { throwIfNoEntry: false });
+     if (stats?.isDirectory() === true) {
+-      modules.push(...findSources(resolve(cwd, path), testModuleSuffix));
++      modules.push(...diskFiles.sourcesIn(resolve(cwd, path), testModuleSuffix));
+     } else if (stats?.isFile() === true) {
+       modules.push(path);
+     } else {
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/compile-entry.ts b/repo/src/cli/compile-entry.ts
+index 19d3fef..0aa5f74 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/compile-entry.ts
++++ b/repo/src/cli/compile-entry.ts
+@@ -12,6 +12,7 @@
+  * compiles (definition/run/side-programs.ts), which each command takes from its environment (command.ts `sideRunner`).
+  */
+ 
++import { diskFiles } from '../project/disk-files.ts';
+ import { dirname, relative, resolve } from 'node:path';
+ import { type Command, InvalidArgumentError } from 'commander';
+ import {
+@@ -112,6 +113,7 @@ function loadedEntry(
+     return located;
+   }
+   const { program, place, named, unloadable } = loadProject(environment.cwd, [located.path], {
++    files: diskFiles,
+     root: located.root,
+     sideRunner,
+   });
+@@ -169,10 +171,10 @@ function entryFileOf(
+   const { cwd } = environment;
+   if (entry !== undefined && !isProgramName(entry)) {
+     const path = entry.endsWith('.ista') ? entry : `${entry}.ista`;
+-    return { path, root: packageRootOf(dirname(resolve(cwd, path))), listed: undefined };
++    return { path, root: packageRootOf(dirname(resolve(cwd, path)), diskFiles), listed: undefined };
+   }
+-  const root = packageRootOf(cwd);
+-  const read = readManifest(root, { sideRunner });
++  const root = packageRootOf(cwd, diskFiles);
++  const read = readManifest(root, { files: diskFiles, sideRunner });
+   if (read.kind === 'invalid') {
+     reportDiagnostics(diagnose(read.program), environment.writeError);
+     return { exit: exitCodes.problems };
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/hosts/program-hosts.ts b/repo/src/cli/hosts/program-hosts.ts
+index 8ed4e77..6445718 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/cli/hosts/program-hosts.ts
++++ b/repo/src/cli/hosts/program-hosts.ts
+@@ -22,7 +22,7 @@ import { manifestConstant, programHostPath } from '../../packages/schema/codec/m
+ import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
+ import { rootManifest } from '../../project/package-root.ts';
+ import { hostFileOf } from '../../project/packages/host-files.ts';
+-import { diskFiles } from '../../project/project-files.ts';
++import { diskFiles } from '../../project/disk-files.ts';
+ import { externsTogether, type RepeatedExtern } from '../../runtime/host/boundary/host-modules.ts';
+ import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
+ import { mountedExterns } from '../../runtime/host/boundary/mounted-externs.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/codegen/build/built-module.ts b/repo/src/codegen/build/built-module.ts
+index fe171c0..cf9f6f7 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/codegen/build/built-module.ts
++++ b/repo/src/codegen/build/built-module.ts
+@@ -18,7 +18,6 @@
+  *   an executable; a module's first line may be one.
+  */
+ 
+-import { minifySync } from '@swc/core';
+ import { keyedTablesOf } from '../../definition/run/program-identity.ts';
+ import type { ProgramMain } from '../../definition/run/program-main.ts';
+ import { type EmbeddedTables, runTablesFormat } from '../../definition/run/run-tables.ts';
+@@ -38,13 +37,6 @@ export function builtModule(definition: Definition, standalone?: Standalone): st
+   return executable(moduleOf(definition, written, standalone), standalone);
+ }
+ 
+-/** The module of a release build of `definition`. */
+-export function releaseModule(definition: Definition, standalone?: Standalone): string {
+-  const { body } = emitProgram(definition);
+-  const written = { instantiate: instantiator(body) };
+-  return executable(minified(moduleOf(definition, written, standalone)), standalone);
+-}
+-
+ /** What makes a build standalone: what it is made of, and what it runs with. */
+ export interface Standalone {
+   /** The runtime library's bundle, the program left free in it (live/standalone.ts). */
+@@ -56,7 +48,7 @@ export interface Standalone {
+ }
+ 
+ /** `module` as the file written: an executable of Node's where it is `standalone`. */
+-function executable(module: string, standalone: Standalone | undefined): string {
++export function executable(module: string, standalone: Standalone | undefined): string {
+   return standalone === undefined ? module : `#!/usr/bin/env node\n${module}`;
+ }
+ 
+@@ -71,20 +63,15 @@ function completed(runtime: string, program: string): string {
+     : unreachable(`A standalone runtime reads ${standaloneName} once.`);
+ }
+ 
+-/** `text`, an ES module's, minified: names mangled and code compressed. */
+-function minified(text: string): string {
+-  return minifySync(text, { module: true, compress: true, mangle: true }).code;
+-}
+-
+ /** `body` as the function instantiating a program's entries over a run. */
+-function instantiator(body: string): string {
++export function instantiator(body: string): string {
+   return `function (rt) {\n${body}\n}`;
+ }
+ 
+ /** A program's code as its module writes it: each of its fields as an expression. */
+ type WrittenProgram = { readonly [Field in keyof CompiledCode<unknown>]: string };
+ 
+-function moduleOf(
++export function moduleOf(
+   definition: Definition,
+   written: WrittenProgram,
+   standalone: Standalone | undefined,
+diff --git a/repo/src/codegen/build/release-module.ts b/repo/src/codegen/build/release-module.ts
+new file mode 100644
+index 0000000..539905e
+--- /dev/null
++++ b/repo/src/codegen/build/release-module.ts
+@@ -0,0 +1,16 @@
++/** A release build's module (spike split): minified by swc, a native addon, so apart from the debug build a browser makes. */
++import { minifySync } from '@swc/core';
++import type { Definition } from '../../definition/tables/index.ts';
++import { emitProgram } from '../emit.ts';
++import { executable, instantiator, moduleOf, type Standalone } from './built-module.ts';
++
++/** The module of a release build of `definition`. */
++export function releaseModule(definition: Definition, standalone?: Standalone): string {
++  const { body } = emitProgram(definition);
++  const { code } = minifySync(moduleOf(definition, { instantiate: instantiator(body) }, standalone), {
++    module: true,
++    compress: true,
++    mangle: true,
++  });
++  return executable(code, standalone);
++}
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/documentation/index.ts b/repo/src/documentation/index.ts
+index c359c91..68e9f07 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/documentation/index.ts
++++ b/repo/src/documentation/index.ts
+@@ -30,7 +30,7 @@ import { unreachable } from '../foundation/structures/unreachable.ts';
+ import { createSourceText } from '../foundation/text/source-text.ts';
+ import type { Span } from '../foundation/text/span.ts';
+ import { loadProject } from '../project/project.ts';
+-import { diskFiles } from '../project/project-files.ts';
++import { diskFiles } from '../project/disk-files.ts';
+ import { sideProgramRunner } from '../runtime/host/side-program.ts';
+ import { stdNatives } from '../stdlib/natives.ts';
+ import { publicStdModules, stdEnvironment } from '../stdlib/stdlib-loader.ts';
+@@ -160,7 +160,7 @@ export function describeModules(
+   const program =
+     directory === undefined
+       ? buildProgram({ roots: [importer], ...stdEnvironment(), sideRunner })
+-      : loadProject(directory, [], { buffers: [importer], sideRunner }).program;
++      : loadProject(directory, [], { files: diskFiles, buffers: [importer], sideRunner }).program;
+   return paths.map((path) => describedAt(program, path));
+ }
+ 
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/language-service/completion/places/imports/module-paths.test.ts b/repo/src/editor/language-service/completion/places/imports/module-paths.test.ts
+index 6bc0cf3..90fd407 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/language-service/completion/places/imports/module-paths.test.ts
++++ b/repo/src/editor/language-service/completion/places/imports/module-paths.test.ts
+@@ -56,7 +56,8 @@ function filesWith(importer: string, importerText: string): ProjectFiles {
+   return {
+     isFile: (path) => texts.has(path),
+     read: (path) => texts.get(path) ?? '',
+-    resolvedPath: () => undefined,
++    sourcesIn: () => [],
++    stdModuleAt: () => undefined,
+   };
+ }
+ 
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/language-service/navigation/references.test.ts b/repo/src/editor/language-service/navigation/references.test.ts
+index 6fbf3d2..a32127c 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/language-service/navigation/references.test.ts
++++ b/repo/src/editor/language-service/navigation/references.test.ts
+@@ -3,6 +3,7 @@
+  * resolution of the corpus and against single programs.
+  */
+ 
++import { keptDiskFiles } from '../../../project/disk-files.ts';
+ import { describe, expect, it } from 'vitest';
+ import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
+ import { longTestTimeout } from '../../../../test/timeouts.ts';
+@@ -169,8 +170,8 @@ describe('the names denoting a declaration across the corpus', () => {
+   }, () => {
+     const { program } = loadProject(
+       conformanceDirectory,
+-      findProjectSources(conformanceDirectory),
+-      { sideRunner: testSideRunner },
++      findProjectSources(conformanceDirectory, keptDiskFiles),
++      { files: keptDiskFiles, sideRunner: testSideRunner },
+     );
+     const byEntity = namesByEntity(program);
+     const missed = [...byEntity.values()]
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/corpus-client.test-kit.ts b/repo/src/editor/lsp/corpus-client.test-kit.ts
+index 0f09426..eb0dc23 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/corpus-client.test-kit.ts
++++ b/repo/src/editor/lsp/corpus-client.test-kit.ts
+@@ -10,6 +10,7 @@
+  * one test file (`CorpusSweep`, editor-corpus.sweep.ts), never a file and a server of its own.
+  */
+ 
++import { keptDiskFiles } from '../../project/disk-files.ts';
+ import { pathToFileURL } from 'node:url';
+ import { inject } from 'vitest';
+ import type { Diagnostic } from 'vscode-languageserver/node';
+@@ -62,7 +63,7 @@ export const corpus: Corpus = {
+ export const corpusDocumentsOf = projectDocuments(
+   corpus.directory,
+   () => corpusNothingOpen,
+-  testSideRunner,
++  { files: keptDiskFiles, sideRunner: testSideRunner },
+ );
+ 
+ /** Every corpus module, by its file's URI, then every std module, by its document's (`uriOf`). */
+@@ -125,7 +126,7 @@ async function corpusClient(): Promise<CorpusClient> {
+  * A workspace over the corpus project, loaded as the server's loads it, which only `readEdited`
+  * writes to, and writes back.
+  */
+-const corpusWorkspace = new Workspace(projectProgramLoader(corpus.directory, testSideRunner));
++const corpusWorkspace = new Workspace(projectProgramLoader(corpus.directory, { files: keptDiskFiles, sideRunner: testSideRunner }));
+ 
+ /**
+  * The corpus project as the server loads it, which the corpus client's documents equal: the
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/diagnostics.test-kit.ts b/repo/src/editor/lsp/diagnostics.test-kit.ts
+index f00d3fc..1503e4e 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/diagnostics.test-kit.ts
++++ b/repo/src/editor/lsp/diagnostics.test-kit.ts
+@@ -4,6 +4,7 @@
+  * test file, and each checker made afresh.
+  */
+ 
++import { keptDiskFiles } from '../../project/disk-files.ts';
+ import { pathToFileURL } from 'node:url';
+ import { conformanceDirectory } from '../../../test/conformance/harness/tree.ts';
+ import { diagnoseModule } from '../../compiler/compile.ts';
+@@ -20,7 +21,7 @@ import { projectDocuments } from './locations.ts';
+ 
+ /** What `ista check` reports in `file` of `program`, as a client receives it. */
+ export function checked(program: Program, file: string, root: string) {
+-  const { uriOf } = projectDocuments(root, () => new Map(), testSideRunner);
++  const { uriOf } = projectDocuments(root, () => new Map(), { files: keptDiskFiles, sideRunner: testSideRunner });
+   const { source, diagnostics } = diagnoseModule(program, moduleIdIn(file, root));
+   return diagnostics.map(({ span, severity, code, message, related }) => ({
+     range: rangeIn(source, span),
+@@ -49,15 +50,15 @@ function rangeIn(source: SourceText, span: Span) {
+ }
+ 
+ /** The std modules every program loads, parsed once for every project loaded after. */
+-const stdLoaded = loadProject(conformanceDirectory, [], { sideRunner: testSideRunner }).program;
++const stdLoaded = loadProject(conformanceDirectory, [], { files: keptDiskFiles, sideRunner: testSideRunner }).program;
+ 
+ /**
+  * The program `ista check` makes of the project at `root`: its std trees are parsed alike whenever
+  * loaded, so they are taken from `stdLoaded`; its checker is made afresh.
+  */
+ export function projectProgram(root: string): Program {
+-  return loadProject(root, findProjectSources(root), {
+-    previous: stdLoaded,
++  return loadProject(root, findProjectSources(root, keptDiskFiles), {
++    files: keptDiskFiles, previous: stdLoaded,
+     sideRunner: testSideRunner,
+   }).program;
+ }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/diagnostics.ts b/repo/src/editor/lsp/diagnostics.ts
+index 349d0b6..812a054 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/diagnostics.ts
++++ b/repo/src/editor/lsp/diagnostics.ts
+@@ -14,8 +14,8 @@
+  * published: one broken module must not leave every document's diagnostics stale.
+  */
+ 
+-import type { Connection, Diagnostic as LspDiagnostic } from 'vscode-languageserver/node';
+-import { DiagnosticSeverity } from 'vscode-languageserver/node';
++import type { Connection, Diagnostic as LspDiagnostic } from 'vscode-languageserver';
++import { DiagnosticSeverity } from 'vscode-languageserver';
+ import type { ModuleId } from '../../compiler/program/module-ids.ts';
+ import type { Diagnostic, Severity } from '../../foundation/diagnostics/diagnostic.ts';
+ import { unreachable } from '../../foundation/structures/unreachable.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/locations.test.ts b/repo/src/editor/lsp/locations.test.ts
+index fd7b545..8cad0de 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/locations.test.ts
++++ b/repo/src/editor/lsp/locations.test.ts
+@@ -4,6 +4,7 @@
+  * the module it stands for.
+  */
+ 
++import { keptDiskFiles } from '../../project/disk-files.ts';
+ import { pathToFileURL } from 'node:url';
+ import { describe, expect, it } from 'vitest';
+ import {
+@@ -14,7 +15,7 @@ import {
+ import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+ import { projectDocuments } from './locations.ts';
+ 
+-const documents = projectDocuments('/project', () => new Map(), testSideRunner);
++const documents = projectDocuments('/project', () => new Map(), { files: keptDiskFiles, sideRunner: testSideRunner });
+ 
+ describe("a module's document URI", () => {
+   it("is a std module's name with `.ista`, a file's URL and a buffer's URI, each read back", () => {
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/locations.ts b/repo/src/editor/lsp/locations.ts
+index 2e7ffbe..a651022 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/locations.ts
++++ b/repo/src/editor/lsp/locations.ts
+@@ -12,13 +12,13 @@
+  * line map's line and column.
+  */
+ 
+-import { fileURLToPath, pathToFileURL } from 'node:url';
++import { URI } from 'vscode-uri';
+ import type {
+   Location,
+   Position,
+   Range,
+   TextDocumentPositionParams,
+-} from 'vscode-languageserver/node';
++} from 'vscode-languageserver';
+ import {
+   type ModuleId,
+   stdModuleId,
+@@ -33,9 +33,8 @@ import { lineMapOf } from '../../foundation/text/line-map.ts';
+ import type { SourceText } from '../../foundation/text/source-text.ts';
+ import type { Span } from '../../foundation/text/span.ts';
+ import { fileOfModule, moduleIdOfFile } from '../../project/file-loader.ts';
+-import type { ProjectOptions } from '../../project/project.ts';
+ import type { OpenTexts, Workspace } from '../language-service/workspace.ts';
+-import { editorView } from './project-loader.ts';
++import { editorView, type ServedOn } from './project-loader.ts';
+ 
+ /** The project a server serves: its workspace, and the documents its modules are. */
+ export interface ServedProject {
+@@ -63,19 +62,19 @@ const stdExtension = '.ista';
+ export function projectDocuments(
+   root: string,
+   open: () => OpenTexts,
+-  sideRunner: ProjectOptions['sideRunner'],
++  on: ServedOn,
+ ): Documents {
+   const place = () => ({
+     root,
+     cwd: root,
+-    packages: editorView(root, open(), sideRunner).packages,
++    packages: editorView(root, open(), on).packages,
+   });
+   return {
+     moduleOf: (uri) => {
+       const url = new URL(uri);
+       // A file outside the root, or one no module's path can name, stands for itself, as a buffer.
+       const file =
+-        url.protocol === 'file:' ? moduleIdOfFile(fileURLToPath(url), place()) : undefined;
++        url.protocol === 'file:' ? moduleIdOfFile(fileOfUri(uri), place()) : undefined;
+       if (file !== undefined) {
+         return file;
+       }
+@@ -93,11 +92,16 @@ export function projectDocuments(
+         return `${stdProtocol}${std}${stdExtension}`;
+       }
+       const file = fileOfModule(module, place());
+-      return file === undefined ? module : pathToFileURL(file).href;
++      return file === undefined ? module : URI.file(file).toString();
+     },
+   };
+ }
+ 
++/** The path a file's URI names. */
++export function fileOfUri(uri: string): string {
++  return URI.parse(uri).fsPath;
++}
++
+ /** The range `span` covers in `source`. */
+ export function rangeOf(source: SourceText, span: Span): Range {
+   const lines = lineMapOf(source);
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/project-loader.test.ts b/repo/src/editor/lsp/project-loader.test.ts
+index 19fd578..454ff7d 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/project-loader.test.ts
++++ b/repo/src/editor/lsp/project-loader.test.ts
+@@ -5,6 +5,7 @@
+  * its settled file is alike.
+  */
+ 
++import { keptDiskFiles } from '../../project/disk-files.ts';
+ import { join } from 'node:path';
+ import { describe, expect, it } from 'vitest';
+ import { settledFile, tempProject } from '../../../test/project.test-kit.ts';
+@@ -26,7 +27,7 @@ function pathsAt(
+ ): readonly string[] {
+   const offset = marked.indexOf(cursor);
+   const text = marked.replace(cursor, '');
+-  const program = projectProgramLoader(root, testSideRunner)(
++  const program = projectProgramLoader(root, { files: keptDiskFiles, sideRunner: testSideRunner })(
+     new Map(open).set(module, text),
+     undefined,
+   );
+@@ -55,7 +56,7 @@ describe("a project's files", () => {
+     const root = tempProject({});
+     const lib = settledFile(join(root, 'lib.ista'), 'fn one() -> Int: 1\n');
+     const main = settledFile(join(root, 'main.ista'), 'fn m(): 1\n');
+-    const load = projectProgramLoader(root, testSideRunner);
++    const load = projectProgramLoader(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+     const before = load(new Map(), undefined);
+     // As long as the text before, its mtime set back: only its ctime tells the kept text is stale.
+     settledFile(lib, 'fn one() -> Int: 2\n');
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/project-loader.ts b/repo/src/editor/lsp/project-loader.ts
+index 3ba82ed..561d67d 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/project-loader.ts
++++ b/repo/src/editor/lsp/project-loader.ts
+@@ -21,7 +21,7 @@
+  * reads only what moved on disk, and reuses the tree of every file left alike.
+  */
+ 
+-import { join } from 'node:path';
++import { join } from 'pathe';
+ import type { ModuleId } from '../../compiler/program/module-ids.ts';
+ import type { LocatedModule } from '../../compiler/program/program.ts';
+ import { memo } from '../../foundation/structures/memo/index.ts';
+@@ -30,12 +30,7 @@ import { lockFileName, manifestFileName } from '../../project/package-root.ts';
+ import { packageLayoutOf } from '../../project/packages/layout-reading.ts';
+ import { noPackages, type PackageLayout } from '../../project/packages/package-layout.ts';
+ import { loadProject, type ProjectOptions } from '../../project/project.ts';
+-import {
+-  DiskReadings,
+-  diskFiles,
+-  overlaidFiles,
+-  type ProjectFiles,
+-} from '../../project/project-files.ts';
++import { overlaidFiles, type ProjectFiles } from '../../project/project-files.ts';
+ import { findProjectSources } from '../../project/sources.ts';
+ import type { OpenTexts, ProgramLoader } from '../language-service/workspace.ts';
+ 
+@@ -47,22 +42,8 @@ interface EditorView {
+   readonly openFiles: readonly string[];
+ }
+ 
+-/** How many files' texts are kept: as many as a large project holds. */
+-const keptTexts = 10_000;
+-
+-/**
+- * The texts of the files on disk every editor view reads, each read again only once its file
+- * changes (`DiskReadings`), so a file left alike gives back the very text it gave before, whose tree
+- * a build then reuses at a glance: reading the files nobody has open at every keystroke cost most of
+- * a build.
+- */
+-const diskTexts = new DiskReadings<string>(keptTexts);
+-
+-const disk: ProjectFiles = {
+-  isFile: diskFiles.isFile,
+-  read: (path) => diskTexts.read(path, () => ({ value: diskFiles.read(path), paths: [path] })),
+-  resolvedPath: diskFiles.resolvedPath,
+-};
++/** What a server stands on, its composition root's to give: where files are, and its side runner. */
++export type ServedOn = Pick<ProjectOptions, 'sideRunner'> & { readonly files: ProjectFiles };
+ 
+ /** The root package's own open texts, by set of open texts and root: they place no copy's. */
+ const ownTexts = new WeakMap<OpenTexts, Map<string, ReadonlyMap<string, string>>>();
+@@ -79,13 +60,13 @@ const views = new WeakMap<OpenTexts, Map<string, WeakMap<PackageLayout, EditorVi
+ export function editorView(
+   root: string,
+   open: OpenTexts,
+-  sideRunner: ProjectOptions['sideRunner'],
++  { files, sideRunner }: ServedOn,
+ ): EditorView {
+   const byRoot = memo(ownTexts, open, () => new Map<string, ReadonlyMap<string, string>>());
+   const own = memo(byRoot, root, () =>
+     openFilesOf(open, { root, cwd: root, packages: noPackages }),
+   );
+-  const packages = layoutOf(root, overlaidFiles(own, disk), sideRunner);
++  const packages = layoutOf(root, overlaidFiles(own, files), sideRunner);
+   const byRootOfView = memo(
+     views,
+     open,
+@@ -94,7 +75,7 @@ export function editorView(
+   const byLayout = memo(byRootOfView, root, () => new WeakMap<PackageLayout, EditorView>());
+   return memo(byLayout, packages, () => {
+     const texts = openFilesOf(open, { root, cwd: root, packages });
+-    return { files: overlaidFiles(texts, disk), packages, openFiles: [...texts.keys()] };
++    return { files: overlaidFiles(texts, files), packages, openFiles: [...texts.keys()] };
+   });
+ }
+ 
+@@ -145,17 +126,17 @@ function openFilesOf(open: OpenTexts, place: ProjectPlace): ReadonlyMap<string,
+ /** The loader of the project at `root`, its constants' calls run on `sideRunner`. */
+ export function projectProgramLoader(
+   root: string,
+-  sideRunner: ProjectOptions['sideRunner'],
++  on: ServedOn,
+ ): ProgramLoader {
+   return (open, previous) => {
+-    const { files, packages, openFiles } = editorView(root, open, sideRunner);
+-    const roots = [...findProjectSources(root), ...openFiles];
++    const { files, packages, openFiles } = editorView(root, open, on);
++    const roots = [...findProjectSources(root, files), ...openFiles];
+     return loadProject(root, roots, {
+       files,
+       packages,
+       previous,
+       buffers: unsavedBuffers(open),
+-      sideRunner,
++      sideRunner: on.sideRunner,
+     }).program;
+   };
+ }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/completion.ts b/repo/src/editor/lsp/providers/completion.ts
+index b5a54c1..f500280 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/completion.ts
++++ b/repo/src/editor/lsp/providers/completion.ts
+@@ -20,7 +20,7 @@ import {
+   InsertTextFormat,
+   MarkupKind,
+   type Range,
+-} from 'vscode-languageserver/node';
++} from 'vscode-languageserver';
+ import { importableStdModules } from '../../../stdlib/stdlib-loader.ts';
+ import { completionsAt } from '../../language-service/completion/index.ts';
+ import type {
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/edits/quick-fixes.ts b/repo/src/editor/lsp/providers/edits/quick-fixes.ts
+index 50dbc72..ec13592 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/edits/quick-fixes.ts
++++ b/repo/src/editor/lsp/providers/edits/quick-fixes.ts
+@@ -4,7 +4,7 @@
+  * with its reason, rather than hidden, so the writer learns why.
+  */
+ 
+-import { CodeActionKind } from 'vscode-languageserver/node';
++import { CodeActionKind } from 'vscode-languageserver';
+ import { quickFixesAt } from '../../../language-service/quick-fixes/quick-fixes.ts';
+ import { rangeOf, spanOf } from '../../locations.ts';
+ import type { Provider } from '../provider.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/hover.ts b/repo/src/editor/lsp/providers/hover.ts
+index 0d2e68b..3d55c27 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/hover.ts
++++ b/repo/src/editor/lsp/providers/hover.ts
+@@ -6,7 +6,7 @@
+  * client's `ista.openLocation` (client-protocol.ts), which reaches a std module's document too.
+  */
+ 
+-import { MarkupKind } from 'vscode-languageserver/node';
++import { MarkupKind } from 'vscode-languageserver';
+ import { programModule } from '../../../compiler/program/modules.ts';
+ import type { Program } from '../../../compiler/program/program.ts';
+ import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/inlay-hints.ts b/repo/src/editor/lsp/providers/inlay-hints.ts
+index ef9ca23..1351385 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/inlay-hints.ts
++++ b/repo/src/editor/lsp/providers/inlay-hints.ts
+@@ -1,6 +1,6 @@
+ /** Inlay hints (editor/language-service/inlay-hints.ts), as LSP's type hints. */
+ 
+-import { InlayHintKind } from 'vscode-languageserver/node';
++import { InlayHintKind } from 'vscode-languageserver';
+ import { lineMapOf } from '../../../foundation/text/line-map.ts';
+ import { inlayHintsIn } from '../../language-service/inlay-hints.ts';
+ import { spanOf } from '../locations.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/navigation/definition.ts b/repo/src/editor/lsp/providers/navigation/definition.ts
+index 84dcca6..627fa3b 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/navigation/definition.ts
++++ b/repo/src/editor/lsp/providers/navigation/definition.ts
+@@ -7,7 +7,7 @@
+  * does on a hover with Cmd held, so the preview shows a function's body and a struct's fields.
+  */
+ 
+-import type { LocationLink } from 'vscode-languageserver/node';
++import type { LocationLink } from 'vscode-languageserver';
+ import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
+ import { programModule } from '../../../../compiler/program/modules.ts';
+ import type { Program } from '../../../../compiler/program/program.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/navigation/rename.sweep.ts b/repo/src/editor/lsp/providers/navigation/rename.sweep.ts
+index ed694f1..9b710d9 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/navigation/rename.sweep.ts
++++ b/repo/src/editor/lsp/providers/navigation/rename.sweep.ts
+@@ -8,6 +8,7 @@
+  * dealt round the editor sweeps' slices (editor-corpus.sweep.ts).
+  */
+ 
++import { keptDiskFiles } from '../../../../project/disk-files.ts';
+ import fc from 'fast-check';
+ import { describe, expect, it } from 'vitest';
+ import {
+@@ -204,7 +205,7 @@ async function renamingProblems(
+     newName,
+   });
+   const { texts, moved } = applied(edit ?? {}, newName);
+-  const renamed = projectProgramLoader(corpus.directory, testSideRunner)(texts, corpusProgram);
++  const renamed = projectProgramLoader(corpus.directory, { files: keptDiskFiles, sideRunner: testSideRunner })(texts, corpusProgram);
+   // Checked as the language server checks an edit: after the corpus, re-checking what it changed.
+   checkerOf(renamed, { previous: corpusProgram });
+   const after = diagnosticsOf(renamed, (message) => message.replaceAll(newName, old));
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/navigation/rename.ts b/repo/src/editor/lsp/providers/navigation/rename.ts
+index 99c40ed..7d2125f 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/navigation/rename.ts
++++ b/repo/src/editor/lsp/providers/navigation/rename.ts
+@@ -10,7 +10,7 @@ import {
+   ResponseError,
+   type TextEdit,
+   type WorkspaceEdit,
+-} from 'vscode-languageserver/node';
++} from 'vscode-languageserver';
+ import { programModule } from '../../../../compiler/program/modules.ts';
+ import type { Program } from '../../../../compiler/program/program.ts';
+ import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/outline/document-symbols.ts b/repo/src/editor/lsp/providers/outline/document-symbols.ts
+index df5e960..57bfc78 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/outline/document-symbols.ts
++++ b/repo/src/editor/lsp/providers/outline/document-symbols.ts
+@@ -3,7 +3,7 @@
+  * symbols.
+  */
+ 
+-import { type DocumentSymbol as LspSymbol, SymbolKind } from 'vscode-languageserver/node';
++import { type DocumentSymbol as LspSymbol, SymbolKind } from 'vscode-languageserver';
+ import type { SourceText } from '../../../../foundation/text/source-text.ts';
+ import type { SymbolKind as Kind } from '../../../language-service/outline/symbols.ts';
+ import { type DocumentSymbol, symbolsOf } from '../../../language-service/outline/symbols.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/provider.ts b/repo/src/editor/lsp/providers/provider.ts
+index 95126cf..9cbee39 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/provider.ts
++++ b/repo/src/editor/lsp/providers/provider.ts
+@@ -9,7 +9,7 @@ import type {
+   ClientCapabilities,
+   Connection,
+   ServerCapabilities,
+-} from 'vscode-languageserver/node';
++} from 'vscode-languageserver';
+ import type { ServedProjects } from '../served-projects.ts';
+ 
+ export interface Provider {
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/semantic-tokens.ts b/repo/src/editor/lsp/providers/semantic-tokens.ts
+index 84e224b..2014536 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/providers/semantic-tokens.ts
++++ b/repo/src/editor/lsp/providers/semantic-tokens.ts
+@@ -6,7 +6,7 @@
+  * docstring, a multi-line string or template) is sent as one token per line.
+  */
+ 
+-import { SemanticTokensBuilder } from 'vscode-languageserver/node';
++import { SemanticTokensBuilder } from 'vscode-languageserver';
+ import { type LineMap, lineMapOf } from '../../../foundation/text/line-map.ts';
+ import type { Span } from '../../../foundation/text/span.ts';
+ import { semanticTokensOf } from '../../language-service/semantic-tokens/semantic-tokens.ts';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/served-projects.test.ts b/repo/src/editor/lsp/served-projects.test.ts
+index 21bed32..5c20e1c 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/served-projects.test.ts
++++ b/repo/src/editor/lsp/served-projects.test.ts
+@@ -5,6 +5,7 @@
+  * manifest of its own, belongs to the package that links it.
+  */
+ 
++import { keptDiskFiles } from '../../project/disk-files.ts';
+ import { rmSync, writeFileSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { pathToFileURL } from 'node:url';
+@@ -35,7 +36,7 @@ describe('the served projects', () => {
+     'sub/package.ista': manifest('inner'),
+     'sub/deep/inner.ista': broken,
+   });
+-  const projects = servedProjects(root, testSideRunner);
++  const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+   const uriOf = (path: string) => pathToFileURL(join(root, path)).href;
+ 
+   it("give a nested package's file its own project, named as a module of that package", () => {
+@@ -63,7 +64,7 @@ describe('the served projects', () => {
+ describe("a copy's folder", () => {
+   it('of a vendored package belongs to the root that vendors it, as the copy the lock lists first', () => {
+     const root = project(app(''), dependencies);
+-    const projects = servedProjects(root, testSideRunner);
++    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+     const folder = packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b')));
+     const uri = pathToFileURL(join(root, folder, 'form.ista')).href;
+     const served = projects.of(uri);
+@@ -91,7 +92,7 @@ describe("a copy's folder", () => {
+       'shared/package.ista': packageManifest('github.com/acme/shared', '0.1.0'),
+       'shared/util.ista': 'fn u() -> Int: 1\n',
+     });
+-    const projects = servedProjects(root, testSideRunner);
++    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+     const uri = pathToFileURL(join(root, 'shared/util.ista')).href;
+     const served = projects.of(uri);
+     expect(served).toBe(projects.of(pathToFileURL(join(root, 'package.ista')).href));
+@@ -109,7 +110,7 @@ describe("a copy's folder", () => {
+       'shared/util.ista': 'fn u() -> Int: 1\n',
+     });
+     const root = join(outer, 'app');
+-    const projects = servedProjects(root, testSideRunner);
++    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+     const uri = pathToFileURL(join(outer, 'shared/util.ista')).href;
+     expect(projects.of(uri).documents.moduleOf(uri)).toBe('/mono/shared/util');
+     expect(projects.of(uri)).toBe(projects.of(pathToFileURL(join(root, 'package.ista')).href));
+@@ -117,7 +118,7 @@ describe("a copy's folder", () => {
+ 
+   it('is asked of the packages above it without making a project for any of them', () => {
+     const root = project(app(''), dependencies);
+-    const projects = servedProjects(root, testSideRunner);
++    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+     const folder = packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b')));
+     projects.of(pathToFileURL(join(root, folder, 'form.ista')).href);
+     expect(projects.all()).toHaveLength(1);
+@@ -128,7 +129,7 @@ describe("a copy's folder", () => {
+       'package.ista': packageManifest('github.com/acme/app', '1.0.0'),
+       'sub/deep/x.ista': 'fn x() -> Int: 1\n',
+     });
+-    const projects = servedProjects(root, testSideRunner);
++    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+     const uri = pathToFileURL(join(root, 'sub/deep/x.ista')).href;
+     expect(projects.of(uri).documents.moduleOf(uri)).toBe('/pkg/sub/deep/x');
+     writeFileSync(join(root, 'sub/package.ista'), packageManifest('github.com/acme/sub', '1.0.0'));
+@@ -145,7 +146,7 @@ describe("a copy's folder", () => {
+       'shared/package.ista': packageManifest('github.com/acme/shared', '0.1.0'),
+       'shared/util.ista': 'fn u() -> Int: 1\n',
+     });
+-    const projects = servedProjects(root, testSideRunner);
++    const projects = servedProjects(root, { files: keptDiskFiles, sideRunner: testSideRunner });
+     const uri = pathToFileURL(join(root, 'shared/util.ista')).href;
+     expect(projects.of(uri).documents.moduleOf(uri)).toBe('/mono/shared/util');
+     writeFileSync(join(root, 'package.ista'), packageManifest('github.com/acme/app', '1.0.0'));
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/served-projects.ts b/repo/src/editor/lsp/served-projects.ts
+index 7630b14..c934422 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/served-projects.ts
++++ b/repo/src/editor/lsp/served-projects.ts
+@@ -17,17 +17,15 @@
+  *   file is the disk's to say, and each root's layout is kept by its manifest and lockfile anyway.
+  */
+ 
+-import { dirname } from 'node:path';
+-import { fileURLToPath } from 'node:url';
++import { dirname } from 'pathe';
+ import { packageOfModule } from '../../compiler/program/module-ids.ts';
+ import { rootCopy } from '../../foundation/language/names/package-paths.ts';
+ import { memo } from '../../foundation/structures/memo/index.ts';
+ import { fileModuleOf } from '../../project/file-loader.ts';
+ import { manifestRootOf } from '../../project/package-root.ts';
+-import type { ProjectOptions } from '../../project/project.ts';
+ import { Workspace } from '../language-service/workspace.ts';
+-import { projectDocuments, type ServedProject } from './locations.ts';
+-import { editorView, projectProgramLoader } from './project-loader.ts';
++import { fileOfUri, projectDocuments, type ServedProject } from './locations.ts';
++import { editorView, projectProgramLoader, type ServedOn } from './project-loader.ts';
+ 
+ /** The projects of one server, each found by a document's URI. */
+ export interface ServedProjects {
+@@ -43,15 +41,15 @@ export interface ServedProjects {
+  */
+ export function servedProjects(
+   root: string,
+-  sideRunner: ProjectOptions['sideRunner'],
++  on: ServedOn,
+ ): ServedProjects {
+   const byRoot = new Map<string, ServedProject>();
+   const projectAt = (packageRoot: string) =>
+     memo(byRoot, packageRoot, () => {
+-      const workspace = new Workspace(projectProgramLoader(packageRoot, sideRunner));
++      const workspace = new Workspace(projectProgramLoader(packageRoot, on));
+       return {
+         workspace,
+-        documents: projectDocuments(packageRoot, () => workspace.openTexts, sideRunner),
++        documents: projectDocuments(packageRoot, () => workspace.openTexts, on),
+       };
+     });
+   /**
+@@ -59,7 +57,7 @@ export function servedProjects(
+    * open texts, else the disk alone, read afresh, as nothing keeps such a root's view.
+    */
+   const viewOf = (packageRoot: string) =>
+-    editorView(packageRoot, byRoot.get(packageRoot)?.workspace.openTexts ?? new Map(), sideRunner);
++    editorView(packageRoot, byRoot.get(packageRoot)?.workspace.openTexts ?? new Map(), on);
+   /** Whether the package at `packageRoot` serves `file` as a module of one of its copies. */
+   const servesAsCopy = (packageRoot: string, file: string) => {
+     const { files, packages } = viewOf(packageRoot);
+@@ -68,15 +66,15 @@ export function servedProjects(
+   };
+   /** The root of the package `file` belongs to; undefined where no manifest is above it. */
+   const packageRootOfFile = (file: string) => {
+-    const nearest = manifestRootOf(dirname(file));
+-    const enclosing = nearest === undefined ? [] : enclosingRootsOf(nearest);
++    const nearest = manifestRootOf(dirname(file), on.files);
++    const enclosing = nearest === undefined ? [] : enclosingRootsOf(nearest, on);
+     const linking = [...enclosing, ...(nearest === root || enclosing.includes(root) ? [] : [root])];
+     return linking.find((each) => servesAsCopy(each, file)) ?? nearest;
+   };
+   return {
+     of: (uri) => {
+       const url = URL.parse(uri);
+-      const file = url?.protocol === 'file:' ? fileURLToPath(url) : undefined;
++      const file = url?.protocol === 'file:' ? fileOfUri(uri) : undefined;
+       return projectAt((file === undefined ? undefined : packageRootOfFile(file)) ?? root);
+     },
+     all: () => [...byRoot.values()],
+@@ -84,11 +82,11 @@ export function servedProjects(
+ }
+ 
+ /** The package roots strictly above the package root `packageRoot`, nearest first. */
+-function enclosingRootsOf(packageRoot: string): readonly string[] {
++function enclosingRootsOf(packageRoot: string, on: ServedOn): readonly string[] {
+   const roots: string[] = [];
+   for (let current = packageRoot; ; ) {
+     const parent = dirname(current);
+-    const enclosing = parent === current ? undefined : manifestRootOf(parent);
++    const enclosing = parent === current ? undefined : manifestRootOf(parent, on.files);
+     if (enclosing === undefined) {
+       return roots;
+     }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/server.test-kit.ts b/repo/src/editor/lsp/server.test-kit.ts
+index 954640e..299ca1e 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/server.test-kit.ts
++++ b/repo/src/editor/lsp/server.test-kit.ts
+@@ -14,6 +14,9 @@
+  * last until its test's limit and end without the stack naming the bug.
+  */
+ 
++import { keptDiskFiles } from '../../project/disk-files.ts';
++import { servedProjects } from './served-projects.ts';
++import { packageRootOf } from '../../project/package-root.ts';
+ import { join } from 'node:path';
+ import { PassThrough } from 'node:stream';
+ import { pathToFileURL } from 'node:url';
+@@ -134,8 +137,7 @@ export async function startedClient(
+   const toClient = new PassThrough();
+   serveLanguage(
+     createConnection(new StreamMessageReader(toServer), new StreamMessageWriter(toClient)),
+-    root,
+-    sideRunner,
++    () => servedProjects(packageRootOf(root, keptDiskFiles), { files: keptDiskFiles, sideRunner }),
+   );
+   const connection = createProtocolConnection(
+     new StreamMessageReader(toClient),
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/server.ts b/repo/src/editor/lsp/server.ts
+index 365d2b1..aed5de7 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/server.ts
++++ b/repo/src/editor/lsp/server.ts
+@@ -10,18 +10,17 @@
+  * workspace's texts can't drift from the editor's.
+  */
+ 
+-import { fileURLToPath } from 'node:url';
+ import {
+   type Connection,
+   type InitializeParams,
+   type ServerCapabilities,
+   TextDocumentSyncKind,
+-} from 'vscode-languageserver/node';
++} from 'vscode-languageserver';
+ import { memo } from '../../foundation/structures/memo/index.ts';
+-import { packageRootOf } from '../../project/package-root.ts';
+-import type { ProjectOptions } from '../../project/project.ts';
+ import { diagnosticsPublisher } from './diagnostics.ts';
+-import type { ServedProject } from './locations.ts';
++import { applyEdits } from '../../foundation/text/edits.ts';
++import { createSourceText } from '../../foundation/text/source-text.ts';
++import { type ServedProject, spanOf } from './locations.ts';
+ import { completion } from './providers/completion.ts';
+ import { formatting } from './providers/edits/formatting.ts';
+ import { quickFixes } from './providers/edits/quick-fixes.ts';
+@@ -36,7 +35,7 @@ import type { Provider } from './providers/provider.ts';
+ import { semanticTokens } from './providers/semantic-tokens.ts';
+ import { signatureHelp } from './providers/signature-help.ts';
+ import { stdSource } from './providers/std-source.ts';
+-import { type ServedProjects, servedProjects } from './served-projects.ts';
++import type { ServedProjects } from './served-projects.ts';
+ 
+ const providers: readonly Provider[] = [
+   documentSymbols,
+@@ -54,20 +53,19 @@ const providers: readonly Provider[] = [
+   completion,
+ ];
+ 
+-/** Serves the language over `connection`, for the project the client opens, else `cwd`. */
++/** Serves the language over `connection`, for the projects `projectsOf` makes of what the client opens. */
+ export function serveLanguage(
+   connection: Connection,
+-  cwd: string,
+-  sideRunner: ProjectOptions['sideRunner'],
++  projectsOf: (params: InitializeParams) => ServedProjects,
+ ): void {
+   connection.onInitialize((params) => {
+-    const projects = servedProjects(projectRootOf(params, cwd), sideRunner);
++    const projects = projectsOf(params);
+     syncDocuments(connection, projects);
+     for (const provider of providers) {
+       provider.register(connection, projects, params.capabilities);
+     }
+     const capabilities: ServerCapabilities = Object.assign(
+-      { textDocumentSync: TextDocumentSyncKind.Full },
++      { textDocumentSync: TextDocumentSyncKind.Incremental },
+       ...providers.map((provider) => provider.capabilities),
+     );
+     return { capabilities, serverInfo: { name: 'ista' } };
+@@ -75,12 +73,6 @@ export function serveLanguage(
+   connection.listen();
+ }
+ 
+-/** The root of the package the client's first workspace folder lies in (package-root.ts), else `cwd`'s. */
+-function projectRootOf(params: InitializeParams, cwd: string): string {
+-  const uri = params.workspaceFolders?.[0]?.uri ?? params.rootUri;
+-  return packageRootOf(uri === undefined || uri === null ? cwd : fileURLToPath(uri));
+-}
+-
+ /**
+  * Keeps each project's texts as the client's, publishing a project's diagnostics after every
+  * change to one of its documents, until shutdown.
+@@ -98,10 +90,20 @@ function syncDocuments(connection: Connection, projects: ServedProjects): void {
+     write(textDocument.uri, textDocument.text);
+   });
+   connection.onDidChangeTextDocument(({ textDocument, contentChanges }) => {
+-    const change = contentChanges.at(-1);
+-    if (change !== undefined) {
+-      write(textDocument.uri, change.text);
+-    }
++    const { workspace, documents } = projects.of(textDocument.uri);
++    const module = documents.moduleOf(textDocument.uri);
++    write(
++      textDocument.uri,
++      contentChanges.reduce(
++        (text, change) =>
++          'range' in change
++            ? applyEdits(text, [
++                { span: spanOf(createSourceText(module, text), change.range), text: change.text },
++              ])
++            : change.text,
++        workspace.openTexts.get(module) ?? '',
++      ),
++    );
+   });
+   connection.onDidCloseTextDocument(({ textDocument }) => {
+     const project = projects.of(textDocument.uri);
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/vendored-documents.test.ts b/repo/src/editor/lsp/vendored-documents.test.ts
+index 0ce5440..0a7f2a9 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/editor/lsp/vendored-documents.test.ts
++++ b/repo/src/editor/lsp/vendored-documents.test.ts
+@@ -5,6 +5,7 @@
+  * stale lock shows in the manifest's diagnostics, not as a module that quietly goes missing.
+  */
+ 
++import { keptDiskFiles } from '../../project/disk-files.ts';
+ import { readFileSync, writeFileSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { pathToFileURL } from 'node:url';
+@@ -52,7 +53,7 @@ describe('a vendored file in the editor', () => {
+       packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b'))),
+       'form.ista',
+     );
+-    return { root, documents: projectDocuments(root, () => new Map(), testSideRunner), sharedFile };
++    return { root, documents: projectDocuments(root, () => new Map(), { files: keptDiskFiles, sideRunner: testSideRunner }), sharedFile };
+   }
+ 
+   it('is the module of the copy the lock lists first, where several share its folder', () => {
+@@ -86,7 +87,7 @@ describe('a vendored file in the editor', () => {
+ 
+   it('is in the program the editor builds, with no diagnostic for a project that is whole', () => {
+     const root = project(app("from '/lib/d/api' import both\nfn f() -> Int: both()\n"), twins);
+-    const program = projectProgramLoader(root, testSideRunner)(new Map(), undefined);
++    const program = projectProgramLoader(root, { files: keptDiskFiles, sideRunner: testSideRunner })(new Map(), undefined);
+     expect([...program.modules.keys()]).toEqual(
+       expect.arrayContaining(['/lib/d/api', '/lib/d:/lib/forms/form']),
+     );
+@@ -100,7 +101,7 @@ describe('a vendored file in the editor', () => {
+ describe('a stale lock in the editor', () => {
+   it('is a diagnostic of the manifest, and the project has no packages beyond its own', () => {
+     const root = project(app(mixes), dependencies, dependencies.slice(0, 2));
+-    const program = projectProgramLoader(root, testSideRunner)(new Map(), undefined);
++    const program = projectProgramLoader(root, { files: keptDiskFiles, sideRunner: testSideRunner })(new Map(), undefined);
+     const reported = [...diagnose(program)].flatMap(([id, { diagnostics }]) =>
+       diagnostics.map(({ message }) => [id, message] as const),
+     );
+diff --git a/repo/src/project/disk-files.ts b/repo/src/project/disk-files.ts
+new file mode 100644
+index 0000000..a18f0a7
+--- /dev/null
++++ b/repo/src/project/disk-files.ts
+@@ -0,0 +1,149 @@
++/** The files seam over the disk (spike): Node's, for the CLI's composition roots alone. */
++import { globSync, readFileSync, realpathSync, type Stats, statSync } from 'node:fs';
++import { join, resolve } from 'node:path';
++import { vendorFolderName } from '../packages/hash.ts';
++import { orNothing } from './errno.ts';
++import { manifestFileName, packageFileOf } from './package-root.ts';
++import type { ProjectFiles } from './project-files.ts';
++import { stdModuleSourcedAt } from './toolchain-files.ts';
++
++/** The files on disk. */
++export const diskFiles: ProjectFiles = {
++  isFile: (path) => statOnDisk(path)?.isFile() ?? false,
++  read: (path) => readFileSync(path, 'utf8'),
++  sourcesIn: (directory, suffix) => {
++    const root = resolve(directory);
++    return keptScans.read(`${suffix}\0${root}`, () => scanned(root, suffix));
++  },
++  stdModuleAt: (path) => stdModuleSourcedAt(resolvedOnDisk(path)),
++};
++
++/** Where the disk keeps `path`, through links; `undefined` for nothing there (`orNothing`). */
++function resolvedOnDisk(path: string): string | undefined {
++  return orNothing(() => realpathSync.native(path));
++}
++
++/** What is at `path` on disk, through links; `undefined` for nothing there (`orNothing`). */
++function statOnDisk(path: string): Stats | undefined {
++  return orNothing(() => statSync(path, { throwIfNoEntry: false }));
++}
++
++/**
++ * How old a path's mtime must be for what was read from it to be kept: the coarsest file system
++ * timestamp (FAT's two seconds). A change in the same tick as one made just before the reading would
++ * keep the mtime the reading saw, and go unseen.
++ */
++const settledMilliseconds = 2000;
++
++/** What `compute` read from disk: its value, and every path that value depends on. */
++export interface DiskReading<Value> {
++  readonly value: Value;
++  readonly paths: readonly string[];
++}
++
++/**
++ * Values computed from what is on disk, by key, each kept while every path it read keeps the stat it
++ * had, for a reader asking again and again, as an editor's build does at every keystroke. An entry
++ * is kept only once every path's mtime is settled, so a change in the same timestamp tick can't
++ * hide behind it; a path gone is never settled. The `limit` most recently read entries are kept.
++ */
++export class DiskReadings<Value> {
++  readonly #limit: number;
++  readonly #kept = new Map<
++    string,
++    { readonly value: Value; readonly stamps: ReadonlyMap<string, string> }
++  >();
++
++  constructor(limit: number) {
++    this.#limit = limit;
++  }
++
++  /** The value of `key`: the one kept while it holds, else `compute`'s, kept if settled. */
++  read(key: string, compute: () => DiskReading<Value>): Value {
++    const kept = this.#kept.get(key);
++    this.#kept.delete(key);
++    if (
++      kept !== undefined &&
++      [...kept.stamps].every(([path, stamp]) => stampOf(statOnDisk(path)) === stamp)
++    ) {
++      this.#kept.set(key, kept);
++      return kept.value;
++    }
++    const startedAt = Date.now();
++    const { value, paths } = compute();
++    const stats = paths.map((path) => [path, statOnDisk(path)] as const);
++    const settled = stats.every(
++      ([, stat]) => stat !== undefined && stat.mtimeMs < startedAt - settledMilliseconds,
++    );
++    if (settled) {
++      const stamps = new Map(stats.map(([path, stat]) => [path, stampOf(stat)]));
++      this.#kept.set(key, { value, stamps });
++      const [oldest] = this.#kept.keys();
++      if (this.#kept.size > this.#limit && oldest !== undefined) {
++        this.#kept.delete(oldest);
++      }
++    }
++    return value;
++  }
++}
++
++/**
++ * What tells a path's change in its stat: its inode, size, mtime and ctime, so a write setting its
++ * mtime back still shows; none for nothing there.
++ */
++function stampOf(stat: Stats | undefined): string {
++  return stat === undefined ? 'none' : `${stat.ino} ${stat.size} ${stat.mtimeMs} ${stat.ctimeMs}`;
++}
++
++/**
++ * Never project sources: dependencies at any depth, and the project's vendored packages (§13.2).
++ * Hidden directories are skipped by the glob itself.
++ */
++const excludedDirectories = ['**/node_modules', vendorFolderName];
++
++/** How many scans are kept: one per package root and suffix an app asks of. */
++const keptScanCount = 64;
++
++/**
++ * The last scan of each directory for each suffix, kept while it holds. An entry is created,
++ * removed or renamed only through its directory, which takes a new mtime, so a scan holds while
++ * every directory it walked is alike: an editor building at every keystroke stats a few
++ * directories rather than walking the tree.
++ */
++const keptScans = new DiskReadings<readonly string[]>(keptScanCount);
++
++/**
++ * One walk for the sources and the directories alike, the scanned one first. Any name ending in
++ * `suffix` is a source, a directory's too, which then is reported where a root names no file.
++ */
++function scanned(root: string, suffix: string): DiskReading<readonly string[]> {
++  const entries = globSync([`**/*${suffix}`, `**/${manifestFileName}`, '**/'], {
++    cwd: root,
++    exclude: excludedDirectories,
++    withFileTypes: true,
++  }).map((entry) => ({ entry, path: join(entry.parentPath, entry.name) }));
++  const directories = entries.flatMap(({ entry, path }) => (entry.isFile() ? [] : [path]));
++  const manifests = new Set(
++    entries.flatMap(({ entry }) =>
++      entry.isFile() && entry.name === manifestFileName ? [entry.parentPath] : [],
++    ),
++  );
++  const sources = entries.flatMap(({ entry, path }) =>
++    path !== root &&
++    entry.name.endsWith(suffix) &&
++    packageFileOf(path, root, (folder) => manifests.has(folder)) === 'own'
++      ? [path]
++      : [],
++  );
++  return { value: sources.sort(), paths: [root, ...directories.filter((path) => path !== root)] };
++}
++
++/** How many files' texts are kept: as many as a large project holds. */
++const keptTexts = 10_000;
++const diskTexts = new DiskReadings<string>(keptTexts);
++
++/** The files on disk, each text read again only once its file changes: a language server's. */
++export const keptDiskFiles: ProjectFiles = {
++  ...diskFiles,
++  read: (path) => diskTexts.read(path, () => ({ value: diskFiles.read(path), paths: [path] })),
++};
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/file-loader.ts b/repo/src/project/file-loader.ts
+index 0bfd86b..ebbcdd2 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/file-loader.ts
++++ b/repo/src/project/file-loader.ts
+@@ -21,7 +21,7 @@
+  *   from where it runs.
+  */
+ 
+-import { relative, resolve } from 'node:path';
++import { relative, resolve } from 'pathe';
+ import { importedModuleId, type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
+ import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
+ import { type ModulePlace, modulePlaceOf } from '../foundation/language/names/import-paths.ts';
+@@ -34,7 +34,7 @@ import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
+ import { memo } from '../foundation/structures/memo/index.ts';
+ import { holdsManifestIn, packageFileOf } from './package-root.ts';
+ import { type CopyFolder, copyHolding, type PackageLayout } from './packages/package-layout.ts';
+-import { diskFiles, type ProjectFiles, slashedPath } from './project-files.ts';
++import { type ProjectFiles, slashedPath } from './project-files.ts';
+ 
+ /**
+  * Where a project's files are: its package root, `/pkg`; the directory labels are relative to, the
+@@ -48,7 +48,7 @@ export interface ProjectPlace {
+ }
+ 
+ /** The loader of the `files` of the project at `place`. */
+-export function fileLoader(place: ProjectPlace, files: ProjectFiles = diskFiles): ModuleLoader {
++export function fileLoader(place: ProjectPlace, files: ProjectFiles): ModuleLoader {
+   const { mounts } = place.packages;
+   return (path, importer) => {
+     const id = importedModuleId(path, importer, mounts);
+@@ -65,7 +65,7 @@ export function fileLoader(place: ProjectPlace, files: ProjectFiles = diskFiles)
+ export function locateFile(
+   file: string,
+   place: ProjectPlace,
+-  files: ProjectFiles = diskFiles,
++  files: ProjectFiles,
+ ): LocatedModule | undefined {
+   const found = fileModuleOf(file, place, files);
+   return typeof found === 'string' ? undefined : found;
+@@ -84,7 +84,7 @@ export type NoModule = 'missing' | 'outside' | 'unnamed' | 'lockfile' | 'nested'
+ export function fileModuleOf(
+   file: string,
+   place: ProjectPlace,
+-  files: ProjectFiles = diskFiles,
++  files: ProjectFiles,
+ ): LocatedModule | NoModule {
+   if (!files.isFile(file)) {
+     return 'missing';
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/package-root.ts b/repo/src/project/package-root.ts
+index d12eb39..d69458f 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/package-root.ts
++++ b/repo/src/project/package-root.ts
+@@ -7,9 +7,9 @@
+  * a module of this one: not a source `ista check` finds, and not a module an import names.
+  */
+ 
+-import { dirname, join, resolve, sep } from 'node:path';
++import { dirname, join, resolve } from 'pathe';
+ import { projectModuleId } from '../compiler/program/module-ids.ts';
+-import { diskFiles, type ProjectFiles } from './project-files.ts';
++import type { ProjectFiles } from './project-files.ts';
+ 
+ /** The manifest's module, at a package's root, which names its file too. */
+ const manifestModule = 'package';
+@@ -44,7 +44,7 @@ export function packageFileOf(
+   if (file === join(root, lockFileName)) {
+     return 'lockfile';
+   }
+-  for (let folder = dirname(file); folder.startsWith(`${root}${sep}`); folder = dirname(folder)) {
++  for (let folder = dirname(file); folder.startsWith(`${root}/`); folder = dirname(folder)) {
+     if (holdsManifest(folder)) {
+       return 'nested';
+     }
+@@ -58,14 +58,14 @@ export function holdsManifestIn(files: ProjectFiles): (directory: string) => boo
+ }
+ 
+ /** The root of the package holding `directory`: the nearest directory holding a manifest. */
+-export function packageRootOf(directory: string, files: ProjectFiles = diskFiles): string {
++export function packageRootOf(directory: string, files: ProjectFiles): string {
+   return manifestRootOf(directory, files) ?? resolve(directory);
+ }
+ 
+ /** The nearest directory at or above `directory` holding a manifest; undefined where none does. */
+ export function manifestRootOf(
+   directory: string,
+-  files: ProjectFiles = diskFiles,
++  files: ProjectFiles,
+ ): string | undefined {
+   const holdsManifest = holdsManifestIn(files);
+   for (let current = resolve(directory); ; current = dirname(current)) {
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/dependency-checks.test-kit.ts b/repo/src/project/packages/dependency-checks.test-kit.ts
+index fcab7d9..00a48d4 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/dependency-checks.test-kit.ts
++++ b/repo/src/project/packages/dependency-checks.test-kit.ts
+@@ -1,5 +1,6 @@
+ /** What a check and a build of a package report, given the code of a dependency it uses. */
+ 
++import { keptDiskFiles } from '../disk-files.ts';
+ import { join } from 'node:path';
+ import { compileProgram, diagnose } from '../../compiler/compile.ts';
+ import type { ProgramDiagnostics } from '../../compiler/module-diagnostics.ts';
+@@ -23,7 +24,7 @@ function loading(api: string, main: string, std?: StdSources) {
+   ]);
+   return () =>
+     loadProject(root, [join(root, 'main.ista')], {
+-      sideRunner: testSideRunner,
++      files: keptDiskFiles, sideRunner: testSideRunner,
+       ...(std === undefined ? {} : { std }),
+     });
+ }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/layout-reading.ts b/repo/src/project/packages/layout-reading.ts
+index 3836de9..bc0e61c 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/layout-reading.ts
++++ b/repo/src/project/packages/layout-reading.ts
+@@ -29,8 +29,7 @@ import type { Lock } from '../../packages/lock.ts';
+ import type { Manifest } from '../../packages/manifest.ts';
+ import type { Problem } from '../../packages/schema/data-decoding.ts';
+ import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
+-import { vendoredPathsIn } from '../vendor/package-files.ts';
+-import { vendoredFolderOf, vendoredKnown } from '../vendor/vendored.ts';
++import { vendoredFolderOf, vendoredKnown, vendoredModulesIn } from '../vendor/vendored.ts';
+ import { declaredLock, declaredManifest, type PackageReading, whyUnread } from './manifests.ts';
+ import { type CopyFolder, noPackages, type PackageLayout } from './package-layout.ts';
+ 
+@@ -63,7 +62,7 @@ export function packageLayoutOf(root: string, reading: PackageReading): PackageL
+       const stale = [...missing, ...extra, ...changed];
+       return stale.length > 0
+         ? staleLayout(manifest.value, stale)
+-        : layoutOf(root, resolution.graph, lock);
++        : layoutOf(root, resolution.graph, lock, reading);
+     }
+     default:
+       return resolution satisfies never;
+@@ -114,7 +113,7 @@ function unreadableProblem(
+ }
+ 
+ /** The layout of `graph`'s copies, each in the folder its entry of `lock` vendors it in. */
+-function layoutOf(root: string, graph: PackageGraph, lock: Lock): PackageLayout {
++function layoutOf(root: string, graph: PackageGraph, lock: Lock, reading: PackageReading): PackageLayout {
+   const copies = new Map<CopyPath, CopyFolder>();
+   for (const [copy, entry] of lock) {
+     if (graph.copies.has(copy)) {
+@@ -122,7 +121,7 @@ function layoutOf(root: string, graph: PackageGraph, lock: Lock): PackageLayout
+       copies.set(copy, {
+         folder,
+         source: entry.source.kind,
+-        files: new Set(vendoredPathsIn(folder)),
++        files: new Set(vendoredModulesIn(folder, reading.files)),
+       });
+     }
+   }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/manifests.ts b/repo/src/project/packages/manifests.ts
+index 3f3b894..c8275c5 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/manifests.ts
++++ b/repo/src/project/packages/manifests.ts
+@@ -20,7 +20,7 @@
+  *   (`readManifest`) checks against the disk too (a program's entry), so it is read afresh.
+  */
+ 
+-import { join } from 'node:path';
++import { join } from 'pathe';
+ import { LRUCache } from 'lru-cache';
+ import { constantReadingOf, diagnoseModule } from '../../compiler/compile.ts';
+ import type { ConstantCheck } from '../../compiler/program/constant-checks.ts';
+@@ -49,7 +49,7 @@ import { stdBase } from '../../stdlib/std-base.ts';
+ import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
+ import { fileLoader, locateFile } from '../file-loader.ts';
+ import { lockFileName, manifestFileName, rootLock, rootManifest } from '../package-root.ts';
+-import { diskFiles, type ProjectFiles } from '../project-files.ts';
++import type { ProjectFiles } from '../project-files.ts';
+ import { toolchainVersion } from '../toolchain-version.ts';
+ import { noPackages } from './package-layout.ts';
+ 
+@@ -59,7 +59,7 @@ import { noPackages } from './package-layout.ts';
+  */
+ export interface PackageReading {
+   readonly sideRunner: SideProgramRunner;
+-  readonly files?: ProjectFiles;
++  readonly files: ProjectFiles;
+ }
+ 
+ /** A file of the schema: none written, decoded, or with problems its program's diagnostics state. */
+@@ -74,7 +74,7 @@ export type SchemaRead<Value> =
+  */
+ export function readManifest(
+   root: string,
+-  { sideRunner, files = diskFiles }: PackageReading,
++  { sideRunner, files }: PackageReading,
+   links: readonly Problem[] = [],
+ ): SchemaRead<Manifest> {
+   const file = join(root, manifestFileName);
+@@ -105,7 +105,7 @@ export function readManifest(
+ /** The lockfile of the root package at `root`. */
+ export function readLock(
+   root: string,
+-  { sideRunner, files = diskFiles }: PackageReading,
++  { sideRunner, files }: PackageReading,
+ ): SchemaRead<Lock> {
+   const lockfile = lockfileAt(root, files);
+   if (lockfile === undefined) {
+@@ -123,7 +123,7 @@ export function readLock(
+ /** The root's lockfile as the module it is read as, when there is one. */
+ export function lockfileAt(
+   root: string,
+-  files: ProjectFiles = diskFiles,
++  files: ProjectFiles,
+ ): LocatedModule | undefined {
+   const file = join(root, lockFileName);
+   return files.isFile(file)
+@@ -188,7 +188,7 @@ function declaredValue<Value extends Manifest | Lock>(
+ /** The manifest the package at `root` declares, as resolving packages reads it, by its value alone. */
+ export function declaredManifest(
+   root: string,
+-  { sideRunner, files = diskFiles }: PackageReading,
++  { sideRunner, files }: PackageReading,
+ ): SchemaRead<Manifest> {
+   const place = { root, cwd: root, packages: noPackages };
+   const file = join(root, manifestFileName);
+@@ -201,7 +201,7 @@ export function declaredManifest(
+ /** The lock the root package at `root` declares, as resolving packages reads it. */
+ export function declaredLock(
+   root: string,
+-  { sideRunner, files = diskFiles }: PackageReading,
++  { sideRunner, files }: PackageReading,
+ ): SchemaRead<Lock> {
+   const lockfile = lockfileAt(root, files);
+   return lockfile === undefined
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/package-layout.ts b/repo/src/project/packages/package-layout.ts
+index 2084115..27ad51a 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/package-layout.ts
++++ b/repo/src/project/packages/package-layout.ts
+@@ -13,7 +13,7 @@
+  *   lock lists first among those whose folder holds it most closely (`copyHolding`).
+  */
+ 
+-import { isAbsolute, relative, sep } from 'node:path';
++import { isAbsolute, relative } from 'pathe';
+ import type { PackageIdentity } from '../../compiler/program/program.ts';
+ import { noMounts, type PackageMounts } from '../../foundation/language/names/import-paths.ts';
+ import { type CopyPath, rootCopy } from '../../foundation/language/names/package-paths.ts';
+@@ -64,7 +64,7 @@ export function copyHolding(
+   for (const [copy, folder] of [[rootCopy, root] as const, ...folders]) {
+     const path = relative(folder, file);
+     const inside =
+-      path !== '' && !path.startsWith(`..${sep}`) && path !== '..' && !isAbsolute(path);
++      path !== '' && !path.startsWith('../') && path !== '..' && !isAbsolute(path);
+     if (inside && (held === undefined || folder.length > held.folder.length)) {
+       held = { copy, folder, path };
+     }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/packages.test-kit.ts b/repo/src/project/packages/packages.test-kit.ts
+index 14c4ae1..c8370f4 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/packages/packages.test-kit.ts
++++ b/repo/src/project/packages/packages.test-kit.ts
+@@ -5,6 +5,7 @@
+  * identity, visibility and the lock share one set of packages.
+  */
+ 
++import { keptDiskFiles } from '../disk-files.ts';
+ import { join } from 'node:path';
+ import { tempProject } from '../../../test/project.test-kit.ts';
+ import { diagnose } from '../../compiler/compile.ts';
+@@ -120,7 +121,7 @@ export function project(
+ export function diagnosticsOf(
+   root: string,
+ ): ReadonlyMap<ModuleId, readonly Diagnostic<Span, ModuleId>[]> {
+-  const { program } = loadProject(root, [join(root, 'main.ista')], { sideRunner: testSideRunner });
++  const { program } = loadProject(root, [join(root, 'main.ista')], { files: keptDiskFiles, sideRunner: testSideRunner });
+   return new Map([...diagnose(program)].map(([id, { diagnostics }]) => [id, diagnostics]));
+ }
+ 
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/project-files.ts b/repo/src/project/project-files.ts
+index ad84ec9..d974c5b 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/project-files.ts
++++ b/repo/src/project/project-files.ts
+@@ -8,119 +8,60 @@
+  * disk keeps it is the disk's alone to say, so an unsaved one is kept nowhere.
+  */
+ 
+-import { readFileSync, realpathSync, type Stats, statSync } from 'node:fs';
+-import { sep } from 'node:path';
+-import { orNothing } from './errno.ts';
++import type { StdModuleName } from '../stdlib/std-sources.ts';
++import { manifestFileName, packageFileOf } from './package-root.ts';
+ 
+ /** The files of a project, by absolute path. */
+ export interface ProjectFiles {
+   readonly isFile: (path: string) => boolean;
+   /** The text of the file at `path`; the system refusing it throws, for the app to report. */
+   readonly read: (path: string) => string;
+-  /**
+-   * The path of the file at `path` as the system resolves it, through links and in the case the
+-   * disk spells it; undefined where the disk holds nothing there.
+-   */
+-  readonly resolvedPath: (path: string) => string | undefined;
+-}
+-
+-/** The files on disk. */
+-export const diskFiles: ProjectFiles = {
+-  isFile: (path) => statOnDisk(path)?.isFile() ?? false,
+-  read: (path) => readFileSync(path, 'utf8'),
+-  resolvedPath: resolvedOnDisk,
+-};
+-
+-/** Where the disk keeps `path`, through links; `undefined` for nothing there (`orNothing`). */
+-function resolvedOnDisk(path: string): string | undefined {
+-  return orNothing(() => realpathSync.native(path));
+-}
+-
+-/** What is at `path` on disk, through links; `undefined` for nothing there (`orNothing`). */
+-function statOnDisk(path: string): Stats | undefined {
+-  return orNothing(() => statSync(path, { throwIfNoEntry: false }));
+-}
+-
+-/**
+- * How old a path's mtime must be for what was read from it to be kept: the coarsest file system
+- * timestamp (FAT's two seconds). A change in the same tick as one made just before the reading would
+- * keep the mtime the reading saw, and go unseen.
+- */
+-const settledMilliseconds = 2000;
+-
+-/** What `compute` read from disk: its value, and every path that value depends on. */
+-export interface DiskReading<Value> {
+-  readonly value: Value;
+-  readonly paths: readonly string[];
+-}
+-
+-/**
+- * Values computed from what is on disk, by key, each kept while every path it read keeps the stat it
+- * had, for a reader asking again and again, as an editor's build does at every keystroke. An entry
+- * is kept only once every path's mtime is settled, so a change in the same timestamp tick can't
+- * hide behind it; a path gone is never settled. The `limit` most recently read entries are kept.
+- */
+-export class DiskReadings<Value> {
+-  readonly #limit: number;
+-  readonly #kept = new Map<
+-    string,
+-    { readonly value: Value; readonly stamps: ReadonlyMap<string, string> }
+-  >();
+-
+-  constructor(limit: number) {
+-    this.#limit = limit;
+-  }
+-
+-  /** The value of `key`: the one kept while it holds, else `compute`'s, kept if settled. */
+-  read(key: string, compute: () => DiskReading<Value>): Value {
+-    const kept = this.#kept.get(key);
+-    this.#kept.delete(key);
+-    if (
+-      kept !== undefined &&
+-      [...kept.stamps].every(([path, stamp]) => stampOf(statOnDisk(path)) === stamp)
+-    ) {
+-      this.#kept.set(key, kept);
+-      return kept.value;
+-    }
+-    const startedAt = Date.now();
+-    const { value, paths } = compute();
+-    const stats = paths.map((path) => [path, statOnDisk(path)] as const);
+-    const settled = stats.every(
+-      ([, stat]) => stat !== undefined && stat.mtimeMs < startedAt - settledMilliseconds,
+-    );
+-    if (settled) {
+-      const stamps = new Map(stats.map(([path, stat]) => [path, stampOf(stat)]));
+-      this.#kept.set(key, { value, stamps });
+-      const [oldest] = this.#kept.keys();
+-      if (this.#kept.size > this.#limit && oldest !== undefined) {
+-        this.#kept.delete(oldest);
+-      }
+-    }
+-    return value;
+-  }
+-}
+-
+-/**
+- * What tells a path's change in its stat: its inode, size, mtime and ctime, so a write setting its
+- * mtime back still shows; none for nothing there.
+- */
+-function stampOf(stat: Stats | undefined): string {
+-  return stat === undefined ? 'none' : `${stat.ino} ${stat.size} ${stat.mtimeMs} ${stat.ctimeMs}`;
++  /** Every source under `directory` whose name ends in `suffix`, as sources.ts defines them, sorted. */
++  readonly sourcesIn: (directory: string, suffix: string) => readonly string[];
++  /** The std module whose source the file at `path` is, in a toolchain's own checkout. */
++  readonly stdModuleAt: (path: string) => StdModuleName | undefined;
+ }
+ 
+ /** `files`, with the texts in `open`, by absolute path, in place of theirs or beside them. */
+ export function overlaidFiles(
+   open: ReadonlyMap<string, string>,
+-  files: ProjectFiles = diskFiles,
++  files: ProjectFiles,
+ ): ProjectFiles {
+   return {
+     isFile: (path) => open.has(path) || files.isFile(path),
+     read: (path) => open.get(path) ?? files.read(path),
+-    resolvedPath: files.resolvedPath,
++    sourcesIn: files.sourcesIn,
++    stdModuleAt: files.stdModuleAt,
+   };
+ }
+ 
+ /** A relative path written with `/`, as module ids and package files are, whatever the platform's separator. */
+ export function slashedPath(path: string): string {
+-  return path.split(sep).join('/');
++  return path.split('\\').join('/');
++}
++
++/** A project held in memory, by absolute path: a playground's example. */
++export function memoryFiles(texts: ReadonlyMap<string, string>): ProjectFiles {
++  const holdsManifest = (folder: string) => texts.has(`${folder}/${manifestFileName}`);
++  return {
++    isFile: (path) => texts.has(path),
++    read: (path) => {
++      const text = texts.get(path);
++      if (text === undefined) {
++        throw new Error(`No file is at ${path}.`);
++      }
++      return text;
++    },
++    sourcesIn: (directory, suffix) =>
++      [...texts.keys()]
++        .filter(
++          (path) =>
++            path.startsWith(`${directory}/`) &&
++            path.endsWith(suffix) &&
++            !path.startsWith(`${directory}/vendor/`) &&
++            packageFileOf(path, directory, holdsManifest) === 'own',
++        )
++        .sort(),
++    stdModuleAt: () => undefined,
++  };
+ }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/project.ts b/repo/src/project/project.ts
+index 95e5ece..be329ba 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/project.ts
++++ b/repo/src/project/project.ts
+@@ -12,7 +12,7 @@
+  * so a std developer checks and runs what they edited, and the program never holds it twice.
+  */
+ 
+-import { join, resolve } from 'node:path';
++import { join, resolve } from 'pathe';
+ import { checkerOf } from '../compiler/compile.ts';
+ import type { ModuleId } from '../compiler/program/module-ids.ts';
+ import {
+@@ -38,8 +38,7 @@ import { hostFileOf } from './packages/host-files.ts';
+ import { packageLayoutOf } from './packages/layout-reading.ts';
+ import { lockfileAt } from './packages/manifests.ts';
+ import type { PackageLayout } from './packages/package-layout.ts';
+-import { diskFiles, type ProjectFiles } from './project-files.ts';
+-import { stdModuleSourcedAt } from './toolchain-files.ts';
++import type { ProjectFiles } from './project-files.ts';
+ import { toolchainVersion } from './toolchain-version.ts';
+ 
+ /** A path an app named that loads no module, as given, and why. */
+@@ -72,7 +71,7 @@ export interface ProjectOptions {
+   /** The package root, `/pkg`: by default, that of the package `cwd` lies in (package-root.ts). */
+   readonly root?: string;
+   /** Where the project's texts come from: the disk, unless an editor lays its documents over it. */
+-  readonly files?: ProjectFiles;
++  readonly files: ProjectFiles;
+   /** Std module sources in place of the shipped ones, for the loader and the roles alike. */
+   readonly std?: StdSources;
+   /** The program last loaded, whose unchanged trees the new one reuses, an editor's snapshot; by default the std's (`stdBase`). */
+@@ -102,7 +101,7 @@ export function loadProject(
+   cwd: string,
+   paths: readonly string[],
+   {
+-    files = diskFiles,
++    files,
+     root,
+     std,
+     previous = stdBase(),
+@@ -120,7 +119,7 @@ export function loadProject(
+     return {
+       path,
+       file,
+-      stdName: files.isFile(file) ? stdModuleSourcedAt(file, files) : undefined,
++      stdName: files.isFile(file) ? files.stdModuleAt(file) : undefined,
+     };
+   });
+   const stdSources = { ...(std ?? stdModuleSources), ...stdSourcesAmong(named, files) };
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/sources.ts b/repo/src/project/sources.ts
+index c11056c..269c65d 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/sources.ts
++++ b/repo/src/project/sources.ts
+@@ -6,67 +6,11 @@
+  * keystroke stats a few folders rather than walking the tree.
+  */
+ 
+-import { globSync } from 'node:fs';
+-import { join, resolve } from 'node:path';
+ import { sourceExtension } from '../foundation/language/names/source-files.ts';
+-import { vendorFolderName } from '../packages/hash.ts';
+-import { manifestFileName, packageFileOf, packageRootOf } from './package-root.ts';
+-import { type DiskReading, DiskReadings } from './project-files.ts';
+-
+-/**
+- * Never project sources: dependencies at any depth, and the project's vendored packages (§13.2).
+- * Hidden directories are skipped by the glob itself.
+- */
+-const excludedDirectories = ['**/node_modules', vendorFolderName];
++import { packageRootOf } from './package-root.ts';
++import type { ProjectFiles } from './project-files.ts';
+ 
+ /** Every source file of the package `cwd` lies in, from its root (package-root.ts), sorted. */
+-export function findProjectSources(cwd: string): readonly string[] {
+-  return findSources(packageRootOf(cwd), sourceExtension);
+-}
+-
+-/** How many scans are kept: one per package root and suffix an app asks of. */
+-const keptScanCount = 64;
+-
+-/**
+- * The last scan of each directory for each suffix, kept while it holds. An entry is created,
+- * removed or renamed only through its directory, which takes a new mtime, so a scan holds while
+- * every directory it walked is alike: an editor building at every keystroke stats a few
+- * directories rather than walking the tree.
+- */
+-const keptScans = new DiskReadings<readonly string[]>(keptScanCount);
+-
+-/**
+- * Every file under `directory` whose name ends in `suffix`, skipping what is never a source, sorted:
+- * the lockfile beside a manifest, and every folder holding a manifest of its own, which is another
+- * package (proposal 18).
+- */
+-export function findSources(directory: string, suffix: string): readonly string[] {
+-  const root = resolve(directory);
+-  return keptScans.read(`${suffix}\0${root}`, () => scanned(root, suffix));
+-}
+-
+-/**
+- * One walk for the sources and the directories alike, the scanned one first. Any name ending in
+- * `suffix` is a source, a directory's too, which then is reported where a root names no file.
+- */
+-function scanned(root: string, suffix: string): DiskReading<readonly string[]> {
+-  const entries = globSync([`**/*${suffix}`, `**/${manifestFileName}`, '**/'], {
+-    cwd: root,
+-    exclude: excludedDirectories,
+-    withFileTypes: true,
+-  }).map((entry) => ({ entry, path: join(entry.parentPath, entry.name) }));
+-  const directories = entries.flatMap(({ entry, path }) => (entry.isFile() ? [] : [path]));
+-  const manifests = new Set(
+-    entries.flatMap(({ entry }) =>
+-      entry.isFile() && entry.name === manifestFileName ? [entry.parentPath] : [],
+-    ),
+-  );
+-  const sources = entries.flatMap(({ entry, path }) =>
+-    path !== root &&
+-    entry.name.endsWith(suffix) &&
+-    packageFileOf(path, root, (folder) => manifests.has(folder)) === 'own'
+-      ? [path]
+-      : [],
+-  );
+-  return { value: sources.sort(), paths: [root, ...directories.filter((path) => path !== root)] };
++export function findProjectSources(cwd: string, files: ProjectFiles): readonly string[] {
++  return files.sourcesIn(packageRootOf(cwd, files), sourceExtension);
+ }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/toolchain-files.ts b/repo/src/project/toolchain-files.ts
+index ae9fa05..e0d0d3c 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/toolchain-files.ts
++++ b/repo/src/project/toolchain-files.ts
+@@ -17,7 +17,6 @@ import { join } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ import { sourceExtension } from '../foundation/language/names/source-files.ts';
+ import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
+-import type { ProjectFiles } from './project-files.ts';
+ 
+ const toolchainRoot = fileURLToPath(new URL('../../', import.meta.url));
+ 
+@@ -43,14 +42,7 @@ function stdModulesUnder(root: string): ReadonlyMap<string, StdModuleName> {
+   );
+ }
+ 
+-/**
+- * The std module whose source is the file at the absolute path `file` of `files`; none for any
+- * other file, and for one the disk doesn't hold, such as an editor's unsaved buffer.
+- */
+-export function stdModuleSourcedAt(
+-  file: string,
+-  files: Pick<ProjectFiles, 'resolvedPath'>,
+-): StdModuleName | undefined {
+-  const resolved = files.resolvedPath(file);
++/** The std module whose source is the file at `resolved`, a path the disk resolved. */
++export function stdModuleSourcedAt(resolved: string | undefined): StdModuleName | undefined {
+   return resolved === undefined ? undefined : stdModulesBySourceOnDisk().get(resolved);
+ }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/toolchain-version.ts b/repo/src/project/toolchain-version.ts
+index a66392a..4da04e9 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/toolchain-version.ts
++++ b/repo/src/project/toolchain-version.ts
+@@ -5,17 +5,9 @@
+  * is read once: the language server loads a project at every edit.
+  */
+ 
+-import { readFileSync } from 'node:fs';
+-import { toolchainFile } from './toolchain-files.ts';
++import manifest from '../../package.json' with { type: 'json' };
+ 
+-let version: string | undefined;
+-
+-/** The toolchain's version, read on first use. */
++/** The toolchain's version. */
+ export function toolchainVersion(): string {
+-  version ??= versionInManifest();
+-  return version;
+-}
+-
+-function versionInManifest(): string {
+-  return JSON.parse(readFileSync(toolchainFile('package.json'), 'utf8')).version;
++  return manifest.version;
+ }
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/vendor/package-files.ts b/repo/src/project/vendor/package-files.ts
+index 8e263a2..0181f13 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/vendor/package-files.ts
++++ b/repo/src/project/vendor/package-files.ts
+@@ -19,7 +19,7 @@ import { compareOrdered } from '../../foundation/language/values/order.ts';
+ import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
+ import type { PackageFile } from '../../packages/hash.ts';
+ import { slashedPath } from '../project-files.ts';
+-import { findSources } from '../sources.ts';
++import { diskFiles } from '../disk-files.ts';
+ 
+ /** A license file's name, at a package's top: `LICENSE`, `LICENSE.md`, `COPYING`, … */
+ export const licenseName = /^(?:licen[cs]e|copying|unlicense|notice)(?:[.-][^/]*)?$/iu;
+@@ -31,7 +31,7 @@ type Walked<Value> =
+ 
+ /** The `/`-separated paths of the files the package folder `folder` vendors, sorted. */
+ export function vendoredPathsIn(folder: string): readonly string[] {
+-  const sources = findSources(folder, sourceExtension).filter(
++  const sources = diskFiles.sourcesIn(folder, sourceExtension).filter(
+     (file) => !file.endsWith(testModuleSuffix),
+   );
+   const tops = readdirSync(folder, { withFileTypes: true }).filter(
+diff --git a/repo/src/project/vendor/vendored-state.ts b/repo/src/project/vendor/vendored-state.ts
+new file mode 100644
+index 0000000..39a5ada
+--- /dev/null
++++ b/repo/src/project/vendor/vendored-state.ts
+@@ -0,0 +1,50 @@
++/** Whether vendored folders still hold what the lock recorded (spike split): the package manager's, on disk. */
++import { existsSync } from 'node:fs';
++import { contentHash, packageFolderOf } from '../../packages/hash.ts';
++import type { Locked } from '../../packages/lock.ts';
++import { packageFilesIn } from './package-files.ts';
++import { folderPathOf } from './vendored.ts';
++
++/**
++ * The hash of the vendored files at `folder`, relative to `root`; undefined when it is missing, or
++ * holds a symbolic link, which no hash a lock records can be of.
++ */
++export function vendoredHash(root: string, folder: string): string | undefined {
++  const walked = isVendored(root, folder) ? packageFilesIn(folderPathOf(root, folder)) : undefined;
++  return walked?.kind === 'vendored' ? contentHash(walked.value) : undefined;
++}
++
++/** Whether `folder`, relative to `root`, is there. */
++function isVendored(root: string, folder: string): boolean {
++  return existsSync(folderPathOf(root, folder));
++}
++
++/** How a lock entry's folder stands against the entry: the one judgement the loader and `verify` share. */
++export type VendoredState =
++  | { readonly kind: 'missing' | 'differs' | 'intact' }
++  | { readonly kind: 'linked'; readonly link: string };
++
++/**
++ * How `locked`'s folder stands: missing, holding a symbolic link, holding files that don't hash to
++ * the entry, or intact. A root's own `Path` folder is intact when it is there: the lock records no
++ * hash of it.
++ */
++export function vendoredStateOf(root: string, locked: Locked): VendoredState {
++  const folder = packageFolderOf(locked);
++  if (!isVendored(root, folder)) {
++    return { kind: 'missing' };
++  }
++  if (locked.source.kind !== 'git') {
++    return { kind: 'intact' };
++  }
++  const walked = packageFilesIn(folderPathOf(root, folder));
++  if (walked.kind === 'linked') {
++    return walked;
++  }
++  return { kind: contentHash(walked.value) === locked.source.hash ? 'intact' : 'differs' };
++}
++
++/** Whether `locked`'s folder still holds what the lock recorded. */
++export function isIntact(root: string, locked: Locked): boolean {
++  return vendoredStateOf(root, locked).kind === 'intact';
++}
+diff --git a/Users/arash/Projects/istalang/.work/playground--p0/src/project/vendor/vendored.ts b/repo/src/project/vendor/vendored.ts
+index 71f13d1..632bc21 100644
+--- a/Users/arash/Projects/istalang/.work/playground--p0/src/project/vendor/vendored.ts
++++ b/repo/src/project/vendor/vendored.ts
+@@ -16,15 +16,17 @@
+  *   `ista verify` finds.
+  */
+ 
+-import { existsSync } from 'node:fs';
+-import { join } from 'node:path';
++import { join } from 'pathe';
+ import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
+ import type { Known, KnownCopy } from '../../packages/graph/graph.ts';
+-import { contentHash, packageFolderOf } from '../../packages/hash.ts';
++import { packageFolderOf } from '../../packages/hash.ts';
+ import type { Lock, Locked } from '../../packages/lock.ts';
+ import type { Manifest } from '../../packages/manifest.ts';
+ import { declaredManifest, type PackageReading, type SchemaRead } from '../packages/manifests.ts';
+-import { packageFilesIn } from './package-files.ts';
++import { sourceExtension } from '../../foundation/language/names/source-files.ts';
++import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
++import { relative } from 'pathe';
++import { type ProjectFiles, slashedPath } from '../project-files.ts';
+ 
+ /** Where `folder`, relative to `root` and written with `/`, lies on disk. */
+ export function folderPathOf(root: string, folder: string): string {
+@@ -76,46 +78,10 @@ export function vendoredKnown(
+   return { known, unreadable };
+ }
+ 
+-/**
+- * The hash of the vendored files at `folder`, relative to `root`; undefined when it is missing, or
+- * holds a symbolic link, which no hash a lock records can be of.
+- */
+-export function vendoredHash(root: string, folder: string): string | undefined {
+-  const walked = isVendored(root, folder) ? packageFilesIn(folderPathOf(root, folder)) : undefined;
+-  return walked?.kind === 'vendored' ? contentHash(walked.value) : undefined;
+-}
+-
+-/** Whether `folder`, relative to `root`, is there. */
+-function isVendored(root: string, folder: string): boolean {
+-  return existsSync(folderPathOf(root, folder));
+-}
+-
+-/** How a lock entry's folder stands against the entry: the one judgement the loader and `verify` share. */
+-export type VendoredState =
+-  | { readonly kind: 'missing' | 'differs' | 'intact' }
+-  | { readonly kind: 'linked'; readonly link: string };
+-
+-/**
+- * How `locked`'s folder stands: missing, holding a symbolic link, holding files that don't hash to
+- * the entry, or intact. A root's own `Path` folder is intact when it is there: the lock records no
+- * hash of it.
+- */
+-export function vendoredStateOf(root: string, locked: Locked): VendoredState {
+-  const folder = packageFolderOf(locked);
+-  if (!isVendored(root, folder)) {
+-    return { kind: 'missing' };
+-  }
+-  if (locked.source.kind !== 'git') {
+-    return { kind: 'intact' };
+-  }
+-  const walked = packageFilesIn(folderPathOf(root, folder));
+-  if (walked.kind === 'linked') {
+-    return walked;
+-  }
+-  return { kind: contentHash(walked.value) === locked.source.hash ? 'intact' : 'differs' };
+-}
+-
+-/** Whether `locked`'s folder still holds what the lock recorded. */
+-export function isIntact(root: string, locked: Locked): boolean {
+-  return vendoredStateOf(root, locked).kind === 'intact';
++/** The modules the package folder `folder` vendors, `/`-separated: what the loader serves of it. */
++export function vendoredModulesIn(folder: string, files: ProjectFiles): readonly string[] {
++  return files
++    .sourcesIn(folder, sourceExtension)
++    .filter((file) => !file.endsWith(testModuleSuffix))
++    .map((file) => slashedPath(relative(folder, file)));
+ }
