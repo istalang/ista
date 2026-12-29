@@ -1,0 +1,58 @@
+---
+description: the playground's reusable units — the build of a workspace, the session, the runner, a page's view, a panel's session, and their test kits; read before writing a shell, a transport, a stand-in, a panel or a test of src/playground
+owner: tech-lead
+status: active
+applies_to: ista
+last_verified: 2026-12-29
+last_updated: 2026-12-29
+tags: [reuse, playground, session, testing]
+---
+
+# Playground
+
+How the parts fit: `docs/arch/playground.md`.
+
+## Units
+
+- build a workspace's program for a playground, or get its diagnostics placed → `builtFromWorkspace` (`src/playground/build/workspace-build.ts`)
+- write a program's interface from a described compilation → `programInterface` (`src/playground/build/program-interface.ts`), the one `ista build --interface` writes
+- write a built program as a module importing nothing → `bareModule` (`src/codegen/build/built-module.ts`); `builtModule` beside it imports the runtime library
+- word a clash of two starts' keys → `clashWords` (`src/compiler/compile.ts`)
+- hold a playground's builds, run, pacing and events → `Session` (`src/playground/session/session.ts`); give it builds with `made`, its shell's commands as `SessionSeams.shell`
+- run a program and its host modules behind a channel → `runner` (`src/playground/runner/runner.ts`); in a worker thread → `threadRunner` (`src/playground/runner/thread-runner.ts`)
+- read a host module's `playground` export → `standInOf` (`src/playground/runner/stand-in.ts`); `Base` and `PlaygroundPart` are what a plug-in's author types against
+- know which listed host implements an extern → `HostsTogether.implementers` (`src/runtime/host/boundary/host-modules.ts`)
+- reach a session from a page or a test → `sessionTransport` (`src/playground/page/session-transport.ts`), any `Transport` (`src/playground/page/transport.ts`)
+- read a session as a page does → `viewOf` (`src/playground/page/view.ts`); fold events yourself → `projected` (`src/playground/page/projection.ts`); never a second fold
+- give a panel or its `report` its `session` → `panelSessionOf` (`src/playground/page/panel-session.ts`)
+- write or read what the page's build tells `ista dev` → `writtenPageOutputs`, `readPageOutputs`, `pageFiles` (`src/playground/page/page-outputs.ts`)
+- test a host half with no run → `recordingBase`, `recordingCall` (`src/playground/testing/recording-base.ts`); a panel or its `report` with no page → `recordingSession` (`src/playground/testing/recording-session.ts`)
+- render the record's answers before a session keeps a record → `stepsFixture`, `variablesFixture` (`src/playground/testing/record-fixtures.ts`)
+
+## Test kits
+
+- drive a session as a page does, waiting for what stands → `sessionTest` (`src/playground/session/session.test-kit.ts`): `until`, `done`, `startMain`, `ended`, `callIs`, `leftToPerson`, `contextIs`
+- build a program a test writes, or the fixture's → `buildOf`, `fixtureBuild`, `program`, `mailHost`, `writtenHost` (`src/playground/testing/fixture.test-kit.ts`)
+- run a runner in the test's thread → `pairedRunner` (`src/playground/runner/paired-runner.test-kit.ts`); it shares the thread's modules, so a stand-in is clean only at an address of its own
+- get a project's workspace over texts in memory → `memoryWorkspace` (`src/editor/lsp/memory-workspace.test-kit.ts`)
+
+## One-way rules
+
+- A test of a session waits for what it expects to stand (`until`), never for time to pass: a runner's messages arrive in tasks of their own.
+- What a stand-in gives a page (its published state, a command's result) is made plain JSON by the runner (`forPage`, `src/playground/runner/told.ts`); a panel never sees a bigint.
+- A session's command is answered `done` or `refused` through `src/playground/session/command-answers.ts`, never a thrown error.
+- Only a `*.slow.test.ts` starts a runner's thread (`src/playground/runner/thread-runner.slow.test.ts`): a thread loads the toolchain anew, which costs seconds.
+
+## Recipes
+
+### Add an event a page reads
+
+1. Add its kind to `EventBody` (`src/playground/protocol/page-events.ts`), carrying the whole of what it tells.
+2. Emit it from the part that owns the fact (`src/playground/session/`).
+3. If it tells how a thing stands, give it its standing key in `src/playground/session/event-log.ts`.
+4. Fold it in `src/playground/page/projection.ts`; test it through `sessionTest`.
+
+### Add a command
+
+1. Add it to `Commands` (`src/playground/protocol/page-commands.ts`) with its result.
+2. Do it in `Session`'s command table, answering through `done` and `refused`.
