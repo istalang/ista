@@ -15,7 +15,7 @@ import { Card, Empty, Panel, Text } from '../../kit/blocks/layout.tsx';
 import { Form } from '../../kit/form/form.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
-import { functionName } from '../../kit/words/names.ts';
+import { functionName } from '../../kit/words/function-name.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { BEGINS_CLEAN, isEnded, mainRuns, refusalWords } from '../../view/run.ts';
 

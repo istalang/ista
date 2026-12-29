@@ -84,7 +84,7 @@ function list(items: readonly unknown[], shape: Shape, typed: Typed): string {
 }
 
 /** A float is written with its point, so it never reads as an `Int`. */
-const float = (value: number | bigint) =>
+export const float = (value: number | bigint): string =>
   typeof value === 'bigint' || Number.isInteger(value) ? `${value}.0` : String(value);
 
 /** `value`, decoded with exact whole numbers, as Ista writes a value of `typed`. */

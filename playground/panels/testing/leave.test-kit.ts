@@ -241,12 +241,26 @@ const mailed: EventOf<'call'> = {
   site: site(17),
 };
 
+/** The frame `welcome` waits in, in its record. */
+export const welcomeFrame = 0;
+
 const welcome = (more: Partial<EventOf<'context'>> = {}): EventOf<'context'> => ({
   kind: 'context',
   name: 'welcome',
   parent: request,
+  function: '/pkg/main.welcome',
+  input: 'ada@example.com',
   state: 'waiting',
-  waits: [{ kind: 'timer', since: dawn, until: timerDue, site: site(18), waypoint: undefined }],
+  waits: [
+    {
+      kind: 'timer',
+      since: dawn,
+      until: timerDue,
+      site: site(18),
+      waypoint: undefined,
+      frame: welcomeFrame,
+    },
+  ],
   ...more,
 });
 

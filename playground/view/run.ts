@@ -5,7 +5,8 @@
  */
 
 import type { EventOf, RunEnd, Viewed } from '@istalang/ista/playground';
-import { functionName } from '../kit/words/names.ts';
+import { functionName } from '../kit/words/function-name.ts';
+import { type AwaitedWords, awaitedPlainly } from '../kit/words/recorded.ts';
 
 type Run = Pick<Viewed, 'run'>;
 
@@ -68,6 +69,17 @@ export function refusalWords(viewed: Run): string | undefined {
 export function callWords({ key, words }: EventOf<'call'>): string {
   return words?.title ?? functionName(key);
 }
+
+/**
+ * What is awaited, in the run's words: an external call by its name where the run holds it, and
+ * anything else as its event alone says it. A wait and a future of the same thing read alike.
+ */
+export const awaitedWords =
+  ({ calls }: Pick<Viewed, 'calls'>): AwaitedWords =>
+  (of) => {
+    const call = of.call === undefined ? undefined : calls.get(of.call);
+    return call === undefined ? awaitedPlainly(of) : `call ${callWords(call)}`;
+  };
 
 /** The name the session gives the start of the program's `main`. */
 const mainStart = 'main';

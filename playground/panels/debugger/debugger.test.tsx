@@ -7,7 +7,15 @@
 
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { builds, ended, held, ready, refused, waiting } from '../testing/leave.test-kit.ts';
+import {
+  builds,
+  ended,
+  held,
+  ready,
+  refused,
+  waiting,
+  welcomeFrame,
+} from '../testing/leave.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Debugger } from './debugger.tsx';
 
@@ -67,7 +75,7 @@ describe('the debugger, by its tree', () => {
       expect.arrayContaining([
         'requestLeave 1not savedwaiting',
         'call approvesince 09:00To answer',
-        'welcomewaiting',
+        'welcome("ada@example.com") · welcomewaiting',
         'a timersince 09:00, until Thu 5 Mar, 09:00Clock',
       ]),
     );
@@ -108,7 +116,10 @@ describe('the debugger, by what is selected', () => {
     const { view, sentOf } = paneled(panel, waiting);
     act(() => view.select({ context: 'welcome' }));
     await waitFor(() => expect(text()).toContain('Variables of welcome'));
-    expect(sentOf('variables')).toEqual([{ kind: 'variables', stream: 'context:welcome', at: 4 }]);
+    // What stands is read by the frame its wait stands in, never by a step of the record.
+    expect(sentOf('variables')).toEqual([
+      { kind: 'variables', stream: 'context:welcome', frame: welcomeFrame },
+    ]);
     expect(text()).toContain('to:"ada@example.com"');
     await waitFor(() => expect(marked()).toContain('18:at'));
     expect(text()).toContain('Source, main.ista');

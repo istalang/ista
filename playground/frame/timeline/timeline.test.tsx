@@ -37,8 +37,9 @@ const marksOf = (mark: string) =>
   [...document.querySelectorAll(`[data-mark="${mark}"]`)].map((line) =>
     line.getAttribute('data-line'),
   );
+/** The steps a replay asked the stack at; what stands is asked by its frame, never a step. */
 const stepsAsked = (script: ReturnType<typeof replaying>) =>
-  script.sentOf('variables').map(({ at }) => at);
+  script.sentOf('variables').flatMap((asked) => ('at' in asked ? [asked.at] : []));
 
 describe('a replay', () => {
   it('cannot begin while nothing is selected', () => {
@@ -52,7 +53,9 @@ describe('a replay', () => {
   it('begins at the last step recorded, and walks back a step at a time', async () => {
     const script = replaying();
     press(back);
-    expect(timeline()).toContain('Replay of welcome. Forward goes to its next line.');
+    expect(timeline()).toContain(
+      'Replay of welcome("ada@example.com") · welcome. Forward goes to its next line.',
+    );
     press(back);
     await waitFor(() => expect(stepsAsked(script)).toEqual([lastStep, lastStep - 1]));
     expect(script.sentOf('steps')).not.toEqual([]);

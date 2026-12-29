@@ -19,7 +19,7 @@ import {
   standingState,
   stateWord,
 } from '../../view/ran.ts';
-import { callWords, isEnded } from '../../view/run.ts';
+import { awaitedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
 
 interface WaitRow {
@@ -29,10 +29,9 @@ interface WaitRow {
   readonly onPress: (() => void) | undefined;
 }
 
-function timerRow(session: BaseSession, wait: WaitShown): WaitRow {
+function timerRow(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
   const isHeld = session.viewed.timers.some(({ at, due }) => due && at === wait.until);
   return {
-    title: 'a timer',
     end: isHeld ? 'Due, held' : 'Clock',
     endTone: isHeld ? 'you' : 'wait',
     onPress: () => session.open(builtInIds.clock),
@@ -50,16 +49,16 @@ function answeredIn(call: EventOf<'call'>): string {
   return call.toAnswer ? 'To answer' : 'Calls';
 }
 
-function callRow(session: BaseSession, call: EventOf<'call'>): WaitRow {
+function callRow(session: BaseSession, call: EventOf<'call'>): Omit<WaitRow, 'title'> {
   return {
-    title: `call ${callWords(call)}`,
     end: answeredIn(call),
     endTone: call.state === 'held' ? 'you' : 'wait',
     onPress: () => session.open(call.toAnswer ? builtInIds.answer : builtInIds.calls, call.call),
   };
 }
 
-function waitRow(session: BaseSession, wait: WaitShown): WaitRow {
+/** Where a wait's row leads, and what stands at its end. */
+function waitEnd(session: BaseSession, wait: WaitShown): Omit<WaitRow, 'title'> {
   const call = wait.call === undefined ? undefined : session.viewed.calls.get(wait.call);
   if (wait.kind === 'timer') {
     return timerRow(session, wait);
@@ -69,15 +68,17 @@ function waitRow(session: BaseSession, wait: WaitShown): WaitRow {
   }
   const { instance } = wait;
   if (instance === undefined) {
-    const title = wait.kind === 'job' ? 'a job' : 'something outside';
-    return { title, end: '', endTone: 'mute', onPress: undefined };
+    return { end: '', endTone: 'mute', onPress: undefined };
   }
   return {
-    title: `context ${instance}`,
     end: 'context',
     endTone: 'wait',
     onPress: () => session.select({ context: instance }),
   };
+}
+
+function waitRow(session: BaseSession, wait: WaitShown): WaitRow {
+  return { title: awaitedWords(session.viewed)(wait), ...waitEnd(session, wait) };
 }
 
 /** When a wait began and, for a timer, when it ends: the day left out where it is today's. */

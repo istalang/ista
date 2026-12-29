@@ -8,14 +8,8 @@
  */
 
 import type { EventOf, RanBy } from '@istalang/ista/playground';
-
-const parameters = /\(.*$/su;
-const module = /^.*\./u;
-
-/** The name of the function a start key, an extern key or a trace's function spells. */
-export function functionName(key: string): string {
-  return key.replace(parameters, '').replace(module, '');
-}
+import { functionName } from './function-name.ts';
+import { recordedWords } from './recorded.ts';
 
 const numbered = /#(?<number>\d+)$/u;
 
@@ -26,11 +20,15 @@ export function startWords({ name, function: key }: EventOf<'start'>): string {
 }
 
 /**
- * A context: the name its program gave it. Its function and first input take its place once the
- * context's event carries them (the statement record's, P4b).
+ * A context: the function its block calls with that call's first input, where its event gives
+ * them, and the name its program gave it beside; else that name alone.
  */
-export function contextWords({ name }: EventOf<'context'>): string {
-  return name;
+export function contextWords({ name, function: called, input }: EventOf<'context'>): string {
+  if (called === undefined) {
+    return name;
+  }
+  const given = input === undefined ? '' : recordedWords(input);
+  return `${functionName(called)}(${given}) · ${name}`;
 }
 
 /** What a page holds of who ran things: the starts and the contexts, each by name. */

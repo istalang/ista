@@ -6,7 +6,7 @@
 
 import type { RecordedStep, Viewed } from '@istalang/ista/playground';
 import type { LineMark } from '../../kit/source/source-view.tsx';
-import { recordedWords } from '../../kit/words/recorded.ts';
+import { type AwaitedWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';
 import { scopeOf } from '../../view/scope.ts';
 
@@ -43,20 +43,24 @@ export function standingMarks(viewed: Viewed, module: string): Marks {
  * The marks of the module `module` in a replay standing on the last of `steps`: that statement's
  * line, the lines the steps before it ran with what each changed, and every other line dimmed.
  */
-export function replayMarks(steps: readonly RecordedStep[], module: string): Marks {
+export function replayMarks(
+  steps: readonly RecordedStep[],
+  module: string,
+  awaited: AwaitedWords,
+): Marks {
   const marked = new Map<number, LineMark>();
   const values = new Map<number, readonly string[]>();
-  const statements = steps.filter(
-    (step) => step.kind === 'statement' && step.site.module === module,
+  const statements = steps.flatMap((step) =>
+    step.kind === 'statement' && step.site?.module === module
+      ? [{ line: step.site.line, changed: step.changed }]
+      : [],
   );
-  for (const [at, step] of statements.entries()) {
-    if (step.kind === 'statement') {
-      marked.set(step.site.line, at === statements.length - 1 ? 'replay' : 'ran');
-      values.set(
-        step.site.line,
-        step.changed.map(({ name, value }) => `${name} = ${recordedWords(value)}`),
-      );
-    }
+  for (const [at, { line, changed }] of statements.entries()) {
+    marked.set(line, at === statements.length - 1 ? 'replay' : 'ran');
+    values.set(
+      line,
+      changed.map(({ name, value }) => `${name} = ${recordedWords(value, awaited)}`),
+    );
   }
   return { marked, values, rest: 'dim' };
 }

@@ -17,19 +17,20 @@ import { Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
-import { functionName, standingOf } from '../../kit/words/names.ts';
+import { functionName } from '../../kit/words/function-name.ts';
+import { standingOf } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
 import { recordOf, useReplay } from '../../view/replay.ts';
-import { isEnded } from '../../view/run.ts';
+import { awaitedWords, isEnded } from '../../view/run.ts';
 import { type Marks, replayMarks, standingMarks } from '../shared/line-marks.ts';
 import { useSteps } from '../shared/record-asked.ts';
 import { fileOf, mayHaveMoved, siteWords } from '../shared/sites.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { CallStack, Variables } from './frames.tsx';
-import { shownFrame, useStack } from './stack-asked.ts';
+import { shownFrame, standingPlace, useStack } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 
 function Section({
@@ -188,12 +189,16 @@ function Selected({
   const { viewed } = session;
   const { replay } = useReplay(viewed);
   const replayed = replay !== undefined && sameRan(replay.ran, ran) ? replay : undefined;
-  const at = replayed?.step ?? recordOf(viewed, ran)?.last;
-  const stack = useStack(session, ran, at);
+  const standing = standingOf(ran, viewed);
+  const place =
+    replayed === undefined
+      ? standingPlace(standing, recordOf(viewed, ran)?.last)
+      : { at: replayed.step };
+  const stack = useStack(session, ran, place);
   const steps = useSteps(session, replayed);
   const frame = shownFrame(stack);
   const site = frame?.site;
-  const { error } = standingOf(ran, viewed) ?? {};
+  const { error } = standing ?? {};
   return (
     <>
       {site === undefined ? null : (
@@ -202,7 +207,7 @@ function Selected({
           marks={
             replayed === undefined
               ? standingMarks(viewed, site.module)
-              : replayMarks(steps ?? [], site.module)
+              : replayMarks(steps ?? [], site.module, awaitedWords(viewed))
           }
           module={site.module}
           session={session}
@@ -219,7 +224,7 @@ function Selected({
         name="variables"
         title={frame === undefined ? 'Variables' : `Variables of ${functionName(frame.function)}`}
       >
-        <Variables stack={stack} />
+        <Variables session={session} stack={stack} />
       </Section>
       <Section name="stack" title="Call stack">
         <CallStack session={session} stack={stack} />

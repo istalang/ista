@@ -50,6 +50,7 @@ export { typeWords } from './schema/type-words.ts';
 export { type LineMark, SourceView } from './source/source-view.tsx';
 export { useAsked } from './use-asked.ts';
 export { usePlayground } from './use-playground.ts';
-export { functionName, ranWords } from './words/names.ts';
+export { functionName } from './words/function-name.ts';
+export { ranWords } from './words/names.ts';
 export { clockTime, dayAndTime, span } from './words/times.ts';
 export { written, writtenValue } from './words/values.ts';

@@ -7,17 +7,25 @@
 import type { VariablesAnswer } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
-import { functionName } from '../../kit/words/names.ts';
+import { functionName } from '../../kit/words/function-name.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { awaitedWords } from '../../view/run.ts';
 import { mayHaveMoved, siteWords } from '../shared/sites.ts';
 import { shownFrame } from './stack-asked.ts';
 
 const NONE = 'None';
 const NO_RECORD = 'Nothing is recorded of it yet';
 
-export function Variables({ stack }: { readonly stack: VariablesAnswer | undefined }): ReactNode {
+export function Variables({
+  session,
+  stack,
+}: {
+  readonly session: BaseSession;
+  readonly stack: VariablesAnswer | undefined;
+}): ReactNode {
   const frame = shownFrame(stack);
+  const awaited = awaitedWords(session.viewed);
   if (frame === undefined) {
     return <Row title={NO_RECORD} tone="mute" />;
   }
@@ -25,7 +33,13 @@ export function Variables({ stack }: { readonly stack: VariablesAnswer | undefin
     return <Row title={NONE} tone="mute" />;
   }
   return frame.variables.map(({ name, value }) => (
-    <Row key={name} mono={true} title={`${name}:`} tone="wait" value={recordedWords(value)} />
+    <Row
+      key={name}
+      mono={true}
+      title={`${name}:`}
+      tone="wait"
+      value={recordedWords(value, awaited)}
+    />
   ));
 }
 

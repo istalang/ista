@@ -68,7 +68,7 @@ describe('Calls', () => {
     const { view } = paneled(panel, waiting);
     fireEvent.click(screen.getByRole('button', { name: 'main.ista:17' }));
     expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 17 });
-    fireEvent.click(screen.getByRole('button', { name: 'welcome' }));
+    fireEvent.click(screen.getByRole('button', { name: 'welcome("ada@example.com") · welcome' }));
     expect(view.get().selection).toEqual({ context: 'welcome' });
   });
 });
