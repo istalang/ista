@@ -47,8 +47,8 @@ const program = encodedFiles({
 const at = (site: Site | undefined) =>
   site && `${site.function} ${site.module}:${String(site.line)}:${String(site.column)}`;
 
-/** A wait as its kind and where the author's code stands at it. */
-const placed = ({ kind, site }: Wait) => [kind, at(site)];
+/** A wait as its kind, where the author's code stands at it, and the extern's key for a call's. */
+const placed = (wait: Wait) => [wait.kind, at(wait.site), wait.kind === 'call' ? wait.extern : ''];
 
 /** What a host hears of one run of the program to its end, built for release or not. */
 async function heard(release: boolean) {
@@ -106,13 +106,15 @@ describe("where the author's code stood, a library between", () => {
 
   it('is the line that called the library, for a wait parked inside it', async () => {
     const { waits, own } = await heard(false);
-    expect(own).toEqual([[['timer', '/pkg/main.order /pkg/main:4:3']], []]);
-    expect(waits.at(-2)).toEqual([['call', '/pkg/main.main /pkg/main:9:3']]);
+    expect(own).toEqual([[['timer', '/pkg/main.order /pkg/main:4:3', '']], []]);
+    expect(waits.at(-2)).toEqual([
+      ['call', '/pkg/main.main /pkg/main:9:3', '/lib/kit/api.send(String)'],
+    ]);
   });
 
   it('is none in a release build, whose host hears the same calls, waits and commits', async () => {
     const [debug, release] = [await heard(false), await heard(true)];
-    const unplaced = (each: readonly unknown[]) => [each[0], undefined];
+    const unplaced = (each: readonly unknown[]) => [each[0], undefined, ...each.slice(2)];
     expect([...release.ends]).toEqual([['main', 'finished']]);
     expect(release.calls).toEqual(debug.calls.map(unplaced));
     expect(release.own).toEqual(debug.own.map((where) => where.map(unplaced)));

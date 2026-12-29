@@ -137,15 +137,18 @@ export function withHost(natives: Natives, host: HostExterns): Natives {
 
 /** `host` as natives, by the same keys. */
 function hostNatives(host: HostExterns): Natives<HostContext> {
-  return Object.fromEntries(Object.entries(host).map(([key, extern]) => [key, hostNative(extern)]));
+  return Object.fromEntries(
+    Object.entries(host).map(([key, extern]) => [key, hostNative(key, extern)]),
+  );
 }
 
-function hostNative(extern: HostExtern): Native<HostContext> {
+/** `extern`, the host's implementation of the extern `key`, as a native. */
+function hostNative(key: string, extern: HostExtern): Native<HostContext> {
   return (values, context) => {
     const shape = jsonTypeOf(context.types);
     const read = (plain: unknown) => jsonOfPlain(plain, shape);
     const filled = fillsFuture(context)
-      ? context.futures.filling(values.at(-1) ?? null, context.name)
+      ? context.futures.filling(values.at(-1) ?? null, key)
       : undefined;
     const passed = filled === undefined ? values : values.slice(0, -1);
     let taken: HostResolver | undefined;

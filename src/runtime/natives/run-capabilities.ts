@@ -16,7 +16,10 @@ import type { Panic } from './panic.ts';
 interface NativeFutures {
   /** A future that resolves at `at`, in milliseconds since the Unix epoch (`time.at`). */
   readonly timer: (at: bigint) => Value;
-  /** How a host fills `future`, the pending future the call of its extern `extern` gives (§17.2). */
+  /**
+   * How a host fills `future`, the pending future a call of its extern gives (§17.2), the extern
+   * named by its key, its identity in every build, never the name a trace prints.
+   */
   readonly filling: (future: Value, extern: string) => HostFilling;
 }
 
