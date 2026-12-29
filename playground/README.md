@@ -11,7 +11,7 @@ tags: [playground, workspace, vite, testing]
 # The playground's workspace
 
 The playground's page: React and Tailwind, bundled by Vite. It is a workspace of the root, beside
-`examples/` and `website/`, and ships inside the toolchain's package, under `dist/playground/`.
+`examples/` and `website/`, and ships inside the toolchain's package, under `dist/playground-page/`.
 What the playground is: `docs/work/playground/design.md` while it is built.
 
 ## What it may import
@@ -24,7 +24,7 @@ React or a browser.
 ## Building
 
 The root's `npm run build` builds the package, then this workspace on it, straight into
-`dist/playground/` (`vite.config.ts`). `npm run dev` here serves the page from its sources.
+`dist/playground-page/` (`vite.config.ts`). `npm run dev` here serves the page from its sources.
 
 The build writes, at fixed names: `index.html`, `page.js`, `page.css`, and three files telling
 `ista dev` what a panel shares with the page (`page-outputs.ts`).
@@ -39,4 +39,4 @@ Beside their code, run by the root's vitest, each tier by a file's name:
   (`browser.test-kit.ts`). A night's tier only, since each costs a browser. The browser is
   downloaded once per machine: `npx playwright install --only-shell chromium`. By hand:
   `ISTA_NIGHTLY=1 npx vitest run --project quick playground`.
-- **The build's outputs** (`*.slow.test.ts`): what `dist/playground/` holds.
+- **The build's outputs** (`*.slow.test.ts`): what `dist/playground-page/` holds.
