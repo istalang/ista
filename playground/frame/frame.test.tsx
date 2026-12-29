@@ -260,6 +260,31 @@ describe('the frame, by what a press does to the run', () => {
   });
 });
 
+describe('the frame, while its session is out of reach', () => {
+  it('says the session is lost, takes nothing but Try now, and says once it is back', () => {
+    const script = framed(waiting);
+    script.lose();
+    expect(message()).toContain('Lost the connection to ista on this computer. Trying again.');
+    for (const part of [
+      screen.getByRole('region', { name: 'Panels' }).closest('main'),
+      screen.getByRole('region', { name: 'Timeline' }).parentElement,
+      screen.getByRole('banner').parentElement,
+    ]) {
+      expect(part?.hasAttribute('inert')).toBe(true);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Try now' }));
+    expect(script.retries()).toBe(1);
+    script.resume();
+    expect(message()).toContain('Connected again.');
+    expect(message()).not.toContain('Lost the connection');
+    expect(
+      screen.getByRole('region', { name: 'Panels' }).closest('main')?.hasAttribute('inert'),
+    ).toBe(false);
+    // The run it held is still there: the same session went on.
+    expect(script.view.get().starts.size).toBeGreaterThan(0);
+  });
+});
+
 describe('the frame, by what is selected and open', () => {
   it('selects a context from the header, and from its track', () => {
     const script = framed(waiting);

@@ -99,6 +99,11 @@ never says which.
   `design.md` §4.2 and the frame's view. P2a's `usePlayground(view)` binds a view to React and
   adds nothing: a page's entry makes the view and closes it, never a component, since making one
   opens the event stream.
+- A transport that can lose its session (HTTP's; never a session in the page's own process or
+  worker) calls `events`' third argument, `lost`, each time a stream is, and goes on trying by
+  itself, less often the longer the server stays away; the next hello says it is back. The view
+  holds it as `Viewed.lost`, and `view.retry()` (`Transport.retry`) tries now. The frame says it,
+  takes nothing but Try now while it lasts, and says once that it is connected again.
 - A place in the code a page goes to is a `SourceLine` (`module`, `line`, `column`): what
   `view.openSource` takes and `Viewed.source` holds. A `Site` is one; a build's error, which is in
   no function, is one too.

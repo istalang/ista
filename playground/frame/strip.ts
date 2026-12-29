@@ -17,7 +17,15 @@ import {
 } from '../view/build.ts';
 import { startRefusal } from '../view/start-refusal.ts';
 
-export type StripDo = 'reset' | 'keep' | 'tryAgain' | 'copy' | 'takeBuild' | 'stay' | 'dismiss';
+export type StripDo =
+  | 'reset'
+  | 'keep'
+  | 'tryAgain'
+  | 'copy'
+  | 'takeBuild'
+  | 'stay'
+  | 'dismiss'
+  | 'reach';
 
 export interface StripShown {
   readonly tone: 'plain' | 'fail' | 'you' | 'wait';
@@ -79,10 +87,24 @@ function buildStrip({ build }: Viewed, stayedBehind: number | undefined): StripS
   };
 }
 
+/** What the frame notes once a lost session is reached again, the same session as before. */
+export const CONNECTED_AGAIN = 'Connected again.';
+
+const lostStrip: StripShown = {
+  tone: 'fail',
+  words:
+    'Lost the connection to ista on this computer. Trying again. Nothing can be answered, started or moved until it is back.',
+  actions: [{ title: 'Try now', tone: 'plain', does: 'reach' }],
+};
+
 export function stripOf(
   viewed: Viewed,
   { resetAsked, stayedBehind, note }: StripOwn,
 ): StripShown | undefined {
+  // Nothing else can be done about anything while the session is out of reach.
+  if (viewed.lost) {
+    return lostStrip;
+  }
   if (resetAsked) {
     return {
       tone: 'you',

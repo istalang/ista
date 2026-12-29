@@ -88,3 +88,32 @@ it('keeps what was typed while its component is gone, by its name in the page', 
   render(drawn);
   expect(typedIn()).toBe('half an answer');
 });
+
+it('leaves a field with a default to it, or sends what is given, an empty text too', () => {
+  const noted: Typed = {
+    schema: {
+      type: 'object',
+      properties: { by: { type: 'string' }, note: { type: 'string' } },
+      required: ['by'],
+    },
+    types: {},
+  };
+  const taken: string[] = [];
+  render(
+    <Form
+      fields={[{ name: 'value', typed: noted }]}
+      name="noted"
+      onSubmit={(values) => {
+        taken.push(encodeJson(values));
+      }}
+      submit={SEND}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText('by', { exact: false }), { target: { value: 'ada' } });
+  send();
+  fireEvent.click(screen.getByRole('radio', { name: 'a value' }));
+  send();
+  fireEvent.click(screen.getByRole('radio', { name: 'its default' }));
+  send();
+  expect(taken).toEqual(['[{"by":"ada"}]', '[{"by":"ada","note":""}]', '[{"by":"ada"}]']);
+});

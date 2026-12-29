@@ -96,13 +96,17 @@ export function pageAt(
   });
   const view = viewOf({
     ...transport,
-    events: (after, heard) =>
-      transport.events(after, (event: Hello | SessionEvent) => {
-        if (event.kind === 'hello') {
-          hellos.push(event);
-        }
-        heard(event);
-      }),
+    events: (after, heard, lost) =>
+      transport.events(
+        after,
+        (event: Hello | SessionEvent) => {
+          if (event.kind === 'hello') {
+            hellos.push(event);
+          }
+          heard(event);
+        },
+        lost,
+      ),
   });
   whenTestDone(() => view.close());
   const until = (what: string, stands: (viewed: Viewed) => boolean): Promise<Viewed> =>

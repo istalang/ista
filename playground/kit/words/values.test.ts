@@ -59,6 +59,12 @@ describe('a value as Ista writes it', () => {
     ).toBe('Leave{days: 3, employee: "sara", note: none, ratio: 2.0, tags: ["a"]}');
   });
 
+  it('writes the unit as (), though JSON gives it the null of an optional left empty', () => {
+    expect(written('null', { schema: { type: 'null' }, types })).toBe('()');
+    const optional = { anyOf: [{ type: 'string' }, { type: 'null' }] };
+    expect(written('null', { schema: optional, types })).toBe('none');
+  });
+
   it('calls a variant: its one field by position, several by name, none bare', () => {
     expect(
       written('{"_type":"Ok","value":"sent"}', named('/std/prelude.Result<String, String>')),

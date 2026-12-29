@@ -11,7 +11,7 @@
  * - What a panel asks to open (`session.open`, a `file:line` link) is done here, once per ask.
  */
 
-import type { View } from '@istalang/ista/playground';
+import type { View, Viewed } from '@istalang/ista/playground';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../kit/blocks/button.tsx';
 import { Segmented } from '../kit/blocks/segmented.tsx';
@@ -26,7 +26,7 @@ import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
 import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
 import { Header } from './header.tsx';
 import { type Mode, type Side, useOpenPanels, useTheme } from './layout.ts';
-import { type StripDo, type StripShown, stripOf } from './strip.ts';
+import { CONNECTED_AGAIN, type StripDo, type StripShown, stripOf } from './strip.ts';
 import { TimelineBar } from './timeline/timeline.tsx';
 
 /** Where the page's code is: its own editor, with what chooses an example; or a reader of the project's files. */
@@ -109,14 +109,23 @@ function useAsks(
   });
 }
 
-/** Says once that the session is another than the page knew: `ista` was restarted. */
-function useRestartNote(session: string | undefined, say: (note: string) => void): void {
-  const known = useRef(session);
+/**
+ * Says once that a lost session is reached again: the same one, or another than the page knew,
+ * since `ista` was restarted.
+ */
+function useReachedNote(
+  { session, lost }: Pick<Viewed, 'session' | 'lost'>,
+  say: (note: string) => void,
+): void {
+  const known = useRef({ session, lost });
   useEffect(() => {
-    if (known.current !== undefined && session !== undefined && known.current !== session) {
+    const before = known.current;
+    if (before.session !== undefined && session !== undefined && before.session !== session) {
       say('Connected again, but the playground was restarted. This is a fresh session.');
+    } else if (before.lost && !lost) {
+      say(CONNECTED_AGAIN);
     }
-    known.current = session ?? known.current;
+    known.current = { session: session ?? before.session, lost };
   });
 }
 
@@ -151,6 +160,7 @@ function useStrip(
     takeBuild: () => tell(session, { kind: 'takeBuild' }),
     stay: () => setStayed(offered),
     dismiss: () => setNote(undefined),
+    reach: () => view.retry(),
   };
   return { strip, stayedBehind, does, askReset: () => setResetAsked(true) };
 }
@@ -168,16 +178,27 @@ function usePlugged(
   return usePanelModules(same, loadPanel, changed);
 }
 
+/** How what cannot be used is drawn while the session is out of reach. */
+const OUT_OF_REACH = 'opacity-55';
+
+/**
+ * What marks a part of the frame out of reach while the session is lost: nothing in it takes a
+ * press or the focus, since nothing it would send arrives.
+ */
+const outOfReach = (isLost: boolean): { readonly inert?: true } => (isLost ? { inert: true } : {});
+
 /** The code, where the page holds it, beside the panels. */
 function Body({
   source,
   mode,
   side,
+  isLost,
   children,
 }: {
   readonly source: FrameSource;
   readonly mode: Mode;
   readonly side: Side;
+  readonly isLost: boolean;
   /** The tabs and the open panels. */
   readonly children: ReactNode;
 }): ReactNode {
@@ -185,7 +206,8 @@ function Body({
   const hidden = (which: Side) => (isWeb && side !== which ? 'small:hidden' : '');
   return (
     <main
-      className={`grid min-h-0 min-w-0 ${isWeb ? 'grid-cols-[minmax(0,1.3fr)_minmax(430px,1fr)] mid:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] small:grid-cols-[minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'}`}
+      {...outOfReach(isLost)}
+      className={`grid min-h-0 min-w-0 ${isLost ? OUT_OF_REACH : ''} ${isWeb ? 'grid-cols-[minmax(0,1.3fr)_minmax(430px,1fr)] mid:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] small:grid-cols-[minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'}`}
     >
       {'editor' in source ? (
         <section
@@ -230,7 +252,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const docked = { view, session, modules: usePlugged(panels, loadPanel, viewed.panels) };
   const { strip, stayedBehind, does, askReset } = useStrip(view, session);
   useAsks(view, mode, openPanel, setSide);
-  useRestartNote(viewed.session, setNote);
+  useReachedNote(viewed, setNote);
   const title =
     'editor' in source ? (
       source.examples
@@ -250,14 +272,16 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
         {TOO_NARROW}
       </div>
       <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden tiny:hidden">
-        <Header
-          onReset={askReset}
-          onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          session={session}
-          stayedBehind={stayedBehind}
-          theme={theme}
-          title={title}
-        />
+        <div {...outOfReach(viewed.lost)} className={viewed.lost ? OUT_OF_REACH : ''}>
+          <Header
+            onReset={askReset}
+            onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            session={session}
+            stayedBehind={stayedBehind}
+            theme={theme}
+            title={title}
+          />
+        </div>
         <div>
           {strip === undefined ? null : <Strip onDo={(each) => does[each]()} strip={strip} />}
           {mode === 'web' ? (
@@ -272,11 +296,13 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
             </div>
           ) : null}
         </div>
-        <Body mode={mode} side={side} source={source}>
+        <Body isLost={viewed.lost} mode={mode} side={side} source={source}>
           <Tabs docked={docked} mode={mode} onOpen={openPanel} open={open} panels={panels} />
           <Slots docked={docked} open={open} panels={panels} />
         </Body>
-        <TimelineBar session={session} />
+        <div {...outOfReach(viewed.lost)} className={viewed.lost ? OUT_OF_REACH : ''}>
+          <TimelineBar session={session} />
+        </div>
       </div>
     </div>
   );

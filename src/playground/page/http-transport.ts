@@ -4,7 +4,9 @@
  * local-addresses.ts's.
  *
  * - **It reconnects by itself,** from the last event it heard: a stream that ends or fails is
- *   opened again after a pause, for the transport's life. The server answers whether it goes on
+ *   opened again after a pause, for the transport's life. The page is told each time it is lost
+ *   (`lost`), and the pause grows while the server stays away, up to a few seconds, so a server
+ *   that is gone is not asked three times a second for an evening; `retry` asks now. The server answers whether it goes on
  *   from there (`hello.resumed`), so a restarted `ista dev`, another session at the same address,
  *   is heard as one, and the page starts over.
  * - **A hidden page holds no stream:** a browser allows six connections to one server, so open
@@ -36,8 +38,9 @@ export interface HttpSeams {
   };
 }
 
-/** How long a lost stream waits before it is opened again, in milliseconds. */
+/** How long a lost stream waits before it is opened again, in milliseconds: at first, and at most. */
 const reopenAfter = 300;
+const reopenAtMost = 5000;
 
 type Heard = (event: Hello | SessionEvent) => void;
 
@@ -91,8 +94,49 @@ const untilShown = (shown: NonNullable<HttpSeams['shown']>, closed: Promise<void
     closed.then(done, done);
   });
 
+/**
+ * When a lost stream is opened again: after a pause that doubles with each loss in a row, up to
+ * `reopenAtMost`, and is as brief as at first once the server was reached.
+ */
+function reopeningBy(pause: HttpSeams['pause']) {
+  let losses = 0;
+  let endPause: () => void = () => undefined;
+  return {
+    /** Settles when the next stream is due. */
+    due: (): Promise<void> => {
+      const wait = Math.min(reopenAfter * 2 ** losses, reopenAtMost);
+      losses += 1;
+      return new Promise((resolve) => {
+        endPause = resolve;
+        pause(wait).then(resolve, resolve);
+      });
+    },
+    reached: (): void => {
+      losses = 0;
+    },
+    /** Makes the next stream due now. */
+    now: (): void => endPause(),
+  };
+}
+
+/** The session of the last hello: who asks before the first waits for it. */
+function lastSession() {
+  let tellFirst: (session: string) => void = () => undefined;
+  let last = new Promise<string>((resolve) => {
+    tellFirst = resolve;
+  });
+  return {
+    id: (): Promise<string> => last,
+    heard: (session: string): void => {
+      tellFirst(session);
+      last = Promise.resolve(session);
+    },
+  };
+}
+
 /** A transport to the server whose page is at `base`. */
 export function httpTransport(base: string, { fetch, pause, shown }: HttpSeams): Transport {
+  const reopening = reopeningBy(pause);
   const addressOf = (address: string): string => new URL(address, base).href;
   const streams = new Set<AbortController>();
   let isClosed = false;
@@ -100,14 +144,10 @@ export function httpTransport(base: string, { fetch, pause, shown }: HttpSeams):
   const closed = new Promise<void>((resolve) => {
     closeNow = resolve;
   });
-  let sessionHeard: (session: string) => void = () => undefined;
-  /** The session of the last hello: every command waits for the first. */
-  let session = new Promise<string>((resolve) => {
-    sessionHeard = resolve;
-  });
+  const session = lastSession();
 
   /** One stream of the events after `last`, read to its end or until the page is hidden. */
-  async function stream(last: string | undefined, heard: Heard): Promise<void> {
+  async function stream(last: string | undefined, heard: Heard, lost: () => void): Promise<void> {
     const open = new AbortController();
     const stopWatching = shown?.watch(() => {
       if (!shown.now()) {
@@ -122,17 +162,18 @@ export function httpTransport(base: string, { fetch, pause, shown }: HttpSeams):
     streams.delete(open);
     stopWatching?.();
     if (!(isClosed || open.signal.aborted)) {
-      await pause(reopenAfter);
+      lost();
+      await reopening.due();
     }
   }
 
   /** Follows the events from after `after`, one stream after another, until the transport closes. */
-  async function follow(after: string | undefined, heard: Heard): Promise<void> {
+  async function follow(after: string | undefined, heard: Heard, lost: () => void): Promise<void> {
     let last = after;
     const told: Heard = (event) => {
       if (event.kind === 'hello') {
-        sessionHeard(event.session);
-        session = Promise.resolve(event.session);
+        reopening.reached();
+        session.heard(event.session);
       } else {
         last = event.id;
       }
@@ -140,16 +181,17 @@ export function httpTransport(base: string, { fetch, pause, shown }: HttpSeams):
     };
     while (!isClosed) {
       // biome-ignore lint/performance/noAwaitInLoops: each stream follows the one before it.
-      await (shown?.now() === false ? untilShown(shown, closed) : stream(last, told));
+      await (shown?.now() === false ? untilShown(shown, closed) : stream(last, told, lost));
     }
   }
 
   return {
     send: async (command) =>
-      posted(fetch, addressOf(localAddresses.commands), { session: await session, command }),
-    events: (after, heard) => {
-      follow(after, heard).catch(() => undefined);
+      posted(fetch, addressOf(localAddresses.commands), { session: await session.id(), command }),
+    events: (after, heard, lost = () => undefined) => {
+      follow(after, heard, lost).catch(() => undefined);
     },
+    retry: reopening.now,
     close: () => {
       isClosed = true;
       closeNow();

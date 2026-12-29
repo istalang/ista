@@ -34,6 +34,12 @@ export interface Scripted {
   readonly tell: (...events: readonly EventBody[]) => void;
   /** Starts the stream over as another session's: `ista` was restarted. */
   readonly restart: () => void;
+  /** Loses the session: nothing is heard of it until `resume`. */
+  readonly lose: () => void;
+  /** Reaches the same session again, going on from where it was lost. */
+  readonly resume: () => void;
+  /** How often the page asked to reach the session now. */
+  readonly retries: () => number;
   /** The commands sent, in order. */
   readonly sent: readonly Command[];
   /** Reads a file as a page reading the project's files does: by the `source` command. */
@@ -63,6 +69,8 @@ export function scripted(
   const sent: Command[] = [];
   let heard: ((event: Hello | SessionEvent) => void) | undefined;
   let told = 0;
+  let loseNow: (() => void) | undefined;
+  let retries = 0;
   let sessions = 0;
   const hello = () => heard?.({ kind: 'hello', session: `session-${sessions}`, resumed: false });
   const transport: Transport = {
@@ -76,9 +84,13 @@ export function scripted(
       // A script answers every kind alike, so the kind's own answer is only claimed here.
       return Promise.resolve(whole as Answered<Kind>);
     },
-    events: (_after, listener) => {
+    events: (_after, listener, lost) => {
       heard = listener;
+      loseNow = lost;
       hello();
+    },
+    retry: () => {
+      retries += 1;
     },
     close: () => {
       heard = undefined;
@@ -107,5 +119,9 @@ export function scripted(
         sessions += 1;
         hello();
       }),
+    lose: () => act(() => loseNow?.()),
+    resume: () =>
+      act(() => heard?.({ kind: 'hello', session: `session-${sessions}`, resumed: true })),
+    retries: () => retries,
   };
 }

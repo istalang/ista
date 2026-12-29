@@ -32,6 +32,8 @@ export interface Viewed extends Projected {
   readonly opened: OpenedPanel | undefined;
   /** The source line gone to. */
   readonly source: SourceLine | undefined;
+  /** Whether the session cannot be reached now: nothing is heard of it and no command reaches it. */
+  readonly lost: boolean;
 }
 
 /** A page's view. */
@@ -40,6 +42,8 @@ export interface View extends Stored<Viewed> {
   readonly select: (selection: RanBy | undefined) => void;
   readonly open: (panel: string, item?: unknown) => void;
   readonly openSource: (location: SourceLine) => void;
+  /** Tries to reach a lost session now. */
+  readonly retry: () => void;
   /** Lets go of the transport. */
   readonly close: () => void;
 }
@@ -51,18 +55,25 @@ export function viewOf(transport: Transport): View {
     selection: undefined,
     opened: undefined,
     source: undefined,
+    lost: false,
   });
-  transport.events(undefined, (heard) => {
-    const viewed = get();
-    const held = projected(viewed, heard);
-    // What was selected of a run that is gone is selected no more.
-    const kept = held.run?.run === viewed.run?.run && held.session === viewed.session;
-    set({
-      ...viewed,
-      ...held,
-      ...(kept ? {} : { selection: undefined, opened: undefined }),
-    });
-  });
+  transport.events(
+    undefined,
+    (heard) => {
+      const viewed = get();
+      const held = projected(viewed, heard);
+      // What was selected of a run that is gone is selected no more.
+      const kept = held.run?.run === viewed.run?.run && held.session === viewed.session;
+      set({
+        ...viewed,
+        ...held,
+        // Whatever is heard says the session is reached.
+        lost: false,
+        ...(kept ? {} : { selection: undefined, opened: undefined }),
+      });
+    },
+    () => set({ ...get(), lost: true }),
+  );
   return {
     get,
     subscribe,
@@ -70,6 +81,7 @@ export function viewOf(transport: Transport): View {
     select: (selection) => set({ ...get(), selection }),
     open: (panel, item) => set({ ...get(), opened: { panel, item } }),
     openSource: (source) => set({ ...get(), source }),
+    retry: () => transport.retry(),
     close: () => {
       clear();
       transport.close();
