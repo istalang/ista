@@ -1,0 +1,181 @@
+/**
+ * What a runner tells its session, and the rules of all the two say to each other
+ * (docs/work/playground/design.md §3; what the session asks is runner-turns.ts): the same in
+ * a worker thread and in a web worker, as messages a structured clone carries, so a time is the
+ * runtime's `bigint` here, and a program's value its canonical JSON text
+ * (definition/formats/codec.ts), exact at any integer size.
+ *
+ * - **The session asks, the runner tells.** An ask that is a turn of the program is numbered, and
+ *   applied one at a time, each only once nothing is ready. `quiet` says the last one applied, so a
+ *   `quiet` already on its way is never taken for the answer to a later ask.
+ * - **Every answer takes one path.** What a module gave its call is told (`answered`) and reaches
+ *   the program only when the session settles it (`settle`), as a person's does: so the session
+ *   alone holds what is held, and paces it.
+ * - **A command and a ping take no turn:** a stand-in's command is its own business, and a ping is
+ *   answered by the runner's event loop, so silence to one means its thread is busy.
+ * - Types alone.
+ */
+
+import type { Site } from '../../runtime/instance-state.ts';
+import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
+import type { Wait } from '../../runtime/run/executions/waits.ts';
+import type { JsonText } from './json-text.ts';
+
+/**
+ * How an external call is answered: with a value, the failure its type expects being one (a
+ * value of its `Err`), or with a crash, which panics what awaits it.
+ */
+export type Outcome =
+  | { readonly kind: 'value'; readonly json: JsonText }
+  | { readonly kind: 'crash'; readonly message: string };
+
+/** A panel a stand-in lists, its page's address resolved against its host module's. */
+export interface PanelListed {
+  readonly id: string;
+  readonly title: string;
+  readonly page: string;
+}
+
+/** A stand-in loaded: a host module's playground part, by the host that listed it. */
+export interface StandInLoaded {
+  readonly id: string;
+  readonly host: string;
+  readonly summary: string | undefined;
+  readonly panels: readonly PanelListed[];
+}
+
+/** How a stand-in's call reads, in its own words (design.md §4.1 `describe`). */
+export interface CallWords {
+  readonly title?: string;
+  readonly result?: string;
+  readonly answeredBy?: string;
+}
+
+/** A run waiting on a timer, as the runtime orders them (runtime/host/driving/world-timers.ts). */
+export interface TimerWaiting {
+  readonly instance: string;
+  readonly live: boolean;
+  readonly at: bigint;
+}
+
+/** How a start ended. */
+export type StartEnd =
+  | { readonly kind: 'finished'; readonly json: JsonText | undefined }
+  | { readonly kind: 'failed'; readonly message: string; readonly trace: string }
+  | { readonly kind: 'unsettled' };
+
+/** Where a context stands by a commit. */
+export type ContextState =
+  | { readonly kind: 'ready' | 'waiting' }
+  | { readonly kind: 'finished'; readonly json: JsonText | undefined }
+  | { readonly kind: 'panicked' | 'terminated'; readonly message: string; readonly trace: string };
+
+/** What a stand-in's host half asks of the program (design.md §4.1 `app`), which the session makes. */
+type AppRequest =
+  | { readonly kind: 'start'; readonly function: string; readonly arguments: JsonText }
+  | {
+      readonly kind: 'call';
+      readonly id: string;
+      readonly context: string;
+      readonly function: string;
+      readonly arguments: JsonText;
+    };
+
+/** A log record as it crosses: its fields as JSON text. */
+export interface LogTold {
+  readonly instance: string;
+  readonly level: 'debug' | 'info' | 'warn' | 'error';
+  readonly message: string;
+  readonly fields: JsonText;
+  readonly site: Site | undefined;
+}
+
+export type Told =
+  | { readonly kind: 'pong' }
+  /** The runner's own failure: nothing more comes of it. */
+  | { readonly kind: 'failed'; readonly message: string }
+  /**
+   * The modules are loaded and each stand-in connected. `unanswered` are the synchronous externs no
+   * module implements, and `refusals` what is wrong with a module or what a `connect` threw:
+   * either refuses every start.
+   */
+  | {
+      readonly kind: 'loaded';
+      readonly standIns: readonly StandInLoaded[];
+      /** Each extern a module implements, to the host that listed the module. */
+      readonly implementers: Readonly<Record<string, string>>;
+      readonly unanswered: readonly string[];
+      readonly refusals: readonly string[];
+    }
+  | { readonly kind: 'published'; readonly standIn: string; readonly state: unknown }
+  | { readonly kind: 'needsPerson'; readonly standIn: string; readonly open: boolean }
+  | {
+      readonly kind: 'commanded';
+      readonly id: number;
+      readonly answer:
+        | { readonly kind: 'done'; readonly result: unknown }
+        | { readonly kind: 'threw'; readonly message: string };
+    }
+  /** A stand-in asks for a start or a call into a context. */
+  | { readonly kind: 'requested'; readonly standIn: string; readonly request: AppRequest }
+  /**
+   * An external call was made. `waits` says it gives a future, so it can be held; `job` is the
+   * delegated job whose live code made it (runtime `JobLink`), whose `delegate` `delegated` tells.
+   */
+  | {
+      readonly kind: 'called';
+      readonly call: number;
+      readonly key: string;
+      readonly arguments: JsonText;
+      readonly instance: string;
+      readonly job: JobLink | undefined;
+      readonly site: Site | undefined;
+      readonly waits: boolean;
+    }
+  | { readonly kind: 'described'; readonly call: number; readonly words: CallWords }
+  /** A call left for the person: by its stand-in, or having no module. */
+  | { readonly kind: 'held'; readonly call: number }
+  /** The program let go of a call: nobody waits for its answer any more. */
+  | { readonly kind: 'withdrawn'; readonly call: number }
+  /** A module's result of a call, not yet let through, but a synchronous one's, which it was. */
+  | { readonly kind: 'answered'; readonly call: number; readonly outcome: Outcome }
+  /** A context delegated a job, told as the segment that did commits. */
+  | {
+      readonly kind: 'delegated';
+      readonly instance: string;
+      readonly job: number;
+      readonly site: Site | undefined;
+    }
+  /** A context committed; `own: false` is the runtime's bookkeeping. */
+  | {
+      readonly kind: 'committed';
+      readonly instance: string;
+      readonly parent: string | undefined;
+      readonly own: boolean;
+      readonly state: ContextState;
+      readonly waits: readonly Wait[];
+    }
+  /** Where a live run's calls wait now. */
+  | { readonly kind: 'waiting'; readonly instance: string; readonly waits: readonly Wait[] }
+  | { readonly kind: 'logged'; readonly records: readonly LogTold[] }
+  /** A start ended; the run goes on. */
+  | { readonly kind: 'ended'; readonly start: string; readonly end: StartEnd }
+  /** A call into a context ended (`call`), by its id. */
+  | {
+      readonly kind: 'returned';
+      readonly id: string;
+      readonly end:
+        | { readonly kind: 'returned'; readonly json: JsonText }
+        | { readonly kind: 'panicked'; readonly message: string }
+        | { readonly kind: 'unanswered' };
+    }
+  /**
+   * Nothing is ready: every turn up to `after` was applied, and only an ask or a module moves the
+   * program on. `timers` are in the order the clock would fire them.
+   */
+  | {
+      readonly kind: 'quiet';
+      readonly after: number;
+      readonly timers: readonly TimerWaiting[];
+      readonly running: readonly string[];
+    };

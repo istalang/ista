@@ -93,6 +93,8 @@ type HostProblem =
 export interface HostsTogether {
   /** The externs of every module that loaded, each by its first implementer. */
   readonly externs: HostExterns;
+  /** Which listed host implements each of `externs`, by the extern's key. */
+  readonly implementers: Readonly<Record<string, string>>;
   /** The `playground` export of each module that has one, as the module gave it. */
   readonly playgrounds: readonly { readonly host: string; readonly playground: unknown }[];
   /** The unfit modules, in the list's order, then the externs two implement. */
@@ -130,6 +132,7 @@ export async function hostsTogether(
   }
   return {
     externs: Object.fromEntries([...implementing].map(([key, { extern }]) => [key, extern])),
+    implementers: Object.fromEntries([...implementing].map(([key, { host }]) => [key, host])),
     playgrounds: fit.flatMap(({ host, playground }) =>
       playground === undefined ? [] : [{ host, playground }],
     ),

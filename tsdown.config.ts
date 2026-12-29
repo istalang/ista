@@ -30,6 +30,8 @@ export default defineConfig([
       // Each a worker thread's entry, started by its file (src/cli/commands/side-runs/worker-runner.ts).
       'src/cli/commands/side-runs/supervisor.ts',
       'src/cli/commands/side-runs/runner.ts',
+      // A playground runner's thread, started by its file (src/playground/runner/thread-runner.ts).
+      'src/playground/runner/runner-entry.ts',
       ...exportSources().values(),
     ],
     root: 'src',

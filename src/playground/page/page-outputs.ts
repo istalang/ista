@@ -1,0 +1,57 @@
+/**
+ * What the page's build writes beside the page for `ista dev`, which bundles each panel apart from
+ * it: the files' names and formats, in their one home. The page's build (the `playground/`
+ * workspace) writes through it and `ista dev` reads through it, and the package can't import the
+ * workspace, so the home is here.
+ *
+ * - `importmap.json`: an import map, each module a panel shares with the page (React, the kit) to
+ *   the page's file of it, so a panel's bundle keeps those imports bare.
+ * - `react-exports.json`: each shared module's name to its export names. React is CommonJS, so
+ *   an ES module standing for it has to be written with its names known.
+ * - `classes.txt`: the page's class names, one per line, for the one stylesheet built over the
+ *   page's and the panels'.
+ */
+
+/** The page's own files, by what each is. */
+export const pageFiles = {
+  page: 'index.html',
+  script: 'page.js',
+  stylesheet: 'page.css',
+} as const;
+
+/** What the page tells `ista dev` of itself. */
+export interface PageOutputs {
+  /** Each module a panel shares with the page, to the page's file of it. */
+  readonly imports: Readonly<Record<string, string>>;
+  /** Each shared module's export names. */
+  readonly sharedExports: Readonly<Record<string, readonly string[]>>;
+  /** The page's class names. */
+  readonly classes: readonly string[];
+}
+
+const files = {
+  imports: 'importmap.json',
+  sharedExports: 'react-exports.json',
+  classes: 'classes.txt',
+} as const satisfies Record<keyof PageOutputs, string>;
+
+/** `outputs` as the files a build writes: each file's name to its text. */
+export function writtenPageOutputs(outputs: PageOutputs): Readonly<Record<string, string>> {
+  return {
+    [files.imports]: JSON.stringify({ imports: outputs.imports }),
+    [files.sharedExports]: JSON.stringify(outputs.sharedExports),
+    [files.classes]: outputs.classes.join('\n'),
+  };
+}
+
+/** The outputs a build wrote, each file's text read by its name through `read`. */
+export function readPageOutputs(read: (file: string) => string): PageOutputs {
+  const { imports } = JSON.parse(read(files.imports)) as Pick<PageOutputs, 'imports'>;
+  return {
+    imports,
+    sharedExports: JSON.parse(read(files.sharedExports)) as PageOutputs['sharedExports'],
+    classes: read(files.classes)
+      .split('\n')
+      .filter((name) => name !== ''),
+  };
+}

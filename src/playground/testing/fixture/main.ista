@@ -1,0 +1,25 @@
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+struct Receipt { id: Int }
+
+extern live async fn send(to: String, body: String) -> Result<Receipt, String>
+extern fn sent() -> Int
+
+ista async fn reminder(to: String) -> String:
+  await time.delay(1h)
+  match await runtime.delegate send(to, "Still there?"):
+    case Ok(receipt): `reminded as ${receipt.id}`
+    case Err(error): `not reminded: ${error}`
+
+ista async fn welcome(to: String) -> Int:
+  _ = spawn reminder(to)
+  match await runtime.delegate send(to, "Welcome"):
+    case Ok(receipt): receipt.id
+    case Err(_): 0
+
+live async fn main() -> Int:
+  log.info("welcoming")
+  const id = await runtime.once("welcome") welcome("ada@example.com")
+  id + sent()

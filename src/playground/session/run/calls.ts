@@ -1,0 +1,194 @@
+/**
+ * The external calls of a run, as its session records them (docs/work/playground/design.md §4.1),
+ * and the answers held: every call and its result, whatever module implements it, with its
+ * context, its line, when it was asked and answered, and who answered.
+ *
+ * - **A call is open, answered and held, or done.** An answer, a module's or a person's, is held
+ *   here in the order it was given, and is done once the session lets it through (`take`). A
+ *   synchronous call is done as it is told answered: the program never waited for the session.
+ * - **Checked before it is held** (answer-check.ts): a module's answer that doesn't fit its
+ *   call's type is held as the crash it would be.
+ * - **Where it was made** is the context that delegated the job whose live code called, where one
+ *   did, at the line of the call itself, else of that `delegate`.
+ */
+
+import type { Site } from '../../../runtime/instance-state.ts';
+import type { Answerer, EventBody } from '../../protocol/page-events.ts';
+import type { CallWords, Outcome, Told } from '../../protocol/runner-told.ts';
+import type { AnswerCheck } from './answer-check.ts';
+
+type CallShown = Extract<EventBody, { kind: 'call' }>;
+type Called = Extract<Told, { kind: 'called' }>;
+
+/** What the calls read of their session. */
+interface CallSeams {
+  readonly emit: (event: CallShown) => void;
+  readonly now: () => number;
+  readonly check: AnswerCheck;
+  /** The host that implements the extern `key`, and its stand-in's id if it is one. */
+  readonly implementer: (
+    key: string,
+  ) => { readonly host: string; readonly standIn?: string } | undefined;
+}
+
+const jobKey = (instance: string, job: number) => `${instance} ${job}`;
+
+export class Calls {
+  readonly #seams: CallSeams;
+  readonly #calls = new Map<number, CallShown>();
+  /** The calls answered and held, in the order they were. */
+  readonly #held: number[] = [];
+  /** Where each delegated job's `delegate` stood. */
+  readonly #delegations = new Map<string, Site | undefined>();
+  /** The job each call's live code ran, for who asks which call a job made. */
+  readonly #jobs = new Map<number, string>();
+
+  constructor(seams: CallSeams) {
+    this.#seams = seams;
+  }
+
+  /** The calls answered and held, in the order they will pass. */
+  get held(): readonly number[] {
+    return this.#held;
+  }
+
+  /** Whether a call is open: one its module, or the person, may still answer. */
+  get anyOpen(): boolean {
+    return [...this.#calls.values()].some(({ state }) => state === 'open');
+  }
+
+  /** Whether every call has ended: done, or let go of. */
+  get allEnded(): boolean {
+    return [...this.#calls.values()].every(
+      ({ state }) => state === 'done' || state === 'withdrawn',
+    );
+  }
+
+  of(call: number): CallShown | undefined {
+    return this.#calls.get(call);
+  }
+
+  /** The open call `context` waits on: its own of the extern `key`, or its job `job`'s. */
+  awaitedBy(
+    context: string,
+    on: { readonly key: string } | { readonly job: number },
+  ): CallShown | undefined {
+    return [...this.#calls.values()].findLast(
+      (call) =>
+        (call.state === 'open' || call.state === 'held') &&
+        ('key' in on
+          ? call.context === context && call.key === on.key
+          : this.#jobs.get(call.call) === jobKey(context, on.job)),
+    );
+  }
+
+  delegated(instance: string, job: number, site: Site | undefined): void {
+    this.#delegations.set(jobKey(instance, job), site);
+  }
+
+  called({ call, key, arguments: passed, instance, job, site, waits }: Called): void {
+    const delegated = job === undefined ? undefined : jobKey(job.instance, job.job);
+    if (delegated !== undefined) {
+      this.#jobs.set(call, delegated);
+    }
+    this.#set({
+      kind: 'call',
+      call,
+      state: 'open',
+      toAnswer: false,
+      key,
+      waits,
+      arguments: passed,
+      asked: this.#seams.now(),
+      host: this.#seams.implementer(key)?.host,
+      context: job?.instance ?? instance,
+      site: site ?? (delegated === undefined ? undefined : this.#delegations.get(delegated)),
+    });
+  }
+
+  /** The call is left for the person. */
+  leftForPerson(call: number): void {
+    this.#change(call, () => ({ toAnswer: true }));
+  }
+
+  described(call: number, words: CallWords): void {
+    this.#change(call, (known) => ({ words: { ...known.words, ...words } }));
+  }
+
+  withdrawn(call: number): void {
+    this.#unhold(call);
+    this.#change(call, () => ({ state: 'withdrawn', toAnswer: false }));
+  }
+
+  /** The module of the call answered it. */
+  answeredByModule(call: number, outcome: Outcome): void {
+    const known = this.#calls.get(call);
+    const implementer = known === undefined ? undefined : this.#seams.implementer(known.key);
+    if (known === undefined || implementer === undefined) {
+      return;
+    }
+    const { host, standIn } = implementer;
+    const wrong = outcome.kind === 'value' ? this.#seams.check(known.key, outcome.json) : undefined;
+    this.#answered(
+      known,
+      wrong === undefined
+        ? outcome
+        : { kind: 'crash', message: `${host} gave what doesn't fit ${known.key}: ${wrong}` },
+      standIn === undefined ? { kind: 'service', host } : { kind: 'standIn', host, standIn },
+    );
+  }
+
+  /** The person answers the open call `call`; why not, where it is refused. */
+  answeredByPerson(call: number, outcome: Outcome): string | undefined {
+    const known = this.#calls.get(call);
+    if (known === undefined || known.state !== 'open' || !known.waits) {
+      return 'No such call is open.';
+    }
+    const wrong = outcome.kind === 'value' ? this.#seams.check(known.key, outcome.json) : undefined;
+    if (wrong === undefined) {
+      this.#answered(known, outcome, { kind: 'person' });
+    }
+    return wrong;
+  }
+
+  /** The first answer held, taken to be let through: its call is done. */
+  take(): { readonly call: number; readonly outcome: Outcome } | undefined {
+    const call = this.#held.shift();
+    const { outcome } = (call === undefined ? undefined : this.#calls.get(call)) ?? {};
+    if (call === undefined || outcome === undefined) {
+      return undefined;
+    }
+    this.#change(call, () => ({ state: 'done' }));
+    return { call, outcome };
+  }
+
+  #answered(known: CallShown, outcome: Outcome, answerer: Answerer): void {
+    if (known.state !== 'open') {
+      return;
+    }
+    const answered = { outcome, answerer, answered: this.#seams.now(), toAnswer: false };
+    if (known.waits) {
+      this.#held.push(known.call);
+    }
+    this.#set({ ...known, ...answered, state: known.waits ? 'held' : 'done' });
+  }
+
+  #unhold(call: number): void {
+    const at = this.#held.indexOf(call);
+    if (at >= 0) {
+      this.#held.splice(at, 1);
+    }
+  }
+
+  #change(call: number, changed: (known: CallShown) => Partial<CallShown>): void {
+    const known = this.#calls.get(call);
+    if (known !== undefined) {
+      this.#set({ ...known, ...changed(known) });
+    }
+  }
+
+  #set(call: CallShown): void {
+    this.#calls.set(call.call, call);
+    this.#seams.emit(call);
+  }
+}

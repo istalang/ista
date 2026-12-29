@@ -96,6 +96,18 @@
       "types": "./dist/runtime/refusal.d.ts",
       "default": "./dist/runtime/refusal.js"
     },
+    "./playground": {
+      "types": "./dist/playground/entry.d.ts",
+      "default": "./dist/playground/entry.js"
+    },
+    "./playground/node": {
+      "types": "./dist/playground/runner/thread-runner.d.ts",
+      "default": "./dist/playground/runner/thread-runner.js"
+    },
+    "./playground/testing": {
+      "types": "./dist/playground/testing/entry.d.ts",
+      "default": "./dist/playground/testing/entry.js"
+    },
     "./compiler": {
       "types": "./dist/compiler/entry.d.ts",
       "default": "./dist/compiler/entry.js"

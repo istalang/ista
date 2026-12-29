@@ -1,0 +1,63 @@
+/**
+ * Fixtures of what a stream's statement record answers (protocol/record-protocol.ts), for a panel
+ * that steps through one before a session keeps a record: a few steps of the fixture program's
+ * `welcome` (testing/fixture/main.ista), and the stack at the last of them.
+ */
+
+import type { StepsAnswer, VariablesAnswer } from '../protocol/record-protocol.ts';
+
+const main = '/pkg/main';
+
+/** The first steps of the context `welcome`: its call, two statements, and a library call. */
+export const stepsFixture: StepsAnswer = {
+  first: 0,
+  steps: [
+    {
+      step: 0,
+      frame: 0,
+      kind: 'call',
+      function: '/pkg/main.welcome',
+      parent: undefined,
+      library: false,
+      inputs: ['ada@example.com'],
+    },
+    {
+      step: 1,
+      frame: 0,
+      kind: 'statement',
+      site: { function: '/pkg/main.welcome', module: main, line: 17, column: 3 },
+      changed: [],
+    },
+    {
+      step: 2,
+      frame: 1,
+      kind: 'call',
+      function: '/std/runtime.delegate',
+      parent: 0,
+      library: true,
+      inputs: undefined,
+    },
+    { step: 3, frame: 1, kind: 'return', value: { kind: 'future', id: 1 } },
+    {
+      step: 4,
+      frame: 0,
+      kind: 'statement',
+      site: { function: '/pkg/main.welcome', module: main, line: 18, column: 3 },
+      changed: [{ name: 'to', value: 'ada@example.com' }],
+    },
+  ],
+};
+
+/** The stack of `welcome` at the last step of `stepsFixture`. */
+export const variablesFixture: VariablesAnswer = {
+  step: 4,
+  stack: [
+    {
+      frame: 0,
+      function: '/pkg/main.welcome',
+      library: false,
+      site: { function: '/pkg/main.welcome', module: main, line: 18, column: 3 },
+      variables: [{ name: 'to', value: 'ada@example.com' }],
+    },
+  ],
+};

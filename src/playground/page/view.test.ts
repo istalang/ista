@@ -1,0 +1,126 @@
+/**
+ * A page's view (view.ts) and what a panel gets of it (panel-session.ts): the projection of a
+ * session's events over a transport, the page's own selection, and one stand-in's `session`.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import { sessionTest } from '../session/session.test-kit.ts';
+import { report as heldReport } from '../testing/fixture/host/held-panel.ts';
+import type { MailState } from '../testing/fixture/host/mail.ts';
+import { report as outboxReport } from '../testing/fixture/host/outbox-panel.ts';
+import { fixtureBuild } from '../testing/fixture.test-kit.ts';
+import { type PanelSession, panelSessionOf } from './panel-session.ts';
+import { nothingProjected, projected } from './projection.ts';
+import { sessionTransport } from './session-transport.ts';
+import { viewOf } from './view.ts';
+
+let tested: ReturnType<typeof sessionTest> | undefined;
+
+function testing(...given: Parameters<typeof sessionTest>) {
+  tested = sessionTest(...given);
+  return tested;
+}
+
+afterEach(() => tested?.close());
+
+const mailSession = (view: ReturnType<typeof viewOf>, panel = 'outbox') =>
+  panelSessionOf(view, 'mail', panel) as PanelSession<MailState>;
+
+describe("a page's view", () => {
+  it('is what any page reads of the same events: a second one, listening late, holds the same', async () => {
+    const { session, startMain, ended, view } = testing(fixtureBuild());
+    await startMain();
+    await ended();
+    const second = viewOf(sessionTransport(session));
+    const { selection: _, opened: __, source: ___, ...first } = view.get();
+    expect(second.get()).toMatchObject({ ...first, last: first.last });
+    expect([...second.get().calls.keys()]).toEqual([1, 2, 3]);
+    second.close();
+  });
+
+  it('goes on from the last event a page heard, and starts over for another session', async () => {
+    const { session, startMain, ended, view } = testing(fixtureBuild());
+    await startMain();
+    await view.send({ kind: 'pause' });
+    const paused = view.get();
+    let resumed = paused as ReturnType<typeof projected>;
+    const hellos: boolean[] = [];
+    const stop = session.listen(paused.last, (heard) => {
+      if (heard.kind === 'hello') {
+        hellos.push(heard.resumed);
+      }
+      resumed = projected(resumed, heard);
+    });
+    await view.send({ kind: 'play' });
+    await ended();
+    stop();
+    const { selection: _, opened: __, source: ___, ...whole } = view.get();
+    expect(hellos).toEqual([true]);
+    expect(resumed).toEqual(whole);
+    const other = projected(whole, { kind: 'hello', session: 'another', resumed: false });
+    expect(other).toEqual({ ...nothingProjected, session: 'another' });
+  });
+
+  it("keeps the page's own selection, and drops it with the run it was of", async () => {
+    const { startMain, ended, until, view } = testing(fixtureBuild());
+    await startMain();
+    const first = await ended();
+    view.select('welcome');
+    view.open('held', 3);
+    view.openSource({ function: '/pkg/main.main', module: '/pkg/main', line: 23, column: 3 });
+    expect(view.get()).toMatchObject({ selection: 'welcome', opened: { panel: 'held', item: 3 } });
+    expect(view.get().calls).toBe(first.calls);
+    await startMain();
+    const next = await until('the next run', ({ run }) => run?.run !== first.run?.run);
+    expect(next.selection).toBeUndefined();
+    expect(next.opened).toBeUndefined();
+    expect(next.source?.line).toBe(23);
+  });
+});
+
+describe("a panel's session", () => {
+  it('reads its stand-in: the state published, its own calls, the run, and the contexts', async () => {
+    const { startMain, ended, view } = testing(fixtureBuild());
+    await startMain();
+    await ended();
+    const session = mailSession(view);
+    expect(session.state?.sent).toHaveLength(2);
+    expect(session.run).toEqual({ life: 'ended', build: 1 });
+    expect(session.calls.map(({ call }) => call)).toEqual([1, 2, 3]);
+    expect(session.manifest?.externs.map(({ key }) => key)).toContain('/pkg/main.sent()');
+    expect(session.contexts.map(({ name, waits }) => [name, waits.length])).toEqual([
+      ['main', 0],
+      ['welcome', 0],
+      ['welcome/1', 0],
+    ]);
+    expect(outboxReport(session)).toEqual({ count: 2, elsewhere: 0, attention: false });
+    view.select('welcome');
+    expect(outboxReport(mailSession(view))).toEqual({ count: 2, elsewhere: 2, attention: false });
+  });
+
+  it('sends its commands, starts and selects through the page, and gets the item it was opened at', async () => {
+    const { until, leftToPerson, view } = testing(fixtureBuild());
+    await until('the mail to load', ({ standIns }) => standIns.has('mail'));
+    const held = await mailSession(view).send({ kind: 'hold', next: true });
+    expect(held).toEqual({ kind: 'done', result: 0 });
+    expect(await mailSession(view).start('/pkg/main.main()')).toEqual({
+      kind: 'done',
+      result: { name: 'main' },
+    });
+    await leftToPerson(1);
+    expect(mailSession(view).run.life).toBe('playing');
+    expect(heldReport(mailSession(view, 'held'))).toEqual({
+      count: 1,
+      elsewhere: 0,
+      attention: true,
+    });
+    mailSession(view).open('held', 1);
+    mailSession(view).select('main');
+    expect(mailSession(view, 'held').item).toBe(1);
+    expect(mailSession(view, 'outbox').item).toBeUndefined();
+    expect(mailSession(view).selection).toBe('main');
+    expect(heldReport(mailSession(view, 'held')).elsewhere).toBe(1);
+    const refused = await mailSession(view).call('nobody', '/pkg/main.main()');
+    expect(refused).toMatchObject({ kind: 'refused' });
+  });
+});

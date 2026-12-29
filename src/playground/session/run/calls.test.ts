@@ -1,0 +1,192 @@
+/**
+ * A session's external calls (docs/work/playground/design.md §4.1): held and answered by one path,
+ * each answer checked against the call's type, every call recorded with its line and answerer, and
+ * a start refused for a synchronous call nobody implements.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  buildOf,
+  fixtureBuild,
+  fixtureProgram,
+  program,
+  writtenHost,
+} from '../../testing/fixture.test-kit.ts';
+import { sessionTest } from '../session.test-kit.ts';
+
+const send = '/pkg/main.send(String, String)';
+
+/** A program awaiting one answer nobody implements, which is what `main` gives. */
+const asking = program(
+  'extern live async fn ask(question: String) -> Int',
+  'live async fn main() -> Int: await ask("How many?")',
+);
+
+let tested: ReturnType<typeof sessionTest> | undefined;
+
+function testing(...given: Parameters<typeof sessionTest>) {
+  tested = sessionTest(...given);
+  return tested;
+}
+
+afterEach(() => tested?.close());
+
+describe('an external call', () => {
+  it('is recorded with its context, its line, its answerer and how it reads', async () => {
+    const { startMain, ended } = testing(fixtureBuild());
+    await startMain();
+    const { calls } = await ended();
+    expect(
+      [...calls.values()].map(({ key, context, site, answerer, words, state, outcome }) => ({
+        key,
+        context,
+        line: site?.line,
+        answerer,
+        words,
+        state,
+        outcome,
+      })),
+    ).toEqual([
+      {
+        key: send,
+        context: 'welcome',
+        line: 18,
+        answerer: { kind: 'standIn', host: '/pkg/host/mail.ts', standIn: 'mail' },
+        words: { title: 'Mail to ada@example.com' },
+        state: 'done',
+        outcome: { kind: 'value', json: '{"_type":"Ok","value":{"id":1}}' },
+      },
+      {
+        key: '/pkg/main.sent()',
+        context: 'main',
+        line: 25,
+        answerer: { kind: 'standIn', host: '/pkg/host/mail.ts', standIn: 'mail' },
+        words: undefined,
+        state: 'done',
+        outcome: { kind: 'value', json: '1' },
+      },
+      {
+        key: send,
+        context: 'welcome/1',
+        line: 12,
+        answerer: { kind: 'standIn', host: '/pkg/host/mail.ts', standIn: 'mail' },
+        words: { title: 'Mail to ada@example.com' },
+        state: 'done',
+        outcome: { kind: 'value', json: '{"_type":"Ok","value":{"id":2}}' },
+      },
+    ]);
+  });
+
+  it('nobody implements is held for the person, whose answer the program gets', async () => {
+    const { startMain, leftToPerson, done, ended, until } = testing(buildOf(asking));
+    await startMain();
+    const { calls } = await leftToPerson(1);
+    expect(calls.get(1)).toMatchObject({
+      toAnswer: true,
+      host: undefined,
+      arguments: '["How many?"]',
+    });
+    const { waits } = await until(
+      'main to wait on it',
+      (viewed) => viewed.waits.get('main')?.[0]?.call === 1,
+    );
+    expect(waits.get('main')).toMatchObject([{ kind: 'call', call: 1 }]);
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '42' } });
+    const { contexts, run, calls: answered } = await ended();
+    expect(run?.end).toEqual({ how: 'finished' });
+    expect(contexts.get('main')).toMatchObject({ state: 'finished', result: '42' });
+    expect(answered.get(1)).toMatchObject({ state: 'done', answerer: { kind: 'person' } });
+  });
+
+  it('a stand-in holds is left for the person, and answered past its module', async () => {
+    const { startMain, leftToPerson, done, ended, until } = testing(fixtureBuild());
+    await until('the mail to load', ({ standIns }) => standIns.has('mail'));
+    await done({ kind: 'standIn', id: 'mail', command: { kind: 'hold', next: true } });
+    await startMain();
+    const { calls } = await leftToPerson(1);
+    expect(calls.get(1)).toMatchObject({ toAnswer: true, host: '/pkg/host/mail.ts' });
+    const answer = { kind: 'value', json: '{"_type":"Ok","value":{"id":7}}' } as const;
+    await done({ kind: 'answer', call: 1, outcome: answer });
+    const { contexts } = await until(
+      'main to end',
+      (viewed) => viewed.contexts.get('main')?.state === 'finished',
+    );
+    expect(contexts.get('main')?.result).toBe('7');
+    await done({ kind: 'stop' });
+    await ended();
+  });
+
+  it("is answered with the failure its type expects, which the program's code handles", async () => {
+    const { startMain, leftToPerson, done, until } = testing(fixtureBuild());
+    await until('the mail to load', ({ standIns }) => standIns.has('mail'));
+    await done({ kind: 'standIn', id: 'mail', command: { kind: 'hold', next: true } });
+    await startMain();
+    await leftToPerson(1);
+    const failure = { kind: 'value', json: '{"_type":"Err","error":"bounced"}' } as const;
+    await done({ kind: 'answer', call: 1, outcome: failure });
+    const { contexts, run } = await until(
+      'main to end',
+      (viewed) => viewed.contexts.get('main')?.state === 'finished',
+    );
+    expect(contexts.get('main')?.result).toBe('0');
+    expect(run?.life).toBe('live');
+  });
+
+  it('is answered with a crash, which ends the run', async () => {
+    const { startMain, leftToPerson, done, ended } = testing(buildOf(asking));
+    await startMain();
+    await leftToPerson(1);
+    await done({
+      kind: 'answer',
+      call: 1,
+      outcome: { kind: 'crash', message: 'The line dropped.' },
+    });
+    const { run, contexts, calls } = await ended();
+    expect(run?.end).toEqual({ how: 'crashed', call: 1 });
+    expect(contexts.get('main')?.error?.message).toContain('The line dropped.');
+    expect(calls.get(1)).toMatchObject({ state: 'done', outcome: { kind: 'crash' } });
+  });
+
+  it("refuses a person's answer of the wrong shape, the call left open", async () => {
+    const { startMain, leftToPerson, send: sent, view } = testing(buildOf(asking));
+    await startMain();
+    await leftToPerson(1);
+    const wrong = await sent({
+      kind: 'answer',
+      call: 1,
+      outcome: { kind: 'value', json: '"many"' },
+    });
+    expect(wrong).toMatchObject({ kind: 'refused' });
+    const noJson = await sent({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '{' } });
+    expect(noJson).toMatchObject({ kind: 'refused' });
+    expect(view.get().calls.get(1)?.state).toBe('open');
+    expect(view.get().run?.life).toBe('live');
+  });
+
+  it("is a crash when its module's answer is of the wrong shape", async () => {
+    const host = writtenHost(
+      '/pkg/host/counting.ts',
+      "export default { '/pkg/main.ask(String)': () => Promise.resolve('many') };",
+    );
+    const { startMain, ended } = testing(buildOf(asking, [host]));
+    await startMain();
+    const { run, calls } = await ended();
+    expect(run?.end).toEqual({ how: 'crashed', call: 1 });
+    expect(calls.get(1)?.outcome).toMatchObject({ kind: 'crash' });
+    expect(calls.get(1)?.answerer).toEqual({ kind: 'service', host: '/pkg/host/counting.ts' });
+  });
+});
+
+describe('a synchronous call nobody implements', () => {
+  it('refuses every start, naming it, as soon as the build is loaded', async () => {
+    const { send: sent, until, view } = testing(buildOf(fixtureProgram));
+    const { run } = await until('the refusal', (viewed) => viewed.run?.refused !== undefined);
+    expect(run?.refused).toEqual({ unanswered: ['/pkg/main.sent()'], refusals: [] });
+    const main = view.get().build?.taken?.main ?? '';
+    const started = await sent({ kind: 'start', function: main, arguments: '[]' });
+    expect(started).toMatchObject({ kind: 'refused' });
+    expect(started.kind === 'refused' && started.why).toContain('/pkg/main.sent()');
+    expect(view.get().run?.life).toBe('none');
+    expect(view.get().contexts.size).toBe(0);
+  });
+});

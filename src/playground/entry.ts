@@ -1,0 +1,62 @@
+/**
+ * `@istalang/ista/playground`: a playground's session, its runner and the page's side of both
+ * (docs/work/playground/design.md §3), for whatever shell holds them: `ista dev`, a page's
+ * workers, a test. It reaches no Node built-in, so a browser bundles it. It names units of several
+ * modules, so it is the entry's one barrel (biome.jsonc), and nothing inside the package imports
+ * through it.
+ *
+ * A shell builds a workspace's program (`builtFromWorkspace`), gives it to its `Session` with
+ * where the host modules are, and gives the session its runners: each a thread or a worker running
+ * `runner`. A page reaches the session through a `Transport`, and reads it through `viewOf`.
+ */
+
+export {
+  type BuildDiagnostic,
+  builtFromWorkspace,
+  type WorkspaceBuild,
+} from './build/workspace-build.ts';
+export {
+  type PageOutputs,
+  pageFiles,
+  readPageOutputs,
+  writtenPageOutputs,
+} from './page/page-outputs.ts';
+export { type PanelReport, type PanelSession, panelSessionOf } from './page/panel-session.ts';
+export {
+  type EventOf,
+  nothingProjected,
+  type Projected,
+  projected,
+} from './page/projection.ts';
+export { sessionTransport } from './page/session-transport.ts';
+export type { Transport } from './page/transport.ts';
+export { type OpenedPanel, type View, type Viewed, viewOf } from './page/view.ts';
+export type { JsonText } from './protocol/json-text.ts';
+export type { Answered, Command, CommandKind, Commands } from './protocol/page-commands.ts';
+export type {
+  Answerer,
+  BuildShown,
+  EventBody,
+  Hello,
+  RunEnd,
+  SessionEvent,
+  SourceSpan,
+  TimerNamed,
+  WaitShown,
+} from './protocol/page-events.ts';
+export type {
+  FrameShown,
+  RecordedStep,
+  RecordedValue,
+  StepsAnswer,
+  VariablesAnswer,
+} from './protocol/record-protocol.ts';
+export type { Channel, RunnerHandle } from './protocol/runner-channel.ts';
+export type { CallWords, Outcome, PanelListed, Told } from './protocol/runner-told.ts';
+export type { Ask } from './protocol/runner-turns.ts';
+export { runner } from './runner/runner.ts';
+export type { Base, PlaygroundPart } from './runner/stand-in.ts';
+export type { BuildMade } from './session/builds.ts';
+export type { Watching } from './session/runner-link.ts';
+export { Session, type SessionSeams } from './session/session.ts';
+export type { RecordReader, Shell } from './session/shell-commands.ts';
