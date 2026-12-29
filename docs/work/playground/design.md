@@ -141,8 +141,8 @@ host modules of the platform, or of the library they belong to.
   VS Code does. There is one adapter per editor feature, the server's own.
 - A panel's file edited while `ista dev` runs is bundled again and that panel loaded again, whole.
 - One stylesheet serves the page and every panel: `ista dev` builds it over the panels it
-  bundles. Bundling panels needs rolldown and Tailwind, which a project installs only when one
-  of its host modules has a panel; `ista dev` says so when they are missing.
+  bundles. rolldown and Tailwind are dependencies of the package, so a project installs nothing
+  for its panels.
 - In the web, choosing another example asks first when the code was edited, then starts clean
   with that example's host modules, so the panels change with it.
 - A package may hold several programs, so mocks against a real backend is two programs with
