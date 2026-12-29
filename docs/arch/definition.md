@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-14
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -208,7 +208,9 @@ A function entry's `name` is for traces to read; names may repeat. It is the dec
 A run reads a projection of the Definition, its **run tables** (`definition/run/run-tables.ts`,
 `runTablesOf`): modules by id, types with no entry name (`runType`;
 field and variant names stay, natives read fields by name), the starts with each one's arity, the purpose, and per
-function what the run dispatches on: a code entry's module, `body` and `wrapping`, the parameters
+function what the run dispatches on: a code entry's module, `body`, `wrapping` and `authored` (set
+on an entry written from a body of the root package, in every build, `isAuthoredModule`: what a
+host shows as the author's own code, never code lowering built), the parameters
 it owns (`owns`, which a call through a function value reads), and the `frame` (parameters,
 registers; an ista one's `park`s, by label, and transients) only of an entry that starts an
 execution, whose frames the run builds, parks and restores; and an extern entry's `body` and key.

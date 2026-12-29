@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-17
-last_updated: 2026-12-21
+last_updated: 2026-12-29
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -130,7 +130,9 @@ its instance is numbered by, so its native sees only JSON:
   `JSON.parse` of the text gives but with every integer a `bigint`, so none loses digits; what a
   host gives back is read as `JSON.stringify` would write it, `undefined` as `null` or a field
   left out (definition/values/json-values.ts). Every host writes an extern one way (spec §17.3):
-  its arguments spread, then the call (`HostCall`), which a host needing no resolver leaves off,
+  its arguments spread, then the call (`HostCall`: its resolver, and while the extern runs, where
+  the author's code stood, `site()`, and the delegated job it runs in, `job()`), which a host
+  needing no resolver leaves off,
   so a runtime's externs, an `@istalang/ista/live` start's and an `ista run --host` module's
   (`cli/hosts/host-module.ts`) are the same objects, never adapted. The call comes after the
   arguments, so a host function with an optional or rest last parameter receives it there, and a
@@ -266,7 +268,8 @@ packages, and the JSON of exported values' leaves, which the CLI's one run gives
 A constant holding functions has no codec, yet its JSON must be the codecs' to the last tag and
 digit. Its value is walked at compile time (`constant-export.ts`) through every part whose codec is
 derived, as the encoder shapes it from the same form, a union's member only where the union has a
-codec (an optional, literals), refused elsewhere as untagged, a value an `any` type holds as its own
+codec (an optional, literals), a union with a codec of its own (`Json`) as a leaf, refused elsewhere
+as untagged, a value an `any` type holds as its own
 type writes it, untagged too; each function is written as its start key;
 every other part is a *leaf*, written by its own codec (its type's, or a field's `@JsonBigInt`) in a
 run of the build's side program (`constant-leaves.ts`; architecture.md, Build-time execution), one
@@ -276,6 +279,10 @@ carries its root type and its schema as written, the shape a start's result has;
 are those its schema's named types give, never listed per part, but where an `any` type holds a
 value, whose static type says nothing of it: a constant lists those parts' own types and schemas by
 JSON pointer (`held`), the checker deciding once what a part holds (`ConstantForm`'s `any` form).
+
+A build exports the constants it names, each of which must be exportable, and with
+`--public-consts` every public one besides that can be exported whole (`ConstantsAsked`), for a
+host finding what is its own by type.
 
 Annotations take one path wherever they stand (`described-annotations.ts`): walked as a constant
 is, described as written, and, but for a constant's, whose functions the build lists as starts, each
