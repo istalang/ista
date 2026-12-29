@@ -136,6 +136,11 @@ describe("ista dev's server", () => {
     await page.until('the run to end', ({ last }) => last === local.last);
     expect(page.streams()).toHaveLength(2);
     expect(page.hellos.at(-1)?.resumed).toBe(true);
+    // Closed while hidden, it watches the page no more.
+    show(false);
+    page.view.close();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(watching.size).toBe(0);
   });
 
   it('serves the page with its import map before its first script, and the files beside it alone', async () => {
@@ -164,7 +169,8 @@ describe("ista dev's server", () => {
       'panels/mail/none.js',
     ];
     const answers = await Promise.all(outside.map((path) => asked(port, `/${token}/${path}`)));
-    expect(answers.map(({ status }) => status)).toEqual(outside.map(() => 404));
+    // A path that climbs out of the token's folder no longer bears the token.
+    expect(answers.map(({ status }) => status)).toEqual([401, 401, 404, 404, 404]);
   });
 
   it("serves a panel's module, and after it the one stylesheet with its classes", async () => {

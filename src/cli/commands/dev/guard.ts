@@ -40,18 +40,26 @@ const sameText = (first: string, second: string): boolean => {
   return given.length === held.length && timingSafeEqual(given, held);
 };
 
-/** The path of `url` below the token `token`; undefined where it doesn't begin with the token. */
-export function pathBelowToken(url: string, token: string): string | undefined {
-  const [, given = '', ...rest] = (url.split('?')[0] ?? '').split('/');
+/** The path of `url` below `token`; undefined where it doesn't begin with the token. */
+function pathBelowToken({ pathname }: URL, token: string): string | undefined {
+  const [, given = '', ...rest] = pathname.split('/');
   return rest.length > 0 && sameText(given, token) ? rest.join('/') : undefined;
 }
 
-/** Why `asked` is refused by the server `guarded`; undefined where it is answered. */
-export function refusalOf({ url, headers }: Asked, { host, token }: Guarded): Refusal | undefined {
+/** A request the server answers: what it asks for, below the token. */
+export interface Admitted {
+  /** The path below the token, as it was sent. */
+  readonly path: string;
+  readonly query: URLSearchParams;
+}
+
+/** `asked` as the server `guarded` answers it, or why it is refused: the one decision. */
+export function admitted({ url, headers }: Asked, { host, token }: Guarded): Admitted | Refusal {
   if (headers.host !== host) {
     return { status: 403, why: 'This server answers at its own address alone.' };
   }
-  const path = pathBelowToken(url, token);
+  const parsed = URL.parse(url, `http://${host}`);
+  const path = parsed === null ? undefined : pathBelowToken(parsed, token);
   const { origin, 'sec-fetch-site': site, 'sec-fetch-mode': mode } = headers;
   const isOurs = site === undefined || site === 'same-origin' || site === 'none';
   // A link to the page from another one: let through for the page itself, which asks nothing yet.
@@ -59,7 +67,7 @@ export function refusalOf({ url, headers }: Asked, { host, token }: Guarded): Re
   if ((origin !== undefined && origin !== `http://${host}`) || !(isOurs || isFollowed)) {
     return { status: 403, why: 'This server answers its own page alone.' };
   }
-  return path === undefined
+  return parsed === null || path === undefined
     ? { status: 401, why: 'This address holds no token of this server.' }
-    : undefined;
+    : { path, query: parsed.searchParams };
 }

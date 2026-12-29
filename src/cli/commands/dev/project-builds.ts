@@ -27,10 +27,9 @@ import { sourceShown } from '../../../playground/build/source-shown.ts';
 import { builtFromWorkspace } from '../../../playground/build/workspace-build.ts';
 import type { Commands } from '../../../playground/protocol/page-commands.ts';
 import type { BuildMade } from '../../../playground/session/builds.ts';
-import { hostFileOf } from '../../../project/packages/host-files.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
 import { type EntryFile, entryLocation } from '../../compile-entry.ts';
-import { addressOf } from '../../hosts/program-hosts.ts';
+import { hostAddress, listedHosts } from '../../hosts/program-hosts.ts';
 
 /** A source file of a build: the module it is, by the path the build names it. */
 interface SourceFile {
@@ -102,47 +101,47 @@ export class ProjectBuilds {
       return this.#unlessAlike(location.message, () => failed(`The package's ${location.message}`));
     }
     this.#located = location.kind === 'located' ? location : this.#located;
-    const { root, path, listed } = this.#located;
-    const project = this.#projects.of(pathToFileURL(resolve(this.#cwd, path)).href);
+    const { root, listed } = this.#located;
+    const project = this.#project();
     project.workspace.filesChanged();
     this.#sources = sourcesOf(project);
+    // The project's place as its served workspace lays it out (editor/lsp/project-loader.ts).
     const { packages } = editorView(root, project.workspace.openTexts, reading);
-    const hosts = (listed?.hosts ?? []).map((host) => {
-      const found = hostFileOf(host, { root, cwd: root, packages }, this.#files);
-      return typeof found === 'string' ? host : addressOf(host, found.file, found.copy);
-    });
-    const files = [...this.#sources].map(([file, { module, digest }]) => ({
-      path: file,
+    const hosts = listedHosts(listed?.hosts ?? [], { root, cwd: root, packages }, this.#files);
+    const files = [...this.#sources].map(([path, { module, digest }]) => ({
+      path,
       module,
       digest,
     }));
-    return this.#unlessAlike(JSON.stringify([path, files, hosts]), () => {
-      const entry = project.documents.moduleOf(pathToFileURL(resolve(this.#cwd, path)).href);
+    return this.#unlessAlike(JSON.stringify([this.#located.path, files, hosts]), () => {
+      const entry = project.documents.moduleOf(this.#entryUri());
       const built = builtFromWorkspace(project.workspace, entry, this.#sideRunner);
-      const unfit = hosts.filter((host) => typeof host === 'string');
-      if (unfit.length === 0) {
-        return { ...built, hosts: hosts.filter((host) => typeof host !== 'string'), files };
-      }
-      // The manifest's own check places a host that is no file; said here only where it didn't,
-      // the list being the last one a manifest that reads no more gave.
-      const { diagnostics } = built;
-      const isSaid = diagnostics.some(({ severity }) => severity === 'error');
-      const unlisted = failed(
-        `The program lists a host module that is no file: ${unfit.join(', ')}.`,
-      );
-      return {
-        kind: 'failed',
-        diagnostics: isSaid ? diagnostics : [...diagnostics, ...unlisted.diagnostics],
-        hosts: [],
-        files,
-      };
+      const unfit = hosts.flatMap((host) => ('unfit' in host ? [host.host] : []));
+      // A program that built though a host it lists is no file: the list is the last one a
+      // manifest gave before it stopped reading, whose own diagnostics a failed build holds.
+      const made =
+        unfit.length > 0 && built.kind === 'built'
+          ? failed(`The program lists a host module that is no file: ${unfit.join(', ')}.`)
+          : built;
+      const loaded =
+        made.kind === 'built' ? hosts.flatMap((host) => ('unfit' in host ? [] : [host])) : [];
+      return { ...made, hosts: loaded.map(hostAddress), files };
     });
+  }
+
+  /** The address of the entry's document, which names its project and its module. */
+  #entryUri(): string {
+    return pathToFileURL(resolve(this.#cwd, this.#located.path)).href;
+  }
+
+  #project(): ServedProject {
+    return this.#projects.of(this.#entryUri());
   }
 
   /** The text of the source the last build names `file`, and its highlighted spans. */
   readonly source = ({ file }: Commands['source']['command']): Commands['source']['result'] => {
     const source = this.#sources.get(file);
-    const project = this.#projects.of(pathToFileURL(resolve(this.#cwd, this.#located.path)).href);
+    const project = this.#project();
     const shown = source && sourceShown(project.workspace, source.module);
     if (shown === undefined) {
       throw new Error(`The program holds no source file '${file}'.`);

@@ -26,7 +26,7 @@ import {
 } from '../../../playground/page/local-addresses.ts';
 import { type PageOutputs, pageFiles } from '../../../playground/page/page-outputs.ts';
 import type { Session } from '../../../playground/session/session.ts';
-import { pathBelowToken, refusalOf } from './guard.ts';
+import { type Admitted, admitted } from './guard.ts';
 import type { Panels } from './panels.ts';
 
 /** What a server serves. */
@@ -187,10 +187,10 @@ async function readAt({ panels, page }: Served, path: string): Promise<Body | un
   return module === undefined ? pageFile(page, path) : { type: types.script, body: module };
 }
 
-/** Answers `request` for what is at `path`, a path below the token. */
+/** Answers `request`, admitted for what is at `path`. */
 async function route(
   served: Served,
-  path: string,
+  { path, query }: Admitted,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
@@ -200,8 +200,7 @@ async function route(
   } else if (isCommand) {
     await takeCommand(served.session, request, response);
   } else if (path === localAddresses.events(undefined)) {
-    const after = new URL(request.url ?? '', 'http://x').searchParams.get('after') ?? undefined;
-    streamEvents(served.session, after, response);
+    streamEvents(served.session, query.get('after') ?? undefined, response);
   } else {
     const read = await readAt(served, path);
     const [code, body] = read
@@ -219,15 +218,13 @@ function handler(served: Served, host: () => string) {
       .setHeader('x-content-type-options', 'nosniff')
       .setHeader('cross-origin-resource-policy', 'same-origin')
       .setHeader('content-security-policy', "frame-ancestors 'none'");
-    const url = request.url ?? '';
-    const asked = { url, headers: request.headers };
-    const refusal = refusalOf(asked, { host: host(), token: served.token });
-    const path = pathBelowToken(url, served.token);
-    if (refusal !== undefined || path === undefined) {
-      answer(response, refusal?.status ?? status.unauthorized, said(refusal?.why ?? ''));
+    const asked = { url: request.url ?? '', headers: request.headers };
+    const to = admitted(asked, { host: host(), token: served.token });
+    if ('status' in to) {
+      answer(response, to.status, said(to.why));
       return;
     }
-    route(served, path, request, response).catch((error: unknown) => {
+    route(served, to, request, response).catch((error: unknown) => {
       if (response.headersSent) {
         response.destroy();
       } else {

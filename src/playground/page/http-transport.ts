@@ -76,15 +76,19 @@ async function posted<Kind extends CommandKind>(
   }
 }
 
-/** Settles once the page `shown` tells of is shown. */
-const untilShown = (shown: NonNullable<HttpSeams['shown']>): Promise<void> =>
+/** Settles once the page `shown` tells of is shown, or `closed` settled, whichever is first. */
+const untilShown = (shown: NonNullable<HttpSeams['shown']>, closed: Promise<void>): Promise<void> =>
   new Promise((resolve) => {
+    const done = () => {
+      stop();
+      resolve();
+    };
     const stop = shown.watch(() => {
       if (shown.now()) {
-        stop();
-        resolve();
+        done();
       }
     });
+    closed.then(done, done);
   });
 
 /** A transport to the server whose page is at `base`. */
@@ -92,6 +96,10 @@ export function httpTransport(base: string, { fetch, pause, shown }: HttpSeams):
   const addressOf = (address: string): string => new URL(address, base).href;
   const streams = new Set<AbortController>();
   let isClosed = false;
+  let closeNow: () => void = () => undefined;
+  const closed = new Promise<void>((resolve) => {
+    closeNow = resolve;
+  });
   let sessionHeard: (session: string) => void = () => undefined;
   /** The session of the last hello: every command waits for the first. */
   let session = new Promise<string>((resolve) => {
@@ -132,7 +140,7 @@ export function httpTransport(base: string, { fetch, pause, shown }: HttpSeams):
     };
     while (!isClosed) {
       // biome-ignore lint/performance/noAwaitInLoops: each stream follows the one before it.
-      await (shown?.now() === false ? untilShown(shown) : stream(last, told));
+      await (shown?.now() === false ? untilShown(shown, closed) : stream(last, told));
     }
   }
 
@@ -144,6 +152,7 @@ export function httpTransport(base: string, { fetch, pause, shown }: HttpSeams):
     },
     close: () => {
       isClosed = true;
+      closeNow();
       for (const open of streams) {
         open.abort();
       }
