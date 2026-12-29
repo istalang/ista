@@ -3,21 +3,36 @@
  * driver runs: a host's start (entries/programs.ts) and a test's world (testing/test-world.ts).
  *
  * - What is ready runs first; then whatever else the driver makes progress with (`progressed`, a
- *   test's waits on its instances); then, while the host can still answer, whichever comes first of
- *   its answer and the next timer, else the clock moves to the next timer, and what is due fires.
- *   A timer the host's answer beat is called off, so it holds no process open.
- * - It stops once nothing is left that could wake the world, or once its next timer falls past the
- *   driver's `deadline`. A driver that `waitsForHost` waits for the host's answers past its deadline
+ *   test's waits on its instances); then the driver's admission lets in what happens next.
+ * - **Admission** is the one place anything from outside the world enters it: by default
+ *   (`byClockAndHost`), while the host can still answer, whichever comes first of its answer and
+ *   the next timer, else the clock moves to the next timer, and what is due fires. A timer the
+ *   host's answer beat is called off, so it holds no process open. A driver that decides what
+ *   happens next itself gives its own (`Driving.admit`): a paced run's (entries/paced-run.ts).
+ * - The default stops once nothing is left that could wake the world, or once its next timer falls
+ *   past the `deadline`. One that `waitsForHost` waits for the host's answers past its deadline
  *   until none is pending: an activation's, whose jobs await the host (entries/activation.ts). A
  *   `signal` aborts any wait.
  */
 
 import type { DurableWorld } from './durable-world.ts';
 
-/** What a driver adds to the loop: progress of its own, and when it stops waiting on the clock. */
+/** What a driver adds to the loop: progress of its own, and what it lets in once nothing is ready. */
 export interface Driving {
   /** Makes what progress the driver can besides the world's; whether it made any. */
   readonly progressed?: () => boolean;
+  /** Lets in what happens next; by the clock and the host's answers by default. */
+  readonly admit?: Admit;
+}
+
+/**
+ * Lets the next thing into `world`, which has nothing ready: it waits for it and applies it, the
+ * loop then running what it readied until `done`; why driving stops, if nothing more can come.
+ */
+export type Admit = (world: DurableWorld, done: () => boolean) => Promise<Driven | undefined>;
+
+/** When admission by the clock and the host stops waiting. */
+export interface ClockWaits {
   /** When the world must be done, in milliseconds since the Unix epoch. */
   readonly deadline?: bigint | undefined;
   /** Whether it waits for the host's answers past the deadline, until none is pending. */
@@ -28,7 +43,7 @@ export interface Driving {
 
 /**
  * Why driving stopped: done, nothing left to wake the world, its next timer past the deadline, or
- * its signal aborted.
+ * its admission aborted.
  */
 export type Driven = 'done' | 'idle' | 'pastDeadline' | 'aborted';
 
@@ -36,7 +51,7 @@ export type Driven = 'done' | 'idle' | 'pastDeadline' | 'aborted';
 export async function runUntil(
   world: DurableWorld,
   done: () => boolean,
-  { progressed = () => false, deadline, waitsForHost = false, signal }: Driving = {},
+  { progressed = () => false, admit = byClockAndHost() }: Driving = {},
 ): Promise<Driven> {
   for (;;) {
     world.drain(done);
@@ -45,13 +60,23 @@ export async function runUntil(
     }
     if (!progressed()) {
       // biome-ignore lint/performance/noAwaitInLoops: each turn waits on what the last one left.
-      const stopped = await waited(world, { deadline, waitsForHost, signal });
+      const stopped = await admit(world, done);
       if (stopped !== undefined) {
         return stopped;
       }
-      world.fireDue(world.binding.clock.now(), done);
     }
   }
+}
+
+/** Admission as time passes and the host answers (the banner), waiting as `waits` says. */
+export function byClockAndHost(waits: ClockWaits = {}): Admit {
+  return async (world, done) => {
+    const stopped = await waited(world, waits);
+    if (stopped === undefined) {
+      world.fireDue(world.binding.clock.now(), done);
+    }
+    return stopped;
+  };
 }
 
 /**
@@ -60,10 +85,10 @@ export async function runUntil(
  */
 async function waited(
   world: DurableWorld,
-  { deadline, waitsForHost, signal }: Omit<Driving, 'progressed'>,
+  { deadline, waitsForHost, signal }: ClockWaits,
 ): Promise<Driven | undefined> {
   const { clock } = world.binding;
-  const timer = world.nextTimer();
+  const timer = world.timers.next();
   const past = deadline !== undefined && timer !== undefined && timer > deadline;
   if (isAborted(signal)) {
     return 'aborted';

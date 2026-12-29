@@ -27,7 +27,7 @@ import type { Clock } from '../clock.ts';
 import { DurableWorld } from '../host/durable-world.ts';
 import { inspectionOf } from '../host/entries/standing.ts';
 import { onlyProgram } from '../host/programs/known-programs.ts';
-import { runUntil } from '../host/world-driving.ts';
+import { byClockAndHost, runUntil } from '../host/world-driving.ts';
 import type { Inspection, LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { TestWatch } from '../natives/instance-capabilities.ts';
@@ -118,7 +118,7 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
   );
   const driven = await runUntil(world, () => ended !== undefined, {
     progressed: () => host.settleWatches(),
-    deadline,
+    admit: byClockAndHost({ deadline }),
   });
   if (ended !== undefined) {
     return ended;

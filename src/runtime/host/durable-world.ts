@@ -51,6 +51,7 @@ import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 import type { KnownPrograms, ReadSnapshot } from './programs/known-programs.ts';
 import type { WorldProgram } from './programs/program.ts';
 import { apartWorld, settled } from './programs/translation/settle.ts';
+import { WorldTimers } from './world-timers.ts';
 
 /** How a world runs, beyond its binding. */
 export interface WorldOptions {
@@ -87,6 +88,8 @@ export class DurableWorld implements World {
   /** What committing and recovering an instance need of this world. */
   readonly recovery: RecoverySeams;
   readonly #runtimes = new OpenRuntimes();
+  /** The timers its runs wait on. */
+  readonly timers: WorldTimers;
 
   /** A world bound by `binding`, running its instances with `programs`, as `options` say. */
   constructor(
@@ -124,6 +127,12 @@ export class DurableWorld implements World {
     if (testing !== undefined) {
       this.testing = testing;
     }
+    this.timers = new WorldTimers({
+      live: this.#live,
+      residents: this.residents,
+      storeWorkRuns: () => this.#storeWorkRuns,
+      now: () => binding.clock.now(),
+    });
     this.recovery = {
       commits: {
         store: binding.store,
@@ -282,7 +291,7 @@ export class DurableWorld implements World {
     if (!this.#runtimes.opening) {
       return false;
     }
-    if (!this.#wokeDue(this.binding.clock.now())) {
+    if (!this.timers.wakeDue(this.binding.clock.now())) {
       this.#runtimes.letOpenersGoOn();
     }
     return true;
@@ -296,28 +305,6 @@ export class DurableWorld implements World {
     return this.testing !== undefined || this.residents.scoped || this.#runtimes.anyOpen;
   }
 
-  /** Starts a segment of each running resident with a timer due by `now`; whether any had one. */
-  #wokeDue(now: bigint): boolean {
-    let woke = false;
-    for (const resident of this.residents.running()) {
-      woke = resident.wake(now) || woke;
-    }
-    return woke;
-  }
-
-  /** The earliest timer any run waits on, a resident's only while the store's work runs. */
-  nextTimer(): bigint | undefined {
-    let earliest: bigint | undefined;
-    const runs = this.#storeWorkRuns ? this.runs : this.#live.runs;
-    for (const run of runs) {
-      const next = run.timers.next();
-      if (next !== undefined && (earliest === undefined || next < earliest)) {
-        earliest = next;
-      }
-    }
-    return earliest;
-  }
-
   /**
    * Fires every run's due timers, a resident's as a segment of its own. The residents' go first and
    * run until `done` or nothing is ready, so what a context answers because of them reaches a live
@@ -325,13 +312,18 @@ export class DurableWorld implements World {
    */
   fireDue(now: bigint, done: () => boolean = () => false): void {
     if (this.#storeWorkRuns) {
-      this.#wokeDue(now);
+      this.timers.wakeDue(now);
     }
     this.drain(done);
     if (done()) {
       return;
     }
     this.#live.fireDue(now);
+  }
+
+  /** The live run whose step threw `error`, which escaped a drive of this world. */
+  failedLive(error: unknown): Run | undefined {
+    return this.#live.failedBy(error);
   }
 
   get awaitsHost(): boolean {

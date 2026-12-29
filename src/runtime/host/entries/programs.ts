@@ -17,9 +17,9 @@
  *   reads it as an instance's state (`Advanced`), and a live start (runtime/program.ts) as itself.
  * - A start of simple code may also run now (`startRunNow`), off a turn of its own: the build's
  *   side calls (definition/run/side-programs.ts), which the checker runs while it checks, and
- *   checking is synchronous. Both run one body (`starting`), which yields its root call's outcome to
- *   settle: a host's start waits on it, one run now has nothing to wait on, simple code returning at
- *   once.
+ *   checking is synchronous. Both run one body (live-start.ts `starting`): a host's start is the one
+ *   start of a paced run let on by the clock and its host (paced-run.ts), one run now has nothing
+ *   to wait on, simple code returning at once.
  */
 
 import { encodeJson } from '../../../definition/formats/codec.ts';
@@ -27,42 +27,17 @@ import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { failureMessage } from '../../../foundation/language/failure-messages.ts';
-import type { RunFailure } from '../../../foundation/language/run-failure.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type {
-  Advanced,
-  Finished,
-  InstanceState,
-  LogRecord,
-  StartOptions,
-} from '../../instance-state.ts';
+import type { Advanced, Finished, InstanceState, LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
-import { Future } from '../../run/objects/future.ts';
-import type { Run } from '../../run/run.ts';
-import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
-import { keptOutcome } from '../instances/answering.ts';
 import type { WorldProgram } from '../programs/program.ts';
-import { runUntil } from '../world-driving.ts';
+import { byClockAndHost } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { calledApart } from './apart-calls.ts';
 import type { EntryWorlds } from './entry-worlds.ts';
-import { functionNamed, jsonIn, jsonOut, startOf } from './starts.ts';
-
-/**
- * What a host asks a start for: which function, with what JSON arguments, how it runs, and what it
- * binds (`HostEntry`).
- */
-export interface StartRequest extends StartOptions, HostEntry {
-  readonly function?: string | undefined;
-  readonly arguments?: readonly unknown[];
-}
-
-/** A start's end, with the records it logged. */
-export interface StartRun {
-  readonly end: LiveEnd;
-  readonly logs: readonly LogRecord[];
-}
+import { type StartRequest, type StartRun, startedNow } from './live-start.ts';
+import { PacedRun } from './paced-run.ts';
 
 export interface DeployedProgram {
   readonly hash: string;
@@ -89,7 +64,8 @@ export function deployed(entryWorlds: EntryWorlds, program: WorldProgram): Deplo
     hash,
     tables,
     startRun,
-    startRunNow: (name, request = {}) => startedNow(worldOf(request), program, name, request),
+    startRunNow: (name, request = {}) =>
+      startedNow(worldOf(request), program, { name, ...request }),
     start: async (name, request) => {
       const { end, logs } = await startRun(name, request);
       return { state: stateOf(end), spawned: [], logs };
@@ -108,102 +84,18 @@ async function started(
   name: string,
   request: StartRequest,
 ): Promise<StartRun> {
-  const steps = starting(world, program, name, request);
-  const pending = steps.next();
-  if (pending.done === true) {
-    return pending.value;
-  }
-  let outcome: Value | undefined;
-  try {
-    outcome = await settled(world, pending.value);
-  } catch (error) {
-    return endOf(steps.throw(error));
-  }
-  return endOf(steps.next(outcome));
-}
-
-/** `started` of simple code, whose root call returns its outcome at once. */
-function startedNow(
-  world: DurableWorld,
-  program: WorldProgram,
-  name: string,
-  request: StartRequest,
-): StartRun {
-  const steps = starting(world, program, name, request);
-  const pending = steps.next();
-  if (pending.done === true) {
-    return pending.value;
-  }
-  const given = pending.value;
-  return endOf(
-    steps.next(
-      given instanceof Future ? unreachable('A simple start gave a future.') : (given as Value),
-    ),
-  );
-}
-
-/** The end a start's body reached, once given its outcome. */
-function endOf(step: IteratorResult<unknown, StartRun>): StartRun {
-  return step.done === true ? step.value : unreachable('A start yields its outcome once.');
-}
-
-/**
- * A start of `program` as the live run `name`: it yields what its root call gave, to be settled,
- * and is given back what that settled to, if it did (the banner).
- */
-function* starting(
-  world: DurableWorld,
-  program: WorldProgram,
-  name: string,
-  request: StartRequest,
-): Generator<unknown, StartRun, Value | undefined> {
-  const { tables } = program;
-  const passed = request.arguments ?? [];
-  const start = startOf(tables, functionNamed(request), { count: passed.length, runs: 'run' });
   const logs: LogRecord[] = [];
-  const run = world.liveRun(program, name, (record) => logs.push(record), request);
-  try {
-    // What the host passes is built here: the call holds it while it runs, as a caller would.
-    const values = passed.map((each) => run.lifetimes.adopt(jsonIn(tables, each)));
-    const given = run.callInstance({ kind: 'entry', function: start.function }, values);
-    run.lifetimes.letGo(...values);
-    const outcome = yield given;
-    if (outcome === undefined) {
-      return { end: { kind: 'unsettled' }, logs };
-    }
-    // A host's misuse in the step its root returned in panics it all the same.
-    run.arrivals.raiseMisuse();
-    const { encode } = start;
-    const written =
-      encode === undefined ? undefined : (run.callInstance(encode, [outcome]) as Value);
-    const kept = keptOutcome(outcome);
-    run.finish([given as Value]);
-    world.endLive(run);
-    // The instances it reached go on as far as they can without waiting, as a host runs any other.
-    world.drain();
-    const json = written === undefined ? undefined : jsonOut(tables, written);
-    const encoded = json === undefined ? undefined : { outcome: json, text: encodeJson(json) };
-    return { end: { kind: 'finished', value: kept, encoded }, logs };
-  } catch (error) {
-    const failure = run.traces.failureOf(error);
-    endFailed(world, run, failure);
-    return { end: { kind: 'failed', failure }, logs };
-  } finally {
-    world.endLive(run);
-  }
-}
-
-/** Ends `run`, which failed. A host value its host then fails to release is told with `failure`, which is never lost. */
-function endFailed(world: DurableWorld, run: Run, failure: RunFailure): void {
-  try {
-    world.endLive(run);
-  } catch (error) {
-    const why = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `A run failed, and its host then failed to release what it held (${why}): ${failureMessage(failure)}\n${failure.trace}`,
-      { cause: error },
-    );
-  }
+  let end: LiveEnd | undefined;
+  const paced = new PacedRun(world, program, {
+    ended: (_, ended) => {
+      end = ended;
+    },
+    logged: (record) => logs.push(record),
+  });
+  paced.start(name, request);
+  await paced.drive(byClockAndHost(), () => end !== undefined);
+  paced.leaveUnsettled();
+  return { end: end ?? unreachable('A start left unsettled has ended so.'), logs };
 }
 
 /** A start's end as a host reads an instance's state: its failure a panic, by its message. */
@@ -218,15 +110,6 @@ function stateOf(end: LiveEnd): InstanceState {
     default:
       return end satisfies never;
   }
-}
-
-/** What `given` gives: at once from simple code, else once its future settles, if it does. */
-async function settled(world: DurableWorld, given: unknown): Promise<Value | undefined> {
-  if (!(given instanceof Future)) {
-    return given as Value;
-  }
-  const driven = await runUntil(world, () => given.settled);
-  return driven === 'done' ? given.value : undefined;
 }
 
 /**

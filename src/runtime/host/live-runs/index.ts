@@ -4,6 +4,10 @@
  * from every other by the count of the runtime's starts before it (live-seeds.ts). A live run's
  * step is its stretch between two waits (§14, *Budgets*): its fuel is refilled as the world drives
  * it after it had nothing ready, never as a drive a host cut short goes on.
+ *
+ * A live run's panic is thrown out of the step driving it, and remembered by what was thrown
+ * (`failedBy`), so a world of several starts ends the one that failed (entries/paced-run.ts).
+ * Rejected: wrapping what is thrown with its run, which every driver of a world would unwrap.
  */
 
 import { letGoOfHost } from '../../run/holders/disposal.ts';
@@ -12,6 +16,7 @@ import type { CallingProgram } from '../instances/resident.ts';
 
 export class LiveRuns {
   readonly #running = new Map<Run, CallingProgram>();
+  readonly #failed = new WeakMap<object, Run>();
 
   /** Has `run` run the program and options `start` says, until it ends. */
   began(run: Run, start: CallingProgram): void {
@@ -44,9 +49,8 @@ export class LiveRuns {
   drive(done: () => boolean): boolean {
     let busy = false;
     for (const run of this.runs) {
-      refilledAfterWaiting(run);
-      busy = run.takeArrivals(done) || busy;
-      busy = run.drain(done) || busy;
+      busy = this.#stepped(run, () => run.takeArrivals(done)) || busy;
+      busy = this.#stepped(run, () => run.drain(done)) || busy;
     }
     return busy;
   }
@@ -54,11 +58,36 @@ export class LiveRuns {
   /** Fires each run's timers due by `now`. */
   fireDue(now: bigint): void {
     for (const run of this.runs) {
-      refilledAfterWaiting(run);
-      run.fireDue(now);
+      this.fireOf(run, now);
+    }
+  }
+
+  /** Fires `run`'s timers due by `due`. */
+  fireOf(run: Run, due: bigint): void {
+    this.#stepped(run, () => run.fireDue(due));
+  }
+
+  /** The live run whose step threw `error`; none for what no step of one threw. */
+  failedBy(error: unknown): Run | undefined {
+    return isObject(error) ? this.#failed.get(error) : undefined;
+  }
+
+  /** What `step` of `run` gives, its fuel whole if it waited; what it throws is remembered as `run`'s. */
+  #stepped<Given>(run: Run, step: () => Given): Given {
+    refilledAfterWaiting(run);
+    try {
+      return step();
+    } catch (error) {
+      if (isObject(error)) {
+        this.#failed.set(error, run);
+      }
+      throw error;
     }
   }
 }
+
+const isObject = (thrown: unknown): thrown is object =>
+  typeof thrown === 'object' && thrown !== null;
 
 /** Starts `run`'s next step where it waited, having nothing ready: its fuel whole again. */
 function refilledAfterWaiting(run: Run): void {

@@ -40,7 +40,7 @@ import type { DurableWorld } from '../durable-world.ts';
 import type { Resident } from '../instances/resident.ts';
 import { unknownInstance } from '../instances/residents.ts';
 import type { WorldProgram } from '../programs/program.ts';
-import { runUntil } from '../world-driving.ts';
+import { byClockAndHost, runUntil } from '../world-driving.ts';
 import type { EntryWorlds } from './entry-worlds.ts';
 import { advancedOf, inspectionOf } from './standing.ts';
 import { jsonIn, startOf } from './starts.ts';
@@ -99,7 +99,9 @@ export async function activate(
     throw unknownInstance(instance);
   }
   const stopServing = servingJobs(world, program, instance);
-  await runUntil(world, () => false, { deadline: at, waitsForHost: true, signal });
+  await runUntil(world, () => false, {
+    admit: byClockAndHost({ deadline: at, waitsForHost: true, signal }),
+  });
   stopServing?.();
   world.drain();
   store.write();
@@ -113,7 +115,7 @@ export async function activate(
 }
 
 /** Makes the host's `call` into `context`, held as `held` or made if the call may make it. */
-function called(
+export function called(
   world: DurableWorld,
   program: WorldProgram,
   context: string,
@@ -142,7 +144,7 @@ function called(
  * runtime does (runtime.ista `Runtime.open`), in a live run named `name`; what stops it, or none
  * for a program that delegates nothing and so has no loop.
  */
-function servingJobs(
+export function servingJobs(
   world: DurableWorld,
   program: WorldProgram,
   name: string,

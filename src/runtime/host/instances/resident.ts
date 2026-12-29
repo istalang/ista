@@ -139,13 +139,16 @@ export class Resident {
     this.run.fuel.refill();
   }
 
-  /** Starts a segment at `at` firing its timers due by then, if any are; whether any were. */
-  wake(at: bigint): boolean {
-    const due = this.run.timers.next();
-    if (due === undefined || due > at) {
+  /**
+   * Fires its timers due by `due`, if any are, in a segment starting at `at` if none is going: a
+   * timer let through late fires at the present (entries/paced-run.ts). Whether any were due.
+   */
+  wake(due: bigint, at = due): boolean {
+    const next = this.run.timers.next();
+    if (next === undefined || next > due) {
       return false;
     }
-    this.feed((run) => run.fireDue(at), at);
+    this.feed((run) => run.fireDue(due), at);
     return true;
   }
 
