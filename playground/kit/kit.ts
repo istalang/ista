@@ -40,11 +40,10 @@ export {
   filled,
   type Problems,
 } from './form/draft.ts';
-export { Form } from './form/form.tsx';
+export { Form, type FormField } from './form/form.tsx';
 export { ValueFields } from './form/value-fields.tsx';
 export { usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
-export type { Typed } from './schema/shape.ts';
 export { typeWords } from './schema/type-words.ts';
 export { type LineMark, SourceView } from './source/source-view.tsx';
 export { useAsked } from './use-asked.ts';

@@ -21,13 +21,13 @@ function formed(typed: Typed, first?: Draft): () => string | undefined {
   let made: string | undefined;
   render(
     <Form
-      {...(first === undefined ? {} : { first })}
-      label="value"
-      onSubmit={(value) => {
+      {...(first === undefined ? {} : { first: { value: first } })}
+      fields={[{ name: 'value', typed }]}
+      name="tested"
+      onSubmit={([value]) => {
         made = encodeJson(value);
       }}
       submit={SEND}
-      typed={typed}
     />,
   );
   return () => {

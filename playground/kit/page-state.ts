@@ -40,14 +40,30 @@ export function emptyPageState(): PageState {
 /** The page state of what a frame holds. */
 export const PageStateContext = createContext<PageState | undefined>(undefined);
 
+/** A part's next value, or how it follows from the one held now (never a function itself). */
+type Next<Value> = Value | ((held: Value) => Value);
+
 /**
  * The part of the page's own state at `key`, `initial` until set: as `useState`, but kept by the
  * page, so it outlives the component. Outside a page (a panel drawn alone) it is the component's.
+ * Set from what is held when an answer comes back, since more may have been typed while it was
+ * awaited.
  */
-export function usePageState<Value>(key: string, initial: Value): [Value, (next: Value) => void] {
+export function usePageState<Value>(
+  key: string,
+  initial: Value,
+): [Value, (next: Next<Value>) => void] {
   const page = useContext(PageStateContext);
   const [own] = useState(emptyPageState);
   const state = page ?? own;
+  const now = (): Value => {
+    const held = state.get(key);
+    return held === undefined ? initial : (held as Value);
+  };
   const held = useSyncExternalStore(state.subscribe, () => state.get(key));
-  return [held === undefined ? initial : (held as Value), (next) => state.set(key, next)];
+  return [
+    held === undefined ? initial : (held as Value),
+    (next) =>
+      state.set(key, typeof next === 'function' ? (next as (held: Value) => Value)(now()) : next),
+  ];
 }

@@ -1,66 +1,122 @@
 /**
- * The kit's form for one value of a type (docs/work/playground/design.md §4.2): the fields the
- * type's schema describes, and one button handing over the value they make.
+ * The kit's form (docs/work/playground/design.md §4.2): the fields of one value or of several,
+ * each of a type of the interface, and one button handing over the values they make. The one
+ * form of the page: an answer to a held call, a start's inputs and a plug-in's are all this.
  *
+ * - **What is typed is the page's own, by `name`:** a panel is unmounted whenever another takes
+ *   its place, and a half typed value must still be there after a look at the logs.
  * - **Nothing is handed over while a field lacks something:** the first press says what, each
  *   beside its field, and nothing more until it is typed.
- * - What is typed is the form's own while it is mounted. A panel that must keep it longer holds
- *   the draft itself and draws `ValueFields`.
+ * - **Whoever takes the values may refuse them,** now or once a session answered: its words are
+ *   said in the form, with what was typed kept. What was typed while it was awaited is kept too:
+ *   the answer changes the form's state as it then stands, never as it stood when sent.
  */
 
 import type { JsonValue } from '@istalang/ista/interface';
 import type { Typed } from '@istalang/ista/playground';
-import { type ReactNode, useState } from 'react';
-import { Button } from '../blocks/button.tsx';
-import { Actions } from '../blocks/layout.tsx';
+import type { ReactNode } from 'react';
+import { Button, type ButtonTone } from '../blocks/button.tsx';
+import { Actions, Text } from '../blocks/layout.tsx';
+import { usePageState } from '../page-state.ts';
 import { type Draft, emptyDraft, filled, type Problems } from './draft.ts';
 import { ValueFields } from './value-fields.tsx';
+
+/** One value a form asks for: what it is called, and its type. */
+export interface FormField {
+  readonly name: string;
+  /** The type's schema, with the named types its references lead to: one direction of an interface's. */
+  readonly typed: Typed;
+}
+
+interface Typing {
+  readonly drafts: Readonly<Record<string, Draft>>;
+  /** Whether it was sent with something lacking: problems are said from then on. */
+  readonly tried: boolean;
+  readonly refused: string | undefined;
+}
 
 const noProblems: Problems = new Map();
 
 export function Form({
-  typed,
-  label,
+  name,
+  fields,
   first,
   submit,
+  tone = 'primary',
+  isDisabled = false,
+  empty,
   onSubmit,
+  children,
 }: {
-  /** The type's schema, with the named types its references lead to: one direction of an interface's. */
-  readonly typed: Typed;
-  /** What the value is, in a word: its field's name. */
-  readonly label: string;
-  /** What the fields hold at first; nothing typed, without one. */
-  readonly first?: Draft;
+  /** The page's key of what is typed in it. */
+  readonly name: string;
+  readonly fields: readonly FormField[];
+  /** What the fields hold at first, by their names; nothing typed, without one. */
+  readonly first?: Readonly<Record<string, Draft>>;
   /** What the button says. */
   readonly submit: string;
-  /** Takes the value as the JSON its type reads, whole numbers exact. */
-  readonly onSubmit: (value: JsonValue) => void;
+  readonly tone?: ButtonTone;
+  readonly isDisabled?: boolean;
+  /** What is said where there is no field to fill in. */
+  readonly empty?: string;
+  /**
+   * Takes the values, in the fields' order, each as the JSON its type reads, whole numbers
+   * exact. What it gives back refuses them, in words.
+   */
+  readonly onSubmit: (
+    values: readonly JsonValue[],
+  ) => string | undefined | Promise<string | undefined>;
+  /** More to press beside the button. */
+  readonly children?: ReactNode;
 }): ReactNode {
-  const [draft, setDraft] = useState(() => first ?? emptyDraft(typed));
-  const [hasTried, setTried] = useState(false);
-  const { value, problems } = filled(draft, typed);
+  const [typing, setTyping] = usePageState<Typing>(name, {
+    drafts: first ?? {},
+    tried: false,
+    refused: undefined,
+  });
+  const read = fields.map((field) => {
+    const draft = typing.drafts[field.name] ?? emptyDraft(field.typed);
+    return { ...field, draft, ...filled(draft, field.typed) };
+  });
+  const send = () => {
+    if (read.some(({ problems }) => problems.size > 0)) {
+      setTyping((held) => ({ ...held, tried: true }));
+      return;
+    }
+    Promise.resolve(onSubmit(read.map(({ value }) => value as JsonValue)))
+      .then((refused) => setTyping((held) => ({ ...held, tried: false, refused })))
+      .catch((error: unknown) => setTyping((held) => ({ ...held, refused: String(error) })));
+  };
   return (
     <div className="flex flex-col gap-3">
-      <ValueFields
-        draft={draft}
-        label={label}
-        onChange={setDraft}
-        path=""
-        problems={hasTried ? problems : noProblems}
-        typed={typed}
-      />
+      {fields.length === 0 && empty !== undefined ? <Text muted={true}>{empty}</Text> : null}
+      {read.map(({ name: field, typed, draft, problems }) => (
+        <ValueFields
+          draft={draft}
+          key={field}
+          label={field}
+          onChange={(next) =>
+            setTyping((held) => ({
+              ...held,
+              drafts: { ...held.drafts, [field]: next },
+              refused: undefined,
+            }))
+          }
+          path=""
+          problems={typing.tried ? problems : noProblems}
+          typed={typed}
+        />
+      ))}
+      {typing.refused === undefined ? null : (
+        <div className="text-[13px] text-err" role="alert">
+          {typing.refused}
+        </div>
+      )}
       <Actions>
-        <Button
-          onPress={() => {
-            setTried(problems.size > 0);
-            if (problems.size === 0) {
-              onSubmit(value as JsonValue);
-            }
-          }}
-          tone="primary"
-        >
+        <Button isDisabled={isDisabled} onPress={send} tone={tone}>
           {submit}
         </Button>
+        {children}
       </Actions>
     </div>
   );

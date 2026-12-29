@@ -5,7 +5,7 @@
  *
  * - **The session judges the answer:** what the form sends is checked against the call's schema
  *   there, and a refusal is said in the form, with what was typed kept.
- * - **What is typed is the page's:** each way keeps its own draft, by the call, so switching the
+ * - **What is typed is the page's:** each way is a form of its own, by the call, so switching the
  *   way or the panel loses nothing.
  */
 
@@ -21,26 +21,15 @@ import {
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button, type ButtonTone } from '../../kit/blocks/button.tsx';
-import { Actions, Card, Text } from '../../kit/blocks/layout.tsx';
+import { Card, Text } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
-import { type Draft, emptyDraft, filled, type Problems } from '../../kit/form/draft.ts';
-import { ValueFields } from '../../kit/form/value-fields.tsx';
+import { Form } from '../../kit/form/form.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { callWords } from '../../view/run.ts';
 
 type Way = 'answer' | 'fail' | 'crash';
-
-interface Typing {
-  readonly way: Way;
-  readonly drafts: Partial<Readonly<Record<Way, Draft>>>;
-  /** Whether it was sent once: problems are said from then on. */
-  readonly tried: boolean;
-  readonly refused: string | undefined;
-}
-
-const fresh: Typing = { way: 'answer', drafts: {}, tried: false, refused: undefined };
 
 interface WayShown {
   readonly title: string;
@@ -123,35 +112,22 @@ export function AnswerForm({
   readonly onClose: () => void;
 }): ReactNode {
   const described = session.viewed.build?.taken?.interface;
-  const [typing, setTyping] = usePageState<Typing>(`answer:${call.call}`, fresh);
+  const [way, setWay] = usePageState<Way>(`answer:${call.call}`, 'answer');
   const typedBy = typedWays(extern, described);
   const isResult = typedBy.fail !== undefined;
-  const typed = typedBy[typing.way] ?? text;
-  const draft = typing.drafts[typing.way] ?? emptyDraft(typed);
-  const read = filled(draft, typed);
-  const shown = ways[typing.way];
-  const problems: Problems = typing.tried ? read.problems : new Map();
+  const shown = ways[way];
   const returns =
     extern === undefined
       ? 'a value'
       : typeWords({ schema: extern.result.schema, types: described?.types.read ?? {} });
 
-  const send = () => {
-    if (read.problems.size > 0) {
-      setTyping({ ...typing, tried: true });
-      return;
+  const send = async ([value]: readonly JsonValue[]) => {
+    const outcome = outcomeOf(way, isResult, value);
+    const answer = await session.send({ kind: 'answer', call: call.call, outcome });
+    if (answer.kind !== 'refused') {
+      onClose();
     }
-    const outcome = outcomeOf(typing.way, isResult, read.value);
-    session
-      .send({ kind: 'answer', call: call.call, outcome })
-      .then((answer) => {
-        if (answer.kind === 'refused') {
-          setTyping({ ...typing, tried: true, refused: answer.why });
-        } else {
-          onClose();
-        }
-      })
-      .catch((error: unknown) => setTyping({ ...typing, tried: true, refused: String(error) }));
+    return answer.kind === 'refused' ? answer.why : undefined;
   };
 
   return (
@@ -164,38 +140,23 @@ export function AnswerForm({
         <div>
           <Segmented
             choices={(Object.keys(typedBy) as Way[]).map((id) => ({ id, title: ways[id].title }))}
-            chosen={typing.way}
+            chosen={way}
             label="How to answer"
-            onChoose={(way) => setTyping({ ...typing, way, refused: undefined })}
+            onChoose={setWay}
           />
         </div>
-        <ValueFields
-          draft={draft}
-          label={shown.label}
-          onChange={(next) =>
-            setTyping({
-              ...typing,
-              drafts: { ...typing.drafts, [typing.way]: next },
-              refused: undefined,
-            })
-          }
-          path=""
-          problems={problems}
-          typed={typed}
-        />
-        {typing.refused === undefined ? null : (
-          <div className="text-[13px] text-err" role="alert">
-            {typing.refused}
-          </div>
-        )}
-        <Actions>
-          <Button onPress={send} tone={shown.tone}>
-            {shown.send}
-          </Button>
+        <Form
+          fields={[{ name: shown.label, typed: typedBy[way] ?? text }]}
+          key={way}
+          name={`answer:${call.call}:${way}`}
+          onSubmit={send}
+          submit={shown.send}
+          tone={shown.tone}
+        >
           <Button onPress={onClose} tone="ghost">
             {LEAVE}
           </Button>
-        </Actions>
+        </Form>
       </div>
     </Card>
   );

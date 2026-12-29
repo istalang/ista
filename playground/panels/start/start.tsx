@@ -7,27 +7,17 @@
  * - **Starting `main` while a run lives begins clean,** which the row says before it is pressed.
  */
 
-import type { InterfaceStart, ProgramInterface } from '@istalang/ista/interface';
+import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
 import { encodeJson } from '@istalang/ista/json';
 import type { ReactNode } from 'react';
-import { Button } from '../../kit/blocks/button.tsx';
 import { Fold } from '../../kit/blocks/fold.tsx';
-import { Actions, Blocks, Card, Empty, PanelHead, Text } from '../../kit/blocks/layout.tsx';
-import { type Draft, emptyDraft, filled, type Problems } from '../../kit/form/draft.ts';
-import { ValueFields } from '../../kit/form/value-fields.tsx';
+import { Blocks, Card, Empty, PanelHead, Text } from '../../kit/blocks/layout.tsx';
+import { Form } from '../../kit/form/form.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
 import { functionName } from '../../kit/words/names.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { BEGINS_CLEAN, isEnded, mainRuns, refusalWords } from '../../view/run.ts';
-
-interface Typing {
-  readonly drafts: Readonly<Record<string, Draft>>;
-  readonly tried: boolean;
-  readonly refused: string | undefined;
-}
-
-const fresh: Typing = { drafts: {}, tried: false, refused: undefined };
 
 /** A start's inputs as it declares them: `(req: Leave, days: Int)`. */
 function signature(
@@ -50,69 +40,28 @@ function StartForm({
   const { viewed } = session;
   // The program reads its inputs: its types as read.
   const types = viewed.build?.taken?.interface.types.read ?? {};
-  const [typing, setTyping] = usePageState<Typing>(`start:${start.key}`, fresh);
-  const read = start.parameters.map(({ name, schema }) => {
-    const typed = { schema, types };
-    return { name, typed, ...filled(typing.drafts[name] ?? emptyDraft(typed), typed) };
-  });
-  const hasProblems = read.some(({ problems }) => problems.size > 0);
-  const running = isMain && mainRuns(viewed);
-  const none = running
-    ? 'It is already running. Running it again begins clean.'
-    : 'It takes no inputs.';
-  const noProblems: Problems = new Map();
-
-  const begin = () => {
-    if (hasProblems) {
-      setTyping({ ...typing, tried: true });
-      return;
-    }
-    session
-      .send({
-        kind: 'start',
-        function: start.key,
-        arguments: encodeJson(read.map(({ value }) => value)),
-      })
-      .then((answer) => {
-        setTyping({
-          ...typing,
-          tried: false,
-          refused: answer.kind === 'refused' ? answer.why : undefined,
-        });
-      })
-      .catch((error: unknown) => setTyping({ ...typing, refused: String(error) }));
+  const begin = async (values: readonly JsonValue[]) => {
+    const answer = await session.send({
+      kind: 'start',
+      function: start.key,
+      arguments: encodeJson(values),
+    });
+    return answer.kind === 'refused' ? answer.why : undefined;
   };
-
   return (
-    <div className="flex flex-col gap-3 px-[13px] pt-1 pb-[13px]">
-      {start.parameters.length === 0 ? <Text muted={true}>{none}</Text> : null}
-      {read.map(({ name, typed, problems }) => (
-        <ValueFields
-          draft={typing.drafts[name] ?? emptyDraft(typed)}
-          key={name}
-          label={name}
-          onChange={(draft) =>
-            setTyping({
-              ...typing,
-              drafts: { ...typing.drafts, [name]: draft },
-              refused: undefined,
-            })
-          }
-          path=""
-          problems={typing.tried ? problems : noProblems}
-          typed={typed}
-        />
-      ))}
-      {typing.refused === undefined ? null : (
-        <div className="text-[13px] text-err" role="alert">
-          {typing.refused}
-        </div>
-      )}
-      <Actions>
-        <Button isDisabled={refusalWords(viewed) !== undefined} onPress={begin} tone="primary">
-          {isMain ? 'Run main' : `Start ${functionName(start.key)}`}
-        </Button>
-      </Actions>
+    <div className="px-[13px] pt-1 pb-[13px]">
+      <Form
+        empty={
+          isMain && mainRuns(viewed)
+            ? 'It is already running. Running it again begins clean.'
+            : 'It takes no inputs.'
+        }
+        fields={start.parameters.map(({ name, schema }) => ({ name, typed: { schema, types } }))}
+        isDisabled={refusalWords(viewed) !== undefined}
+        name={`start:${start.key}`}
+        onSubmit={begin}
+        submit={isMain ? 'Run main' : `Start ${functionName(start.key)}`}
+      />
     </div>
   );
 }
