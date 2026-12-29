@@ -126,7 +126,7 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
   if (node.kind === 'Lambda') {
     const { body } = node;
     return builder.finished(
-      body.kind === 'Block' ? builder.functionBlock(body) : builder.expression(body),
+      body.kind === 'Block' ? builder.functionBlock(body) : expressionBody(builder, body),
     );
   }
   const block = inputs.localBodyOf(node);
@@ -176,6 +176,10 @@ const constructs: Constructs = {
     if (node.kind === 'Invalid') {
       return;
     }
+    // A `while` begins at the top of each pass alone, where its condition is (statements.ts).
+    if (node.kind !== 'While') {
+      builder.begins(node);
+    }
     const { made } = builder.scopes.madeIn(() =>
       handlerOf(statementFlows, node as Statement)(builder, node as Statement),
     );
@@ -204,7 +208,13 @@ function blockValue(builder: FlowBuilder, node: Block): ValueId {
   for (const statement of leading) {
     builder.statement(statement);
   }
-  return tail === undefined ? unitAt(builder, node) : builder.expression(tail);
+  return tail === undefined ? unitAt(builder, node) : expressionBody(builder, tail);
+}
+
+/** `node`'s value, the one statement of a body or the last of a block, which begins here. */
+function expressionBody(builder: FlowBuilder, node: Expression): ValueId {
+  builder.begins(node);
+  return builder.expression(node);
 }
 
 /** Whether `node` never ends where it stands, leaving its temporaries to what it goes to. */
