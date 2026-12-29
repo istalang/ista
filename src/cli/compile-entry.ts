@@ -16,6 +16,7 @@ import { dirname, relative, resolve } from 'node:path';
 import { type Command, InvalidArgumentError } from 'commander';
 import {
   type BuildRequest,
+  clashWords,
   compileProgram,
   type DescribedBuild,
   diagnose,
@@ -142,10 +143,8 @@ function stoppedBy(
       }
       return { exit: exitCodes.problems };
     case 'clashingStarts':
-      for (const { key, functions } of compilation.clashes) {
-        environment.writeError(
-          `ista: ${path} has starts of ${functions.map((name) => `'${name}'`).join(' and ')} both keyed '${key}'; rename one.\n`,
-        );
+      for (const clash of compilation.clashes) {
+        environment.writeError(`ista: ${path} has ${clashWords(clash)}\n`);
       }
       return { exit: exitCodes.problems };
     case 'unconstant':
