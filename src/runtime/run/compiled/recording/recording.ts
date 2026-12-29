@@ -31,6 +31,8 @@ export class Recording {
   #savedFrames = 0;
   /** The frames of async calls by their execution's id, which a snapshot keeps. */
   readonly calls = new Map<number, FrameNote>();
+  /** The async calls ended since the instance last committed, which a run read back runs again. */
+  #endedSinceSave: number[] = [];
   /** What each future is of, by its id, as the run said making it. */
   readonly futures = new Map<number, FutureOf>();
 
@@ -58,25 +60,42 @@ export class Recording {
     };
   }
 
+  /**
+   * The async call running as `execution` ended. One of a durable run stays until the instance
+   * commits, since a run read back from before its end runs it again in the same frame.
+   */
+  callEnded(execution: number, durable: boolean): void {
+    if (durable) {
+      this.#endedSinceSave.push(execution);
+    } else {
+      this.calls.delete(execution);
+    }
+  }
+
   /** The instance committed: what was told so far happened. */
   saved(): void {
     this.#saved = this.#told;
     this.#savedFrames = this.#frames;
+    for (const execution of this.#endedSinceSave.splice(0)) {
+      this.calls.delete(execution);
+    }
   }
 
   /**
    * A run read back from the last commit takes over: what was told since never happened, the
-   * frames begun since with it, and a frame told since is untold again.
+   * frames begun since with it, and a frame told or ended since is untold or running again.
    */
   readBack(): void {
     if (this.#told === 0) {
       return;
     }
+    this.#endedSinceSave = [];
     for (const [execution, frame] of this.calls) {
       if (frame.id >= this.#savedFrames) {
         this.calls.delete(execution);
-      } else if (frame.toldAt !== undefined && frame.toldAt >= this.#saved) {
-        frame.toldAt = undefined;
+      } else {
+        frame.ended = false;
+        frame.toldAt = (frame.toldAt ?? this.#saved) < this.#saved ? frame.toldAt : undefined;
       }
     }
     this.#told = this.#saved;

@@ -149,7 +149,7 @@ export class Run {
       settle: (future, value) => this.settleArrived(future, value),
       newId: this.newId,
     });
-    this.recorder = new Recorder(seams.recording, (reference) => this.places.deref(reference));
+    this.recorder = new Recorder(seams.recording, this);
     this.executions = new Executions({
       tables,
       instance: this.instance,

@@ -222,6 +222,47 @@ describe('a recording build of a saved context', () => {
   });
 });
 
+/** `main` calling `slow` in the context "c", which waits, so commits, then panics. */
+const waiting = lines(
+  runtimeImport,
+  "from '/std/time' import * as time",
+  'ista async fn slow(by: Int) -> Int:',
+  '  let before = by + 1',
+  '  await time.delay(1s)',
+  '  let after = before + 1',
+  '  if after > 100:',
+  '    panic("too many")',
+  '  after',
+  'live async fn main() -> Int:',
+  '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+  '  _ = await rt.call("c") slow(200)',
+  '  0',
+);
+
+describe('a call that waited, saved, failed and ran again', () => {
+  it('goes on in its frame from the save, what failed after it told once', async () => {
+    const recorded = recordedProgram(waiting);
+    await runMain(recorded);
+    const failed = recorded.printed('c', 'durable');
+    const resumed = failed.indexOf('    6| let after = before + 1');
+    await recorded.test.runtime.retry('c');
+    expect(recorded.printed('c', 'durable')).toEqual([
+      ...failed.slice(0, resumed),
+      `restored, ${resumed} kept`,
+      ...failed.slice(resumed),
+    ]);
+    expect(failed.slice(resumed)).toEqual([
+      '    6| let after = before + 1',
+      '      after = 202',
+      '    7| if after > 100:',
+      '    8| panic("too many")',
+      '    > /std/prelude.panic("too many") library',
+      '    x /std/prelude.panic',
+      '  x /pkg/main.slow',
+    ]);
+  });
+});
+
 describe('a build that does not record', () => {
   it('names no recorder in its code', () => {
     expect(emitProgram(builtAs(summing, {})).body).not.toMatch(recorderNamed);

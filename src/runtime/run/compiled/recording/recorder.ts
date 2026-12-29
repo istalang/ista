@@ -20,9 +20,9 @@
  *   frame, and every hook taking one does nothing.
  */
 
-import type { Value } from '../../../../definition/values/values.ts';
 import type { Cell } from '../../objects/cell.ts';
 import type { Reference } from '../../objects/reference.ts';
+import type { Run } from '../../run.ts';
 import type { FutureOf, RecordEvent } from './events.ts';
 import type { FrameNote, Recording } from './recording.ts';
 import { type Showing, shownOf } from './shown.ts';
@@ -32,14 +32,18 @@ type Told = FrameNote | undefined;
 export class Recorder {
   readonly #to: Recording | undefined;
   readonly #showing: Showing;
+  /** Whether the run is its instance's durable one, read back from a commit where it fails. */
+  readonly #durable: boolean;
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
 
-  constructor(to: Recording | undefined, deref: (reference: Reference) => Value) {
+  /** The recorder of `run`, telling `to`, if anybody listens. */
+  constructor(to: Recording | undefined, run: Pick<Run, 'instance' | 'places'>) {
     this.#to = to;
+    this.#durable = run.instance.durable;
     this.#showing = {
-      deref,
+      deref: (reference) => run.places.deref(reference),
       futureOf: (id) => to?.futures.get(id),
       frameOf: (execution) => {
         const frame = to?.calls.get(execution);
@@ -176,7 +180,7 @@ export class Recorder {
     this.#unwind(this.#top, frame ?? outer);
     if (frame !== undefined && ended) {
       this.#unwound(frame);
-      this.#to?.calls.delete(execution);
+      this.#to?.callEnded(execution, this.#durable);
     }
     this.#top = outer;
   }

@@ -62,7 +62,7 @@ export async function runMain(recorded: RecordedProgram): Promise<void> {
 }
 
 /** `events`, a line each: indented by its frame's depth, a statement by its line and text. */
-export function printedEvents(
+function printedEvents(
   definition: Definition,
   source: string,
   events: readonly RecordEvent[],
@@ -109,7 +109,7 @@ function printedWithin(
 }
 
 /** `value` as a test reads it: what was cut said by how much is left out. */
-export function printedValue(definition: Definition, value: Shown): string {
+function printedValue(definition: Definition, value: Shown): string {
   const printed = (each: Shown) => printedValue(definition, each);
   const typeName = (index: number) => definition.types[index]?.name ?? `type ${index}`;
   const more = (shown: number, all: number) => (all > shown ? [`…${all - shown} more`] : []);
