@@ -22,6 +22,8 @@
         "src/playground/testing/entry.ts",
         // `@istalang/ista/playground/node`: a module that is an entry by itself, no barrel.
         "src/playground/runner/thread-runner.ts",
+        // `@istalang/ista/language-client`, likewise.
+        "src/editor/lsp/std-documents.ts",
         "src/playground/testing/fixture/host/*.ts"
       ],
       // A panel imports the page's React, shared with it and never its own

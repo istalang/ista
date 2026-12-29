@@ -24,7 +24,6 @@ import {
 import { programModule } from '../../compiler/program/modules.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import { type AnchoredSpan, spanIn } from '../../compiler/syntax/tree/positions.ts';
-import { stdScheme } from '../../foundation/language/well-known/std-paths.ts';
 import { type LineMap, lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
@@ -32,6 +31,7 @@ import { fileOfModule, moduleIdOfFile } from '../../project/file-loader.ts';
 import type { PackageReading } from '../../project/packages/manifests.ts';
 import type { OpenTexts, Workspace } from '../language-service/workspace.ts';
 import { editorView } from './project-loader.ts';
+import { stdProtocol } from './std-documents.ts';
 
 /** The project a server serves: its workspace, and the documents its modules are. */
 export interface ServedProject {
@@ -47,7 +47,6 @@ export interface Documents {
   readonly uriOf: (module: ModuleId) => string;
 }
 
-const stdProtocol = `${stdScheme}:`;
 const stdExtension = '.ista';
 
 /**

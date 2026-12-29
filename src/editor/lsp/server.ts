@@ -114,7 +114,11 @@ function syncDocuments(
   connection.onDidChangeTextDocument(({ textDocument, contentChanges }) => {
     const { workspace, documents } = projects.of(textDocument.uri);
     const before = workspace.openTexts.get(documents.moduleOf(textDocument.uri));
-    write(textDocument, changedText(before ?? '', contentChanges));
+    // A change is of an open document (LSP): one of a document never opened has no text its
+    // ranges are of, and is dropped, never applied to an empty one.
+    if (before !== undefined) {
+      write(textDocument, changedText(before, contentChanges));
+    }
   });
   connection.onDidCloseTextDocument(({ textDocument }) => {
     const project = projects.of(textDocument.uri);
