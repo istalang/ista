@@ -4,12 +4,12 @@
  * itself, so a test renders the page without a document that mounts it too.
  */
 
+import { httpTransport } from '@istalang/ista/playground';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { PanelModule } from './kit/panel.ts';
 import { localLoadPanel } from './local/load-panel.ts';
 import { LocalPage } from './local/local-page.tsx';
-import { httpTransport } from './package-stubs.ts';
 import './page.css';
 
 const place = document.querySelector('#page');

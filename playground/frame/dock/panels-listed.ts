@@ -7,8 +7,7 @@
  * (docs/work/playground/contracts.md §6, `panelKey`, the package's once `ista dev` is merged).
  */
 
-import type { Viewed } from '@istalang/ista/playground';
-import { panelKey } from '../../package-stubs.ts';
+import { panelKey, type Viewed } from '@istalang/ista/playground';
 import { type BuiltIn, builtIns } from '../../panels/built-in.ts';
 
 export interface PanelShown {

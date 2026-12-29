@@ -22,8 +22,6 @@ import type { ExternSignature, SharedSignature } from '../../definition/tables/e
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
-import { stackSite } from '../natives/panic.ts';
-import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
 import { ClosureCalls } from './compiled/closure-calls.ts';
 import { calledTaking } from './compiled/handed-arguments.ts';
@@ -31,7 +29,8 @@ import { Instances } from './compiled/instances.ts';
 import type { CompiledProgram } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
 import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
-import { Traces } from './compiled/traces.ts';
+import { Recorder } from './compiled/recording/recorder.ts';
+import { Traces } from './compiled/traces/traces.ts';
 import { ValueBuilders } from './compiled/value-builders.ts';
 import { Executions, PARKED, STOP, STOPPED } from './executions/executions.ts';
 import { Fuel } from './executions/fuel.ts';
@@ -100,6 +99,8 @@ export class Run {
   readonly heldCalls = new HeldCalls();
   readonly endWatches: EndWatches;
   readonly executions: Executions;
+  /** What a recording build's code tells its record through, and the run with it. */
+  readonly recorder: Recorder;
   readonly slots: Slots;
   readonly traces: Traces;
   /** The calls compiled code makes through a function value of a few arguments. */
@@ -148,6 +149,7 @@ export class Run {
       settle: (future, value) => this.settleArrived(future, value),
       newId: this.newId,
     });
+    this.recorder = new Recorder(seams.recording, this);
     this.executions = new Executions({
       tables,
       instance: this.instance,
@@ -158,6 +160,7 @@ export class Run {
       settle: (future, value) => this.settle(future, value),
       startedTransients: () => this.transients.started(),
       guarded: (run) => this.#guard.guarded(run),
+      recorder: this.recorder.tells ? this.recorder : undefined,
     });
     this.#natives = bindNatives(this, seams);
     this.notAtBuild = (index) => {
@@ -279,11 +282,6 @@ export class Run {
       this.settleTogether(this.timers.takeDue(at).map((future) => [future, null]));
       this.drain();
     }
-  }
-
-  /** How a host fills `future`, the pending future of the extern being called here (§17.2). */
-  filling(future: Future): HostFilling {
-    return this.arrivals.filling(this, future, stackSite("the host extern's call"));
   }
 
   /** The future `weak`'s `disposed()` gives (§16): settled once its referent is disposed. */

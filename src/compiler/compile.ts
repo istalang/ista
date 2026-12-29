@@ -32,7 +32,7 @@ import {
   checkProgram,
 } from './checker/wiring/program/program-checking.ts';
 import { compiledByUse, diagnosticsUsedIn } from './compiled-by-use.ts';
-import { lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
+import { type LoweringOptions, lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import {
   type DescribedModule,
   type DescribedRoots,
@@ -218,6 +218,8 @@ export interface BuildRequest {
   readonly describe?: { readonly constants: ConstantsAsked } | undefined;
   /** Built for release: a use of a function marked `@BlocksRelease` refuses it (§17.3). */
   readonly release?: boolean | undefined;
+  /** Built to record what it runs (docs/arch/definition.md, "Recording"). */
+  readonly recording?: boolean | undefined;
 }
 
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
@@ -234,11 +236,10 @@ export function compileProgram(
   entry: ModuleId,
   build: BuildRequest = {},
 ): Compilation {
-  const { starts, describe, release = false } = build;
+  const { starts, describe, release = false, recording = false } = build;
   const byRoots = memo(compiled, program, () => new Map<string, Compilation>());
-  return memo(byRoots, JSON.stringify([entry, starts ?? null, describe ?? null, release]), () =>
-    compile(program, entry, build),
-  );
+  const key = JSON.stringify([entry, starts ?? null, describe ?? null, release, recording]);
+  return memo(byRoots, key, () => compile(program, entry, build));
 }
 
 function compile(program: Program, entry: ModuleId, build: BuildRequest): Compilation {
@@ -272,7 +273,7 @@ function constantCheckDiagnostics(program: Program, id: ModuleId) {
 function compiledUsing(
   program: Program,
   entry: ModuleId,
-  { starts, describe }: BuildRequest,
+  { starts, describe, recording }: BuildRequest,
   used: UsedCode,
 ): Compiled {
   // A build needs no `main`: a host starts it by key, and only `ista run` starts `main` (§17.3).
@@ -280,11 +281,12 @@ function compiledUsing(
   const names = starts === undefined ? undefined : { entry, written: starts };
   if (describe !== undefined) {
     const roots = { main, names, constants: describe.constants };
-    return compiledDescribed(program, roots, used);
+    return compiledDescribed(program, roots, { used, recording });
   }
   const { definition, unnamed, clashes } = lowerStarts(checkerOf(program), main, {
     names,
     used,
+    recording,
   });
   return (
     refusedStarts({ unnamed, clashes }) ?? {
@@ -321,8 +323,12 @@ function refusedStarts({
 }
 
 /** `program` compiled from `roots` with its interface described (`compileProgram`). */
-function compiledDescribed(program: Program, roots: DescribedRoots, used: UsedCode): Compiled {
-  const lowered = describeProgram(checkerOf(program), roots, { used });
+function compiledDescribed(
+  program: Program,
+  roots: DescribedRoots,
+  options: Pick<LoweringOptions, 'used' | 'recording'>,
+): Compiled {
+  const lowered = describeProgram(checkerOf(program), roots, options);
   const refused = refusedStarts(lowered);
   if (refused !== undefined) {
     return refused;

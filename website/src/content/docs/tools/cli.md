@@ -30,6 +30,7 @@ related:
 | [`ista test`](#test) | runs your tests |
 | [`ista run`](#run) | runs a program's `main` |
 | [`ista build`](#build) | compiles a program to a JavaScript module |
+| [`ista dev`](#dev) | serves a program's playground on your machine |
 | [`ista add`, `remove`, `update`, `vendor`, `verify`](#packages) | manage the packages you use |
 | [`ista lsp`](#lsp) | serves your editor |
 
@@ -158,7 +159,7 @@ Compiles a program to one JavaScript module, for [a host in Node.js](/how-to/nod
 | `--public-consts` | also writes the value of every constant at the top level of a file whose name does not start with `_`, if it can be written as JSON. It needs `--interface` |
 | `--constant-fuel <units>` | how much work a constant at the top level of a file, or an annotation, may spend working out its value, since that happens while the program is compiled. 50,000,000 without it |
 
-`run`, `check`, `test` and `lsp` take `--constant-fuel` too, since they work out the same constants.
+`run`, `check`, `test`, `dev` and `lsp` take `--constant-fuel` too, since they work out the same constants.
 
 `--start` names a function in one of these ways:
 
@@ -206,6 +207,17 @@ ista verify
 | `verify` | checks that nothing in `vendor/` was changed |
 
 They use the `git` on your machine. [Packages](/reference/packages/) explains the files, and [Share code between packages](/how-to/share-code/) shows the commands in use.
+
+## dev
+
+`ista dev [entry]` builds the program that `entry` names, as `run` does, and prints the address of its playground: a page in your browser that starts the program, shows what it does and lets you answer for the outside world. It builds again whenever you save a file.
+
+```sh
+ista dev
+ista dev worker --port 5000
+```
+
+The page is served to your machine alone, and its address holds a token that is kept for the project, so the address stays the same from one run to the next. `--port 0` picks any free port.
 
 ## lsp
 

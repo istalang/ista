@@ -30,7 +30,7 @@ import { z } from 'zod';
 import { codeModes } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { instruction } from '../instructions/instruction.ts';
-import { offset, type Register } from '../operands.ts';
+import { offset, type Register, register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId } from '../table-ids.ts';
 import { orSlot } from './dictionaries.ts';
 import { fingerprint } from './instance-reference.ts';
@@ -57,10 +57,11 @@ const common = {
    */
   untraced: z.literal(true).optional(),
   /**
-   * Set on an entry lowered from the root package's source: the code of the person whose program
-   * it is, as against a library's or the std's. A host showing where something happened shows the
-   * nearest such frame (runtime/run/compiled/traces.ts `Traces.authored`), and a recording build
-   * records such entries' statements. In every build, so a host tells them apart in a release too.
+   * Set on an entry lowered from the root package's source: the code of the person whose program it
+   * is, as against a library's or the std's. A host showing where something happened shows the
+   * nearest such frame (runtime/run/compiled/traces/traces.ts `Traces.authored`), and a recording
+   * build records such entries' statements. In every build, so a host tells them apart in a release
+   * too.
    */
   authored: z.literal(true).optional(),
   /**
@@ -107,6 +108,13 @@ export const codeFunction = z.strictObject({
   instructions: z.array(instruction).min(1),
   /** The source each instruction was lowered from, by its position. */
   spans: z.array(span),
+  /**
+   * A recording build's alone (../instructions/recording.ts), on an entry of the code a person
+   * wrote: its variables, each by its name and the register it lives in, a name shadowed standing
+   * once for each. Such an entry is told statement by statement as it runs, so it is left as
+   * lowering wrote it.
+   */
+  variables: z.array(z.strictObject({ name: z.string(), register })).optional(),
 });
 
 /**
@@ -147,6 +155,15 @@ export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
 
 /** The code a frame steps through: a code entry's instructions, or a run frame's. */
 type FrameCode = Pick<CodeFunction, 'instructions'>;
+
+/**
+ * Whether `entry` is told statement by statement as it runs (docs/arch/definition.md,
+ * "Recording"), the one reading of it: its program's author's code (`authored`), in a recording
+ * build, which alone lists an entry's variables.
+ */
+export function isToldByStatement(entry: FunctionDefinition): entry is CodeFunction {
+  return entry.kind === 'code' && entry.authored === true && entry.variables !== undefined;
+}
 
 /** Whether a call of `entry` starts an execution of its own, which may wait: a live or ista one. */
 export function startsExecution(entry: CodeFunction): boolean {

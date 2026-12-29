@@ -71,6 +71,7 @@ const words: Readonly<Record<string, string>> = {
   'functions.parameters': 'parameter',
   'functions.result': 'result',
   'functions.instructions': 'at {#} ({kind})',
+  'functions.variables': 'variable {name}',
   constants: 'constant {#}',
   dictionaries: 'dictionary {#}',
   'dictionaries.function': 'function',
@@ -145,11 +146,15 @@ export function referenceIssues(
     }
     return given;
   };
-  /** What `issue` finds in the code entry whose instructions the walk is in; `elsewhere`, in none's. */
+  /**
+   * What `issue` finds in the code entry whose instructions, or variables, the walk is in;
+   * `elsewhere`, in none's.
+   */
   const inCode = (issue: (entry: CodeFunction) => string | undefined, elsewhere?: string) => {
     const [table, index, field] = path;
     const entry = table === 'functions' ? definition.functions[Number(index)] : undefined;
-    return field === 'instructions' && entry?.kind === 'code' ? issue(entry) : elsewhere;
+    const ofItsCode = field === 'instructions' || field === 'variables';
+    return ofItsCode && entry?.kind === 'code' ? issue(entry) : elsewhere;
   };
   /** A register or a label lands in the code it is in, in its `of`; outside any, it names nothing. */
   const framed =

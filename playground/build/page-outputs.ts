@@ -22,9 +22,6 @@ const workspace = join(import.meta.dirname, '..');
 /** The page's stylesheet, and how it names the folder Tailwind scans for it. */
 const stylesheet = { file: 'page.css', scanned: 'source(".")', unscanned: 'source(none)' } as const;
 
-/** The file `ista dev` reads the stylesheet's source from: the package's, once it names it. */
-const stylesFile = 'styles.css';
-
 /** The class names the page's own sources may use, as Tailwind finds them. */
 function classNames(): readonly string[] {
   const scanner = new Scanner({
@@ -59,12 +56,12 @@ export function pageOutputs(): Plugin {
           files.map(([name, file]) => [name, exportsOf(name, file)]),
         ),
         classes: classNames(),
+        styles: readFileSync(join(workspace, stylesheet.file), 'utf8').replace(
+          stylesheet.scanned,
+          stylesheet.unscanned,
+        ),
       });
-      const styles = readFileSync(join(workspace, stylesheet.file), 'utf8').replace(
-        stylesheet.scanned,
-        stylesheet.unscanned,
-      );
-      for (const [fileName, source] of Object.entries({ ...written, [stylesFile]: styles })) {
+      for (const [fileName, source] of Object.entries(written)) {
         this.emitFile({ type: 'asset', fileName, source });
       }
     },

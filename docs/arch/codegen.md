@@ -82,7 +82,7 @@ type; and the instantiated code states each plain entry's arity beside its entri
 - **Recursion** has no depth counter: the host's stack decides, and the run maps a stack overflow
   to the one panic, `A call nests deeper than the runtime allows.` (`runtime/natives/panic.ts`,
   `panicOf`); the spec's floor is 1,000 calls. Its trace starts at the innermost frame standing
-  at a `call` (`run/compiled/traces.ts`), since the stack runs out wherever the depth the run began at puts
+  at a `call` (`run/compiled/traces/traces.ts`), since the stack runs out wherever the depth the run began at puts
   it in the cycle, a helper an instruction calls included.
 
 - **Control** is blocks and loops (`control/structured/`) in every entry that runs on no frame
@@ -168,10 +168,20 @@ The code's **debug information** (`program-debug.ts`, `ProgramDebug`) is what on
 it stands at a call; none for a wrapping entry, an `untraced` one (the language's own machinery,
 `FunctionDefinition.untraced`) or a `rebound`), each function's name, the offsets
 its entry and instructions stand at, where its body begins, and each module's line starts. The run
-turns a JavaScript stack into the program's trace through it (`run/compiled/traces.ts`), so a panic
+turns a JavaScript stack into the program's trace through it (`run/compiled/traces/traces.ts`), so a panic
 names the program's frames, not the module's. After a wait the stack holds only the frames since
 the call resumed; the frames awaiting it follow, each at its `park`, read from what the run keeps
 for each wait (docs/arch/runtime.md, "Waits"), never from code written per call.
+
+## Recording
+
+A program whose Definition has an entry listing `variables` records (docs/arch/definition.md, "Recording"): its code tells the run's recorder what it does (`recording.ts`, docs/arch/runtime.md, "The record"). Any other program's code names no recorder, and is what it was.
+
+- Every entry a trace would show tells its frame. A plain entry tells its beginning with its inputs and its return with the value. An entry on a frame record tells its beginning the first time its code runs; the run tells its end, since its code ends by parking, returning, stopping or a panic. `untraced` and `wrapping` entries tell nothing: a call of a wrapper is its function's own.
+- An entry of the person's code (one listing variables) tells also each `statement` as it begins, each variable after an instruction that may have written it, and before a `written` call that its author wrote it, which is what makes a library callee's frame told.
+- A variable is told where it is written: its register, a place or reference rooted at it, a call given a reference to it, any call once a closure took its cell. Comparing every variable after every statement was rejected: it walks every collection each statement.
+- Registers keep one name each, as a debug build's do: a variable is read after the instruction writing it, when a register sharing its name may hold another's.
+- The recorder is read in each entry (`rt.recorder`), not once per program: an entry's text is kept for the programs sharing it (written-functions.ts), and must run in one that doesn't record.
 
 ## Release builds
 

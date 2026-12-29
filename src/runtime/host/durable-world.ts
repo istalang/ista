@@ -389,13 +389,12 @@ export class DurableWorld implements World {
    */
   #committedRun(resident: Resident, replacing?: Run): Run {
     const { committed } = resident;
-    const run =
-      committed === undefined
-        ? this.#runOf(resident)
-        : this.#runOf(resident, this.#programs.own(resident.program.hash));
+    const own = committed === undefined ? undefined : this.#programs.own(resident.program.hash);
+    const run = this.#runOf(resident, own);
     if (committed !== undefined) {
       restore(run, committed, readBackCalls(resident, committed, this.#heard));
     }
+    run.recorder.readBack();
     const { end } = resident;
     if (end !== undefined) {
       run.instance.ended(end);
@@ -435,6 +434,7 @@ export class DurableWorld implements World {
       fuel: this.binding.budget?.fuel,
       buildTime: this.binding.buildTime,
       traced: this.binding.traced,
+      recording: world === this ? this.binding.recording : undefined,
       sited: this.binding.sited,
       delegated: this.binding.reports?.delegated,
     });

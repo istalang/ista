@@ -37,8 +37,8 @@ export interface BuildShown {
   /** The start key of the program's `main`, where it has one. */
   readonly main: string | undefined;
   /**
-   * Locally: each source file by its path, the module it is (which a source line names), and
-   * whether it changed since the build that is running.
+   * Locally: each source file, the module it is, as a `Site` names it, and whether it changed
+   * since the build that is running.
    */
   readonly files?: readonly {
     readonly path: string;

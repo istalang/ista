@@ -7,7 +7,7 @@
 
 import type { KeyedTables } from '../../../definition/run/run-tables.ts';
 import type { CompiledProgram } from '../../run/compiled/instantiation.ts';
-import type { Traced } from '../../run/compiled/traces.ts';
+import type { Traced } from '../../run/compiled/traces/traces.ts';
 
 /** The program a world runs: the tables its run reads, the hash it is known by, its code. */
 export interface WorldProgram extends KeyedTables {

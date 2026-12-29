@@ -43,7 +43,8 @@
  * A day's run saves what a night's (`npm run test:nightly`) spends: test/nightly.ts. A night alone runs, in `quick`, the
  * tests needing a server of their own (`*.nightly.test.ts`): the ORM example's, on a real Postgres, and
  * the playground's, in a real browser (playground/browser.test-kit.ts). By hand:
- * `ISTA_NIGHTLY=1 npx vitest run --project quick examples/orm`.
+ * `ISTA_NIGHTLY=1 npx vitest run --project quick examples/orm`. One that needs the build too, as
+ * `ista dev` run as a process does, is `slow`'s (`*.slow.nightly.test.ts`), which alone builds.
  *
  * A run needs its checkout's own install, or it would test another checkout's build of the package
  * (scripts/own-install.ts): the config refuses a checkout without one, whichever way vitest started.
@@ -89,10 +90,16 @@ const typeTests = ['examples/FormBuilder/form-builder/schema/**'];
 
 const anyTest = /\*\.test\.(?<extension>ts|\{ts,tsx\})$/u;
 
+/** A night's tests of the build (the banner), which `slow` runs since it alone builds. */
+const nightlyBuildTests = tests.map((pattern) =>
+  pattern.replace(anyTest, '*.slow.nightly.test.$<extension>'),
+);
+
 /** What `slow` runs and `quick` leaves out (the banner). */
 const slowTests = [
   'src/editor/**/*.test.ts',
   ...tests.map((pattern) => pattern.replace(anyTest, '*.{sweep,slow}.test.$<extension>')),
+  ...nightlyBuildTests,
 ];
 
 const nightlyTests = tests.map((pattern) =>

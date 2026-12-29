@@ -11,8 +11,8 @@
  *   an address the browser already holds.
  */
 
+import { localAddresses } from '@istalang/ista/playground';
 import type { LoadPanel, PanelModule } from '../kit/panel.ts';
-import { localAddresses } from '../package-stubs.ts';
 
 /** What a load reaches of the page: its document, and its way to import a module by its address. */
 export interface LoadSeams {

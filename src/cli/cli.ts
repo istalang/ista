@@ -23,6 +23,7 @@ import {
 } from './command.ts';
 import { defineBuildCommand } from './commands/build.ts';
 import { defineCheckCommand } from './commands/check.ts';
+import { defineDevCommand } from './commands/dev/dev.ts';
 import { defineFmtCommand } from './commands/fmt.ts';
 import { defineInitCommand } from './commands/init.ts';
 import { defineLspCommand } from './commands/lsp.ts';
@@ -38,6 +39,7 @@ const commands: readonly CommandDefinition[] = [
   defineAddCommand,
   defineBuildCommand,
   defineCheckCommand,
+  defineDevCommand,
   defineFmtCommand,
   defineInitCommand,
   defineLspCommand,

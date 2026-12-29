@@ -117,6 +117,7 @@ function whileLoop(builder: FlowBuilder, node: While): void {
   const top = builder.newBlock();
   const exit = builder.newBlock();
   builder.continueIn(top);
+  builder.begins(node);
   builder.scopes.withExits(node, exit, top, () => {
     guarded(builder, {
       scope: node,

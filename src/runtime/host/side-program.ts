@@ -18,7 +18,7 @@
  *   quadratic in the registers an entry holds at once (codegen/registers/names.ts), which a
  *   constant written as a literal of thousands of items holds.
  * - **Each end says whether its run printed a trace** (`SideEnd.traced`), which the binding hears
- *   of the run (run/compiled/traces.ts).
+ *   of the run (run/compiled/traces/traces.ts).
  * - Its natives are given by the composition root: the runtime can't import the std's.
  */
 

@@ -56,6 +56,8 @@ export interface FunctionCallToEmit {
   readonly caller?: (() => string | undefined) | undefined;
   /** What the call fills its callee's context with but its caller's key (§6.1). */
   readonly context?: ContextGiven | undefined;
+  /** Whether its code's author wrote it as a call (call-instructions.ts `CallToEmit.written`). */
+  readonly written?: boolean | undefined;
 }
 
 /**
@@ -110,10 +112,10 @@ function emitBoundCall(
   parameters: readonly Passed[],
   narrowed: Type | undefined,
 ): Register {
-  const { span, call, laidOut } = toEmit;
+  const { span, call, laidOut, written } = toEmit;
   const result = context.tables.types.reference(narrowed ?? resultOfCall(context, call));
   const entryCall = (callee: FunctionId, passed: readonly Passed[]) =>
-    emitCall(context, { span, callee, arguments: laidOut(passed) }, result);
+    emitCall(context, { span, callee, arguments: laidOut(passed), written }, result);
   if (call.kind === 'dispatch') {
     return entryCall(
       context.tables.index({ kind: 'dispatch', dispatch: call.dispatch }),

@@ -41,6 +41,12 @@ const call = defineInstruction('call', {
   dst: register,
   callee,
   arguments: z.array(argument),
+  /**
+   * A recording build's alone (./recording.ts), in an entry told statement by statement: set on a
+   * call its code's author wrote as one, which is told whatever it calls; any other, an operator's,
+   * an iteration's, a conversion's, is the language's own, told only where it runs their code.
+   */
+  written: z.literal(true).optional(),
 });
 
 /** The running execution's call, borrowed: the handle its waits belong to (§15.2). */
