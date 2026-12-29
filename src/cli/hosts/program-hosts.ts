@@ -50,18 +50,18 @@ export async function hostExternsOf(
     replacement === undefined
       ? listedHostFiles(entry).map(({ host, file, copy }) => addressOf(host, file, copy))
       : [addressOf(replacement, resolve(environment.cwd, replacement), rootCopy)];
-  const missing = hosts.map(({ path }) => missingHostFile(path)).find((each) => each !== undefined);
-  if (missing !== undefined) {
-    return unfit(missing, environment);
-  }
   const { externs, problems } = await hostsTogether(hosts, heldPackages(entry.program));
   const [problem] = problems;
   if (problem === undefined) {
     return { externs };
   }
-  return problem.kind === 'unfit'
-    ? unfit(problem.problem, environment)
-    : repeated(entry, problem, environment);
+  if (problem.kind === 'repeated') {
+    return repeated(entry, problem, environment);
+  }
+  // A module that didn't load because its file isn't there is said so, not as the import's error.
+  const file = hosts.find((each) => each.host === problem.host)?.path;
+  const missing = file === undefined ? undefined : missingHostFile(file);
+  return unfit(missing ?? problem.problem, environment);
 }
 
 /** The module in `file`, which its list names `host`, of the package copy `copy`, to load. */
