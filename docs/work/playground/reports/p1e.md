@@ -41,7 +41,7 @@ Final, verbatim: "p1e recheck 2: APPROVE, two points for the lead to rule on (va
 
 RISK:
 - Windows is unrun: the CLI builds paths with `node:path`, the seam expects `/`; a drive URI reads back as `C:/…`. No Windows CI exists.
-- `fileOfUri` throws on a malformed escape (`file:///a%zz`), as the base did; not guarded.
+- After the reports above: merged the task branch again (P1d's `browserShims` is the bundle tests' list) and `fileOfUri` answers undefined on a malformed escape, so such a URI is a buffer; rechecked by both examiners.
 - The lead's "clear message if cheap" for a backslash path: none added; such a path is reported as not found.
 - `package-lock.json`: npm bumped its version field to 0.1.8 and dropped about fifty `"dev": true` flags on install.
 - Whole quick tier last run before the URI fix (685 files green); after it, typecheck, lint, knip, citations and `src/editor/lsp` (37 files). Full verify is the lead's.

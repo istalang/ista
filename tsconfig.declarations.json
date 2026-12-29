@@ -17,6 +17,7 @@
     "src/documentation/index.ts",
     "src/editor/lsp/language-server.ts",
     "src/live/program.ts",
+    "src/live/browser-shims.ts",
     "src/runtime/store.ts",
     "src/runtime/clock.ts",
     "src/runtime/host/boundary/mounted-externs.ts",

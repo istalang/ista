@@ -39,6 +39,11 @@ describe("a module's document URI", () => {
     ).toEqual([json, file, buffer]);
   });
 
+  it('reads a file URI with a malformed escape as a buffer of that URI, not as a file', () => {
+    const uri = 'file:///project/a%zz.ista';
+    expect(documents.moduleOf(uri)).toBe(unnamedModuleId(uri));
+  });
+
   it("reads a std module's URI written without `.ista` as that module", () => {
     expect(documents.moduleOf('std:json')).toBe(stdModuleId('json'));
   });

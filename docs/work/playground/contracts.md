@@ -122,12 +122,25 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 
 - One stream per (instance, durable or live): a ring of events with a folded state at both ends
   (stack, variables, step number), so a dropped start never loses the present.
-- Events: `statement { line, changed }`, `call { function, inputs, library }`,
-  `return { value }`, `restored` (drop what follows the last save).
-- A value is cut at a size and marked; a context, call or timer is a reference by id.
-- Definition: a `statement` instruction, and `variables: { name, register }[]` on authored
-  entries (§5); a recording build gives each register one name and leaves those entries
-  unoptimized because it records, not because they have names.
+- Events, as P4a built them (`src/runtime/run/compiled/recording/events.ts` is the exact shape):
+  - `call { frame, function, parent?, inputs?, library }`: frames numbered per stream, the stack
+    the chain of `parent`; `inputs` absent on a library frame told late.
+  - `statement { frame, at }`: `at` an instruction of the frame's function; its line from the
+    Definition's spans.
+  - `set { frame, variable, value }`: the variable by position in the entry's `variables`, after
+    the statement that wrote it. P4b folds what a statement changed.
+  - `return { frame, value }`; `unwound { frame }` (stopped, or left by a panic).
+  - `restored { kept }`: only the stream's first `kept` events stand.
+- A value is `Shown`: cut at 64 parts or 400 characters, with its real size; a context, call or
+  timer by id, with its call's frame; a shared struct by id.
+- The seam: `HostBinding.recording?: ({ name, durable }) => ((event) => void) | undefined`, asked
+  once per stream. The runtime keeps a stream's counters and frames; P4b owns the ring and the fold.
+- Definition, recording builds only: a `statement` instruction, `variables` on authored entries
+  (names in `ProgramDebug.functions[].variables`), and `written: true` on a call the author
+  wrote, so the frames of operators, conversions and loop cursors are left out. Those entries
+  stay unoptimized because the build records, not because they have names.
+- A plain build's emitted code, run tables and program hash are what they were; its encoded
+  Definition is a new format version (the optional fields' absent marks).
 
 ## 5. Toolchain entries (spikes 1, 3, 4)
 
@@ -137,6 +150,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | **A build from a workspace:** one unit in `src/playground/` taking a workspace of P1e's `servedProjects` (over `memoryFiles` in the web, the disk under `ista dev`) and giving the built module with its interface; `programInterface` moves below `cli` with it. The hand-written in-memory workspaces of tests (`build-workspace.test.ts`, the bench kit, `exports.slow.test.ts`) move onto `memoryFiles` + `servedProjects` | P1c | P2b, P2c |
 | `serveLanguage(connection, projectsOf)`, `servedProjects(root, { files, sideRunner })`, `memoryFiles(texts)` | P1e | P2c |
 | `ProjectFiles`: gains `sourcesIn` and `stdModuleAt`, loses `resolvedPath`, has no disk defaults | P1e | P1a, P1c |
+| Limit of the files seam, accepted by the lead: paths go through `pathe`, which reads `\\` as a separator everywhere, so a file or folder whose name holds one is not found. Addresses are spelled as Node's `pathToFileURL` (no `vscode-uri`) | P1e | all |
 | Ranged edits accepted by the server | P2c | — |
 | One browser-shim fragment, exported, for the examples, the site and the playground | P1d | P2c |
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |

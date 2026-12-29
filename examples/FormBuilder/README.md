@@ -61,7 +61,7 @@ and has Tailwind scan the renderer's components.
 - Fonts are the consumer's; reduced motion turns the renderer's animations off.
 
 A browser runs a built form through `@istalang/ista/live`, which needs Node's `buffer` and `util`
-shimmed: `vite.config.ts` aliases their browser ports.
+shimmed: `vite.config.ts` takes the package's `browserShims`.
 
 The root's `test/examples/form-builder.slow.test.ts` runs the checks, suites, generation and typecheck, plus the
 schema's `tsc` and both demos. The renderer's and the app's tests (`*.test.ts`) sit beside their

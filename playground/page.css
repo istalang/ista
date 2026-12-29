@@ -1,0 +1,5 @@
+/*
+ * The page's one stylesheet. Tailwind scans this workspace alone: a panel's classes are added
+ * where the panel is bundled, never here.
+ */
+@import "tailwindcss" source(".");

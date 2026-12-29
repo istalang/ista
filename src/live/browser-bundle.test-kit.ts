@@ -5,7 +5,7 @@
  * Every import of a built-in the bundler can't resolve to a browser file is one a host must shim.
  * One resolving to an npm package of the built-in's own name is such a shim, installed (the
  * examples package installs `buffer` and `util`, which its workspace hoists), so it counts too.
- * `shimmedBuiltins` is exactly what avsc, the Definition's encoding (definition/formats/avro/),
+ * `shimmedBuiltins` is `browserShims`' list (browser-shims.ts), exactly what avsc, the Definition's encoding (definition/formats/avro/),
  * requires and its own package doesn't map for a browser: `buffer`, whose Buffers it reads and
  * writes, and `util`, whose `inherits` builds its types.
  */
@@ -14,11 +14,12 @@ import { builtinModules } from 'node:module';
 import { Rolldown } from 'tsdown';
 import { istaTextPlugin } from '../../scripts/ista-text-plugin.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
+import { browserShims } from './browser-shims.ts';
 
 const nodeScheme = /^node:/u;
 
 /** The Node built-ins every browser bundle of the toolchain needs shimmed: avsc's (banner). */
-export const shimmedBuiltins: readonly string[] = ['buffer', 'util'];
+export const shimmedBuiltins: readonly string[] = Object.keys(browserShims.alias);
 
 /** What a browser bundle of `entry` reaches. */
 interface Bundled {

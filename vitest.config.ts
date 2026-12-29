@@ -1,5 +1,5 @@
 /**
- * Unit tests live beside their code, the scripts', the examples' and the site's too; cross-phase
+ * Unit tests live beside their code, the scripts', the examples', the playground's and the site's too; cross-phase
  * tests and inputs live under test/. The include globs encode that layout; a test file outside
  * them never runs.
  *
@@ -41,7 +41,8 @@
  * `runLimit` (test/run-limits.ts). A run alone on the machine may ask for more (`--maxWorkers 8`).
  *
  * A day's run saves what a night's (`npm run test:nightly`) spends: test/nightly.ts. A night alone runs, in `quick`, the
- * tests needing a server of their own (`*.nightly.test.ts`): the ORM example's, on a real Postgres. By hand:
+ * tests needing a server of their own (`*.nightly.test.ts`): the ORM example's, on a real Postgres, and
+ * the playground's, in a real browser (playground/browser.test-kit.ts). By hand:
  * `ISTA_NIGHTLY=1 npx vitest run --project quick examples/orm`.
  *
  * A run needs its checkout's own install, or it would test another checkout's build of the package
@@ -76,6 +77,7 @@ const tests = [
   'scripts/**/*.test.ts',
   // An example's React views are tested as they are written, in `.tsx`.
   'examples/**/*.test.{ts,tsx}',
+  'playground/**/*.test.{ts,tsx}',
   'website/**/*.test.ts',
 ];
 

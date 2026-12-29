@@ -1,6 +1,6 @@
 # Ista toolchain
 
-Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node 24 from 24.19, or ≥ 26.4. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
+Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node 24 from 24.19, or ≥ 26.4. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), `playground/`, the playground's page, built into the package (`playground/README.md`), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
 
 ## Commands
 
@@ -8,7 +8,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 - `npm run own-install`: gives a git worktree nested in another checkout (`.work/<task>`) an install of its own, a copy of the outer one's; run it once, first. Without one the package's name, `ista` and biome's types would all be the outer checkout's, so `build`, `typecheck`, `lint` and vitest refuse (`scripts/own-install.ts`).
 - `npm test`: the quick suite, for iterating; it stops at the first failing test (`--bail=1`; pass file paths after `--` to narrow it), builds nothing (an example importing the package by name gets its sources) and skips the slow tier: `src/editor`'s tests, sweeps (`*.sweep.test.ts`: whole-corpus checks) and slow-tier work (`*.slow.test.ts`: the build run as users run it, Git repositories, whole example apps), each costing seconds. Name a test file by its tier (vitest.config.ts).
 - `npm run test:full`: every test, as `verify` runs them: the whole quick tier, then the slow tier only if quick passed, each run to the end so one run shows all of its failures.
-- `npm run test:nightly`: `test:full` with every random case of a property, where a day's runs draw one in five (`test/random-runs.ts`), and the tests needing a server of their own (`*.nightly.test.ts`).
+- `npm run test:nightly`: `test:full` with every random case of a property, where a day's runs draw one in five (`test/random-runs.ts`), and the tests needing a server or a browser of their own (`*.nightly.test.ts`); the browser is downloaded once per machine (`npx playwright install --only-shell chromium`).
 - `npm run lint`, `npm run fix` (format plus safe fixes).
 - `npm run site`: builds `website/` from the toolchain's last build, with its programs, templates, examples and links checked; verify ends with it.
 - `npm run cohesion`: `tsm cohesion` over the root's and the examples' TypeScript projects, against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).
@@ -24,6 +24,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
 - `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
+- `playground/`: the playground's page, React and Tailwind, importing the toolchain by its exports only. Read `playground/README.md` before adding to it.
 - `brand/`: the source of every logo, icon, avatar and the social card.
 - `skills/ista/`: the skill teaching agents Ista, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
 - `.vscode/extensions/ista/`: the VS Code extension, published as `istalang.ista` by pushing the tag `vscode-v<its version>`.
@@ -32,7 +33,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 
 - **Folders are by feature.** Inside a phase, they are by language construct.
 - **400 lines per file at most,** as the lint counts them (Biome's `noExcessiveLinesPerFile`): a comment or a template of several lines is one line, and an `.ista` file's docstrings are none. A file that outgrows the limit becomes `name/index.ts`, which keeps the entry's real logic, with the extracted parts beside it.
-- **No barrels or re-exports.** Import from the module that defines the thing.
+- **No barrels or re-exports.** Import from the module that defines the thing. The one exception is a package entry naming units of several modules (`@istalang/ista/compiler`): one barrel file, listed in `biome.jsonc`, which nothing inside the package imports through.
 - **Every file opens with a banner comment** giving the decisions and their reasons, never what the code already says. TSDoc on a function is 1–3 lines.
 - **DRY.** Every rule has one home, search for existence of similar impl before a new one. Before hand-rolling a subsystem, search for a maintained library.
 - **Coupling stays loose.** Phases talk through contracts (`compiler/syntax/`, later `definition/`). An open set of handlers is a typed table (`satisfies Record<Kind, Handler>`). Dependencies are passed in at composition roots, with no DI container and no import side effects.

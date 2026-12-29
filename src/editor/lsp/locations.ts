@@ -94,6 +94,18 @@ export function projectDocuments(
   };
 }
 
+/** `escaped` with its percent escapes read; undefined when one is malformed (`%zz`). */
+function unescaped(escaped: string): string | undefined {
+  try {
+    return decodeURIComponent(escaped);
+  } catch (error) {
+    if (error instanceof URIError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
 /** A Windows drive at the head of a file URL's path: `/C:/…`, which names the path `C:/…`. */
 const drivePath = /^\/[A-Za-z]:\//u;
 
@@ -103,8 +115,8 @@ export function fileOfUri(uri: string): string | undefined {
   if (url?.protocol !== 'file:') {
     return;
   }
-  const path = decodeURIComponent(url.pathname);
-  return normalize(drivePath.test(path) ? path.slice(1) : path);
+  const path = unescaped(url.pathname);
+  return path === undefined ? undefined : normalize(drivePath.test(path) ? path.slice(1) : path);
 }
 
 /**

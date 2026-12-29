@@ -39,10 +39,12 @@ ista init blank
 mkdir builds
 ```
 
-`buffer` and `util` stand in for two parts of Node.js that the runtime uses and a browser doesn't have. `util` also reads a setting of Node.js, so Vite must fill in its value:
+`buffer` and `util` stand in for two parts of Node.js that the runtime uses and a browser doesn't have. `util` also reads a setting of Node.js, so a bundler must fill in its value. The package holds both as `browserShims`, which Vite takes so:
 
 ```js title="vite.config.mjs"
-export default { define: { 'process.env.NODE_DEBUG': 'false' } };
+import { browserShims } from '@istalang/ista/browser-shims';
+
+export default { resolve: { alias: browserShims.alias }, define: browserShims.define };
 ```
 
 Put the program in `timer.ista` and build it. `--release` leaves out names and line numbers, for a smaller file:
@@ -79,7 +81,7 @@ Everything `start` runs is in memory. That includes [durable code](/reference/ma
 
 ## Another bundler
 
-Any other bundler needs the same two things under its own names: the packages `buffer` and `util` for the modules so called, and a value for `process.env.NODE_DEBUG`. The browser's console, or the bundler, tells which one is missing:
+Any other bundler needs the same two things under its own names, both read from `browserShims`: the packages `buffer` and `util` for the modules so called (`alias`), and a value for `process.env.NODE_DEBUG` (`define`). The browser's console, or the bundler, tells which one is missing:
 
 | Message | Missing |
 | --- | --- |
