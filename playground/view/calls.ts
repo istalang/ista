@@ -1,7 +1,7 @@
 /**
- * What a call passed and what came back, as Ista writes them (docs/work/playground/design.md
- * §10): each value written with the type the program's interface gives its place, so a struct
- * has its name. A call of no extern the build lists is written as its JSON alone says.
+ * The external calls left for the person (docs/work/playground/design.md §10), as the selection
+ * covers them: what the tab of the calls to answer counts, the timeline's words and the header's
+ * strip read the same list.
  */
 
 import type { EventOf, Viewed } from '@istalang/ista/playground';
