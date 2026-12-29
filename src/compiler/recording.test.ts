@@ -78,6 +78,32 @@ describe('a recording build', () => {
   });
 });
 
+describe('a recording build of a struct whose field default holds a statement', () => {
+  // The default is computed in an entry named after the struct (docs/arch/definition.md, Names),
+  // code of the person's as much as a function's body.
+  const definition = recordingBuild(
+    lines(
+      'fn chosen() -> Int: 1',
+      'struct Sized { value: Int = if chosen() > 0: 1 else: 2 }',
+      'live async fn main() -> Int:',
+      '  Sized{}.value',
+    ),
+  );
+
+  it('passes validation', () => {
+    expect(validationIssues(definition)).toEqual([]);
+  });
+
+  it('begins a statement only in an entry listing its variables', () => {
+    const telling = definition.functions.flatMap((entry) =>
+      entry.kind === 'code' && entry.instructions.some(({ kind }) => kind === 'statement')
+        ? [{ name: entry.name, listsVariables: entry.variables !== undefined }]
+        : [],
+    );
+    expect(telling.filter(({ listsVariables }) => !listsVariables)).toEqual([]);
+  });
+});
+
 /** The entries of `definition` holding something only a recording build writes, by name. */
 function recordedIn(definition: Definition): string[] {
   return definition.functions.flatMap((entry) => {
