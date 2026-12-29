@@ -67,7 +67,7 @@ export async function hostExternsOf(
 }
 
 /** The module in `file`, which its list names `host`, of the package copy `copy`, to load. */
-function addressOf(host: string, file: string, copy: string): HostAddress {
+export function addressOf(host: string, file: string, copy: string): HostAddress {
   return { host, url: hostModuleUrl(file), path: file, copy };
 }
 

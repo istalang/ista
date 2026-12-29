@@ -3,8 +3,8 @@ description: how a playground's session, runner and page fit — the two protoco
 owner: tech-lead
 status: active
 applies_to: ista
-last_verified: 2026-12-29
-last_updated: 2026-12-29
+last_verified: 2026-12-30
+last_updated: 2026-12-30
 tags: [playground, session, runner, host-modules]
 ---
 
@@ -31,6 +31,10 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
 - **Events are numbered within a session,** `<session>:<n>`. A stream asked from the last id heard
   goes on from it; otherwise it starts with what stands, not resumed. An event telling how a thing
   already stands is not told again, and a clean start drops what a run told.
+- **The log is bounded** (`session/event-log.ts`): of what stands it keeps the latest per thing,
+  of what tells a moment (a log, a save) the last ten thousand, and every `run` event whole, since
+  a page drops a run's state at a new run number. A page whose last id fell out of what is kept
+  starts over, not resumed.
 - **One path for every answer.** A module's result of an asynchronous extern is told to the
   session, never given to the program: the session lets it through (`settle`), as it does a
   person's, so it paces both, and checks both against the call's type by the build's own schemas.
@@ -61,12 +65,35 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's
   `playground` export, connects the stand-ins, watches the externs and drives the paced run.
   `thread-runner.ts` is its Node host; a page writes its worker's.
-- `page/`: the `Transport` a page reaches a session by (in-process here; HTTP and a worker's
-  messages are their shells'), `viewOf`, and `panelSessionOf`, the `session` a panel and its
-  `report` get. `page-outputs.ts` names what the page's build tells `ista dev`.
+- `page/`: the `Transport` a page reaches a session by (in-process, or over HTTP to `ista dev`:
+  `http-transport.ts`; a worker's messages are its shell's), `viewOf`, and `panelSessionOf`, the
+  `session` a panel and its `report` get. `local-addresses.ts` is the one home of `ista dev`'s
+  addresses and of a panel's key; `page-outputs.ts` names what the page's build tells `ista dev`.
 - `testing/`: `recordingBase`, `recordingCall` and `recordingSession`, for a plug-in's own tests,
   and fixtures of the record's answers. `testing/fixture/` is the repo's fixture project: a
   program and a mail host with two panels.
+
+## `ista dev`
+
+`src/cli/commands/dev/` is the local shell: the session in the CLI's process on a thread runner,
+behind a server on `127.0.0.1`.
+
+- **Builds** (`project-builds.ts`) come from the language service's workspace over the disk, the
+  entry and its manifest asked again each time; a build is told by its sources' digests and its
+  hosts, and one alike the last is not made. A host module's own edit shows at the next clean start.
+- **One loop for whatever moved** (`dev-playground.ts`): folders are watched, never files; after a
+  short settle the program is built again and each bundled panel a file of which moved is told
+  changed (`panel`), which loads it again whole.
+- **Panels** (`panels.ts`) are bundled by rolldown when first asked for, the page's shared modules
+  left as imports its import map answers, and **one stylesheet** is compiled by Tailwind over the
+  page's classes and every bundled panel's, so a panel's rule never outranks the page's.
+- **Who is answered** (`guard.ts`, `token.ts`): the token is the first part of every address, made
+  once per project and kept in `~/.ista/dev/` for the user alone; the `Host` must be the server's
+  own, and a foreign `Origin` or fetch site is refused. No CORS header is sent and nothing is
+  cached. The port is fixed (4780) unless `--port`, so an open page finds a restarted `ista dev`,
+  which answers as another session: the page starts over.
+- **The stream** is lines of JSON read by `fetch`; the page's transport reconnects from its last
+  id by itself and holds no stream while hidden.
 
 ## Where a change goes
 

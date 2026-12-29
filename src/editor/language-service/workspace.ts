@@ -75,6 +75,14 @@ export class Workspace {
     return [...this.#open.keys()];
   }
 
+  /**
+   * What lies under the open texts may have changed: the next program is loaded again, over the
+   * same texts. Whoever watches the files says so (`ista dev`); an editor's edits need not.
+   */
+  filesChanged(): void {
+    this.#open = new Map(this.#open);
+  }
+
   /** The open texts as they stand now: a map replaced, never changed, on every edit. */
   get openTexts(): OpenTexts {
     return this.#open;
