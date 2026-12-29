@@ -10,6 +10,11 @@
  *   an ES module standing for it has to be written with its names known.
  * - `classes.txt`: the page's class names, one per line, for the one stylesheet built over the
  *   page's and the panels'.
+ * - `styles.css`: the page's stylesheet as Tailwind reads it, its imports of its own files
+ *   written out and `@import "tailwindcss"` kept. `ista dev` compiles the one stylesheet from it,
+ *   so a panel's class reads the page's own tokens; the built `page.css` holds the page's classes
+ *   alone, and a second sheet for a panel's would outrank them (a later `.hidden` over the
+ *   page's `sm:block`).
  */
 
 /** The page's own files, by what each is. */
@@ -27,12 +32,15 @@ export interface PageOutputs {
   readonly sharedExports: Readonly<Record<string, readonly string[]>>;
   /** The page's class names. */
   readonly classes: readonly string[];
+  /** The page's stylesheet as Tailwind reads it. */
+  readonly styles: string;
 }
 
 const files = {
   imports: 'importmap.json',
   sharedExports: 'react-exports.json',
   classes: 'classes.txt',
+  styles: 'styles.css',
 } as const satisfies Record<keyof PageOutputs, string>;
 
 /** `outputs` as the files a build writes: each file's name to its text. */
@@ -41,6 +49,7 @@ export function writtenPageOutputs(outputs: PageOutputs): Readonly<Record<string
     [files.imports]: JSON.stringify({ imports: outputs.imports }),
     [files.sharedExports]: JSON.stringify(outputs.sharedExports),
     [files.classes]: outputs.classes.join('\n'),
+    [files.styles]: outputs.styles,
   };
 }
 
@@ -53,5 +62,6 @@ export function readPageOutputs(read: (file: string) => string): PageOutputs {
     classes: read(files.classes)
       .split('\n')
       .filter((name) => name !== ''),
+    styles: read(files.styles),
   };
 }
