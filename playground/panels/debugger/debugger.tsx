@@ -60,7 +60,7 @@ function Errors({ session }: { readonly session: BaseSession }): ReactNode {
       {errors.map(({ message, at }) => (
         <Row
           end={at === undefined ? '' : 'Open'}
-          endTone="ice"
+          endTone="wait"
           key={`${at?.path}:${at?.line}:${at?.column}:${message}`}
           onPress={
             at === undefined
@@ -74,7 +74,7 @@ function Errors({ session }: { readonly session: BaseSession }): ReactNode {
                   })
           }
           title={at === undefined ? 'The program' : `Line ${at.line}`}
-          tone="err"
+          tone="fail"
           value={message}
         />
       ))}

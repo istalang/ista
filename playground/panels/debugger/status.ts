@@ -44,11 +44,11 @@ const counted = (count: number, what: string): string[] => {
 function noBuild(build: EventOf<'build'> | undefined): Status | undefined {
   const built = buildStanding(build);
   if (built.kind === 'compiling') {
-    return { pill: { words: compilingWords(built.number), tone: 'ice' } };
+    return { pill: { words: compilingWords(built.number), tone: 'wait' } };
   }
   return built.kind === 'broken'
     ? {
-        pill: { words: NO_BUILD, tone: 'red' },
+        pill: { words: NO_BUILD, tone: 'fail' },
         message: `The code has ${errorsWords(built.errors)}, and there is no earlier build to fall back on. It can run once ${built.errors === 1 ? 'it is' : 'they are'} fixed.`,
       }
     : undefined;
@@ -60,7 +60,7 @@ function refused(viewed: Viewed): Status | undefined {
     return undefined;
   }
   return {
-    pill: { words: CANNOT_START, tone: 'red' },
+    pill: { words: CANNOT_START, tone: 'fail' },
     message:
       refusal.kind === 'unanswered'
         ? `Nothing answers ${refusal.extern}. It is an extern fn, so it must answer on the spot, and you cannot be asked. Add a host module that answers it.`
@@ -74,7 +74,7 @@ function replaying(viewed: Viewed, replay: Replay): Status {
   return {
     pill: {
       words: `Replay, step ${replay.step + 1} of ${(record?.last ?? replay.step) + 1}`,
-      tone: 'inverse',
+      tone: 'replay',
     },
     message: cut
       ? 'Earlier steps are no longer kept. A context keeps its latest steps.'
@@ -114,7 +114,7 @@ function ended(viewed: Viewed): Status | undefined {
   }
   const why = (endings[end.how] as (end: RunEnd, viewed: Viewed) => string)(end, viewed);
   return {
-    pill: { words: endedWords(viewed) ?? '', tone: endedWell(end) ? 'plain' : 'red' },
+    pill: { words: endedWords(viewed) ?? '', tone: endedWell(end) ? 'plain' : 'fail' },
     message: `${why} ${BEGINS_CLEAN}`,
   };
 }
@@ -124,7 +124,7 @@ function paused(viewed: Viewed): Status {
   const timers = timersOf(viewed).filter(({ due }) => due).length;
   const held = [...counted(answers, 'answer'), ...counted(timers, 'timer')].join(' and ');
   return {
-    pill: { words: 'Paused', tone: 'amber' },
+    pill: { words: 'Paused', tone: 'you' },
     message: held === '' ? 'Nothing is held right now.' : `Held: ${held}.`,
   };
 }
@@ -133,9 +133,9 @@ const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word
 
 const tones: Readonly<Record<StandingState, PillTone>> = {
   running: 'plain',
-  waiting: 'ice',
+  waiting: 'wait',
   finished: 'plain',
-  failed: 'red',
+  failed: 'fail',
   ended: 'plain',
 };
 
@@ -158,7 +158,7 @@ function live(viewed: Viewed): Status | undefined {
   }
   if (run.busySince !== undefined) {
     return {
-      pill: { words: 'Still running', tone: 'ice' },
+      pill: { words: 'Still running', tone: 'wait' },
       message: 'It has not reached an await, so it may be an endless loop. You can stop it.',
     };
   }
@@ -168,7 +168,7 @@ function live(viewed: Viewed): Status | undefined {
 function standing(viewed: Viewed, hasEditor: boolean): Status {
   const waiting = ranTree(viewed).filter((node) => node.standing.state === 'waiting').length;
   if (hasRan(viewed)) {
-    return { pill: { words: `${waiting} waiting`, tone: 'ice' } };
+    return { pill: { words: `${waiting} waiting`, tone: 'wait' } };
   }
   return {
     message: hasEditor

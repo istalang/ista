@@ -14,7 +14,7 @@
 import type { SourceSpan } from '@istalang/ista/playground';
 import { memo, type ReactNode } from 'react';
 
-export type LineMark = 'at' | 'bad' | 'replay' | 'ran' | 'dim';
+export type LineMark = 'at' | 'fail' | 'replay' | 'ran' | 'dim';
 
 /** What a span's text is, to the tone it is drawn in; one not named is plain. */
 const tones: Readonly<Record<string, string>> = {
@@ -31,13 +31,13 @@ const tones: Readonly<Record<string, string>> = {
 
 const marks: Readonly<Record<LineMark, string>> = {
   at: 'bg-ice-t shadow-[inset_3px_0_0_var(--color-ice)]',
-  bad: 'bg-err-t shadow-[inset_3px_0_0_var(--color-err)]',
+  fail: 'bg-err-t shadow-[inset_3px_0_0_var(--color-err)]',
   replay: 'bg-hover outline-dashed outline-1 -outline-offset-1 outline-ink',
   ran: '',
   dim: 'opacity-70',
 };
 
-const strong: ReadonlySet<LineMark> = new Set(['at', 'bad', 'replay', 'ran']);
+const strong: ReadonlySet<LineMark> = new Set(['at', 'fail', 'replay', 'ran']);
 
 interface Piece {
   readonly text: string;

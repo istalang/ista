@@ -77,12 +77,12 @@ function modeOf(
 ): { readonly words: string; readonly tone: PillTone } | undefined {
   const { run } = session.viewed;
   if (isReplay) {
-    return { words: 'Replay', tone: 'inverse' };
+    return { words: 'Replay', tone: 'replay' };
   }
   if (run?.life !== 'live' || run.busySince !== undefined) {
     return undefined;
   }
-  return run.paused ? { words: 'Paused', tone: 'amber' } : { words: 'Playing', tone: 'ice' };
+  return run.paused ? { words: 'Paused', tone: 'you' } : { words: 'Playing', tone: 'wait' };
 }
 
 /** What a press on a mark does: goes to it, moves the clock to it, or lets the next held through. */

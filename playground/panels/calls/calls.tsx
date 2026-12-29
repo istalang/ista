@@ -10,7 +10,7 @@ import type { EventOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
-import { Blocks, Card, Empty, Heading, PanelHead } from '../../kit/blocks/layout.tsx';
+import { Card, Empty, Heading, Panel } from '../../kit/blocks/layout.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
@@ -108,40 +108,35 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
   const { inside, elsewhere } = callsMade(viewed);
   const hasRun = hasRan(viewed);
   return (
-    <>
-      <PanelHead
-        about="Every call to the outside, newest first, under the module that answers it."
-        ended={endedWords(viewed)}
-        moved={mayHaveMoved(viewed)}
-        title="Calls"
-      />
-      <div className="min-h-0 flex-1 overflow-auto">
-        <Blocks>
-          {grouped(inside, viewed).map(({ host, title, calls }) => (
-            <div className="flex flex-col gap-3.5" key={host ?? ''}>
-              <Heading badge={<Badge tone="off">{counted(calls.length)}</Badge>}>{title}</Heading>
-              <Card>
-                <List>
-                  {calls.map((call) => (
-                    <CallRow call={call} key={call.call} session={session} />
-                  ))}
-                </List>
-              </Card>
-            </div>
-          ))}
-          {inside.length === 0 ? (
-            <Empty
-              title="No calls yet"
-              why={
-                hasRun
-                  ? 'This context has not called the outside.'
-                  : 'Nothing has run. Each call appears here with what was asked, what came back and who answered.'
-              }
-            />
-          ) : null}
-          <Elsewhere count={elsewhere} session={session} what="calls" />
-        </Blocks>
-      </div>
-    </>
+    <Panel
+      about="Every call to the outside, newest first, under the module that answers it."
+      ended={endedWords(viewed)}
+      moved={mayHaveMoved(viewed)}
+      title="Calls"
+    >
+      {grouped(inside, viewed).map(({ host, title, calls }) => (
+        <div className="flex flex-col gap-3.5" key={host ?? ''}>
+          <Heading badge={<Badge tone="off">{counted(calls.length)}</Badge>}>{title}</Heading>
+          <Card>
+            <List>
+              {calls.map((call) => (
+                <CallRow call={call} key={call.call} session={session} />
+              ))}
+            </List>
+          </Card>
+        </div>
+      ))}
+      {inside.length === 0 ? (
+        <Empty
+          title="No calls yet"
+          why={
+            hasRun
+              ? 'This context has not called the outside.'
+              : 'Nothing has run. Each call appears here with what was asked, what came back and who answered.'
+          }
+        />
+      ) : null}
+      <Elsewhere count={elsewhere} session={session} what="calls" />
+    </Panel>
   );
 }

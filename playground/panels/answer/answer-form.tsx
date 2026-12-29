@@ -60,7 +60,7 @@ const ways: Readonly<Record<Way, WayShown>> = {
     about: () => 'As if the service broke. The run ends. Contexts keep their last save.',
     label: 'message',
     send: 'Crash the call',
-    tone: 'bad',
+    tone: 'fail',
   },
 };
 

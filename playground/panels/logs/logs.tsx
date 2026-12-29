@@ -10,9 +10,9 @@
  */
 
 import type { ReactNode } from 'react';
-import { Input, TextField } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
-import { Actions, Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
+import { TextInput } from '../../kit/blocks/field.tsx';
+import { Actions, Empty, Panel } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { ranWords } from '../../kit/words/names.ts';
@@ -160,56 +160,47 @@ export function Logs({ session }: { readonly session: BaseSession }): ReactNode 
   const drawn = matching.slice(-filter.drawn);
   const count = (level: Level) => inside.filter((line) => line.level === level).length;
   return (
-    <>
-      <PanelHead
-        about="What the code wrote, oldest first."
-        ended={endedWords(viewed)}
-        moved={mayHaveMoved(viewed)}
-        title="Logs"
+    <Panel
+      about="What the code wrote, oldest first."
+      ended={endedWords(viewed)}
+      moved={mayHaveMoved(viewed)}
+      title="Logs"
+    >
+      <TextInput
+        isLabelShown={false}
+        label="Filter the lines"
+        onChange={(text) => setFilter((held) => ({ ...held, text }))}
+        placeholder="Filter"
+        value={filter.text}
       />
-      <div className="min-h-0 flex-1 overflow-auto">
-        <Blocks>
-          <TextField
-            aria-label="Filter the lines"
-            onChange={(text) => setFilter({ ...filter, text })}
-            value={filter.text}
-          >
-            <Input
-              className="min-h-[34px] w-full rounded-[7px] border border-line2 bg-bg px-2.5 py-1.5 font-mono text-[13px] text-ink small:min-h-11"
-              placeholder="Filter"
-              type="text"
-            />
-          </TextField>
-          <div>
-            <Segmented<Shown>
-              choices={[
-                { id: 'all', title: `All ${inside.length}` },
-                ...levels.map((id) => ({ id, title: `${titled(id)} ${count(id)}` })),
-              ]}
-              chosen={filter.level}
-              label="Level"
-              onChoose={(level) => setFilter({ ...filter, level })}
-            />
-          </div>
-          {matching.length > drawn.length ? (
-            <Actions note={`${matching.length - drawn.length} earlier lines`}>
-              <Button
-                onPress={() => setFilter({ ...filter, drawn: filter.drawn + shownAtOnce })}
-                tone="ghost"
-              >
-                {EARLIER}
-              </Button>
-            </Actions>
-          ) : null}
-          <Lines
-            drawn={drawn}
-            first={matching.length - drawn.length}
-            session={session}
-            why={emptyWhy(session, inside.length)}
-          />
-          <Elsewhere count={elsewhere} session={session} what="lines" />
-        </Blocks>
+      <div>
+        <Segmented<Shown>
+          choices={[
+            { id: 'all', title: `All ${inside.length}` },
+            ...levels.map((id) => ({ id, title: `${titled(id)} ${count(id)}` })),
+          ]}
+          chosen={filter.level}
+          label="Level"
+          onChoose={(level) => setFilter({ ...filter, level })}
+        />
       </div>
-    </>
+      {matching.length > drawn.length ? (
+        <Actions note={`${matching.length - drawn.length} earlier lines`}>
+          <Button
+            onPress={() => setFilter({ ...filter, drawn: filter.drawn + shownAtOnce })}
+            tone="ghost"
+          >
+            {EARLIER}
+          </Button>
+        </Actions>
+      ) : null}
+      <Lines
+        drawn={drawn}
+        first={matching.length - drawn.length}
+        session={session}
+        why={emptyWhy(session, inside.length)}
+      />
+      <Elsewhere count={elsewhere} session={session} what="lines" />
+    </Panel>
   );
 }

@@ -42,9 +42,9 @@ export interface FrameProps {
 
 const stripTones: Readonly<Record<StripShown['tone'], string>> = {
   plain: 'border-line bg-raise',
-  err: 'border-err-l bg-err-t',
+  fail: 'border-err-l bg-err-t',
   you: 'border-amber-l bg-amber-t',
-  ice: 'border-ice-l bg-ice-t',
+  wait: 'border-ice-l bg-ice-t',
 };
 
 function Strip({

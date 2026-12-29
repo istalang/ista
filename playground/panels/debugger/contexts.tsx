@@ -34,7 +34,7 @@ function timerRow(session: BaseSession, wait: WaitShown): WaitRow {
   return {
     title: 'a timer',
     end: isHeld ? 'Due, held' : 'Clock',
-    endTone: isHeld ? 'amber' : 'ice',
+    endTone: isHeld ? 'you' : 'wait',
     onPress: () => session.open(builtInIds.clock),
   };
 }
@@ -54,7 +54,7 @@ function callRow(session: BaseSession, call: EventOf<'call'>): WaitRow {
   return {
     title: `call ${callWords(call)}`,
     end: answeredIn(call),
-    endTone: call.state === 'held' ? 'amber' : 'ice',
+    endTone: call.state === 'held' ? 'you' : 'wait',
     onPress: () => session.open(call.toAnswer ? builtInIds.answer : builtInIds.calls, call.call),
   };
 }
@@ -75,7 +75,7 @@ function waitRow(session: BaseSession, wait: WaitShown): WaitRow {
   return {
     title: `context ${instance}`,
     end: 'context',
-    endTone: 'ice',
+    endTone: 'wait',
     onPress: () => session.select({ context: instance }),
   };
 }
@@ -120,7 +120,7 @@ export function Contexts({
             <Row
               depth={node.depth}
               end={stateWord(standingState(node.standing, ended))}
-              endTone={failed ? 'err' : 'mute'}
+              endTone={failed ? 'fail' : 'mute'}
               glyph={<Glyph square={node.isStart} state={standingState(node.standing, ended)} />}
               isCurrent={isOn}
               isOn={isOn}

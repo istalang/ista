@@ -11,7 +11,7 @@ import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista
 import { encodeJson } from '@istalang/ista/json';
 import type { ReactNode } from 'react';
 import { Fold } from '../../kit/blocks/fold.tsx';
-import { Blocks, Card, Empty, PanelHead, Text } from '../../kit/blocks/layout.tsx';
+import { Card, Empty, Panel, Text } from '../../kit/blocks/layout.tsx';
 import { Form } from '../../kit/form/form.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
@@ -72,33 +72,28 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
   const [open, setOpen] = usePageState<string | undefined>('start:open', build?.main);
   const top = refusalWords(viewed) ?? (isEnded(viewed) ? BEGINS_CLEAN : undefined);
   return (
-    <>
-      <PanelHead about="The functions of this program you may call." title="Start" />
-      <div className="min-h-0 flex-1 overflow-auto">
-        <Blocks>
-          {top === undefined ? null : <Text muted={true}>{top}</Text>}
-          {build === undefined ? (
-            <Empty
-              title="Waiting for a build that works"
-              why="This panel fills in when the build is ready."
-            />
-          ) : (
-            <Card>
-              {build.interface.starts.map((start) => (
-                <Fold
-                  detail={signature(start, build.interface.types.read)}
-                  isOpen={open === start.key}
-                  key={start.key}
-                  onToggle={() => setOpen(open === start.key ? undefined : start.key)}
-                  title={functionName(start.key)}
-                >
-                  <StartForm isMain={start.key === build.main} session={session} start={start} />
-                </Fold>
-              ))}
-            </Card>
-          )}
-        </Blocks>
-      </div>
-    </>
+    <Panel about="The functions of this program you may call." title="Start">
+      {top === undefined ? null : <Text muted={true}>{top}</Text>}
+      {build === undefined ? (
+        <Empty
+          title="Waiting for a build that works"
+          why="This panel fills in when the build is ready."
+        />
+      ) : (
+        <Card>
+          {build.interface.starts.map((start) => (
+            <Fold
+              detail={signature(start, build.interface.types.read)}
+              isOpen={open === start.key}
+              key={start.key}
+              onToggle={() => setOpen(open === start.key ? undefined : start.key)}
+              title={functionName(start.key)}
+            >
+              <StartForm isMain={start.key === build.main} session={session} start={start} />
+            </Fold>
+          ))}
+        </Card>
+      )}
+    </Panel>
   );
 }

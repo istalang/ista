@@ -20,8 +20,8 @@ import {
   within,
 } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Input, Label, TextArea, TextField } from 'react-aria-components';
 import { Button } from '../blocks/button.tsx';
+import { Labelled, TextInput } from '../blocks/field.tsx';
 import { Segmented } from '../blocks/segmented.tsx';
 import { typeWords } from '../schema/type-words.ts';
 import { chosenVariant, type Draft, emptyDraft, type Problems, typedJson, under } from './draft.ts';
@@ -37,54 +37,19 @@ interface FieldProps {
   readonly problems: Problems;
 }
 
-const input =
-  'min-h-[34px] w-full rounded-[7px] border border-line2 bg-bg px-2.5 py-1.5 font-mono text-[13px] text-ink small:min-h-11';
-
-function Named({
-  label,
-  type,
-  problem,
-  children,
-}: {
-  readonly label: string;
-  readonly type: string;
-  readonly problem: string | undefined;
-  readonly children: ReactNode;
-}): ReactNode {
-  return (
-    <div className="grid gap-[5px] text-[13px] text-ink">
-      <div>
-        {label}
-        <small className="ml-1.5 font-mono text-mute text-xs">{type}</small>
-      </div>
-      {children}
-      {problem === undefined ? null : <div className="text-err">{problem}</div>}
-    </div>
-  );
-}
+const JSON_LINES = 3;
 
 function TextValue({ label, path, typed, draft, onChange, problems }: FieldProps): ReactNode {
-  const shape = shapeOf(typed);
-  const type = typeWords(typed);
-  const problem = problems.get(path);
   return (
-    <TextField
-      className="grid gap-[5px] text-[13px] text-ink"
-      isInvalid={problem !== undefined}
+    <TextInput
+      hint={typeWords(typed)}
+      label={label}
+      // A type the dialect has no spelling for is typed in as JSON, which takes room.
+      lines={shapeOf(typed).kind === 'any' ? JSON_LINES : 1}
       onChange={(text) => onChange({ kind: 'text', text })}
+      problem={problems.get(path)}
       value={draft.kind === 'text' ? draft.text : ''}
-    >
-      <Label>
-        {label}
-        <small className="ml-1.5 font-mono text-mute text-xs">{type}</small>
-      </Label>
-      {shape.kind === 'any' ? (
-        <TextArea className={input} rows={3} />
-      ) : (
-        <Input className={input} type="text" />
-      )}
-      {problem === undefined ? null : <div className="text-err">{problem}</div>}
-    </TextField>
+    />
   );
 }
 
@@ -105,7 +70,7 @@ function Chosen({
   readonly children?: ReactNode;
 }): ReactNode {
   return (
-    <Named label={label} problem={problems.get(path)} type={typeWords(typed)}>
+    <Labelled hint={typeWords(typed)} label={label} problem={problems.get(path)}>
       <div>
         <Segmented
           choices={choices.map((id) => ({ id, title: id }))}
@@ -115,7 +80,7 @@ function Chosen({
         />
       </div>
       {children}
-    </Named>
+    </Labelled>
   );
 }
 
@@ -192,7 +157,7 @@ function Items(
   const schemaAt = (at: number) => (shape.kind === 'tuple' ? (shape.items[at] ?? {}) : shape.items);
   const changed = (next: readonly Draft[]) => onChange({ kind: 'items', items: next });
   return (
-    <Named label={label} problem={problems.get(path)} type={typeWords(typed)}>
+    <Labelled hint={typeWords(typed)} label={label} problem={problems.get(path)}>
       <Nested>
         {items.map((item, at) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: an item being typed has no identity but its place.
@@ -228,7 +193,7 @@ function Items(
           </div>
         )}
       </Nested>
-    </Named>
+    </Labelled>
   );
 }
 
@@ -238,19 +203,16 @@ function Entries(props: FieldProps & { readonly shape: Shape & { kind: 'map' } }
   const values = within(typed, shape.values);
   const changed = (next: typeof entries) => onChange({ kind: 'entries', entries: next });
   return (
-    <Named label={label} problem={problems.get(path)} type={typeWords(typed)}>
+    <Labelled hint={typeWords(typed)} label={label} problem={problems.get(path)}>
       <Nested>
         {entries.map((entry, at) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: an entry being typed has no identity but its place, its key changing as it is typed.
           <div className="flex flex-col gap-2" key={at}>
-            <TextField
-              className="grid gap-[5px] text-[13px] text-ink"
+            <TextInput
+              label={`${label} key ${at + 1}`}
               onChange={(key) => changed(entries.with(at, { ...entry, key }))}
               value={entry.key}
-            >
-              <Label>{`${label} key ${at + 1}`}</Label>
-              <Input className={input} type="text" />
-            </TextField>
+            />
             <ValueFields
               draft={entry.value}
               label={`${label} value ${at + 1}`}
@@ -276,7 +238,7 @@ function Entries(props: FieldProps & { readonly shape: Shape & { kind: 'map' } }
           >{`Add to ${label}`}</Button>
         </div>
       </Nested>
-    </Named>
+    </Labelled>
   );
 }
 
@@ -334,9 +296,9 @@ export function ValueFields(props: FieldProps): ReactNode {
       );
     case 'none':
       return (
-        <Named label={label} problem={undefined} type={typeWords(typed)}>
+        <Labelled hint={typeWords(typed)} label={label}>
           <div className="text-mute">{NONE}</div>
-        </Named>
+        </Labelled>
       );
     case 'optional':
       return <OptionalValue {...props} shape={shape} />;
@@ -347,7 +309,7 @@ export function ValueFields(props: FieldProps): ReactNode {
       return <Entries {...props} shape={shape} />;
     case 'struct':
       return (
-        <Named label={label} problem={problems.get(path)} type={typeWords(typed)}>
+        <Labelled hint={typeWords(typed)} label={label} problem={problems.get(path)}>
           <Nested>
             <FieldsOf
               drafts={draft.kind === 'fields' ? draft.fields : {}}
@@ -358,7 +320,7 @@ export function ValueFields(props: FieldProps): ReactNode {
               typed={typed}
             />
           </Nested>
-        </Named>
+        </Labelled>
       );
     case 'enum':
       return <Variants {...props} shape={shape} />;

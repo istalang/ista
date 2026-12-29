@@ -18,6 +18,7 @@ export {
   Tick,
 } from './blocks/badge.tsx';
 export { Button, type ButtonTone, LinkButton } from './blocks/button.tsx';
+export { Labelled, TextInput } from './blocks/field.tsx';
 export { Fold } from './blocks/fold.tsx';
 export {
   Actions,
@@ -26,6 +27,7 @@ export {
   Empty,
   ErrorBox,
   Heading,
+  Panel,
   PanelHead,
   Text,
 } from './blocks/layout.tsx';

@@ -9,6 +9,24 @@ import { Badge } from './badge.tsx';
 
 const MOVED = 'Lines may have moved';
 
+/**
+ * A panel as every one is laid out: its head, and its blocks under it in a box that scrolls by
+ * itself, so the head stays in sight.
+ */
+export function Panel({
+  children,
+  ...head
+}: Parameters<typeof PanelHead>[0] & { readonly children: ReactNode }): ReactNode {
+  return (
+    <>
+      <PanelHead {...head} />
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Blocks>{children}</Blocks>
+      </div>
+    </>
+  );
+}
+
 /** A panel's name, what it is and whose, and how it stands when that is not as usual. */
 export function PanelHead({
   title,

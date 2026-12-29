@@ -5,7 +5,7 @@
 
 import type { ProgramInterface } from '@istalang/ista/interface';
 import type { EventOf } from '@istalang/ista/playground';
-import { written } from '../../kit/kit.ts';
+import { written } from '../../kit/words/values.ts';
 import { externOf } from '../shared/call-values.ts';
 
 /** What `call` was answered with; undefined while it has no answer. */

@@ -33,7 +33,7 @@ export function standingMarks(viewed: Viewed, module: string): Marks {
   }
   for (const { at, severity } of viewed.build?.diagnostics ?? []) {
     if (at?.module === module && severity === 'error') {
-      marked.set(at.line, 'bad');
+      marked.set(at.line, 'fail');
     }
   }
   return { marked, values: new Map() };

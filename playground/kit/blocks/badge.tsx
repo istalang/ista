@@ -2,6 +2,10 @@
  * The page's small marks (the canvas, Blocks: badges): a badge saying who answered or how
  * something stands, a pill for the state of the whole, and the glyph of a context's state.
  *
+ * A tone is named for what it says, never for its colour, and the same in every block: `wait`
+ * for what waits or is being made, `you` for what is the person's to do or did, `fail` for an
+ * error, `done`, `off` and `mute` for what is over or beside the point.
+ *
  * Shape says it first and colour repeats it, so none reads by colour alone: a person's answer is
  * filled, a stand-in's dashed, a real service's outlined green.
  */
@@ -49,14 +53,14 @@ export function Badge({
   );
 }
 
-export type PillTone = 'plain' | 'ice' | 'amber' | 'red' | 'inverse';
+export type PillTone = 'plain' | 'wait' | 'you' | 'fail' | 'replay';
 
 const pillTones: Readonly<Record<PillTone, string>> = {
   plain: 'border-line2 bg-raise text-ink',
-  ice: 'border-ice-l bg-ice-t text-ice',
-  amber: 'border-amber bg-amber text-on',
-  red: 'border-err-l bg-err-t text-err',
-  inverse: 'border-ink bg-ink text-bg',
+  wait: 'border-ice-l bg-ice-t text-ice',
+  you: 'border-amber bg-amber text-on',
+  fail: 'border-err-l bg-err-t text-err',
+  replay: 'border-ink bg-ink text-bg',
 };
 
 /** The state of the whole, said once: a status the page announces. */

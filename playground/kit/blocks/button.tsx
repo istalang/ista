@@ -10,7 +10,7 @@
 import type { ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 
-export type ButtonTone = 'plain' | 'primary' | 'you' | 'bad' | 'ghost';
+export type ButtonTone = 'plain' | 'primary' | 'you' | 'fail' | 'ghost';
 
 const shape =
   'inline-flex min-h-8 cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg border px-3 py-[5px] text-[13px] font-medium disabled:cursor-default disabled:opacity-45 small:min-h-11';
@@ -19,7 +19,7 @@ const tones: Readonly<Record<ButtonTone, string>> = {
   plain: 'border-line2 bg-raise text-ink hover:border-line3 hover:bg-hover',
   primary: 'border-ice bg-ice text-on hover:brightness-108',
   you: 'border-amber bg-amber text-on hover:brightness-108',
-  bad: 'border-err-l bg-transparent text-err',
+  fail: 'border-err-l bg-transparent text-err',
   ghost: 'border-transparent bg-transparent px-2 text-mute hover:bg-raise hover:text-ink',
 };
 

@@ -25,7 +25,7 @@ export function Variables({ stack }: { readonly stack: VariablesAnswer | undefin
     return <Row title={NONE} tone="mute" />;
   }
   return frame.variables.map(({ name, value }) => (
-    <Row key={name} mono={true} title={`${name}:`} tone="ice" value={recordedWords(value)} />
+    <Row key={name} mono={true} title={`${name}:`} tone="wait" value={recordedWords(value)} />
   ));
 }
 
@@ -54,7 +54,7 @@ export function CallStack({
     ) : (
       <Row
         end={siteWords(site, session.viewed.build?.taken)}
-        endTone={old ? 'mute' : 'ice'}
+        endTone={old ? 'mute' : 'wait'}
         isCurrent={frame === shown?.frame}
         key={frame}
         mono={true}

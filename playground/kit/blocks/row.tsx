@@ -7,13 +7,13 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
-export type RowTone = 'plain' | 'ice' | 'amber' | 'err' | 'mute';
+export type RowTone = 'plain' | 'wait' | 'you' | 'fail' | 'mute';
 
 const tones: Readonly<Record<RowTone, string>> = {
   plain: 'text-ink',
-  ice: 'text-ice',
-  amber: 'text-amber',
-  err: 'text-err',
+  wait: 'text-ice',
+  you: 'text-amber',
+  fail: 'text-err',
   mute: 'text-mute',
 };
 

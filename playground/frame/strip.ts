@@ -20,7 +20,7 @@ import { startRefusal } from '../view/run.ts';
 export type StripDo = 'reset' | 'keep' | 'tryAgain' | 'copy' | 'takeBuild' | 'stay' | 'dismiss';
 
 export interface StripShown {
-  readonly tone: 'plain' | 'err' | 'you' | 'ice';
+  readonly tone: 'plain' | 'fail' | 'you' | 'wait';
   readonly words: string;
   readonly actions: readonly {
     readonly title: string;
@@ -46,7 +46,7 @@ function refusedStrip(viewed: Viewed): StripShown | undefined {
   }
   const error = refusal.refusals.join(' ');
   return {
-    tone: 'err',
+    tone: 'fail',
     words: `${error} Nothing was started.`,
     actions: [
       { title: 'Try again', tone: 'plain', does: 'tryAgain' },
@@ -60,7 +60,7 @@ function buildStrip({ build }: Viewed, stayedBehind: number | undefined): StripS
   const standing = buildStanding(build);
   if (standing.kind === 'behind') {
     return {
-      tone: 'err',
+      tone: 'fail',
       words: `The code has ${errorsWords(standing.errors)}. You are still using build ${standing.using}, which does not include your last edits.`,
       actions: [],
     };
@@ -70,7 +70,7 @@ function buildStrip({ build }: Viewed, stayedBehind: number | undefined): StripS
   }
   const { using, offered } = standing;
   return {
-    tone: 'ice',
+    tone: 'wait',
     words: `Build ${offered} is ready. Switching starts clean: what is running ends, and the clock and every panel start over.`,
     actions: [
       { title: `Switch to build ${offered}`, tone: 'primary', does: 'takeBuild' },

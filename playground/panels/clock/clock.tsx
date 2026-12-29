@@ -11,18 +11,10 @@
 
 import { streamOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
-import { Input, Label, TextField } from 'react-aria-components';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
-import {
-  Actions,
-  Blocks,
-  Card,
-  Empty,
-  Heading,
-  PanelHead,
-  Text,
-} from '../../kit/blocks/layout.tsx';
+import { TextInput } from '../../kit/blocks/field.tsx';
+import { Actions, Card, Empty, Heading, Panel, Text } from '../../kit/blocks/layout.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
@@ -72,10 +64,6 @@ const MOVE_TO_IT = 'Move to it';
 const NEVER_WENT_OFF = 'Never went off';
 const DUE_HELD = 'Due, held';
 
-const field = 'grid gap-[5px] text-[13px] text-ink';
-const input =
-  'min-h-[34px] w-full rounded-[7px] border border-line2 bg-bg px-2.5 py-1.5 font-mono text-[13px] text-ink small:min-h-11';
-
 function MoveForms({
   session,
   now,
@@ -90,10 +78,14 @@ function MoveForms({
   ) => {
     session
       .send({ kind: 'clock', move: to })
+      // Said over what is typed by then: more may have been typed while it was awaited.
       .then((answer) =>
-        setMoving({ ...moving, [said]: answer.kind === 'refused' ? answer.why : undefined }),
+        setMoving((held) => ({
+          ...held,
+          [said]: answer.kind === 'refused' ? answer.why : undefined,
+        })),
       )
-      .catch((error: unknown) => setMoving({ ...moving, [said]: String(error) }));
+      .catch((error: unknown) => setMoving((held) => ({ ...held, [said]: String(error) })));
   };
   const moveBy = () => {
     const amount = Number(moving.amount);
@@ -121,16 +113,13 @@ function MoveForms({
       <Card>
         <div className="flex flex-col gap-3 p-[13px]">
           <Heading>{MOVE_FORWARD}</Heading>
-          <TextField
-            className={field}
-            isInvalid={moving.problem !== undefined}
-            onChange={(amount) => setMoving({ ...moving, amount, problem: undefined })}
+          <TextInput
+            keys="decimal"
+            label={AMOUNT}
+            onChange={(amount) => setMoving((held) => ({ ...held, amount, problem: undefined }))}
+            problem={moving.problem}
             value={moving.amount}
-          >
-            <Label>{AMOUNT}</Label>
-            <Input className={input} inputMode="decimal" type="text" />
-            {moving.problem === undefined ? null : <div className="text-err">{moving.problem}</div>}
-          </TextField>
+          />
           <div>
             <Segmented
               choices={(Object.keys(durations) as Unit[]).map((id) => ({ id, title: id }))}
@@ -154,21 +143,13 @@ function MoveForms({
       <Card>
         <div className="flex flex-col gap-3 p-[13px]">
           <Heading>{GO_TO_A_DATE}</Heading>
-          <TextField
-            className={field}
-            isInvalid={moving.dateProblem !== undefined}
-            onChange={(to) => setMoving({ ...moving, to, dateProblem: undefined })}
+          <TextInput
+            hint={DATE_FORM}
+            label={DATE_AND_TIME}
+            onChange={(to) => setMoving((held) => ({ ...held, to, dateProblem: undefined }))}
+            problem={moving.dateProblem}
             value={moving.to}
-          >
-            <Label>
-              {DATE_AND_TIME}
-              <small className="ml-1.5 font-mono text-mute text-xs">{DATE_FORM}</small>
-            </Label>
-            <Input className={input} type="text" />
-            {moving.dateProblem === undefined ? null : (
-              <div className="text-err">{moving.dateProblem}</div>
-            )}
-          </TextField>
+          />
           <Actions>
             <Button onPress={goTo} tone="primary">
               {GO}
@@ -245,47 +226,42 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
   const now = viewed.clock;
   const paused = viewed.run?.paused === true;
   return (
-    <>
-      <PanelHead
-        about="It started at the real time. It moves when you move it, or by itself while playing."
-        ended={endedWords(viewed)}
-        moved={mayHaveMoved(viewed)}
-        title="Clock"
-      />
-      <div className="min-h-0 flex-1 overflow-auto">
-        <Blocks>
-          <div className="font-medium font-mono text-[26px] text-ink tracking-[-0.03em]">
-            {now === undefined ? 'No time yet' : `${dayAndTime(now)} UTC`}
-          </div>
-          {ended || now === undefined ? null : <MoveForms now={now} session={session} />}
-          <Heading>{ended ? 'Was due' : 'Due next'}</Heading>
-          {inside.length === 0 ? (
-            <Empty title="Nothing is due" why={emptyWhy(session, elsewhere)} />
-          ) : (
-            <Card>
-              <List>
-                {inside.map((timer) => (
-                  <TimerRow
-                    ended={ended}
-                    key={`${streamOf(timer.of)}:${timer.at}`}
-                    now={now ?? 0}
-                    session={session}
-                    timer={timer}
-                  />
-                ))}
-              </List>
-            </Card>
-          )}
-          <Elsewhere count={elsewhere} session={session} what="due" />
-          {ended ? null : (
-            <Text muted={true}>
-              {paused
-                ? 'Paused: timers you move past are due, and held until you press Forward.'
-                : 'Moving past several timers sets them off in order, in every context.'}
-            </Text>
-          )}
-        </Blocks>
+    <Panel
+      about="It started at the real time. It moves when you move it, or by itself while playing."
+      ended={endedWords(viewed)}
+      moved={mayHaveMoved(viewed)}
+      title="Clock"
+    >
+      <div className="font-medium font-mono text-[26px] text-ink tracking-[-0.03em]">
+        {now === undefined ? 'No time yet' : `${dayAndTime(now)} UTC`}
       </div>
-    </>
+      {ended || now === undefined ? null : <MoveForms now={now} session={session} />}
+      <Heading>{ended ? 'Was due' : 'Due next'}</Heading>
+      {inside.length === 0 ? (
+        <Empty title="Nothing is due" why={emptyWhy(session, elsewhere)} />
+      ) : (
+        <Card>
+          <List>
+            {inside.map((timer) => (
+              <TimerRow
+                ended={ended}
+                key={`${streamOf(timer.of)}:${timer.at}`}
+                now={now ?? 0}
+                session={session}
+                timer={timer}
+              />
+            ))}
+          </List>
+        </Card>
+      )}
+      <Elsewhere count={elsewhere} session={session} what="due" />
+      {ended ? null : (
+        <Text muted={true}>
+          {paused
+            ? 'Paused: timers you move past are due, and held until you press Forward.'
+            : 'Moving past several timers sets them off in order, in every context.'}
+        </Text>
+      )}
+    </Panel>
   );
 }
