@@ -37,6 +37,7 @@ import {
   textCodecs,
   writeThrough,
 } from '../../../../foundation/language/well-known/codecs.ts';
+import { variantTagKey } from '../../../../foundation/language/well-known/variants.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -64,7 +65,6 @@ import {
   type JsonField,
   jsonTraits,
   type SkippedValue,
-  variantTagKey,
 } from '../../surface/declared/json-form.ts';
 import { admitsNone } from '../../types/algebra/index.ts';
 import { unaliased } from '../../types/parts/spellings.ts';

@@ -3,7 +3,7 @@
  * what it returns. Read off the schema (shape.ts), so a struct and an enum go by their names.
  */
 
-import { shapeOf, type Typed, within } from './shape.ts';
+import { shapeOf, type Typed, within } from '@istalang/ista/playground';
 
 /** The type `typed` describes: `Int`, `Array<String>`, `Leave`, `String?`. */
 export function typeWords(typed: Typed): string {

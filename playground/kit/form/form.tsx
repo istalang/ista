@@ -9,10 +9,10 @@
  */
 
 import type { JsonValue } from '@istalang/ista/interface';
+import type { Typed } from '@istalang/ista/playground';
 import { type ReactNode, useState } from 'react';
 import { Button } from '../blocks/button.tsx';
 import { Actions } from '../blocks/layout.tsx';
-import type { Typed } from '../schema/shape.ts';
 import { type Draft, emptyDraft, filled, type Problems } from './draft.ts';
 import { ValueFields } from './value-fields.tsx';
 

@@ -5,9 +5,9 @@
  */
 
 import type { JsonValue } from '@istalang/ista/interface';
+import { type Typed, variantTagKey } from '@istalang/ista/playground';
 import type { Arbitrary } from 'fast-check';
 import fc from '../../../test/fast-check.ts';
-import { type Typed, variantTag } from './shape.ts';
 
 /** A type, and a value of it as its JSON decodes: every whole number a `BigInt`. */
 interface Sample {
@@ -34,16 +34,16 @@ const leaves: Arbitrary<Sample> = fc.constantFrom(
 
 function fieldsSample(fields: readonly (readonly [string, Sample])[], tag?: string): Sample {
   const properties = Object.fromEntries(fields.map(([name, { schema }]) => [name, schema]));
-  const tagged = tag === undefined ? {} : { [variantTag]: { const: tag } };
+  const tagged = tag === undefined ? {} : { [variantTagKey]: { const: tag } };
   return sample(
     {
       type: 'object',
       properties: { ...tagged, ...properties },
-      required: [...(tag === undefined ? [] : [variantTag]), ...fields.map(([name]) => name)],
+      required: [...(tag === undefined ? [] : [variantTagKey]), ...fields.map(([name]) => name)],
     },
     fc
       .record(Object.fromEntries(fields.map(([name, { value }]) => [name, value])))
-      .map((made) => (tag === undefined ? made : { [variantTag]: tag, ...made })),
+      .map((made) => (tag === undefined ? made : { [variantTagKey]: tag, ...made })),
   );
 }
 

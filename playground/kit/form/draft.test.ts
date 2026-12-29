@@ -4,9 +4,9 @@
  */
 
 import { encodeJson } from '@istalang/ista/json';
+import type { Typed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import fc from '../../../test/fast-check.ts';
-import type { Typed } from '../schema/shape.ts';
 import { typedValues } from '../schema/typed.test-kit.ts';
 import { draftOf, emptyDraft, filled } from './draft.ts';
 

@@ -43,13 +43,13 @@ How the parts fit: `docs/arch/playground.md`.
 - draw a page around a session → `Frame` (`playground/frame/frame.tsx`); the page `ista dev` serves → `LocalPage` (`playground/local/local-page.tsx`)
 - build a panel from the page's own blocks → `playground/kit/blocks/` (`Button`, `Badge`, `Pill`, `Segmented`, `PanelHead`, `Card`, `Empty`, `ErrorBox`, `List`, `Item`, `Table`, `Fold`, `Row`); never a button or a pill styled again
 - ask a person for a value of a type of the interface → `Form` (`playground/kit/form/form.tsx`); hold the draft yourself → `ValueFields` with `emptyDraft`, `draftOf`, `filled` (`playground/kit/form/draft.ts`)
-- read an interface's schema as its shape → `shapeOf` (`playground/kit/schema/shape.ts`), the workspace's one reader of the dialect
+- read an interface's schema as its shape → `shapeOf` (`src/definition/formats/interface-shape.ts`), the one reader of the dialect, for the package and a page alike
 - write a value as Ista writes it → `written`, `writtenValue` (`playground/kit/words/values.ts`); a time, a span → `playground/kit/words/times.ts`; who ran something → `ranWords` (`playground/kit/words/names.ts`)
 - show source read only, with marked lines → `SourceView` (`playground/kit/source/source-view.tsx`)
 - keep what a person set on the page across a panel's unmounting → `usePageState` (`playground/kit/page-state.ts`); never component state for it
 - ask the session something by a key and hold the answer → `useAsked` (`playground/kit/use-asked.ts`)
-- read what the selection covers of a list, and count the rest → `scopeOf`, `scoped` (`playground/panels/shared/scope.ts`)
-- send a command whose only answer worth showing is a refusal → `tell` (`playground/panels/shared/base-session.ts`)
+- read what the selection covers of a list, and count the rest → `scopeOf`, `scoped` (`playground/view/scope.ts`)
+- send a command whose only answer worth showing is a refusal → `tell` (`playground/view/base-session.ts`)
 
 ## Test kits
 

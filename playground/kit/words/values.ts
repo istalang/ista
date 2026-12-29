@@ -17,9 +17,9 @@ import {
   shapeOf,
   type Typed,
   untyped,
-  variantTag,
+  variantTagKey,
   within,
-} from '../schema/shape.ts';
+} from '@istalang/ista/playground';
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -38,7 +38,7 @@ export function decoded(text: JsonText): unknown {
 function named(fields: Fields, shapes: readonly FieldShape[], typed: Typed): string[] {
   const schemas = new Map(shapes.map((field) => [field.name, field.schema]));
   return Object.entries(fields)
-    .filter(([name]) => name !== variantTag)
+    .filter(([name]) => name !== variantTagKey)
     .map(
       ([name, value]) => `${name}: ${writtenValue(value, within(typed, schemas.get(name) ?? {}))}`,
     );
@@ -46,12 +46,12 @@ function named(fields: Fields, shapes: readonly FieldShape[], typed: Typed): str
 
 /** A variant: its name alone, its one field by position, or its fields by name. */
 function variant(fields: Fields, shapes: readonly FieldShape[], typed: Typed): string {
-  const name = String(fields[variantTag]);
+  const name = String(fields[variantTagKey]);
   const given = named(fields, shapes, typed);
   if (given.length === 0) {
     return name;
   }
-  const [only] = Object.entries(fields).filter(([key]) => key !== variantTag);
+  const [only] = Object.entries(fields).filter(([key]) => key !== variantTagKey);
   return given.length === 1 && only !== undefined
     ? `${name}(${writtenValue(only[1], within(typed, shapes[0]?.schema ?? {}))})`
     : `${name}(${given.join(', ')})`;
@@ -65,9 +65,9 @@ function object(fields: Fields, shape: Shape, typed: Typed): string {
     );
     return entries.length === 0 ? '[:]' : `[${entries.join(', ')}]`;
   }
-  if (typeof fields[variantTag] === 'string') {
+  if (typeof fields[variantTagKey] === 'string') {
     const variants = shape.kind === 'enum' ? shape.variants : [];
-    const shapes = variants.find(({ name }) => name === fields[variantTag])?.fields ?? [];
+    const shapes = variants.find(({ name }) => name === fields[variantTagKey])?.fields ?? [];
     return variant(fields, shapes, typed);
   }
   const struct = shape.kind === 'struct' ? shape : undefined;

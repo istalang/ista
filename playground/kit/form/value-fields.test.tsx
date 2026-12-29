@@ -6,10 +6,10 @@
  */
 
 import { encodeJson } from '@istalang/ista/json';
+import type { Typed } from '@istalang/ista/playground';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import fc from '../../../test/fast-check.ts';
-import type { Typed } from '../schema/shape.ts';
 import { typedValues } from '../schema/typed.test-kit.ts';
 import { type Draft, draftOf } from './draft.ts';
 import { Form } from './form.tsx';

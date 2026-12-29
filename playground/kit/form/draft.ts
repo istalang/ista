@@ -21,9 +21,9 @@ import {
   type Shape,
   shapeOf,
   type Typed,
-  variantTag,
+  variantTagKey,
   within,
-} from '../schema/shape.ts';
+} from '@istalang/ista/playground';
 
 export type Draft =
   | { readonly kind: 'text'; readonly text: string }
@@ -151,7 +151,7 @@ export function draftOf(value: unknown, typed: Typed): Draft {
     case 'struct':
       return { kind: 'fields', fields: fieldDraftsOf(value, shape.fields, typed) };
     default: {
-      const chosen = String(fieldsOfValue(value)[variantTag]);
+      const chosen = String(fieldsOfValue(value)[variantTagKey]);
       const fields = shape.variants.find(({ name }) => name === chosen)?.fields ?? [];
       return { kind: 'variant', chosen, fields: fieldDraftsOf(value, fields, typed) };
     }
@@ -267,7 +267,7 @@ class Reading {
       return this.#problem(path, 'Choose one');
     }
     const fields = this.#fields(draft.fields, variant.fields, typed, path);
-    return fields === missing ? missing : { [variantTag]: variant.name, ...(fields as Fields) };
+    return fields === missing ? missing : { [variantTagKey]: variant.name, ...(fields as Fields) };
   }
 
   /** The value of `draft` as a value of `typed`, or `missing` with its problems noted. */

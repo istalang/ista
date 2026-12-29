@@ -55,12 +55,6 @@ export type JsonField = FieldMember & { readonly key: string } & (
 /** A field's own codec (§17.4), by what it writes, with its calls each way. */
 type FieldCodec = { readonly kind: 'bigInt' } & Readonly<Record<JsonDirection, FunctionCall>>;
 
-/**
- * The key naming an enum value's variant in its JSON object (§17.4), which the json module's
- * helpers are given, so no field of a variant may take it.
- */
-export const variantTagKey = '_type';
-
 interface JsonVariant {
   readonly name: string;
   readonly fields: readonly JsonField[];

@@ -1,6 +1,6 @@
 /**
- * What a schema of a program's interface says a value is (`@istalang/ista/interface`), as the one
- * reading both the forms and the printing of values go by.
+ * What a schema of a program's interface says a value is (interface.ts), as the one reading the
+ * forms and the printing of values of a page go by, and whatever else reads a type off a schema.
  *
  * - **The dialect is the toolchain's own, and closed:** the interface's schemas are written by one
  *   writer, for the language's types, so each kind of type has one spelling, read here. A schema
@@ -11,7 +11,8 @@
  *   digits (`@JsonBigInt`) is an integer here, since the page keeps every integer as its digits.
  */
 
-import type { JsonValue, ProgramInterface } from '@istalang/ista/interface';
+import { variantTagKey } from '../../foundation/language/well-known/variants.ts';
+import type { JsonValue, ProgramInterface } from './interface.ts';
 
 /** A schema with the named types its `$ref`s lead to: one direction of an interface's. */
 export interface Typed {
@@ -26,7 +27,7 @@ export interface FieldShape {
   readonly required: boolean;
 }
 
-interface VariantShape {
+export interface VariantShape {
   readonly name: string;
   readonly fields: readonly FieldShape[];
 }
@@ -48,9 +49,6 @@ export type Shape =
       readonly variants: readonly VariantShape[];
     }
   | { readonly kind: 'literals'; readonly values: readonly JsonValue[] };
-
-/** The key of a variant's tag in an enum's JSON (§17.4). */
-export const variantTag = '_type';
 
 interface Stated {
   readonly [key: string]: JsonValue;
@@ -86,10 +84,10 @@ function fieldsOf(schema: Stated, but?: string): FieldShape[] {
 }
 
 function variantOf(schema: JsonValue): VariantShape | undefined {
-  const tag = isStated(schema) && isStated(schema.properties) && schema.properties[variantTag];
+  const tag = isStated(schema) && isStated(schema.properties) && schema.properties[variantTagKey];
   const name = isStated(tag) ? tag.const : undefined;
   return isStated(schema) && typeof name === 'string'
-    ? { name, fields: fieldsOf(schema, variantTag) }
+    ? { name, fields: fieldsOf(schema, variantTagKey) }
     : undefined;
 }
 

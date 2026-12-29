@@ -3,8 +3,8 @@
  * its JSON alone says where the page has no type.
  */
 
+import type { Typed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import type { Typed } from '../schema/shape.ts';
 import { typeWords } from '../schema/type-words.ts';
 import { written } from './values.ts';
 

@@ -12,12 +12,9 @@
 import type { Register } from '../../../../definition/operands.ts';
 import { codecHelpers } from '../../../../foundation/language/well-known/codecs.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { variantTagKey } from '../../../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import {
-  type DerivedForm,
-  type JsonField,
-  variantTagKey,
-} from '../../../checker/surface/declared/json-form.ts';
+import type { DerivedForm, JsonField } from '../../../checker/surface/declared/json-form.ts';
 import type { Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/literals.ts';
 import { isPrimitive, stringType } from '../../../checker/types/type/primitives.ts';

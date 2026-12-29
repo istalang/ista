@@ -11,6 +11,16 @@
  */
 
 export {
+  type FieldShape,
+  type Shape,
+  shapeOf,
+  type Typed,
+  untyped,
+  within,
+} from '../definition/formats/interface-shape.ts';
+export { variantTagKey } from '../foundation/language/well-known/variants.ts';
+export type { Site } from '../runtime/instance-state.ts';
+export {
   type BuildDiagnostic,
   builtFromWorkspace,
   type WorkspaceBuild,
@@ -49,7 +59,6 @@ export type {
   WaitShown,
 } from './protocol/page-events.ts';
 export { type RanBy, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
-export type { Site } from '../runtime/instance-state.ts';
 export type {
   FrameShown,
   RecordedStep,

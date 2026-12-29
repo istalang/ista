@@ -3,7 +3,7 @@
  * type a program's interface describes, drawn from its schema, over a draft its owner keeps
  * (draft.ts).
  *
- * - **Hand-written over the toolchain's own schema dialect,** which is closed (schema/shape.ts).
+ * - **Hand-written over the toolchain's own schema dialect,** which is closed (`shapeOf`, the package's).
  *   A general JSON Schema form library was weighed and left: `@rjsf/core` and `@jsonforms/react`
  *   both keep an integer as a JavaScript number, so a whole number past 2^53 would need a field
  *   of our own for every integer; both bring a validator (ajv) for a check the session already
@@ -12,11 +12,17 @@
  * - A part that repeats (an array's items, a map's entries) is added and removed one by one.
  */
 
+import {
+  type FieldShape,
+  type Shape,
+  shapeOf,
+  type Typed,
+  within,
+} from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Input, Label, TextArea, TextField } from 'react-aria-components';
 import { Button } from '../blocks/button.tsx';
 import { Segmented } from '../blocks/segmented.tsx';
-import { type FieldShape, type Shape, shapeOf, type Typed, within } from '../schema/shape.ts';
 import { typeWords } from '../schema/type-words.ts';
 import { chosenVariant, type Draft, emptyDraft, type Problems, typedJson, under } from './draft.ts';
 

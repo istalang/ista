@@ -11,6 +11,7 @@
 
 import type { InterfaceExtern, JsonValue, ProgramInterface } from '@istalang/ista/interface';
 import { encodeJson } from '@istalang/ista/json';
+import type { Typed } from '@istalang/ista/playground';
 import {
   type Commands,
   type EventOf,
@@ -25,7 +26,6 @@ import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { type Draft, emptyDraft, filled, type Problems } from '../../kit/form/draft.ts';
 import { ValueFields } from '../../kit/form/value-fields.tsx';
 import { usePageState } from '../../kit/page-state.ts';
-import type { Typed } from '../../kit/schema/shape.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { callWords } from '../../view/run.ts';

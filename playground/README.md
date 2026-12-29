@@ -49,7 +49,7 @@ session's events (`viewOf`).
   Tailwind over them. The examples use it already. A styled set (Radix Themes, MUI) would fight
   the canvas; headless hooks alone (`react-aria`) are the same library with more wiring.
 - **Forms: hand-written** (`kit/form/`). The interface's schemas are a closed dialect of a dozen
-  shapes, read in one place (`kit/schema/shape.ts`). `@rjsf/core` and `@jsonforms/react` were
+  shapes, read in one place (`shapeOf`, the package's). `@rjsf/core` and `@jsonforms/react` were
   weighed and left: both read a whole number as a JavaScript number, where an `Int` beyond one
   must travel as typed; neither draws a tagged enum (`oneOf` over `_type`) as a choice of
   variants without a custom widget for every kind; and each brings a validator and a theme the
