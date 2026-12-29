@@ -59,8 +59,8 @@ export async function hostExternsOf(
     return repeated(entry, problem, environment);
   }
   // A module that didn't load because its file isn't there is said so, not as the import's error.
-  const file = hosts.find((each) => each.host === problem.host)?.path;
-  const missing = file === undefined ? undefined : missingHostFile(file);
+  const path = hosts.find((each) => each.host === problem.host)?.path;
+  const missing = path === undefined ? undefined : missingHostFile(path);
   return unfit(missing ?? problem.problem, environment);
 }
 
