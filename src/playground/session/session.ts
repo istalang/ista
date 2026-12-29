@@ -21,7 +21,7 @@
  */
 
 import type { JsonText } from '../protocol/json-text.ts';
-import type { Answered, CommandKind, CommandOf, Commands } from '../protocol/page-commands.ts';
+import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
@@ -184,7 +184,7 @@ export class Session {
         this.#pacing.pause();
       }),
     step: () => this.#paced(() => this.#pacing.step()),
-    clock: ({ move }) => this.#paced(() => this.#pacing.moveTo(this.#movedTo(move))),
+    clock: ({ move }) => this.#paced(() => this.#pacing.move(move)),
     stop: () => {
       if (runnerOf(this.#run) === undefined) {
         return refused('Nothing runs.');
@@ -226,14 +226,6 @@ export class Session {
     example: (command) => doneByShell(this.#seams.shell, command),
     source: (command) => doneByShell(this.#seams.shell, command),
   };
-
-  /** The time `move` moves the clock to. */
-  #movedTo(move: Commands['clock']['command']['move']): number {
-    if ('timer' in move) {
-      return move.timer.at;
-    }
-    return 'to' in move ? move.to : this.#pacing.now + move.by;
-  }
 
   /** Does `change` to the pace and tells the run; refused with what `change` gives, if anything. */
   #paced(change: () => string | undefined): Answered<'play'> {
