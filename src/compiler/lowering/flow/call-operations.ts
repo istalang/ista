@@ -38,6 +38,14 @@ function calleeParameters(type: Type): readonly ParameterSlot[] {
   return type.kind === 'function' ? type.parameters : [];
 }
 
+/**
+ * Whether a call the flow says its author wrote is marked so (definition/instructions/calls.ts
+ * `written`): in an entry told as it runs.
+ */
+function isToldWritten(writer: FlowWriter, { written }: { readonly written: boolean }): boolean {
+  return written && writer.context.recorded;
+}
+
 export function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
   const { into, call, role, arguments: given, site } = operation;
   const { context } = writer;
@@ -57,6 +65,7 @@ export function called(writer: FlowWriter, operation: OperationOf<'call'>): void
     arguments: arguments_,
     caller: () => context.checker.keys.callerAt(context.module, site),
     context: contextGiven(writer, operation.context, span),
+    written: isToldWritten(writer, operation),
   };
   const result = writer.typeOf(into);
   // A call's value has the type the checker gave it, a literal perhaps, laid out as what the callee
@@ -133,7 +142,16 @@ export function calledValue(writer: FlowWriter, operation: OperationOf<'callValu
   const target = { kind: 'value', register: writer.registerOf(callee) } as const;
   const result = context.tables.types.reference(writer.typeOf(into));
   const dst = withContext(context, filling, (laidOut) =>
-    emitCall(context, { span, callee: target, arguments: laidOut(arguments_) }, result),
+    emitCall(
+      context,
+      {
+        span,
+        callee: target,
+        arguments: laidOut(arguments_),
+        written: isToldWritten(writer, operation),
+      },
+      result,
+    ),
   );
   passed.leave();
   writer.define(into, dst, span, operation);

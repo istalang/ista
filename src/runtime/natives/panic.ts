@@ -62,6 +62,15 @@ export function exhaustsStack(error: unknown): boolean {
 }
 
 /**
+ * `error`, said again from here where it is the host's stack running out: an error keeps only
+ * the innermost frames of the stack it was made on, so one made deep in a helper shows none of
+ * the code that called the helper, which a trace reads the call that nested too deep from.
+ */
+export function exhaustedHere(error: unknown): unknown {
+  return exhaustsStack(error) ? new RangeError(stackExhausted) : error;
+}
+
+/**
  * What each limit's RangeError says, as V8 words it, and what the panic says instead: a string, an
  * array or an integer larger than JavaScript can hold is a limit, not a bug (§12). The engine
  * says so only with a RangeError and its message, so the messages are matched here, the one place

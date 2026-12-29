@@ -23,6 +23,9 @@ export const byNumber: TableSpelling = {
   dictionary: String,
 };
 
+/** What an entry tells of itself: its frame alone, or its statements and what they wrote too. */
+export type Records = 'frame' | 'statements';
+
 /** What emitting one entry's instructions reads. */
 export interface EntryScope extends EntryHolders {
   readonly index: number;
@@ -34,4 +37,6 @@ export interface EntryScope extends EntryHolders {
   readonly dictionaries: readonly Dictionary[];
   /** Whether the entry runs on its frame record, saving its registers where it parks. */
   readonly onFrames: boolean;
+  /** What the entry tells of itself, in a program that records (recording.ts); else nothing. */
+  readonly records?: Records | undefined;
 }

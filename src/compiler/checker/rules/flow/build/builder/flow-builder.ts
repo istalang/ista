@@ -25,7 +25,6 @@ import type {
   BranchTest,
   Computation,
   Exit,
-  FlowBlock,
   FlowFunction,
   FlowParameter,
   FlowValue,
@@ -37,17 +36,13 @@ import { holdsNoValue } from '../../../../types/algebra/questions.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { type Constant, constantAlone, givingConstant, trailingConstants } from './constants.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';
+import { beginIn, builtBlock, type OpenBlock, openBlock, takeBack } from './open-blocks.ts';
 import { type MadeSince, Scopes } from './scopes.ts';
 
 /** Where an operation gives its value: a value made already, or a temporary of `type` to make. */
 export type Target = { readonly into: ValueId } | { readonly type: Type | undefined };
 
 type TemporaryValue = FlowValue & { readonly kind: 'temporary' };
-
-interface OpenBlock {
-  readonly operations: Operation[];
-  exit: Exit | undefined;
-}
 
 export class FlowBuilder {
   readonly inputs: FlowInputs;
@@ -167,7 +162,8 @@ export class FlowBuilder {
     { into, items }: { readonly into?: ValueId | undefined; readonly items: boolean },
     of: (parts: readonly Constant[]) => Constant | undefined,
   ): ValueId | undefined {
-    const built = { operations: this.#open(this.#live()).operations, values: this.#values };
+    const block = this.#open(this.#live());
+    const built = { operations: block.operations, values: this.#values };
     const { taken, constants } = trailingConstants(this.inputs.checker, built, parts, items);
     const first = this.#values.length - taken.length;
     const constant =
@@ -175,7 +171,7 @@ export class FlowBuilder {
     if (constant === undefined) {
       return undefined;
     }
-    built.operations.length -= taken.length;
+    takeBack(block, taken.length);
     for (const { site: made } of this.#values.splice(first) as TemporaryValue[]) {
       this.#temporaries.set(made, (this.#temporaries.get(made) ?? 1) - 1);
     }
@@ -195,9 +191,7 @@ export class FlowBuilder {
       captures: this.captures,
       self: this.#self,
       values: this.#values,
-      blocks: this.#blocks.map(
-        ({ operations, exit }): FlowBlock => ({ operations, exit: exit ?? { kind: 'stop' } }),
-      ),
+      blocks: this.#blocks.map(builtBlock),
     };
   }
 
@@ -364,13 +358,18 @@ export class FlowBuilder {
     this.#open(this.#live()).operations.push(operation);
   }
 
+  /** `statement` begins here (flow-ir.ts `FlowBlock.starts`). */
+  begins(statement: SyntaxNode): void {
+    beginIn(this.#open(this.#live()), statement);
+  }
+
   /** Every operation built so far, block by block. */
   operations(): readonly Operation[] {
     return this.#blocks.flatMap((block) => block.operations);
   }
 
   newBlock(): BlockId {
-    this.#blocks.push({ operations: [], exit: undefined });
+    this.#blocks.push(openBlock());
     return this.#blocks.length - 1;
   }
 

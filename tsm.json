@@ -55,7 +55,7 @@
       "src/definition/formats/schema-check.ts",
       // Whose code an entry is, both readings in one home though one reader asks the second
       // (`isProgramCode`, a commit's): apart, the question had two homes.
-      "src/runtime/run/compiled/code-owners.ts",
+      "src/runtime/run/compiled/traces/code-owners.ts",
       // What a `ResultSource`'s relation means, each question beside the type though one reader
       // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
@@ -561,6 +561,10 @@
       "src/compiler/checker/types/type/functions/words-taken.ts"
     ],
     "max-entries-for": [
+      // One file per family of instructions (data, places, control, calls, suspension, lifetimes,
+      // primitives' operations, a recording build's), beside what defines one, the union of them
+      // and what each does to ownership.
+      "src/definition/instructions=11",
       // The formatter's entry and printer seam, one printer module per family of constructs, its layout
       // and comment folders, and normalized code, the canonical text source identity is spelled from.
       "src/formatter=11",
@@ -656,8 +660,9 @@
       "src/compiler/checker/rules/lifetimes/input.ts=11",
       // The function table's schema and types, and the readers of an entry that codegen,
       // validation, folding and the run share (where a park, a transient or a built value's type is,
-      // which parameters it owns, which registers its lends write).
-      "src/definition/tables/functions.ts=13",
+      // which parameters it owns, which registers its lends write, whether it is told statement by
+      // statement).
+      "src/definition/tables/functions.ts=14",
       // One id schema and its type per table a Definition or a snapshot refers into.
       "src/definition/table-ids.ts=12",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and
@@ -744,8 +749,9 @@
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
       // The flow IR's node vocabulary: its ids, values, operations and what a `make` makes, blocks,
-      // function and the parameters it takes, and how a call fills its context.
-      "src/compiler/checker/surface/flow/flow-ir.ts=18",
+      // function and the parameters it takes, how a call fills its context, and where a block's
+      // statements begin.
+      "src/compiler/checker/surface/flow/flow-ir.ts=19",
       // What every reader asks of a flow's graph: its blocks, operations, exits, what an operation
       // reads and writes, how the parts of a value made read, and its parameters by their
       // positions, each lookup written once for the rules and lowering.

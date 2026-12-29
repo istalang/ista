@@ -1,5 +1,5 @@
 ---
-description: how the run executes compiled code — one Run per instance, the World they meet through, arrivals, segments and commits, seeds, outcome encoders, function slots (mocks), snapshots, the host runtime (start, activate, retry, terminate, inspect), holders and disposal; read before changing src/runtime, the snapshot format, or the prelude's futures, resolvers, waits and slots
+description: how the run executes compiled code — one Run per instance, the World they meet through, arrivals, segments and commits, seeds, outcome encoders, function slots (mocks), snapshots, the host runtime (start, activate, retry, terminate, inspect), holders and disposal, the record a recording build's run tells; read before changing src/runtime, the snapshot format, or the prelude's futures, resolvers, waits and slots
 owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
@@ -246,6 +246,21 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
 - **Too deep to persist** (spec §14): a value nesting past `maximumDepth` panics the instance at the
   await that would commit it, named by the call that parked last.
 - Extern constants are read once per instance and kept as its context constants (spec §17.2).
+
+## The record (`run/compiled/recording/`)
+
+A recording build's run tells what it does to whoever listens: a host gives a listener per stream (`HostBinding.recording`, asked once per stream, by instance name and whether its runs are durable). The stream's state (`Recording`: its count of events, the frames of calls a snapshot keeps) is the runtime's own, kept by what was asked, and each run writes into it through its `Recorder`. With no listener the hooks do nothing. `events.ts` is the contract.
+
+- **Streams.** One per instance and kind of run: an instance's durable runs follow each other in one stream; its live run is another, since an activation serves a context's jobs in a live run of the same name.
+- **Events.** `call` (a frame begins: its function, the frame that called it, its inputs, whether it is library code), `statement` (a frame, an instruction of its function, which the debug information turns into a line), `set` (a variable holds a value, told after the statement that wrote it), `return`, `unwound` (a frame stopped or left by a panic, with no return), `of` (code in a library frame made a future of a timer, an external call or a context), `restored`. A frame's stack is its chain of callers.
+- **Which frames.** The person's always, with statements and variables. A library frame when the person wrote its call, and, late and without inputs, when it stands between two told frames (a callback's caller), so a stack has no hole. Its statements never. An extern only when its call was written.
+- **Values** are shown, never held (`shown.ts`): a plain value as it is, a composite by its parts up to 64 of them and a text up to 400 characters, each saying its real size, a whole number of more digits by its sign and how many; a future, a shared struct or another object by its id, a handle to an instance by the instance's name, a future with what it is of, as a wait on it is told (`WaitCause`: a timer and its instant, an instance by name, a host extern's call by its key) and, for an async call's, that call's frame. Type and function numbers are the Definition's.
+- **What a value refers to needs no library name.** The run knows what a native's future is of (executions/waits.ts `causeOf`, the one reading, a wait's too); a library call given such a future gives one of the same (the std wraps a native's future in a call of its own); and a library frame tells what each such future made inside it is of, so a future carrying a frame leads to its context through the record alone (`runtime.run` opens the store before it calls).
+- **Restored.** A commit marks the stream (`Recorder.saved`). A run read back from the last commit says `restored` with how many events stand: what was told since never happened, so a stretch that failed and ran again is recorded once. Frames of calls parked at the commit keep their numbers, found again by their execution's id, which a snapshot keeps.
+- **A stack running out in a hook,** or in the listener, is said again from the hook's call: a trace reads the program's frames off the innermost few of the stack (`natives/panic.ts` `exhaustedHere`).
+- **Panics.** Nothing tells a frame a panic leaves, so each place that knows a frame is the innermost running (its next statement, its return, the end of the resumption it ran in) ends those above it as `unwound`.
+
+Rejected: holding the run's values in the record, which makes every later write copy the collection and lets a disposable outlive its holders; an event per commit, which whoever keeps the stream would search backwards for what the teller already knows; a hook in every entry's unwinding, which only entries holding something have.
 
 ## Function slots (`run/instances/slots.ts`, `run/instances/held-calls/`)
 

@@ -19,7 +19,7 @@
 import { parkOf } from '../../../definition/run/run-frames.ts';
 import { frameOf } from '../../../definition/run/run-tables.ts';
 import type { Site } from '../../instance-state.ts';
-import { isAuthored } from '../compiled/code-owners.ts';
+import { isAuthored } from '../compiled/traces/code-owners.ts';
 import type { Execution, Frame } from '../objects/execution.ts';
 import { Future } from '../objects/future.ts';
 import type { Run } from '../run.ts';
@@ -78,7 +78,8 @@ function causesOf(run: Run, parked: Execution): readonly WaitCause[] {
   return known.length === 0 && outside.length > 0 ? [{ kind: 'other' }] : known;
 }
 
-function causeOf(run: Run, future: Future): WaitCause | undefined {
+/** What `future` is of, where something of `run` owns it: a timer, an end watch, what is outside it. */
+export function causeOf(run: Run, future: Future): WaitCause | undefined {
   const until = run.timers.dueOf(future);
   if (until !== undefined) {
     return { kind: 'timer', until };

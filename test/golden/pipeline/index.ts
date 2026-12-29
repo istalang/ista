@@ -39,6 +39,7 @@ import { testSideRunner } from '../../../src/runtime/host/side-program.test-kit.
 import { type Start, startLive } from '../../../src/runtime/program.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
+import type { Listening } from '../../../src/runtime/run/compiled/recording/recording.ts';
 import type { HolderTestMode } from '../../../src/runtime/run/holders/lifetimes/index.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import { stdAlone } from '../../../src/stdlib/std-base.ts';
@@ -190,6 +191,8 @@ type ReadBack = (definition: Definition) => CompiledProgram;
 export interface Observing {
   readonly readBack?: ReadBack;
   readonly holderTestMode?: HolderTestMode;
+  /** Who listens to the record a recording build's run tells (runtime/host/binding.ts). */
+  readonly recording?: Listening;
 }
 
 /** A way a program runs: how it starts beside its start's key, and how the run is observed. */
@@ -245,13 +248,14 @@ async function shownByRun(
   definition: Definition,
   host: RecordingHost = recording({}),
   start: Start = {},
-  { readBack, holderTestMode }: Observing = {},
+  { readBack, holderTestMode, recording: listening }: Observing = {},
 ): Promise<Observation> {
   const binding = {
     natives: stdNatives,
     clock: new ManualClock(),
     seed: new Uint8Array(32),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
+    ...(listening === undefined ? {} : { recording: listening }),
   };
   const world = worldProgramOf(definition);
   const { code } = world;
