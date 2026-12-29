@@ -88,6 +88,14 @@ export function packageOfModule(id: ModuleId): CopyPath {
   return modulePlaceOf(id)?.copy ?? rootCopy;
 }
 
+/**
+ * Whether module `id` is its program's author's own code, the root package's, as against a
+ * library's or the std's (`FunctionDefinition.authored`).
+ */
+export function isAuthoredModule(id: ModuleId): boolean {
+  return packageOfModule(id) === rootCopy;
+}
+
 /** The id of a module no path names, by the editor URI that stands for it. */
 export function unnamedModuleId(uri: string): ModuleId {
   return uri as ModuleId;

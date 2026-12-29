@@ -57,6 +57,13 @@ const common = {
    */
   untraced: z.literal(true).optional(),
   /**
+   * Set on an entry lowered from the root package's source: the code of the person whose program
+   * it is, as against a library's or the std's. A host showing where something happened shows the
+   * nearest such frame (runtime/run/compiled/traces.ts `Traces.authored`), and a recording build
+   * records such entries' statements. In every build, so a host tells them apart in a release too.
+   */
+  authored: z.literal(true).optional(),
+  /**
    * Set on a function carrying `@NotCompileTime` (§5.5): a build's side run calling it fails
    * there (§5.1), where any other run calls it as any function.
    */

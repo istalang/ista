@@ -3,14 +3,14 @@
  * included (`FunctionDefinition`), read in one place so each way of writing an entry's header
  * says the same: `untraced` where it is the language's own machinery, a prelude function private
  * to it or a `dispose`, and `notCompileTime` where it carries the annotation (§5.5), which a
- * build's side run refuses the call by.
+ * build's side run refuses the call by; and `authored` where its module is the root package's.
  */
 
 import type { FunctionDefinition } from '../../../../definition/tables/functions.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { disposeFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { Checker } from '../../../checker/check.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
+import { isAuthoredModule, type ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 
 /**
@@ -22,7 +22,7 @@ export function entryMarks(
   module: ModuleId,
   declaration: FunctionDeclaration | undefined,
   nested?: FunctionDeclaration,
-): Pick<FunctionDefinition, 'untraced' | 'notCompileTime'> {
+): Pick<FunctionDefinition, 'untraced' | 'notCompileTime' | 'authored'> {
   const name = declaration?.name.text;
   const machinery =
     name !== undefined &&
@@ -31,5 +31,9 @@ export function entryMarks(
   const refused = [declaration, nested].some(
     (each) => each !== undefined && checker.annotations.notCompileTime(each),
   );
-  return { ...(machinery ? { untraced: true } : {}), ...(refused ? { notCompileTime: true } : {}) };
+  return {
+    ...(machinery ? { untraced: true } : {}),
+    ...(refused ? { notCompileTime: true } : {}),
+    ...(isAuthoredModule(module) ? { authored: true } : {}),
+  };
 }
