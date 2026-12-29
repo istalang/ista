@@ -131,14 +131,27 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
     the statement that wrote it. P4b folds what a statement changed.
   - `return { frame, value }`; `unwound { frame }` (stopped, or left by a panic).
   - `restored { kept }`: only the stream's first `kept` events stand.
+  - `of { frame, of }`: code in a library frame made a future of a timer, an external call or a
+    context. A future carrying `frame` leads to its context through this event, so no reader
+    knows a std function by name. A library async call given one noted future gives a future of
+    the same matter; given several in a collection, of none.
+  - A `set` is told wherever a variable may have been written, changed or not.
 - A value is `Shown`: cut at 64 parts or 400 characters, with its real size; a context, call or
-  timer by id, with its call's frame; a shared struct by id.
+  timer by id, with its call's frame; a shared struct by id; a whole number past 400 digits as
+  `{ integer, negative, digits }`; a handle to an instance as `{ instance, type, name }`.
 - The seam: `HostBinding.recording?: ({ name, durable }) => ((event) => void) | undefined`, asked
   once per stream. The runtime keeps a stream's counters and frames; P4b owns the ring and the fold.
 - Definition, recording builds only: a `statement` instruction, `variables` on authored entries
   (names in `ProgramDebug.functions[].variables`), and `written: true` on a call the author
   wrote, so the frames of operators, conversions and loop cursors are left out. Those entries
   stay unoptimized because the build records, not because they have names.
+- Known and accepted: a library call that calls another tells both frames (`find`, `findIndex`),
+  so a stack has no hole; a struct's entry computing field defaults is a frame alone, told as
+  library; a `for` line steps where it stands and again per pass; a variable out of scope keeps
+  its last value (no event says it left; none is planned).
+- P4b's to settle: stream state is keyed by the host's listening function, so it moves onto the
+  host runtime or a new function per start begins a stream afresh; and how a future `of` a call
+  is tied to the session's `called { call }`.
 - A plain build's emitted code, run tables and program hash are what they were; its encoded
   Definition is a new format version (the optional fields' absent marks).
 
