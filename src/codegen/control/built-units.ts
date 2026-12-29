@@ -64,6 +64,7 @@ const built: Handlers<undefined, Instruction, [], number> = {
   switch: nothing,
   return: nothing,
   unreachable: nothing,
+  statement: nothing,
   call: nothing,
   currentCall: nothing,
   given: nothing,

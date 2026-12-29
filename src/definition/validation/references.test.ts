@@ -34,6 +34,16 @@ describe("validation of the tables' references", () => {
     expect(validationIssues(valid)).toEqual([]);
   });
 
+  it("passes a recording build's entry, its statements begun and its variables listed", () => {
+    const recorded = {
+      ...entry,
+      instructions: [{ kind: 'statement' } as const, ...entry.instructions],
+      spans: [entry.span, ...entry.spans],
+      variables: [{ name: 'x', register: 0 }],
+    };
+    expect(validationIssues({ ...valid, functions: [recorded] })).toEqual([]);
+  });
+
   it.each<[string, Definition, string]>([
     [
       "a struct field's type outside its table",
@@ -126,6 +136,25 @@ describe("validation of the tables' references", () => {
         functions: [{ ...entry, instructions: [{ kind: 'return', value: -1, releasing: [] }] }],
       },
       'function 0 (main.f) at 0 (return): register -1 is outside',
+    ],
+    [
+      "a variable's register outside its frame",
+      { ...valid, functions: [{ ...entry, variables: [{ name: 'x', register: 9 }] }] },
+      'function 0 (main.f) variable x: register 9 is outside',
+    ],
+    [
+      'statements begun in an entry listing no variables',
+      {
+        ...valid,
+        functions: [
+          {
+            ...entry,
+            instructions: [{ kind: 'statement' }, ...entry.instructions],
+            spans: [entry.span, ...entry.spans],
+          },
+        ],
+      },
+      'function 0 (main.f): it says where statements begin, yet lists no variables.',
     ],
   ])('refuses %s', (_, definition, issue) => {
     expect(validationIssues(definition).join('\n')).toContain(issue);

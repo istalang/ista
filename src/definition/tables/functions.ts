@@ -30,7 +30,7 @@ import { z } from 'zod';
 import { codeModes } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { instruction } from '../instructions/instruction.ts';
-import { offset, type Register } from '../operands.ts';
+import { offset, type Register, register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId } from '../table-ids.ts';
 import { orSlot } from './dictionaries.ts';
 import { fingerprint } from './instance-reference.ts';
@@ -100,6 +100,13 @@ export const codeFunction = z.strictObject({
   instructions: z.array(instruction).min(1),
   /** The source each instruction was lowered from, by its position. */
   spans: z.array(span),
+  /**
+   * A recording build's alone (../instructions/recording.ts), on an entry of the code a person
+   * wrote: its variables, each by its name and the register it lives in, a name shadowed standing
+   * once for each. Such an entry is told statement by statement as it runs, so it is left as
+   * lowering wrote it.
+   */
+  variables: z.array(z.strictObject({ name: z.string(), register })).optional(),
 });
 
 /**

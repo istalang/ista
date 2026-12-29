@@ -189,6 +189,8 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     return `if (frame.stopping) { ${stopping} } ${returned}`;
   },
   unreachable: () => 'throw unreachableHere();',
+  // Told to nobody until a recording build's hooks are written (./recording.ts).
+  statement: () => ';',
   call: (scope, i) => callLine(scope, i),
   currentCall: (scope, i) =>
     `${scope.nameOf(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,

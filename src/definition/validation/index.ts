@@ -92,6 +92,9 @@ function codeIssues(scope: PartScope, at: (...within: Path) => string): readonly
       `${where}: ${String(entry.spans.length)} spans for ${String(instructions.length)} instructions.`,
     );
   }
+  if (entry.variables === undefined && instructions.some(({ kind }) => kind === 'statement')) {
+    issues.push(`${where}: it says where statements begin, yet lists no variables.`);
+  }
   if (entry.wrapping === true && entry.captures.length === 0) {
     issues.push(`${where}: it wraps a function value, yet captures none.`);
   }
