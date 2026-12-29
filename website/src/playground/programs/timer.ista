@@ -1,0 +1,11 @@
+# A timer: it waits three minutes, a minute at a time. Step through it, or move the clock.
+
+from '/std/log' import * as log
+from '/std/time' import * as time
+
+live async fn main() -> Int:
+  for left in 3..0 by -1:
+    log.info(`${left} minutes left`)
+    await time.delay(60s)
+  log.info("Time is up.")
+  0

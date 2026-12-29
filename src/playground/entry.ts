@@ -10,6 +10,8 @@
  * `runner`. A page reaches the session through a `Transport`, and reads it through `viewOf`.
  */
 
+export { type HostAddress, rootHost } from '../runtime/host/boundary/host-modules.ts';
+export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export {
   type BuildDiagnostic,
   builtFromWorkspace,
@@ -26,6 +28,7 @@ export {
 export { type PanelReport, type PanelSession, panelSessionOf } from './page/panel-session.ts';
 export { nothingProjected, type Projected, projected } from './page/projection.ts';
 export { sessionTransport } from './page/session-transport.ts';
+export { type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
 export { type OpenedPanel, type View, type Viewed, viewOf } from './page/view.ts';
 export type { Awaited } from './protocol/awaited.ts';
@@ -56,6 +59,7 @@ export type { Channel, RunnerHandle } from './protocol/runner-channel.ts';
 export type { CallWords, Outcome, PanelListed, Told } from './protocol/runner-told.ts';
 export type { Ask } from './protocol/runner-turns.ts';
 export { runner } from './runner/runner.ts';
+export { type RunnerPlace, runnerAt } from './runner/runner-handle.ts';
 export type { Base, PlaygroundPart } from './runner/stand-in.ts';
 export type { BuildMade } from './session/builds.ts';
 export type { Watching } from './session/runner-link.ts';

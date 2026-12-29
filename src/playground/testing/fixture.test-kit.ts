@@ -11,7 +11,7 @@ import { projectModuleId } from '../../compiler/program/module-ids.ts';
 import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
 import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
-import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
+import { type HostAddress, rootHost } from '../../runtime/host/boundary/host-modules.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { builtFromWorkspace } from '../build/workspace-build.ts';
 import type { BuildMade } from '../session/builds.ts';
@@ -37,8 +37,7 @@ export function mailHost(): HostAddress {
 /** A host module written as `text`, listed as `host`: one a test writes in its own lines. */
 export function writtenHost(host: string, text: string): HostAddress {
   loads += 1;
-  const url = textModuleAddress(`// ${loads}\n${text}`);
-  return { host, url, path: host, copy: rootCopy };
+  return rootHost(host, textModuleAddress(`// ${loads}\n${text}`));
 }
 
 /** The build of the program whose `main` module is `main`, with `hosts` listed. */

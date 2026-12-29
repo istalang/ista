@@ -318,8 +318,16 @@ export default {
     // exports alone, never its source, so the page bundles what a user's page would.
     { from: { path: '^playground/' }, to: { path: '^playground/' } },
     { from: { path: '^playground/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
+    // A subpath that exists for a browser alone: the resolver here resolves as Node does, so it
+    // finds none, and the page's bundler, which resolves as a browser does, finds it.
+    {
+      from: { path: '^playground/web/' },
+      to: { couldNotResolve: true, path: '^vscode-languageserver/browser$' },
+    },
     // The site is a user of the toolchain, so it reaches it as the package alone, never its source.
     { from: { path: '^website/' }, to: { path: '^(website|skills)/' } },
+    // Its playground page is the playground workspace's web shell, with the site's own examples.
+    { from: { path: '^website/src/playground/' }, to: { path: '^playground/' } },
     { from: { path: '^website/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
     // Astro's own modules, which it provides as it builds.
     { from: { path: '^website/' }, to: { couldNotResolve: true, path: '^astro:' } },
