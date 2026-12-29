@@ -133,7 +133,8 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 
 | Entry | Owner | Used by |
 | --- | --- | --- |
-| A program from texts, built from the language service's workspace | P1a | P1c, P2b, P2c |
+| `programOverStd`: the one assembly of a program over the std | P1a (done) | every builder |
+| **A build from a workspace:** one unit in `src/playground/` taking a workspace of P1e's `servedProjects` (over `memoryFiles` in the web, the disk under `ista dev`) and giving the built module with its interface; `programInterface` moves below `cli` with it. The hand-written in-memory workspaces of tests (`build-workspace.test.ts`, the bench kit, `exports.slow.test.ts`) move onto `memoryFiles` + `servedProjects` | P1c | P2b, P2c |
 | `serveLanguage(connection, projectsOf)`, `servedProjects(root, { files, sideRunner })`, `memoryFiles(texts)` | P1e | P2c |
 | `ProjectFiles`: gains `sourcesIn` and `stdModuleAt`, loses `resolvedPath`, has no disk defaults | P1e | P1a, P1c |
 | Ranged edits accepted by the server | P2c | — |
