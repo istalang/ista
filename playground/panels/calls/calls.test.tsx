@@ -5,7 +5,7 @@
  * asked, what came back and who answered, in each state of the run.
  */
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ended, held, ready, waiting } from '../testing/leave.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
@@ -16,6 +16,7 @@ afterEach(cleanup);
 
 const panel = { default: Calls, report: callsReport };
 const text = () => document.body.textContent ?? '';
+const oneMore = /1 more calls? in other contexts/u;
 
 describe('Calls', () => {
   it('has none before anything ran', () => {
@@ -70,5 +71,18 @@ describe('Calls', () => {
     expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 17 });
     fireEvent.click(screen.getByRole('button', { name: 'welcome("ada@example.com") · welcome' }));
     expect(view.get().selection).toEqual({ context: 'welcome' });
+  });
+});
+
+describe('Calls, by what is selected', () => {
+  it('says how many calls the selection leaves out, and shows everything when asked', () => {
+    const { view } = paneled(panel, waiting);
+    expect(text()).not.toContain('in other contexts');
+    act(() => view.select({ context: 'welcome' }));
+    expect(text()).toMatch(oneMore);
+    expect(text()).not.toContain('(Leave{days: 3, reason: "rest"})');
+    fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
+    expect(view.get().selection).toBeUndefined();
+    expect(text()).toContain('(Leave{days: 3, reason: "rest"})');
   });
 });

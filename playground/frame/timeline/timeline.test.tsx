@@ -95,3 +95,24 @@ describe('a replay', () => {
     expect(timeline()).not.toContain('Replay of welcome');
   });
 });
+
+describe('a replay of a record that dropped its earlier steps', () => {
+  it('counts the steps no longer kept, says so at the first one kept, and goes no further back', async () => {
+    const script = replaying();
+    script.tell({
+      kind: 'record',
+      stream: 'context:welcome',
+      first: 3,
+      last: lastStep,
+      dropped: true,
+    });
+    press(back);
+    expect(document.body.textContent).toContain(`Replay, step ${lastStep + 1} of ${lastStep + 1}`);
+    expect(document.body.textContent).not.toContain('Earlier steps are no longer kept');
+    press(back);
+    await waitFor(() => expect(stepsAsked(script)).toEqual([lastStep, lastStep - 1]));
+    expect(document.body.textContent).toContain(`Replay, step ${lastStep} of ${lastStep + 1}`);
+    expect(document.body.textContent).toContain('Earlier steps are no longer kept');
+    expect(screen.getByRole('button', { name: back })).toHaveProperty('disabled', true);
+  });
+});

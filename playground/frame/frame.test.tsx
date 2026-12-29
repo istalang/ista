@@ -12,13 +12,18 @@ import type { LoadPanel } from '../kit/panel.ts';
 import { scripted } from '../kit/scripted.test-kit.ts';
 import {
   builds,
+  busy,
+  contextFailed,
+  contextReturned,
+  dueHeld,
   ended,
   held,
-  keys,
+  mainRunning,
   ready,
   refused,
   waiting,
 } from '../panels/testing/leave.test-kit.ts';
+import { keys } from '../panels/testing/leave-interface.test-kit.ts';
 import { Frame, type FrameSource } from './frame.tsx';
 
 afterEach(cleanup);
@@ -29,6 +34,9 @@ const forward = /^Forward/u;
 const heldAnswer = /An answer, held/u;
 const timerToCome = /Timer due .* Move to it/u;
 const requestTrack = /^requestLeave 1.*not saved$/u;
+const welcomeTrack = /^welcome/u;
+const heldTimer = /held/iu;
+const failedContext = /welcome.*\(failed\)/u;
 const EXAMPLE = 'Leave requests';
 
 const noPanels: LoadPanel = () => Promise.reject(new Error('no panel is listed'));
@@ -52,6 +60,7 @@ const tab = (title: string) =>
   });
 const openPanels = () =>
   screen.getAllByRole('article').map((panel) => panel.getAttribute('aria-label'));
+const timeline = () => screen.getByRole('region', { name: 'Timeline' });
 const message = () =>
   screen
     .queryAllByRole('status')
@@ -122,6 +131,55 @@ describe('the frame, by how the run stands', () => {
     );
     fireEvent.click(button(forward));
     expect(script.sentOf('step')).toHaveLength(1);
+  });
+});
+
+describe('the frame, by what holds the run up', () => {
+  it('says a line runs with no await, plays nothing, and can still stop it', () => {
+    const script = framed(busy);
+    expect(timeline().textContent).toContain('Time stands still while a line runs.');
+    // Nothing can be paced while a line runs: the pace's control is off, Stop is not.
+    expect(button(pause)).toHaveProperty('disabled', true);
+    fireEvent.click(button('Stop the program'));
+    expect(script.sentOf('stop')).toHaveLength(1);
+  });
+
+  it('paused past a timer, says Forward lets it through, and a press on its held mark does', () => {
+    const script = framed(dueHeld);
+    expect(timeline().textContent).toContain('Forward lets through the timer for welcome');
+    fireEvent.click(within(timeline()).getByRole('button', { name: heldTimer }));
+    expect(script.sentOf('step')).toHaveLength(1);
+    expect(script.sentOf('clock')).toEqual([]);
+  });
+
+  it('goes on while a context that panicked on its own is drawn as failed', () => {
+    framed(contextFailed);
+    expect(button('Stop the program')).toHaveProperty('disabled', false);
+    expect(timeline().textContent).not.toContain('The next start begins clean.');
+    const context = screen.getByRole('combobox', { name: 'Context' });
+    expect(within(context).getByRole('option', { name: failedContext })).toBeDefined();
+  });
+
+  it('does not run main again from the header while it runs: Start does, and says it begins clean', () => {
+    framed(mainRunning);
+    expect(button('Run main')).toHaveProperty('disabled', true);
+    fireEvent.click(tab('Start'));
+    const start = screen.getByRole('article', { name: 'Start' });
+    expect(start.textContent).toContain('It is already running. Running it again begins clean.');
+    expect(within(start).getByRole('button', { name: 'Run main' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+  });
+
+  it('hides what returned from the timeline and the tree, when asked', () => {
+    framed(contextReturned);
+    const tracksOf = (name: RegExp) => within(timeline()).queryAllByRole('button', { name });
+    expect(tracksOf(welcomeTrack)).not.toEqual([]);
+    fireEvent.click(button('Hide returned'));
+    expect(tracksOf(welcomeTrack)).toEqual([]);
+    expect(screen.getByRole('article', { name: 'Debugger' }).textContent).not.toContain('welcome');
+    expect(tracksOf(requestTrack)).not.toEqual([]);
   });
 });
 

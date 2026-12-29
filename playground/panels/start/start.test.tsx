@@ -7,7 +7,8 @@
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { builds, ended, keys, ready, refused } from '../testing/leave.test-kit.ts';
+import { builds, ended, ready, refused } from '../testing/leave.test-kit.ts';
+import { keys } from '../testing/leave-interface.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Start } from './start.tsx';
 

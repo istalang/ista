@@ -79,6 +79,17 @@ describe('a draft', () => {
     expect(filled(emptyDraft(noted), noted).value).toEqual({ by: '' });
   });
 
+  it.each<[string, unknown]>([
+    ['a text of digits and an n', '5n'],
+    ['a key of digits and an n', { '7n': 1n }],
+    ['a text of digits and an n among whole numbers', ['12n', 12n]],
+  ])('gives back %s of a type with no spelling (Json), typed in as JSON', (_what, value) => {
+    const json = typed({});
+    const { value: read, problems } = filled(draftOf(value, json), json);
+    expect([...problems]).toEqual([]);
+    expect(encodeJson(read)).toBe(encodeJson(value));
+  });
+
   it('reads an optional left alone as none, and an unchosen enum as a problem', () => {
     expect(
       filled(

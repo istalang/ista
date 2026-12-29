@@ -50,9 +50,18 @@ describe('Source', () => {
     );
   });
 
-  it('says the lines may have moved once the code is ahead of the build that runs', async () => {
-    paneled(panel, [...waiting, builds.behind]);
+  it.each(['behind', 'offered'] as const)(
+    'says the lines may have moved once the code is ahead of the build that runs: %s',
+    async (standing) => {
+      paneled(panel, [...waiting, builds[standing]]);
+      await waitFor(() => expect(text()).toContain('line 24'));
+      expect(text()).toContain('Lines may have moved');
+    },
+  );
+
+  it('says nothing of moved lines while the build that runs is the latest', async () => {
+    paneled(panel, waiting);
     await waitFor(() => expect(text()).toContain('line 24'));
-    expect(text()).toContain('Lines may have moved');
+    expect(text()).not.toContain('Lines may have moved');
   });
 });

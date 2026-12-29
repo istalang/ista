@@ -6,7 +6,15 @@
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { builds, ended, held, ready, timerDue, waiting } from '../testing/leave.test-kit.ts';
+import {
+  builds,
+  dueHeld,
+  ended,
+  held,
+  ready,
+  timerDue,
+  waiting,
+} from '../testing/leave.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Clock } from './clock.tsx';
 import { clockReport } from './timers-due.ts';
@@ -51,6 +59,13 @@ describe('Clock, by how the run stands', () => {
     expect(text()).toContain(
       'Paused: timers you move past are due, and held until you press Forward.',
     );
+  });
+
+  it('paused past a timer, says it is due and held, and no longer offers to move to it', () => {
+    const { report } = paneled(panel, dueHeld);
+    expect(text()).toContain('Due, held');
+    expect(screen.queryByRole('button', { name: 'Move to it' })).toBeNull();
+    expect(report()?.count).toBe(1);
   });
 
   it('after the run ended is read only, and says which timer never went off', () => {

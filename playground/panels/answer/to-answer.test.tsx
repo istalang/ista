@@ -8,7 +8,7 @@
 import { failureOf, successOf } from '@istalang/ista/playground';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ended, held, ready, waiting } from '../testing/leave.test-kit.ts';
+import { ended, held, mailLeft, ready, waiting } from '../testing/leave.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { answerReport } from './answer-report.ts';
 import { ToAnswer } from './to-answer.tsx';
@@ -119,5 +119,21 @@ describe('To answer, by the way a call is answered', () => {
     expect(sent).toEqual([]);
     press('Answer');
     expect(screen.getByLabelText(valueField)).toHaveProperty('value', 'half');
+  });
+});
+
+describe('To answer, by the type a call returns', () => {
+  it('offers no expected failure where the call returns no Result, and answers with its value', () => {
+    const { sentOf, view } = paneled(panel, mailLeft);
+    act(() => view.select({ context: 'welcome' }));
+    press('Answer');
+    expect(screen.getAllByRole('radio').map(({ textContent }) => textContent)).toEqual([
+      'Answer',
+      'Crash',
+    ]);
+    press('Send answer');
+    expect(sentOf('answer')).toEqual([
+      { kind: 'answer', call: 3, outcome: { kind: 'value', json: 'null' } },
+    ]);
   });
 });

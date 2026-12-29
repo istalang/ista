@@ -6,19 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
-import { compileProgram } from '../compiler/compile.ts';
-import { idOf } from '../compiler/program/program.test-kit.ts';
-import type { ProgramInterface } from '../definition/formats/interface.ts';
-import { keyedTablesOf } from '../definition/run/program-identity.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
-import { programInterface } from '../playground/build/program-interface.ts';
-import { realTime } from '../runtime/clock.ts';
-import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
-import { startLive } from '../runtime/program.ts';
-import { Refusal } from '../runtime/refusal.ts';
-import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
-import { stdNatives } from '../stdlib/natives.ts';
+import { echoing } from './echoing.test-kit.ts';
 import { admitted, validator } from './json-schema-arbitrary.test-kit.ts';
 
 /**
@@ -168,49 +157,6 @@ describe('the two directions of a schema', () => {
     expect(asWritten({ ...person, nick: 'n' })).toBe(true);
   });
 });
-
-/** The interface of the program `main`, built for every function named `echo…`, and a way to start one. */
-function echoing(main: string): {
-  readonly written: ProgramInterface;
-  readonly echo: (key: string, value: unknown) => Promise<unknown>;
-} {
-  const program = stdProgramOf({ main });
-  const names = [...main.matchAll(/^fn (?<name>echo\w+)/gmu)].map(
-    ({ groups }) => groups?.name ?? '',
-  );
-  const compilation = compileProgram(program, idOf('main'), {
-    starts: names,
-    describe: { constants: { named: [], everyPublic: false } },
-  });
-  if (compilation.kind !== 'compiled' || compilation.described === undefined) {
-    throw new Error(`main doesn't compile: ${compilation.kind}`);
-  }
-  const outcome = programInterface(compilation.described, testSideRunner);
-  if (outcome.kind !== 'written') {
-    throw new Error(JSON.stringify(outcome.problems));
-  }
-  const { definition } = compilation;
-  const keyed = keyedTablesOf({ definition });
-  const code = compiledInProcess(definition);
-  // What the decoder refuses, such as a `Duration`'s text that isn't one, gives nothing.
-  const echo = async (key: string, value: unknown) => {
-    const started = startLive(
-      keyed,
-      { natives: stdNatives, clock: realTime, seed: new Uint8Array(32) },
-      { function: key, arguments: [value] },
-      { code },
-    );
-    const { end } = await started.catch((error: unknown) => {
-      if (error instanceof Refusal) {
-        return { end: undefined };
-      }
-      throw error;
-    });
-    const text = end?.kind === 'finished' ? end.encoded?.text : undefined;
-    return text === undefined ? undefined : (JSON.parse(text) as unknown);
-  };
-  return { written: outcome.value, echo };
-}
 
 /**
  * `value` with one part of another JSON type than it has: itself, or an object's first key's, or

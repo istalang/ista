@@ -5,102 +5,9 @@
  * a point, so a test forces its state by telling them.
  */
 
-import type { ProgramInterface } from '@istalang/ista/interface';
 import type { EventBody, EventOf } from '@istalang/ista/playground';
 import { failureOf, successOf } from '@istalang/ista/playground';
-
-const string = { kind: 'primitive', name: 'String' } as const;
-const none = { kind: 'primitive', name: 'None' } as const;
-const leave = { kind: 'named', name: '/pkg/main.Leave', arguments: [] } as const;
-const result = { kind: 'named', name: '/std/prelude.Result', arguments: [string, string] } as const;
-
-const leaveRef = { $ref: '#/$defs/~1pkg~1main.Leave' };
-const resultRef = { $ref: '#/$defs/~1std~1prelude.Result<String, String>' };
-
-const types = {
-  '/pkg/main.Leave': {
-    type: 'object',
-    properties: { days: { type: 'integer' }, reason: { type: 'string' } },
-    required: ['days', 'reason'],
-  },
-  '/std/prelude.Result<String, String>': {
-    oneOf: [
-      {
-        type: 'object',
-        properties: { _type: { const: 'Ok' }, value: { type: 'string' } },
-        required: ['_type', 'value'],
-      },
-      {
-        type: 'object',
-        properties: { _type: { const: 'Err' }, error: { type: 'string' } },
-        required: ['_type', 'error'],
-      },
-    ],
-  },
-};
-
-export const keys = {
-  main: '/pkg/main.main()',
-  requestLeave: '/pkg/main.requestLeave(/pkg/main.Leave, String)',
-  approve: '/pkg/hr.approve(/pkg/main.Leave)',
-  send: '/pkg/mail.send(String, String)',
-} as const;
-
-const leaveInterface: ProgramInterface = {
-  program: 'leave',
-  packages: {},
-  types: { read: types, write: types },
-  starts: [
-    {
-      key: keys.main,
-      mark: null,
-      async: true,
-      parameters: [],
-      result: { type: none, schema: { type: 'null' } },
-      location: 'main.ista:20:1',
-    },
-    {
-      key: keys.requestLeave,
-      mark: null,
-      async: true,
-      parameters: [
-        { name: 'leave', type: leave, schema: leaveRef },
-        { name: 'by', type: string, schema: { type: 'string' } },
-      ],
-      result: { type: string, schema: { type: 'string' } },
-      location: 'main.ista:10:1',
-    },
-  ],
-  externs: [
-    {
-      key: keys.approve,
-      kind: 'fn',
-      mark: null,
-      async: true,
-      module: '/pkg/hr',
-      parameters: [{ name: 'leave', type: leave, schema: leaveRef }],
-      result: { type: result, schema: resultRef },
-      annotations: [],
-      location: 'hr.ista:3:1',
-    },
-    {
-      key: keys.send,
-      kind: 'fn',
-      mark: null,
-      async: true,
-      module: '/pkg/mail',
-      parameters: [
-        { name: 'to', type: string, schema: { type: 'string' } },
-        { name: 'text', type: string, schema: { type: 'string' } },
-      ],
-      result: { type: none, schema: { type: 'null' } },
-      annotations: [],
-      location: 'mail.ista:3:1',
-    },
-  ],
-  constants: {},
-  annotations: {},
-};
+import { keys, leaveInterface } from './leave-interface.test-kit.ts';
 
 const module = '/pkg/main';
 const site = (line: number, function_ = '/pkg/main.welcome') => ({
@@ -340,6 +247,64 @@ const approved = approval('done', {
   answered: dawn + minute,
   answerer: { kind: 'person' },
 });
+
+/** A line that has not reached an await: the runner has answered no ping for some seconds. */
+export const busy: readonly EventBody[] = [
+  ...waiting,
+  { ...live(false), busySince: dawn + minute },
+];
+
+/** Paused, the clock moved past the context's timer: it is due, and held until a step lets it through. */
+export const dueHeld: readonly EventBody[] = [
+  ...waiting,
+  live(true),
+  { kind: 'clock', now: timerDue + minute },
+  { kind: 'timer', timers: [{ ...timer, due: true }] },
+  { kind: 'next', step: { kind: 'timer', timer }, held: [] },
+];
+
+/** What the context panicked with, on its own. */
+export const contextError = { message: 'no such address', trace: 'at welcome (main.ista:18)' };
+
+/** A context that panicked on its own: nothing awaits it, so the run goes on. */
+export const contextFailed: readonly EventBody[] = [
+  ...waiting,
+  welcome({ state: 'failed', waits: [], error: contextError }),
+  { kind: 'timer', timers: [] },
+  { kind: 'next', step: undefined, held: [] },
+];
+
+/** The context returned while what started it still waits. */
+export const contextReturned: readonly EventBody[] = [
+  ...waiting,
+  welcome({ state: 'finished', waits: [], result: 'null' }),
+  { kind: 'timer', timers: [] },
+  { kind: 'next', step: undefined, held: [] },
+];
+
+/** The program's `main` under way, beside the rest. */
+export const mainRunning: readonly EventBody[] = [
+  ...waiting,
+  { kind: 'start', name: 'main', function: keys.main, state: 'waiting', waits: [] },
+];
+
+/** A call nothing answers whose type is no `Result`: left for the person, with no failure to expect. */
+export const mailLeft: readonly EventBody[] = [
+  ...waiting,
+  {
+    kind: 'call',
+    call: 3,
+    state: 'open',
+    toAnswer: true,
+    key: keys.send,
+    waits: true,
+    arguments: '["ada@example.com","Welcome"]',
+    asked: dawn,
+    host: undefined,
+    by: { context: 'welcome' },
+    site: site(17),
+  },
+];
 
 /** How a run is over, each from the run under way. */
 export const ended = {
