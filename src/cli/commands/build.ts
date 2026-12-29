@@ -38,6 +38,7 @@ import { builtModule, type Standalone } from '../../codegen/build/built-module.t
 import { releaseModule } from '../../codegen/build/release-module.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
+import type { ProjectFiles } from '../../project/project-files.ts';
 import { toolchainFile } from '../../project/toolchain/toolchain-files.ts';
 import {
   type CliEnvironment,
@@ -118,7 +119,7 @@ async function build(
   const { definition, described } = compiled;
   const standalone =
     options.standalone === true
-      ? standaloneOf(compiled, resolve(environment.cwd, options.out))
+      ? standaloneOf(compiled, resolve(environment.cwd, options.out), environment.files)
       : undefined;
   if (standalone !== undefined && 'problem' in standalone) {
     environment.writeError(`ista: ${standalone.problem}\n`);
@@ -165,10 +166,14 @@ interface NotStandalone {
 
 /**
  * What makes the build of `entry`'s program at `out`, the module's path, standalone: the runtime
- * library's bundle, the `main` it runs, which the build must keep, and its hosts' files, each from
- * the folder of `out`; or why it can't be one.
+ * library's bundle, the `main` it runs, which the build must keep, and its hosts' files among
+ * `files`, each from the folder of `out`; or why it can't be one.
  */
-function standaloneOf(entry: CompiledEntry, out: string): Standalone | NotStandalone {
+function standaloneOf(
+  entry: CompiledEntry,
+  out: string,
+  files: ProjectFiles,
+): Standalone | NotStandalone {
   const { main, definition, path } = entry;
   if (main === undefined) {
     return {
@@ -184,7 +189,7 @@ function standaloneOf(entry: CompiledEntry, out: string): Standalone | NotStanda
       exit: exitCodes.problems,
     };
   }
-  const hosts = listedHostFiles(entry);
+  const hosts = listedHostFiles(entry, files);
   const linked = hosts.find(({ copy }) => copy !== rootCopy);
   if (linked !== undefined) {
     return {

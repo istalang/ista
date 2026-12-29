@@ -28,7 +28,6 @@ import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName, type PackageProgram } from '../packages/manifest.ts';
 import { fileOfModule, type ProjectPlace } from '../project/file-loader.ts';
-import { diskFiles } from '../project/files/disk-files.ts';
 import { packageRootOf } from '../project/package-root.ts';
 import { readManifest } from '../project/packages/manifests.ts';
 import { noPackages } from '../project/packages/package-layout.ts';
@@ -113,7 +112,7 @@ function loadedEntry(
     return located;
   }
   const { program, place, named, unloadable } = loadProject(environment.cwd, [located.path], {
-    files: diskFiles,
+    files: environment.files,
     root: located.root,
     sideRunner,
   });
@@ -168,13 +167,13 @@ function entryFileOf(
   entry: string | undefined,
   sideRunner: SideProgramRunner,
 ): (Pick<LoadedEntry, 'path' | 'listed'> & { readonly root: string }) | Stopped {
-  const { cwd } = environment;
+  const { cwd, files } = environment;
   if (entry !== undefined && !isProgramName(entry)) {
     const path = entry.endsWith('.ista') ? entry : `${entry}.ista`;
-    return { path, root: packageRootOf(dirname(resolve(cwd, path)), diskFiles), listed: undefined };
+    return { path, root: packageRootOf(dirname(resolve(cwd, path)), files), listed: undefined };
   }
-  const root = packageRootOf(cwd, diskFiles);
-  const read = readManifest(root, { files: diskFiles, sideRunner });
+  const root = packageRootOf(cwd, files);
+  const read = readManifest(root, { files, sideRunner });
   if (read.kind === 'invalid') {
     reportDiagnostics(diagnose(read.program), environment.writeError);
     return { exit: exitCodes.problems };

@@ -17,8 +17,10 @@
  *   vendor` rewrites the lockfile, and what else changes in `vendor/` is `ista verify`'s to find.
  *
  * Sources are found again on every build, so files made or deleted outside the editor are seen at
- * the next edit; a file's text is read again only once its file changes (`diskTexts`), so a build
- * reads only what moved on disk, and reuses the tree of every file left alike.
+ * the next edit. What lies under the open documents is the files its app gave (served-projects.ts):
+ * `ista lsp`'s read a file's text again only once it changes (project/files/disk-files.ts
+ * `keptDiskFiles`), so a build reads only what moved on disk, and reuses the tree of every file
+ * left alike.
  */
 
 import { join } from 'pathe';

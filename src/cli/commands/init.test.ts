@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { tempProject as project } from '../../../test/project.test-kit.ts';
+import { diskFiles } from '../../project/files/disk-files.ts';
 import { toolchainFile } from '../../project/toolchain/toolchain-files.ts';
 import { toolchainVersion } from '../../project/toolchain/toolchain-version.ts';
 import { ista } from '../cli.test-kit.ts';
@@ -106,6 +107,7 @@ describe('ista init', () => {
     });
     const code = await runCli(['init', '--no-install'], {
       cwd: root,
+      files: diskFiles,
       write: () => undefined,
       writeError: () => undefined,
       idle: new Promise(() => undefined),

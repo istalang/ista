@@ -20,9 +20,9 @@ import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { manifestConstant, programHostPath } from '../../packages/schema/codec/manifest.ts';
 import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
-import { diskFiles } from '../../project/files/disk-files.ts';
 import { rootManifest } from '../../project/package-root.ts';
 import { hostFileOf } from '../../project/packages/host-files.ts';
+import type { ProjectFiles } from '../../project/project-files.ts';
 import { externsTogether, type RepeatedExtern } from '../../runtime/host/boundary/host-modules.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { mountedExterns } from '../../runtime/host/boundary/mounted-externs.ts';
@@ -47,7 +47,7 @@ export async function hostExternsOf(
     const loaded = await loadHostModule(resolve(environment.cwd, replacement));
     return loaded.kind === 'loaded' ? loaded : unfit(loaded.problem, environment);
   }
-  const hosts = listedHostFiles(entry);
+  const hosts = listedHostFiles(entry, environment.files);
   const loads = await Promise.all(hosts.map((host) => listedExterns(entry, host)));
   const loaded: { host: string; externs: HostExterns }[] = [];
   for (const [index, { host }] of hosts.entries()) {
@@ -68,10 +68,13 @@ export interface ListedHostFile {
   readonly copy: string;
 }
 
-/** The host modules `entry`'s manifest lists for it, each with its file. */
-export function listedHostFiles({ listed, place }: LoadedEntry): readonly ListedHostFile[] {
+/** The host modules `entry`'s manifest lists for it, each with its file among `files`. */
+export function listedHostFiles(
+  { listed, place }: LoadedEntry,
+  files: ProjectFiles,
+): readonly ListedHostFile[] {
   return (listed?.hosts ?? []).map((host) => {
-    const found = hostFileOf(host, place, diskFiles);
+    const found = hostFileOf(host, place, files);
     return typeof found === 'string'
       ? unreachable(`The manifest's check let '${host}' pass, which is a ${found}.`)
       : { host, ...found };

@@ -1,6 +1,7 @@
 /**
  * The files seam over the disk (../project-files.ts): Node's half of it, which an app on Node names
- * at its composition root, and nothing a browser bundles imports.
+ * at its composition root (cli/main.ts, into the environment its commands read; `ista lsp` its own
+ * kept ones), and nothing a browser bundles imports.
  *
  * - Two of them: `diskFiles` reads a file at every asking, as a command run once does;
  *   `keptDiskFiles` keeps each text while its file is alike, as a language server asks at every

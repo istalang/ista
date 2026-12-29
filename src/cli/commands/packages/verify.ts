@@ -11,7 +11,6 @@
 import type { CopyPath } from '../../../foundation/language/names/package-paths.ts';
 import { packageFolderOf } from '../../../packages/hash.ts';
 import type { Locked } from '../../../packages/lock.ts';
-import { diskFiles } from '../../../project/files/disk-files.ts';
 import { lockFileName, packageRootOf } from '../../../project/package-root.ts';
 import {
   type PackageReading,
@@ -38,14 +37,14 @@ export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitW
       const sideRunner = await environment.sideRunner();
       exitWith(
         reportingPackageErrors(environment, () =>
-          verify(environment, { files: diskFiles, sideRunner }),
+          verify(environment, { files: environment.files, sideRunner }),
         ),
       );
     });
 };
 
 function verify(environment: CliEnvironment, reading: PackageReading): ExitCode {
-  const root = packageRootOf(environment.cwd, diskFiles);
+  const root = packageRootOf(environment.cwd, reading.files);
   const lock = readLock(root, reading);
   if (lock.kind === 'invalid') {
     throw new PackageError(`${lockFileName} has errors.`, { program: lock.program });

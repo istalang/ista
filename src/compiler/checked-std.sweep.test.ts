@@ -15,6 +15,7 @@ import { longTestTimeout } from '../../test/timeouts.ts';
 import { testProgramOf } from '../cli/commands/test.ts';
 import { encodeDefinition } from '../definition/definition.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
+import { diskFiles } from '../project/files/disk-files.ts';
 import { toolchainFile } from '../project/toolchain/toolchain-files.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { checkedStd, stdProgramApart, stdProgramOf } from './binder/bind.test-kit.ts';
@@ -77,7 +78,12 @@ describe('a program taking over the checked std', () => {
     timeout: longTestTimeout,
   }, () => {
     const suite = (std?: Program) =>
-      testProgramOf(toolchainFile('src/stdlib/'), ['regex'], testSideRunner, std);
+      testProgramOf(
+        toolchainFile('src/stdlib/'),
+        ['regex'],
+        { files: diskFiles, sideRunner: testSideRunner },
+        std,
+      );
     const { program } = suite(checkedStd(testSideRunner));
     const results = resultsOf(program, compileTests);
     expect(results.compiled).toHaveProperty('hash');

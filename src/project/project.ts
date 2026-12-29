@@ -71,7 +71,7 @@ export interface Project {
 export interface ProjectOptions {
   /** The package root, `/pkg`: by default, that of the package `cwd` lies in (package-root.ts). */
   readonly root?: string;
-  /** Where the project's texts come from: the disk, unless an editor lays its documents over it. */
+  /** Where the project's texts come from: the app's to name, the disk's or a memory's, an editor's documents laid over them. */
   readonly files: ProjectFiles;
   /** Std module sources in place of the shipped ones, for the loader and the roles alike. */
   readonly std?: StdSources;

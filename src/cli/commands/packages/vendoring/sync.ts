@@ -40,7 +40,6 @@ import { type Lock, sameSource } from '../../../../packages/lock.ts';
 import type { Manifest, Source } from '../../../../packages/manifest.ts';
 import { lockText } from '../../../../packages/schema/codec/lock.ts';
 import { type LinkChange, linkEdits } from '../../../../packages/schema/manifest-edits.ts';
-import { diskFiles } from '../../../../project/files/disk-files.ts';
 import {
   lockFileName,
   manifestFileName,
@@ -99,7 +98,7 @@ export async function syncPackages(
 ): Promise<ExitCode> {
   const sideRunner = await environment.sideRunner();
   return reportingPackageErrors(environment, () => {
-    const read = rootPackage(environment.cwd, { files: diskFiles, sideRunner });
+    const read = rootPackage(environment.cwd, { files: environment.files, sideRunner });
     const edited =
       change.links === undefined ? read : editedLinks(read, change.links(read.manifest));
     const unshared = withoutSharing(edited.manifest);
@@ -127,7 +126,7 @@ export async function syncPackages(
 
 /** The root package `cwd` lies in; a PackageError when its manifest or lock doesn't read. */
 function rootPackage(cwd: string, reading: PackageReading): RootPackage {
-  const root = packageRootOf(cwd, diskFiles);
+  const root = packageRootOf(cwd, reading.files);
   const manifest = readManifest(root, reading);
   if (manifest.kind === 'none') {
     throw new PackageError(`no ${manifestFileName} here or above; \`ista init\` writes one.`, {
@@ -264,14 +263,14 @@ function writeIfChanged(file: string, text: string): void {
 /** Lists the extern declarations of each package folder vendored by this command, by its copies. */
 function listExterns(
   environment: CliEnvironment,
-  { root, reading: { sideRunner } }: RootPackage,
+  { root, reading: { files, sideRunner } }: RootPackage,
   lock: Lock,
   folders: readonly string[],
 ): void {
   for (const folder of folders) {
     const at = join(root, folder);
-    const { program } = loadProject(at, diskFiles.sourcesIn(at, sourceExtension), {
-      files: diskFiles,
+    const { program } = loadProject(at, files.sourcesIn(at, sourceExtension), {
+      files,
       root: at,
       sideRunner,
     });

@@ -14,7 +14,7 @@
  *   modules (file-loader.ts `fileModuleOf`): the same answer the loader gives the program.
  * - Asking makes no project: a root is read through its project's open texts where it has one,
  *   else through the server's files alone. It is asked afresh for every request, as which roots lie above a
- *   file is the disk's to say, and each root's layout is kept by its manifest and lockfile anyway.
+ *   file is the server's files' to say, and each root's layout is kept by its manifest and lockfile anyway.
  */
 
 import { dirname } from 'pathe';

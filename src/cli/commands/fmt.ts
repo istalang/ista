@@ -23,7 +23,6 @@ import { formattingOf } from '../../compiler/compile.ts';
 import { programModule } from '../../compiler/program/modules.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { formatCheckedModule } from '../../formatter/format.ts';
-import { diskFiles } from '../../project/files/disk-files.ts';
 import { loadProject } from '../../project/project.ts';
 import { findProjectSources } from '../../project/sources.ts';
 import {
@@ -56,12 +55,12 @@ function fmt(
   sideRunner: SideProgramRunner,
 ): ExitCode {
   const { cwd } = environment;
-  const named = files.length > 0 ? files : findProjectSources(cwd, diskFiles);
+  const named = files.length > 0 ? files : findProjectSources(cwd, environment.files);
   const {
     program,
     named: modules,
     unloadable,
-  } = loadProject(cwd, named, { files: diskFiles, sideRunner });
+  } = loadProject(cwd, named, { files: environment.files, sideRunner });
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;

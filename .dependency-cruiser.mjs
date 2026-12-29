@@ -207,7 +207,9 @@ export default {
     },
     {
       // A page serves the language from a worker (`@istalang/ista/language-server`), so nothing
-      // that entry reaches, however far, is one of Node's built-ins, but avsc's `buffer`: files
+      // that entry reaches, however far, is one of Node's built-ins, but avsc's `buffer` (its
+      // `util` resolves to the npm package of that name, which no rule here counts as Node's,
+      // while the bundle in editor/lsp/memory-server.test.ts counts it as a shim): files
       // come through the seam (project/project-files.ts), paths by pathe, URIs by vscode-uri.
       name: 'language-server-reaches-node',
       severity: 'error',

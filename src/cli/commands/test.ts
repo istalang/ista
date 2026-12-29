@@ -16,11 +16,11 @@ import { resolve } from 'node:path';
 import { compileTests } from '../../compiler/compile.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
-import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
-import { diskFiles } from '../../project/files/disk-files.ts';
 import { packageRootOf } from '../../project/package-root.ts';
+import type { PackageReading } from '../../project/packages/manifests.ts';
 import { loadProjectAfter } from '../../project/project.ts';
+import type { ProjectFiles } from '../../project/project-files.ts';
 import { realTime } from '../../runtime/clock.ts';
 import { logLine } from '../../runtime/host/boundary/log-lines.ts';
 import type { TestReport } from '../../runtime/testing/run-tests.ts';
@@ -68,7 +68,10 @@ export const defineTestCommand: CommandDefinition = (cli, { environment, exitWit
 async function testModules(
   paths: readonly string[],
   options: TestOptions,
-  environment: Pick<CliEnvironment, 'cwd' | 'write' | 'writeError' | 'snapshot' | 'sideRunner'>,
+  environment: Pick<
+    CliEnvironment,
+    'cwd' | 'files' | 'write' | 'writeError' | 'snapshot' | 'sideRunner'
+  >,
 ): Promise<ExitCode> {
   const timeout = milliseconds.test(options.timeout) ? BigInt(options.timeout) : undefined;
   if (timeout === undefined || timeout === 0n) {
@@ -79,7 +82,12 @@ async function testModules(
   }
   const sideRunner = await environment.sideRunner(options.constantFuel);
   const { cwd, snapshot } = environment;
-  const { program, unloadable } = testProgramOf(cwd, paths, sideRunner, snapshot);
+  const { program, unloadable } = testProgramOf(
+    cwd,
+    paths,
+    { files: environment.files, sideRunner },
+    snapshot,
+  );
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
@@ -143,14 +151,12 @@ function reportOf({ title, outcome }: TestReport): string {
 export function testProgramOf(
   cwd: string,
   paths: readonly string[],
-  sideRunner: SideProgramRunner,
+  reading: PackageReading,
   snapshot?: Program,
 ) {
-  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd, diskFiles)]);
-  const { program, unloadable } = loadProjectAfter(snapshot, cwd, found.modules, {
-    files: diskFiles,
-    sideRunner,
-  });
+  const { files } = reading;
+  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd, files)], files);
+  const { program, unloadable } = loadProjectAfter(snapshot, cwd, found.modules, reading);
   const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
   return { program, unloadable: [...missing, ...unloadable] };
 }
@@ -159,13 +165,14 @@ export function testProgramOf(
 function testModulesOf(
   cwd: string,
   paths: readonly string[],
+  files: ProjectFiles,
 ): { readonly modules: readonly string[]; readonly missing: readonly string[] } {
   const modules: string[] = [];
   const missing: string[] = [];
   for (const path of paths) {
     const stats = statSync(resolve(cwd, path), { throwIfNoEntry: false });
     if (stats?.isDirectory() === true) {
-      modules.push(...diskFiles.sourcesIn(resolve(cwd, path), testModuleSuffix));
+      modules.push(...files.sourcesIn(resolve(cwd, path), testModuleSuffix));
     } else if (stats?.isFile() === true) {
       modules.push(path);
     } else {
