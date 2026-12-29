@@ -39,6 +39,7 @@ import { releaseModule } from '../../codegen/build/release-module.ts';
 import type { BuildRequest } from '../../compiler/compile.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
+import { programInterface } from '../../playground/build/program-interface.ts';
 import type { ProjectFiles } from '../../project/project-files.ts';
 import { toolchainFile } from '../../project/toolchain/toolchain-files.ts';
 import {
@@ -54,7 +55,6 @@ import {
   withConstantFuel,
 } from '../compile-entry.ts';
 import { listedHostFiles } from '../hosts/program-hosts.ts';
-import { programInterface } from '../program-interface.ts';
 
 interface BuildOptions extends ConstantFuelOption {
   readonly out: string;

@@ -141,7 +141,24 @@ export const layers = {
   ],
   // A playground's session, runner and page side (docs/work/playground/contracts.md): what runs a
   // program under a person's hand, below the CLI, which serves it.
-  playground: ['hosting', 'live', 'runtime', 'project', 'editor/language-service'],
+  playground: [
+    'foundation/language',
+    'foundation/structures',
+    'foundation/text',
+    'foundation/diagnostics',
+    'compiler/program',
+    'compiler/compile',
+    'compiler/module-diagnostics',
+    'definition',
+    'codegen',
+    'stdlib',
+    'hosting',
+    'live',
+    'runtime',
+    'project',
+    'editor/language-service',
+    'editor/lsp',
+  ],
   cli: [
     'playground',
     'foundation/text',

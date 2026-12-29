@@ -4,14 +4,14 @@
  * JSON each exported value's leaves are written as, by their own codecs, in one run of its side
  * program (definition/run/side-programs.ts), so no part's JSON is spelled twice.
  *
- * The side program runs on the build's runner (command.ts `sideRunner`), as a constant's call does: every leaf is a value compile time computed, so
- * writing it calls no extern.
+ * The side program runs on the build's runner (../../cli/command.ts `sideRunner`), as a constant's
+ * call does: every leaf is a value compile time computed, so writing it calls no extern.
  */
 
-import type { DescribedBuild } from '../compiler/compile.ts';
-import type { LiveEnd } from '../definition/run/live-ends.ts';
-import type { SideProgramRunner } from '../definition/run/side-programs.ts';
-import { failureMessage } from '../foundation/language/failure-messages.ts';
+import type { DescribedBuild } from '../../compiler/compile.ts';
+import type { LiveEnd } from '../../definition/run/live-ends.ts';
+import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
+import { failureMessage } from '../../foundation/language/failure-messages.ts';
 
 /** The interface `described`, its leaves written by a run of their side program on `runner`. */
 export function programInterface(

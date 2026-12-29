@@ -14,6 +14,7 @@ import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
 import { decodeJson } from '../definition/formats/codec.ts';
 import { keyedTablesOf } from '../definition/run/program-identity.ts';
+import { programInterface } from '../playground/build/program-interface.ts';
 import { realTime } from '../runtime/clock.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { startLive } from '../runtime/program.ts';
@@ -22,7 +23,6 @@ import { stdNatives } from '../stdlib/natives.ts';
 import { ista } from './cli.test-kit.ts';
 import { validator } from './json-schema-arbitrary.test-kit.ts';
 import { built } from './program-interface.test-kit.ts';
-import { programInterface } from './program-interface.ts';
 
 const pages = `struct Home { left: Int }
 
