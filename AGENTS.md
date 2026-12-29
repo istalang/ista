@@ -24,7 +24,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
 - `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
-- `playground/`: the playground's page, React and Tailwind, importing the toolchain by its exports only. Read `playground/README.md` before adding to it.
+- `playground/`: the playground's page and its web shell (`web/`: a playground in anyone's page), React and Tailwind, importing the toolchain by its exports only. Read `playground/README.md` before adding to it.
 - `brand/`: the source of every logo, icon, avatar and the social card.
 - `skills/ista/`: the skill teaching agents Ista, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
 - `.vscode/extensions/ista/`: the VS Code extension, published as `istalang.ista` by pushing the tag `vscode-v<its version>`.

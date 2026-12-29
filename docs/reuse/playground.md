@@ -3,8 +3,8 @@ description: the playground's reusable units — the build of a workspace, the s
 owner: tech-lead
 status: active
 applies_to: ista
-last_verified: 2026-12-29
-last_updated: 2026-12-29
+last_verified: 2026-12-30
+last_updated: 2026-12-30
 tags: [reuse, playground, session, testing]
 ---
 
@@ -26,6 +26,11 @@ How the parts fit: `docs/arch/playground.md`.
 - index the protocol's tables → `EventOf` (`src/playground/protocol/page-events.ts`), `CommandOf` (`src/playground/protocol/page-commands.ts`); never `Extract` spelled again
 - check a value against a schema of a program's interface → `schemaCheck` (`src/definition/formats/schema-check.ts`), the one reader; an answer to an extern, or a start's or a call's arguments, before the program gets them → `inputChecksOf` (`src/playground/build/input-check.ts`): the session checks answers, the runner arguments as it takes the turn
 - turn the runtime's values, times, timers and names into the protocol's → `src/playground/runner/told.ts` (`forPage`, `timerTold`, `callerOf`, `makerTold`); nothing above the runner converts
+- put a playground in a page → `createPlayground` (`playground/web/create-playground.tsx`), its two workers' bodies `serveSession` (`playground/web/session/session-host.ts`) and `serveRunner` (`playground/web/runner-host.ts`); hold one with no frame → `webShell` (`playground/web/web-shell.ts`)
+- reach a session in a worker → `workerTransport` (`playground/web/session/worker-transport.ts`); run a runner in a worker → `workerRunner` (`playground/web/session/worker-runner.ts`)
+- give a runner its bundle's host modules instead of the platform's import → `ModuleImport`, `platformImport` (`src/runtime/host/boundary/module-import.ts`), `runner`'s second argument; address a host module of the root package → `rootHost` (`src/runtime/host/boundary/host-modules.ts`)
+- hear the version of each document a language server wrote → `DocumentsHeard` (`src/editor/lsp/server.ts`), `serveLanguage`'s third argument; wait for one → `documentVersions` (`playground/web/session/document-versions.ts`)
+- apply a document's changes as a client sent them, ranges or whole → `changedText` (`src/editor/lsp/document-changes.ts`); a range to a span → `spanOfRange` (`src/editor/lsp/locations.ts`)
 - reach a session from a page or a test → `sessionTransport` (`src/playground/page/session-transport.ts`), any `Transport` (`src/playground/page/transport.ts`)
 - read a session as a page does → `viewOf` (`src/playground/page/view.ts`); fold events yourself → `projected` (`src/playground/page/projection.ts`); never a second fold
 - give a panel or its `report` its `session` → `panelSessionOf` (`src/playground/page/panel-session.ts`)
@@ -38,6 +43,7 @@ How the parts fit: `docs/arch/playground.md`.
 - drive a session as a page does, waiting for what stands → `sessionTest` (`src/playground/session/session.test-kit.ts`): `until`, `done`, `startMain`, `ended`, `callIs`, `leftToPerson`, `startIs`, `contextIs`
 - build a program a test writes, or the fixture's → `buildOf`, `fixtureBuild`, `program`, `mailHost`, `writtenHost` (`src/playground/testing/fixture.test-kit.ts`)
 - run a runner in the test's thread → `pairedRunner` (`src/playground/runner/paired-runner.test-kit.ts`); it shares the thread's modules, so a stand-in is clean only at an address of its own
+- open a page of the UI workspace in a real browser, the package served from its sources → `openedPage(path)` (`playground/browser.test-kit.ts`); a frame that lists what a view holds → `StubFrame` (`playground/web/testing/stub-frame.test-kit.tsx`)
 - get a project's workspace over texts in memory → `memoryWorkspace` (`src/editor/lsp/memory-workspace.test-kit.ts`)
 
 ## One-way rules
@@ -46,6 +52,8 @@ How the parts fit: `docs/arch/playground.md`.
 - What a stand-in gives a page (its published state, a command's result) is made plain JSON by the runner (`forPage`, `src/playground/runner/told.ts`); a panel never sees a bigint, and the recording doubles give the same.
 - A session's command is answered `done` or `refused` through `src/playground/session/command-answers.ts`, never a thrown error.
 - Only a `*.slow.test.ts` starts a runner's thread (`src/playground/runner/thread-runner.slow.test.ts`): a thread loads the toolchain anew, which costs seconds.
+
+- In a page, the editor alone writes the program's text: the session builds what the language server's workspace holds and never writes it (`playground/web/session/session-host.ts`).
 
 ## Recipes
 

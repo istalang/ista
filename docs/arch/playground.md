@@ -3,8 +3,8 @@ description: how a playground's session, runner and page fit — the two protoco
 owner: tech-lead
 status: active
 applies_to: ista
-last_verified: 2026-12-29
-last_updated: 2026-12-29
+last_verified: 2026-12-30
+last_updated: 2026-12-30
 tags: [playground, session, runner, host-modules]
 ---
 
@@ -60,13 +60,18 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   steps: `protocol/record-protocol.ts`.)
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's
   `playground` export, connects the stand-ins, watches the externs and drives the paced run.
-  `thread-runner.ts` is its Node host; a page writes its worker's.
+  `thread-runner.ts` is its Node host; a page's worker is `playground/web/runner-host.ts`, which
+  gives `runner` the import of its bundle's host modules (`ModuleImport`).
 - `page/`: the `Transport` a page reaches a session by (in-process here; HTTP and a worker's
   messages are their shells'), `viewOf`, and `panelSessionOf`, the `session` a panel and its
   `report` get. `page-outputs.ts` names what the page's build tells `ista dev`.
 - `testing/`: `recordingBase`, `recordingCall` and `recordingSession`, for a plug-in's own tests,
   and fixtures of the record's answers. `testing/fixture/` is the repo's fixture project: a
   program and a mail host with two panels.
+
+A page's shell is outside the package, in the UI workspace (`playground/web/`,
+`playground/README.md`): the session in a worker beside the language server, the worker
+transport, Monaco, `createPlayground`.
 
 ## Where a change goes
 
