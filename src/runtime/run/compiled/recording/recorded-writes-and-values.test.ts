@@ -167,4 +167,26 @@ describe('what a recording build of main tells', () => {
         .flatMap((event) => (event.kind === 'of' && event.frame === Number(ran) ? [event.of] : [])),
     ).toContainEqual({ kind: 'context', name: 'r' });
   });
+
+  it('tells an instance a spawn made, held in a variable, by the name the host knows it by', async () => {
+    const recorded = recordedProgram(
+      lines(
+        runtimeImport,
+        "from '/std/time' import * as time",
+        'ista async fn other(by: Int) -> Int:',
+        '  await time.delay(1s)',
+        '  by',
+        'ista async fn work() -> Int:',
+        '  const child = spawn other(3)',
+        '  await time.delay(1s)',
+        '  1',
+        'live async fn main() -> Int: await runtime.run("k") work()',
+      ),
+    );
+    await runMain(recorded);
+    const sets = recorded
+      .events('k', 'durable')
+      .flatMap((event) => (event.kind === 'set' ? [event.value] : []));
+    expect(sets).toMatchObject([{ kind: 'object', name: 'k/1' }]);
+  });
 });
