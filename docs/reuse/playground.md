@@ -31,7 +31,7 @@ How the parts fit: `docs/arch/playground.md`.
 - hold a runner wherever it runs (a thread, a worker, a pair), a killed one saying nothing → `runnerAt` (`src/playground/runner/runner-handle.ts`); never the killed flag again
 - build a page's one-document program as its session does → `pageProgram` (`playground/web/session/page-program.ts`)
 - hold a value a page shows, for `useSyncExternalStore` → `stored` (`src/playground/page/store.ts`), which a `View` is
-- find what a bundle holds at an address → `heldAt`, `BundledModules` (`playground/web/held-modules.ts`)
+- find what a bundle holds at an address → `heldAt`, `BundledModules` (`playground/web/held-modules.ts`); import a runner's host modules from one → `bundleImport` (`playground/web/runner-host.ts`)
 - name a std module's document or ask its text from a client that is no VS Code's → `isStdDocument`, `stdSourceMethod` (`src/editor/lsp/std-documents.ts`), the entry `@istalang/ista/language-client`
 - give a runner its bundle's host modules instead of the platform's import → `ModuleImport`, `platformImport` (`src/runtime/host/boundary/module-import.ts`), `runner`'s second argument; address a host module of the root package → `rootHost` (`src/runtime/host/boundary/host-modules.ts`)
 - hear the version of each document a language server wrote → `DocumentsHeard` (`src/editor/lsp/server.ts`), `serveLanguage`'s third argument; wait for one → `documentVersions` (`playground/web/session/document-versions.ts`)

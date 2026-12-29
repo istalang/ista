@@ -6,8 +6,9 @@
  * that its program can't read.
  */
 
-import { platformImport, rootHost } from '@istalang/ista/playground';
+import { rootHost } from '@istalang/ista/playground';
 import { pageProgram } from 'ista-playground/web/page-program';
+import { bundleImport } from 'ista-playground/web/runner-host';
 import { expect, it } from 'vitest';
 import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
 import { sessionTest } from '../../../src/playground/session/session.test-kit.ts';
@@ -40,8 +41,7 @@ it.each(examples)('builds “$title” clean and runs it to its end', async (exa
   const { startMain, until, ended, close } = sessionTest(
     { ...build, hosts: example.hosts.map((address) => rootHost(address, address)) },
     {
-      runners: () =>
-        pairedRunner((address) => (isHeld(address) ? hosts[address]() : platformImport(address))),
+      runners: () => pairedRunner(bundleImport(hosts)),
     },
   );
   whenTestDone(close);

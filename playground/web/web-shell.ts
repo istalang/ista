@@ -129,10 +129,18 @@ function pauseAfterEdits(editor: IstaEditor, paused: () => void) {
   };
 }
 
+/** What opening an example does, in order: the session told, then the code replaced. */
+interface Opening {
+  /** Tells the session, which may refuse. */
+  readonly told: (example: Example) => Promise<boolean>;
+  /** Replaces the code by the example's; the example is the one open as it runs. */
+  readonly replaced: (example: Example) => Promise<unknown>;
+}
+
 /**
- * Which example is open, and the question asked before another replaces edited code: `opening`
- * does the replacing and says whether it did, and `isEdited` says whether the code differs from
- * the example it was last replaced by.
+ * Which example is open, and the question asked before another replaces edited code. The
+ * example open is the one the code was last replaced by, set as it is replaced, so an edit is an
+ * edit of it: `isEdited` is asked of its text.
  *
  * Openings run one after another, each pick in its turn, so the last one picked is the one open
  * at the end; a pick is compared with the example on its way, never with the one still shown.
@@ -140,29 +148,27 @@ function pauseAfterEdits(editor: IstaEditor, paused: () => void) {
 function exampleChoice(
   examples: readonly Example[],
   first: Example,
-  isEdited: () => boolean,
-  opening: (example: Example) => Promise<boolean>,
+  isEdited: (text: string) => boolean,
+  opening: Opening,
 ) {
   const chosen = stored<ExampleChosen>({ open: first, asked: undefined });
   /** The example open once every opening on its way is over. */
   let coming = first;
   let openings: Promise<unknown> = Promise.resolve();
   const opened = async (example: Example) => {
-    try {
-      return await opening(example);
-    } catch {
-      return false;
+    if (await opening.told(example)) {
+      chosen.set({ open: example, asked: undefined });
+      await opening.replaced(example);
+    } else {
+      chosen.set({ open: chosen.get().open, asked: undefined });
     }
   };
   const open = (example: Example) => {
     coming = example;
-    openings = openings.then(async () => {
-      const isOpen = await opened(example);
-      const { open: before } = chosen.get();
-      if (!isOpen && coming === example) {
-        coming = before;
-      }
-      chosen.set({ open: isOpen ? example : before, asked: undefined });
+    // An opening that failed leaves the example that was open, which is then the one coming.
+    openings = openings.then(() => opened(example)).catch(() => undefined);
+    openings = openings.then(() => {
+      coming = coming === example ? chosen.get().open : coming;
     });
   };
   return {
@@ -172,7 +178,7 @@ function exampleChoice(
       if (example === undefined || example === coming) {
         return;
       }
-      if (isEdited()) {
+      if (isEdited(chosen.get().open.text)) {
         chosen.set({ open: chosen.get().open, asked: example });
       } else {
         open(example);
@@ -210,34 +216,31 @@ export function webShell({
   const view = viewOf(workerTransport(worker));
   const text = kept?.example === first.id ? kept.text : first.text;
   const { place, editor } = editorIn(text, language);
-  /** The example the editor's text was last replaced by: what an edit is an edit of. */
-  let holding = first;
-  // Every edit is kept as it is made: a reload may come before any pause.
-  const stopKeeping = editor.onChange(() =>
-    keepCode(storage, { example: holding.id, text: editor.text() }),
-  );
   const build = () => view.send({ kind: 'build', version: editor.version() });
   const pause = pauseAfterEdits(editor, build);
   const { chosen, choose, answer } = exampleChoice(
     examples,
     first,
-    () => editor.text() !== holding.text,
-    async (example) => {
-      // Before the session is told: a pause on its way would build the code being replaced
-      // with the new example's host modules.
-      pause.forget();
-      const told = await view.send({ kind: 'example', id: example.id });
-      if (told.kind === 'refused') {
-        return false;
-      }
-      holding = example;
-      editor.replace(example.text);
-      keepCode(storage, { example: example.id, text: example.text });
-      pause.forget();
-      await build();
-      return true;
+    (itsText) => editor.text() !== itsText,
+    {
+      told: async ({ id }) => {
+        // Before the session is told: a pause on its way would build the code being replaced
+        // with the new example's host modules.
+        pause.forget();
+        return (await view.send({ kind: 'example', id })).kind === 'done';
+      },
+      replaced: ({ text: itsText }) => {
+        editor.replace(itsText);
+        // Kept here too: an example whose text is the code as it stands changes nothing to hear.
+        keep();
+        pause.forget();
+        return build();
+      },
     },
   );
+  const keep = () => keepCode(storage, { example: chosen.get().open.id, text: editor.text() });
+  // Every edit is kept as it is made: a reload may come before any pause.
+  const stopKeeping = editor.onChange(keep);
   build();
 
   return {

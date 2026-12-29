@@ -12,9 +12,21 @@
  * - The program's own module is loaded by the platform, from its text (a `data:` address).
  */
 
-import { type Ask, platformImport, runner, type Told } from '@istalang/ista/playground';
+import {
+  type Ask,
+  type ModuleImport,
+  platformImport,
+  runner,
+  type Told,
+} from '@istalang/ista/playground';
 import { type BundledModules, heldAt } from './held-modules.ts';
 import { workerScope } from './worker-scope.ts';
+
+/** The import of a runner whose host modules are those of `hosts`: any other is the platform's. */
+export const bundleImport =
+  (hosts: BundledModules): ModuleImport =>
+  (url) =>
+    heldAt(hosts, url)?.() ?? platformImport(url);
 
 /** Runs a runner in this worker, its host modules those of `hosts`. */
 export function serveRunner(hosts: BundledModules = {}): void {
@@ -23,6 +35,6 @@ export function serveRunner(hosts: BundledModules = {}): void {
       send: (told: Told) => workerScope.postMessage(told),
       receive: (heard) => workerScope.addEventListener('message', ({ data }) => heard(data as Ask)),
     },
-    (url) => heldAt(hosts, url)?.() ?? platformImport(url),
+    bundleImport(hosts),
   );
 }
