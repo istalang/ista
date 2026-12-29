@@ -27,8 +27,8 @@ import { ValueFields } from '../../kit/form/value-fields.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import type { Typed } from '../../kit/schema/shape.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
-import type { BaseSession } from '../shared/base-session.ts';
-import { callWords } from '../shared/run-words.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { callWords } from '../../view/run.ts';
 
 type Way = 'answer' | 'fail' | 'crash';
 

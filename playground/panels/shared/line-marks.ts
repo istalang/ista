@@ -4,12 +4,11 @@
  * stands on with the lines of its stretch already run.
  */
 
-import type { BuildShown, RecordedStep, Viewed } from '@istalang/ista/playground';
+import type { RecordedStep, Viewed } from '@istalang/ista/playground';
 import type { LineMark } from '../../kit/source/source-view.tsx';
 import { recordedWords } from '../../kit/words/recorded.ts';
-import { ranTree } from '../shared/ran-tree.ts';
-import { fileOf } from '../shared/run-words.ts';
-import { scopeOf } from '../shared/scope.ts';
+import { ranTree } from '../../view/ran.ts';
+import { scopeOf } from '../../view/scope.ts';
 
 export interface Marks {
   readonly marked: ReadonlyMap<number, LineMark>;
@@ -60,10 +59,4 @@ export function replayMarks(steps: readonly RecordedStep[], module: string): Mar
     }
   }
   return { marked, values, rest: 'dim' };
-}
-
-/** The module whose file the page shows first: the one of the line gone to, else the build's first file. */
-export function moduleShown(viewed: Viewed, build: BuildShown | undefined): string | undefined {
-  const gone = viewed.source?.module;
-  return gone !== undefined && fileOf(gone, build) !== undefined ? gone : build?.files?.[0]?.module;
 }

@@ -7,9 +7,9 @@
 import type { EventOf, Viewed } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { openCalls } from '../../panels/answer/open-calls.ts';
-import type { Replay } from '../../panels/debugger/replay.ts';
-import { callWords } from '../../panels/shared/run-words.ts';
+import { openCalls } from '../../view/calls.ts';
+import type { Replay } from '../../view/replay.ts';
+import { callWords } from '../../view/run.ts';
 
 /** What `step` lets through, in words; undefined where a step lets nothing through. */
 export function nextWords(

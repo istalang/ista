@@ -6,7 +6,6 @@
  */
 
 import type { CommandKind, CommandOf, Commands, View, Viewed } from '@istalang/ista/playground';
-import type { PanelModule } from '../../kit/panel.ts';
 
 /** Reads a source file's text and its highlighted spans: locally, the `source` command. */
 export type ReadSource = (file: string) => Promise<Commands['source']['result']>;
@@ -22,8 +21,6 @@ export interface BaseSession {
   /** Says one line to the person, in the frame's strip: what a press did, or why it did nothing. */
   readonly say: (note: string) => void;
 }
-
-export type BasePanel = PanelModule<BaseSession>;
 
 /** The session of the frame's own panels, as `view` stands. */
 export function baseSessionOf(

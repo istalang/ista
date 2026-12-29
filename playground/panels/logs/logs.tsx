@@ -18,9 +18,10 @@ import { usePageState } from '../../kit/page-state.ts';
 import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { decoded, writtenValue } from '../../kit/words/values.ts';
-import type { BaseSession } from '../shared/base-session.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { endedWords } from '../../view/run.ts';
 import { Elsewhere } from '../shared/links.tsx';
-import { endedWords, mayHaveMoved, siteWords } from '../shared/run-words.ts';
+import { mayHaveMoved, siteWords } from '../shared/sites.ts';
 import { type Line, linesLogged } from './lines-logged.ts';
 
 type Level = Line['level'];

@@ -14,10 +14,10 @@
 import type { EventOf, RunEnd, Viewed } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
 import { functionName, ranWords } from '../../kit/words/names.ts';
-import { timersOf } from '../clock/timers-due.ts';
-import { ranTree } from '../shared/ran-tree.ts';
-import { callWords, ranMain } from '../shared/run-words.ts';
-import { type Replay, recordOf } from './replay.ts';
+import { ranTree } from '../../view/ran.ts';
+import { type Replay, recordOf } from '../../view/replay.ts';
+import { callWords, ranMain } from '../../view/run.ts';
+import { timersOf } from '../../view/timers.ts';
 
 export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };

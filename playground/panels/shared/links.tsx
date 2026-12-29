@@ -8,8 +8,8 @@ import type { ReactNode } from 'react';
 import { Button, LinkButton } from '../../kit/blocks/button.tsx';
 import { Actions } from '../../kit/blocks/layout.tsx';
 import { ranWords } from '../../kit/words/names.ts';
-import type { BaseSession } from './base-session.ts';
-import { mayHaveMoved, siteWords } from './run-words.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { mayHaveMoved, siteWords } from './sites.ts';
 
 type Site = NonNullable<EventOf<'save'>['site']>;
 

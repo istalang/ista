@@ -1,11 +1,10 @@
 /**
- * A replay walked a step at a time (panels/debugger/replay.ts): where Back and Next line of the
- * timeline lead, by what the session keeps of the record. Back begins one at the last step kept;
- * past either end there is none.
+ * A replay walked a step at a time: where Back and Next line of the timeline lead, by what the
+ * session keeps of the record. Back begins one at the last step kept; past either end there is none.
  */
 
 import type { Viewed } from '@istalang/ista/playground';
-import { type Replay, recordOf } from '../../panels/debugger/replay.ts';
+import { type Replay, recordOf } from '../../view/replay.ts';
 
 /** The step Back goes to: the one before the replay's, or the last of what is selected; none where none is kept. */
 export function stepBack(viewed: Viewed, replay: Replay | undefined): Replay | undefined {

@@ -23,7 +23,11 @@ What the playground is: `docs/work/playground/design.md` while it is built.
   `@istalang/ista/playground/kit`.
 - `panels/`: the panels the frame brings itself, one folder each, listed once in `built-in.ts`.
   Each is a panel module as a plug-in's is (a component and a `report`), over the whole view
-  (`shared/base-session.ts`) where a plug-in's gets one stand-in's part.
+  where a plug-in's gets one stand-in's part. A panel's folder imports the kit, `view/` and
+  `panels/shared/` (what only panels share), never another panel's or the frame's.
+- `view/`: what the view says, read once for the frame and the panels alike: who ran and how each
+  stands, how the run and the build stand, what a selection covers, the timers and calls waiting,
+  a replay, and the session a built-in panel gets (`base-session.ts`).
 - `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message,
   tabs and open panels, timeline. Its mode is what `source` is: an editor (a shell's), or a reader
   of the project's files.
@@ -90,5 +94,5 @@ Beside their code, run by the root's vitest, each tier by a file's name:
 
 1. A folder under `panels/` with its component, and its reading of the view in a `.ts` beside it
    (the tab's `report` reads the same, so the two never differ).
-2. Its id in `panels/shared/built-in-ids.ts`, its line in `panels/built-in.ts`.
+2. Its id in `panels/built-in-ids.ts`, its line in `panels/built-in.ts`.
 3. A component test over `paneled`, in each state of `leave.test-kit.ts` it draws differently.

@@ -12,12 +12,13 @@ import { Blocks, Card, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime, span, yearOf } from '../../kit/words/times.ts';
-import type { BaseSession } from '../shared/base-session.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { openCalls } from '../../view/calls.ts';
+import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { askedWords, describedOf, externOf } from '../shared/call-values.ts';
 import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
-import { callWords, endedWords, isEnded, mayHaveMoved } from '../shared/run-words.ts';
+import { mayHaveMoved } from '../shared/sites.ts';
 import { AnswerForm } from './answer-form.tsx';
-import { openCalls } from './open-calls.ts';
 
 const minute = 60_000;
 

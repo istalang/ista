@@ -3,10 +3,9 @@
  * a source line is, said the same in every panel and in the frame.
  */
 
-import type { BuildShown, EventOf, RunEnd, Viewed } from '@istalang/ista/playground';
-import { functionName } from '../../kit/words/names.ts';
-
-type Site = NonNullable<EventOf<'save'>['site']>;
+import type { EventOf, RunEnd, Viewed } from '@istalang/ista/playground';
+import { functionName } from '../kit/words/names.ts';
+import type { BaseSession } from './base-session.ts';
 
 const ends: Readonly<Record<RunEnd['how'], string>> = {
   stopped: 'Stopped',
@@ -24,24 +23,6 @@ export function endedWords({ run }: Pick<Viewed, 'run'>): string | undefined {
 /** Whether the run is over: what it left is shown, and nothing of it can be answered or moved. */
 export const isEnded = ({ run }: Pick<Viewed, 'run'>): boolean => run?.life === 'ended';
 
-/** Whether the lines shown are of a build older than the code, so they may have moved. */
-export function mayHaveMoved({ build }: Pick<Viewed, 'build'>): boolean {
-  return build !== undefined && (build.stale || build.offered !== undefined);
-}
-
-/** The source file of the module `module`, where the build lists its files. */
-export function fileOf(module: string, build: BuildShown | undefined): string | undefined {
-  return build?.files?.find((file) => file.module === module)?.path;
-}
-
-const folders = /^.*\//u;
-
-/** A source line as a link names it: its file and line, or its module's name where no file is known. */
-export function siteWords(site: Site, build: BuildShown | undefined): string {
-  const file = fileOf(site.module, build) ?? site.module;
-  return `${file.replace(folders, '')}:${site.line}`;
-}
-
 /** The name of the function a call's key spells, or a stand-in's own title of the call. */
 export function callWords({ key, words }: EventOf<'call'>): string {
   return words?.title ?? functionName(key);
@@ -56,3 +37,13 @@ export const mainRuns = (viewed: Pick<Viewed, 'starts' | 'run'>): boolean =>
 
 /** Whether the run started with the program's `main`. */
 export const ranMain = ({ starts }: Pick<Viewed, 'starts'>): boolean => starts.has(mainStart);
+
+/** What refuses every start, as the run says it; undefined where nothing does. */
+export function refusalWords({ viewed }: Pick<BaseSession, 'viewed'>): string | undefined {
+  const { unanswered = [], refusals = [] } = viewed.run?.refused ?? {};
+  const [first] = unanswered;
+  if (first !== undefined) {
+    return `Nothing can start until something answers ${functionName(first)}.`;
+  }
+  return refusals.length > 0 ? 'Nothing can start until every stand-in has started.' : undefined;
+}

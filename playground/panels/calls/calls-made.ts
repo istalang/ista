@@ -5,8 +5,8 @@
  */
 
 import type { EventOf, PanelReport, Viewed } from '@istalang/ista/playground';
-import type { BaseSession } from '../shared/base-session.ts';
-import { scoped, scopeOf } from '../shared/scope.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { scoped, scopeOf } from '../../view/scope.ts';
 
 type Call = EventOf<'call'>;
 

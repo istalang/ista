@@ -9,9 +9,9 @@ import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
 import { functionName } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
-import type { BaseSession } from '../shared/base-session.ts';
-import { mayHaveMoved, siteWords } from '../shared/run-words.ts';
-import { shownFrame } from './record-asked.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { mayHaveMoved, siteWords } from '../shared/sites.ts';
+import { shownFrame } from './stack-asked.ts';
 
 const NONE = 'None';
 const NO_RECORD = 'Nothing is recorded of it yet';

@@ -9,7 +9,7 @@
  */
 
 import { type EventOf, type RanBy, streamOf, type Viewed } from '@istalang/ista/playground';
-import { usePageState } from '../../kit/page-state.ts';
+import { usePageState } from '../kit/page-state.ts';
 
 export interface Replay {
   readonly run: number;

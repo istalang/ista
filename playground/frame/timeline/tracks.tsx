@@ -10,7 +10,7 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
-import { glyphOf } from '../../panels/shared/ran-tree.ts';
+import { glyphOf } from '../../view/ran.ts';
 import type { Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
 
 const columnWidth = 84;

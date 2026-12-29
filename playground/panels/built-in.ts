@@ -7,8 +7,11 @@
  * `file:line` link goes.
  */
 
-import { answerReport } from './answer/open-calls.ts';
+import type { PanelModule } from '../kit/panel.ts';
+import type { BaseSession } from '../view/base-session.ts';
+import { answerReport } from './answer/answer-report.ts';
 import { ToAnswer } from './answer/to-answer.tsx';
+import { type BuiltInId, builtInIds } from './built-in-ids.ts';
 import { Calls } from './calls/calls.tsx';
 import { callsReport } from './calls/calls-made.ts';
 import { Clock } from './clock/clock.tsx';
@@ -16,8 +19,6 @@ import { clockReport } from './clock/timers-due.ts';
 import { Debugger } from './debugger/debugger.tsx';
 import { logsReport } from './logs/lines-logged.ts';
 import { Logs } from './logs/logs.tsx';
-import type { BasePanel } from './shared/base-session.ts';
-import { type BuiltInId, builtInIds } from './shared/built-in-ids.ts';
 import { Source } from './source/source.tsx';
 import { Start } from './start/start.tsx';
 
@@ -43,3 +44,5 @@ export const builtIns: readonly BuiltIn[] = (Object.keys(panels) as BuiltInId[])
   id: builtInIds[id],
   ...panels[id],
 }));
+
+export type BasePanel = PanelModule<BaseSession>;

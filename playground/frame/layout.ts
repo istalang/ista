@@ -7,7 +7,7 @@
  */
 
 import { usePageState } from '../kit/page-state.ts';
-import { builtInIds } from '../panels/shared/built-in-ids.ts';
+import { builtInIds } from '../panels/built-in-ids.ts';
 
 /** `web` holds an editor; `local` reads the project's files. */
 export type Mode = 'web' | 'local';

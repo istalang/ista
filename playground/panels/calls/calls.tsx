@@ -13,11 +13,12 @@ import { Button } from '../../kit/blocks/button.tsx';
 import { Blocks, Card, Empty, Heading, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import type { BaseSession } from '../shared/base-session.ts';
-import { builtInIds } from '../shared/built-in-ids.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { callWords, endedWords, isEnded } from '../../view/run.ts';
+import { builtInIds } from '../built-in-ids.ts';
 import { askedWords, describedOf } from '../shared/call-values.ts';
 import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
-import { callWords, endedWords, isEnded, mayHaveMoved } from '../shared/run-words.ts';
+import { mayHaveMoved } from '../shared/sites.ts';
 import { callsMade, grouped } from './calls-made.ts';
 import { outcomeWords } from './outcome-words.ts';
 

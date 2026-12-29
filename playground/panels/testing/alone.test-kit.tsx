@@ -7,7 +7,8 @@ import { type ReactNode, useState } from 'react';
 import { emptyPageState, PageStateContext } from '../../kit/page-state.ts';
 import type { Scripted } from '../../kit/scripted.test-kit.ts';
 import { useViewed } from '../../kit/use-playground.ts';
-import { type BasePanel, baseSessionOf, type ReadSource } from '../shared/base-session.ts';
+import { baseSessionOf, type ReadSource } from '../../view/base-session.ts';
+import type { BasePanel } from '../built-in.ts';
 
 /** The panel over the script, with the page state a frame gives it. */
 export function Alone({

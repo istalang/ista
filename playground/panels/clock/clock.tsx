@@ -26,11 +26,13 @@ import { Item, List } from '../../kit/blocks/list.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime, durations, untilWords, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, tell } from '../shared/base-session.ts';
+import { type BaseSession, tell } from '../../view/base-session.ts';
+import { endedWords, isEnded } from '../../view/run.ts';
+import type { TimerDue } from '../../view/timers.ts';
 import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
-import { endedWords, isEnded, mayHaveMoved } from '../shared/run-words.ts';
+import { mayHaveMoved } from '../shared/sites.ts';
 import { timeTyped } from './time-typed.ts';
-import { type TimerDue, timersDue } from './timers-due.ts';
+import { timersDue } from './timers-due.ts';
 
 type Unit = keyof typeof durations;
 

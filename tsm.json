@@ -55,11 +55,12 @@
     ],
     "contract": [
       // The playground's page: the frame is what every shell draws (the local page here, a web
-      // shell's beside it); the panels' one table is what the frame draws of them, and their
-      // session what it gives each.
+      // shell's beside it), and the panels' one table is what the frame draws of them.
       "playground/frame/frame.tsx",
       "playground/panels/built-in.ts",
-      "playground/panels/shared/base-session.ts",
+      // The session of a built-in panel, made by whoever draws one: the frame, and the panels'
+      // tests drawing one alone (test kits are outside the scan).
+      "playground/view/base-session.ts",
       // The kit, `@istalang/ista/playground/kit`: what a plug-in's panel is built from, whoever
       // writes one. Its users here are the frame's own panels, the first of them.
       "playground/kit/**",

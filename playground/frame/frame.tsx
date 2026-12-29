@@ -18,13 +18,8 @@ import { Segmented } from '../kit/blocks/segmented.tsx';
 import { emptyPageState, PageStateContext, usePageState } from '../kit/page-state.ts';
 import type { LoadPanel } from '../kit/panel.ts';
 import { useViewed } from '../kit/use-playground.ts';
-import {
-  type BaseSession,
-  baseSessionOf,
-  type ReadSource,
-  tell,
-} from '../panels/shared/base-session.ts';
-import { builtInIds } from '../panels/shared/built-in-ids.ts';
+import { builtInIds } from '../panels/built-in-ids.ts';
+import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
 import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
 import { type PanelShown, panelsListed } from './dock/panels-listed.ts';

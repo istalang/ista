@@ -4,7 +4,8 @@
  * saves; last, the one switch of the pace.
  *
  * - **It reads, the session runs:** the pace is the session's, a replay the page's own
- *   (replay.ts), and the values are the statement record's, asked as the step moves.
+ *   (../../view/replay.ts), and the values are the statement record's, asked as the step
+ *   moves.
  * - **Sections fold, and stay folded:** which is the page's own state.
  */
 
@@ -18,14 +19,16 @@ import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { functionName } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { type BaseSession, tell } from '../shared/base-session.ts';
-import { fileOf, isEnded, mayHaveMoved, siteWords } from '../shared/run-words.ts';
-import { type Marks, replayMarks, standingMarks } from '../source/line-marks.ts';
-import { useSource } from '../source/use-source.ts';
+import { type BaseSession, tell } from '../../view/base-session.ts';
+import { recordOf, useReplay } from '../../view/replay.ts';
+import { isEnded } from '../../view/run.ts';
+import { type Marks, replayMarks, standingMarks } from '../shared/line-marks.ts';
+import { useSteps } from '../shared/record-asked.ts';
+import { fileOf, mayHaveMoved, siteWords } from '../shared/sites.ts';
+import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { CallStack, Variables } from './frames.tsx';
-import { shownFrame, useStack, useSteps } from './record-asked.ts';
-import { recordOf, useReplay } from './replay.ts';
+import { shownFrame, useStack } from './stack-asked.ts';
 import { statusOf } from './status.ts';
 
 function Section({

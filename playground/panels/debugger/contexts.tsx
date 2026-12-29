@@ -10,10 +10,10 @@ import { Glyph } from '../../kit/blocks/badge.tsx';
 import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
-import type { BaseSession } from '../shared/base-session.ts';
-import { builtInIds } from '../shared/built-in-ids.ts';
-import { glyphOf, hideReturnedKey, ranTree, standingWords } from '../shared/ran-tree.ts';
-import { callWords, isEnded } from '../shared/run-words.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { glyphOf, hideReturnedKey, ranTree, standingWords } from '../../view/ran.ts';
+import { callWords, isEnded } from '../../view/run.ts';
+import { builtInIds } from '../built-in-ids.ts';
 
 interface WaitRow {
   readonly title: string;

@@ -5,8 +5,8 @@
  */
 
 import { type EventOf, type RanBy, sameRan, type Viewed } from '@istalang/ista/playground';
-import type { GlyphState } from '../../kit/blocks/badge.tsx';
-import { contextWords, startWords } from '../../kit/words/names.ts';
+import type { GlyphState } from '../kit/blocks/badge.tsx';
+import { contextWords, startWords } from '../kit/words/names.ts';
 
 export interface RanNode {
   readonly ran: RanBy;

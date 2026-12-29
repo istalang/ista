@@ -18,10 +18,10 @@ import {
   type Viewed,
 } from '@istalang/ista/playground';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import { timersOf } from '../../panels/clock/timers-due.ts';
-import { type RanNode, ranTree } from '../../panels/shared/ran-tree.ts';
-import { isEnded } from '../../panels/shared/run-words.ts';
-import { scopeOf } from '../../panels/shared/scope.ts';
+import { type RanNode, ranTree } from '../../view/ran.ts';
+import { isEnded } from '../../view/run.ts';
+import { scopeOf } from '../../view/scope.ts';
+import { timersOf } from '../../view/timers.ts';
 
 type Site = NonNullable<EventOf<'save'>['site']>;
 

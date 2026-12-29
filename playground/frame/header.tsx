@@ -11,11 +11,10 @@ import { sameRan } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../kit/blocks/badge.tsx';
 import { Button } from '../kit/blocks/button.tsx';
-import { type BaseSession, tell } from '../panels/shared/base-session.ts';
-import { builtInIds } from '../panels/shared/built-in-ids.ts';
-import { ranTree, standingWords } from '../panels/shared/ran-tree.ts';
-import { isEnded, mainRuns } from '../panels/shared/run-words.ts';
-import { refusalWords } from '../panels/start/start-words.ts';
+import { builtInIds } from '../panels/built-in-ids.ts';
+import { type BaseSession, tell } from '../view/base-session.ts';
+import { ranTree, standingWords } from '../view/ran.ts';
+import { isEnded, mainRuns, refusalWords } from '../view/run.ts';
 import type { Theme } from './layout.ts';
 import { buildWords } from './strip.ts';
 

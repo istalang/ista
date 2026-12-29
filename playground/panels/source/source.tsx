@@ -9,12 +9,13 @@ import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
-import { useSteps } from '../debugger/record-asked.ts';
-import { useReplay } from '../debugger/replay.ts';
-import type { BaseSession } from '../shared/base-session.ts';
-import { fileOf, mayHaveMoved } from '../shared/run-words.ts';
-import { moduleShown, replayMarks, standingMarks } from './line-marks.ts';
-import { useSource } from './use-source.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+import { useReplay } from '../../view/replay.ts';
+import { replayMarks, standingMarks } from '../shared/line-marks.ts';
+import { useSteps } from '../shared/record-asked.ts';
+import { fileOf, mayHaveMoved } from '../shared/sites.ts';
+import { useSource } from '../shared/use-source.ts';
+import { moduleShown } from './module-shown.ts';
 
 /** A box whose line `line` is brought into sight once `isDrawn`. */
 function useLineInSight(
