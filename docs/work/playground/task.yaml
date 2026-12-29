@@ -1,26 +1,33 @@
 phases:
   - id: p0
-    title: Prototype of every seam
+    title: Spikes of the unproven seams
     worktree: own
-  - id: p1
-    title: Session core and toolchain seams
+  - id: p1a
+    title: One program entry, exports, the language server off Node
     needs: [p0]
+  - id: p1b
+    title: Small runtime and compiler seams
+    needs: [p0]
+    worktree: own
+  - id: p1c
+    title: Session core
+    needs: [p1a, p1b]
   - id: p2a
     title: Page kit and built-in panels
-    needs: [p1]
+    needs: [p1c]
     worktree: own
   - id: p2b
     title: ista dev
-    needs: [p1]
+    needs: [p1c]
     worktree: own
   - id: p2c
     title: Web shell
-    needs: [p1]
+    needs: [p1c]
     worktree: own
   - id: p3
     title: Database plug-in in the ORM example
     needs: [p2a, p2b, p2c]
   - id: p4
-    title: Stepping and variables
-    needs: [p1]
+    title: The statement record
+    needs: [p1c]
     worktree: own

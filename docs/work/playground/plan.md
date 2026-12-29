@@ -10,106 +10,139 @@ tags: [playground, plan]
 
 # Playground base and the database plug-in
 
-What is built: `design.md`. Why, and what was set aside: `options.md`, `ideas.md`, `research/`.
+What is built: `design.md`. The UI: the designer's canvas (`research/ui-design-inventory.md`,
+`designer-feedback-1.md`). Why, and what was set aside: `options.md`, `ideas.md`, `research/`.
 
 ## Process
 
-- **A throwaway prototype first (P0), then six phases.** The design is unbuilt and crosses the
-  compiler, the runtime, the CLI, a new UI workspace and an example, so the seams are proven
-  before anything is built on them.
-- P0 merges documents only. Its code stays on a side branch, never merged. Its report is read by
-  the lead, `design.md` and this plan are amended, the human approves the amendments and the plan
-  is reviewed again before P1.
-- P1–P4 are each a fork with a cold review and QA.
-- P2a, P2b, P2c and P4 run in parallel, in worktrees of their own, against P1's protocol. P2a–P2c
-  skip end-to-end tests: none of them runs whole until all three are merged, and the lead runs
-  end-to-end after the last of them.
-- A merge review of the whole branch closes the task.
-- Decided with the human: Monaco as the web editor, with full language features; rolldown as the
-  bundler `ista dev` uses for panels; SQLite as WebAssembly in the web only and Node's own
-  locally; statement stepping inside this task.
+- **Spikes first (P0), then eight phases.** The design is unbuilt and crosses the compiler, the
+  runtime, the CLI, a new UI workspace and an example.
+- P0 is five independent spikes run in parallel, each on a side branch that is never merged; it
+  merges documents only. After it the lead amends `design.md` and this plan, writes
+  `contracts.md`, the human approves, and the plan is reviewed again before P1.
+- `contracts.md` holds everything two phases share, each with its owner: both protocols with
+  their messages (stepping, the statement record and variables included, so the page is built on
+  stubs before P4 fills them), the frame's props and editor slot, who writes each transport's
+  page side, the kit's package names and how a panel shares the page's React, what `hosts` is in
+  the web, how the built page gets into the package. A phase that needs a contract changed asks
+  the lead, who decides and tells the others; consumers stub against it and never wait.
+- P1a owns `dependency-layers.mjs`, the package exports, `tsconfig.declarations.json` and the UI
+  workspace's import rule; later phases add their own lines only.
+- P1a–P4 are each a fork with a cold review and QA. P1a and P1b run in parallel; P2a, P2b, P2c
+  and P4 run in parallel, in worktrees of their own. P2a–P2c skip end-to-end tests: none runs
+  whole until all three are merged, and the lead runs end-to-end after the last of them.
+- Browser tests use Playwright and live in the nightly tier, as do tests that start `ista dev`.
+- A merge review of the whole branch closes the task. `docs/arch/architecture.md` and
+  `docs/reuse/` are updated in the phase that adds what they describe.
+- Kept small on purpose (`design.md` §9): one step size, one run at a time, no rules, no palette,
+  no call stack, no annotations on functions.
 
-## P0 · Prototype of every seam
+## P0 · Spikes of the unproven seams
 
-One thin slice through every seam of `design.md`, quick and dirty.
+Research already ran the compiler, language service and a run in a browser, a held clock,
+external calls answered by hand, and reading a snapshot. These are what it did not:
 
-- A host module with a `playground` export; a session holding a call and a timer; the same
-  session over a worker and over a local socket.
-- One React and Tailwind panel written as a plug-in, bundled by rolldown and served.
-- Monaco with diagnostics, completion and hover from the language service in a worker, fed by
-  Monaco's own provider hooks or by the language server run in a worker, whichever is simpler.
-- SQLite as WebAssembly in the worker and Node's own locally, behind the ORM's driver seam, with
-  one shared panel.
-- A pause at a commit, and one variable read by name.
+1. **The runner boundary:** a session driving a runner in a web worker and in a worker thread; a
+   host module's `playground` export and `connect` across it; a held call, a held timer, a kill
+   in the middle of an endless loop.
+2. **The local server and panels:** events down and commands up on one local HTTP server; a
+   React and Tailwind panel bundled by rolldown and served, sharing the page's React; what
+   rolldown and Tailwind add to an install of `ista`.
+3. **Monaco on the language server:** the server in a worker, off Node built-ins, with
+   diagnostics, completion and hover.
+4. **SQLite as WebAssembly** behind the ORM's driver seam: the ORM's own driver tests against it.
+5. **The statement record:** a build that records each statement with the values it changed, for
+   `main` and for a saved context, and what it costs in size and speed; pacing by holding answers
+   and timers; an event on each commit.
 
-**Done when** `reports/p0.md` says, per seam of `design.md` §4–§7, "held as designed" or what
-must change, each with what was run; and `design.md` and this plan carry those changes.
+**Done when** `reports/p0.md` says, per seam, "held as designed" or what must change, each with
+what was run; and where a spike failed, what was tried.
 
-## P1 · Session core and toolchain seams
+## P1a · One program entry, exports, the language server off Node
 
-- `src/playground/`: the session protocol and core, importing no Node built-in, with an
-  in-process transport.
-- Package exports for the compiler, the language service and the interface's type; one entry that
-  makes a program from texts, which the existing assemblers are moved onto.
-- A host module's `playground` export read beside its default export; spec §17.3.
-- Under a session: an external call no module implements is held, timers are held by the
-  session's clock, and every call is recorded with its call site and who answered it.
-- Annotations on functions in the build interface.
-- The kit's testing entry: a recording `base` and `session` (`design.md` §4.3).
+Structure only; no behaviour changes.
 
-**Done when** tests with no page: run a program in a session, hold and answer an external call,
-advance time past a timer, see each recorded call with its source line and its answerer; a
-plug-in's `connect` publishes state and receives a command; a host module without `connect`
-called behaves as under `ista run`; the interface lists a function's annotations.
+- One entry that makes a program from texts; the existing assemblers moved onto it.
+- Package exports for the compiler, the language service and the interface's type.
+- The language server takes files through the files seam and runs with no Node built-in.
+- The `playground` layer and the UI workspace declared in the layer and import rules.
+
+**Done when** the existing suites pass unchanged, no second assembler of a program remains, and
+a test runs the language server over in-memory files with no Node built-in imported.
+
+## P1b · Small runtime and compiler seams
+
+- The call site and function name on host calls and on where a context waits.
+- An event on every commit of a context.
+- A constant holding `Json` exportable into the interface.
+
+**Done when** tests read a host call's source line and function, receive one event per commit
+with its wait, and build the ORM shop example's interface with its `schema` constant.
+
+## P1c · Session core
+
+- Both protocols of `contracts.md`, the session and the runner, with an in-process page side.
+- A host module's `playground` export read; `connect`, `publish`, `commands`, `hold`,
+  `answeredBy`, `app.start`, `app.call`; spec §17.3.
+- Held calls, refusal of an unanswerable synchronous one, the record of every call with its line
+  and answerer, logs, contexts with their parents.
+- The clock: held timers, moving time, play, pause, one step.
+- Builds: last good kept, a new one offered or taken, a clean start; stop by killing the runner.
+- The kit's testing entry: a recording `base` and `session`.
+
+**Done when** tests with no page: hold and answer a call; refuse a start for a synchronous call
+nobody implements, naming it; step one answer or timer at a time and play until a call is held;
+kill an endless loop and start again clean; switch builds; see a stand-in's published state and
+send it a command; and run a host module with `connect` never called, as under `ista run`.
 
 ## P2a · Page kit and built-in panels
 
-- A React and Tailwind workspace on the package's exports only: the frame, the contexts and where
-  each waits, diagnostics, the form for a value of a type, the shared components.
-- The built-in panels, written on the plug-in contract: clock, held calls, call forms.
+- The React and Tailwind workspace from the designer's canvas: the frame in both modes and at
+  its widths, the component set, the forms for every kind of value.
+- The built-in panels: debugger (timeline, replay, variables, on the protocol's stubs until P4),
+  to answer, start, clock, calls, logs; the states of the canvas.
 
 **Done when** component tests drive the frame and each built-in panel through the testing
-`session`: a held call answered by its form, time advanced, a start called with typed arguments,
-a failed build shown as stale over the last good one.
+`session` in each state the canvas draws, and a form round-trips every kind of value the
+interface can describe.
 
 ## P2b · `ista dev`
 
-- Watch, rebuild, keep the last good build, load each host module anew on a rebuild.
-- A local socket on this machine with a token made for the run; serves the page; bundles the
-  listed host modules' panels with rolldown.
+- Watch, rebuild, the session in the process, the runner in a worker thread.
+- The local server on this machine with a token made for the run; serves the page and the
+  source; bundles the listed host modules' panels with rolldown.
 
-**Done when** a slow test starts `ista dev` on a project, edits a file and reads the new build's
-events over the socket; a request without the token is refused; a host module's panel is served
-bundled.
+**Done when** a nightly test starts `ista dev` on a project, edits a file and reads the new
+build's events; a request without the token is refused; a host module's panel is served bundled.
 
 ## P2c · Web shell
 
-- The compiler and language service in one worker, the run in a second that can be killed.
-- Monaco in the page with diagnostics, completion, hover and go to definition.
-- `createPlayground({ hosts, source })`, and a playground page on the website.
+- The session in one worker, the runner in a second.
+- Monaco on the language server in the worker; `createPlayground({ hosts, source })`; examples to
+  pick from; the code kept across a reload; a playground page on the website.
 
-**Done when** a browser test edits a program, sees a diagnostic and a completion, runs it,
-answers a held call, and stops a loop that never ends without the page freezing.
+**Done when** a nightly browser test edits a program, sees a diagnostic and a completion, runs
+it, answers a held call, and stops an endless loop without the page freezing.
 
 ## P3 · Database plug-in in the ORM example
 
 - In `examples/orm`'s library: the playground part over the existing driver seam, the library
   depending on no particular database.
-- Two thin host files sharing it: Node's own SQLite, as today, for `ista dev` and a platform; a
-  WebAssembly SQLite driver for the web.
-- The panel: the tables with their rows, the statements run, the schema as a diagram.
-- The refused export of a constant holding `Json` fixed, so the schema is found in the interface.
+- Two thin host files sharing it: Node's own SQLite for `ista dev` and a platform; a WebAssembly
+  SQLite driver for the web.
+- The panel: tables, rows by page with a total, the statements run with their context and line,
+  the schema as a diagram.
 
-**Done when** the shop example runs in both shells with its tables, its statements and its schema
-shown, and starts clean after a rebuild; and the plug-in is tested on all three surfaces of
+**Done when** the shop example runs in both shells with its tables, statements and schema shown
+and starts clean after a new build; and the plug-in is tested on the three surfaces of
 `design.md` §4.3.
 
-## P4 · Stepping and variables
+## P4 · The statement record
 
-- A hook on every commit, as an event and as a pause; a stop signal on a start.
-- Stepping from await to await and from commit to commit; a context's variables by name.
-- Statement by statement, with the debug information it needs, last in the phase.
+- A build option that records each statement with the values it changed; variable names and
+  statement starts in the Definition's debug information.
+- The record kept per context up to a size, sent on the protocol's replay and variables messages.
 
-**Done when** tests pause a run at each commit and continue it, read a named variable of a
-waiting context, and step a function statement by statement with each statement's line and the
-values it changed.
+**Done when** tests step forward and back through a recorded stretch of `main` and of a saved
+context, each step with its line and the values it changed; read a waiting context's variables
+by name; and see "earlier steps are no longer kept" once the size is passed.
