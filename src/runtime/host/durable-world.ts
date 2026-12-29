@@ -430,6 +430,8 @@ export class DurableWorld implements World {
       fuel: this.binding.budget?.fuel,
       buildTime: this.binding.buildTime,
       traced: this.binding.traced,
+      sited: this.binding.sited,
+      delegated: this.binding.reports?.delegated,
     });
   }
 

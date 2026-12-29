@@ -32,6 +32,33 @@ export type Finished = Extract<InstanceState, { kind: 'finished' }>;
 /** The level of a log record (§19.2 `log`): its `log.Level` variant, as a host reads it. */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
+/**
+ * Where something happened, as a host shows it: the nearest frame of the program's author's own
+ * code that led to it (definition/tables/functions.ts `authored`), so what a library or the std
+ * does is shown at the line that called it.
+ */
+export interface Site {
+  /** The function, as a trace names it; the empty text where the build keeps no names. */
+  readonly function: string;
+  /** `module:line:column`, as a trace names it; the module alone where the build keeps no lines. */
+  readonly location: string;
+}
+
+/**
+ * A delegated job (§14), by its stable key: the instance that delegated it and its number there.
+ * It ties what the job does as live code, in the run serving it, to the `delegate` that asked.
+ */
+export interface JobLink {
+  readonly instance: string;
+  readonly job: number;
+}
+
+/** A job an instance delegated in a segment it committed, and where its `delegate` stood. */
+export interface Delegation extends JobLink {
+  /** For a host that asks (host/binding.ts `HostBinding.sited`). */
+  readonly site: Site | undefined;
+}
+
 /** A log record (§19.2 `log`), as a committed segment of `instance` wrote it. */
 export interface LogRecord {
   readonly instance: string;
@@ -41,6 +68,8 @@ export interface LogRecord {
   readonly message: string;
   /** Its fields as the JSON a host works with (§17.3). */
   readonly fields: unknown;
+  /** Where it was logged, for a host that asks (host/binding.ts `HostBinding.sited`). */
+  readonly site?: Site | undefined;
 }
 
 /** How a new instance runs: options it keeps for its whole life (§18). */

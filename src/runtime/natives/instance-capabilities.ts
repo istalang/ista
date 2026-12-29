@@ -5,7 +5,7 @@
 
 import type { FunctionId, TypeId } from '../../definition/table-ids.ts';
 import type { Value } from '../../definition/values/values.ts';
-import type { Inspection, SpawnOptions } from '../instance-state.ts';
+import type { Inspection, JobLink, SpawnOptions } from '../instance-state.ts';
 
 /** Whose code a context call runs: the program's own, or the job server's (§14). */
 export type CallMaker = 'program' | 'jobs';
@@ -64,6 +64,13 @@ export interface NativeContexts {
   readonly served: (runtime: Value, known: number) => Value;
   /** The program's job server (§14) as a function value; undefined in a program with no jobs. */
   readonly jobServer: () => Value | undefined;
+  /**
+   * Has the calling job loop's call begin running `job` (runtime.ista `_runJob`), so what it calls
+   * of the host says whose job it is (host/boundary/host-natives.ts `HostCall.job`).
+   */
+  readonly jobBegan: (job: JobLink) => void;
+  /** Tells the host, as the segment commits, that the calling instance delegated job `job`. */
+  readonly delegated: (job: number) => void;
 }
 
 /**

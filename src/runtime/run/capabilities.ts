@@ -24,7 +24,7 @@ import { instanceHandle } from '../../definition/values/instance-handles.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
-import type { LogRecord } from '../instance-state.ts';
+import type { Delegation, LogRecord } from '../instance-state.ts';
 import type { NativeCapabilities } from '../natives/index.ts';
 import type { NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
 import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
@@ -42,6 +42,8 @@ import { startKeyOf } from './start-keys.ts';
 interface CapabilitySeams {
   readonly clock: Clock;
   readonly log: (record: LogRecord) => void;
+  readonly sited?: true | undefined;
+  readonly delegated?: ((delegation: Delegation) => void) | undefined;
 }
 
 /** The capabilities of `run`. */
@@ -56,10 +58,11 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     random: {
       draw: () => run.draw(),
     },
-    effects: { key: () => effectKeyOf(run) },
+    effects: { key: () => effectKeyOf(run), job: () => run.executions.jobRunning() },
     logs: {
       write: (record) => {
-        seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record });
+        const site = seams.sited === true ? { site: run.traces.authored() } : {};
+        seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record, ...site });
       },
     },
     instances: {
@@ -70,7 +73,7 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
       ended: (name) => run.endWatches.ended(name) as unknown as Value,
     },
     testing: testingOf(run),
-    contexts: contextsOf(run),
+    contexts: contextsOf(run, seams),
     encodings: run.world.testing === undefined ? run.lifetimes.written : keepingNone,
     starts: {
       keyOf: (value) => startKeyOf(run.tables, value),
@@ -120,8 +123,17 @@ function weakSideOf(run: Run): WithWeakSide['weak'] {
   };
 }
 
-function contextsOf(run: Run): NativeContexts {
+function contextsOf(run: Run, { delegated, sited }: CapabilitySeams): NativeContexts {
   return {
+    jobBegan: (job) => run.executions.beganJob(job),
+    delegated: (job) => {
+      if (delegated !== undefined) {
+        // Where its `delegate` stands is read now, off the stack; a discarded segment's never leaves.
+        const site = sited === true ? run.traces.authored() : undefined;
+        const delegation = { instance: run.instance.name, job, site };
+        run.world.whenCommitted(run, () => delegated(delegation));
+      }
+    },
     hostStore: (type) => externValue(type, 'host'),
     open: (_store, type) => {
       const future = new Future(run.newId());

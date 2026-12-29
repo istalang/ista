@@ -30,7 +30,7 @@ import type { ClosureOf, CompositeValue, Value } from '../../definition/values/v
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
-import type { LogRecord } from '../instance-state.ts';
+import type { Delegation, LogRecord } from '../instance-state.ts';
 import { costOf, elementsIn } from '../natives/costs.ts';
 import type {
   FullNativeContext,
@@ -64,6 +64,10 @@ export interface RunSeams {
   readonly fuel?: number | undefined;
   /** Set for a build's side run, which refuses some calls (executions/refused-calls.ts). */
   readonly buildTime?: true | undefined;
+  /** Whether each log record says where it was logged (host/binding.ts `HostBinding.sited`). */
+  readonly sited?: true | undefined;
+  /** Told of each job the instance delegated, as it commits (host/binding.ts `HostReports`). */
+  readonly delegated?: ((delegation: Delegation) => void) | undefined;
   /** Called as it prints a trace (compiled/traces.ts); nobody asks, without. */
   readonly traced?: (() => void) | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
@@ -200,6 +204,7 @@ function contextOf(
     spend: run.fuel.spend,
     trace: () => run.traces.here(),
     callerTrace: () => run.traces.callerHere(),
+    site: () => run.traces.authored(),
   };
 }
 

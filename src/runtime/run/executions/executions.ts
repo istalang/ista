@@ -18,6 +18,7 @@ import { frameOf, ownedParametersOf, type RunTables } from '../../../definition/
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { JobLink } from '../../instance-state.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
 import { Execution, type Frame } from '../objects/execution.ts';
@@ -84,6 +85,27 @@ export class Executions {
     const escaped = isObject(unwinding) ? this.#escaped.get(unwinding) : undefined;
     const outermost = escaped ?? this.#running[0];
     return outermost === undefined ? [] : this.awaitersOf(outermost);
+  }
+
+  /** Has the call running now begin `job`, which it and what it calls and awaits then run. */
+  beganJob(job: JobLink): void {
+    const running = this.current();
+    if (running !== undefined) {
+      running.job = job;
+    }
+  }
+
+  /**
+   * The delegated job the code running now runs: that of the nearest call that began one, among
+   * those running, innermost first, then those awaiting the outermost. Read from the chain when
+   * asked, as a trace is (`awaitersOf`), so no call pays for a link to its caller.
+   */
+  jobRunning(): JobLink | undefined {
+    const [outermost] = this.#running;
+    const awaiting = outermost === undefined ? [] : this.awaitersOf(outermost);
+    return [...this.#running.toReversed(), ...awaiting.map(({ execution }) => execution)].find(
+      ({ job }) => job !== undefined,
+    )?.job;
   }
 
   /**

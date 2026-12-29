@@ -271,7 +271,11 @@ ista fn delegate<R: Encodable & Decodable>(
   jobs->unanswered[queued.number] = result
   jobs->count += 1
   jobs->queue.send(Run(queued))
+  _delegated(queued.number)
   _decoded<R>(queued.number, result)
+
+# Tells the host this instance delegated job `number`, here, once the segment commits.
+extern ista fn _delegated(number: Int)
 
 # Job `number`'s result, once it commits: its wait is the waypoint `job`, where an operator, or a
 # test that serves no job, sees the instance wait on one (§18). Its release withdraws the job, which
@@ -367,7 +371,12 @@ live async fn _serveInstance(host: _Runtime, key: String):
           running[job.number] = _runJob(host, key, job)
         case Release(number): _ = running.delete(number)
 
+# Has this call begin job `number` of the instance `key`: what it calls of the host from here on
+# says whose job it is (§17.3).
+extern live fn _jobBegan(key: String, number: Int)
+
 # Runs `job` and replies with its result, which has its loop let go of it.
 live async fn _runJob(host: _Runtime, key: String, esc job: _Job):
+  _jobBegan(key, job.number)
   const result = await job.run()
   _ = await _jobCall(host, key) _reply(job.number, result)

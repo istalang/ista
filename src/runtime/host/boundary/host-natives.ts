@@ -45,6 +45,7 @@ import {
   plainOfJson,
 } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import type { JobLink, Site } from '../../instance-state.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
 import { Panic } from '../../natives/panic.ts';
 import type { HostFilling, WithEffects, WithFutures } from '../../natives/run-capabilities.ts';
@@ -67,6 +68,17 @@ export interface HostCall {
    * the extern runs; the same one each time.
    */
   readonly resolver: () => HostResolver;
+  /**
+   * Where the author's own code stands that led to the call (instance-state.ts `Site`), read off
+   * the stack, so only while the extern runs.
+   */
+  readonly site: () => Site | undefined;
+  /**
+   * The delegated job the calling live code runs, if it runs one (§14): the instance that
+   * delegated it, whose `delegate` a host hears of (`HostReports.delegated`), and its number there.
+   * Read from the calls running, so only while the extern runs.
+   */
+  readonly job: () => JobLink | undefined;
 }
 
 /** A live future's resolver, as a host resolves it with JSON (proposal 8, Rule 9). */
@@ -141,6 +153,8 @@ function hostNative(extern: HostExtern): Native<HostContext> {
       instance: context.instance,
       program: context.version,
       effect: context.effects.key(),
+      site: context.site,
+      job: context.effects.job,
       resolver: () => {
         if (!running || filled === undefined) {
           throw new Panic(`The host's ${context.name} took a resolver for no future of its call.`);

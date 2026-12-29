@@ -12,7 +12,7 @@
  */
 
 import type { Clock } from '../clock.ts';
-import type { LogRecord } from '../instance-state.ts';
+import type { Delegation, LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
 import type { InstanceStore } from '../store.ts';
@@ -36,12 +36,23 @@ export interface HostBinding {
   /** Called as a run of its prints a trace (run/compiled/traces.ts), for who asks what a run read. */
   readonly traced?: () => void;
   readonly holderTestMode?: HolderTestMode;
+  /**
+   * Set by a host that shows where things happen (a playground): each log record and delegation
+   * says where the author's code stood (instance-state.ts `Site`), which reads a stack each time,
+   * so no other host pays for it.
+   */
+  readonly sited?: true;
 }
 
 /** What a host hears of the instances it doesn't advance itself: their log records and panics. */
 export interface HostReports {
   readonly logs: (records: readonly LogRecord[]) => void;
   readonly panicked: (instance: string, panic: ReportedPanic) => void;
+  /**
+   * An instance delegated a job (§14), told as the segment that did commits. With `HostCall.job`
+   * it is the job link: what a job does as live code, tied to the `delegate` that asked for it.
+   */
+  readonly delegated?: (delegation: Delegation) => void;
 }
 
 /** What a host hears of a panic no call heard. */

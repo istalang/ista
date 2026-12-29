@@ -44,6 +44,7 @@ import type { RunFailure } from '../../../foundation/language/run-failure.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
 import { locationText } from '../../../foundation/text/locations.ts';
+import type { Site } from '../../instance-state.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
 import { OutOfFuel } from '../executions/out-of-fuel.ts';
 import { CallRefused } from '../executions/refused-calls.ts';
@@ -118,6 +119,12 @@ export class Traces {
     return traceText(this.#program, this.#running());
   }
 
+  /** Where the author's own code stands that led here: the nearest such frame (`siteOf`). */
+  authored(): Site | undefined {
+    this.#printed?.();
+    return siteOf(this.#program, this.#running());
+  }
+
   /** The trace of the code a default gives its value to: `here` without a frame in its prologue. */
   callerHere(): string {
     this.#printed?.();
@@ -187,9 +194,16 @@ export class Traces {
 function tracedFrameOf(program: Traced, index: number, pc: number): TracedFrame | undefined {
   const source = program.debug?.functions[index];
   const at = instructionAt(program, index, pc);
+  const entry = program.tables.functions[index];
   return source === undefined || at?.offset === undefined
     ? undefined
-    : { name: source.name, ...at, offset: at.offset, inPrologue: pc < source.bodyStart };
+    : {
+        name: source.name,
+        authored: entry?.kind === 'code' && entry.authored === true,
+        ...at,
+        offset: at.offset,
+        inPrologue: pc < source.bodyStart,
+      };
 }
 
 /** A frame parked at a `park`, as a trace names it; none before it first parks. */
@@ -256,6 +270,8 @@ function locations(stack: string | undefined): { readonly where: string; readonl
 /** What a trace reads of a frame: its function, where it stands, and whether in its prologue. */
 export interface TracedFrame {
   readonly name: string;
+  /** Whether its entry is the program's author's own code (`FunctionDefinition.authored`). */
+  readonly authored: boolean;
   readonly module: number;
   /** The offset in its module's source of the instruction it is at. */
   readonly offset: number;
@@ -268,6 +284,17 @@ export function traceText(program: Traced, frames: readonly TracedFrame[]): stri
   return frames
     .map((frame) => `at ${frame.name} (${locationOf(program, frame.module, frame.offset)})`)
     .join('\n');
+}
+
+/**
+ * The site of `frames`, innermost first: the nearest one of the author's own code, so what a
+ * library or the std does stands at the line that called it; none where no such frame shows.
+ */
+export function siteOf(program: Traced, frames: readonly TracedFrame[]): Site | undefined {
+  const nearest = frames.find(({ authored }) => authored);
+  return nearest === undefined
+    ? undefined
+    : { function: nearest.name, location: locationOf(program, nearest.module, nearest.offset) };
 }
 
 /**
