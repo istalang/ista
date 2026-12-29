@@ -34,13 +34,16 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
 | `definition/` debug information, `codegen/` hooks | P4a, but for the authored mark (§5), P1b's | P4b reads the stream |
 
 - The playground layer sits below `cli` and above `hosting`, `live`, `runtime`, `project` and
-  `editor/language-service`. The workspace imports the package by its exports only.
+  `editor/language-service`. The workspace imports the package by its exports only. Its tests may also import the root's `test/` kits, as the examples' do.
 - Package exports: `/compiler`, `/language-service`, `/interface` (P1a); `/language-server`
   (`serveLanguage`, `servedProjects`, `memoryFiles`; P1e); `/playground` (session, runner,
   page; no Node built-in, so a browser bundles it), `/playground/node` (the runner's
   worker-thread host), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
 - **Build order,** wired by P1d: the package builds; the workspace builds on its exports; its
-  output is copied under `dist/playground/`, where `/playground/kit` points.
+  output is built straight into `dist/playground/`, where `/playground/kit` points.
+- A package entry naming units of several modules is one barrel file for that entry (the
+  human's ruling), the only barrels in the repo: each is excepted from `noBarrelFile` in
+  `biome.jsonc` with that reason, and nothing inside the package imports through one.
 - Owners are stated here only; `plan.md` cites them.
 
 ## 2. Session ↔ runner (owner P1c; spike 1, `research/spike-patches/spike-1-protocol.ts.txt`)
@@ -130,7 +133,8 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 
 | Entry | Owner | Used by |
 | --- | --- | --- |
-| A program from texts, built from the language service's workspace | P1a | P1c, P2b, P2c |
+| `programOverStd`: the one assembly of a program over the std | P1a (done) | every builder |
+| **A build from a workspace:** one unit in `src/playground/` taking a workspace of P1e's `servedProjects` (over `memoryFiles` in the web, the disk under `ista dev`) and giving the built module with its interface; `programInterface` moves below `cli` with it. The hand-written in-memory workspaces of tests (`build-workspace.test.ts`, the bench kit, `exports.slow.test.ts`) move onto `memoryFiles` + `servedProjects` | P1c | P2b, P2c |
 | `serveLanguage(connection, projectsOf)`, `servedProjects(root, { files, sideRunner })`, `memoryFiles(texts)` | P1e | P2c |
 | `ProjectFiles`: gains `sourcesIn` and `stdModuleAt`, loses `resolvedPath`, has no disk defaults | P1e | P1a, P1c |
 | Ranged edits accepted by the server | P2c | — |
@@ -162,3 +166,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 - The built page ships under `dist/playground/`, placed empty by P1d, written by P2a, read by
   P2b: `index.html`, `page.js`, `page.css`; `importmap.json` (an import map); `react-exports.json`
   (module name to its export names); `classes.txt` (the page's class names, one per line).
+- What the package and the workspace both need to know has its one home in the package, since
+  the package cannot import the workspace: the outputs' names and shapes are
+  `src/playground/page/page-outputs.ts` (P1c, moved from P1d's `playground/page-outputs.ts`),
+  exported by `/playground`; P2a writes through it, P2b reads through it.

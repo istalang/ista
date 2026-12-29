@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-17
-last_updated: 2026-12-21
+last_updated: 2026-12-29
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -132,7 +132,7 @@ its instance is numbered by, so its native sees only JSON:
   left out (definition/values/json-values.ts). Every host writes an extern one way (spec §17.3):
   its arguments spread, then the call (`HostCall`), which a host needing no resolver leaves off,
   so a runtime's externs, an `@istalang/ista/live` start's and an `ista run --host` module's
-  (`cli/hosts/host-module.ts`) are the same objects, never adapted. The call comes after the
+  (`runtime/host/boundary/host-modules.ts`) are the same objects, never adapted. The call comes after the
   arguments, so a host function with an optional or rest last parameter receives it there, and a
   wrapper of externs passes it on last (`callHostExtern`). Rejected: the arguments as one array
   before the call, which §17.3's plain functions would need adapting to, and the call as `this`,
@@ -173,7 +173,16 @@ the second, for `ista run` and for any host:
 
 Which modules `ista run` loads is the manifest's `Program.hosts` (spec §13.2): `hostFileOf`
 (`project/packages/host-files.ts`) finds each one's file, which checking a manifest reports on without
-loading any, and `cli/hosts/program-hosts.ts` alone loads them, for the program run, once it compiled.
+loading any, and `cli/hosts/program-hosts.ts` alone asks for them, for the program run, once it compiled.
+
+**A program's host modules are composed in one place,** `hostsTogether`
+(`runtime/host/boundary/host-modules.ts`), for every runner: `ista run`, a standalone build run by
+itself, a playground's runner. Addresses go in (how the list names each module, where it is
+imported from, the package copy it is of) with the packages the program holds; data comes out: the
+externs, a linked package's respelled as the program holds them, each module's `playground` export
+as the module gave it, and the problems (a module unfit to implement externs, an extern two
+implement). It reaches no disk and writes nothing, so a runner with neither uses it as it is: finding
+files and wording a problem are each runner's own.
 
 ## Starting runs
 

@@ -17,14 +17,11 @@ import preludeTests from '../../stdlib/prelude/prelude.test.ista';
 const { Workspace } = await built<typeof import('./workspace.ts')>(
   'editor/language-service/workspace.js',
 );
-const { buildProgram } = await built<typeof import('../../compiler/program/program.ts')>(
-  'compiler/program/program.js',
-);
 const { projectModuleId } = await built<typeof import('../../compiler/program/module-ids.ts')>(
   'compiler/program/module-ids.js',
 );
-const { stdEnvironment } =
-  await built<typeof import('../../stdlib/stdlib-loader.ts')>('stdlib/stdlib-loader.js');
+const { programOverStd } =
+  await built<typeof import('../../stdlib/std-program.ts')>('stdlib/std-program.js');
 
 /** The module a benchmark's workspace holds. */
 export const benchModule = projectModuleId('main.test');
@@ -32,21 +29,18 @@ export const benchModule = projectModuleId('main.test');
 /** A workspace of one project test module, `main.test.ista`, over the shipped std. */
 export function benchWorkspace() {
   return new Workspace((open, previous) =>
-    buildProgram(
-      {
-        roots: [
-          {
-            id: benchModule,
-            label: 'main.test.ista',
-            isTest: true,
-            read: () => open.get(benchModule) ?? '',
-          },
-        ],
-        ...stdEnvironment(),
-        sideRunner: testSideRunner,
-      },
+    programOverStd({
+      roots: [
+        {
+          id: benchModule,
+          label: 'main.test.ista',
+          isTest: true,
+          read: () => open.get(benchModule) ?? '',
+        },
+      ],
+      sideRunner: testSideRunner,
       previous,
-    ),
+    }),
   );
 }
 
