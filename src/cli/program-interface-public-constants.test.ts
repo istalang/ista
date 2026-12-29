@@ -22,6 +22,18 @@ const _hidden = 4
 const either: Home | Away = Away{left: 1}
 `;
 
+const holding = `struct Page { title: String, render: fn() -> Int }
+struct Home { left: Int }
+struct Away { left: Int }
+
+fn other() -> Int: 0
+fn shown() -> Int: 1
+fn unreached() -> Int: 2
+
+const page = Page{title: "home", render: shown}
+const either: Home | Away = Away{left: unreached()}
+`;
+
 const mistaken = 'fn other() -> Int: 0\nconst fine = 1\nconst broken: Int = "no"\n';
 
 /** The keys of the constants `args` export of `main`, or the run that refused. */
@@ -84,6 +96,17 @@ describe('every public constant, none named', () => {
     expect(await built({ 'main.ista': mistaken }, ...args, '--const', 'broken')).toMatchObject({
       code: 1,
     });
+  });
+
+  it('keeps a function one holds as a start, and none of one left out', async () => {
+    const written = await built({ 'main.ista': holding }, '--start', 'other', '--public-consts');
+    expect(written).toMatchObject({
+      constants: { '/pkg/main.page': { value: { title: 'home', render: '/pkg/main.shown()' } } },
+    });
+    expect('starts' in written ? written.starts.map(({ key }) => key) : written).toEqual([
+      '/pkg/main.other()',
+      '/pkg/main.shown()',
+    ]);
   });
 
   it('exports none where it is not asked for', async () => {
