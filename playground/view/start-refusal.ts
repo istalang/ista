@@ -4,7 +4,7 @@
  * strip and the Start panel, so the three never differ.
  */
 
-import { functionName } from '../kit/kit.ts';
+import { functionName } from '../kit/words/function-name.ts';
 import type { Run } from './run.ts';
 
 /** What refuses every start: a call nothing answers on the spot, or stand-ins that did not start. */

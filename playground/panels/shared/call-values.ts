@@ -6,8 +6,7 @@
 
 import type { InterfaceExtern, ProgramInterface } from '@istalang/ista/interface';
 import type { EventOf, Viewed } from '@istalang/ista/playground';
-import { writtenValue } from '../../kit/kit.ts';
-import { decoded } from '../../kit/words/values.ts';
+import { decoded, writtenValue } from '../../kit/words/values.ts';
 
 /** The interface of the build that runs. */
 export const describedOf = ({ build }: Pick<Viewed, 'build'>): ProgramInterface | undefined =>
