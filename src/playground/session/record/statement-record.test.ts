@@ -4,24 +4,14 @@
  * future is of, and a stream past its size.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import type { RecordedStep, RecordedValue } from '../../protocol/record-protocol.ts';
+import type { RecordedStep } from '../../protocol/record-protocol.ts';
 import { buildOf, program } from '../../testing/fixture.test-kit.ts';
-import { sessionTest } from '../session.test-kit.ts';
+import type { sessionTest } from '../session.test-kit.ts';
+import { closedAfterEach, int, named } from './statement-record.test-kit.ts';
 
-const closing: (() => void)[] = [];
-afterEach(() => {
-  for (const close of closing.splice(0)) {
-    close();
-  }
-});
-
-const testing = (...given: Parameters<typeof sessionTest>) => {
-  const test = sessionTest(...given);
-  closing.push(test.close);
-  return test;
-};
+const testing = closedAfterEach();
 
 /** An order worked on in a context that asks a person, while `main` goes on and then waits for it. */
 const ordering = program(
@@ -43,8 +33,6 @@ const ordering = program(
   '  const got = await pending',
   '  got + small',
 );
-
-const int = (value: number): RecordedValue => ({ kind: 'int', text: String(value) });
 
 /** A step as a test reads it: a call by its function, a statement by its line, an end by its kind. */
 const brief = (step: RecordedStep): string => {
@@ -75,9 +63,6 @@ async function orderingWaits(seams: Parameters<typeof sessionTest>[1] = {}) {
     (await session.done({ kind: 'variables', stream, at })).stack;
   return { ...session, viewed, all, stackAt };
 }
-
-const named = (variables: readonly { readonly name: string; readonly value: RecordedValue }[]) =>
-  Object.fromEntries(variables.map(({ name, value }) => [name, value]));
 
 describe('stepping', () => {
   it('goes through main, forward and back, each step with what it changed', async () => {
