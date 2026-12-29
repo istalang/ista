@@ -10,35 +10,19 @@
 import { Worker } from 'node:worker_threads';
 import { neighbourModule } from '../../foundation/language/names/module-addresses.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
-import type { Told } from '../protocol/runner-told.ts';
+import { runnerAt } from './runner-handle.ts';
 
 /** A new runner in a thread of its own. */
 export function threadRunner(): RunnerHandle {
   const worker = new Worker(neighbourModule(import.meta.url, 'runner-entry'));
-  let isKilled = false;
   // A session that lets go of its runner doesn't keep its process running.
   worker.unref();
-  return {
-    send: (ask) => {
-      if (!isKilled) {
-        worker.postMessage(ask);
-      }
-    },
-    receive: (heard) => {
-      worker.on('message', (told: Told) => {
-        if (!isKilled) {
-          heard(told);
-        }
-      });
-      worker.on('error', (error) => {
-        if (!isKilled) {
-          heard({ kind: 'failed', message: error.stack ?? error.message });
-        }
-      });
-    },
-    kill: () => {
-      isKilled = true;
+  return runnerAt({
+    post: (ask) => worker.postMessage(ask),
+    onTold: (heard) => worker.on('message', heard),
+    onFailed: (failed) => worker.on('error', (error) => failed(error.stack ?? error.message)),
+    end: () => {
       worker.terminate().catch(() => undefined);
     },
-  };
+  });
 }

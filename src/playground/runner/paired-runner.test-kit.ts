@@ -10,10 +10,11 @@ import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
 import type { Ask } from '../protocol/runner-turns.ts';
 import { runner } from './runner.ts';
+import { runnerAt } from './runner-handle.ts';
 
 /** A new runner in this thread, importing its modules through `imported` where one is given. */
 export function pairedRunner(imported?: ModuleImport): RunnerHandle {
-  let isKilled = false;
+  let isCut = false;
   let toRunner: ((ask: Ask) => void) | undefined;
   let toSession: ((told: Told) => void) | undefined;
   const handed = <Message>(
@@ -22,7 +23,8 @@ export function pairedRunner(imported?: ModuleImport): RunnerHandle {
   ) => {
     const copy = structuredClone(message);
     setImmediate(() => {
-      if (!isKilled) {
+      // What was on its way as the pair was cut never arrives, as with a thread ended.
+      if (!isCut) {
         to()?.(copy);
       }
     });
@@ -36,13 +38,13 @@ export function pairedRunner(imported?: ModuleImport): RunnerHandle {
     },
     imported,
   );
-  return {
-    send: (ask) => handed(ask, () => toRunner),
-    receive: (heard) => {
+  return runnerAt({
+    post: (ask) => handed(ask, () => toRunner),
+    onTold: (heard) => {
       toSession = heard;
     },
-    kill: () => {
-      isKilled = true;
+    end: () => {
+      isCut = true;
     },
-  };
+  });
 }
