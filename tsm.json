@@ -16,7 +16,9 @@
       "examples/FormBuilder/form-builder/schema/**",
       // Tests reach across folders for their inputs; a helper used only by its test is not misplaced.
       "**/*.test.ts",
+      "**/*.test.tsx",
       "**/*.test-kit.ts",
+      "**/*.test-kit.tsx",
       "**/*.sweep.ts",
       "**/*.bench.ts",
       // Shared test inputs and dev tools sit outside the layered src/ (depcruise lints src/ only).
@@ -50,6 +52,15 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
+      // The playground's page: the frame is what every shell draws (the local page here, a web
+      // shell's beside it); the panels' one table is what the frame draws of them, and their
+      // session what it gives each.
+      "playground/frame/frame.tsx",
+      "playground/panels/built-in.ts",
+      "playground/panels/shared/base-session.ts",
+      // The kit, `@istalang/ista/playground/kit`: what a plug-in's panel is built from, whoever
+      // writes one. Its users here are the frame's own panels, the first of them.
+      "playground/kit/**",
       // The one reader of the interface's schemas, beside them: a playground checks answers by it, and
       // the tests holding the schemas to their codecs do too (cli/json-schema-arbitrary.test-kit.ts).
       "src/definition/formats/schema-check.ts",

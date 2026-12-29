@@ -1,0 +1,292 @@
+/**
+ * The playground's frame (docs/work/playground/contracts.md §6): the page around a session, in
+ * its two modes and at its three widths. Header, one message, the body, the timeline.
+ *
+ * - **The mode is what `source` is:** an editor (the web shell's, beside one panel), or a reader
+ *   of the project's files (two panels side by side, a list of every panel, the files read only).
+ * - **It holds no run state:** everything of the run is the view's. Its own is what a person set
+ *   on the page (page-state.ts): the open panels, the theme, what is typed, a replay.
+ * - **Widths are the frame's own box:** above 1100px everything; to 760px one panel; below, the
+ *   code or the panels, one at a time; below 360px it says it is too narrow.
+ * - What a panel asks to open (`session.open`, a `file:line` link) is done here, once per ask.
+ */
+
+import type { View } from '@istalang/ista/playground';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '../kit/blocks/button.tsx';
+import { Segmented } from '../kit/blocks/segmented.tsx';
+import { emptyPageState, PageStateContext, usePageState } from '../kit/page-state.ts';
+import type { LoadPanel } from '../kit/panel.ts';
+import { useViewed } from '../kit/use-playground.ts';
+import {
+  type BaseSession,
+  baseSessionOf,
+  type ReadSource,
+  tell,
+} from '../panels/shared/base-session.ts';
+import { builtInIds } from '../panels/shared/built-in-ids.ts';
+import { Slots, Tabs } from './dock/dock.tsx';
+import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
+import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
+import { Header } from './header.tsx';
+import { type Mode, type Side, type Theme, useOpenPanels } from './layout.ts';
+import { type StripDo, type StripShown, stripOf } from './strip.ts';
+import { TimelineBar } from './timeline/timeline.tsx';
+
+/** Where the page's code is: its own editor, with what chooses an example; or a reader of the project's files. */
+export type FrameSource =
+  | { readonly editor: ReactNode; readonly examples?: ReactNode }
+  | { readonly read: ReadSource };
+
+export interface FrameProps {
+  readonly view: View;
+  readonly loadPanel: LoadPanel;
+  readonly source: FrameSource;
+}
+
+const stripTones: Readonly<Record<StripShown['tone'], string>> = {
+  plain: 'border-line bg-raise',
+  err: 'border-err-l bg-err-t',
+  you: 'border-amber-l bg-amber-t',
+  ice: 'border-ice-l bg-ice-t',
+};
+
+function Strip({
+  strip,
+  onDo,
+}: {
+  readonly strip: StripShown;
+  readonly onDo: (does: StripDo) => void;
+}): ReactNode {
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-3 border-b px-4 py-2 text-[13.5px] text-ink ${stripTones[strip.tone]}`}
+      role="status"
+    >
+      <span className="min-w-[220px] flex-1">{strip.words}</span>
+      {strip.actions.map(({ title, tone, does }) => (
+        <Button key={does} onPress={() => onDo(does)} tone={tone}>
+          {title}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+const trust: Readonly<Record<Mode, string>> = {
+  web: 'Runs in this tab. Nothing is sent. A reload keeps your code, not what ran.',
+  local:
+    'Runs on this computer. A call is answered by a stand-in, by your project’s real connection, or by nobody, and then it waits for you. Reloading the page keeps this session. Restarting ista does not.',
+};
+
+/** The page-state key of what a press did, said in the strip. */
+const noteKey = 'note';
+
+const TOO_NARROW = 'The playground needs a page at least 360 pixels wide.';
+
+/** Does once what the view was last asked to open: a panel, or a source line. */
+function useAsks(
+  view: View,
+  mode: Mode,
+  openPanel: (key: string) => void,
+  setSide: (side: Side) => void,
+): void {
+  const { opened, source } = useViewed(view);
+  const done = useRef({ opened, source });
+  useEffect(() => {
+    if (opened !== undefined && opened !== done.current.opened) {
+      openPanel(opened.panel);
+      setSide('panels');
+    }
+    if (source !== undefined && source !== done.current.source) {
+      if (mode === 'local') {
+        openPanel(builtInIds.source);
+      } else {
+        setSide('code');
+      }
+    }
+    done.current = { opened, source };
+  });
+}
+
+/** Says once that the session is another than the page knew: `ista` was restarted. */
+function useRestartNote(session: string | undefined, say: (note: string) => void): void {
+  const known = useRef(session);
+  useEffect(() => {
+    if (known.current !== undefined && session !== undefined && known.current !== session) {
+      say('Connected again, but the playground was restarted. This is a fresh session.');
+    }
+    known.current = session ?? known.current;
+  });
+}
+
+/** The one message of the page, and what each of its actions does. */
+function useStrip(
+  view: View,
+  session: BaseSession,
+): {
+  readonly strip: StripShown | undefined;
+  readonly stayedBehind: number | undefined;
+  readonly does: Readonly<Record<StripDo, () => void>>;
+  readonly askReset: () => void;
+} {
+  const { viewed } = session;
+  const [note, setNote] = usePageState<string | undefined>(noteKey, undefined);
+  const [resetAsked, setResetAsked] = usePageState('reset-asked', false);
+  const [stayed, setStayed] = usePageState<number | undefined>('stayed-behind', undefined);
+  const offered = viewed.build?.offered?.number;
+  const stayedBehind = offered !== undefined && offered === stayed ? offered : undefined;
+  const strip = stripOf(viewed, { resetAsked, stayedBehind, note });
+  const does = {
+    reset: () => {
+      setResetAsked(false);
+      // A stop refused says only that nothing ran: the clean start is what Reset is.
+      view.send({ kind: 'stop' }).finally(() => tell(session, { kind: 'tryAgain' }));
+    },
+    keep: () => setResetAsked(false),
+    tryAgain: () => tell(session, { kind: 'tryAgain' }),
+    copy: () => {
+      navigator.clipboard?.writeText(strip?.copied ?? '').catch(() => undefined);
+    },
+    takeBuild: () => tell(session, { kind: 'takeBuild' }),
+    stay: () => setStayed(offered),
+    dismiss: () => setNote(undefined),
+  };
+  return { strip, stayedBehind, does, askReset: () => setResetAsked(true) };
+}
+
+/** The modules of the plug-ins' panels listed, asked for once while the list is the same. */
+function usePlugged(
+  panels: readonly PanelShown[],
+  loadPanel: LoadPanel,
+  changed: ReadonlyMap<string, number>,
+): PanelModules {
+  const keys = panels.filter(({ builtIn }) => builtIn === undefined).map(({ key }) => key);
+  const listed = keys.join('\n');
+  // One array while the keys are the same: the list is made anew at every render.
+  const same = useMemo(() => (listed === '' ? [] : listed.split('\n')), [listed]);
+  return usePanelModules(same, loadPanel, changed);
+}
+
+/** The code, where the page holds it, beside the panels. */
+function Body({
+  source,
+  mode,
+  side,
+  children,
+}: {
+  readonly source: FrameSource;
+  readonly mode: Mode;
+  readonly side: Side;
+  /** The tabs and the open panels. */
+  readonly children: ReactNode;
+}): ReactNode {
+  const isWeb = mode === 'web';
+  const hidden = (which: Side) => (isWeb && side !== which ? 'small:hidden' : '');
+  return (
+    <main
+      className={`grid min-h-0 min-w-0 ${isWeb ? 'grid-cols-[minmax(0,1.3fr)_minmax(430px,1fr)] mid:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] small:grid-cols-[minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)]'}`}
+    >
+      {'editor' in source ? (
+        <section
+          aria-label="Code"
+          className={`flex min-h-0 min-w-0 flex-col border-line border-r bg-code ${hidden('code')}`}
+        >
+          {source.editor}
+        </section>
+      ) : null}
+      <section
+        aria-label="Panels"
+        className={`flex min-h-0 min-w-0 flex-col bg-pane ${hidden('panels')}`}
+      >
+        <div
+          className={`grid min-h-0 min-w-0 flex-1 ${isWeb ? 'grid-rows-[auto_minmax(0,1fr)]' : 'grid-cols-[186px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] mid:grid-cols-[minmax(0,1fr)] mid:grid-rows-[auto_minmax(0,1fr)]'}`}
+        >
+          {children}
+        </div>
+        <div className="border-line border-t px-3.5 py-2 text-[12.5px] text-mute small:hidden">
+          {trust[mode]}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+const sides = [
+  { id: 'code', title: 'Code' },
+  { id: 'panels', title: 'Panels' },
+] as const;
+
+function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
+  const viewed = useViewed(view);
+  const mode: Mode = 'read' in source ? 'local' : 'web';
+  const read = 'read' in source ? source.read : undefined;
+  const [theme, setTheme] = usePageState<Theme>('theme', 'dark');
+  const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
+  const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
+  const [open, openPanel] = useOpenPanels(mode);
+  const session = baseSessionOf(view, read, setNote);
+  const panels = panelsListed(viewed, read !== undefined);
+  const docked = { view, session, modules: usePlugged(panels, loadPanel, viewed.panels) };
+  const { strip, stayedBehind, does, askReset } = useStrip(view, session);
+  useAsks(view, mode, openPanel, setSide);
+  useRestartNote(viewed.session, setNote);
+  const title =
+    'editor' in source ? (
+      source.examples
+    ) : (
+      <span className="min-w-0 truncate font-medium text-ink">
+        {viewed.build?.taken?.interface.program}
+      </span>
+    );
+  return (
+    <div
+      className="@container/frame h-full bg-bg font-sans text-[14px] text-text leading-[1.45] antialiased"
+      data-ista-frame=""
+      data-mode={mode}
+      data-theme={theme}
+    >
+      <div className="hidden h-full place-items-center p-4 text-center text-ink tiny:grid">
+        {TOO_NARROW}
+      </div>
+      <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden tiny:hidden">
+        <Header
+          onReset={askReset}
+          onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          session={session}
+          stayedBehind={stayedBehind}
+          theme={theme}
+          title={title}
+        />
+        <div>
+          {strip === undefined ? null : <Strip onDo={(each) => does[each]()} strip={strip} />}
+          {mode === 'web' ? (
+            <div className="hidden border-line border-b px-3 py-2 small:block">
+              <Segmented<Side>
+                choices={sides}
+                chosen={side}
+                label="Show"
+                onChoose={setSide}
+                wide={true}
+              />
+            </div>
+          ) : null}
+        </div>
+        <Body mode={mode} side={side} source={source}>
+          <Tabs docked={docked} mode={mode} onOpen={openPanel} open={open} panels={panels} />
+          <Slots docked={docked} open={open} panels={panels} />
+        </Body>
+        <TimelineBar session={session} />
+      </div>
+    </div>
+  );
+}
+
+export function Frame(props: FrameProps): ReactNode {
+  const [state] = useState(emptyPageState);
+  return (
+    <PageStateContext value={state}>
+      <FrameBody {...props} />
+    </PageStateContext>
+  );
+}

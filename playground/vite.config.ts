@@ -6,6 +6,8 @@
  *   build empties `dist` as it starts, so the root's `npm run build` runs this one after it.
  * - **Fixed file names** (`page.js`, `page.css`): `ista dev` serves the page by them, and a hash
  *   would have to be told to it. One stylesheet, `page.css`; any other asset keeps its own name.
+ * - **What a panel shares with the page is an entry each** (build/shared-modules.ts), at a fixed
+ *   name too: the page's import map leads a panel's imports to them.
  * - **A relative base:** `ista dev` serves the page below a path of its own choosing.
  * - **The browser shims** are the package's own (`@istalang/ista/browser-shims`): what the page
  *   bundles of the package needs them, and the packages they name are installed here.
@@ -16,7 +18,8 @@ import { browserShims } from '@istalang/ista/browser-shims';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type UserConfig } from 'vite';
-import { pageOutputs } from './page-outputs.ts';
+import { pageOutputs } from './build/page-outputs.ts';
+import { sharedEntries, sharedModules } from './build/shared-modules.ts';
 
 const workspace = import.meta.dirname;
 
@@ -34,14 +37,22 @@ function nameOfAsset({ names }: { readonly names: readonly string[] }): string {
 export const pageConfig: UserConfig = {
   root: workspace,
   base: './',
-  plugins: [react(), tailwindcss(), pageOutputs()],
+  plugins: [react(), tailwindcss(), sharedModules(), pageOutputs()],
   resolve: { alias: browserShims.alias },
   define: browserShims.define,
   build: {
     outDir: builtPage,
     emptyOutDir: true,
     rolldownOptions: {
-      output: { entryFileNames: 'page.js', assetFileNames: nameOfAsset },
+      input: { page: join(workspace, 'index.html'), ...sharedEntries },
+      // A shared module's entry is imported by a panel, by its export names: an app's build
+      // would drop them, nothing in the page importing through the entry.
+      preserveEntrySignatures: 'exports-only',
+      output: {
+        entryFileNames: '[name].js',
+        chunkFileNames: 'chunks/[name].js',
+        assetFileNames: nameOfAsset,
+      },
     },
   },
 };

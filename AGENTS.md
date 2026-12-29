@@ -24,7 +24,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
 - `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
-- `playground/`: the playground's page, React and Tailwind, importing the toolchain by its exports only. Read `playground/README.md` before adding to it.
+- `playground/`: the playground's page, React and Tailwind, importing the toolchain by its exports only: the frame, its own panels and the kit a plug-in's panel is built from (`@istalang/ista/playground/kit`). Read `playground/README.md` before adding to it.
 - `brand/`: the source of every logo, icon, avatar and the social card.
 - `skills/ista/`: the skill teaching agents Ista, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
 - `.vscode/extensions/ista/`: the VS Code extension, published as `istalang.ista` by pushing the tag `vscode-v<its version>`.
@@ -93,7 +93,7 @@ Use a phase or feature folder only through its entry module. Upward imports and 
 - `docs/reuse/stdlib-and-natives.md`: adding or editing a std module, native function, sequence index/slice/range helper, text parser/formatter, or `.ista` test helper.
 - `docs/reuse/runtime-and-persistence.md`: changing persisted formats, canonical JSON codecs, snapshots, heap objects, disposal, scheduler wakes, or the host API.
 - `docs/reuse/documentation.md`: reading or checking `ista` examples in Markdown, writing or changing a page of the site, highlighting code, printing a declaration, or describing a module's public declarations.
-- `docs/reuse/playground.md`: building a workspace's program for a playground, holding or driving a `Session`, reading it as a page does (`viewOf`), writing a stand-in or a panel, or testing any of them (`sessionTest`, the fixture plug-in, `recordingBase`).
+- `docs/reuse/playground.md`: building a workspace's program for a playground, holding or driving a `Session`, reading it as a page does (`viewOf`), writing a stand-in or a panel from the kit's blocks, forms and words, or testing any of them (`sessionTest`, the fixture plug-in, `recordingBase`, `scripted`).
 - `docs/reuse/testing.md`: writing or editing `*.test.ts` or `*.test-kit.ts` files, conformance tests (`test/conformance/`, `batchOf`, markers), fast-check arbitraries, spec-example tests, or Definition fixtures.
 
 Reviews: a reviewer's first focus must be DRY violations, double standards (two ways to solve one problem, two shapes for one concept) and cohesion by feature. Developer or viewer, you need to have clean-dev in your context or instructions. If you don't then read it:

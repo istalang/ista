@@ -1,0 +1,82 @@
+/**
+ * A form's draft: a value of any type the interface can describe goes into a draft and comes out
+ * the same value, whole numbers exact; an empty draft says what is missing instead of guessing.
+ */
+
+import { encodeJson } from '@istalang/ista/json';
+import { describe, expect, it } from 'vitest';
+import fc from '../../../test/fast-check.ts';
+import type { Typed } from '../schema/shape.ts';
+import { typedValues } from '../schema/typed.test-kit.ts';
+import { draftOf, emptyDraft, filled } from './draft.ts';
+
+const typed = (schema: Typed['schema']): Typed => ({ schema, types: {} });
+
+describe('a draft', () => {
+  it('gives back the value it was made of, of every kind of type', () => {
+    fc.assert(
+      fc.property(typedValues, ({ typed: type, value }) => {
+        const { value: read, problems } = filled(draftOf(value, type), type);
+        expect([...problems]).toEqual([]);
+        expect(encodeJson(read)).toBe(encodeJson(value));
+      }),
+    );
+  });
+
+  it('keeps a whole number beyond a JavaScript number as typed', () => {
+    const { value } = filled(
+      { kind: 'text', text: '123456789012345678901234567890' },
+      typed({ type: 'integer' }),
+    );
+    expect(encodeJson(value)).toBe('123456789012345678901234567890');
+  });
+
+  it('says what an empty draft lacks, each beside its field', () => {
+    const leave = typed({
+      type: 'object',
+      properties: {
+        days: { type: 'integer' },
+        half: { type: 'boolean' },
+        ratio: { type: 'number' },
+      },
+      required: ['days', 'half', 'ratio'],
+    });
+    const { value, problems } = filled(emptyDraft(leave), leave);
+    expect(value).toBeUndefined();
+    expect(Object.fromEntries(problems)).toEqual({
+      days: 'An Int, like 3',
+      half: 'Choose true or false',
+      ratio: 'A Float, like 2.5',
+    });
+  });
+
+  it('leaves out a field with a default while nothing is typed in it', () => {
+    const noted = typed({
+      type: 'object',
+      properties: { by: { type: 'string' }, note: { type: 'string' } },
+      required: ['by'],
+    });
+    expect(filled(emptyDraft(noted), noted).value).toEqual({ by: '' });
+  });
+
+  it('reads an optional left alone as none, and an unchosen enum as a problem', () => {
+    expect(
+      filled(
+        emptyDraft(typed({ anyOf: [{ type: 'string' }, { type: 'null' }] })),
+        typed({ anyOf: [{ type: 'string' }, { type: 'null' }] }),
+      ).value,
+    ).toBeNull();
+    const shape = typed({
+      oneOf: [{ type: 'object', properties: { _type: { const: 'Square' } }, required: ['_type'] }],
+    });
+    expect([...filled(emptyDraft(shape), shape).problems.values()]).toEqual(['Choose one']);
+  });
+
+  it('refuses a map naming one key twice', () => {
+    const map = typed({ type: 'object', additionalProperties: { type: 'integer' } });
+    const entry = { key: 'a', value: { kind: 'text', text: '1' } } as const;
+    expect([
+      ...filled({ kind: 'entries', entries: [entry, entry] }, map).problems.values(),
+    ]).toEqual(['The key "a" is there twice']);
+  });
+});

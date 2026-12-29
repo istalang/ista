@@ -1,0 +1,96 @@
+/**
+ * Source (docs/work/playground/design.md §2.1, §10): the project's files shown read only, where
+ * the page holds no editor. What a `file:line` link goes to, with where the program stands, or a
+ * replay, marked on its lines.
+ */
+
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
+import { Segmented } from '../../kit/blocks/segmented.tsx';
+import { usePageState } from '../../kit/page-state.ts';
+import { SourceView } from '../../kit/source/source-view.tsx';
+import { useSteps } from '../debugger/record-asked.ts';
+import { useReplay } from '../debugger/replay.ts';
+import type { BaseSession } from '../shared/base-session.ts';
+import { fileOf, mayHaveMoved } from '../shared/run-words.ts';
+import { moduleShown, replayMarks, standingMarks } from './line-marks.ts';
+import { useSource } from './use-source.ts';
+
+/** A box whose line `line` is brought into sight once `isDrawn`. */
+function useLineInSight(
+  line: number | undefined,
+  isDrawn: boolean,
+): RefObject<HTMLDivElement | null> {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (line !== undefined && isDrawn) {
+      box.current?.querySelector(`[data-line="${line}"]`)?.scrollIntoView?.({ block: 'center' });
+    }
+  }, [line, isDrawn]);
+  return box;
+}
+
+export function Source({ session }: { readonly session: BaseSession }): ReactNode {
+  const { viewed } = session;
+  const build = viewed.build?.taken;
+  const files = build?.files ?? [];
+  const gone = viewed.source;
+  // The file picked by hand holds until a link goes to a line: the latest of the two wins.
+  const [picked, setPicked] = usePageState<
+    { readonly module: string; readonly after: unknown } | undefined
+  >('source:picked', undefined);
+  const module =
+    picked !== undefined && picked.after === gone ? picked.module : moduleShown(viewed, build);
+  const file = module === undefined ? undefined : fileOf(module, build);
+  const source = useSource(session, file);
+  const { replay } = useReplay(viewed);
+  const steps = useSteps(session, replay);
+  const box = useLineInSight(
+    gone?.module === module ? gone?.line : undefined,
+    source !== undefined,
+  );
+  const marks =
+    module === undefined || source === undefined || replay === undefined || steps === undefined
+      ? undefined
+      : replayMarks(steps, module);
+  return (
+    <>
+      <PanelHead
+        about="The project's files, read only. Edit them in your editor."
+        moved={mayHaveMoved(viewed)}
+        title="Source"
+      />
+      {files.length > 1 ? (
+        <div className="border-line border-b px-3.5 py-2">
+          <Segmented
+            choices={files.map(({ path, module: id }) => ({ id, title: path }))}
+            chosen={module}
+            label="File"
+            onChoose={(id) => setPicked({ module: id, after: gone })}
+          />
+        </div>
+      ) : null}
+      <div className="min-h-0 flex-1 overflow-auto bg-code" ref={box}>
+        {module === undefined || source === undefined ? (
+          <Blocks>
+            <Empty
+              title={build === undefined ? 'Waiting for a build that works' : 'Reading the file'}
+              why={
+                build === undefined
+                  ? 'This panel fills in when the build is ready.'
+                  : 'Its text comes with the build.'
+              }
+            />
+          </Blocks>
+        ) : (
+          <SourceView
+            old={mayHaveMoved(viewed)}
+            spans={source.spans}
+            text={source.text}
+            {...(marks ?? standingMarks(viewed, module))}
+          />
+        )}
+      </div>
+    </>
+  );
+}

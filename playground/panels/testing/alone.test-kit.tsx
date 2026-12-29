@@ -1,0 +1,32 @@
+/**
+ * One of the frame's own panels alone over a scripted session: with the page state a frame gives
+ * it, and what it says to the person handed on.
+ */
+
+import { type ReactNode, useState } from 'react';
+import { emptyPageState, PageStateContext } from '../../kit/page-state.ts';
+import type { Scripted } from '../../kit/scripted.test-kit.ts';
+import { useViewed } from '../../kit/use-playground.ts';
+import { type BasePanel, baseSessionOf, type ReadSource } from '../shared/base-session.ts';
+
+/** The panel over the script, with the page state a frame gives it. */
+export function Alone({
+  panel,
+  script,
+  read,
+  say,
+}: {
+  readonly panel: BasePanel;
+  readonly script: Scripted;
+  readonly read: ReadSource | undefined;
+  readonly say: (note: string) => void;
+}): ReactNode {
+  useViewed(script.view);
+  const [state] = useState(emptyPageState);
+  const Panel = panel.default;
+  return (
+    <PageStateContext value={state}>
+      <Panel session={baseSessionOf(script.view, read, say)} />
+    </PageStateContext>
+  );
+}

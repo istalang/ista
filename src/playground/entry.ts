@@ -23,6 +23,12 @@ export {
 } from './page/page-outputs.ts';
 export { type PanelReport, type PanelSession, panelSessionOf } from './page/panel-session.ts';
 export { nothingProjected, type Projected, projected } from './page/projection.ts';
+export {
+  failureOf,
+  type ResultSides,
+  resultSidesOf,
+  successOf,
+} from './page/result-sides.ts';
 export { sessionTransport } from './page/session-transport.ts';
 export type { Transport } from './page/transport.ts';
 export { type OpenedPanel, type View, type Viewed, viewOf } from './page/view.ts';
@@ -40,7 +46,7 @@ export type {
   Standing,
   WaitShown,
 } from './protocol/page-events.ts';
-export { type RanBy, sameRan, type TimerNamed } from './protocol/ran-by.ts';
+export { type RanBy, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
 export type {
   FrameShown,
   RecordedStep,

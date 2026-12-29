@@ -108,6 +108,10 @@
       "types": "./dist/playground/testing/entry.d.ts",
       "default": "./dist/playground/testing/entry.js"
     },
+    "./playground/kit": {
+      "types": "./dist/playground-page/library/types/kit/kit.d.ts",
+      "default": "./dist/playground-page/library/kit.js"
+    },
     "./compiler": {
       "types": "./dist/compiler/entry.d.ts",
       "default": "./dist/compiler/entry.js"

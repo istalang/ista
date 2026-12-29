@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-29
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 tags: [playground, session, runner, host-modules]
 ---
 
@@ -67,6 +67,11 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
 - `testing/`: `recordingBase`, `recordingCall` and `recordingSession`, for a plug-in's own tests,
   and fixtures of the record's answers. `testing/fixture/` is the repo's fixture project: a
   program and a mail host with two panels.
+
+The page itself is the `playground/` workspace, not this folder (`playground/README.md`): the
+frame, its own panels and the kit a plug-in's panel is built from, over `viewOf` and nothing else
+of a run. It ships built, under `dist/playground-page/`, and the kit also as
+`@istalang/ista/playground/kit`.
 
 ## Where a change goes
 

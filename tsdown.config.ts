@@ -21,7 +21,7 @@
 
 import { defineConfig } from 'tsdown';
 import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
-import { exportSources } from './scripts/package-exports.ts';
+import { ownExportSources } from './scripts/package-exports.ts';
 
 export default defineConfig([
   {
@@ -32,7 +32,7 @@ export default defineConfig([
       'src/cli/commands/side-runs/runner.ts',
       // A playground runner's thread, started by its file (src/playground/runner/thread-runner.ts).
       'src/playground/runner/runner-entry.ts',
-      ...exportSources().values(),
+      ...ownExportSources(),
     ],
     root: 'src',
     outDir: 'dist',
