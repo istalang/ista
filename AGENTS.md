@@ -1,6 +1,6 @@
 # Ista toolchain
 
-Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node 24 from 24.19, or ≥ 26.4. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
+Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node 24 from 24.19, or ≥ 26.4. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), `playground/`, the playground's page, built into the package (`playground/README.md`), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
 
 ## Commands
 
@@ -24,6 +24,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
 - `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
+- `playground/`: the playground's page, React and Tailwind, importing the toolchain by its exports only. Read `playground/README.md` before adding to it.
 - `brand/`: the source of every logo, icon, avatar and the social card.
 - `skills/ista/`: the skill teaching agents Ista, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
 - `.vscode/extensions/ista/`: the VS Code extension, published as `istalang.ista` by pushing the tag `vscode-v<its version>`.

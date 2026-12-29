@@ -1,0 +1,15 @@
+{
+  // The playground's TypeScript, checked by the root's `npm run typecheck` as strictly as the
+  // toolchain's own: Vite bundles the page, so nothing is emitted. What differs is a page's world:
+  // the DOM, JSX, Vite's module resolution and its client types.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"]
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["**/node_modules"]
+}

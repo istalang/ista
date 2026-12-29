@@ -20,6 +20,11 @@
       // (astro.config.ts).
       "entry": ["programs/*/*.mjs", "src/docs/components/*.astro"]
     },
+    "playground": {
+      // `buffer` and `util` are the browser ports the package's browser bundle needs
+      // (`@istalang/ista/browser-shims`), which vite.config.ts aliases by name: no module imports them.
+      "ignoreDependencies": ["buffer", "util"]
+    },
     "examples": {
       // FormBuilder's renderer API to other packages is a served form's session, its view and the
       // tree it shows, so their modules are entries; a demo's host module is loaded by its path, as
