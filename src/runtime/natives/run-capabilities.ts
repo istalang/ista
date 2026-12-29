@@ -30,6 +30,8 @@ interface NativeFutures {
  * where the extern was called.
  */
 export interface HostFilling {
+  /** The future's id in its run, by which a wait on it names the call (`Wait`). */
+  readonly future: number;
   /** Fills the future with `value`, unless it was filled or cancelled; whether it took it. */
   readonly fill: (value: Value) => boolean;
   /** Fails the future with `panic` unless it was filled or cancelled: its run panics. */

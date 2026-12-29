@@ -1,0 +1,96 @@
+---
+status: done
+---
+PHASE p2c — done
+
+SHIPPED:
+- The language server takes ranged edits (`TextDocumentSyncKind.Incremental`, `changedText`, `src/editor/lsp/document-changes.ts`); a change of a document never opened is dropped. `serveLanguage(connection, projects, heard?)` tells each version it wrote (`DocumentsHeard`).
+- `playground/web/`, the web shell: `createPlayground(place, { examples, frame, panels, session })`; the session, compiler and language server in one worker (`serveSession`), a second worker per run for the program and its host modules (`serveRunner`), which a stop ends; `workerTransport`; plain Monaco 0.58 on its own LSP client, semantic-token colours, Monaco's worker an entry; examples (text, introduction, host modules by address), asking before edited code is replaced, code kept across a reload as it is typed.
+- The website's page: `website/src/pages/playground.astro` + `website/src/playground/` (three examples: Order, Rollout, A timer, with their host modules; a bare frame). Checked by hand in a browser on `astro dev` (runs, switches examples) and as a production Vite bundle of the test page; the site was not built locally.
+- In the package: `runner(channel, imported?)` + `ModuleImport`/`platformImport` (a bundle's own host modules), `rootHost`, `runnerAt` (the one runner handle: thread, worker, test pair), `stored` (the one store; `viewOf` is built on it), `BuildShown.files[].module` filled by the web shell, a new entry `@istalang/ista/language-client` (`isStdDocument`, `stdSourceMethod`, no dependency).
+- Tests: `document-changes.test.ts` (ranged edits, property + protocol); 9 nightly browser tests over a stub frame with P1c's fixture plug-in (`playground/web/web-shell.nightly.test.ts`): diagnostic + completion after an edit, run + events + fixture panel, an endless loop stopped with the page alive, another example's host modules replacing the first's, ask-before-replace and reload, plus QA's; quick tests of the transport on the real dispatch, document versions, kept code, the import seam, and each site example built and run to its end.
+- The task branch is merged into the phase (P2b, P4a), conflicts resolved.
+
+DEVIATED:
+- Approved by komu (#221881): the workspace `ista-playground` has package `exports` (`./web`, `./web/examples`, `./web/frame`, `./web/session-host`, `./web/runner-host`, `./web/page-program`, `./page.css`); `website/` depends on it (one depcruise line, `website/src/playground/` → `playground/`), and `website/src/playground/` is a TypeScript project of its own (React; `typecheck` and `cohesion` scripts name it).
+- The editor is the one writer of the text: `example { id }` only switches whose host modules the next build lists and stops the run; the page then replaces the text and asks `build { version }`. (contracts §3 says "switch to an example's text and host modules".)
+- Host modules and panels are the bundle's own, found by address (`serveRunner(table)`, `panels` table), since one build graph has no importable address of a source.
+
+PLAN IMPACT (what integration must do):
+1. `website/src/playground/page.ts`: pass the kit's `Frame` instead of `BareFrame`; delete `website/src/playground/bare-frame.tsx`.
+2. Replace `playground/web/frame/frame-seam.ts` by the kit's types (`LoadPanel(key, attempt)`, `source: { editor: ReactNode, examples?: ReactNode }` as hilu settled); `createPlayground` already passes `source.editor` (the placed editor) and `source.examples` (the picker).
+3. contracts.md §6 still reads `source: { editor: element }` and names no `examples` (both examiners noted it): amend.
+4. `playground/web/editor/editor-theme.ts`: derive from the kit's design tokens.
+5. The page is not linked from the site's navigation: decide when (it shows a bare frame until 1).
+6. `buffer`/`util`: decided no, the package does not depend on them; the bundling package installs them, as `browser-shims.ts` already states (now `website/` too).
+7. `openedPage(path)` serves the package from its sources (`packageSources()`, `istaTextPlugin`): P2a's browser tests get the same.
+
+DEFERRED:
+- The site's page itself is opened by no test (CI builds the site).
+- Language configuration for Monaco (comments, brackets) and Monaco's unused bundled languages: debts.
+
+DEBT FILED (docs/work/playground/debts.md):
+- [ ] P2c, at the integration of P2a: bare frame and `frame-seam.ts` replaced by the kit's.
+- [ ] P2c: the editor's colours from the kit's tokens.
+- [ ] P2c: the editor has no language configuration; its home is the VS Code extension's JSON, which the workspace cannot import.
+- [ ] P2c: a page's bundle carries every language Monaco ships.
+- [ ] P2c review, for the lead to place: the event-log cap (P2b's report says it paid it: tick it).
+- [ ] P2c QA, for the integration of P2a: with the bare frame an offered build cannot be taken.
+- [ ] P2c recheck, the lead's to decide: `website/src/playground/examples.test.ts` reaches `sessionTest`/`pairedRunner` by path into `src/`.
+- Paid in the phase: the store written twice, the bundle lookup spelled three times, a refused storage killing the page, the example held three times, the bundle import written twice.
+
+QA (tore, r31), first verdict:
+> VERDICT: fail
+> VIOLATIONS
+> 1. design.md §3 ("choosing another example asks first when the code was edited") / plan P2c ("pick another example") — a second pick made while the first example is still opening shows "Opening Loop replaces the code you edited" though nothing was edited, then the question vanishes and the second pick is dropped.
+> 2. plan P2c ("the code kept across a reload") — what was typed in the last 300 ms before a reload is lost: code is written to storage only by the build's pause timer.
+> Everything else in "Done when" holds: ranged edit test passes (slow tier), the 5 existing nightly browser tests pass.
+> UNCOVERED
+> - The site's page itself (playground.astro, Astro's bundling of the two workers and Monaco's) is opened by no test; the site is not built locally. Only its examples are tested.
+> - Monaco's worker as an entry of its own in a production bundle: the browser tests run on Vite's dev server, not a build.
+> OUTSIDE THE SPEC (filed in debts.md)
+> - Storage refused kills the page […]
+> - With the site's bare frame, Run after an edit made after the first run starts the old code (build offered, no way to take it); goes away with P2a's frame.
+> AMBIGUITY
+> - contracts.md §6 still says a web frame's `source` is `{ editor: element }`; the shell passes `{ editor, examples? }`. […]
+> ROOT CAUSES
+> - Opening an example is an unserialized async step […] There is no "opening" state and no queue; a pick during it is neither refused nor deferred.
+> - Keeping the code is a side effect of the build's debounce rather than of the edit […]
+
+QA, recheck:
+> P2c re-examined at e39490ed59: approve. Both violations fixed (openings serialized, last pick wins, no spurious question; code kept on every edit), refused storage no longer kills the page. All 9 web-shell nightly tests, the quick web tests, lint and the playground typecheck pass. Still open, not blocking: the site page itself is opened by no test; contracts.md §6 does not name source.examples; bare frame cannot take an offered build (debts.md).
+
+QA, last recheck:
+> P2c re-examined at 26d90ddcb2: approve. The refactor keeps both fixes: all 9 web-shell nightly tests, the 11 quick web and site tests, lint and both typechecks pass.
+
+REVIEW (masu, r27), first verdict: changes required
+> QUALITY — must fix
+> 1. Contract — `LoadPanel` is restated in `frame-seam.ts` as `(page, attempt)` […] `contracts.md` §6 says `LoadPanel(id, attempt)`.
+> 2. DRY — `workerRunner` is `threadRunner` again […] One "runner handle over an endpoint" in `src/playground/runner/`.
+> 3. DRY, and a test of a copy — `portTo` in `worker-transport.test.ts` rewrites `serveSession`'s dispatch […]
+> 4. DRY — `website/src/playground/examples.test.ts` restates the page's build recipe […] and the address-to-module table of `runner.worker.ts`.
+> 5. DRY — `language-client.ts` states `stdScheme = 'std:'` and the method `'ista/source'` itself.
+> CORRECTNESS
+> 1. `pause.forget()` runs after `await view.send({ kind: 'example' })` […]
+> 2. `open` sets `chosen.open` before the session answered […] A refused `example` still replaces the text.
+> 3. Question, `server.ts`: `before ?? ''` reads "not open" as "empty".
+> 4. Question: `website/src/playground/tsconfig.json` includes the two ambient `.d.ts`.
+> ROOT CAUSES
+> - The workspace may not import `src/`, and each time a fact was needed on both sides the phase chose between exporting it and writing it again. […] The rule that removes all of them: a fact both sides need is exported by the package, never restated.
+> - The consumer stubbed against its own restatement of the contract, not the contract's text.
+> - Text travels on the language server's channel and "which example" on the session's, joined by two flags in the worker (`isNew`, `lastBuilt`) and an order of calls in the page. […] it is worth asking whether the session's `example` could itself mean "the next build is a clean start" so the worker needs no `takeBuild` whose refusal is expected.
+
+REVIEW, recheck:
+> VERDICT: approve with debt. All five must-fix findings are resolved: LoadPanel takes the contract key (panelKey, contracts.md §6 amended), runnerAt is the one runner handle, sessionDispatch is the tested dispatch, pageProgram and website hosts.ts are the single recipe and table, the std names come from @istalang/ista/language-client. Correctness 1-3 and the tsconfig question are resolved too; the store and the bundle lookup debts were paid rather than deferred. One note, not blocking: frame-seam.ts now has source: { editor: ReactNode, examples? }, while contracts.md §6 still reads source: { editor: element } and names no examples. […] ROOT CAUSES: none new.
+
+REVIEW, second recheck (QA's fixes):
+> VERDICT: approve with debt. Both commits are sound […] Two debts filed: 1. web-shell.ts now holds "which example" three times (chosen.open, holding, coming). […] 2. examples.test.ts restates the runner-host import seam […] and reaches session test kits by path into src/; export both. ROOT CAUSE, unchanged: example choice and text travel on two channels joined by page-side state; each race fix so far added a variable instead of removing one.
+
+REVIEW, third recheck:
+> VERDICT: approve. holding is gone, chosen.open is the one fact set as the code is replaced, and bundleImport is the one import over a bundle table. The remaining half of the debt (test kits reached by path into src/) is correctly left for the lead to decide. Nit, no action required: if replaced() throws after told() succeeded, chosen.open already names the new example while the code is the old one; the catch swallows it.
+
+RISK:
+- The site's build (`astro build` with two nested module workers, Monaco, Tailwind and React beside Preact) ran only as `astro dev` here: watch CI's first build of `/playground/`.
+- `test/exported-names.test.ts` fails on the task branch (P2b's filed debt, the fixture panels' `report`), not this phase's.
+- The reviewer's standing root cause: which example and its text travel on two channels (session, language server), joined by `isNew`/`lastBuilt` in the worker and an order of calls in the page. A session-level "next build is a clean start" would delete that join.
+- Monaco lower-cases document URIs: the page's document address is all lower case by design.

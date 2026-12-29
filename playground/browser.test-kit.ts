@@ -4,7 +4,8 @@
  *
  * - **Served by Vite's dev server** from the workspace's sources, on a port the system picks: a
  *   night's tests run where nothing is built (vitest.config.ts), and several worktrees run theirs
- *   side by side.
+ *   side by side. So the package a page imports by name is its sources too, as in every quick
+ *   test (test/package-sources.ts), with the std's `.ista` texts loaded as the build loads them.
  * - **Playwright's Chromium,** headless. It is downloaded once per machine
  *   (`npx playwright install --only-shell chromium`); without it, opening fails saying so.
  * - One server and one browser per test file, a browser page per call, closed through
@@ -13,6 +14,8 @@
 
 import { type Browser, chromium, type Page } from 'playwright';
 import { createServer } from 'vite';
+import { istaTextPlugin } from '../scripts/ista-text-plugin.ts';
+import { packageSources } from '../test/package-sources.ts';
 import { whenFileDone, whenTestDone } from '../test/teardowns.ts';
 import { pageConfig } from './vite.config.ts';
 
@@ -25,10 +28,18 @@ interface Served {
 let served: Promise<Served> | undefined;
 
 async function serve(): Promise<Served> {
+  const shims = Object.entries(pageConfig.resolve?.alias ?? {}).map(([find, replacement]) => ({
+    find,
+    replacement: String(replacement),
+  }));
   const server = await createServer({
     ...pageConfig,
     configFile: false,
     logLevel: 'silent',
+    plugins: [...(pageConfig.plugins ?? []), istaTextPlugin()],
+    resolve: { alias: [...packageSources(), ...shims] },
+    // A worker of the page's is a module, as its build makes it, and imports the package too.
+    worker: { format: 'es', plugins: () => [istaTextPlugin()] },
     server: { host: '127.0.0.1', port: 0 },
   });
   whenFileDone(() => server.close());
@@ -42,8 +53,11 @@ async function serve(): Promise<Served> {
   return { address, browser };
 }
 
-/** The playground's page, opened in a browser page of this test's own. */
-export async function openedPage(): Promise<Page> {
+/**
+ * A page of the playground's workspace, opened in a browser page of this test's own: the page
+ * itself, or the one at `path` under the workspace.
+ */
+export async function openedPage(path = ''): Promise<Page> {
   if (served === undefined) {
     served = serve();
     whenFileDone(() => {
@@ -53,6 +67,6 @@ export async function openedPage(): Promise<Page> {
   const { address, browser } = await served;
   const page = await browser.newPage();
   whenTestDone(() => page.close());
-  await page.goto(address);
+  await page.goto(new URL(path, address).href);
   return page;
 }

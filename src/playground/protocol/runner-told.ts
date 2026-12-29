@@ -12,6 +12,9 @@
  * - **Every answer takes one path.** What a module gave its call is told (`answered`) and reaches
  *   the program only when the session settles it (`settle`), as a person's does: so the session
  *   alone holds what is held, and paces it.
+ * - **The statement record crosses as the run tells it** (`recorded`): a run tells an event a
+ *   statement and a page reads a screen of them, so they are turned into what a page reads where
+ *   they are read (session/record/), the one thing here that is the runtime's own.
  * - **A command and a ping take no turn:** a stand-in's command is its own business, and a ping is
  *   answered by the runner's event loop, so silence to one means its thread is busy.
  * - Types alone.
@@ -19,6 +22,7 @@
 
 import type { Site } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
+import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
 import type { Wait } from '../../runtime/run/executions/waits.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
@@ -134,6 +138,11 @@ export type Told =
       readonly job: JobLink | undefined;
       readonly site: Site | undefined;
       readonly waits: boolean;
+      /**
+       * The future it fills, by its id in the run that made the call: what a wait on it and a
+       * recorded future of it name the call by. None for a call that gives no future.
+       */
+      readonly fills: { readonly in: RanBy; readonly future: number } | undefined;
     }
   | { readonly kind: 'described'; readonly call: number; readonly words: CallWords }
   /** A call left for the person: by its stand-in, or having no module. */
@@ -161,6 +170,11 @@ export type Told =
   /** Where a start's calls wait now. */
   | { readonly kind: 'waiting'; readonly start: string; readonly waits: readonly WaitTold[] }
   | { readonly kind: 'logged'; readonly records: readonly LogTold[] }
+  /**
+   * What the runs of `of` told their statement record since it was last told, in order: always
+   * before anything else told after them, so what a commit or a wait says is of a record heard.
+   */
+  | { readonly kind: 'recorded'; readonly of: RanBy; readonly events: readonly RecordEvent[] }
   /** A start ended; the run goes on. */
   | { readonly kind: 'ended'; readonly start: string; readonly end: StartEnd }
   /** A call into a context ended (`call`), by its id. */

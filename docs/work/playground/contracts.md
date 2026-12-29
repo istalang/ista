@@ -73,13 +73,13 @@ never says which.
 | --- | --- |
 | `loaded { standIns, unanswered, refusals }` | panels and summaries; sync externs nobody implements; `connect`s that threw |
 | `published`, `needsPerson`, `commanded` | a stand-in's state, its wait for the person, a command's answer |
-| `called { call, key, arguments, by, job, site, waits }` | an external call; `by` is who made it (the context whose job it is, where a job made it), and the line of a job's is its `delegate`'s (§5) |
+| `called { call, key, arguments, by, job, site, waits, fills }` | an external call; `by` is who made it (the context whose job it is, where a job made it), and the line of a job's is its `delegate`'s (§5); `fills { in, future }` is the future it fills, by the run it was made in (a ref) and the future's id there, which a wait on it and the record name it by |
 | `described { call, words }`, `held { call }`, `withdrawn { call }` | a stand-in's words; a call left for the person; a call nobody waits for any more |
 | `answered { call, outcome }` | a module's result, **not yet let through**: the session settles it |
 | `committed { instance, parent, own, state, waits }` | a context's commit, `parent` a ref; `own: false` is bookkeeping |
-| `waiting { start, waits }` | where a start's calls wait: kind, until, line (a context's are in its commits) |
+| `waiting { start, waits }` | where a start's calls wait: kind, until, line (a context's are in its commits); a wait on a call carries its `future`, and any wait the `frame` of the author's call it stands in, in its run's record (§4) |
 | `logged`, `ended { start, end }` | logs, each `by` a ref; a start's result (a context's panic is its commit) |
-| `recorded { stream, events }` | the statement record (§4) |
+| `recorded { of, events }` | the statement record (§4): what the runs of `of` (a ref) told since it was last told, the runtime's events as they are, always before anything else told after them |
 | `quiet { after, timers, running }` | nothing is ready; `after` is the last ask applied |
 
 - An outcome is a value, the expected failure (a value of the call's `Err`), or a crash.
@@ -111,20 +111,22 @@ never says which.
 | `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
-| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4); answered with events of §4, and with the stack and named values at a step; P1c writes the types and fixtures, P4b the answers |
+| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each statement with what it changed; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, once everything told before the next step was, or the stack of that frame as it stands now, which is kept whatever steps were dropped; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
 
 | Event | Carries |
 | --- | --- |
 | `build` | number, diagnostics, interface, offered or taken, stale; locally the files and which changed since the running build |
 | `run` | none, playing, paused or ended (how), build, busy since |
 | `next` | what one step would let through, and the held queue |
-| `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to); a start's function, a context's parent (a ref). No `wait` event: a wait is told with what waits |
+| `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to, and the `frame` of its stream's record it stands in, which `variables` reads the stack of); a start's function, a context's parent (a ref). A context says the `function` it runs and its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
 | `save` | a context's own commit: context, time, line |
 | `call` | state (open; answered, held; done), key, arguments, answer, asked, answered, answerer (kind and words), `by` (a ref), line |
 | `clock`, `timer` | the time; each timer `{ of, at }` (a ref and its instant), due or not |
 | `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
 | `record` | a stream's span of step numbers, and that earlier ones were dropped |
+
+What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of each stream a session keeps (10,000 unless said); a session keeps its own record, with no seam to read one by.
 
 - Each entry of `BuildShown.files` carries `module`, the module's id as a `Site` names it, beside
   its path: the page reads a site's source through it and spells no module id itself.
@@ -144,17 +146,23 @@ never says which.
   - `restored { kept }`: only the stream's first `kept` events stand.
   - `of { frame, of }`: code in a library frame made a future; `of` is the runtime's `WaitCause`
     (`run/executions/waits.ts`, the one a wait's reading uses): `timer { until }`,
-    `instance { instance }`, `call { extern }`. A future carrying `frame` leads to its cause
+    `instance { instance }`, `call { extern, future }`, the future's id in its run, which the
+    host's extern is given too (`HostCall.future`). A future carrying `frame` leads to its cause
     through this event, so no reader knows a std function by name. A library async call given
     one noted future gives a future of the same matter; given several in a collection, of none.
     What a future is of is kept per run: a durable run read back has lost it for a call parked
-    before the commit.
+    before the commit. The session's stream keeps a cause by its frame, so this shows only on a
+    future told with no `frame` after the read back.
   - A `set` is told wherever a variable may have been written, changed or not.
 - A value is `Shown`: cut at 64 parts or 400 characters, with its real size; a context, call or
   timer by id, with its call's frame; a shared struct by id; a whole number past 400 digits as
   `{ integer, negative, digits }`; a handle to an instance as `{ instance, type, name }`.
-- The seam: `HostBinding.recording?: ({ name, durable }) => ((event) => void) | undefined`, asked
-  once per stream. The runtime keeps a stream's counters and frames; P4b owns the ring and the fold.
+- The seam: `HostBinding.recording?: Recordings`, a record a host binds
+  (`new Recordings(({ name, durable }) => ((event) => void) | undefined)`, the function asked
+  once per stream). The streams, each with its counters and frames, live with the record bound,
+  across the worlds of its runtime; a record bound anew begins afresh. P4b owns the ring and the
+  fold (`src/playground/session/record/`): the last steps of a stream, with the calls' state
+  before them.
 - Definition, recording builds only: a `statement` instruction, `variables` on authored entries
   (names in `ProgramDebug.functions[].variables`), and `written: true` on a call the author
   wrote, so the frames of operators, conversions and loop cursors are left out. Recorded is an
@@ -165,9 +173,9 @@ never says which.
   so a stack has no hole; a struct's entry computing field defaults is a frame alone, told as
   library; a `for` line steps where it stands and again per pass; a variable out of scope keeps
   its last value (no event says it left; none is planned).
-- P4b's to settle: stream state is keyed by the host's listening function, so it moves onto the
-  host runtime or a new function per start begins a stream afresh; and how a future `of` a call
-  is tied to the session's `called { call }`.
+- Settled by P4b: a stream's state is its record's, which a host binds (the seam above); a
+  future `of` a call is tied to the session's `called { call }` by the run and the future's id
+  (`fills`, §2); a wait is tied to its stack by the frame it names (`Wait.frame`), never by a step, which leaves the window while the wait stands.
 - A plain build's emitted code, run tables and program hash are what they were; its encoded
   Definition is a new format version (the optional fields' absent marks).
 

@@ -1,0 +1,25 @@
+---
+/** The playground: a program edited and run in the page (src/playground/page.ts), a page of its own beside the docs, since it is React where the site is Preact. */
+import { site } from '../site.ts';
+
+const title = `Playground · ${site.name}`;
+const description =
+  'Write an Ista program in the page and run it: step through its waits, move its clock, and answer its calls.';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL('/playground/', site.url).href} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="playground" class="h-screen"></div>
+    <script>
+      import '../playground/page.ts';
+    </script>
+  </body>
+</html>

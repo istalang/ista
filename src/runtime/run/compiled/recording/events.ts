@@ -78,6 +78,9 @@ export type Shown =
   | { readonly kind: 'instance'; readonly type: number; readonly name: string | CutText }
   | { readonly kind: 'object'; readonly id?: number; readonly type?: number };
 
+/** A shown value told by its kind: any but the ones a JavaScript value says itself. */
+export type ShownByKind = Exclude<Shown, null | boolean | string | bigint | number>;
+
 export type RecordEvent =
   /**
    * `frame` begins, a call of `function` made by `parent`'s code; `library` where it is no code of

@@ -13,9 +13,10 @@
  */
 
 import { RequestType } from 'vscode-languageserver-protocol';
+import { stdSourceMethod } from './std-documents.ts';
 
 export const stdSourceRequest = new RequestType<{ readonly uri: string }, string | null, void>(
-  'ista/source',
+  stdSourceMethod,
 );
 
 export const openLocationCommand = 'ista.openLocation';

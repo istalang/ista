@@ -10,7 +10,9 @@ import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
 import { builtAs, recordingBuild } from '../../../../compiler/recording.test-kit.ts';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
+import type { RecordEvent } from './events.ts';
 import { recordedProgram, runMain } from './recording.test-kit.ts';
+import { type Listening, Recordings } from './recordings.ts';
 import { shownLimits } from './shown.ts';
 
 const summing = lines(
@@ -202,6 +204,27 @@ function withoutCalls(printed: readonly string[]): string[] {
   return printed.filter((line) => !line.trimStart().startsWith('>'));
 }
 
+describe('a record a host binds', () => {
+  it('begins its streams afresh, whatever function listens to it', async () => {
+    const definition = recordingBuild(summing);
+    const told: RecordEvent[][] = [];
+    const listening: Listening = () => {
+      const events: RecordEvent[] = [];
+      told.push(events);
+      return (event) => events.push(event);
+    };
+    for (const _ of [1, 2]) {
+      const { runtime } = testRuntime({ recording: new Recordings(listening) });
+      // biome-ignore lint/performance/noAwaitInLoops: one runtime's run after the other's.
+      await runtime.deploy(encodeDefinition(definition)).start('main', {});
+    }
+    const [first, second] = told;
+    expect(told).toHaveLength(2);
+    expect(first?.[0]).toMatchObject({ kind: 'call', frame: 1 });
+    expect(second).toEqual(first);
+  });
+});
+
 describe('a recording build of a saved context', () => {
   const first = [
     '  11| _ = await rt.call("c") bump(1)',
@@ -303,13 +326,13 @@ describe('a stack that runs out as a call is told', () => {
     );
     let calls = 0;
     const test = testRuntime({
-      recording: () => (event) => {
+      recording: new Recordings(() => (event) => {
         calls += event.kind === 'call' ? 1 : 0;
         if (calls === 40 && event.kind === 'call') {
           // Deeper than a stack an error keeps: none of the program's frames is on it.
           exhaust(64);
         }
-      },
+      }),
     });
     const ended = await test.runtime.deploy(encodeDefinition(definition)).start('main', {});
     expect(ended.state).toMatchObject({

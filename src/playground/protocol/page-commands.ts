@@ -71,14 +71,20 @@ export interface Commands {
     readonly command: { readonly id: string; readonly command: unknown };
     readonly result: unknown;
   };
-  /** A stretch of a stream's record, by step numbers. */
+  /** A stretch of a stream's record: the steps numbered `from` to `to`, both among them. */
   readonly steps: {
     readonly command: { readonly stream: string; readonly from: number; readonly to: number };
     readonly result: StepsAnswer;
   };
-  /** The call stack and each frame's named values at a step of a stream. */
+  /**
+   * The call stack and each frame's named values of a stream: at the step `at`, or of the running
+   * frame `frame` as it stands now (a wait's, `WaitShown.frame`), kept whatever steps were dropped.
+   */
   readonly variables: {
-    readonly command: { readonly stream: string; readonly at: number };
+    readonly command: { readonly stream: string } & (
+      | { readonly at: number }
+      | { readonly frame: number }
+    );
     readonly result: VariablesAnswer;
   };
 }

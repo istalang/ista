@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-16
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -28,7 +28,7 @@ tags: [architecture, compiler, runtime, tooling]
   - **A page is Markdown before it is HTML.** `readerText` (`src/docs/page-text.ts`) makes a page's text whole, its examples checked, a refused one's report added, its programs quoted from `programs/`, and the page, its `.md` twin and `llms-full.txt` are all that text. So pages are plain Markdown, never MDX.
   - **What can be generated is:** the std's pages come from `describeStd`, each declaration on one page, its type's if every program holds that type.
   - **Nothing shown is a copy.** `programs/` holds packages the suite checks and tests (`programs.slow.test.ts`); the landing and the pages show parts of their files.
-- `playground/` is a workspace package too: the playground's page, React and Tailwind bundled by Vite (`playground/README.md`). It imports the toolchain by its exports only (dependency-cruiser), and the root's build builds it after the package, straight into `dist/playground-page/`, which ships: the page at fixed names, and what it tells `ista dev` about the modules and classes a panel shares with it and the source of the one stylesheet, whose names and formats are the package's (`src/playground/page/page-outputs.ts`), since the package can't import the workspace. Component tests run in happy-dom; tests needing a real browser are a night's (`browser.test-kit.ts`).
+- `playground/` is a workspace package too: the playground's page, React and Tailwind bundled by Vite (`playground/README.md`), and the web shell (`playground/web/`), a playground in anyone's page, which the site's page imports by the workspace's own exports (`website/src/playground/`, the one folder of the site that is React). It imports the toolchain by its exports only (dependency-cruiser), and the root's build builds it after the package, straight into `dist/playground-page/`, which ships: the page at fixed names, and what it tells `ista dev` about the modules and classes a panel shares with it and the source of the one stylesheet, whose names and formats are the package's (`src/playground/page/page-outputs.ts`), since the package can't import the workspace. Component tests run in happy-dom; tests needing a real browser are a night's (`browser.test-kit.ts`).
 - `skills/ista/` is the skill teaching agents the language, shipped in the package: `SKILL.md`, enough for daily work and always in an agent's context, and `references/` it opens when needed. Its std reference is written from the std's docstrings (`scripts/skill-std.ts`), its examples are checked as the site's are, and what it teaches is measured (`scripts/skill-bench/`).
 - The build is tsdown (JavaScript, mirroring `src`). Std `.ista` sources are imported as text and compiled into the package, so nothing reads them from disk at run time. Each subpath export is a tsdown entry; its declarations come from TypeScript itself (`tsconfig.declarations.json`, docs/arch/boundary.md, Packages), and a test holds every export to shipping both its JavaScript and its declarations.
 - One bin, `ista` (commander), with subcommands `build`, `check`, `dev`, `fmt`, `init`, `lsp`, `run` and `test`, and the package manager's `add`, `remove`, `update`, `vendor` and `verify` (proposal 18).

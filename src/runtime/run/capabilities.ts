@@ -111,7 +111,7 @@ function futuresOf(run: Run): WithFutures['futures'] {
     timer: (at) => run.recorder.made(run.timer(at)) as unknown as Value,
     filling: (awaited, extern) => {
       const future = awaited as unknown as Future;
-      future.outside = { kind: 'call', extern };
+      future.outside = { kind: 'call', extern, future: future.object };
       run.recorder.made(future);
       // How a host fills the pending future of the extern being called here (§17.2).
       return run.arrivals.filling(run, future, stackSite("the host extern's call"));

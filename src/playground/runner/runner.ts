@@ -13,6 +13,8 @@
  * - **Refused, not thrown:** a module that doesn't fit, a `connect` that throws and a synchronous
  *   extern nobody implements are told with `loaded`, and no run is made. Whatever else fails is the
  *   runner's own failure (`failed`), after which it does nothing.
+ * - **Its runs' statement record is told with the rest** (told-record.ts), a build of a playground's
+ *   always recording.
  * - **Serving** (`serve`) goes on until the next start: live code of the program's then holds a
  *   runtime open itself, and with both a failed call would fail the serving run in its place.
  * - **What stand-ins tell while they connect is kept** until the session heard which there are
@@ -28,11 +30,14 @@ import { embeddedTables } from '../../definition/run/run-tables.ts';
 import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import { hostProblemWords, hostsTogether } from '../../runtime/host/boundary/host-modules.ts';
+import { type ModuleImport, platformImport } from '../../runtime/host/boundary/module-import.ts';
 import type { PacedRun } from '../../runtime/host/entries/paced-run.ts';
 import type { Answer } from '../../runtime/instance-state.ts';
 import { paceLive } from '../../runtime/program.ts';
 import { freshSeed } from '../../runtime/random-draws.ts';
+import { isRefusal, Refusal } from '../../runtime/refusal.ts';
 import type { CompiledProgram } from '../../runtime/run/compiled/instantiation.ts';
+import { Recordings } from '../../runtime/run/compiled/recording/recordings.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { type InputChecks, inputChecksOf } from '../build/input-check.ts';
 import type { Channel } from '../protocol/runner-channel.ts';
@@ -50,12 +55,10 @@ import {
   timerTold,
   waitTold,
 } from './told.ts';
+import { type ToldRecord, toldRecord } from './told-record.ts';
 import { type WatchedExterns, watchedExterns } from './watched-externs.ts';
 
 type Load = Extract<Turn, { kind: 'load' }>;
-
-/** How a module is imported by its address; the platform's own by default. */
-type Imported = (url: string) => Promise<unknown>;
 
 /** A build loaded: its program, its externs watched, its stand-ins connected. */
 interface Loaded {
@@ -74,7 +77,7 @@ interface Loaded {
  */
 async function loadedBuild(
   ask: Load,
-  imported: Imported,
+  imported: ModuleImport,
   send: (told: Told) => void,
 ): Promise<Loaded> {
   const { default: program } = (await imported(textModuleAddress(ask.program))) as {
@@ -85,7 +88,7 @@ async function loadedBuild(
     implementers,
     playgrounds,
     problems,
-  } = await hostsTogether(ask.hosts, ask.interface.packages);
+  } = await hostsTogether(ask.hosts, ask.interface.packages, imported);
   const declared = ask.interface.externs.map(({ key, async: waits }) => ({ key, waits }));
   const externs = watchedExterns(declared, given, send);
   let connecting: Told[] | undefined = [];
@@ -119,7 +122,8 @@ async function loadedBuild(
 /** A runner's loop: what its session asked, applied one turn at a time as its run admits them. */
 class RunnerLoop {
   readonly #send: (told: Told) => void;
-  readonly #imported: Imported;
+  readonly #record: ToldRecord;
+  readonly #imported: ModuleImport;
   readonly #turns: ({ readonly n: number } & Turn)[] = [];
   #wake: (() => void) | undefined;
   /** The number of the last turn applied. */
@@ -130,8 +134,13 @@ class RunnerLoop {
   #run: PacedRun | undefined;
   #stopServing: (() => void) | undefined;
 
-  constructor(send: (told: Told) => void, imported: Imported) {
-    this.#send = send;
+  constructor(send: (told: Told) => void, imported: ModuleImport) {
+    // What the runs recorded is told before anything told after it (told-record.ts).
+    this.#record = toldRecord(send);
+    this.#send = (told) => {
+      this.#record.flush();
+      send(told);
+    };
     this.#imported = imported;
   }
 
@@ -179,6 +188,7 @@ class RunnerLoop {
         clock: this.#clock,
         externs: held.externs.externs,
         sited: true,
+        recording: new Recordings(this.#record.listening),
         reports: {
           logs: (records) =>
             send({
@@ -263,21 +273,23 @@ class RunnerLoop {
     }
   }
 
-  /**
-   * Makes the start `turn` asks, its arguments checked first (build/input-check.ts): unfit, that
-   * start failed, told as its end.
-   */
+  /** Makes the start `turn` asks; one the runtime refuses is that start failed, told as its end. */
   #started(turn: TurnOf<'start'>, paced: PacedRun): void {
-    const unfit = this.#held?.unfit(turn.function, turn.arguments);
-    if (unfit === undefined) {
+    try {
       paced.start(turn.name, { function: turn.function, arguments: argumentsOf(turn.arguments) });
-    } else {
-      const end = { kind: 'failed', message: unfit, trace: '' } as const;
+    } catch (error) {
+      if (!isRefusal(error)) {
+        throw error;
+      }
+      const end = { kind: 'failed', message: error.message, trace: '' } as const;
       this.#send({ kind: 'ended', start: turn.name, end });
     }
   }
 
-  /** Makes the call `turn` asks into its context; unfit, or one the runtime refuses, it ends as why. */
+  /**
+   * Makes the call `turn` asks into its context, its arguments checked first
+   * (build/input-check.ts); unfit, or one the runtime refuses, it ends as why.
+   */
   #called(turn: TurnOf<'call'>, paced: PacedRun): void {
     try {
       const unfit = this.#held?.unfit(turn.function, turn.arguments);
@@ -294,13 +306,29 @@ class RunnerLoop {
 
 type TurnOf<Kind extends Turn['kind']> = Extract<Turn, { kind: Kind }>;
 
-/** The arguments a JSON text holds, as a start and a call take them. */
-const argumentsOf = (json: string) => decodeJson(json, undefined, 'exact') as readonly unknown[];
+/** The arguments a JSON text holds, as a start and a call take them; refused where it holds none. */
+function argumentsOf(json: string): readonly unknown[] {
+  const refused = (why: string) => new Refusal('unfitJson', `Arguments are a JSON array: ${why}`);
+  let passed: unknown;
+  try {
+    passed = decodeJson(json, undefined, 'exact');
+  } catch (error) {
+    throw refused(thrownMessage(error));
+  }
+  if (!Array.isArray(passed)) {
+    throw refused('this is none.');
+  }
+  return passed;
+}
 
-/** Runs a runner on `channel`, loading modules through `imported`. */
+/**
+ * Runs a runner on `channel`, importing the program's module and each host module through
+ * `imported`: the platform's own, unless its shell brings the host modules itself, as a page's
+ * bundle does.
+ */
 export function runner(
   { send, receive }: Channel<Told, Ask>,
-  imported: Imported = (url) => import(/* @vite-ignore */ url),
+  imported: ModuleImport = platformImport,
 ): void {
   const loop = new RunnerLoop(send, imported);
   receive((ask) => loop.asked(ask));

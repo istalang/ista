@@ -27,6 +27,7 @@ import { rootCopy } from '../../../foundation/language/names/package-paths.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { unlessRefused } from '../../refusal.ts';
 import type { HostExterns } from './host-natives.ts';
+import { type ModuleImport, platformImport } from './module-import.ts';
 import { type MountedPackages, mountedExterns } from './mounted-externs.ts';
 
 /**
@@ -38,13 +39,17 @@ export type LoadedHostModule =
   | { readonly kind: 'unfit'; readonly problem: string };
 
 /**
- * Loads the host module at `url`, which messages name `path`; its default export must be an object
- * of functions.
+ * Loads the host module at `url`, which messages name `path`, through `imported`; its default
+ * export must be an object of functions.
  */
-export async function importedHostModule(url: string, path: string): Promise<LoadedHostModule> {
+export async function importedHostModule(
+  url: string,
+  path: string,
+  imported: ModuleImport = platformImport,
+): Promise<LoadedHostModule> {
   let loaded: unknown;
   try {
-    loaded = await import(url);
+    loaded = await imported(url);
   } catch (error) {
     return { kind: 'unfit', problem: `${path} failed to load: ${String(error)}` };
   }
@@ -75,6 +80,11 @@ export interface HostAddress {
   readonly path: string;
   /** The package copy it is of, whose names its externs' keys use (`rootCopy` for the root's). */
   readonly copy: string;
+}
+
+/** A host module of the program's own package at `url`, named `host` in its list and in messages. */
+export function rootHost(host: string, url: string): HostAddress {
+  return { host, url, path: host, copy: rootCopy };
 }
 
 /** An extern two of a program's hosts implement: the later one, its place in the list, and the earlier. */
@@ -111,13 +121,15 @@ export interface HostsTogether {
 
 /**
  * The modules at `hosts` loaded and joined, their externs keyed as a program holding `packages`
- * spells them.
+ * spells them. Each is imported through `imported`: a page's bundle holds its host modules itself,
+ * where no address of theirs can be imported.
  */
 export async function hostsTogether(
   hosts: readonly HostAddress[],
   packages: MountedPackages,
+  imported?: ModuleImport,
 ): Promise<HostsTogether> {
-  const loads = await Promise.all(hosts.map((host) => keyedHostModule(host, packages)));
+  const loads = await Promise.all(hosts.map((host) => keyedHostModule(host, packages, imported)));
   const each = hosts.map(({ host }, index) => ({
     host,
     index,
@@ -157,8 +169,9 @@ export async function hostsTogether(
 async function keyedHostModule(
   { url, path, copy }: HostAddress,
   packages: MountedPackages,
+  imported: ModuleImport | undefined,
 ): Promise<LoadedHostModule> {
-  const loaded = await importedHostModule(url, path);
+  const loaded = await importedHostModule(url, path, imported);
   if (loaded.kind === 'unfit' || copy === rootCopy) {
     return loaded;
   }

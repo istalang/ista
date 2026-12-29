@@ -35,11 +35,19 @@ export type Wait = {
   readonly site: Site | undefined;
   /** The waypoint it waits at, if its code named one (§18). */
   readonly waypoint: string | undefined;
+  /**
+   * The frame of that call of the author's code in its run's record, where the run tells one
+   * (compiled/recording/events.ts): what leads from a wait to its stack there.
+   */
+  readonly frame?: number;
 } & (
   | { readonly kind: 'timer'; readonly until: bigint }
   | { readonly kind: 'instance'; readonly instance: string }
-  /** The extern by its key, as a host binds it (`HostExterns`), the same in every build. */
-  | { readonly kind: 'call'; readonly extern: string }
+  /**
+   * The extern by its key, as a host binds it (`HostExterns`), the same in every build, and the
+   * call by the id of the future it fills in its run, which its extern is told (`HostCall.future`).
+   */
+  | { readonly kind: 'call'; readonly extern: string; readonly future: number }
   | { readonly kind: 'job'; readonly job: number }
   | { readonly kind: 'other' }
 );
@@ -47,7 +55,7 @@ export type Wait = {
 /** What a wait is on. */
 export type WaitCause = Wait extends infer Each
   ? Each extends Wait
-    ? Omit<Each, 'site' | 'waypoint'>
+    ? Omit<Each, 'site' | 'waypoint' | 'frame'>
     : never
   : never;
 
@@ -56,12 +64,15 @@ export function waitsOf(run: Run): readonly Wait[] {
   return run.executions.parked().flatMap((parked) => {
     const causes = causesOf(run, parked);
     const chain = [parked.frame, ...run.executions.awaitersOf(parked)];
-    if (causes.length === 0 || !chain.some((frame) => isAuthored(run.tables, frame.function))) {
+    const authored = chain.find((each) => isAuthored(run.tables, each.function));
+    if (causes.length === 0 || authored === undefined) {
       return [];
     }
     const site = run.traces.authoredOf(chain);
     const waypoint = waypointOf(run, parked.frame);
-    return causes.map((cause) => ({ site, waypoint, ...cause }));
+    const frame = run.recorder.toldFrame(authored.execution.object);
+    const place = { site, waypoint, ...(frame === undefined ? {} : { frame }) };
+    return causes.map((cause) => ({ ...place, ...cause }));
   });
 }
 

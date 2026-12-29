@@ -13,6 +13,7 @@
 import type { Site } from '../../runtime/instance-state.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './projection.ts';
+import { type Stored, stored } from './store.ts';
 import type { Transport } from './transport.ts';
 
 /** A line of the source a page goes to: an error's, or a site of what ran. */
@@ -34,10 +35,7 @@ export interface Viewed extends Projected {
 }
 
 /** A page's view. */
-export interface View {
-  readonly get: () => Viewed;
-  /** Calls `changed` after each change; what stops it. */
-  readonly subscribe: (changed: () => void) => () => void;
+export interface View extends Stored<Viewed> {
   readonly send: Transport['send'];
   readonly select: (selection: RanBy | undefined) => void;
   readonly open: (panel: string, item?: unknown) => void;
@@ -48,43 +46,32 @@ export interface View {
 
 /** The view of the session `transport` reaches, listening from now on. */
 export function viewOf(transport: Transport): View {
-  let viewed: Viewed = {
+  const { get, set, subscribe, clear } = stored<Viewed>({
     ...nothingProjected,
     selection: undefined,
     opened: undefined,
     source: undefined,
-  };
-  const listeners = new Set<() => void>();
-  const changed = (next: Viewed) => {
-    viewed = next;
-    for (const listener of [...listeners]) {
-      listener();
-    }
-  };
+  });
   transport.events(undefined, (heard) => {
+    const viewed = get();
     const held = projected(viewed, heard);
     // What was selected of a run that is gone is selected no more.
     const kept = held.run?.run === viewed.run?.run && held.session === viewed.session;
-    changed({
+    set({
       ...viewed,
       ...held,
       ...(kept ? {} : { selection: undefined, opened: undefined }),
     });
   });
   return {
-    get: () => viewed,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    get,
+    subscribe,
     send: (command) => transport.send(command),
-    select: (selection) => changed({ ...viewed, selection }),
-    open: (panel, item) => changed({ ...viewed, opened: { panel, item } }),
-    openSource: (source) => changed({ ...viewed, source }),
+    select: (selection) => set({ ...get(), selection }),
+    open: (panel, item) => set({ ...get(), opened: { panel, item } }),
+    openSource: (source) => set({ ...get(), source }),
     close: () => {
-      listeners.clear();
+      clear();
       transport.close();
     },
   };

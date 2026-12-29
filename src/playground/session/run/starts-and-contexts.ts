@@ -14,8 +14,11 @@
  *   code made, known only once that call is: its waits are told again then (`callChanged`).
  */
 
+import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { Awaited } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing, WaitShown } from '../../protocol/page-events.ts';
 import type { RanBy } from '../../protocol/ran-by.ts';
+import type { RecordedValue } from '../../protocol/record-protocol.ts';
 import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner-told.ts';
 import type { Calls } from './calls.ts';
 
@@ -55,6 +58,8 @@ export class StartsAndContexts {
   readonly #seams: Seams;
   readonly #starts = new Map<string, Kept<'start'>>();
   readonly #contexts = new Map<string, Kept<'context'>>();
+  /** What each context runs, as its record said (../record/statement-record.ts). */
+  readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'input'>>();
 
   constructor(seams: Seams) {
     this.#seams = seams;
@@ -110,6 +115,15 @@ export class StartsAndContexts {
     }
   }
 
+  /** The context `name` runs `called`, given `input` first: said with it from now, known or not yet. */
+  contextRuns(name: string, called: string, input: RecordedValue | undefined): void {
+    this.#running.set(name, { function: called, ...(input === undefined ? {} : { input }) });
+    const known = this.#contexts.get(name);
+    if (known !== undefined) {
+      this.#set(known);
+    }
+  }
+
   /** A call `by` may wait on was made or changed: it is told again, its waits as they stand now. */
   callChanged(by: RanBy): void {
     const known = 'start' in by ? this.#starts.get(by.start) : this.#contexts.get(by.context);
@@ -135,33 +149,45 @@ export class StartsAndContexts {
       this.#contexts.set(kept.name, kept);
     }
     const waits = heard.map(({ wait, since }) => this.#shown(by, wait, since));
-    this.#seams.emit({ ...standing, waits } as EventOf<'start'> | EventOf<'context'>);
+    const runs = kept.kind === 'context' ? this.#running.get(kept.name) : undefined;
+    this.#seams.emit({ ...standing, ...runs, waits } as EventOf<'start'> | EventOf<'context'>);
   }
 
-  #shown(by: RanBy, wait: WaitTold, since: number): WaitShown {
+  /**
+   * What `by` awaits by `cause`, as a page is told it: a wait's, or a future's a variable holds.
+   * A call is the one filling the future awaited, or its job's open one.
+   */
+  awaited(by: RanBy, cause: WaitCause | WaitTold): Awaited {
     const { calls, standInOf } = this.#seams;
-    const place = { site: wait.site, waypoint: wait.waypoint };
-    switch (wait.kind) {
+    switch (cause.kind) {
       case 'timer':
-        return { kind: 'timer', since, until: wait.until, ...place };
+        return { kind: 'timer', until: Number(cause.until) };
       case 'instance':
-        return { kind: 'instance', since, instance: wait.instance, ...place };
+        return { kind: 'instance', instance: cause.instance };
       case 'call':
       case 'job': {
-        const on = wait.kind === 'call' ? { key: wait.extern } : { job: wait.job };
-        const call = calls.awaitedBy(by, on);
+        const call =
+          cause.kind === 'call' ? calls.filling(by, cause.future) : calls.madeByJob(by, cause.job);
         const standIn = call === undefined ? undefined : standInOf(call.key);
         return {
-          kind: wait.kind,
-          since,
+          kind: cause.kind,
           ...(call === undefined ? {} : { call: call.call }),
           ...(standIn === undefined ? {} : { standIn }),
-          ...place,
         };
       }
       default:
-        return { kind: 'other', since, ...place };
+        return { kind: 'other' };
     }
+  }
+
+  #shown(by: RanBy, wait: WaitTold, since: number): WaitShown {
+    return {
+      ...this.awaited(by, wait),
+      since,
+      site: wait.site,
+      waypoint: wait.waypoint,
+      ...(wait.frame === undefined ? {} : { frame: wait.frame }),
+    };
   }
 }
 

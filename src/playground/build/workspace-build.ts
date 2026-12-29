@@ -10,6 +10,8 @@
  *   own in the interface by type (docs/work/playground/design.md §5), so nothing is named.
  * - **A bare module** (codegen/build/built-module.ts): a runner loads it from its text and brings
  *   the runtime library itself.
+ * - **Built to record** (docs/work/playground/design.md §2.4): its runs tell each statement, call
+ *   and return, read with the names the build keeps beside its module (record-names.ts).
  * - What stops a build is told as diagnostics, a compile's and the build's own alike, so its
  *   reader shows one list. One the compiler places in a module has its line; one of the whole
  *   program (a start's key clashing, a constant's value that fails to write) has none.
@@ -26,6 +28,7 @@ import type { Severity } from '../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import { programInterface } from './program-interface.ts';
+import { type RecordNames, recordNamesOf } from './record-names.ts';
 
 /** A diagnostic of a build as a page shows it: lines and columns one-based, as a trace writes them. */
 export interface BuildDiagnostic {
@@ -54,6 +57,8 @@ export type WorkspaceBuild = { readonly diagnostics: readonly BuildDiagnostic[] 
       readonly interface: ProgramInterface;
       /** The start key of its `main`, where it declares one. */
       readonly main: string | undefined;
+      /** What reads the statement record its runs tell. */
+      readonly record: RecordNames;
     }
   | { readonly kind: 'failed' }
 );
@@ -89,6 +94,7 @@ export function builtFromWorkspace(
 ): WorkspaceBuild {
   const compilation = compileProgram(workspace.program, entry, {
     describe: { constants: { named: [], everyPublic: true } },
+    recording: true,
   });
   const diagnostics = placed(compilation.diagnostics);
   const failed = (messages: readonly string[]): WorkspaceBuild => ({
@@ -111,6 +117,7 @@ export function builtFromWorkspace(
         module: bareModule(definition),
         interface: outcome.value,
         main: definition.purpose.kind === 'program' ? definition.purpose.main : undefined,
+        record: recordNamesOf(definition),
         diagnostics,
       };
     }

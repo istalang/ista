@@ -148,6 +148,9 @@
         // The playground's fixture plug-in: a host module, and its panels, which a page takes by
         // their default export (docs/work/playground/design.md §4.2).
         "src/playground/testing/fixture/host/*.ts",
+        // The host modules and panels of the web shell's tests, and of the site's playground.
+        "playground/web/testing/notes-*.test-kit.{ts,tsx}",
+        "website/src/playground/hosts/*.ts",
         // Stands in for `fast-check`, whose default export every test imports.
         "test/fast-check.ts"
       ],
@@ -363,7 +366,7 @@
     {
       // playwright re-exports playwright-core's names whole (`export *` of a CommonJS build), which
       // biome's resolver doesn't follow; TypeScript and Node do.
-      "includes": ["playground/browser.test-kit.ts"],
+      "includes": ["playground/browser.test-kit.ts", "playground/**/*.nightly.test.ts"],
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     },
     {

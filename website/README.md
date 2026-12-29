@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: website
 last_verified: 2026-12-28
-last_updated: 2026-12-28
+last_updated: 2026-12-30
 tags: [website, docs, authoring]
 ---
 
@@ -59,6 +59,7 @@ A program that its page builds goes to `builds/` in its folder. Git ignores it, 
 
 ## The rest
 
+- `src/playground/`: the playground page (`src/pages/playground.astro`), the UI workspace's web shell (`playground/README.md`, "The web shell") with the site's examples: each a program in `programs/`, its host modules in `hosts/`, listed in `examples.ts` and held by `runner.worker.ts` at the same addresses. React, where the rest of the site is Preact, so a TypeScript project of its own.
 - `src/docs/`: how a page becomes what its readers get (`page-text.ts`), the std's pages (`std/`), the Markdown twins, and Starlight's replaced components.
 - `src/landing/`: the landing, a folder per section with its styles and its moving parts. Its programs are in `programs/`. A moving part finds every line it will point at before it draws (`marksIn`), so a program edited past its words stops the build.
 - `src/code-blocks/`: `ista` code coloured by the compiler, for both.

@@ -18,7 +18,7 @@ import type { BuildShown, EventOf } from '../protocol/page-events.ts';
 export type BuildMade = WorkspaceBuild & {
   /** The host modules its program lists, each with where it is imported from. */
   readonly hosts: readonly HostAddress[];
-  /** Locally: each source file, the module it is, and a digest of its text, by which a change is told. */
+  /** Each source file, the module it is, and a digest of its text, by which a change is told. */
   readonly files?: readonly {
     readonly path: string;
     readonly module: string;
