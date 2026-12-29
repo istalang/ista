@@ -3,13 +3,10 @@
  * runs follow each other, each read back from the last commit, so the count of events, the frames
  * of the calls a snapshot keeps and what each future is of are the stream's, not a run's.
  *
- * Whoever asks for a record gives a listener per stream (`Listening`, a host's
- * `HostBinding.recording`); the stream's state is kept here, by what was asked, and each run of
- * the instance writes into it through a `Recorder` of its own (recorder.ts). Only this module
- * reads or writes that state: a recorder asks by verbs.
+ * Each run of the instance writes into its stream (recordings.ts) through a `Recorder` of its own
+ * (recorder.ts). Only this module reads or writes a stream's state: a recorder asks by verbs.
  */
 
-import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { RecordEvent } from './events.ts';
 
 /** A call running, as the stream knows it. */
@@ -23,35 +20,6 @@ export interface FrameNote {
   toldAt: number | undefined;
   /** Running or parked, or ended: returned, stopped or left by a panic. */
   ended: boolean;
-}
-
-/** One stream: an instance's durable runs, or its live one. */
-export interface RecordStream {
-  readonly name: string;
-  readonly durable: boolean;
-}
-
-/**
- * Who listens to each stream: asked once per stream, with the stream; no listener, no record of
- * it.
- */
-export type Listening = (stream: RecordStream) => ((event: RecordEvent) => void) | undefined;
-
-const streams = new WeakMap<Listening, Map<string, Recording | undefined>>();
-
-/** The recording of `stream` for whoever `listening` says listens to it; none with no listener. */
-export function recordingOf(
-  listening: Listening | undefined,
-  { name, durable }: RecordStream,
-): Recording | undefined {
-  if (listening === undefined) {
-    return undefined;
-  }
-  const asked = memo(streams, listening, () => new Map<string, Recording | undefined>());
-  return memo(asked, `${durable ? 'durable' : 'live'} ${name}`, () => {
-    const listener = listening({ name, durable });
-    return listener === undefined ? undefined : new Recording(listener, durable);
-  });
 }
 
 export class Recording {

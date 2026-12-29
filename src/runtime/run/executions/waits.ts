@@ -38,8 +38,11 @@ export type Wait = {
 } & (
   | { readonly kind: 'timer'; readonly until: bigint }
   | { readonly kind: 'instance'; readonly instance: string }
-  /** The extern by its key, as a host binds it (`HostExterns`), the same in every build. */
-  | { readonly kind: 'call'; readonly extern: string }
+  /**
+   * The extern by its key, as a host binds it (`HostExterns`), the same in every build, and the
+   * call by the id of the future it fills in its run, which its extern is told (`HostCall.future`).
+   */
+  | { readonly kind: 'call'; readonly extern: string; readonly future: number }
   | { readonly kind: 'job'; readonly job: number }
   | { readonly kind: 'other' }
 );

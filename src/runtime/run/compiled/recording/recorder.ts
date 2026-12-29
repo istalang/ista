@@ -30,7 +30,8 @@ import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
 import type { RecordEvent } from './events.ts';
-import { type FrameNote, type Listening, type Recording, recordingOf } from './recording.ts';
+import type { FrameNote, Recording } from './recording.ts';
+import type { Recordings } from './recordings.ts';
 import { type Showing, shownOf } from './shown.ts';
 
 type Told = FrameNote | undefined;
@@ -58,9 +59,9 @@ export class Recorder {
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
 
-  /** The recorder of `run`, telling its instance's stream to whoever `listening` says listens. */
-  constructor(listening: Listening | undefined, run: Run) {
-    const to = recordingOf(listening, run.instance);
+  /** The recorder of `run`, telling its instance's stream of `recordings`; nothing with none. */
+  constructor(recordings: Recordings | undefined, run: Run) {
+    const to = recordings?.of(run.instance);
     this.#to = to;
     this.#showing = {
       types: run.tables.types,

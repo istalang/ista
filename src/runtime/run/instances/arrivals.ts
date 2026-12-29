@@ -198,6 +198,7 @@ export class Arrivals {
       });
     };
     return {
+      future: future.object,
       fill: (value) => {
         if (state !== 'pending') {
           return false;

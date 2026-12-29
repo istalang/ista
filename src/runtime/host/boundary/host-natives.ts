@@ -81,6 +81,11 @@ export interface HostCall {
    * Read from the calls running, so only while the extern runs.
    */
   readonly job: () => JobLink | undefined;
+  /**
+   * The id, in the calling run, of the future the call fills, by which a wait on it names this
+   * call (run/executions/waits.ts `Wait`); none for a call that gives no future.
+   */
+  readonly future: number | undefined;
 }
 
 /** A live future's resolver, as a host resolves it with JSON (proposal 8, Rule 9). */
@@ -160,6 +165,7 @@ function hostNative(key: string, extern: HostExtern): Native<HostContext> {
       effect: context.effects.key(),
       site: context.site,
       job: context.effects.job,
+      future: filled?.future,
       resolver: () => {
         if (!running || filled === undefined) {
           throw new Panic(`The host's ${context.name} took a resolver for no future of its call.`);
