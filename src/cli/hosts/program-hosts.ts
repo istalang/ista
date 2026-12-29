@@ -6,8 +6,9 @@
  * - **Only what is listed is loaded**, and only here: no other command, and no other program of the
  *   manifest, runs a line of a package's JavaScript, and an extern no listed module implements stops
  *   the start, named (runtime/run/externs.ts).
- * - A module of a linked package keys its externs as that package sees them
- *   (runtime/host/boundary/mounted-externs.ts); one of the root as every key is spelled.
+ * - This is the command's part alone: where each module's file is, and how each problem reads on
+ *   the error stream. Loading the modules and joining their externs is every runner's
+ *   (runtime/host/boundary/host-modules.ts `hostsTogether`).
  * - Two modules implementing one extern are a mistake of the manifest, reported there. It is known
  *   only once both are loaded, so running alone reports it.
  */
@@ -23,14 +24,16 @@ import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
 import { rootManifest } from '../../project/package-root.ts';
 import { hostFileOf } from '../../project/packages/host-files.ts';
 import { diskFiles } from '../../project/project-files.ts';
-import { externsTogether, type RepeatedExtern } from '../../runtime/host/boundary/host-modules.ts';
+import {
+  type HostAddress,
+  hostsTogether,
+  type RepeatedExtern,
+} from '../../runtime/host/boundary/host-modules.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
-import { mountedExterns } from '../../runtime/host/boundary/mounted-externs.ts';
-import { unlessRefused } from '../../runtime/refusal.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../command.ts';
 import type { LoadedEntry } from '../compile-entry.ts';
 import { reportDiagnostics } from '../report.ts';
-import { loadHostModule } from './host-module.ts';
+import { hostModuleUrl, missingHostFile } from './host-module.ts';
 
 type ProgramExterns = { readonly externs: HostExterns } | { readonly exit: ExitCode };
 
@@ -43,22 +46,27 @@ export async function hostExternsOf(
   replacement: string | undefined,
   environment: CliEnvironment,
 ): Promise<ProgramExterns> {
-  if (replacement !== undefined) {
-    const loaded = await loadHostModule(resolve(environment.cwd, replacement));
-    return loaded.kind === 'loaded' ? loaded : unfit(loaded.problem, environment);
+  const hosts =
+    replacement === undefined
+      ? listedHostFiles(entry).map(({ host, file, copy }) => addressOf(host, file, copy))
+      : [addressOf(replacement, resolve(environment.cwd, replacement), rootCopy)];
+  const missing = hosts.map(({ path }) => missingHostFile(path)).find((each) => each !== undefined);
+  if (missing !== undefined) {
+    return unfit(missing, environment);
   }
-  const hosts = listedHostFiles(entry);
-  const loads = await Promise.all(hosts.map((host) => listedExterns(entry, host)));
-  const loaded: { host: string; externs: HostExterns }[] = [];
-  for (const [index, { host }] of hosts.entries()) {
-    const externs = loads[index] ?? unreachable('Every host listed was loaded.');
-    if (typeof externs === 'string') {
-      return unfit(externs, environment);
-    }
-    loaded.push({ host, externs });
+  const { externs, problems } = await hostsTogether(hosts, heldPackages(entry.program));
+  const [problem] = problems;
+  if (problem === undefined) {
+    return { externs };
   }
-  const together = externsTogether(loaded);
-  return 'repeated' in together ? repeated(entry, together.repeated, environment) : together;
+  return problem.kind === 'unfit'
+    ? unfit(problem.problem, environment)
+    : repeated(entry, problem, environment);
+}
+
+/** The module in `file`, which its list names `host`, of the package copy `copy`, to load. */
+function addressOf(host: string, file: string, copy: string): HostAddress {
+  return { host, url: hostModuleUrl(file), path: file, copy };
 }
 
 /** A host module `entry`'s manifest lists: as it names it, its file, and the package copy it is of. */
@@ -76,24 +84,6 @@ export function listedHostFiles({ listed, place }: LoadedEntry): readonly Listed
       ? unreachable(`The manifest's check let '${host}' pass, which is a ${found}.`)
       : { host, ...found };
   });
-}
-
-/** The externs of `found`, a host of `program`, keyed as the program's are; or why it has none. */
-async function listedExterns(
-  { program }: LoadedEntry,
-  found: ListedHostFile,
-): Promise<HostExterns | string> {
-  const loaded = await loadHostModule(found.file);
-  if (loaded.kind === 'unfit') {
-    return loaded.problem;
-  }
-  if (found.copy === rootCopy) {
-    return loaded.externs;
-  }
-  return unlessRefused(
-    () => mountedExterns(loaded.externs, found.copy, heldPackages(program)),
-    (message) => `${found.file}: ${message}`,
-  );
 }
 
 function unfit(problem: string, environment: CliEnvironment): ProgramExterns {

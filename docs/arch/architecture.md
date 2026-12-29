@@ -523,7 +523,7 @@ src/
   hosting/              the `@istalang/ista/host` entry (host.ts): a host's loop around a runtime of its own: activations in turns (turns.ts), each instance on the program that began it, woken for its timer and for the end of one it awaits (wakes.ts), what is frozen or unreadable told of and listed; over the store and clock seams, with no Node built-in
   live/                 the `@istalang/ista/live` entry (program.ts): a built program's module default-exports `program(…)` over its run tables and code, values of the module, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
   cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or
-                        builds), directory-store.ts (the InstanceStore of --store), hosts/ (the host modules a manifest lists for a program, or --host's, loaded and bound), report.ts
+                        builds), directory-store.ts (the InstanceStore of --store), hosts/ (the files of the host modules a manifest lists for a program, or --host's, and how their problems read; loaded and joined by runtime/host/boundary/host-modules.ts `hostsTogether`, every runner's one composition), report.ts
                         (diagnostics output), log-lines.ts (a log record as one line of JSON), commands/ (one module per subcommand;
                         packages/ the package manager: add, remove, update, vendor and verify over vendoring/, which decides every change in
                         memory and writes once all of it succeeds, drives the one resolver by fetching, stages fetched packages for the

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-13
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 tags: [reuse, language, modules, program, binder, names]
 ---
 

@@ -19,7 +19,8 @@ import type { LiveEnd } from '../definition/run/live-ends.ts';
 import type { ProgramMain } from '../definition/run/program-main.ts';
 import type { EmbeddedTables } from '../definition/run/run-tables.ts';
 import { failureMessage } from '../foundation/language/failure-messages.ts';
-import { externsTogether, importedHostModule } from '../runtime/host/boundary/host-modules.ts';
+import { rootCopy } from '../foundation/language/names/package-paths.ts';
+import { hostsTogether } from '../runtime/host/boundary/host-modules.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import { logLine } from '../runtime/host/boundary/log-lines.ts';
 import {
@@ -66,22 +67,21 @@ const couldNotRun = (message: string): Ran => ({ ...problem(message), code: 2 })
 async function externsOf(
   files: readonly string[],
 ): Promise<{ readonly externs: HostExterns } | Ran> {
-  const loads = await Promise.all(
-    files.map((file) => importedHostModule(new URL(file, import.meta.url).href, file)),
-  );
-  const loaded: { host: string; externs: HostExterns }[] = [];
-  for (const [index, load] of loads.entries()) {
-    if (load.kind === 'unfit') {
-      return couldNotRun(load.problem);
-    }
-    loaded.push({ host: files[index] ?? '', externs: load.externs });
+  const addresses = files.map((file) => ({
+    host: file,
+    url: new URL(file, import.meta.url).href,
+    path: file,
+    copy: rootCopy,
+  }));
+  // Every host is the root's own (the build refuses a linked package's), so no package is read.
+  const { externs, problems } = await hostsTogether(addresses, {});
+  const [first] = problems;
+  if (first === undefined) {
+    return { externs };
   }
-  const together = externsTogether(loaded);
-  if ('externs' in together) {
-    return together;
-  }
-  const { host, other, key } = together.repeated;
-  return problem(`'${host}' implements ${key}, which '${other}' does too.`);
+  return first.kind === 'unfit'
+    ? couldNotRun(first.problem)
+    : problem(`'${first.host}' implements ${first.key}, which '${first.other}' does too.`);
 }
 
 /** How a live start's `end` reads as the end of `main` run as a command. */
