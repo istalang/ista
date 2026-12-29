@@ -139,6 +139,7 @@ host modules of the platform, or of the library they belong to.
   the session's build is made from it.
 - The editor is plain Monaco with its own language-server client, speaking to the server as
   VS Code does. There is one adapter per editor feature, the server's own.
+- A panel's file edited while `ista dev` runs is bundled again and that panel loaded again, whole.
 - One stylesheet serves the page and every panel: `ista dev` builds it over the panels it
   bundles. Bundling panels needs rolldown and Tailwind, which a project installs only when one
   of its host modules has a panel; `ista dev` says so when they are missing.

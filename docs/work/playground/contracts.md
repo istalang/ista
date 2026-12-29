@@ -37,7 +37,8 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
   `editor/language-service`. The workspace imports the package by its exports only.
 - Package exports: `/compiler`, `/language-service`, `/interface` (P1a); `/language-server`
   (`serveLanguage`, `servedProjects`, `memoryFiles`; P1e); `/playground` (session, runner,
-  page), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
+  page; no Node built-in, so a browser bundles it), `/playground/node` (the runner's
+  worker-thread host), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
 - **Build order,** wired by P1d: the package builds; the workspace builds on its exports; its
   output is copied under `dist/playground/`, where `/playground/kit` points.
 - Owners are stated here only; `plan.md` cites them.
@@ -155,6 +156,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
   React and the kit external.
 - One stylesheet: the page build writes out its class names; `ista dev` builds Tailwind once
   over the page's and the panels' classes.
+- A `panel` event says a panel's file changed; the frame loads it with the next `attempt`.
 - `LoadPanel(id, attempt)` gives the module; the frame shows it after the stylesheet. A panel
   that throws is loaded again with the next `attempt`.
 - The built page ships under `dist/playground/`, placed empty by P1d, written by P2a, read by
