@@ -34,6 +34,7 @@ import { paceLive } from '../../runtime/program.ts';
 import { freshSeed } from '../../runtime/random-draws.ts';
 import type { CompiledProgram } from '../../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
+import { type InputChecks, inputChecksOf } from '../build/input-check.ts';
 import type { Channel } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
 import type { Ask, Turn } from '../protocol/runner-turns.ts';
@@ -63,6 +64,8 @@ interface Loaded {
   readonly standIns: ConnectedStandIns;
   /** Whether a start is refused: for what `loaded` told. */
   readonly isRefused: boolean;
+  /** Why arguments don't fit the start or the call into a context they are for, if they don't. */
+  readonly unfit: InputChecks['arguments'];
 }
 
 /**
@@ -109,7 +112,8 @@ async function loadedBuild(
   for (const each of told) {
     send(each);
   }
-  return { program, externs, standIns, isRefused: refusals.length + unanswered.length > 0 };
+  const isRefused = refusals.length + unanswered.length > 0;
+  return { program, externs, standIns, isRefused, unfit: inputChecksOf(ask.interface).arguments };
 }
 
 /** A runner's loop: what its session asked, applied one turn at a time as its run admits them. */
@@ -237,7 +241,7 @@ class RunnerLoop {
       case 'start':
         this.#stopServing?.();
         this.#stopServing = undefined;
-        paced.start(turn.name, { function: turn.function, arguments: argumentsOf(turn.arguments) });
+        this.#started(turn, paced);
         return;
       case 'call':
         this.#called(turn, paced);
@@ -259,16 +263,36 @@ class RunnerLoop {
     }
   }
 
-  /** Makes the call `turn` asks into its context; one the runtime refuses ends as its reason. */
-  #called(turn: Extract<Turn, { kind: 'call' }>, paced: PacedRun): void {
-    const request = { id: turn.id, start: turn.function, arguments: argumentsOf(turn.arguments) };
+  /**
+   * Makes the start `turn` asks, its arguments checked first (build/input-check.ts): unfit, that
+   * start failed, told as its end.
+   */
+  #started(turn: TurnOf<'start'>, paced: PacedRun): void {
+    const unfit = this.#held?.unfit(turn.function, turn.arguments);
+    if (unfit === undefined) {
+      paced.start(turn.name, { function: turn.function, arguments: argumentsOf(turn.arguments) });
+    } else {
+      const end = { kind: 'failed', message: unfit, trace: '' } as const;
+      this.#send({ kind: 'ended', start: turn.name, end });
+    }
+  }
+
+  /** Makes the call `turn` asks into its context; unfit, or one the runtime refuses, it ends as why. */
+  #called(turn: TurnOf<'call'>, paced: PacedRun): void {
     try {
-      paced.call(turn.context, request);
+      const unfit = this.#held?.unfit(turn.function, turn.arguments);
+      if (unfit !== undefined) {
+        throw new Error(unfit);
+      }
+      const passed = argumentsOf(turn.arguments);
+      paced.call(turn.context, { id: turn.id, start: turn.function, arguments: passed });
     } catch (error) {
       this.#returned({ call: turn.id, kind: 'panicked', message: thrownMessage(error), trace: '' });
     }
   }
 }
+
+type TurnOf<Kind extends Turn['kind']> = Extract<Turn, { kind: Kind }>;
 
 /** The arguments a JSON text holds, as a start and a call take them. */
 const argumentsOf = (json: string) => decodeJson(json, undefined, 'exact') as readonly unknown[];

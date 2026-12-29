@@ -86,6 +86,36 @@ describe('a call into a running context', () => {
   });
 });
 
+describe('arguments the program cannot take', () => {
+  it('fail the one start and refuse the one call, each with why', async () => {
+    const taking = program(
+      "from '/std/inbox' import Inbox",
+      "from '/std/runtime' import * as runtime",
+      'ista const _numbers = Inbox.create<Int>()',
+      'ista fn give(number: Int) -> Int: number',
+      'ista async fn taking() -> Int: await _numbers.receive()',
+      'live async fn main() -> Int: await runtime.once("taker") taking()',
+      'live async fn other(number: Int) -> Int: number',
+    );
+    const { startMain, done, send, contextIs, until } = testing(buildOf(taking));
+    await startMain();
+    await contextIs('taker', 'waiting');
+    const other = '/pkg/main.other(Int)';
+    const { name } = await done({ kind: 'start', function: other, arguments: '["many"]' });
+    const failed = await until(
+      'the start to fail',
+      ({ starts }) => starts.get(name)?.error !== undefined,
+    );
+    expect(failed.starts.get(name)?.error?.message).toContain('number: ');
+    const few = await send({ kind: 'call', context: 'taker', function: give, arguments: '[]' });
+    expect(few).toEqual({
+      kind: 'refused',
+      why: '/pkg/main.give(Int) takes 1 arguments, as a JSON array of them.',
+    });
+    expect(failed.run?.life).toBe('live');
+  });
+});
+
 describe("a start asked by a stand-in's host half", () => {
   it('is made by the session, beside what runs', async () => {
     const { startMain, done, contextIs, until } = testing(buildOf(waiting, [asking()]));

@@ -10,10 +10,10 @@
  *   it is of.
  */
 
+import { inputChecksOf } from '../../build/input-check.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { BuildHeld } from '../builds.ts';
-import { answerCheckOf } from './answer-check.ts';
 import { Calls } from './calls.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
 
@@ -67,7 +67,7 @@ export class RunKept {
     this.calls = new Calls({
       emit,
       now,
-      check: build === undefined ? () => undefined : answerCheckOf(build.interface),
+      check: build === undefined ? () => undefined : inputChecksOf(build.interface).answer,
       implementer: (key) => this.#implementer(key),
     });
     this.standing = new StartsAndContexts({

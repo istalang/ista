@@ -6,17 +6,17 @@
  * - **A call is open, answered and held, or done.** An answer, a module's or a person's, is held
  *   here in the order it was given, and is done once the session lets it through (`take`). A
  *   synchronous call is done as it is told answered: the program never waited for the session.
- * - **Checked before it is held** (answer-check.ts): a module's answer that doesn't fit its
+ * - **Checked before it is held** (build/input-check.ts): a module's answer that doesn't fit its
  *   call's type is held as the crash it would be.
  * - **Where it was made** is the context that delegated the job whose live code called, where one
  *   did, at the line of the call itself, else of that `delegate`.
  */
 
 import type { Site } from '../../../runtime/instance-state.ts';
+import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
 import { type RanBy, sameRan } from '../../protocol/ran-by.ts';
 import type { CallWords, Outcome, Told } from '../../protocol/runner-told.ts';
-import type { AnswerCheck } from './answer-check.ts';
 
 type CallShown = EventOf<'call'>;
 type Called = Extract<Told, { kind: 'called' }>;
@@ -25,7 +25,7 @@ type Called = Extract<Told, { kind: 'called' }>;
 interface CallSeams {
   readonly emit: (event: CallShown) => void;
   readonly now: () => number;
-  readonly check: AnswerCheck;
+  readonly check: InputChecks['answer'];
   /** The host that implements the extern `key`, and its stand-in's id if it is one. */
   readonly implementer: (
     key: string,
