@@ -4,7 +4,8 @@
  * example is open. `createPlayground` renders a frame over one; a test drives one directly.
  *
  * - **A build follows the edits:** after each pause in typing the session is asked to build the
- *   document's version, and what was typed is kept for a reload (examples/kept-code.ts).
+ *   document's version. What was typed is kept for a reload as it is typed, on no timer
+ *   (examples/kept-code.ts).
  * - **Another example asks first** when the code was edited: `choose` then only notes what is
  *   asked, and `answer` replaces the code or leaves it. Replacing is the editor's own edit, so the
  *   server and the build get the example's text as they get any other.
@@ -23,7 +24,7 @@ import {
 } from '@istalang/ista/playground';
 import { type IstaEditor, istaEditor } from './editor/ista-editor.ts';
 import type { Example } from './examples/examples.ts';
-import { type CodeStorage, keepCode, readKeptCode } from './examples/kept-code.ts';
+import { browserStorage, type CodeStorage, keepCode, readKeptCode } from './examples/kept-code.ts';
 import type { LoadPanel } from './frame/frame-seam.ts';
 import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
@@ -131,29 +132,48 @@ function pauseAfterEdits(editor: IstaEditor, paused: () => void) {
 /**
  * Which example is open, and the question asked before another replaces edited code: `opening`
  * does the replacing and says whether it did, and `isEdited` says whether the code differs from
- * the example's `text`. An example is open once it replaced the code, never while it is asked for.
+ * the example it was last replaced by.
+ *
+ * Openings run one after another, each pick in its turn, so the last one picked is the one open
+ * at the end; a pick is compared with the example on its way, never with the one still shown.
  */
 function exampleChoice(
   examples: readonly Example[],
   first: Example,
-  isEdited: (text: string) => boolean,
+  isEdited: () => boolean,
   opening: (example: Example) => Promise<boolean>,
 ) {
   const chosen = stored<ExampleChosen>({ open: first, asked: undefined });
-  const open = async (example: Example) => {
-    const isOpen = await opening(example).catch(() => false);
-    chosen.set({ open: isOpen ? example : chosen.get().open, asked: undefined });
+  /** The example open once every opening on its way is over. */
+  let coming = first;
+  let openings: Promise<unknown> = Promise.resolve();
+  const opened = async (example: Example) => {
+    try {
+      return await opening(example);
+    } catch {
+      return false;
+    }
+  };
+  const open = (example: Example) => {
+    coming = example;
+    openings = openings.then(async () => {
+      const isOpen = await opened(example);
+      const { open: before } = chosen.get();
+      if (!isOpen && coming === example) {
+        coming = before;
+      }
+      chosen.set({ open: isOpen ? example : before, asked: undefined });
+    });
   };
   return {
     chosen,
     choose: (id: string) => {
       const example = examples.find((each) => each.id === id);
-      const { open: current } = chosen.get();
-      if (example === undefined || example === current) {
+      if (example === undefined || example === coming) {
         return;
       }
-      if (isEdited(current.text)) {
-        chosen.set({ open: current, asked: example });
+      if (isEdited()) {
+        chosen.set({ open: chosen.get().open, asked: example });
       } else {
         open(example);
       }
@@ -169,30 +189,39 @@ function exampleChoice(
   };
 }
 
+/** An editor of the page's program, in an element of its own that fills where it is placed. */
+function editorIn(text: string, language: MessagePort) {
+  const place = document.createElement('div');
+  place.className = 'h-full min-h-0 w-full';
+  return { place, editor: istaEditor(place, { document: programDocument, text, language }) };
+}
+
 /** A playground of `options`, its editor's element not yet placed. */
 export function webShell({
   examples,
   session,
   panels = {},
-  storage = globalThis.localStorage,
+  storage = browserStorage(),
 }: WebShellOptions): WebShell {
   const kept = readKeptCode(storage);
   const first = examples.find((each) => each.id === kept?.example) ?? examples[0];
   const worker = session();
   const language = openedSession(worker, examples, first);
   const view = viewOf(workerTransport(worker));
-  const place = document.createElement('div');
-  place.className = 'h-full min-h-0 w-full';
-  const editor = istaEditor(place, {
-    document: programDocument,
-    text: kept?.example === first.id ? kept.text : first.text,
-    language,
-  });
+  const text = kept?.example === first.id ? kept.text : first.text;
+  const { place, editor } = editorIn(text, language);
+  /** The example the editor's text was last replaced by: what an edit is an edit of. */
+  let holding = first;
+  // Every edit is kept as it is made: a reload may come before any pause.
+  const stopKeeping = editor.onChange(() =>
+    keepCode(storage, { example: holding.id, text: editor.text() }),
+  );
   const build = () => view.send({ kind: 'build', version: editor.version() });
+  const pause = pauseAfterEdits(editor, build);
   const { chosen, choose, answer } = exampleChoice(
     examples,
     first,
-    (text) => editor.text() !== text,
+    () => editor.text() !== holding.text,
     async (example) => {
       // Before the session is told: a pause on its way would build the code being replaced
       // with the new example's host modules.
@@ -201,17 +230,14 @@ export function webShell({
       if (told.kind === 'refused') {
         return false;
       }
+      holding = example;
       editor.replace(example.text);
-      pause.forget();
       keepCode(storage, { example: example.id, text: example.text });
+      pause.forget();
       await build();
       return true;
     },
   );
-  const pause = pauseAfterEdits(editor, () => {
-    keepCode(storage, { example: chosen.get().open.id, text: editor.text() });
-    build();
-  });
   build();
 
   return {
@@ -224,6 +250,7 @@ export function webShell({
     answer,
     dispose: () => {
       pause.stop();
+      stopKeeping();
       chosen.clear();
       view.close();
       editor.dispose();

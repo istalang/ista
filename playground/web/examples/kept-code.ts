@@ -44,3 +44,15 @@ export function keepCode(storage: CodeStorage, code: KeptCode): void {
     // Refused: the page goes on, and a reload begins from the example.
   }
 }
+
+/**
+ * The browser's own storage, or one that keeps nothing where the browser refuses even to name
+ * its own (a page with its storage blocked throws as `localStorage` is read).
+ */
+export function browserStorage(): CodeStorage {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return { getItem: () => null, setItem: () => undefined };
+  }
+}

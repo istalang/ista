@@ -5,7 +5,7 @@
 
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
-import { type CodeStorage, keepCode, readKeptCode } from './kept-code.ts';
+import { browserStorage, type CodeStorage, keepCode, readKeptCode } from './kept-code.ts';
 
 /** A storage holding what it is given, as a browser's does. */
 function holding(initial?: string): CodeStorage {
@@ -53,4 +53,25 @@ it('goes on where the storage refuses', () => {
   };
   expect(() => keepCode(refusing, { example: 'a', text: 'b' })).not.toThrow();
   expect(readKeptCode(refusing)).toBeUndefined();
+});
+
+it('keeps nothing, and does not throw, where the browser refuses to name its storage', () => {
+  const own = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get: () => {
+      throw new Error('SecurityError');
+    },
+  });
+  try {
+    const storage = browserStorage();
+    keepCode(storage, { example: 'a', text: 'b' });
+    expect(readKeptCode(storage)).toBeUndefined();
+  } finally {
+    if (own === undefined) {
+      Reflect.deleteProperty(globalThis, 'localStorage');
+    } else {
+      Object.defineProperty(globalThis, 'localStorage', own);
+    }
+  }
 });
