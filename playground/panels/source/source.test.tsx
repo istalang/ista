@@ -44,9 +44,7 @@ describe('Source', () => {
     await waitFor(() =>
       expect(sentOf('source').at(-1)).toEqual({ kind: 'source', file: 'hr.ista' }),
     );
-    act(() =>
-      view.openSource({ function: '/pkg/main.welcome', module: '/pkg/main', line: 17, column: 3 }),
-    );
+    act(() => view.openSource({ module: '/pkg/main', line: 17, column: 3 }));
     expect(screen.getByRole('radio', { name: 'main.ista' }).getAttribute('aria-checked')).toBe(
       'true',
     );

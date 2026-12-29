@@ -12,7 +12,7 @@
  */
 
 import type { SourceSpan } from '@istalang/ista/playground';
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 
 export type LineMark = 'at' | 'fail' | 'replay' | 'ran' | 'dim';
 
@@ -144,7 +144,8 @@ export function SourceView({
   /** A box of its own inside a panel, else the whole of its pane. */
   readonly boxed?: boolean;
 }): ReactNode {
-  const lines = linesOf(text, spans);
+  // Kept while the text is: a line is drawn again only when it changed (`SourceLine`).
+  const lines = useMemo(() => linesOf(text, spans), [text, spans]);
   const context = 2;
   const first = around === undefined ? 1 : Math.max(1, around - context);
   const last = around === undefined ? lines.length : Math.min(lines.length, around + context);

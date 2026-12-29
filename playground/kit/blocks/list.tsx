@@ -36,6 +36,7 @@ export function Item({
 }): ReactNode {
   return (
     <li
+      aria-current={on ? 'true' : undefined}
       className={`flex flex-col gap-1.5 border-line border-b px-3 py-[11px] last:border-b-0 ${on ? 'bg-ice-t' : ''}`}
     >
       <div className="flex flex-wrap items-center gap-2">

@@ -15,6 +15,9 @@ import type { RanBy } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './projection.ts';
 import type { Transport } from './transport.ts';
 
+/** A line of the source a page goes to: an error's, or a site of what ran. */
+export type SourceLine = Pick<Site, 'module' | 'line' | 'column'>;
+
 /** A panel opened at one of its items, which the panel receives. */
 export interface OpenedPanel {
   readonly panel: string;
@@ -27,7 +30,7 @@ export interface Viewed extends Projected {
   readonly selection: RanBy | undefined;
   readonly opened: OpenedPanel | undefined;
   /** The source line gone to. */
-  readonly source: Site | undefined;
+  readonly source: SourceLine | undefined;
 }
 
 /** A page's view. */
@@ -38,7 +41,7 @@ export interface View {
   readonly send: Transport['send'];
   readonly select: (selection: RanBy | undefined) => void;
   readonly open: (panel: string, item?: unknown) => void;
-  readonly openSource: (location: Site) => void;
+  readonly openSource: (location: SourceLine) => void;
   /** Lets go of the transport. */
   readonly close: () => void;
 }

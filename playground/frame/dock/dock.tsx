@@ -20,7 +20,7 @@ import {
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
-import { usePageState } from '../../kit/page-state.ts';
+import { PageStateScope, usePageState } from '../../kit/page-state.ts';
 import type { PanelModule } from '../../kit/panel.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { endedWords, isEnded } from '../../view/run.ts';
@@ -36,16 +36,47 @@ export interface Docked {
   readonly modules: PanelModules;
 }
 
-type Plugged = PanelModule<PanelSession>;
+/** A panel as it stands now, whoever brought it: what it draws and counts, and its failure. */
+interface Standing {
+  /** The panel drawn over its session; undefined while its module is still coming. */
+  readonly drawn: ReactNode | undefined;
+  readonly report: PanelReport | undefined;
+  /** Grows each time it is loaded again: what drew the last one is let go of. */
+  readonly attempt: number;
+  /** Why its latest load gave no module. */
+  readonly failure: string | undefined;
+  readonly reload: () => void;
+}
 
-function reportOf(panel: PanelShown, { view, session, modules }: Docked): PanelReport | undefined {
-  if (panel.builtIn !== undefined) {
-    return panel.builtIn.panel.report?.(session);
+const over = <Session,>(module: PanelModule<Session> | undefined, session: Session) => ({
+  drawn: module === undefined ? undefined : <module.default session={session} />,
+  report: module?.report?.(session),
+});
+
+/**
+ * How `panel` stands: the frame's own is its module at once, over the whole view, loaded again by
+ * the page alone; a stand-in's is the module the page loaded, over that stand-in's part.
+ */
+function useStanding(panel: PanelShown, { view, session, modules }: Docked): Standing {
+  const [attempt, setAttempt] = usePageState(`panel-attempt:${panel.key}`, 0);
+  if (panel.kind === 'own') {
+    return {
+      ...over(panel.panel, session),
+      attempt,
+      failure: undefined,
+      reload: () => setAttempt(attempt + 1),
+    };
   }
-  const module = modules.loaded.get(panel.key)?.module as Plugged | undefined;
-  return panel.standIn === undefined
-    ? undefined
-    : module?.report?.(panelSessionOf(view, panel.standIn, panel.key));
+  const loaded = modules.loaded.get(panel.key);
+  return {
+    ...over(
+      loaded?.module as PanelModule<PanelSession> | undefined,
+      panelSessionOf(view, panel.standIn, panel.key),
+    ),
+    attempt: loaded?.attempt ?? 0,
+    failure: loaded?.failure,
+    reload: () => modules.reload(panel.key),
+  };
 }
 
 const FAILED = 'Error';
@@ -59,11 +90,10 @@ function Count({
   readonly panel: PanelShown;
   readonly docked: Docked;
 }): ReactNode {
-  const loaded = docked.modules.loaded.get(panel.key);
-  if (loaded?.failure !== undefined) {
+  const { failure, report } = useStanding(panel, docked);
+  if (failure !== undefined) {
     return <span className="ml-auto font-mono text-[11.5px] text-err">{FAILED}</span>;
   }
-  const report = reportOf(panel, docked);
   if (report === undefined || report.count + report.elsewhere === 0) {
     return null;
   }
@@ -130,29 +160,23 @@ export function Tabs({
   );
 }
 
-/** A plug-in's panel as its module stands: drawn, still coming, or failed to come. */
-function PluggedBody({
+/** A panel as it stands: drawn, still coming, or failed to come; its own failure kept its own. */
+function Body({
   panel,
   docked,
 }: {
   readonly panel: PanelShown;
   readonly docked: Docked;
 }): ReactNode {
-  const { view, modules } = docked;
-  const loaded = modules.loaded.get(panel.key);
-  const module = loaded?.module as Plugged | undefined;
-  const reload = () => modules.reload(panel.key);
-  if (panel.standIn === undefined) {
-    return null;
-  }
-  if (module !== undefined) {
+  const { drawn, attempt, failure, reload } = useStanding(panel, docked);
+  if (drawn !== undefined) {
     return (
-      <PanelBoundary key={loaded?.attempt} onReload={reload}>
-        <module.default session={panelSessionOf(view, panel.standIn, panel.key)} />
+      <PanelBoundary key={attempt} onReload={reload}>
+        {drawn}
       </PanelBoundary>
     );
   }
-  return loaded?.failure === undefined ? (
+  return failure === undefined ? (
     <Blocks>
       <Empty
         title="Loading the panel"
@@ -160,45 +184,31 @@ function PluggedBody({
       />
     </Blocks>
   ) : (
-    <PanelFailure
-      message={loaded.failure}
-      onReload={reload}
-      title="This panel could not be loaded"
-    />
+    <PanelFailure message={failure} onReload={reload} title="This panel could not be loaded" />
   );
 }
 
-function PluggedPanel({
+/**
+ * A stand-in's panel under the frame's head, inert once the run is over, and with a page state
+ * of its own: its keys are its author's, who knows neither the frame's nor another panel's.
+ */
+function Plugged({
   panel,
   docked,
 }: {
-  readonly panel: PanelShown;
+  readonly panel: PanelShown & { kind: 'plugged' };
   readonly docked: Docked;
 }): ReactNode {
   const { viewed } = docked.session;
   return (
     <>
-      <PanelHead about={panel.from ?? ''} ended={endedWords(viewed)} title={panel.title} />
+      <PanelHead about={panel.from} ended={endedWords(viewed)} title={panel.title} />
       <div className="min-h-0 flex-1 overflow-auto" inert={isEnded(viewed)}>
-        <PluggedBody docked={docked} panel={panel} />
+        <PageStateScope name={`panel:${panel.key}`}>
+          <Body docked={docked} panel={panel} />
+        </PageStateScope>
       </div>
     </>
-  );
-}
-
-function OwnPanel({
-  panel,
-  docked,
-}: {
-  readonly panel: PanelShown;
-  readonly docked: Docked;
-}): ReactNode {
-  const [attempt, setAttempt] = usePageState(`panel-attempt:${panel.key}`, 0);
-  const Panel = panel.builtIn?.panel.default;
-  return Panel === undefined ? null : (
-    <PanelBoundary key={attempt} onReload={() => setAttempt(attempt + 1)}>
-      <Panel session={docked.session} />
-    </PanelBoundary>
   );
 }
 
@@ -221,10 +231,10 @@ export function Slots({
           className={`flex min-h-0 min-w-0 flex-col border-line border-r last:border-r-0 ${at === 0 ? '' : 'mid:hidden'}`}
           key={panel.key}
         >
-          {panel.builtIn === undefined ? (
-            <PluggedPanel docked={docked} panel={panel} />
+          {panel.kind === 'plugged' ? (
+            <Plugged docked={docked} panel={panel} />
           ) : (
-            <OwnPanel docked={docked} panel={panel} />
+            <Body docked={docked} panel={panel} />
           )}
         </article>
       ))}

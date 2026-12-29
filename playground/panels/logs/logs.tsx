@@ -10,6 +10,7 @@
  */
 
 import type { ReactNode } from 'react';
+import { Button as AriaButton } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
 import { TextInput } from '../../kit/blocks/field.tsx';
 import { Actions, Empty, Panel } from '../../kit/blocks/layout.tsx';
@@ -95,13 +96,12 @@ function LogRow({
     <li className={row}>{body}</li>
   ) : (
     <li>
-      <button
+      <AriaButton
         className={`${row} cursor-pointer bg-transparent hover:bg-card`}
-        onClick={() => session.openSource(site)}
-        type="button"
+        onPress={() => session.openSource(site)}
       >
         {body}
-      </button>
+      </AriaButton>
     </li>
   );
 }

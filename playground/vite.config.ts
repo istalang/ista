@@ -15,6 +15,7 @@
 
 import { join } from 'node:path';
 import { browserShims } from '@istalang/ista/browser-shims';
+import { pageFiles } from '@istalang/ista/playground';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type UserConfig } from 'vite';
@@ -30,7 +31,7 @@ const stylesheet = /\.css$/u;
 
 /** The page's one stylesheet at its fixed name; any other asset keeps its own. */
 function nameOfAsset({ names }: { readonly names: readonly string[] }): string {
-  return names.some((name) => stylesheet.test(name)) ? 'page.css' : '[name][extname]';
+  return names.some((name) => stylesheet.test(name)) ? pageFiles.stylesheet : '[name][extname]';
 }
 
 /** The config serving and building the page. */

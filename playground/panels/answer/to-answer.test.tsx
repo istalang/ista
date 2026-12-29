@@ -6,7 +6,7 @@
  */
 
 import { failureOf, successOf } from '@istalang/ista/playground';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ended, held, ready, waiting } from '../testing/leave.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
@@ -38,6 +38,13 @@ describe('To answer, by how the run stands', () => {
     expect(text()).toContain('approve');
     expect(text()).toContain('(Leave{days: 3, reason: "rest"})');
     expect(report()).toEqual({ count: 1, elsewhere: 0, attention: true });
+  });
+
+  it('marks the call another panel opened it at', () => {
+    const { view } = paneled(panel, waiting);
+    expect(screen.getByRole('listitem').getAttribute('aria-current')).toBeNull();
+    act(() => view.open('answer', 1));
+    expect(screen.getByRole('listitem').getAttribute('aria-current')).toBe('true');
   });
 
   it('no longer lists a call whose answer is held', () => {

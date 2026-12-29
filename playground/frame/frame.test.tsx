@@ -242,7 +242,6 @@ describe('the frame, by what its panels ask and list', () => {
     expect(openPanels()).toContain('To answer');
     act(() =>
       script.view.openSource({
-        function: '/pkg/main.welcome',
         module: '/pkg/main',
         line: 17,
         column: 3,

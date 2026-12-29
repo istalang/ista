@@ -39,17 +39,20 @@ How the parts fit: `docs/arch/playground.md`.
 - render the record's answers before a session keeps a record → `stepsFixture`, `variablesFixture` (`src/playground/testing/record-fixtures.ts`)
 - name the stream of a start's or a context's statement record → `streamOf` (`src/playground/protocol/ran-by.ts`)
 - read the two sides of a `Result` in a program's interface, or build its JSON → `resultSidesOf`, `successOf`, `failureOf` (`src/playground/page/result-sides.ts`)
-- bind a session to React → `usePlayground`, `useViewed` (`playground/kit/use-playground.ts`)
+- bind a session to React → `usePlayground`, over a view its page's entry made (`playground/kit/use-playground.ts`)
 - draw a page around a session → `Frame` (`playground/frame/frame.tsx`); the page `ista dev` serves → `LocalPage` (`playground/local/local-page.tsx`)
-- build a panel from the page's own blocks → `playground/kit/blocks/` (`Button`, `Badge`, `Pill`, `Segmented`, `PanelHead`, `Card`, `Empty`, `ErrorBox`, `List`, `Item`, `Table`, `Fold`, `Row`); never a button or a pill styled again
-- ask a person for a value of a type of the interface → `Form` (`playground/kit/form/form.tsx`); hold the draft yourself → `ValueFields` with `emptyDraft`, `draftOf`, `filled` (`playground/kit/form/draft.ts`)
+- build a panel from the page's own blocks → `playground/kit/blocks/` (`Panel`, `Button`, `Badge`, `Pill`, `Segmented`, `Card`, `Empty`, `ErrorBox`, `List`, `Item`, `Table`, `Fold`, `Row`, `TextInput`, `Labelled`); never a button, a text field or a panel's head and scroll box styled again
+- ask a person for one value or several of types of the interface, kept by the page, with a refusal said in it → `Form` (`playground/kit/form/form.tsx`), the page's one form; a field inside another → `ValueFields` with `emptyDraft`, `draftOf`, `filled` (`playground/kit/form/draft.ts`)
 - read an interface's schema as its shape → `shapeOf` (`src/definition/formats/interface-shape.ts`), the one reader of the dialect, for the package and a page alike
 - write a value as Ista writes it → `written`, `writtenValue` (`playground/kit/words/values.ts`); a time, a span → `playground/kit/words/times.ts`; who ran something → `ranWords` (`playground/kit/words/names.ts`)
 - show source read only, with marked lines → `SourceView` (`playground/kit/source/source-view.tsx`)
-- keep what a person set on the page across a panel's unmounting → `usePageState` (`playground/kit/page-state.ts`); never component state for it
+- keep what a person set on the page across a panel's unmounting → `usePageState` (`playground/kit/page-state.ts`), set from what is held (`(held) => …`) once an answer comes back; never component state for it. A part of it for code of another author → `PageStateScope`
 - ask the session something by a key and hold the answer → `useAsked` (`playground/kit/use-asked.ts`)
 - read what the selection covers of a list, and count the rest → `scopeOf`, `scoped` (`playground/view/scope.ts`)
-- send a command whose only answer worth showing is a refusal → `tell` (`playground/view/base-session.ts`)
+- send a command whose only answer worth showing is a refusal → `tell`; read the item another panel opened one at → `openedItem` (`playground/view/base-session.ts`)
+- read how the build stands → `buildStanding`, `errorsOf` (`playground/view/build.ts`); how the run stands, how it ended, what refuses every start → `isEnded`, `runEnd`, `endedWords`, `startRefusal`, `refusalWords` (`playground/view/run.ts`)
+- list what a run started as a tree, and say how each stands → `ranTree`, `standingState`, `stateWord`, `hasRan` (`playground/view/ran.ts`); look one up → `standingOf` (`playground/kit/words/names.ts`)
+- read the timers waiting, the calls left for the person, a replay → `timersOf` (`playground/view/timers.ts`), `openCalls` (`playground/view/calls.ts`), `useReplay`, `recordOf` (`playground/view/replay.ts`)
 
 ## Test kits
 
@@ -72,6 +75,9 @@ How the parts fit: `docs/arch/playground.md`.
 - A test of the built `ista dev` as a process is a night's and the build's: `*.slow.nightly.test.ts`.
 - Only a `*.slow.test.ts` starts a runner's thread (`src/playground/runner/thread-runner.slow.test.ts`): a thread loads the toolchain anew, which costs seconds.
 - A panel reads the view and derives; what it counts on its tab and what it lists are one reading, in a `.ts` beside its component (`playground/panels/*/`).
+- What the frame and a panel both read of the view is in `playground/view/`, what only panels share in `playground/panels/shared/`; a panel's folder imports neither another panel's nor the frame's, and the frame imports of `panels/` only `built-in.ts` and `built-in-ids.ts`.
+- A tone of the kit is named for what it says (`wait`, `you`, `fail`, `done`, `off`, `mute`), the same in every block, never for its colour.
+- A view is made (`viewOf`) and closed by a page's entry, never in a component: making one opens the event stream.
 - Run state is the session's; what a person set on the page is page state (`usePageState`); a component's own state is only what dies with it.
 
 ## Recipes

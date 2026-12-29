@@ -1,13 +1,23 @@
 /**
  * What is the page's own (docs/work/playground/design.md §3): a typed input, a filter, a folded
- * section, the open panels, the theme. Kept by the frame, outside any panel, by a key.
+ * section, the open panels, the theme. Kept by the frame, outside any panel, by a key. The
+ * frame and its own panels share one set of keys, on purpose (a replay is the debugger's and the
+ * timeline's); a plug-in's panel gets a part of its own (`PageStateScope`).
  *
  * A panel is unmounted whenever another takes its place, and its tab still counts; state inside
  * the panel's component would be lost with it, so a half typed answer would vanish at a look at
  * the logs. A run's state is never kept here: that is the session's, read through the view.
  */
 
-import { createContext, useContext, useState, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useContext,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 /** The page's own state, each part by its key. */
 export interface PageState {
@@ -39,6 +49,31 @@ export function emptyPageState(): PageState {
 
 /** The page state of what a frame holds. */
 export const PageStateContext = createContext<PageState | undefined>(undefined);
+
+/** The part of `state` under `name`: every key in it is its own, whatever else `state` holds. */
+function scopedState(state: PageState, name: string): PageState {
+  return {
+    get: (key) => state.get(`${name}/${key}`),
+    set: (key, value) => state.set(`${name}/${key}`, value),
+    subscribe: state.subscribe,
+  };
+}
+
+/**
+ * Gives what is drawn inside a part of the page's state of its own, under `name`: where code of
+ * several authors shares a page, none has to know the keys of another.
+ */
+export function PageStateScope({
+  name,
+  children,
+}: {
+  readonly name: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  const page = useContext(PageStateContext);
+  const scoped = useMemo(() => page && scopedState(page, name), [page, name]);
+  return createElement(PageStateContext, { value: scoped }, children);
+}
 
 /** A part's next value, or how it follows from the one held now (never a function itself). */
 type Next<Value> = Value | ((held: Value) => Value);

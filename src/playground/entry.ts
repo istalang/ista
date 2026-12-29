@@ -43,7 +43,13 @@ export {
 } from './page/result-sides.ts';
 export { sessionTransport } from './page/session-transport.ts';
 export type { Transport } from './page/transport.ts';
-export { type OpenedPanel, type View, type Viewed, viewOf } from './page/view.ts';
+export {
+  type OpenedPanel,
+  type SourceLine,
+  type View,
+  type Viewed,
+  viewOf,
+} from './page/view.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type { Answered, CommandKind, CommandOf, Commands } from './protocol/page-commands.ts';
 export type {

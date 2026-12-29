@@ -62,17 +62,7 @@ function Errors({ session }: { readonly session: BaseSession }): ReactNode {
           end={at === undefined ? '' : 'Open'}
           endTone="wait"
           key={`${at?.path}:${at?.line}:${at?.column}:${message}`}
-          onPress={
-            at === undefined
-              ? undefined
-              : () =>
-                  session.openSource({
-                    function: '',
-                    module: at.module,
-                    line: at.line,
-                    column: at.column,
-                  })
-          }
+          onPress={at === undefined ? undefined : () => session.openSource(at)}
           title={at === undefined ? 'The program' : `Line ${at.line}`}
           tone="fail"
           value={message}

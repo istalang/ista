@@ -8,7 +8,7 @@
  */
 
 import { streamOf } from '@istalang/ista/playground';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { NOT_SAVED, standingState } from '../../view/ran.ts';
@@ -31,7 +31,7 @@ const marks: Readonly<Record<Mark['kind'], string>> = {
 };
 
 const head =
-  'sticky left-0 z-2 flex w-[268px] min-w-0 flex-none items-center gap-2 border-0 border-line border-r bg-pane pr-2.5 pl-3.5 text-left text-[13px] mid:w-[230px] small:w-[184px] small:gap-1.5 small:pr-1.5 small:pl-2';
+  'sticky left-0 z-2 flex w-(--head) min-w-0 flex-none items-center gap-2 border-0 border-line border-r bg-pane pr-2.5 pl-3.5 text-left text-[13px] small:gap-1.5 small:pr-1.5 small:pl-2';
 
 const NOTHING = 'Nothing has run yet';
 
@@ -119,13 +119,21 @@ export function Tracks({
   const width = edge * 2 + Math.max(1, labels.length) * columnWidth;
   return (
     <div className="h-[158px] overflow-auto small:h-[132px]">
-      <div className="relative min-w-full" style={{ width: `calc(268px + ${width}px)` }}>
+      <div
+        className="relative min-w-full [--head:268px] mid:[--head:230px] small:[--head:184px]"
+        style={
+          {
+            width: `calc(var(--head) + ${width}px)`,
+            '--column': `${columnWidth}px`,
+          } as CSSProperties
+        }
+      >
         <div className="sticky top-0 z-3 flex h-6 border-line border-b bg-pane">
           <div className={head} />
           <div className="relative min-w-0 flex-1">
             {labels.map((label, column) => (
               <span
-                className="absolute top-1 w-[84px] whitespace-nowrap text-center text-mute text-xs leading-4"
+                className="absolute top-1 w-(--column) whitespace-nowrap text-center text-mute text-xs leading-4"
                 // biome-ignore lint/suspicious/noArrayIndexKey: a column is its place.
                 key={column}
                 style={{ left: edge + column * columnWidth }}
@@ -153,7 +161,7 @@ export function Tracks({
         {tracks.length === 0 ? null : (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-6 bottom-0 z-1 -ml-px w-0.5 translate-x-[268px] bg-ink mid:translate-x-[230px] small:translate-x-[184px]"
+            className="pointer-events-none absolute top-6 bottom-0 z-1 -ml-px w-0.5 translate-x-(--head) bg-ink"
             style={{ left: presentOf(now) }}
           />
         )}

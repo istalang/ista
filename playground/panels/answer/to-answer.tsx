@@ -12,9 +12,10 @@ import { Card, Empty, Panel } from '../../kit/blocks/layout.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, openedItem } from '../../view/base-session.ts';
 import { openCalls } from '../../view/calls.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
+import { builtInIds } from '../built-in-ids.ts';
 import { askedWords, describedOf, externOf, NOBODY_YET } from '../shared/call-values.ts';
 import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
 import { mayHaveMoved } from '../shared/sites.ts';
@@ -84,6 +85,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
                   }
                   mono={true}
                   number={String(call.call)}
+                  on={openedItem(viewed, builtInIds.answer) === call.call}
                   sub={`Since ${dayAndTime(call.asked, yearOf(now))}${waited >= durations.minutes ? `, ${span(waited)} ago` : ''}`}
                   title={callWords(call)}
                 />

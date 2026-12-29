@@ -14,9 +14,7 @@ afterEach(cleanup);
 
 it('is the frame without an editor, the files read through the session', async () => {
   const script = scripted();
-  render(
-    <LocalPage loadPanel={() => Promise.reject(new Error('none'))} transport={script.transport} />,
-  );
+  render(<LocalPage loadPanel={() => Promise.reject(new Error('none'))} view={script.view} />);
   script.tell(...waiting);
   expect(screen.queryByRole('region', { name: 'Code' })).toBeNull();
   expect(document.querySelector('[data-ista-frame]')?.getAttribute('data-mode')).toBe('local');

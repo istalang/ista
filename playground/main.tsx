@@ -4,7 +4,7 @@
  * itself, so a test renders the page without a document that mounts it too.
  */
 
-import { httpTransport } from '@istalang/ista/playground';
+import { httpTransport, viewOf } from '@istalang/ista/playground';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { PanelModule } from './kit/panel.ts';
@@ -35,6 +35,6 @@ const loadPanel = localLoadPanel(base, {
 });
 createRoot(place).render(
   <StrictMode>
-    <LocalPage loadPanel={loadPanel} transport={transport} />
+    <LocalPage loadPanel={loadPanel} view={viewOf(transport)} />
   </StrictMode>,
 );

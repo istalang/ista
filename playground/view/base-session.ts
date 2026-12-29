@@ -39,6 +39,11 @@ export function baseSessionOf(
   };
 }
 
+/** The item another panel opened the panel `panel` at; undefined where none did. */
+export function openedItem({ opened }: Pick<Viewed, 'opened'>, panel: string): unknown {
+  return opened?.panel === panel ? opened.item : undefined;
+}
+
 /**
  * Sends a command whose doing is told as events, so its answer shows nothing but a refusal: why
  * it was refused, said in the strip.

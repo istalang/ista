@@ -67,7 +67,7 @@ describe("a page's view", () => {
     const first = await ended();
     view.select({ context: 'welcome' });
     view.open('held', 3);
-    view.openSource({ function: '/pkg/main.main', module: '/pkg/main', line: 23, column: 3 });
+    view.openSource({ module: '/pkg/main', line: 23, column: 3 });
     expect(view.get()).toMatchObject({
       selection: { context: 'welcome' },
       opened: { panel: 'held', item: 3 },

@@ -6,7 +6,7 @@
 import { type ReactNode, useState } from 'react';
 import { emptyPageState, PageStateContext } from '../../kit/page-state.ts';
 import type { Scripted } from '../../kit/scripted.test-kit.ts';
-import { useViewed } from '../../kit/use-playground.ts';
+import { usePlayground } from '../../kit/use-playground.ts';
 import { baseSessionOf, type ReadSource } from '../../view/base-session.ts';
 import type { BasePanel } from '../built-in.ts';
 
@@ -22,7 +22,7 @@ export function Alone({
   readonly read: ReadSource | undefined;
   readonly say: (note: string) => void;
 }): ReactNode {
-  useViewed(script.view);
+  usePlayground(script.view);
   const [state] = useState(emptyPageState);
   const Panel = panel.default;
   return (

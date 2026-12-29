@@ -13,7 +13,7 @@ import { Button } from '../../kit/blocks/button.tsx';
 import { Card, Empty, Heading, Panel } from '../../kit/blocks/layout.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
-import type { BaseSession } from '../../view/base-session.ts';
+import { type BaseSession, openedItem } from '../../view/base-session.ts';
 import { hasRan } from '../../view/ran.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
@@ -86,6 +86,7 @@ function CallRow({
         ) : undefined
       }
       badge={<Badge tone={who.tone}>{who.words}</Badge>}
+      on={openedItem(session.viewed, builtInIds.calls) === call.call}
       code={`${askedWords(call, described)}${result === undefined ? '' : `  →  ${result}`}`}
       links={
         <>

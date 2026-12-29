@@ -8,19 +8,26 @@
  */
 
 import { panelKey, type Viewed } from '@istalang/ista/playground';
-import { type BuiltIn, builtIns } from '../../panels/built-in.ts';
+import { type BasePanel, builtIns } from '../../panels/built-in.ts';
 
-export interface PanelShown {
+interface Listed {
   readonly key: string;
   readonly title: string;
   /** The heading its tab stands under where the tabs are a list. */
   readonly group: string;
-  /** One of the frame's own. */
-  readonly builtIn?: BuiltIn;
-  /** A plug-in's: the stand-in it is of, and where it is from, in words. */
-  readonly standIn?: string;
-  readonly from?: string;
 }
+
+/** A panel listed: one of the frame's own, or a stand-in's, whose module the page loads. */
+export type PanelShown = Listed &
+  (
+    | { readonly kind: 'own'; readonly panel: BasePanel }
+    | {
+        readonly kind: 'plugged';
+        readonly standIn: string;
+        /** Where it is from, in words. */
+        readonly from: string;
+      }
+  );
 
 const OWN = 'Playground';
 
@@ -31,10 +38,13 @@ export function panelsListed(
 ): readonly PanelShown[] {
   const own = builtIns
     .filter(({ needsReader }) => needsReader === undefined || hasReader)
-    .map((builtIn): PanelShown => ({ key: builtIn.id, title: builtIn.title, group: OWN, builtIn }));
+    .map(
+      ({ id, title, panel }): PanelShown => ({ kind: 'own', key: id, title, group: OWN, panel }),
+    );
   const plugged = [...standIns.values()].flatMap(({ standIn, host, package: named, panels }) =>
     panels.map(
       ({ id, title }): PanelShown => ({
+        kind: 'plugged',
         key: panelKey(standIn, id),
         title,
         group: named?.name ?? host,

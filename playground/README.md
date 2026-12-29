@@ -19,7 +19,8 @@ What the playground is: `docs/work/playground/design.md` while it is built.
 - `kit/`: what a panel is built from, the frame's own and a plug-in's alike: the blocks
   (`blocks/`), the form of a value of any type (`form/`, over `schema/`), how values, times and
   names are written (`words/`), the read-only source viewer (`source/`), the binding of a session
-  to React (`use-playground.ts`) and the page's own state (`page-state.ts`). `kit.ts` is
+  to React (`use-playground.ts`) and the page's own state (`page-state.ts`), of which a plug-in's
+  panel gets a part of its own. `kit.ts` is
   `@istalang/ista/playground/kit`.
 - `panels/`: the panels the frame brings itself, one folder each, listed once in `built-in.ts`.
   Each is a panel module as a plug-in's is (a component and a `report`), over the whole view

@@ -4,20 +4,19 @@
  * editor, so the page holds none.
  */
 
-import type { Transport } from '@istalang/ista/playground';
+import type { View } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Frame } from '../frame/frame.tsx';
 import type { LoadPanel } from '../kit/panel.ts';
-import { usePlayground } from '../kit/use-playground.ts';
 
 export function LocalPage({
-  transport,
+  view,
   loadPanel,
 }: {
-  readonly transport: Transport;
+  /** The view of the server's session, made and closed by the page's entry. */
+  readonly view: View;
   readonly loadPanel: LoadPanel;
 }): ReactNode {
-  const view = usePlayground(transport);
   return (
     <Frame
       loadPanel={loadPanel}

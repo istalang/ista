@@ -17,7 +17,7 @@ import { Button } from '../kit/blocks/button.tsx';
 import { Segmented } from '../kit/blocks/segmented.tsx';
 import { emptyPageState, PageStateContext, usePageState } from '../kit/page-state.ts';
 import type { LoadPanel } from '../kit/panel.ts';
-import { useViewed } from '../kit/use-playground.ts';
+import { usePlayground } from '../kit/use-playground.ts';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
 import { copyText } from './clipboard.ts';
@@ -87,7 +87,7 @@ function useAsks(
   openPanel: (key: string) => void,
   setSide: (side: Side) => void,
 ): void {
-  const { opened, source } = useViewed(view);
+  const { opened, source } = usePlayground(view);
   const done = useRef({ opened, source });
   useEffect(() => {
     if (opened !== undefined && opened !== done.current.opened) {
@@ -157,7 +157,7 @@ function usePlugged(
   loadPanel: LoadPanel,
   changed: ReadonlyMap<string, number>,
 ): PanelModules {
-  const keys = panels.filter(({ builtIn }) => builtIn === undefined).map(({ key }) => key);
+  const keys = panels.filter(({ kind }) => kind === 'plugged').map(({ key }) => key);
   const listed = keys.join('\n');
   // One array while the keys are the same: the list is made anew at every render.
   const same = useMemo(() => (listed === '' ? [] : listed.split('\n')), [listed]);
@@ -214,7 +214,7 @@ const sides = [
 ] as const;
 
 function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
-  const viewed = useViewed(view);
+  const viewed = usePlayground(view);
   const mode: Mode = 'read' in source ? 'local' : 'web';
   const read = 'read' in source ? source.read : undefined;
   const [theme, setTheme] = usePageState<Theme>('theme', 'dark');
