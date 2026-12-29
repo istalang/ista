@@ -1,21 +1,12 @@
 /**
- * Where a frame puts the editor: the shell's own element (../web-shell.ts), which React neither
- * makes nor renders into, moved under the place a frame gives it.
+ * The editor as a frame is given it: the shell's own element (../web-shell.ts), which React
+ * neither makes nor renders into, moved under a place that fills whatever the frame puts it in.
  */
 
 import { useCallback } from 'react';
 
 /** The editor's element, placed. */
-export function EditorPlace({
-  editor,
-  className,
-  label,
-}: {
-  readonly editor: HTMLElement;
-  readonly className?: string;
-  /** How the place is named to whoever can't see it. */
-  readonly label?: string;
-}) {
+export function EditorPlace({ editor }: { readonly editor: HTMLElement }) {
   const placed = useCallback(
     (place: HTMLElement | null) => {
       if (place !== null && editor.parentElement !== place) {
@@ -24,5 +15,5 @@ export function EditorPlace({
     },
     [editor],
   );
-  return <section ref={placed} className={className} aria-label={label} />;
+  return <div ref={placed} className="h-full min-h-0 w-full" />;
 }

@@ -13,7 +13,14 @@
  * - The state is a store, as the view is: `get` gives the same object until it changes.
  */
 
-import { type HostAddress, rootHost, stored, type View, viewOf } from '@istalang/ista/playground';
+import {
+  type HostAddress,
+  panelKey,
+  rootHost,
+  stored,
+  type View,
+  viewOf,
+} from '@istalang/ista/playground';
 import { type IstaEditor, istaEditor } from './editor/ista-editor.ts';
 import type { Example } from './examples/examples.ts';
 import { type CodeStorage, keepCode, readKeptCode } from './examples/kept-code.ts';
@@ -44,7 +51,7 @@ interface ExampleChosen {
 /** A page's playground, as a frame and a test hold it. */
 export interface WebShell {
   readonly view: View;
-  /** The editor's element, placed by whoever renders the shell. */
+  /** The editor's element, placed by whoever renders the shell (frame/editor-place.tsx). */
   readonly editor: HTMLElement;
   readonly loadPanel: LoadPanel;
   readonly examples: readonly Example[];
@@ -79,22 +86,22 @@ function openedSession(worker: Worker, examples: readonly Example[], first: Exam
 }
 
 /**
- * Loads the module of the panel `id` from `panels`, the page's own: the panel is the one a
- * stand-in of `view` lists under that id, and its module is held at the page it lists.
+ * Loads the module of the panel `key` from `panels`, the page's own: the panel is the one a
+ * stand-in of `view` lists, and its module is held at the page it lists.
  */
 const panelLoader =
   (view: View, panels: BundledModules): LoadPanel =>
-  (id) => {
+  (key) => {
     const listed = [...view.get().standIns.values()]
-      .flatMap((standIn) => standIn.panels)
-      .find((panel) => panel.id === id);
+      .flatMap(({ standIn, panels: its }) => its.map((panel) => ({ standIn, ...panel })))
+      .find(({ standIn, id }) => panelKey(standIn, id) === key);
     const held = listed && heldAt(panels, listed.page);
     return (
       held?.() ??
       Promise.reject(
         new Error(
           listed === undefined
-            ? `No stand-in lists a panel '${id}'.`
+            ? `No stand-in lists the panel ${key}.`
             : `This page holds no panel at ${listed.page}.`,
         ),
       )

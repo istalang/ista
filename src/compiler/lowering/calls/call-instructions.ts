@@ -20,6 +20,8 @@ interface CallToEmit {
   readonly callee: FunctionId | Callee;
   /** Each argument: a register, passed by value, or an argument as the Definition writes it. */
   readonly arguments: readonly (Register | Argument)[];
+  /** Whether the code's author wrote it as a call, which an entry told as it runs says (`records`). */
+  readonly written?: boolean | undefined;
 }
 
 /** A primitive operation to write inline: where it is written, which, and its operands. */
@@ -45,6 +47,7 @@ export function emitCall(
     arguments: call.arguments.map((each) =>
       typeof each === 'number' ? { kind: 'value', register: each } : each,
     ),
+    ...(call.written === true ? { written: true } : {}),
   });
   return dst;
 }

@@ -28,7 +28,6 @@ import type { Register } from '../../../definition/operands.ts';
 import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
@@ -38,7 +37,6 @@ import { substitutionOf } from '../../checker/surface/calls/witness-closing/inde
 import type { ValueOwner } from '../../checker/surface/declared/constants/constant-evaluator.ts';
 import type { Fit } from '../../checker/types/fitting/fit/index.ts';
 import { noSubstitution, type Substitution } from '../../checker/types/parts/substitution.ts';
-import { kindType } from '../../checker/types/type/functions/code-marks.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -52,9 +50,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, closeCallWithin } from '../calls/closed-calls.ts';
 import type { FunctionContext, Lowering } from '../context.ts';
 import type { LoweringChecker } from '../declared-types.ts';
-import { loadBehind } from '../flow/places/parts.ts';
 import { VariableRegisters } from '../flow/variables.ts';
-import { awaitFuture } from '../flow/waits/prelude.ts';
 import { writeFlow } from '../flow/writer.ts';
 import { emitConstant } from '../tables/constants.ts';
 import type { UnfoldedCode } from '../tables/folding/unfolded.ts';
@@ -69,6 +65,7 @@ import type { DefinitionTables } from '../tables/tables.ts';
 import { codeEntry } from './code/code-entry.ts';
 import { CodeWriter } from './code/code-writer.ts';
 import { type KeptMeaning, keepKey } from './code/keep-keys.ts';
+import { handToBound } from './code/rebound-calls.ts';
 import { fittedValue } from './fits/index.ts';
 import {
   declareFrame,
@@ -89,6 +86,7 @@ import {
   passedBody,
   valueFrame,
 } from './frames.ts';
+import { isRecorded } from './recorded.ts';
 
 /** The lowering of `instance`'s entry; undefined for an instance with no body, an extern. */
 export function instanceLowering(
@@ -166,6 +164,7 @@ interface EntryState extends Lowering {
   readonly frame: Frame;
   readonly code: CodeWriter;
   readonly variables: VariableRegisters;
+  readonly recorded: boolean;
 }
 
 class FunctionLowering implements EntryContext {
@@ -175,6 +174,7 @@ class FunctionLowering implements EntryContext {
   readonly frame: Frame;
   readonly code: CodeWriter;
   readonly variables: VariableRegisters;
+  readonly recorded: boolean;
   readonly #state: EntryState;
   #layout: readonly FrameSlot[] | undefined;
   /** The body as the entry, its prologue or a pass of its field loops reads it, and its owner. */
@@ -187,6 +187,7 @@ class FunctionLowering implements EntryContext {
       checker,
       tables,
       module: ownerModule(checker, owner),
+      recorded: isRecorded({ tables, header: frame.header, body }),
       frame,
       code: new CodeWriter(tables.types.reference(frame.result), tables.types),
       variables: new VariableRegisters((type) => checker.typeKeys.typeKey(type)),
@@ -202,6 +203,7 @@ class FunctionLowering implements EntryContext {
       frame: this.frame,
       code: this.code,
       variables: this.variables,
+      recorded: this.recorded,
     } = entry);
     this.#state = entry;
     this.#reading = reading;
@@ -256,50 +258,11 @@ class FunctionLowering implements EntryContext {
   lower(block: Block): CodeFunction {
     const { listed, values, cells } = declareFrame(this, this.#slots());
     if (this.tables.rebindable) {
-      this.#rebindable(block.span, this.#passedOn(values, cells, block.span));
+      handToBound(this, { values, cells }, block.span);
     }
     this.#write(block, values);
     const defaults = this.inDefaults().#reading.body;
     return this.#entry(listed, defaults === undefined ? [this.body] : [this.body, defaults]);
-  }
-
-  /**
-   * The parameters' values as the function bound to its slot takes them (§18): a captured `mut`
-   * parameter's read from the cell it moved into, as it stands past the prologue.
-   */
-  #passedOn(
-    values: readonly Register[],
-    cells: ReadonlyMap<Register, Type>,
-    span: AnchoredSpan,
-  ): readonly Register[] {
-    return values.map((variable) => {
-      const inCell = cells.get(variable);
-      return inCell === undefined
-        ? variable
-        : loadBehind(this, { kind: 'cell', register: variable }, inCell, span);
-    });
-  }
-
-  /**
-   * Hands a call to the function bound to the function's slot, past its prologue, so it takes
-   * every parameter (§18): an async function's gives a future, awaited for the value.
-   */
-  #rebindable(span: AnchoredSpan, passed: readonly Register[]): void {
-    const { mode, result } = this.frame;
-    if (mode === 'simple') {
-      const given = this.tables.types.reference(result);
-      this.code.rebound(span, { passed, given }, (answer) => answer);
-      return;
-    }
-    const future =
-      this.checker.wellKnownType(wellKnown.future, [
-        result,
-        kindType(this.checker.typeRules, mode),
-      ]) ?? unreachable('The prelude has futures.');
-    const given = this.tables.types.reference(future);
-    this.code.rebound(span, { passed, given }, (answer) =>
-      awaitFuture(this, { future: answer, type: future, mode }, span),
-    );
   }
 
   /**
@@ -313,7 +276,7 @@ class FunctionLowering implements EntryContext {
     const { listed, values, cells } = declareFrame(this, this.#slots());
     const { span } = this.frame.function;
     if (rebindable && this.tables.rebindable) {
-      this.#rebindable(span, this.#passedOn(values, cells, span));
+      handToBound(this, { values, cells }, span);
     }
     const value = build(this, values);
     this.code.return(value, this.frame.function.span);
@@ -411,6 +374,7 @@ class FunctionLowering implements EntryContext {
         captures: captures.map(({ entity }) => entity.name.text),
         span: this.frame.function.span,
         ...(written === undefined ? { built: true } : this.#fingerprint(written)),
+        writer: this,
       },
       this.tables,
     );

@@ -21,6 +21,7 @@ import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { manifestConstant, programHostPath } from '../../packages/schema/codec/manifest.ts';
 import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
+import type { ProjectPlace } from '../../project/file-loader.ts';
 import { rootManifest } from '../../project/package-root.ts';
 import { hostFileOf } from '../../project/packages/host-files.ts';
 import type { ProjectFiles } from '../../project/project-files.ts';
@@ -48,10 +49,14 @@ export async function hostExternsOf(
 ): Promise<ProgramExterns> {
   const hosts =
     replacement === undefined
-      ? listedHostFiles(entry, environment.files).map(({ host, file, copy }) =>
-          addressOf(host, file, copy),
-        )
-      : [addressOf(replacement, resolve(environment.cwd, replacement), rootCopy)];
+      ? listedHostFiles(entry, environment.files).map(hostAddress)
+      : [
+          hostAddress({
+            host: replacement,
+            file: resolve(environment.cwd, replacement),
+            copy: rootCopy,
+          }),
+        ];
   const { externs, problems } = await hostsTogether(hosts, heldPackages(entry.program));
   const [problem] = problems;
   if (problem === undefined) {
@@ -66,16 +71,38 @@ export async function hostExternsOf(
   return unfit(missing ?? problem.problem, environment);
 }
 
-/** The module in `file`, which its list names `host`, of the package copy `copy`, to load. */
-function addressOf(host: string, file: string, copy: string): HostAddress {
+/** The module of the listed host `listed`, to load. */
+export function hostAddress({ host, file, copy }: ListedHostFile): HostAddress {
   return { host, url: hostModuleUrl(file), path: file, copy };
 }
 
-/** A host module `entry`'s manifest lists: as it names it, its file, and the package copy it is of. */
+/** A host module a manifest lists: as it names it, its file, and the package copy it is of. */
 export interface ListedHostFile {
   readonly host: string;
   readonly file: string;
   readonly copy: string;
+}
+
+/** A listed host that names no file, and what it names instead. */
+export interface UnfitHost {
+  readonly host: string;
+  readonly unfit: string;
+}
+
+/**
+ * Each of `hosts`, as a manifest lists them, with its file among `files` in the project at
+ * `place`, or as unfit: the one reading of a listed host, for a command that trusts the
+ * manifest's check (`listedHostFiles`) and for one that outlives a manifest gone wrong (`ista dev`).
+ */
+export function listedHosts(
+  hosts: readonly string[],
+  place: ProjectPlace,
+  files: ProjectFiles,
+): readonly (ListedHostFile | UnfitHost)[] {
+  return hosts.map((host) => {
+    const found = hostFileOf(host, place, files);
+    return typeof found === 'string' ? { host, unfit: found } : { host, ...found };
+  });
 }
 
 /** The host modules `entry`'s manifest lists for it, each with its file among `files`. */
@@ -83,12 +110,11 @@ export function listedHostFiles(
   { listed, place }: LoadedEntry,
   files: ProjectFiles,
 ): readonly ListedHostFile[] {
-  return (listed?.hosts ?? []).map((host) => {
-    const found = hostFileOf(host, place, files);
-    return typeof found === 'string'
-      ? unreachable(`The manifest's check let '${host}' pass, which is a ${found}.`)
-      : { host, ...found };
-  });
+  return listedHosts(listed?.hosts ?? [], place, files).map((host) =>
+    'unfit' in host
+      ? unreachable(`The manifest's check let '${host.host}' pass, which is a ${host.unfit}.`)
+      : host,
+  );
 }
 
 function unfit(problem: string, environment: CliEnvironment): ProgramExterns {

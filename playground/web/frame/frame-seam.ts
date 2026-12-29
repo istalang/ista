@@ -5,19 +5,21 @@
  */
 
 import type { View } from '@istalang/ista/playground';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 /**
- * Loads the module of the panel `id` (docs/work/playground/contracts.md §6). `attempt` asks for
- * it again, which a bundle has no way to do, so a page gives the module it holds.
+ * Loads the module of the panel `key`, a stand-in's panel as `panelKey` names it and a `panel`
+ * event does (docs/work/playground/contracts.md §6). `attempt` asks for it again, which a bundle
+ * has no way to do, so a page gives the module it holds.
  */
-export type LoadPanel = (id: string, attempt: number) => Promise<unknown>;
+export type LoadPanel = (key: string, attempt: number) => Promise<unknown>;
 
 /** What a frame is rendered with, in the web. */
 export interface WebFrameProps {
   readonly view: View;
   readonly loadPanel: LoadPanel;
-  readonly source: { readonly editor: HTMLElement };
+  /** The code's editor, and the examples to choose among, each where the frame puts it. */
+  readonly source: { readonly editor: ReactNode; readonly examples?: ReactNode };
 }
 
 /** A frame, as the web shell renders one. */

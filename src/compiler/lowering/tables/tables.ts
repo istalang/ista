@@ -107,6 +107,9 @@ export class DefinitionTables {
   /** Whether the Definition runs tests, whose functions' slots may be rebound (§18). */
   readonly rebindable: boolean;
 
+  /** Whether the Definition is a recording build's (docs/arch/definition.md, "Recording"). */
+  readonly recording: boolean;
+
   /**
    * Tables for `checker`'s program, telling entries apart by the kind table's `identities`, taking
    * over the entries `kept` holds.
@@ -115,6 +118,7 @@ export class DefinitionTables {
     checker: Checker,
     {
       rebindable,
+      recording,
       identities,
       kept,
       reads,
@@ -127,6 +131,7 @@ export class DefinitionTables {
       keys = entryKeysOf(checker),
     }: {
       readonly rebindable: boolean;
+      readonly recording: boolean;
       readonly identities: EntryIdentities;
       readonly kept: KeptEntries;
       /** Where what lowering each entry reads of the checker is logged. */
@@ -150,6 +155,7 @@ export class DefinitionTables {
     this.#classesOf = fold ? foldClasses : classesApart;
     this.declared = declared;
     this.rebindable = rebindable;
+    this.recording = recording;
     this.#requests = requests;
     this.types = new TypeTable(
       checker,

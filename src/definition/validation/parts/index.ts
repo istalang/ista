@@ -83,6 +83,7 @@ const partSteps: Handlers<PartScope, Instruction, [], Reached | undefined> = {
   branch: noPart,
   return: noPart,
   unreachable: noPart,
+  statement: noPart,
   call: noPart,
   currentCall: noPart,
   given: noPart,

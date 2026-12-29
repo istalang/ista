@@ -104,6 +104,9 @@ function stampOf(stat: Stats | undefined): string {
   return stat === undefined ? 'none' : `${stat.ino} ${stat.size} ${stat.mtimeMs} ${stat.ctimeMs}`;
 }
 
+/** What tells a change of the file at `path` on disk, as it stands now (`stampOf`). */
+export const diskStamp = (path: string): string => stampOf(statOnDisk(path));
+
 /** How many scans are kept: one per package root and suffix an app asks of. */
 const keptScanCount = 64;
 

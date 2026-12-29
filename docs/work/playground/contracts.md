@@ -126,6 +126,9 @@ never says which.
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
 | `record` | a stream's span of step numbers, and that earlier ones were dropped |
 
+- Each entry of `BuildShown.files` carries `module`, the module's id as a `Site` names it, beside
+  its path: the page reads a site's source through it and spells no module id itself.
+
 ## 4. The statement record (owner P4a for the events, P4b for the stream; spike 5)
 
 - One stream per (instance, durable or live): a ring of events with a folded state at both ends
@@ -212,3 +215,19 @@ never says which.
   the package cannot import the workspace: the outputs' names and shapes are
   `src/playground/page/page-outputs.ts` (P1c, moved from P1d's `playground/page-outputs.ts`),
   exported by `/playground`; P2a writes through it, P2b reads through it.
+- Local serving, shared by P2b (server) and P2a (the page's local entry), each unit P2b's, in
+  the package, exported by `/playground`:
+  - `httpTransport(base, seams)` (`src/playground/page/http-transport.ts`): fetch only, its own
+    reconnect from the last id, closed while the tab is hidden. P2a's local entry calls it with
+    the page's own address as `base`.
+  - The server's addresses (`src/playground/page/local-addresses.ts`), all relative to the
+    page's: `events`, `commands`, `panels/<key>.js?attempt=<n>`, `page.css?attempt=<n>`; server
+    and page both go through it. Beside them `panelKey(standIn, panel)`: a panel's key in the
+    `panel` event and as `LoadPanel`'s id is `<standIn>/<panel id>`.
+  - Locally `page.css` is the one sheet `ista dev` compiles, not the built one. `PageOutputs`
+    gains `styles` (file `styles.css`: the page's stylesheet source, imports flattened,
+    `@import "tailwindcss"` kept), declared by P2b, written by P2a's build; absent, P2b
+    compiles `@import "tailwindcss"` alone.
+  - `ista dev` writes `importmap.json`'s map into `index.html` as it serves it, before the
+    first script; P2a's `index.html` carries none. The local `loadPanel` is P2a's: import the
+    panel's address, swap the stylesheet link to the next attempt, wait for its load, resolve.

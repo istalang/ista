@@ -17,6 +17,8 @@ export {
   builtFromWorkspace,
   type WorkspaceBuild,
 } from './build/workspace-build.ts';
+export { type HttpSeams, httpTransport } from './page/http-transport.ts';
+export { localAddresses, panelKey } from './page/local-addresses.ts';
 export {
   type PageOutputs,
   pageFiles,

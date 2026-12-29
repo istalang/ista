@@ -88,6 +88,8 @@ export interface LoweringOptions {
    * (`LoweredMistake`) before its tables are finished.
    */
   readonly used?: UsedCode | undefined;
+  /** A build that records what it runs (docs/arch/definition.md, "Recording"). */
+  readonly recording?: boolean | undefined;
 }
 
 /**
@@ -105,6 +107,7 @@ export function tablesOf(
     fold = true,
     checkedClean,
     used,
+    recording = false,
   }: LoweringOptions,
 ): DefinitionTables {
   const ofStd = std.of({ rebindable });
@@ -113,6 +116,7 @@ export function tablesOf(
   const reads = snapshot?.reads ?? unlogged;
   return new DefinitionTables(checker, {
     rebindable,
+    recording,
     identities: entryKinds,
     kept: snapshot?.over(ofStd) ?? ofStd,
     reads: clean === undefined ? reads : sharedReads(reads, clean),

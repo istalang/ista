@@ -78,12 +78,42 @@ describe("a session's events", () => {
 
   it('tell a thing only when it stands otherwise than last told', () => {
     const events = new EventLog('s');
+    const { ids } = heardFrom(events, undefined);
     events.emit(clock(1));
     events.emit(clock(1));
     events.emit(clock(2));
     events.emit(log('same'));
     events.emit(log('same'));
-    expect(heardFrom(events, undefined).ids()).toEqual(['s:1', 's:2', 's:3', 's:4']);
+    expect(ids()).toEqual(['s:1', 's:2', 's:3', 's:4']);
+  });
+
+  it('hold of a standing thing its latest event alone, which a page that heard an earlier one resumes by', () => {
+    const events = new EventLog('s');
+    events.emit(clock(1));
+    events.emit(log('between'));
+    events.emit(clock(2));
+    events.emit(clock(3));
+    expect(heardFrom(events, undefined).ids()).toEqual(['s:2', 's:4']);
+    const { hello, rest } = heardFrom(events, 's:1');
+    expect(hello).toMatchObject({ resumed: true });
+    expect(rest).toEqual([
+      { ...log('between'), id: 's:2' },
+      { ...clock(3), id: 's:4' },
+    ]);
+  });
+
+  it('hold the last moments only, and give the whole to a page that had not heard one dropped', () => {
+    const events = new EventLog('s', 2);
+    events.emit(clock(1));
+    for (const text of ['one', 'two', 'three', 'four']) {
+      events.emit(log(text));
+    }
+    // Numbers 2 and 3 were dropped: a page that heard through 3 lost nothing, one through 2 did.
+    expect(heardFrom(events, 's:3')).toMatchObject({ hello: { resumed: true } });
+    expect(heardFrom(events, 's:3').ids()).toEqual(['s:4', 's:5']);
+    const behind = heardFrom(events, 's:2');
+    expect(behind.hello).toMatchObject({ resumed: false });
+    expect(behind.ids()).toEqual(['s:1', 's:4', 's:5']);
   });
 
   it('drop a run at a clean start, keeping what outlives one, and resume no page across it', () => {

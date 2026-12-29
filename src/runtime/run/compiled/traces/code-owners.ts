@@ -5,8 +5,8 @@
  * code apart.
  */
 
-import type { RunTables } from '../../../definition/run/run-tables.ts';
-import { stdRoot } from '../../../foundation/language/names/path-segments.ts';
+import type { RunTables } from '../../../../definition/run/run-tables.ts';
+import { stdRoot } from '../../../../foundation/language/names/path-segments.ts';
 
 /** Whether entry `index` of `program` is its author's own code (tables/functions.ts `authored`). */
 export function isAuthored(program: Pick<RunTables, 'functions'>, index: number): boolean {

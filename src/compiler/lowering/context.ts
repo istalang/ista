@@ -84,4 +84,9 @@ export interface FunctionContext {
   /** The entry's code: registers, instructions and labels. */
   readonly code: CodeWriter;
   readonly variables: VariableRegisters;
+  /**
+   * Whether the entry is told statement by statement as it runs (functions/recorded.ts): decided
+   * once, as its lowering begins, and read by whatever writes what only such an entry holds.
+   */
+  readonly recorded: boolean;
 }

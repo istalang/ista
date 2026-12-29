@@ -4,9 +4,13 @@
  * is tested beside it and not through it. Each list is named, as a test finds it.
  */
 
-import { type PanelSession, panelSessionOf, type Viewed } from '@istalang/ista/playground';
+import {
+  type PanelSession,
+  panelKey,
+  panelSessionOf,
+  type Viewed,
+} from '@istalang/ista/playground';
 import { type ReactElement, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { EditorPlace } from '../frame/editor-place.tsx';
 import type { LoadPanel, WebFrameProps } from '../frame/frame-seam.ts';
 
 interface PanelModule {
@@ -17,21 +21,22 @@ const words = { start: 'Start main', stop: 'Stop' } as const;
 
 /** A panel's module loaded and rendered with its session. */
 function StubPanel({
-  id,
+  panel,
   loadPanel,
   session,
 }: {
-  readonly id: string;
+  /** The panel's key. */
+  readonly panel: string;
   readonly loadPanel: LoadPanel;
   readonly session: PanelSession;
 }) {
   const [loaded, setLoaded] = useState<PanelModule | string>('loading');
   useEffect(() => {
-    loadPanel(id, 0).then(
+    loadPanel(panel, 0).then(
       (module) => setLoaded(module as PanelModule),
       (error: unknown) => setLoaded(String(error)),
     );
-  }, [id, loadPanel]);
+  }, [panel, loadPanel]);
   if (typeof loaded === 'string') {
     return <p>{loaded}</p>;
   }
@@ -78,9 +83,12 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
   }, [view]);
   const stands = standing(viewed);
   return (
-    <div className="grid h-full grid-cols-2 gap-2">
-      <EditorPlace editor={source.editor} className="h-full min-h-96" label="Editor" />
+    <div className="grid h-screen grid-cols-2 gap-2">
+      <section aria-label="Editor" className="h-full min-h-96">
+        {source.editor}
+      </section>
       <div className="flex flex-col gap-2 overflow-auto">
+        {source.examples}
         <div className="flex gap-2">
           <button type="button" disabled={main === undefined} onClick={start}>
             {words.start}
@@ -127,7 +135,7 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
               {panels.map(({ id, title }) => (
                 <section key={id} aria-label={title}>
                   <StubPanel
-                    id={id}
+                    panel={panelKey(standIn, id)}
                     loadPanel={loadPanel}
                     session={panelSessionOf(view, standIn, id)}
                   />

@@ -65,6 +65,13 @@ export class VariableRegisters {
     return before;
   }
 
+  /** Every variable, by its name and the register it lives in, in the order each was declared. */
+  listed(): { readonly name: string; readonly register: Register }[] {
+    return [...this.#registers].flatMap(([{ text: name }, byKey]) =>
+      [...byKey.values()].map((register) => ({ name, register })),
+    );
+  }
+
   /** Whether a variable lives in `register`. */
   isVariable(register: Register): boolean {
     return this.#variables.has(register);

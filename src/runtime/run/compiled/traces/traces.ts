@@ -36,18 +36,18 @@
  *   when that was made.
  */
 
-import type { ProgramDebug } from '../../../codegen/program-debug.ts';
-import type { Label } from '../../../definition/operands.ts';
-import type { RunTables } from '../../../definition/run/run-tables.ts';
-import { failureMessage } from '../../../foundation/language/failures/failure-messages.ts';
-import type { RunFailure } from '../../../foundation/language/failures/run-failure.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { positionIn } from '../../../foundation/text/line-map.ts';
-import { locationText } from '../../../foundation/text/locations.ts';
-import type { Site } from '../../instance-state.ts';
-import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
-import { OutOfFuel } from '../executions/out-of-fuel.ts';
-import { CallRefused } from '../executions/refused-calls.ts';
+import type { ProgramDebug } from '../../../../codegen/program-debug.ts';
+import type { Label } from '../../../../definition/operands.ts';
+import type { RunTables } from '../../../../definition/run/run-tables.ts';
+import { failureMessage } from '../../../../foundation/language/failures/failure-messages.ts';
+import type { RunFailure } from '../../../../foundation/language/failures/run-failure.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { positionIn } from '../../../../foundation/text/line-map.ts';
+import { locationText } from '../../../../foundation/text/locations.ts';
+import type { Site } from '../../../instance-state.ts';
+import { exhaustsStack, panicOf, wholeStack } from '../../../natives/panic.ts';
+import { OutOfFuel } from '../../executions/out-of-fuel.ts';
+import { CallRefused } from '../../executions/refused-calls.ts';
 import { isAuthored } from './code-owners.ts';
 
 /**

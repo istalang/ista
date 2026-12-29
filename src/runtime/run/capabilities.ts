@@ -27,6 +27,7 @@ import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
 import type { NativeCapabilities } from '../natives/index.ts';
 import type { Delegation, NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
+import { stackSite } from '../natives/panic.ts';
 import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
 import { referentOf } from './holders/weak-references.ts';
 import type { TestingWorld } from './instances/world.ts';
@@ -107,11 +108,13 @@ function testingOf(run: Run): WithTesting['testing'] {
 
 function futuresOf(run: Run): WithFutures['futures'] {
   return {
-    timer: (at) => run.timer(at) as unknown as Value,
+    timer: (at) => run.recorder.made(run.timer(at)) as unknown as Value,
     filling: (awaited, extern) => {
       const future = awaited as unknown as Future;
       future.outside = { kind: 'call', extern };
-      return run.filling(future);
+      run.recorder.made(future);
+      // How a host fills the pending future of the extern being called here (§17.2).
+      return run.arrivals.filling(run, future, stackSite("the host extern's call"));
     },
   };
 }
@@ -148,6 +151,7 @@ function contextsOf(run: Run, { delegated, sited }: CapabilitySeams): NativeCont
     call: (_runtime, call) => {
       const future = new Future(run.newId());
       future.outside = { kind: 'instance', instance: call.key };
+      run.recorder.made(future);
       run.world.call(run, call, future);
       return future as unknown as Value;
     },

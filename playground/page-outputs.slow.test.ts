@@ -18,8 +18,14 @@ it('ships the page and what it tells `ista dev`, each at its name', () => {
     'page.css',
     'page.js',
     'react-exports.json',
+    'styles.css',
   ]);
   expect(read(pageFiles.page)).toContain(`./${pageFiles.script}`);
   expect(read(pageFiles.page)).toContain(`./${pageFiles.stylesheet}`);
-  expect(readPageOutputs(read)).toEqual({ imports: {}, sharedExports: {}, classes: [] });
+  expect(readPageOutputs(read)).toEqual({
+    imports: {},
+    sharedExports: {},
+    classes: [],
+    styles: expect.stringContaining('@import "tailwindcss"'),
+  });
 });

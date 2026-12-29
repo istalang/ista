@@ -24,7 +24,7 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { utf8Length } from '../../../foundation/text/code-points.ts';
-import { parkedFramesOf, traceText } from '../../run/compiled/traces.ts';
+import { parkedFramesOf, traceText } from '../../run/compiled/traces/traces.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
@@ -127,6 +127,11 @@ function write(resident: Resident, seams: CommitSeams): void {
   }
   resident.status = snapshot.status;
   resident.committed = snapshot;
+  // A panicked segment commits the instance as it stood before: its record is dropped as it is
+  // read back.
+  if (snapshot.status.kind !== 'panicked') {
+    resident.run.recorder.saved();
+  }
 }
 
 /** Commits `resident`, terminated (§12), holding nothing. */

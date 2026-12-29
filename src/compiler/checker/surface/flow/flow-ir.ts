@@ -232,6 +232,11 @@ export type Operation = { readonly site: NodeOf<string> } & (
       readonly role: ImplicitRole | undefined;
       readonly arguments: readonly Argument[];
       readonly context: ContextFill;
+      /**
+       * Whether the code's author wrote it as a call: no call the language makes for a construct
+       * (`role`), nor one a desugaring built.
+       */
+      readonly written: boolean;
     }
   | {
       readonly op: 'callValue';
@@ -240,6 +245,8 @@ export type Operation = { readonly site: NodeOf<string> } & (
       readonly arguments: readonly Argument[];
       readonly context: ContextFill;
       readonly spreads: readonly number[];
+      /** As a `call`'s. */
+      readonly written: boolean;
       /**
        * Whether the callee may be an async function, whose frame holds what it is given: its type
        * gives a future, which tells no async function from a plain one giving a future.
@@ -309,8 +316,25 @@ export type Exit =
   | { readonly kind: 'return'; readonly value: ValueId | undefined; readonly site: NodeOf<string> }
   | { readonly kind: 'stop' };
 
+/**
+ * Where a statement begins in a block: before its operation `before`, or before its exit where
+ * that is past its last one.
+ */
+export interface StatementStart {
+  readonly before: number;
+  readonly statement: SyntaxNode;
+}
+
+/**
+ * - **`starts` are the statements beginning in it,** in order: a statement of a block, a block's
+ *   tail and a lambda's expression body where each stands, a loop's header once per pass, a `for`
+ *   also where it stands, before what it runs over. Only a build that records reads them
+ *   (lowering/flow/writer.ts). Beside the operations and not one of them: every analysis of a flow
+ *   reads its operations by position, and none has anything to read of where a statement begins.
+ */
 export interface FlowBlock {
   readonly operations: readonly Operation[];
+  readonly starts: readonly StatementStart[];
   readonly exit: Exit;
 }
 

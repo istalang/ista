@@ -19,6 +19,7 @@
 
 import { createRoot } from 'react-dom/client';
 import { ExamplePicker } from './examples/example-picker.tsx';
+import { EditorPlace } from './frame/editor-place.tsx';
 import type { WebFrame } from './frame/frame-seam.ts';
 import { type WebShellOptions, webShell } from './web-shell.ts';
 
@@ -35,12 +36,14 @@ export function createPlayground(
   const shell = webShell(options);
   const root = createRoot(place);
   root.render(
-    <div className="flex h-full min-h-0 flex-col">
-      <ExamplePicker shell={shell} />
-      <div className="min-h-0 flex-1">
-        <Frame view={shell.view} loadPanel={shell.loadPanel} source={{ editor: shell.editor }} />
-      </div>
-    </div>,
+    <Frame
+      view={shell.view}
+      loadPanel={shell.loadPanel}
+      source={{
+        editor: <EditorPlace editor={shell.editor} />,
+        examples: <ExamplePicker shell={shell} />,
+      }}
+    />,
   );
   return {
     dispose: () => {

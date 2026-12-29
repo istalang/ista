@@ -4,7 +4,6 @@
  * in page.ts (docs/work/playground/debts.md).
  */
 
-import { EditorPlace } from 'ista-playground/web/editor-place';
 import type { WebFrameProps } from 'ista-playground/web/frame';
 import { useCallback, useSyncExternalStore } from 'react';
 
@@ -26,8 +25,9 @@ export function BareFrame({ view, source }: WebFrameProps) {
   );
   const stands = run?.life === 'ended' ? `Ended: ${run.end?.how}` : (run?.life ?? words.none);
   return (
-    <div className="grid h-full min-h-0 grid-rows-[1fr_auto]">
-      <EditorPlace editor={source.editor} className="min-h-0" />
+    <div className="grid h-full min-h-0 grid-rows-[auto_1fr_auto]">
+      {source.examples}
+      <div className="min-h-0">{source.editor}</div>
       <div className="flex flex-wrap items-center gap-3 p-3">
         <button
           type="button"

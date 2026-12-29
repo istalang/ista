@@ -142,6 +142,10 @@ export class Session {
     if (session !== this.#seams.id) {
       return { kind: 'wrongSession' };
     }
+    // A command reaches a session from outside its process too, where no type holds it.
+    if (!Object.hasOwn(this.#commands, command.kind)) {
+      return refused(`A playground takes no '${String(command.kind)}'.`);
+    }
     const answer = await (
       this.#commands[command.kind] as (
         command: CommandOf<Kind>,
