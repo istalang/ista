@@ -263,6 +263,9 @@
       // The statement record is a part of the session beside run/ (docs/work/playground/contracts.md
       // §1), though one run's keeper alone holds it, since it lives and ends with that run.
       "src/playground/session/record/statement-record.ts",
+      // The one walk of a shown value's kinds, beside the type (`Shown`): a kind added there fails
+      // to compile here, whoever rewrites values, a playground's session today.
+      "src/runtime/run/compiled/recording/shown-parts.ts",
       // The fallible patterns' entry (§11.3): `match` and `is` are its only callers, both
       // expressions, but it stands by construct with the walk it drives (patterns/walk/), as
       // targets.ts does.
