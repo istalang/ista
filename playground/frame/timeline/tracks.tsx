@@ -7,10 +7,11 @@
  * diamond a timer to come, a filled amber diamond what is held.
  */
 
+import { streamOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
-import { glyphOf } from '../../view/ran.ts';
+import { NOT_SAVED, standingState } from '../../view/ran.ts';
 import type { Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
 
 const columnWidth = 84;
@@ -32,7 +33,6 @@ const marks: Readonly<Record<Mark['kind'], string>> = {
 const head =
   'sticky left-0 z-2 flex w-[268px] min-w-0 flex-none items-center gap-2 border-0 border-line border-r bg-pane pr-2.5 pl-3.5 text-left text-[13px] mid:w-[230px] small:w-[184px] small:gap-1.5 small:pr-1.5 small:pl-2';
 
-const NOT_SAVED = 'not saved';
 const NOTHING = 'Nothing has run yet';
 
 function TrackRow({
@@ -65,7 +65,7 @@ function TrackRow({
         onPress={onSelect}
       >
         <span className="flex-none" style={{ width: node.depth * indent }} />
-        <Glyph square={node.isStart} state={glyphOf(node, ended)} />
+        <Glyph square={node.isStart} state={standingState(node.standing, ended)} />
         <span className="truncate">{node.words}</span>
         {node.isStart ? (
           <span className="ml-auto whitespace-nowrap text-mute text-xs small:hidden">
@@ -143,7 +143,7 @@ export function Tracks({
         {tracks.map((track) => (
           <TrackRow
             ended={ended}
-            key={`${track.node.isStart ? 'start' : 'context'}:${track.node.standing.name}`}
+            key={streamOf(track.node.ran)}
             now={now}
             onPress={onPress}
             onSelect={() => onSelect(track)}

@@ -19,6 +19,7 @@ import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { decoded, writtenValue } from '../../kit/words/values.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { hasRan } from '../../view/ran.ts';
 import { endedWords } from '../../view/run.ts';
 import { Elsewhere } from '../shared/links.tsx';
 import { mayHaveMoved, siteWords } from '../shared/sites.ts';
@@ -113,9 +114,7 @@ function emptyWhy({ viewed }: BaseSession, mine: number): string {
   if (viewed.logs.length > 0) {
     return 'This context has not logged anything.';
   }
-  return viewed.starts.size + viewed.contexts.size > 0
-    ? 'The code has not called log yet.'
-    : 'Nothing has run yet.';
+  return hasRan(viewed) ? 'The code has not called log yet.' : 'Nothing has run yet.';
 }
 
 /** The lines drawn, `first` the place of the first among those matching; why there are none. */

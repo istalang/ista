@@ -1,11 +1,24 @@
 /**
- * How a run stands, in the page's words (the canvas, Words and Messages): how it ended, and where
- * a source line is, said the same in every panel and in the frame.
+ * How a run stands, read once for the frame and every panel (the canvas, Words and Messages):
+ * whether it is over and how it ended, and what refuses every start. Each place says it in its
+ * own words; what is the case is decided here alone.
  */
 
 import type { EventOf, RunEnd, Viewed } from '@istalang/ista/playground';
 import { functionName } from '../kit/words/names.ts';
-import type { BaseSession } from './base-session.ts';
+
+type Run = Pick<Viewed, 'run'>;
+
+/** Whether the run is over: what it left is shown, and nothing of it can be answered or moved. */
+export const isEnded = ({ run }: Run): boolean => run?.life === 'ended';
+
+/** How the run ended; undefined while it has not. */
+export function runEnd({ run }: Run): RunEnd | undefined {
+  return run?.life === 'ended' ? (run.end ?? { how: 'finished' }) : undefined;
+}
+
+/** Whether a run ended as the program or the person meant it to, and not by a failure. */
+export const endedWell = ({ how }: RunEnd): boolean => how === 'stopped' || how === 'finished';
 
 const ends: Readonly<Record<RunEnd['how'], string>> = {
   stopped: 'Stopped',
@@ -15,13 +28,41 @@ const ends: Readonly<Record<RunEnd['how'], string>> = {
   failed: 'The run ended',
 };
 
-/** How the run ended, as a panel's head says it; undefined while it has not. */
-export function endedWords({ run }: Pick<Viewed, 'run'>): string | undefined {
-  return run?.life === 'ended' ? ends[run.end?.how ?? 'finished'] : undefined;
+/** How the run ended, in a word or three; undefined while it has not. */
+export function endedWords(viewed: Run): string | undefined {
+  const end = runEnd(viewed);
+  return end && ends[end.how];
 }
 
-/** Whether the run is over: what it left is shown, and nothing of it can be answered or moved. */
-export const isEnded = ({ run }: Pick<Viewed, 'run'>): boolean => run?.life === 'ended';
+/** What every ended run is followed by, said wherever an end is. */
+export const BEGINS_CLEAN = 'The next start begins clean.';
+
+/** What refuses every start: a call nothing answers on the spot, or stand-ins that did not start. */
+export type StartRefusal =
+  | { readonly kind: 'unanswered'; readonly extern: string }
+  | { readonly kind: 'standIns'; readonly refusals: readonly string[] };
+
+export function startRefusal({ run }: Run): StartRefusal | undefined {
+  const { unanswered = [], refusals = [] } = run?.refused ?? {};
+  const [first] = unanswered;
+  if (first !== undefined) {
+    return { kind: 'unanswered', extern: functionName(first) };
+  }
+  return refusals.length > 0 ? { kind: 'standIns', refusals } : undefined;
+}
+
+export const CANNOT_START = 'The program cannot start';
+
+/** What refuses every start, as a button says it; undefined where nothing does. */
+export function refusalWords(viewed: Run): string | undefined {
+  const refusal = startRefusal(viewed);
+  if (refusal === undefined) {
+    return undefined;
+  }
+  return refusal.kind === 'unanswered'
+    ? `Nothing can start until something answers ${refusal.extern}.`
+    : 'Nothing can start until every stand-in has started.';
+}
 
 /** The name of the function a call's key spells, or a stand-in's own title of the call. */
 export function callWords({ key, words }: EventOf<'call'>): string {
@@ -37,13 +78,3 @@ export const mainRuns = (viewed: Pick<Viewed, 'starts' | 'run'>): boolean =>
 
 /** Whether the run started with the program's `main`. */
 export const ranMain = ({ starts }: Pick<Viewed, 'starts'>): boolean => starts.has(mainStart);
-
-/** What refuses every start, as the run says it; undefined where nothing does. */
-export function refusalWords({ viewed }: Pick<BaseSession, 'viewed'>): string | undefined {
-  const { unanswered = [], refusals = [] } = viewed.run?.refused ?? {};
-  const [first] = unanswered;
-  if (first !== undefined) {
-    return `Nothing can start until something answers ${functionName(first)}.`;
-  }
-  return refusals.length > 0 ? 'Nothing can start until every stand-in has started.' : undefined;
-}

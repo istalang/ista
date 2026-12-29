@@ -17,9 +17,10 @@ import { Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
-import { functionName } from '../../kit/words/names.ts';
+import { functionName, standingOf } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
+import { errorsOf } from '../../view/build.ts';
 import { recordOf, useReplay } from '../../view/replay.ts';
 import { isEnded } from '../../view/run.ts';
 import { type Marks, replayMarks, standingMarks } from '../shared/line-marks.ts';
@@ -50,9 +51,7 @@ function Section({
 }
 
 function Errors({ session }: { readonly session: BaseSession }): ReactNode {
-  const errors = (session.viewed.build?.diagnostics ?? []).filter(
-    ({ severity }) => severity === 'error',
-  );
+  const errors = errorsOf(session.viewed.build);
   if (errors.length === 0 || session.read === undefined) {
     return null;
   }
@@ -204,8 +203,7 @@ function Selected({
   const steps = useSteps(session, replayed);
   const frame = shownFrame(stack);
   const site = frame?.site;
-  const standing = 'start' in ran ? viewed.starts.get(ran.start) : viewed.contexts.get(ran.context);
-  const { error } = standing ?? {};
+  const { error } = standingOf(ran, viewed) ?? {};
   return (
     <>
       {site === undefined ? null : (

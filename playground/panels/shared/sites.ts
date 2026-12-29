@@ -3,9 +3,7 @@
  * and whether the lines shown may have moved since the build that runs.
  */
 
-import type { BuildShown, EventOf, Viewed } from '@istalang/ista/playground';
-
-type Site = NonNullable<EventOf<'save'>['site']>;
+import type { BuildShown, Site, Viewed } from '@istalang/ista/playground';
 
 /** Whether the lines shown are of a build older than the code, so they may have moved. */
 export function mayHaveMoved({ build }: Pick<Viewed, 'build'>): boolean {

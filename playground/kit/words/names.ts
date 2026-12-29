@@ -39,6 +39,14 @@ export interface Ran {
   readonly contexts: ReadonlyMap<string, EventOf<'context'>>;
 }
 
+/** How `ran` stands, as the page last heard; undefined where it holds nothing of it. */
+export function standingOf(
+  ran: RanBy,
+  { starts, contexts }: Ran,
+): EventOf<'start' | 'context'> | undefined {
+  return 'start' in ran ? starts.get(ran.start) : contexts.get(ran.context);
+}
+
 /** What `ran` names, in the page's words; its bare name where the page holds nothing of it. */
 export function ranWords(ran: RanBy, { starts, contexts }: Ran): string {
   if ('start' in ran) {

@@ -4,7 +4,8 @@
  * Clock panel, its tab's count and the timeline's marks.
  */
 
-import type { EventOf, TimerNamed, Viewed, WaitShown } from '@istalang/ista/playground';
+import type { TimerNamed, Viewed, WaitShown } from '@istalang/ista/playground';
+import { standingOf } from '../kit/words/names.ts';
 
 export interface TimerDue extends TimerNamed {
   /** Due already, and held: paused, nothing passes until a step. */
@@ -12,18 +13,11 @@ export interface TimerDue extends TimerNamed {
   readonly wait: WaitShown | undefined;
 }
 
-function standingOf(
-  { of }: TimerNamed,
-  { starts, contexts }: Viewed,
-): EventOf<'start' | 'context'> | undefined {
-  return 'start' in of ? starts.get(of.start) : contexts.get(of.context);
-}
-
 /** Every timer waiting, in firing order. */
 export function timersOf(viewed: Viewed): readonly TimerDue[] {
   return viewed.timers.map((timer) => ({
     ...timer,
-    wait: standingOf(timer, viewed)?.waits.find(
+    wait: standingOf(timer.of, viewed)?.waits.find(
       ({ kind, until }) => kind === 'timer' && until === timer.at,
     ),
   }));

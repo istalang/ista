@@ -35,3 +35,6 @@ export function externOf(
 ): InterfaceExtern | undefined {
   return described?.externs.find(({ key }) => key === call.key);
 }
+
+/** How an open call nothing answers yet is said, in To answer and in Calls alike. */
+export const NOBODY_YET = 'Nobody yet';

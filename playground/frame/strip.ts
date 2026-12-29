@@ -8,6 +8,14 @@
 
 import type { Viewed } from '@istalang/ista/playground';
 import type { ButtonTone } from '../kit/blocks/button.tsx';
+import {
+  type BuildStanding,
+  buildStanding,
+  compilingWords,
+  errorsWords,
+  NO_BUILD,
+} from '../view/build.ts';
+import { startRefusal } from '../view/run.ts';
 
 export type StripDo = 'reset' | 'keep' | 'tryAgain' | 'copy' | 'takeBuild' | 'stay' | 'dismiss';
 
@@ -31,12 +39,12 @@ export interface StripOwn {
   readonly note: string | undefined;
 }
 
-function refusedStrip({ run }: Viewed): StripShown | undefined {
-  const refusals = run?.refused?.refusals ?? [];
-  if (refusals.length === 0) {
+function refusedStrip(viewed: Viewed): StripShown | undefined {
+  const refusal = startRefusal(viewed);
+  if (refusal?.kind !== 'standIns') {
     return undefined;
   }
-  const error = refusals.join(' ');
+  const error = refusal.refusals.join(' ');
   return {
     tone: 'err',
     words: `${error} Nothing was started.`,
@@ -49,29 +57,26 @@ function refusedStrip({ run }: Viewed): StripShown | undefined {
 }
 
 function buildStrip({ build }: Viewed, stayedBehind: number | undefined): StripShown | undefined {
-  const using = build?.taken?.number;
-  if (build === undefined || using === undefined) {
-    return undefined;
-  }
-  if (build.stale) {
-    const errors = build.diagnostics.filter(({ severity }) => severity === 'error').length;
+  const standing = buildStanding(build);
+  if (standing.kind === 'behind') {
     return {
       tone: 'err',
-      words: `The code has ${errors === 1 ? 'one error' : `${errors} errors`}. You are still using build ${using}, which does not include your last edits.`,
+      words: `The code has ${errorsWords(standing.errors)}. You are still using build ${standing.using}, which does not include your last edits.`,
       actions: [],
     };
   }
-  const offered = build.offered?.number;
-  return offered === undefined || offered === stayedBehind
-    ? undefined
-    : {
-        tone: 'ice',
-        words: `Build ${offered} is ready. Switching starts clean: what is running ends, and the clock and every panel start over.`,
-        actions: [
-          { title: `Switch to build ${offered}`, tone: 'primary', does: 'takeBuild' },
-          { title: `Stay on build ${using}`, tone: 'plain', does: 'stay' },
-        ],
-      };
+  if (standing.kind !== 'offered' || standing.offered === stayedBehind) {
+    return undefined;
+  }
+  const { using, offered } = standing;
+  return {
+    tone: 'ice',
+    words: `Build ${offered} is ready. Switching starts clean: what is running ends, and the clock and every panel start over.`,
+    actions: [
+      { title: `Switch to build ${offered}`, tone: 'primary', does: 'takeBuild' },
+      { title: `Stay on build ${using}`, tone: 'plain', does: 'stay' },
+    ],
+  };
 }
 
 export function stripOf(
@@ -102,22 +107,28 @@ export function stripOf(
   );
 }
 
-/** How the build stands, as the header's badge says it. */
-export function buildWords({ build }: Viewed): {
+const badges: {
+  readonly [Kind in BuildStanding['kind']]: (
+    standing: BuildStanding & { kind: Kind },
+  ) => BuildBadge;
+} = {
+  compiling: ({ number }) => ({ words: compilingWords(number), tone: 'wait' }),
+  broken: () => ({ words: NO_BUILD, tone: 'fail' }),
+  behind: ({ using }) => ({ words: `Build ${using}, behind your code`, tone: 'held' }),
+  offered: ({ using, offered }) => ({
+    words: `Build ${using}, build ${offered} is ready`,
+    tone: 'held',
+  }),
+  current: ({ using }) => ({ words: `Build ${using}, up to date`, tone: 'done' }),
+};
+
+interface BuildBadge {
   readonly words: string;
   readonly tone: 'wait' | 'fail' | 'held' | 'done';
-} {
-  const using = build?.taken?.number;
-  if (build === undefined || using === undefined) {
-    const failed = build?.diagnostics.some(({ severity }) => severity === 'error') === true;
-    return failed
-      ? { words: 'No build yet', tone: 'fail' }
-      : { words: `Compiling build ${(build?.latest ?? 0) + 1}`, tone: 'wait' };
-  }
-  if (build.stale) {
-    return { words: `Build ${using}, behind your code`, tone: 'held' };
-  }
-  return build.offered === undefined
-    ? { words: `Build ${using}, up to date`, tone: 'done' }
-    : { words: `Build ${using}, build ${build.offered.number} is ready`, tone: 'held' };
+}
+
+/** How the build stands, as the header's badge says it. */
+export function buildWords({ build }: Viewed): BuildBadge {
+  const standing = buildStanding(build);
+  return (badges[standing.kind] as (standing: BuildStanding) => BuildBadge)(standing);
 }

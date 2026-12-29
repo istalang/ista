@@ -11,20 +11,28 @@
  *   dressed as something else.
  */
 
-import type { EventOf, RunEnd, Viewed } from '@istalang/ista/playground';
+import { type EventOf, type RunEnd, sameRan, type Viewed } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
-import { functionName, ranWords } from '../../kit/words/names.ts';
-import { ranTree } from '../../view/ran.ts';
+import { ranWords } from '../../kit/words/names.ts';
+import { buildStanding, compilingWords, errorsWords, NO_BUILD } from '../../view/build.ts';
+import { hasRan, ranTree, type StandingState, stateWord } from '../../view/ran.ts';
 import { type Replay, recordOf } from '../../view/replay.ts';
-import { callWords, ranMain } from '../../view/run.ts';
+import {
+  BEGINS_CLEAN,
+  CANNOT_START,
+  callWords,
+  endedWell,
+  endedWords,
+  ranMain,
+  runEnd,
+  startRefusal,
+} from '../../view/run.ts';
 import { timersOf } from '../../view/timers.ts';
 
 export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };
   readonly message?: string;
 }
-
-const CLEAN = 'The next start begins clean.';
 
 const counted = (count: number, what: string): string[] => {
   if (count === 0) {
@@ -34,36 +42,30 @@ const counted = (count: number, what: string): string[] => {
 };
 
 function noBuild(build: EventOf<'build'> | undefined): Status | undefined {
-  if (build === undefined) {
-    return { pill: { words: 'Compiling the first build', tone: 'ice' } };
+  const built = buildStanding(build);
+  if (built.kind === 'compiling') {
+    return { pill: { words: compilingWords(built.number), tone: 'ice' } };
   }
-  if (build.taken !== undefined) {
-    return undefined;
-  }
-  const errors = build.diagnostics.filter(({ severity }) => severity === 'error').length;
-  return errors === 0
-    ? { pill: { words: `Compiling build ${build.latest + 1}`, tone: 'ice' } }
-    : {
-        pill: { words: 'No build yet', tone: 'red' },
-        message: `The code has ${counted(errors, 'error').join('')}, and there is no earlier build to fall back on. It can run once ${errors === 1 ? 'it is' : 'they are'} fixed.`,
-      };
+  return built.kind === 'broken'
+    ? {
+        pill: { words: NO_BUILD, tone: 'red' },
+        message: `The code has ${errorsWords(built.errors)}, and there is no earlier build to fall back on. It can run once ${built.errors === 1 ? 'it is' : 'they are'} fixed.`,
+      }
+    : undefined;
 }
 
-function refused({ run }: Viewed): Status | undefined {
-  const { unanswered = [], refusals = [] } = run?.refused ?? {};
-  const [first] = unanswered;
-  if (first !== undefined) {
-    return {
-      pill: { words: 'The program cannot start', tone: 'red' },
-      message: `Nothing answers ${functionName(first)}. It is an extern fn, so it must answer on the spot, and you cannot be asked. Add a host module that answers it.`,
-    };
+function refused(viewed: Viewed): Status | undefined {
+  const refusal = startRefusal(viewed);
+  if (refusal === undefined) {
+    return undefined;
   }
-  return refusals.length === 0
-    ? undefined
-    : {
-        pill: { words: 'The program cannot start', tone: 'red' },
-        message: `${refusals.join(' ')} Nothing was started: a program never runs with a stand-in missing.`,
-      };
+  return {
+    pill: { words: CANNOT_START, tone: 'red' },
+    message:
+      refusal.kind === 'unanswered'
+        ? `Nothing answers ${refusal.extern}. It is an extern fn, so it must answer on the spot, and you cannot be asked. Add a host module that answers it.`
+        : `${refusal.refusals.join(' ')} Nothing was started: a program never runs with a stand-in missing.`,
+  };
 }
 
 function replaying(viewed: Viewed, replay: Replay): Status {
@@ -85,44 +87,36 @@ const closed = /[.!?]$/u;
 /** A message of the program's or the runner's as a sentence of the page's: closed, once. */
 const sentence = (message: string): string => (closed.test(message) ? message : `${message}.`);
 
+const LAST_HELD = 'Panels show what they last held.';
+
+/** Why the run ended, and what is left of it. */
 const endings: {
-  readonly [How in RunEnd['how']]: (end: RunEnd & { how: How }, viewed: Viewed) => Status;
+  readonly [How in RunEnd['how']]: (end: RunEnd & { how: How }, viewed: Viewed) => string;
 } = {
-  stopped: () => ({
-    pill: { words: 'Stopped', tone: 'plain' },
-    message: `Panels show what they last held. ${CLEAN}`,
-  }),
-  finished: () => ({
-    pill: { words: 'Ended', tone: 'plain' },
-    message: `Panels show what they last held. ${CLEAN}`,
-  }),
+  stopped: () => LAST_HELD,
+  finished: () => LAST_HELD,
   crashed: ({ call }, viewed) => {
     const crashed = viewed.calls.get(call);
     const what = crashed === undefined ? `Call ${call}` : callWords(crashed);
     const why = crashed?.outcome?.kind === 'crash' ? `: ${crashed.outcome.message}` : '';
     const main = ranMain(viewed) ? 'main makes the calls for its contexts, so main failed. ' : '';
-    return {
-      pill: { words: 'The run ended', tone: 'red' },
-      message: `${what} crashed${why}. ${main}Each context is at its last save. ${CLEAN}`,
-    };
+    return `${what} crashed${why}. ${main}Each context is at its last save.`;
   },
-  panicked: ({ start, message }, viewed) => ({
-    pill: { words: 'The run ended', tone: 'red' },
-    message: `${ranWords({ start }, viewed)} panicked: ${sentence(message)} Each context is at its last save. ${CLEAN}`,
-  }),
-  failed: ({ message }) => ({
-    pill: { words: 'The run ended', tone: 'red' },
-    message: `The runner failed: ${sentence(message)} ${CLEAN}`,
-  }),
+  panicked: ({ start, message }, viewed) =>
+    `${ranWords({ start }, viewed)} panicked: ${sentence(message)} Each context is at its last save.`,
+  failed: ({ message }) => `The runner failed: ${sentence(message)}`,
 };
 
 function ended(viewed: Viewed): Status | undefined {
-  const { run } = viewed;
-  if (run?.life !== 'ended') {
+  const end = runEnd(viewed);
+  if (end === undefined) {
     return undefined;
   }
-  const end: RunEnd = run.end ?? { how: 'finished' };
-  return (endings[end.how] as (end: RunEnd, viewed: Viewed) => Status)(end, viewed);
+  const why = (endings[end.how] as (end: RunEnd, viewed: Viewed) => string)(end, viewed);
+  return {
+    pill: { words: endedWords(viewed) ?? '', tone: endedWell(end) ? 'plain' : 'red' },
+    message: `${why} ${BEGINS_CLEAN}`,
+  };
 }
 
 function paused(viewed: Viewed): Status {
@@ -135,29 +129,24 @@ function paused(viewed: Viewed): Status {
   };
 }
 
-const selectedWords = {
-  running: 'Running',
-  waiting: 'Waiting',
-  finished: 'Returned',
-  failed: 'Failed',
-} as const;
+const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+
+const tones: Readonly<Record<StandingState, PillTone>> = {
+  running: 'plain',
+  waiting: 'ice',
+  finished: 'plain',
+  failed: 'red',
+  ended: 'plain',
+};
 
 function selected(viewed: Viewed): Status | undefined {
-  const node = ranTree(viewed).find(
-    ({ ran }) => JSON.stringify(ran) === JSON.stringify(viewed.selection),
-  );
+  const node = ranTree(viewed).find(({ ran }) => sameRan(ran, viewed.selection));
   if (node === undefined) {
     return undefined;
   }
   const { state, error } = node.standing;
-  const tones: Readonly<Record<typeof state, PillTone>> = {
-    running: 'plain',
-    waiting: 'ice',
-    finished: 'plain',
-    failed: 'red',
-  };
   return {
-    pill: { words: selectedWords[state], tone: tones[state] },
+    pill: { words: capital(stateWord(state)), tone: tones[state] },
     ...(error === undefined ? {} : { message: error.message }),
   };
 }
@@ -178,7 +167,7 @@ function live(viewed: Viewed): Status | undefined {
 
 function standing(viewed: Viewed, hasEditor: boolean): Status {
   const waiting = ranTree(viewed).filter((node) => node.standing.state === 'waiting').length;
-  if (viewed.starts.size + viewed.contexts.size > 0) {
+  if (hasRan(viewed)) {
     return { pill: { words: `${waiting} waiting`, tone: 'ice' } };
   }
   return {

@@ -20,6 +20,7 @@ import type { LoadPanel } from '../kit/panel.ts';
 import { useViewed } from '../kit/use-playground.ts';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, baseSessionOf, type ReadSource, tell } from '../view/base-session.ts';
+import { copyText } from './clipboard.ts';
 import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
 import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
@@ -141,7 +142,7 @@ function useStrip(
     keep: () => setResetAsked(false),
     tryAgain: () => tell(session, { kind: 'tryAgain' }),
     copy: () => {
-      navigator.clipboard?.writeText(strip?.copied ?? '').catch(() => undefined);
+      copyText(strip?.copied ?? '');
     },
     takeBuild: () => tell(session, { kind: 'takeBuild' }),
     stay: () => setStayed(offered),

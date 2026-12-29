@@ -4,14 +4,21 @@
  * row leads to where it is answered: the clock, the calls to answer, the context waited for.
  */
 
-import { type EventOf, sameRan, type WaitShown } from '@istalang/ista/playground';
+import { type EventOf, sameRan, streamOf, type WaitShown } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { glyphOf, hideReturnedKey, ranTree, standingWords } from '../../view/ran.ts';
+import {
+  EVERYTHING,
+  hideReturnedKey,
+  NOT_SAVED,
+  ranTree,
+  standingState,
+  stateWord,
+} from '../../view/ran.ts';
 import { callWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
 
@@ -81,9 +88,6 @@ function sinceWords(wait: WaitShown, now: number): string {
   return `since ${since}${wait.until === undefined ? '' : `, until ${dayAndTime(wait.until, year)}`}`;
 }
 
-const NOT_SAVED = 'not saved';
-const EVERYTHING = 'Everything';
-
 export function Contexts({
   session,
   none,
@@ -112,12 +116,12 @@ export function Contexts({
         const isOn = sameRan(node.ran, viewed.selection);
         const failed = node.standing.state === 'failed';
         return (
-          <div key={`${node.isStart ? 'start' : 'context'}:${node.standing.name}`}>
+          <div key={streamOf(node.ran)}>
             <Row
               depth={node.depth}
-              end={standingWords(node, ended)}
+              end={stateWord(standingState(node.standing, ended))}
               endTone={failed ? 'err' : 'mute'}
-              glyph={<Glyph square={node.isStart} state={glyphOf(node, ended)} />}
+              glyph={<Glyph square={node.isStart} state={standingState(node.standing, ended)} />}
               isCurrent={isOn}
               isOn={isOn}
               onPress={() => session.select(node.ran)}

@@ -9,7 +9,15 @@ import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Replay } from '../../view/replay.ts';
-import { callWords } from '../../view/run.ts';
+import {
+  BEGINS_CLEAN,
+  CANNOT_START,
+  callWords,
+  endedWell,
+  endedWords,
+  runEnd,
+  startRefusal,
+} from '../../view/run.ts';
 
 /** What `step` lets through, in words; undefined where a step lets nothing through. */
 export function nextWords(
@@ -29,19 +37,15 @@ export function nextWords(
     : `the answer to ${callWords(call)} for ${ranWords(call.by, viewed)}`;
 }
 
-const CLEAN = 'The next start begins clean.';
-
-function overWords({ run }: Viewed): string | undefined {
-  if (run?.refused !== undefined) {
-    return 'The program cannot start.';
+function overWords(viewed: Viewed): string | undefined {
+  if (startRefusal(viewed) !== undefined) {
+    return `${CANNOT_START}.`;
   }
-  if (run?.life !== 'ended') {
+  const end = runEnd(viewed);
+  if (end === undefined) {
     return undefined;
   }
-  const how = run.end?.how;
-  return how === 'stopped' || how === 'finished' || how === undefined
-    ? `The program is over. ${CLEAN}`
-    : `The run ended. ${CLEAN}`;
+  return `${endedWell(end) ? 'The program is over' : endedWords(viewed)}. ${BEGINS_CLEAN}`;
 }
 
 function liveWords(viewed: Viewed): string {

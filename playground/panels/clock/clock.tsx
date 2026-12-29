@@ -9,6 +9,7 @@
  * - Times are typed and shown in UTC, as the program's clock has them.
  */
 
+import { streamOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Input, Label, TextField } from 'react-aria-components';
 import { Badge } from '../../kit/blocks/badge.tsx';
@@ -27,6 +28,7 @@ import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime, durations, untilWords, yearOf } from '../../kit/words/times.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
+import { hasRan } from '../../view/ran.ts';
 import { endedWords, isEnded } from '../../view/run.ts';
 import type { TimerDue } from '../../view/timers.ts';
 import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
@@ -231,7 +233,7 @@ function emptyWhy({ viewed }: BaseSession, elsewhere: number): string {
   if (elsewhere > 0) {
     return 'This context is not waiting for a time.';
   }
-  return viewed.starts.size + viewed.contexts.size > 0
+  return hasRan(viewed)
     ? 'What is running does not wait for a time right now.'
     : 'Nothing has run yet.';
 }
@@ -265,7 +267,7 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
                 {inside.map((timer) => (
                   <TimerRow
                     ended={ended}
-                    key={`${JSON.stringify(timer.of)}:${timer.at}`}
+                    key={`${streamOf(timer.of)}:${timer.at}`}
                     now={now ?? 0}
                     session={session}
                     timer={timer}

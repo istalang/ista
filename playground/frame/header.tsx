@@ -7,18 +7,17 @@
  * - The choice of a context lists what the debugger's tree does, in its order.
  */
 
-import { sameRan } from '@istalang/ista/playground';
+import { sameRan, streamOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../kit/blocks/badge.tsx';
 import { Button } from '../kit/blocks/button.tsx';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../view/base-session.ts';
-import { ranTree, standingWords } from '../view/ran.ts';
+import { EVERYTHING, hasRan, ranTree, standingState, stateWord } from '../view/ran.ts';
 import { isEnded, mainRuns, refusalWords } from '../view/run.ts';
 import type { Theme } from './layout.ts';
 import { buildWords } from './strip.ts';
 
-const EVERYTHING = 'Everything';
 const CONTEXT = 'Context';
 const RUN = 'Run main';
 const RESET = 'Reset…';
@@ -43,8 +42,8 @@ function ContextChoice({ session }: { readonly session: BaseSession }): ReactNod
       >
         <option value={-1}>{EVERYTHING}</option>
         {nodes.map((node, at) => (
-          <option key={`${node.isStart ? 'start' : 'context'}:${node.standing.name}`} value={at}>
-            {`${emSpace.repeat(node.depth)}${node.words} (${standingWords(node, ended)})`}
+          <option key={streamOf(node.ran)} value={at}>
+            {`${emSpace.repeat(node.depth)}${node.words} (${stateWord(standingState(node.standing, ended))})`}
           </option>
         ))}
       </select>
@@ -86,8 +85,8 @@ export function Header({
   const { viewed } = session;
   const build = buildWords(viewed);
   const taken = viewed.build?.taken;
-  const hasRun = viewed.starts.size + viewed.contexts.size > 0;
-  const cannotRun = taken === undefined || refusalWords(session) !== undefined || mainRuns(viewed);
+  const hasRun = hasRan(viewed);
+  const cannotRun = taken === undefined || refusalWords(viewed) !== undefined || mainRuns(viewed);
   return (
     <header className="flex min-h-14 items-center gap-3.5 border-line border-b bg-pane px-4 py-2 small:flex-wrap small:gap-x-2.5 small:gap-y-2 small:px-3">
       <a

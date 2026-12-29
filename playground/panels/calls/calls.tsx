@@ -14,9 +14,10 @@ import { Blocks, Card, Empty, Heading, PanelHead } from '../../kit/blocks/layout
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
+import { hasRan } from '../../view/ran.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
-import { askedWords, describedOf } from '../shared/call-values.ts';
+import { askedWords, describedOf, NOBODY_YET } from '../shared/call-values.ts';
 import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
 import { mayHaveMoved } from '../shared/sites.ts';
 import { callsMade, grouped } from './calls-made.ts';
@@ -42,7 +43,7 @@ function whoOf(call: Call, ended: boolean): Who {
   }
   const { answerer } = call;
   if (answerer === undefined) {
-    return ended ? { words: 'Never answered', tone: 'off' } : { words: 'Nobody yet', tone: 'held' };
+    return ended ? { words: 'Never answered', tone: 'off' } : { words: NOBODY_YET, tone: 'held' };
   }
   if (answerer.kind === 'person') {
     return { words: 'You', tone: 'you' };
@@ -105,7 +106,7 @@ const counted = (count: number) => `${count} call${count === 1 ? '' : 's'}`;
 export function Calls({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
   const { inside, elsewhere } = callsMade(viewed);
-  const hasRun = viewed.starts.size + viewed.contexts.size > 0;
+  const hasRun = hasRan(viewed);
   return (
     <>
       <PanelHead

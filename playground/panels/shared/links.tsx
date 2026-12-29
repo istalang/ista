@@ -3,15 +3,13 @@
  * under a panel's rows saying how many more the selection leaves out.
  */
 
-import type { EventOf, RanBy } from '@istalang/ista/playground';
+import type { RanBy, Site } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Button, LinkButton } from '../../kit/blocks/button.tsx';
 import { Actions } from '../../kit/blocks/layout.tsx';
 import { ranWords } from '../../kit/words/names.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { mayHaveMoved, siteWords } from './sites.ts';
-
-type Site = NonNullable<EventOf<'save'>['site']>;
 
 /** A source line, going to it in the page. */
 export function SiteLink({

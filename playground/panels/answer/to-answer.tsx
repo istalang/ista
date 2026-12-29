@@ -11,16 +11,14 @@ import { Button } from '../../kit/blocks/button.tsx';
 import { Blocks, Card, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
 import { usePageState } from '../../kit/page-state.ts';
-import { dayAndTime, span, yearOf } from '../../kit/words/times.ts';
+import { dayAndTime, durations, span, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { openCalls } from '../../view/calls.ts';
 import { callWords, endedWords, isEnded } from '../../view/run.ts';
-import { askedWords, describedOf, externOf } from '../shared/call-values.ts';
+import { askedWords, describedOf, externOf, NOBODY_YET } from '../shared/call-values.ts';
 import { Elsewhere, RanLink, SiteLink } from '../shared/links.tsx';
 import { mayHaveMoved } from '../shared/sites.ts';
 import { AnswerForm } from './answer-form.tsx';
-
-const minute = 60_000;
 
 /** Why there is nothing to answer, as the run stands. */
 function emptyWhy({ viewed }: BaseSession, elsewhere: number): string {
@@ -38,7 +36,6 @@ function emptyWhy({ viewed }: BaseSession, elsewhere: number): string {
 const ANSWER = 'Answer';
 const NEVER = 'Never answered';
 const ANSWERING = 'You are answering';
-const NOBODY = 'Nobody yet';
 
 export function ToAnswer({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
@@ -61,7 +58,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
             const mine = !ended && answering === call.call;
             const waited = now - call.asked;
             const canAnswer = !(mine || ended);
-            const standing = mine ? ANSWERING : NOBODY;
+            const standing = mine ? ANSWERING : NOBODY_YET;
             return (
               <div className="flex flex-col gap-3.5" key={call.call}>
                 <Card>
@@ -90,7 +87,7 @@ export function ToAnswer({ session }: { readonly session: BaseSession }): ReactN
                       }
                       mono={true}
                       number={String(call.call)}
-                      sub={`Since ${dayAndTime(call.asked, yearOf(now))}${waited >= minute ? `, ${span(waited)} ago` : ''}`}
+                      sub={`Since ${dayAndTime(call.asked, yearOf(now))}${waited >= durations.minutes ? `, ${span(waited)} ago` : ''}`}
                       title={callWords(call)}
                     />
                   </List>

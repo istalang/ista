@@ -10,20 +10,13 @@
  * - A pure reading of the view: the component only draws it.
  */
 
-import {
-  type EventOf,
-  type RanBy,
-  sameRan,
-  type TimerNamed,
-  type Viewed,
-} from '@istalang/ista/playground';
-import { dayAndTime, yearOf } from '../../kit/words/times.ts';
+import type { Site } from '@istalang/ista/playground';
+import { type RanBy, sameRan, type TimerNamed, type Viewed } from '@istalang/ista/playground';
+import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import { type RanNode, ranTree } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
 import { scopeOf } from '../../view/scope.ts';
 import { timersOf } from '../../view/timers.ts';
-
-type Site = NonNullable<EventOf<'save'>['site']>;
 
 /** What a press on a mark does. */
 export type MarkPress =
@@ -137,10 +130,10 @@ function coming(viewed: Viewed, year: number): Happened[] {
 
 function labelsOf(times: readonly number[], year: number): string[] {
   return times.map((time, at) => {
-    const whole = dayAndTime(time, year);
     const before = times[at - 1];
-    const [day = '', clock = whole] = whole.split(', ');
-    return before !== undefined && dayAndTime(before, year).startsWith(`${day},`) ? clock : whole;
+    return before !== undefined && dayOf(before) === dayOf(time)
+      ? clockTime(time)
+      : dayAndTime(time, year);
   });
 }
 

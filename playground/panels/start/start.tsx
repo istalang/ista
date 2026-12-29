@@ -19,7 +19,7 @@ import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
 import { functionName } from '../../kit/words/names.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { isEnded, mainRuns, refusalWords } from '../../view/run.ts';
+import { BEGINS_CLEAN, isEnded, mainRuns, refusalWords } from '../../view/run.ts';
 
 interface Typing {
   readonly drafts: Readonly<Record<string, Draft>>;
@@ -109,7 +109,7 @@ function StartForm({
         </div>
       )}
       <Actions>
-        <Button isDisabled={refusalWords(session) !== undefined} onPress={begin} tone="primary">
+        <Button isDisabled={refusalWords(viewed) !== undefined} onPress={begin} tone="primary">
           {isMain ? 'Run main' : `Start ${functionName(start.key)}`}
         </Button>
       </Actions>
@@ -121,8 +121,7 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
   const { viewed } = session;
   const build = viewed.build?.taken;
   const [open, setOpen] = usePageState<string | undefined>('start:open', build?.main);
-  const top =
-    refusalWords(session) ?? (isEnded(viewed) ? 'The next start begins clean.' : undefined);
+  const top = refusalWords(viewed) ?? (isEnded(viewed) ? BEGINS_CLEAN : undefined);
   return (
     <>
       <PanelHead about="The functions of this program you may call." title="Start" />

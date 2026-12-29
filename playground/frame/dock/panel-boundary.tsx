@@ -11,6 +11,7 @@
 import { Component, type ReactNode } from 'react';
 import { Button } from '../../kit/blocks/button.tsx';
 import { Blocks, ErrorBox } from '../../kit/blocks/layout.tsx';
+import { copyText } from '../clipboard.ts';
 
 interface Props {
   readonly onReload: () => void;
@@ -24,11 +25,6 @@ interface State {
 const RELOAD = 'Reload this panel';
 const COPY = 'Copy the error';
 const ONLY_THIS = 'Only this panel is affected. Your program and the other panels go on.';
-
-/** Puts `text` on the clipboard, where the page may: a page not allowed to simply does not. */
-function copied(text: string): void {
-  navigator.clipboard?.writeText(text).catch(() => undefined);
-}
 
 /** A panel's failure, said in its place. */
 export function PanelFailure({
@@ -44,7 +40,7 @@ export function PanelFailure({
     <Blocks>
       <ErrorBox message={message} title={title} why={ONLY_THIS}>
         <Button onPress={onReload}>{RELOAD}</Button>
-        <Button onPress={() => copied(message)} tone="ghost">
+        <Button onPress={() => copyText(message)} tone="ghost">
           {COPY}
         </Button>
       </ErrorBox>
