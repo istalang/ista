@@ -270,10 +270,10 @@ class RunnerLoop {
   }
 }
 
-/** Runs a runner on `channel`, loading modules through `imported`. */
 /** The arguments a JSON text holds, as a start and a call take them. */
 const argumentsOf = (json: string) => decodeJson(json, undefined, 'exact') as readonly unknown[];
 
+/** Runs a runner on `channel`, loading modules through `imported`. */
 export function runner(
   { send, receive }: Channel<Told, Ask>,
   imported: Imported = (url) => import(/* @vite-ignore */ url),
