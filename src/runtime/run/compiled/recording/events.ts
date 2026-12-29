@@ -31,12 +31,6 @@ export type FutureOf =
   | { readonly kind: 'call' }
   | { readonly kind: 'context'; readonly name: string };
 
-/**
- * A value as the record holds it: a plain value as it is; a composite by its parts, cut where it
- * passes a size (`shown.ts`), so `length` and `size` say how many there are, not how many are
- * shown, and `cut` stands for a part left out where its place must be kept; what has an identity by
- * its id, never a copy: a future with what it is of and, for an async call's, that call's frame.
- */
 /** A text past the size: its start, and how long it is. */
 export interface CutText {
   readonly kind: 'text';
@@ -44,6 +38,12 @@ export interface CutText {
   readonly length: number;
 }
 
+/**
+ * A value as the record holds it: a plain value as it is; a composite by its parts, cut where it
+ * passes a size (`shown.ts`), so `length` and `size` say how many there are, not how many are
+ * shown, and `cut` stands for a part left out where its place must be kept; what has an identity by
+ * its id, never a copy: a future with what it is of and, for an async call's, that call's frame.
+ */
 export type Shown =
   | null
   | boolean
