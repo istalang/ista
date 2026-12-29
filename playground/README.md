@@ -75,8 +75,11 @@ session's events (`viewOf`).
 - **The editor is the one writer of the text.** It sends ranged edits to the language server; a
   build is asked of a document version and waits for the server to hold it. Opening an example is
   the editor's own edit, after the session is told whose host modules the next build lists.
-- **Monaco with its own language-server client** (`web/editor/`), colours from the server's
-  semantic tokens; Monaco's own worker is an entry (`web/editor/editor.worker.ts`).
+- **Monaco with its own language-server client** (`web/editor/`), coloured by the server's
+  semantic tokens in the design's colours, read where the editor stands in the frame, so it
+  follows the frame's theme; Monaco's own worker is an entry (`web/editor/editor.worker.ts`).
+- **The frame is given** (`frame`): a page's is `Frame`; the shell's own browser tests give a
+  stub, and `web/framed.nightly.test.ts` tests the two together.
 - The workspace's `exports` (`package.json`) are what a page outside it imports; it stays private,
   never published.
 

@@ -7,6 +7,9 @@
  *   cannot be given the design's variables. They are read as the browser computes them at the
  *   editor's place and painted to a pixel, the one way a browser gives any colour (an `oklch`
  *   one) as red, green and blue.
+ * - **Only these colours:** Monaco's stock colours for a kind of token are left out (`inherit`),
+ *   since a kind the design names no colour for is plain text, in the editor as in the source
+ *   view. The empty token is Monaco's name for that plain text.
  * - **One theme, defined again when the frame's changes:** Monaco's theme is the page's, not an
  *   editor's, and a page holds one editor.
  * - Where the design's stylesheet is not in the page, a colour reads empty and Monaco keeps its
@@ -18,10 +21,14 @@ import { type CodeTone, codeTones } from '../../kit/source/code-tones.ts';
 
 const themeName = 'ista';
 
+/** Monaco's name for text of no kind, and the design's colour for it. */
+const plainToken = '';
+const plainText = 'text';
+
 /** The parts of the editor itself, each to the design's colour it takes. */
 const chrome = {
   'editor.background': 'code',
-  'editor.foreground': 'text',
+  'editor.foreground': plainText,
   'editorLineNumber.foreground': 'mute',
   'editorLineNumber.activeForeground': 'ink',
   'editor.lineHighlightBackground': 'raise',
@@ -29,6 +36,9 @@ const chrome = {
   'editorWidget.background': 'card',
   'editorWidget.border': 'line2',
 } as const;
+
+/** A colour of the design, by its token's name (page.css). */
+type Token = CodeTone | (typeof chrome)[keyof typeof chrome];
 
 const HEX = 16;
 
@@ -50,21 +60,22 @@ function hexOf(colour: string): string | undefined {
 /** Shows every editor of the page in the design's colours as they stand at `place`. */
 export function showEditorTheme(place: Element, theme: 'dark' | 'light'): void {
   const computed = getComputedStyle(place);
-  const colourOf = (token: CodeTone | (typeof chrome)[keyof typeof chrome]) =>
-    hexOf(computed.getPropertyValue(`--color-${token}`).trim());
+  const colourOf = (token: Token) => hexOf(computed.getPropertyValue(`--color-${token}`).trim());
   editor.defineTheme(themeName, {
     base: theme === 'dark' ? 'vs-dark' : 'vs',
-    inherit: true,
+    inherit: false,
     colors: Object.fromEntries(
       Object.entries(chrome).flatMap(([part, token]) => {
         const colour = colourOf(token);
         return colour === undefined ? [] : [[part, `#${colour}`]];
       }),
     ),
-    rules: Object.entries(codeTones).flatMap(([token, tone]) => {
-      const foreground = colourOf(tone);
-      return foreground === undefined ? [] : [{ token, foreground }];
-    }),
+    rules: Object.entries<Token>({ [plainToken]: plainText, ...codeTones }).flatMap(
+      ([token, tone]) => {
+        const foreground = colourOf(tone);
+        return foreground === undefined ? [] : [{ token, foreground }];
+      },
+    ),
   });
   editor.setTheme(themeName);
 }

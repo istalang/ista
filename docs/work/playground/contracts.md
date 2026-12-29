@@ -96,8 +96,12 @@ never says which.
   exist: in-process (P1c), HTTP (P2b: 127.0.0.1, the token first in the path, events as a
   stream, commands as posts), a worker's messages (P2c).
 - The projection, `viewOf(transport)`, is the only code that turns events into the `session` of
-  `design.md` §4.2 and the frame's view. P2a's `usePlayground(transport)` binds it to React and
-  adds nothing.
+  `design.md` §4.2 and the frame's view. P2a's `usePlayground(view)` binds a view to React and
+  adds nothing: a page's entry makes the view and closes it, never a component, since making one
+  opens the event stream.
+- A place in the code a page goes to is a `SourceLine` (`module`, `line`, `column`): what
+  `view.openSource` takes and `Viewed.source` holds. A `Site` is one; a build's error, which is in
+  no function, is one too.
 - The language server speaks on a channel of its own. In the web a build is asked with the
   document version it is of, so it is ordered against edits in flight.
 
@@ -203,8 +207,14 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
 ## 6. The frame and a panel module (owner P2a; loading P2b and P2c; spike 2)
 
 - `Frame({ view, loadPanel, source })`: `view` is the projection's; `source` is either
-  `{ editor: element }` (P2c's Monaco) or `{ read(file): Promise<{ text, spans }> }` (P2b's
-  transport, the `source` command), shown by the kit's read-only viewer, P2a's.
+  `{ editor: ReactNode, examples?: ReactNode }` (P2c's Monaco and its example picker, each put
+  where the frame has a place for it) or `{ read(file): Promise<{ text, spans }> }` (P2b's
+  transport, the `source` command), shown by the kit's read-only viewer, P2a's. The mode is which
+  of the two `source` is. The web shell is given its frame (`createPlayground({ frame })`): a
+  page's is `Frame`, the workspace's `./frame` export.
+- The theme is the frame's, the person's choice kept in the page's state; what stands in the
+  frame reads it there (`useTheme`), and the editor is shown in the design's colours as they
+  stand where it is placed.
 
 - Default export `Panel({ session })`; optional `report(session)`; `design.md` §4.2 is the
   `session`. `session.send(command)` returns a promise of the answer.
