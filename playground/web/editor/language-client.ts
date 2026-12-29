@@ -12,13 +12,12 @@
  * - Not mended: a hover's "Go to" links run a command, which the client shows as plain text.
  */
 
+import { isStdDocument, stdSourceMethod } from '@istalang/ista/language-client';
 import { editor, lsp, Uri } from 'monaco-editor';
 import { languageId } from './language-id.ts';
 
 type ClientTransport = ConstructorParameters<typeof lsp.MonacoLspClient>[0];
 type Message = Parameters<ClientTransport['send']>[0];
-
-const stdScheme = 'std:';
 
 /** The addresses of std documents a reply's locations name. */
 function stdDocumentsIn(result: unknown): readonly string[] {
@@ -27,7 +26,7 @@ function stdDocumentsIn(result: unknown): readonly string[] {
     const { uri, targetUri } = (each ?? {}) as { uri?: unknown; targetUri?: unknown };
     return [uri, targetUri].filter((address) => typeof address === 'string');
   });
-  return [...new Set(named)].filter((address) => address.startsWith(stdScheme));
+  return [...new Set(named)].filter(isStdDocument);
 }
 
 /** `inner`, each std document a reply names given a model before the client reads the reply. */
@@ -39,7 +38,7 @@ function withStdDocuments(inner: ClientTransport): ClientTransport {
       sent += 1;
       const id = `ista-page-${sent}`;
       asked.set(id, resolve);
-      inner.send({ jsonrpc: '2.0', id, method: 'ista/source', params: { uri } });
+      inner.send({ jsonrpc: '2.0', id, method: stdSourceMethod, params: { uri } });
     });
   const modelled = async (uri: string) => {
     const address = Uri.parse(uri);

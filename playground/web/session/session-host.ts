@@ -16,28 +16,22 @@
  *   A workspace unchanged since the last build, for the same example, makes no new one.
  * - **Another example is a clean start:** what ran is stopped as it is chosen, and the build of
  *   its text is taken as soon as it is made, on a new runner, with its host modules.
- * - A side program (a constant's call) runs in this worker, bounded by its fuel.
  */
 
-import { sideProgramRunner } from '@istalang/ista/compiler';
-import { memoryFiles, servedProjects, serveLanguage } from '@istalang/ista/language-server';
-import {
-  builtFromWorkspace,
-  type HostAddress,
-  Session,
-  type Shell,
-} from '@istalang/ista/playground';
-import { stdNatives } from '@istalang/ista/stdlib';
+import { serveLanguage } from '@istalang/ista/language-server';
+import { runnerAt, Session, type Shell, type Told } from '@istalang/ista/playground';
 import {
   BrowserMessageReader,
   BrowserMessageWriter,
   createConnection,
 } from 'vscode-languageserver/browser';
+import { heldAt } from '../held-modules.ts';
 import { workerScope } from '../worker-scope.ts';
 import { documentVersions } from './document-versions.ts';
-import type { FromSession, SessionOpening, ToSession } from './session-messages.ts';
-import { workerRunner } from './worker-runner.ts';
-import { programDocument, programFile, workspaceRoot } from './workspace-document.ts';
+import { pageProgram } from './page-program.ts';
+import { sessionDispatch } from './session-dispatch.ts';
+import type { AskedOfSession, FromSession, SessionOpening, ToSession } from './session-messages.ts';
+import { programDocument } from './workspace-document.ts';
 
 /** What a page's worker module gives its session. */
 export interface SessionHosting {
@@ -45,27 +39,37 @@ export interface SessionHosting {
   readonly runner: () => Worker;
 }
 
+/**
+ * `worker`, which runs a runner (../runner-host.ts), as a session's runner. Ending the worker
+ * stops an endless loop of the program's too.
+ */
+const workerRunner = (worker: Worker) =>
+  runnerAt({
+    post: (ask) => worker.postMessage(ask),
+    onTold: (heard) => worker.addEventListener('message', ({ data }) => heard(data as Told)),
+    // A worker whose script fails to load, or that throws outside a turn, says nothing else.
+    onFailed: (failed) => worker.addEventListener('error', ({ message }) => failed(message)),
+    end: () => worker.terminate(),
+  });
+
 /** The session of `opening`, its builds made from the workspace its language server holds. */
 function openedSession({ language, hosts, example }: SessionOpening, hosting: SessionHosting) {
-  const sideRunner = sideProgramRunner(stdNatives);
-  const projects = servedProjects(workspaceRoot, {
-    files: memoryFiles(new Map([[programFile, '']])),
-    sideRunner,
-  });
+  const program = pageProgram();
   const versions = documentVersions();
   serveLanguage(
     createConnection(new BrowserMessageReader(language), new BrowserMessageWriter(language)),
-    () => projects,
+    () => program.projects,
     versions,
   );
   /** The example whose host modules a build lists, and whether its first build is still to come. */
   let chosen = { example, isNew: false };
-  let lastBuilt: { readonly program: unknown; readonly example: string } | undefined;
-  const hostsOf = (id: string): readonly HostAddress[] | undefined =>
-    Object.hasOwn(hosts, id) ? hosts[id] : undefined;
+  let lastBuilt: { readonly checked: unknown; readonly example: string } = {
+    checked: undefined,
+    example,
+  };
   const shell: Shell = {
     example: async ({ id }) => {
-      if (hostsOf(id) === undefined) {
+      if (heldAt(hosts, id) === undefined) {
         throw new Error(`This playground has no example '${id}'.`);
       }
       chosen = { example: id, isNew: true };
@@ -74,19 +78,17 @@ function openedSession({ language, hosts, example }: SessionOpening, hosting: Se
     },
     build: async ({ version }) => {
       const stands = await versions.reached(programDocument, version);
-      const { workspace, documents } = projects.of(programDocument);
-      const { program } = workspace;
-      if (lastBuilt?.program === program && lastBuilt.example === chosen.example) {
+      const checked = program.checked();
+      if (lastBuilt.checked === checked && lastBuilt.example === chosen.example) {
         return;
       }
-      lastBuilt = { program, example: chosen.example };
-      const module = documents.moduleOf(programDocument);
-      const built = builtFromWorkspace(workspace, module, sideRunner);
+      lastBuilt = { checked, example: chosen.example };
+      const { build, path, module } = program.built();
       // The one file's digest is the version its document stands at: the editor numbers every
       // change of it.
-      const files = [{ path: programFile, module, digest: String(stands) }];
-      session.made({ ...built, hosts: hostsOf(chosen.example) ?? [], files });
-      if (chosen.isNew && built.kind === 'built') {
+      const files = [{ path, module, digest: String(stands) }];
+      session.made({ ...build, hosts: heldAt(hosts, chosen.example) ?? [], files });
+      if (chosen.isNew && build.kind === 'built') {
         chosen = { ...chosen, isNew: false };
         // Refused where the build was taken as it was made, nothing having run.
         await session.send(session.id, { kind: 'takeBuild' });
@@ -109,37 +111,15 @@ function openedSession({ language, hosts, example }: SessionOpening, hosting: Se
 /** Runs a page's session in this worker, opened by the page's first message. */
 export function serveSession(hosting: SessionHosting): void {
   const tell = (said: FromSession) => workerScope.postMessage(said);
-  const streams = new Map<number, () => void>();
-  let session: Session | undefined;
+  let asked: ((asked: AskedOfSession) => void) | undefined;
   workerScope.addEventListener('message', ({ data }) => {
-    const asked = data as ToSession;
-    if (asked.kind === 'open') {
-      session = openedSession(asked, hosting);
-      return;
-    }
-    if (session === undefined) {
+    const heard = data as ToSession;
+    if (heard.kind === 'open') {
+      asked = sessionDispatch(openedSession(heard, hosting), tell);
+    } else if (asked === undefined) {
       throw new Error("A session's worker is opened before anything is asked of it.");
-    }
-    const { id: own } = session;
-    switch (asked.kind) {
-      case 'command':
-        session.send(own, asked.command).then(
-          (answer) => tell({ kind: 'answer', id: asked.id, answer }),
-          (error: unknown) =>
-            tell({ kind: 'answer', id: asked.id, answer: { kind: 'refused', why: String(error) } }),
-        );
-        return;
-      case 'events': {
-        const { stream } = asked;
-        streams.set(
-          stream,
-          session.listen(asked.after, (event) => tell({ kind: 'event', stream, event })),
-        );
-        return;
-      }
-      default:
-        streams.get(asked.stream)?.();
-        streams.delete(asked.stream);
+    } else {
+      asked(heard);
     }
   });
 }

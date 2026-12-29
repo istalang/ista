@@ -17,21 +17,21 @@ const words = { start: 'Start main', stop: 'Stop' } as const;
 
 /** A panel's module loaded and rendered with its session. */
 function StubPanel({
-  page,
+  id,
   loadPanel,
   session,
 }: {
-  readonly page: string;
+  readonly id: string;
   readonly loadPanel: LoadPanel;
   readonly session: PanelSession;
 }) {
   const [loaded, setLoaded] = useState<PanelModule | string>('loading');
   useEffect(() => {
-    loadPanel(page, 0).then(
+    loadPanel(id, 0).then(
       (module) => setLoaded(module as PanelModule),
       (error: unknown) => setLoaded(String(error)),
     );
-  }, [page, loadPanel]);
+  }, [id, loadPanel]);
   if (typeof loaded === 'string') {
     return <p>{loaded}</p>;
   }
@@ -124,10 +124,10 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
           {[...viewed.standIns.values()].map(({ standIn, panels }) => (
             <li key={standIn}>
               {standIn}
-              {panels.map(({ id, title, page }) => (
+              {panels.map(({ id, title }) => (
                 <section key={id} aria-label={title}>
                   <StubPanel
-                    page={page}
+                    id={id}
                     loadPanel={loadPanel}
                     session={panelSessionOf(view, standIn, id)}
                   />

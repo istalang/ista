@@ -5,11 +5,11 @@
  */
 
 import type { Answered, CommandKind, CommandOf, Transport } from '@istalang/ista/playground';
-import type { FromSession, ToSession } from './session-messages.ts';
+import type { AskedOfSession, FromSession } from './session-messages.ts';
 
 /** The side of a worker a page holds: enough of `Worker` for a transport, and for a test's double. */
 export interface SessionPort {
-  readonly postMessage: (message: ToSession) => void;
+  readonly postMessage: (message: AskedOfSession) => void;
   readonly addEventListener: (
     type: 'message',
     heard: (event: { readonly data: unknown }) => void,

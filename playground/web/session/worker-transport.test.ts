@@ -1,41 +1,28 @@
 /**
- * The worker transport (worker-transport.ts) against a session behind the same messages a
- * worker's body speaks (session-messages.ts): a page reads the session through it as through any
- * transport, each answer reaching the command it answers, each stream its own events.
+ * The two sides of a session's worker in one thread: the page's transport (worker-transport.ts)
+ * on the worker's own dispatch (session-dispatch.ts). A page reads the session through them as
+ * through any transport, each answer reaching the command it answers, each stream its own events.
  */
 
 import { type Hello, Session, type SessionEvent } from '@istalang/ista/playground';
 import { expect, it } from 'vitest';
-import type { FromSession, ToSession } from './session-messages.ts';
+import { sessionDispatch } from './session-dispatch.ts';
+import type { AskedOfSession, FromSession } from './session-messages.ts';
 import { type SessionPort, workerTransport } from './worker-transport.ts';
 
-/** A port to `session`, answering as a session's worker does, each message in a task of its own. */
+/** A port to `session`, answered by the worker's own dispatch, each message in a task of its own. */
 function portTo(session: Session): SessionPort {
   const heard: ((event: { readonly data: unknown }) => void)[] = [];
-  const tell = (data: FromSession) =>
+  const asked = sessionDispatch(session, (data: FromSession) =>
     queueMicrotask(() => {
       for (const each of heard) {
         each({ data });
       }
-    });
-  const streams = new Map<number, () => void>();
+    }),
+  );
   return {
     addEventListener: (_type, listener) => heard.push(listener),
-    postMessage: (asked: ToSession) => {
-      if (asked.kind === 'command') {
-        session
-          .send(session.id, asked.command)
-          .then((answer) => tell({ kind: 'answer', id: asked.id, answer }));
-      } else if (asked.kind === 'events') {
-        const { stream } = asked;
-        streams.set(
-          stream,
-          session.listen(asked.after, (event) => tell({ kind: 'event', stream, event })),
-        );
-      } else if (asked.kind === 'close') {
-        streams.get(asked.stream)?.();
-      }
-    },
+    postMessage: (message: AskedOfSession) => asked(message),
   };
 }
 

@@ -13,10 +13,8 @@
  */
 
 import { type Ask, platformImport, runner, type Told } from '@istalang/ista/playground';
+import { type BundledModules, heldAt } from './held-modules.ts';
 import { workerScope } from './worker-scope.ts';
-
-/** Modules a bundle holds, each loaded by the address it is known at. */
-export type BundledModules = Readonly<Record<string, () => Promise<unknown>>>;
 
 /** Runs a runner in this worker, its host modules those of `hosts`. */
 export function serveRunner(hosts: BundledModules = {}): void {
@@ -25,6 +23,6 @@ export function serveRunner(hosts: BundledModules = {}): void {
       send: (told: Told) => workerScope.postMessage(told),
       receive: (heard) => workerScope.addEventListener('message', ({ data }) => heard(data as Ask)),
     },
-    (url) => (Object.hasOwn(hosts, url) ? hosts[url]?.() : undefined) ?? platformImport(url),
+    (url) => heldAt(hosts, url)?.() ?? platformImport(url),
   );
 }

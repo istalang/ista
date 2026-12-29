@@ -30,12 +30,14 @@ export interface SessionOpening {
   readonly example: string;
 }
 
-/** What a page says to its session's worker. */
-export type ToSession =
-  | SessionOpening
+/** What a page asks of its session, once its worker is opened. */
+export type AskedOfSession =
   | { readonly kind: 'command'; readonly id: number; readonly command: CommandOf }
   | { readonly kind: 'events'; readonly stream: number; readonly after: string | undefined }
   | { readonly kind: 'close'; readonly stream: number };
+
+/** What a page says to its session's worker. */
+export type ToSession = SessionOpening | AskedOfSession;
 
 /** What a session's worker says to its page. */
 export type FromSession =

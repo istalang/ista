@@ -13,12 +13,12 @@
  * - The state is a store, as the view is: `get` gives the same object until it changes.
  */
 
-import { type HostAddress, rootHost, type View, viewOf } from '@istalang/ista/playground';
+import { type HostAddress, rootHost, stored, type View, viewOf } from '@istalang/ista/playground';
 import { type IstaEditor, istaEditor } from './editor/ista-editor.ts';
 import type { Example } from './examples/examples.ts';
 import { type CodeStorage, keepCode, readKeptCode } from './examples/kept-code.ts';
 import type { LoadPanel } from './frame/frame-seam.ts';
-import type { BundledModules } from './runner-host.ts';
+import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
 import { workerTransport } from './session/worker-transport.ts';
 import { programDocument } from './session/workspace-document.ts';
@@ -62,28 +62,6 @@ export interface WebShell {
 /** How long after the last edit a build is asked for, in milliseconds. */
 const buildAfter = 300;
 
-/** A store of one value: the same object until it is set. */
-function stored<Value>(initial: Value) {
-  let value = initial;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => value,
-    set: (next: Value) => {
-      value = next;
-      for (const listener of [...listeners]) {
-        listener();
-      }
-    },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    clear: () => listeners.clear(),
-  };
-}
-
 /** The session's worker opened for `examples`, with the editor's end of its language server. */
 function openedSession(worker: Worker, examples: readonly Example[], first: Example): MessagePort {
   const language = new MessageChannel();
@@ -100,12 +78,28 @@ function openedSession(worker: Worker, examples: readonly Example[], first: Exam
   return language.port1;
 }
 
-/** Loads a panel's module from `panels`, the page's own. */
+/**
+ * Loads the module of the panel `id` from `panels`, the page's own: the panel is the one a
+ * stand-in of `view` lists under that id, and its module is held at the page it lists.
+ */
 const panelLoader =
-  (panels: BundledModules): LoadPanel =>
-  (page) =>
-    (Object.hasOwn(panels, page) ? panels[page]?.() : undefined) ??
-    Promise.reject(new Error(`This page holds no panel at ${page}.`));
+  (view: View, panels: BundledModules): LoadPanel =>
+  (id) => {
+    const listed = [...view.get().standIns.values()]
+      .flatMap((standIn) => standIn.panels)
+      .find((panel) => panel.id === id);
+    const held = listed && heldAt(panels, listed.page);
+    return (
+      held?.() ??
+      Promise.reject(
+        new Error(
+          listed === undefined
+            ? `No stand-in lists a panel '${id}'.`
+            : `This page holds no panel at ${listed.page}.`,
+        ),
+      )
+    );
+  };
 
 /**
  * Calls `paused` once the editor's text has stood unchanged for a moment after an edit; `forget`
@@ -128,19 +122,20 @@ function pauseAfterEdits(editor: IstaEditor, paused: () => void) {
 }
 
 /**
- * Which example is open, and the question asked before another replaces edited code: `opened`
- * does the replacing, and `isEdited` says whether the code differs from the example's `text`.
+ * Which example is open, and the question asked before another replaces edited code: `opening`
+ * does the replacing and says whether it did, and `isEdited` says whether the code differs from
+ * the example's `text`. An example is open once it replaced the code, never while it is asked for.
  */
 function exampleChoice(
   examples: readonly Example[],
   first: Example,
   isEdited: (text: string) => boolean,
-  opened: (example: Example) => unknown,
+  opening: (example: Example) => Promise<boolean>,
 ) {
   const chosen = stored<ExampleChosen>({ open: first, asked: undefined });
-  const open = (example: Example) => {
-    chosen.set({ open: example, asked: undefined });
-    opened(example);
+  const open = async (example: Example) => {
+    const isOpen = await opening(example).catch(() => false);
+    chosen.set({ open: isOpen ? example : chosen.get().open, asked: undefined });
   };
   return {
     chosen,
@@ -192,11 +187,18 @@ export function webShell({
     first,
     (text) => editor.text() !== text,
     async (example) => {
-      await view.send({ kind: 'example', id: example.id });
+      // Before the session is told: a pause on its way would build the code being replaced
+      // with the new example's host modules.
+      pause.forget();
+      const told = await view.send({ kind: 'example', id: example.id });
+      if (told.kind === 'refused') {
+        return false;
+      }
       editor.replace(example.text);
       pause.forget();
       keepCode(storage, { example: example.id, text: example.text });
       await build();
+      return true;
     },
   );
   const pause = pauseAfterEdits(editor, () => {
@@ -208,7 +210,7 @@ export function webShell({
   return {
     view,
     editor: place,
-    loadPanel: panelLoader(panels),
+    loadPanel: panelLoader(view, panels),
     examples,
     chosen: { get: chosen.get, subscribe: chosen.subscribe },
     choose,

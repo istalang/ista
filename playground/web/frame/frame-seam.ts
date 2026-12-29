@@ -8,11 +8,10 @@ import type { View } from '@istalang/ista/playground';
 import type { ReactElement } from 'react';
 
 /**
- * Loads a panel's module. In a page the panel is named by its listed `page`, the address the
- * page's bundle holds its module at; `attempt` asks for it again, which a bundle has no way to
- * do, so it gives the module it holds.
+ * Loads the module of the panel `id` (docs/work/playground/contracts.md §6). `attempt` asks for
+ * it again, which a bundle has no way to do, so a page gives the module it holds.
  */
-export type LoadPanel = (page: string, attempt: number) => Promise<unknown>;
+export type LoadPanel = (id: string, attempt: number) => Promise<unknown>;
 
 /** What a frame is rendered with, in the web. */
 export interface WebFrameProps {

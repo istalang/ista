@@ -7,7 +7,7 @@
 
 import fixtureProgram from '../../../src/playground/testing/fixture/main.ista?raw';
 import type { Example } from '../examples/examples.ts';
-import type { BundledModules } from '../runner-host.ts';
+import type { BundledModules } from '../held-modules.ts';
 
 const mail = 'fixture:/host/mail.ts';
 const notes = 'tests:/notes-host.test-kit.ts';

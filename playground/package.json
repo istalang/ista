@@ -10,6 +10,7 @@
     "./web/editor-place": "./web/frame/editor-place.tsx",
     "./web/session-host": "./web/session/session-host.ts",
     "./web/runner-host": "./web/runner-host.ts",
+    "./web/page-program": "./web/session/page-program.ts",
     "./page.css": "./page.css"
   },
   "scripts": {
