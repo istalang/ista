@@ -62,6 +62,19 @@ describe("a stand-in's panel", () => {
     expect(code).toContain('held-panel.ts');
   });
 
+  // plan.md § P2b: "a changed one is bundled again and that panel loaded again"; contracts.md §6:
+  // "A panel that throws is loaded again with the next `attempt`". What a failed bundle looked
+  // for and didn't find is a file of the panel's too: made, it mends the panel.
+  it('that failed for a file it imports and nobody made yet is bundled again once the file is made', async () => {
+    const { panels, module, files } = fixturePanels();
+    const file = files[outbox] ?? '';
+    settledFile(file, 'import { label } from "./label.ts";\nexport default () => label;\n');
+    expect(await module(outbox)).toMatch(throwsOnly);
+    writeFileSync(join(file, '..', 'label.ts'), 'export const label = "Made later";\n');
+    expect(await panels.changed()).toEqual([outbox]);
+    expect(await module(outbox)).toContain('Made later');
+  });
+
   it('is bundled again once a file it read changed, and it alone', async () => {
     const { panels, module, files } = fixturePanels();
     await module(outbox);
