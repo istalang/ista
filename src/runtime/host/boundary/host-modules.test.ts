@@ -31,7 +31,10 @@ describe("a program's host modules together", () => {
       {},
     );
     expect(Object.keys(externs)).toEqual(['/pkg/a.one()', '/pkg/b.two()']);
-    expect(externs['/pkg/b.two()']?.()).toBe('/pkg/b.two()');
+    expect(Object.values(externs).map((extern) => extern())).toEqual([
+      '/pkg/a.one()',
+      '/pkg/b.two()',
+    ]);
     expect(playgrounds).toEqual([]);
     expect(problems).toEqual([]);
   });
@@ -79,7 +82,10 @@ describe("a program's host modules together", () => {
     expect(problems).toEqual([
       { kind: 'repeated', index: 2, host: '/pkg/c', other: '/pkg/a', key: '/pkg/a.one()' },
     ]);
-    expect(externs['/pkg/a.one()']?.()).toBe('first');
+    expect(Object.entries(externs).map(([key, extern]) => [key, extern()])).toEqual([
+      ['/pkg/a.one()', 'first'],
+      ['/pkg/b.two()', '/pkg/b.two()'],
+    ]);
   });
 
   it('list the unfit modules before the externs two implement', async () => {

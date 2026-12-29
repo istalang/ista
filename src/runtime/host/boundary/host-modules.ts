@@ -85,7 +85,7 @@ export interface RepeatedExtern {
 }
 
 /** What is wrong with a program's hosts: a module that implements no externs, or an extern two do. */
-export type HostProblem =
+type HostProblem =
   | { readonly kind: 'unfit'; readonly host: string; readonly problem: string }
   | ({ readonly kind: 'repeated' } & RepeatedExtern);
 

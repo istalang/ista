@@ -132,7 +132,7 @@ its instance is numbered by, so its native sees only JSON:
   left out (definition/values/json-values.ts). Every host writes an extern one way (spec §17.3):
   its arguments spread, then the call (`HostCall`), which a host needing no resolver leaves off,
   so a runtime's externs, an `@istalang/ista/live` start's and an `ista run --host` module's
-  (`cli/hosts/host-module.ts`) are the same objects, never adapted. The call comes after the
+  (`runtime/host/boundary/host-modules.ts`) are the same objects, never adapted. The call comes after the
   arguments, so a host function with an optional or rest last parameter receives it there, and a
   wrapper of externs passes it on last (`callHostExtern`). Rejected: the arguments as one array
   before the call, which §17.3's plain functions would need adapting to, and the call as `this`,

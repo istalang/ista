@@ -1,0 +1,1 @@
+- [ ] `.vscode/extensions/ista/package.json` ends with no newline on main, so `biome ci` (`npm run lint`) fails on it before the layer check runs; found by P1a, not its change.
