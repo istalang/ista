@@ -50,6 +50,10 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
+      // The playground workspace's exports to a page outside it (playground/package.json), which
+      // the site's page is the one user of beside the workspace's own test page.
+      "playground/web/runner-host.ts",
+      "playground/web/session/session-host.ts",
       // The one reader of the interface's schemas, beside them: a playground checks answers by it, and
       // the tests holding the schemas to their codecs do too (cli/json-schema-arbitrary.test-kit.ts).
       "src/definition/formats/schema-check.ts",

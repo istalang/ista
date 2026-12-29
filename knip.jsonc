@@ -32,9 +32,15 @@
       // Astro finds the site's pages, its content and its configuration by their places (knip's Astro
       // plugin); a host module is loaded by its path, as `ista run --host` loads one, and Starlight loads the components given to it by path
       // (astro.config.ts).
-      "entry": ["programs/*/*.mjs", "src/docs/components/*.astro"]
+      "entry": ["programs/*/*.mjs", "src/docs/components/*.astro"],
+      // The playground page bundles the package for a browser, as the playground's workspace does
+      // below: `buffer` and `util` are aliased by name (astro.config.ts), imported by no module.
+      "ignoreDependencies": ["buffer", "util"]
     },
     "playground": {
+      // The web shell's test page is found by its address (web/testing/index.html), by a browser
+      // test alone.
+      "entry": ["web/testing/stub-page.test-kit.tsx"],
       // `buffer` and `util` are the browser ports the package's browser bundle needs
       // (`@istalang/ista/browser-shims`), which vite.config.ts aliases by name: no module imports them.
       "ignoreDependencies": ["buffer", "util"]

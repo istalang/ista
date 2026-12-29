@@ -1,0 +1,142 @@
+/**
+ * A stub of the frame, for the web shell's browser tests (docs/work/playground/plan.md § P2c): it
+ * lists what the view holds and sends a few commands, with nothing of the page kit's, so the shell
+ * is tested beside it and not through it. Each list is named, as a test finds it.
+ */
+
+import { type PanelSession, panelSessionOf, type Viewed } from '@istalang/ista/playground';
+import { type ReactElement, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { EditorPlace } from '../frame/editor-place.tsx';
+import type { LoadPanel, WebFrameProps } from '../frame/frame-seam.ts';
+
+interface PanelModule {
+  readonly default: (props: { readonly session: PanelSession }) => ReactElement;
+}
+
+const words = { start: 'Start main', stop: 'Stop' } as const;
+
+/** A panel's module loaded and rendered with its session. */
+function StubPanel({
+  page,
+  loadPanel,
+  session,
+}: {
+  readonly page: string;
+  readonly loadPanel: LoadPanel;
+  readonly session: PanelSession;
+}) {
+  const [loaded, setLoaded] = useState<PanelModule | string>('loading');
+  useEffect(() => {
+    loadPanel(page, 0).then(
+      (module) => setLoaded(module as PanelModule),
+      (error: unknown) => setLoaded(String(error)),
+    );
+  }, [page, loadPanel]);
+  if (typeof loaded === 'string') {
+    return <p>{loaded}</p>;
+  }
+  const Panel = loaded.default;
+  return <Panel session={session} />;
+}
+
+/** A named list of lines. */
+function Lines({ label, lines }: { readonly label: string; readonly lines: readonly string[] }) {
+  return (
+    <ul aria-label={label}>
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** How the build and the run stand, each in a line. */
+function standing({ build, run }: Viewed): { readonly build: string; readonly run: string } {
+  const end = run?.end;
+  return {
+    build:
+      build === undefined ? 'none' : `build ${build.taken?.number ?? 'none'} of ${build.latest}`,
+    run: [
+      run?.life ?? 'none',
+      end?.how,
+      end !== undefined && 'message' in end ? end.message : undefined,
+      run?.busySince === undefined ? undefined : 'busy',
+    ]
+      .filter((part) => part !== undefined)
+      .join(' '),
+  };
+}
+
+export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
+  const viewed = useSyncExternalStore(view.subscribe, view.get);
+  const main = viewed.build?.taken?.main;
+  const start = useCallback(() => {
+    view.send({ kind: 'start', function: main ?? '', arguments: '[]' });
+  }, [view, main]);
+  const stop = useCallback(() => {
+    view.send({ kind: 'stop' });
+  }, [view]);
+  const stands = standing(viewed);
+  return (
+    <div className="grid h-full grid-cols-2 gap-2">
+      <EditorPlace editor={source.editor} className="h-full min-h-96" label="Editor" />
+      <div className="flex flex-col gap-2 overflow-auto">
+        <div className="flex gap-2">
+          <button type="button" disabled={main === undefined} onClick={start}>
+            {words.start}
+          </button>
+          <button type="button" onClick={stop}>
+            {words.stop}
+          </button>
+        </div>
+        <output aria-label="Build">{stands.build}</output>
+        <output aria-label="Run">{stands.run}</output>
+        <Lines
+          label="Diagnostics"
+          lines={(viewed.build?.diagnostics ?? []).map(
+            ({ message, at }) => `${at?.line}:${at?.column} ${message}`,
+          )}
+        />
+        <Lines
+          label="Starts"
+          lines={[...viewed.starts.values()].map(
+            ({ name, state, result, error }) =>
+              `${name} ${state} ${result ?? ''} ${error?.message ?? ''}`,
+          )}
+        />
+        <Lines
+          label="Contexts"
+          lines={[...viewed.contexts.values()].map(
+            ({ name, state, result }) => `${name} ${state} ${result ?? ''}`,
+          )}
+        />
+        <Lines
+          label="Calls"
+          lines={[...viewed.calls.values()].map(
+            ({ call, key, state }) => `${call} ${key} ${state}`,
+          )}
+        />
+        <Lines
+          label="Logs"
+          lines={viewed.logs.map(({ text, at }, index) => `${index} ${at} ${text}`)}
+        />
+        <ul aria-label="Stand-ins">
+          {[...viewed.standIns.values()].map(({ standIn, panels }) => (
+            <li key={standIn}>
+              {standIn}
+              {panels.map(({ id, title, page }) => (
+                <section key={id} aria-label={title}>
+                  <StubPanel
+                    page={page}
+                    loadPanel={loadPanel}
+                    session={panelSessionOf(view, standIn, id)}
+                  />
+                </section>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
