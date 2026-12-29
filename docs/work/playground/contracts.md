@@ -41,6 +41,9 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
   worker-thread host), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
 - **Build order,** wired by P1d: the package builds; the workspace builds on its exports; its
   output is built straight into `dist/playground/`, where `/playground/kit` points.
+- An export is one defining module, never a barrel: where an entry above names units of several
+  modules, each gets a subpath of its own (`/language-server`, `/language-server/projects`,
+  `/memory-files`), named by its owner and stated in its report.
 - Owners are stated here only; `plan.md` cites them.
 
 ## 2. Session ↔ runner (owner P1c; spike 1, `research/spike-patches/spike-1-protocol.ts.txt`)
