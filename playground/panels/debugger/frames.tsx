@@ -10,7 +10,7 @@ import { Row } from '../../kit/blocks/row.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { awaitedWords } from '../../view/run.ts';
+import { awaitedWords } from '../shared/awaited.ts';
 import { mayHaveMoved, siteWords } from '../shared/sites.ts';
 import { shownFrame } from './stack-asked.ts';
 

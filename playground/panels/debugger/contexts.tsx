@@ -19,8 +19,9 @@ import {
   standingState,
   stateWord,
 } from '../../view/ran.ts';
-import { awaitedWords, isEnded } from '../../view/run.ts';
+import { isEnded } from '../../view/run.ts';
 import { builtInIds } from '../built-in-ids.ts';
+import { awaitedWords } from '../shared/awaited.ts';
 
 interface WaitRow {
   readonly title: string;

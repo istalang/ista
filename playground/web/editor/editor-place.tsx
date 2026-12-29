@@ -6,7 +6,7 @@
 
 import { useCallback } from 'react';
 import { useTheme } from '../../frame/layout.ts';
-import { showEditorTheme } from '../editor/editor-theme.ts';
+import { showEditorTheme } from './editor-theme.ts';
 
 /** The editor's element, placed. */
 export function EditorPlace({ editor }: { readonly editor: HTMLElement }) {

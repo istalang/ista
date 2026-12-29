@@ -20,8 +20,8 @@
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { EditedSource, FrameProps } from '../frame/frame.tsx';
+import { EditorPlace } from './editor/editor-place.tsx';
 import { ExamplePicker } from './examples/example-picker.tsx';
-import { EditorPlace } from './frame/editor-place.tsx';
 import { type WebShellOptions, webShell } from './web-shell.ts';
 
 /** What a frame is rendered with in a page: the frame's own, its source the page's editor. */

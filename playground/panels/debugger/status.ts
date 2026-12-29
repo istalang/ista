@@ -17,16 +17,8 @@ import { ranWords } from '../../kit/words/names.ts';
 import { buildStanding, compilingWords, errorsWords, NO_BUILD } from '../../view/build.ts';
 import { hasRan, ranTree, type StandingState, stateWord } from '../../view/ran.ts';
 import { type Replay, recordOf } from '../../view/replay.ts';
-import {
-  BEGINS_CLEAN,
-  CANNOT_START,
-  callWords,
-  endedWell,
-  endedWords,
-  ranMain,
-  runEnd,
-  startRefusal,
-} from '../../view/run.ts';
+import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
+import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
 
 export interface Status {

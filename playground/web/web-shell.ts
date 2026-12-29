@@ -52,7 +52,7 @@ interface ExampleChosen {
 /** A page's playground, as a frame and a test hold it. */
 export interface WebShell {
   readonly view: View;
-  /** The editor's element, placed by whoever renders the shell (frame/editor-place.tsx). */
+  /** The editor's element, placed by whoever renders the shell (editor/editor-place.tsx). */
   readonly editor: HTMLElement;
   readonly loadPanel: LoadPanel;
   readonly examples: readonly Example[];

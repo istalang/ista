@@ -54,9 +54,7 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
-      // The playground's page: the frame is what every shell draws (the local page here, a web
-      // shell's beside it), and the panels' one table is what the frame draws of them.
-      "playground/frame/frame.tsx",
+      // The panels' one table is what the frame draws of them.
       "playground/panels/built-in.ts",
       // The session of a built-in panel, made by whoever draws one: the frame, and the panels'
       // tests drawing one alone (test kits are outside the scan).
@@ -66,8 +64,13 @@
       "playground/kit/**",
       // The playground workspace's exports to a page outside it (playground/package.json), which
       // the site's page is the one user of beside the workspace's own test page.
+      "playground/web/create-playground.tsx",
       "playground/web/runner-host.ts",
       "playground/web/session/session-host.ts",
+      // The one reader of the interface's schema dialect as a shape, beside the schemas: the
+      // playground's page reads it through the package's entry (the kit's forms and words), and
+      // inside the package the Result's sides are its one user.
+      "src/definition/formats/interface-shape.ts",
       // The one reader of the interface's schemas, beside them: a playground checks answers by it, and
       // the tests holding the schemas to their codecs do too (cli/json-schema-arbitrary.test-kit.ts).
       "src/definition/formats/schema-check.ts",

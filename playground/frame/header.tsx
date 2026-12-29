@@ -14,7 +14,8 @@ import { Button } from '../kit/blocks/button.tsx';
 import { builtInIds } from '../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../view/base-session.ts';
 import { EVERYTHING, hasRan, ranTree, standingState, stateWord } from '../view/ran.ts';
-import { isEnded, mainRuns, refusalWords } from '../view/run.ts';
+import { isEnded, mainRuns } from '../view/run.ts';
+import { refusalWords } from '../view/start-refusal.ts';
 import type { Theme } from './layout.ts';
 import { buildWords } from './strip.ts';
 

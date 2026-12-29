@@ -10,8 +10,6 @@
  * `runner`. A page reaches the session through a `Transport`, and reads it through `viewOf`.
  */
 
-export { type HostAddress, rootHost } from '../runtime/host/boundary/host-modules.ts';
-export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export {
   type FieldShape,
   type Shape,
@@ -21,6 +19,8 @@ export {
   within,
 } from '../definition/formats/interface-shape.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
+export { type HostAddress, rootHost } from '../runtime/host/boundary/host-modules.ts';
+export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';
 export {
   type BuildDiagnostic,

@@ -17,7 +17,8 @@ import { usePageState } from '../../kit/page-state.ts';
 import { typeWords } from '../../kit/schema/type-words.ts';
 import { functionName } from '../../kit/words/function-name.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { BEGINS_CLEAN, isEnded, mainRuns, refusalWords } from '../../view/run.ts';
+import { BEGINS_CLEAN, isEnded, mainRuns } from '../../view/run.ts';
+import { refusalWords } from '../../view/start-refusal.ts';
 
 /** A start's inputs as it declares them: `(req: Leave, days: Int)`. */
 function signature(

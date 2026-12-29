@@ -9,15 +9,8 @@ import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
 import type { Replay } from '../../view/replay.ts';
-import {
-  BEGINS_CLEAN,
-  CANNOT_START,
-  callWords,
-  endedWell,
-  endedWords,
-  runEnd,
-  startRefusal,
-} from '../../view/run.ts';
+import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
+import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 
 /** What `step` lets through, in words; undefined where a step lets nothing through. */
 export function nextWords(

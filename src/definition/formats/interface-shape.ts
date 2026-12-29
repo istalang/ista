@@ -27,7 +27,7 @@ export interface FieldShape {
   readonly required: boolean;
 }
 
-export interface VariantShape {
+interface VariantShape {
   readonly name: string;
   readonly fields: readonly FieldShape[];
 }

@@ -15,7 +15,7 @@ import {
   errorsWords,
   NO_BUILD,
 } from '../view/build.ts';
-import { startRefusal } from '../view/run.ts';
+import { startRefusal } from '../view/start-refusal.ts';
 
 export type StripDo = 'reset' | 'keep' | 'tryAgain' | 'copy' | 'takeBuild' | 'stay' | 'dismiss';
 

@@ -11,7 +11,7 @@ import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import type { BaseSession } from '../../view/base-session.ts';
 import { useReplay } from '../../view/replay.ts';
-import { awaitedWords } from '../../view/run.ts';
+import { awaitedWords } from '../shared/awaited.ts';
 import { replayMarks, standingMarks } from '../shared/line-marks.ts';
 import { useSteps } from '../shared/record-asked.ts';
 import { fileOf, mayHaveMoved } from '../shared/sites.ts';
