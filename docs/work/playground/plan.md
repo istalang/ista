@@ -202,8 +202,8 @@ mounted, and a form round-trips every kind of value the interface can describe.
 - Watches the panels' files too: a changed one is bundled again and that panel loaded again,
   whole, with no hot-module machinery (its data is the session's).
 - Serves the built page and the source as highlighted spans; bundles the listed host modules'
-  panels with rolldown and builds the one stylesheet, rolldown and Tailwind being optional
-  peers named when a project with a panel lacks them.
+  panels with rolldown and builds the one stylesheet; rolldown and Tailwind become dependencies
+  of the package.
 
 **Done when** nightly tests, with P1c's projection over the HTTP transport and its fixture
 plug-in:
@@ -211,7 +211,7 @@ start `ista dev` on a project, start its `main`, edit a file and read the new bu
 reconnect and carry on from the last event; reach a restarted `ista dev` at the same address
 with another session id; read a file's highlighted spans; are refused without the token or from a foreign origin; fetch the
 fixture's panel bundled and styled; edit the panel's file and see that panel alone bundled again
-and loaded again; and are told what to install when rolldown is absent.
+and loaded again.
 
 ## P2c · Web shell
 
