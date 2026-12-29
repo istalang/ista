@@ -17,7 +17,6 @@ import { Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
-import { useNow } from '../../kit/use-now.ts';
 import { functionName } from '../../kit/words/function-name.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -34,6 +33,7 @@ import { Contexts } from './contexts.tsx';
 import { CallStack, Variables } from './frames.tsx';
 import { shownFrame, standingPlace, useStack } from './stack-asked.ts';
 import { statusOf } from './status.ts';
+import { useNow } from './use-now.ts';
 
 function Section({
   name,
