@@ -40,7 +40,7 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
   page; no Node built-in, so a browser bundles it), `/playground/node` (the runner's
   worker-thread host), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
 - **Build order,** wired by P1d: the package builds; the workspace builds on its exports; its
-  output is built straight into `dist/playground/`, where `/playground/kit` points.
+  output is built straight into `dist/playground-page/`, where `/playground/kit` points.
 - A package entry naming units of several modules is one barrel file for that entry (the
   human's ruling), the only barrels in the repo: each is excepted from `noBarrelFile` in
   `biome.jsonc` with that reason, and nothing inside the package imports through one.
@@ -192,7 +192,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 - A `panel` event says a panel's file changed; the frame loads it with the next `attempt`.
 - `LoadPanel(id, attempt)` gives the module; the frame shows it after the stylesheet. A panel
   that throws is loaded again with the next `attempt`.
-- The built page ships under `dist/playground/`, placed empty by P1d, written by P2a, read by
+- The built page ships under `dist/playground-page/`, placed empty by P1d, written by P2a, read by
   P2b: `index.html`, `page.js`, `page.css`; `importmap.json` (an import map); `react-exports.json`
   (module name to its export names); `classes.txt` (the page's class names, one per line).
 - What the package and the workspace both need to know has its one home in the package, since
