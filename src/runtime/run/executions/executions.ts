@@ -68,6 +68,11 @@ export class Executions {
   parkedSinceCommit: boolean;
   /** The execution that parked last, whose await a commit that fails names. */
   lastParked: Execution | undefined;
+  /**
+   * Whether a call of the author's own code ran since the instance last committed
+   * (`FunctionDefinition.authored`): a segment without one is the runtime's bookkeeping.
+   */
+  ranAuthored = false;
 
   constructor(seams: ExecutionSeams) {
     this.#seams = seams;
@@ -85,6 +90,17 @@ export class Executions {
     const escaped = isObject(unwinding) ? this.#escaped.get(unwinding) : undefined;
     const outermost = escaped ?? this.#running[0];
     return outermost === undefined ? [] : this.awaitersOf(outermost);
+  }
+
+  /** The calls parked now, in the order they were made. */
+  parked(): readonly Execution[] {
+    return [...this.#live].filter(({ parked }) => parked);
+  }
+
+  /** Notes that entry `index` runs, the author's own code or not (`ranAuthored`). */
+  ran(index: number): void {
+    const entry = this.#seams.tables.functions[index];
+    this.ranAuthored ||= entry?.kind === 'code' && entry.authored === true;
   }
 
   /** Has the call running now begin `job`, which it and what it calls and awaits then run. */
@@ -200,6 +216,7 @@ export class Executions {
     }
     this.#running.push(execution);
     const { frame } = execution;
+    this.ran(frame.function);
     frame.decision = decision as Value;
     execution.parked = false;
     try {

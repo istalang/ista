@@ -12,7 +12,7 @@
  */
 
 import type { Clock } from '../clock.ts';
-import type { Delegation, LogRecord } from '../instance-state.ts';
+import type { Commit, Delegation, LogRecord, Wait } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
 import type { InstanceStore } from '../store.ts';
@@ -48,6 +48,16 @@ export interface HostBinding {
 export interface HostReports {
   readonly logs: (records: readonly LogRecord[]) => void;
   readonly panicked: (instance: string, panic: ReportedPanic) => void;
+  /**
+   * An instance committed (§14): a segment, told before what it did leaves it, or the panic that
+   * failed one, heard by a call or not (`panicked` tells only one no call heard).
+   */
+  readonly committed?: (commit: Commit) => void;
+  /**
+   * Where a live run's calls wait now, told each time that changed as the world ran it: a live
+   * run commits nothing, so this is all a host hears of where its code stands.
+   */
+  readonly waiting?: (instance: string, waits: readonly Wait[]) => void;
   /**
    * An instance delegated a job (§14), told as the segment that did commits. With `HostCall.job`
    * it is the job link: what a job does as live code, tied to the `delegate` that asked for it.

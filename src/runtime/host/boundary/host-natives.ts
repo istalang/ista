@@ -144,7 +144,7 @@ function hostNative(extern: HostExtern): Native<HostContext> {
     const shape = jsonTypeOf(context.types);
     const read = (plain: unknown) => jsonOfPlain(plain, shape);
     const filled = fillsFuture(context)
-      ? context.futures.filling(values.at(-1) ?? null)
+      ? context.futures.filling(values.at(-1) ?? null, context.name)
       : undefined;
     const passed = filled === undefined ? values : values.slice(0, -1);
     let taken: HostResolver | undefined;

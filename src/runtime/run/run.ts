@@ -21,7 +21,8 @@ import { ownedParametersOf, type RunTables } from '../../definition/run/run-tabl
 import type { ExternSignature, SharedSignature } from '../../definition/tables/extern-signature.ts';
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
-import type { Value } from '../../definition/values/values.ts';
+import type { ClosureOf, Value } from '../../definition/values/values.ts';
+import type { WaitCause } from '../instance-state.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
@@ -90,6 +91,11 @@ export class Run {
   readonly fuel: Fuel;
   readonly queue = new ReadyQueue();
   readonly timers = new Timers();
+  /**
+   * What live code alone awaits of outside its run, by the future it awaits: a host's filling of
+   * an extern's call, a call into a context (waits.ts). Never an instance's, so no snapshot's.
+   */
+  readonly liveWaits = new WeakMap<Future, WaitCause>();
   readonly arrivals = new Arrivals();
   readonly weakReferences = new WeakReferences();
   readonly resources = new Resources(() => this.newId());
@@ -275,7 +281,8 @@ export class Run {
   }
 
   /** How a host fills `future`, the pending future of the extern being called here (§17.2). */
-  filling(future: Future): HostFilling {
+  filling(future: Future, extern: string): HostFilling {
+    this.liveWaits.set(future, { kind: 'call', extern });
     return this.arrivals.filling(this, future, stackSite("the host extern's call"));
   }
 
@@ -392,6 +399,7 @@ export class Run {
     this.invocations.waitOnEnd(invocation);
     // Run as a call of its own, as a readied callback is: a plain function's waits (an inbox's
     // `select`) name the call they stand in (`currentCall`), and none runs outside it.
+    this.executions.ran((closure as ClosureOf<Value>).function);
     const given = this.executions.asCall(() => this.slots.started(closure, passed));
     if (given instanceof Future) {
       this.invocations.attach(given, invocation);

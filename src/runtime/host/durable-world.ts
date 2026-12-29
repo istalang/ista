@@ -83,7 +83,7 @@ export class DurableWorld implements World {
   readonly #liveSeeds: LiveSeeds;
   /** The std's natives, with the host's externs bound to its extern declarations. */
   readonly #natives: Natives;
-  readonly #live = new LiveRuns();
+  readonly #live: LiveRuns;
   readonly #programs: KnownPrograms;
   /** What committing and recovering an instance need of this world. */
   readonly recovery: RecoverySeams;
@@ -101,6 +101,7 @@ export class DurableWorld implements World {
     this.#natives = withHost(binding.natives, externs);
     this.#programs = programs;
     this.#liveSeeds = liveSeeds;
+    this.#live = new LiveRuns(binding.reports?.waiting);
     const began = ({ name, program }: Resident) => this.#runtimes.began(name, program.hash);
     this.residents = new Residents(
       {
@@ -186,7 +187,8 @@ export class DurableWorld implements World {
     // Only a live run calls into a context, the call rule keeping ista code from its natives
     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
     const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');
-    const withdraw = this.into.invoke(calling, key, into, (end) =>
+    const parent = caller.executions.jobRunning()?.instance ?? caller.instance.name;
+    const withdraw = this.into.invoke({ ...calling, parent }, key, into, (end) =>
       caller.arrivals.arrive(future, (run, answered) =>
         run.settleArrived(answered, instanceEnding(end)),
       ),

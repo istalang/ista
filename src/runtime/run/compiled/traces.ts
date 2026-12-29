@@ -125,6 +125,15 @@ export class Traces {
     return siteOf(this.#program, this.#running());
   }
 
+  /** `authored` of calls parked: `parked`, innermost first, the call waiting, then what awaits it. */
+  authoredOf(parked: readonly ParkedFrame[]): Site | undefined {
+    this.#printed?.();
+    return siteOf(
+      this.#program,
+      parkedFramesOf(this.#program, () => parked),
+    );
+  }
+
   /** The trace of the code a default gives its value to: `here` without a frame in its prologue. */
   callerHere(): string {
     this.#printed?.();
