@@ -50,6 +50,9 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
+      // The one reader of the interface's schemas, beside them: a playground checks answers by it, and
+      // the tests holding the schemas to their codecs do too (cli/json-schema-arbitrary.test-kit.ts).
+      "src/definition/formats/schema-check.ts",
       // Whose code an entry is, both readings in one home though one reader asks the second
       // (`isProgramCode`, a commit's): apart, the question had two homes.
       "src/runtime/run/compiled/code-owners.ts",
