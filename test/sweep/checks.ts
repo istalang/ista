@@ -16,6 +16,7 @@ import { ownership } from './checks/ownership.ts';
 import { parkKeys } from './checks/park-keys.ts';
 import { plainBuild } from './checks/plain-build.ts';
 import { realTimeRun } from './checks/real-time.ts';
+import { recordedRun } from './checks/recorded-run.ts';
 import { skippedLetGos } from './checks/skipped-let-gos.ts';
 import { structuredControl } from './checks/structured-control.ts';
 import type { Check } from './swept.ts';
@@ -35,6 +36,7 @@ type CheckKind =
   | 'parkKeys'
   | 'fingerprints'
   | 'otherBuild'
+  | 'recordedRun'
   | 'acceptedLowers';
 
 export const checks = {
@@ -52,5 +54,6 @@ export const checks = {
   parkKeys,
   fingerprints,
   otherBuild,
+  recordedRun,
   acceptedLowers,
 } satisfies Record<CheckKind, Check>;

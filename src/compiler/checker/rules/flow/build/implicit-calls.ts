@@ -9,6 +9,7 @@
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import { originOf } from '../../../contexts/synthesized.ts';
 import { type Binding, contextSpreadOf } from '../../../surface/calls/call-bindings.ts';
 import type { ImplicitRole } from '../../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
@@ -63,9 +64,24 @@ function emitCall(
     builder.emit({ op: 'unknown', site, into: result, operands });
   } else {
     const context = contextFill(builder, { site, binding: call.binding, passed: arguments_ });
-    builder.emit({ op: 'call', site, into: result, call, role, arguments: arguments_, context });
+    const written = role === undefined && isWrittenCall(site);
+    builder.emit({
+      op: 'call',
+      site,
+      into: result,
+      call,
+      role,
+      arguments: arguments_,
+      context,
+      written,
+    });
   }
   return result;
+}
+
+/** Whether `site` is a call expression its code's author wrote, not one a desugaring built. */
+export function isWrittenCall(site: NodeOf<string>): boolean {
+  return site.kind === 'Call' && originOf(site) === undefined;
 }
 
 /** A call filling no context of its own: a cursor's, or one whose callee takes none. */

@@ -6,11 +6,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
-import { encodedLines } from '../../../compiler/compile.test-kit.ts';
-import type { EncodedDefinition } from '../../../definition/definition.ts';
-import type { InstanceState } from '../../instance-state.ts';
-import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
+import { runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
+import { encodedLines } from '../../../../compiler/compile.test-kit.ts';
+import type { EncodedDefinition } from '../../../../definition/definition.ts';
+import type { InstanceState } from '../../../instance-state.ts';
+import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
 
 /** Instance "i" running `root`, which awaits `caller`, which awaits `before`, which panics after its commit. */
 const awaitedChain = running(

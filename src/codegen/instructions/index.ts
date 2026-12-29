@@ -41,6 +41,7 @@ import {
 } from './holders.ts';
 import { placeEmitters, transientEnds } from './places.ts';
 import { primitiveExpressions } from './primitives.ts';
+import { callAnnounced, returnTold, statementTold } from './recording.ts';
 
 /**
  * The type entry a value built in `dst` is: the one its slot reads where the entry is shared, else
@@ -180,7 +181,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     const value = scope.nameOf(i.value);
     const released = (also: readonly string[]) =>
       counted.length + also.length === 0 ? '' : `letGo(${[...counted, ...also].join(', ')}); `;
-    const returned = `${released([])}${transientEnds(scope)}return ${value};`;
+    const returned = `${released([])}${transientEnds(scope)}return ${returnTold(scope, value)};`;
     if (!scope.onFrames) {
       return returned;
     }
@@ -189,7 +190,8 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     return `if (frame.stopping) { ${stopping} } ${returned}`;
   },
   unreachable: () => 'throw unreachableHere();',
-  call: (scope, i) => callLine(scope, i),
+  statement: (_, __, at) => statementTold(at),
+  call: (scope, i) => `${callAnnounced(scope, i)}${callLine(scope, i)}`,
   currentCall: (scope, i) =>
     `${scope.nameOf(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,
   given: (scope, i, __, edges) =>

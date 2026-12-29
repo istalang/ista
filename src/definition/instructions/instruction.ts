@@ -18,6 +18,7 @@ import { controlInstructions } from './control.ts';
 import { dataInstructions } from './data.ts';
 import { lifetimeInstructions } from './lifetimes.ts';
 import { type Place, placeInstructions } from './places.ts';
+import { recordingInstructions } from './recording.ts';
 import { suspensionInstructions } from './suspension.ts';
 
 export const instruction = z.discriminatedUnion('kind', [
@@ -27,6 +28,7 @@ export const instruction = z.discriminatedUnion('kind', [
   ...callInstructions,
   ...suspensionInstructions,
   ...lifetimeInstructions,
+  ...recordingInstructions,
 ]);
 
 export type Instruction = z.output<typeof instruction>;
@@ -166,6 +168,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
   }),
   return: (_, i) => ({ read: [i.value, ...i.releasing], moved: [i.value] }),
   unreachable: () => ({}),
+  statement: () => ({}),
   call: (_, i) => ({
     written: [i.dst],
     read: [

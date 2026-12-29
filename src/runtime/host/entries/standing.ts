@@ -18,7 +18,7 @@ import {
   type ParkedFrame,
   parkedFrameOf,
   type TracedFrame,
-} from '../../run/compiled/traces.ts';
+} from '../../run/compiled/traces/traces.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { Resident } from '../instances/resident.ts';
 import { committedState } from '../instances/snapshot/committed-state.ts';

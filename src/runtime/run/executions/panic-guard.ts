@@ -7,7 +7,7 @@
  * (holders/disposal.ts), and the calls stopped after it still run their cleanup.
  */
 
-import type { Traces } from '../compiled/traces.ts';
+import type { Traces } from '../compiled/traces/traces.ts';
 import type { Instance } from '../instances/instances.ts';
 
 export class PanicGuard {

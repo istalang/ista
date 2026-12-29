@@ -91,6 +91,7 @@ const effects: Handlers<CodeFunction, Instruction, [], Row> = {
   // A let-go raises no panic a termination unwinds with: a disposal's is passed over where it runs.
   return: (_, i) => ({ letGo: i.releasing, mayPanic: false }),
   unreachable: () => ({ mayPanic: false }),
+  statement: () => ({ mayPanic: false }),
   call: (_, i) => ({ owned: [i.dst] }),
   currentCall: (_, i) => ({ borrowed: [i.dst], mayPanic: false, pure: true }),
   given: () => ({ mayPanic: false }),

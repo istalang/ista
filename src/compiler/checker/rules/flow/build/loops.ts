@@ -70,8 +70,13 @@ export function itemLoop(
       arguments: [],
       context: noContext,
       spreads: [],
+      written: false,
       async: callsAsyncValue(builder, cursor),
     } as const;
+    // A `for` begins again as each pass takes its item; a comprehension or a spread is no statement.
+    if (node.kind === 'For') {
+      builder.begins(node);
+    }
     builder.emit({ ...call, site: node });
     const test = variantTest(builder, step, stepVariants.next);
     const [next, done] = builder.decidedBranch(test, builder.decided(node));

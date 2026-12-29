@@ -7,7 +7,7 @@
  * the one place a module is judged the author's. It is a header's claim, which only code written
  * from a body keeps (functions/code/code-entry.ts): what lowering built for such a declaration, an
  * extern's wrapper or a start, is nobody's writing. Every later reader takes the entry's mark
- * (runtime/run/compiled/code-owners.ts `isAuthored`).
+ * (runtime/run/compiled/traces/code-owners.ts `isAuthored`).
  */
 
 import type { FunctionDefinition } from '../../../../definition/tables/functions.ts';

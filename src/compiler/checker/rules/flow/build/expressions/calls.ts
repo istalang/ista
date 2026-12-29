@@ -29,7 +29,13 @@ import { annotationQueryOf } from '../../../../surface/declared/annotations/anno
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
 import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
-import { callsAsyncValue, contextFill, resolvedCall, valueAt } from '../implicit-calls.ts';
+import {
+  callsAsyncValue,
+  contextFill,
+  isWrittenCall,
+  resolvedCall,
+  valueAt,
+} from '../implicit-calls.ts';
 import { enterPlace } from '../places.ts';
 import { madeVariant } from '../variants.ts';
 import { stepTarget } from './chains.ts';
@@ -55,6 +61,7 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
       arguments: ordered,
       context: contextFill(builder, { site: node, binding, passed }),
       spreads,
+      written: isWrittenCall(node),
       async,
     });
     return into;

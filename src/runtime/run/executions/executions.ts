@@ -19,7 +19,8 @@ import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { JobLink } from '../../natives/instance-capabilities.ts';
-import { isProgramCode } from '../compiled/code-owners.ts';
+import type { Recorder } from '../compiled/recording/recorder.ts';
+import { isProgramCode } from '../compiled/traces/code-owners.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
 import type { Invocation } from '../instances/invocations.ts';
@@ -53,6 +54,8 @@ interface ExecutionSeams {
   readonly startedTransients: () => TransientScope;
   /** What `run` gives; a panic in a durable instance ends the instance, and gives nothing. */
   readonly guarded: <Result>(run: () => Result) => Result | undefined;
+  /** Where each call's resumption and end are told, in a run telling a record of itself. */
+  readonly recorder?: Recorder | undefined;
 }
 
 export class Executions {
@@ -233,10 +236,12 @@ export class Executions {
 
   /** Runs `execution` from where it parked, with `decision`, until it parks or ends. */
   resume(execution: Execution, decision: unknown): void {
-    const { instance, lifetimes, entry, guarded, settle } = this.#seams;
+    const { instance, lifetimes, entry, guarded, settle, recorder } = this.#seams;
     if (execution.ended || instance.end !== undefined) {
       return;
     }
+    const outer = recorder?.resumed(execution.object);
+    let returned: { readonly returned: unknown } | undefined;
     this.#running.push(execution);
     const { frame } = execution;
     this.#ownSteps += isProgramCode(this.#seams.tables, frame.function) ? 1 : 0;
@@ -256,6 +261,7 @@ export class Executions {
       // A call stopping as it is disposed returns into no future (its `return` lets go of what it
       // gives with the rest).
       if (result !== STOPPED && result !== undefined) {
+        returned = { returned: result };
         settle(execution.future, result as Value);
       }
     } catch (error) {
@@ -265,6 +271,7 @@ export class Executions {
       throw error;
     } finally {
       this.#running.pop();
+      recorder?.settled(execution.object, outer, !execution.parked, returned);
     }
   }
 
@@ -275,14 +282,16 @@ export class Executions {
    * wait outliving it (an inbox's) keeps an ended call. Its panic ends an ista instance.
    */
   asCall<Result>(run: () => Result): Result | undefined {
-    const { instance, newId, guarded } = this.#seams;
+    const { instance, newId, guarded, recorder } = this.#seams;
     const call = new Execution(newId(), newId(), instance);
+    const outer = recorder?.top();
     this.#running.push(call);
     try {
       return guarded(run);
     } finally {
       call.ended = true;
       this.#running.pop();
+      recorder?.backTo(outer);
     }
   }
 
