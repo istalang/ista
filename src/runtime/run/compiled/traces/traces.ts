@@ -49,6 +49,7 @@ import { exhaustsStack, panicOf, wholeStack } from '../../../natives/panic.ts';
 import { OutOfFuel } from '../../executions/out-of-fuel.ts';
 import { CallRefused } from '../../executions/refused-calls.ts';
 import { isAuthored } from './code-owners.ts';
+import { siteAt } from './sites.ts';
 
 /**
  * A stack frame's location: where it is, then its line and column. It starts where a word does:
@@ -306,8 +307,7 @@ function siteOf(program: Traced, frames: readonly TracedFrame[]): Site | undefin
   if (nearest === undefined || module === undefined || lineStarts === undefined) {
     return undefined;
   }
-  const { line, column } = positionIn(lineStarts, nearest.offset);
-  return { function: nearest.name, module, line: line + 1, column: column + 1 };
+  return siteAt(nearest.name, module, lineStarts, nearest.offset);
 }
 
 /**

@@ -19,8 +19,10 @@
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { Site } from '../../runtime/instance-state.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
+import type { Awaited } from './awaited.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
+import type { RecordedValue } from './record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
 
 /** A highlighted span of a source text, as the language service colours it. */
@@ -72,20 +74,17 @@ export type Answerer =
   | { readonly kind: 'person' };
 
 /** Where a context or a start waits. */
-export interface WaitShown {
-  readonly kind: 'timer' | 'instance' | 'call' | 'job' | 'other';
+export interface WaitShown extends Awaited {
   /** When the session first heard of it. */
   readonly since: number;
-  /** A timer's due time. */
-  readonly until?: number;
-  /** The context it waits for the end of, or a call into. */
-  readonly instance?: string;
-  /** The external call it waits on, where one is open: its own, or its delegated job's. */
-  readonly call?: number;
-  /** The stand-in whose module implements that call: the panel the wait belongs to. */
-  readonly standIn?: string;
   readonly site: Site | undefined;
   readonly waypoint: string | undefined;
+  /**
+   * The frame it stands in, in its start's or context's statement record: `variables` of that
+   * frame is the wait's stack as it stands, whatever steps the record dropped. A number, never a
+   * step: a step is the window's, and leaves it while the wait stands.
+   */
+  readonly frame?: number;
 }
 
 /** How a start or a context stands: its state, where it waits, and how it ended. */
@@ -146,11 +145,17 @@ export type EventBody =
       /** Its start key. */
       readonly function: string;
     } & Standing)
-  /** A context, as it stands by its last commit. `parent` is what made it, where the program did. */
+  /**
+   * A context, as it stands by its last commit. `parent` is what made it, where the program did;
+   * `function` and `input` are the function of the person's it runs and what that was given
+   * first, once its statement record told them.
+   */
   | ({
       readonly kind: 'context';
       readonly name: string;
       readonly parent: RanBy | undefined;
+      readonly function?: string;
+      readonly input?: RecordedValue;
     } & Standing)
   /** A context saved: one of its own commits, never the runtime's bookkeeping. */
   | {
@@ -210,7 +215,10 @@ export type EventBody =
       readonly state: unknown;
       readonly needsPerson: boolean;
     }
-  /** A stream's record: the step numbers it holds, and whether earlier ones were dropped. */
+  /**
+   * A stream's statement record (`streamOf`, ran-by.ts): the numbers of the first and the last
+   * step it holds, `last` below `first` with none, and whether earlier ones were dropped.
+   */
   | {
       readonly kind: 'record';
       readonly stream: string;

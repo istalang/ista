@@ -19,6 +19,7 @@
  *   sets it to the real time.
  */
 
+import type { Commands } from '../protocol/page-commands.ts';
 import type { EventBody, EventOf } from '../protocol/page-events.ts';
 import { sameRan, type TimerNamed } from '../protocol/ran-by.ts';
 import type { Calls } from './run/calls.ts';
@@ -130,8 +131,16 @@ export class Pacing {
     return undefined;
   }
 
-  /** Moves the clock to `at` by hand; why not, where it is refused. */
-  moveTo(at: number): string | undefined {
+  /** Moves the clock by hand as `move` says: by a span, to a time, or to a timer's instant. */
+  move(move: Commands['clock']['command']['move']): string | undefined {
+    if ('timer' in move) {
+      return this.#moveTo(move.timer.at);
+    }
+    return this.#moveTo('to' in move ? move.to : this.#now + move.by);
+  }
+
+  /** Moves the clock to `at`; why not, where it is refused. */
+  #moveTo(at: number): string | undefined {
     if (!(at >= this.#now)) {
       return 'The clock never goes back.';
     }

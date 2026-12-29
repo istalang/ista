@@ -261,6 +261,15 @@
       // The playground's API to its shells and to a plug-in's author (`@istalang/ista/playground`):
       // what a panel and its `report` are typed against, used here by the fixture alone.
       "src/playground/page/panel-session.ts",
+      // A stream's name is the protocol's (`steps`, `variables`, the `record` event): a page spells
+      // it by `streamOf` as the session does, through the package's entry.
+      "src/playground/protocol/ran-by.ts",
+      // The statement record is a part of the session beside run/ (docs/work/playground/contracts.md
+      // §1), though one run's keeper alone holds it, since it lives and ends with that run.
+      "src/playground/session/record/statement-record.ts",
+      // The one walk of a shown value's kinds, beside the type (`Shown`): a kind added there fails
+      // to compile here, whoever rewrites values, a playground's session today.
+      "src/runtime/run/compiled/recording/shown-parts.ts",
       // What every shell of a playground builds and shows a program with (`ista dev`, a page's
       // worker): a workspace's build, and a source as a page shows it.
       "src/playground/build/workspace-build.ts",

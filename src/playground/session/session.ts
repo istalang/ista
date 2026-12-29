@@ -21,18 +21,18 @@
  */
 
 import type { JsonText } from '../protocol/json-text.ts';
-import type { Answered, CommandKind, CommandOf, Commands } from '../protocol/page-commands.ts';
+import type { Answered, CommandKind, CommandOf } from '../protocol/page-commands.ts';
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
 import { type BuildHeld, type BuildMade, Builds } from './builds.ts';
-import { done, refused } from './command-answers.ts';
+import { done, heldOr, refused } from './command-answers.ts';
 import { EventLog } from './event-log.ts';
 import { Pacing } from './pacing.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
 import { RunnerLink, type Watching } from './runner-link.ts';
-import { doneByShell, type RecordReader, readOfRecord, type Shell } from './shell-commands.ts';
+import { doneByShell, type Shell } from './shell-commands.ts';
 
 /** What a session is given of where it runs. */
 export interface SessionSeams extends Watching {
@@ -41,7 +41,8 @@ export interface SessionSeams extends Watching {
   /** A new runner. */
   readonly runners: () => RunnerHandle;
   readonly shell?: Shell;
-  readonly record?: RecordReader;
+  /** How many steps of each stream of the statement record it keeps; 10,000 unless said. */
+  readonly stepsKept?: number;
 }
 
 /** A runner as its session holds it: loaded once, which every start waits for. */
@@ -69,6 +70,8 @@ type Run =
   | { readonly life: 'ended'; readonly end: RunEnd };
 
 const runnerOf = (run: Run): Runner | undefined => (run.life === 'ended' ? undefined : run.runner);
+
+const noStep = 'The record holds no such step.';
 
 /** The name of the live run that serves a run's contexts while no start does. */
 const servingName = 'playground';
@@ -181,7 +184,7 @@ export class Session {
         this.#pacing.pause();
       }),
     step: () => this.#paced(() => this.#pacing.step()),
-    clock: ({ move }) => this.#paced(() => this.#pacing.moveTo(this.#movedTo(move))),
+    clock: ({ move }) => this.#paced(() => this.#pacing.move(move)),
     stop: () => {
       if (runnerOf(this.#run) === undefined) {
         return refused('Nothing runs.');
@@ -217,20 +220,12 @@ export class Session {
       }
       return answer.kind === 'done' ? done(answer.result) : refused(answer.message);
     },
-    steps: (command) => readOfRecord(this.#seams.record, command),
-    variables: (command) => readOfRecord(this.#seams.record, command),
+    steps: ({ stream, from, to }) => heldOr(this.#kept.record.steps(stream, from, to), noStep),
+    variables: ({ stream, ...at }) => heldOr(this.#kept.record.variables(stream, at), noStep),
     build: (command) => doneByShell(this.#seams.shell, command),
     example: (command) => doneByShell(this.#seams.shell, command),
     source: (command) => doneByShell(this.#seams.shell, command),
   };
-
-  /** The time `move` moves the clock to. */
-  #movedTo(move: Commands['clock']['command']['move']): number {
-    if ('timer' in move) {
-      return move.timer.at;
-    }
-    return 'to' in move ? move.to : this.#pacing.now + move.by;
-  }
 
   /** Does `change` to the pace and tells the run; refused with what `change` gives, if anything. */
   #paced(change: () => string | undefined): Answered<'play'> {
@@ -293,6 +288,7 @@ export class Session {
       emit: this.#tell,
       now: () => this.#pacing.now,
       build: this.#builds.taken,
+      stepsKept: this.#seams.stepsKept,
     });
   }
 

@@ -42,7 +42,7 @@ import type {
 import type { Delegation } from '../natives/instance-capabilities.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
-import type { Listening } from './compiled/recording/recording.ts';
+import type { Recordings } from './compiled/recording/recordings.ts';
 import { CallRefused } from './executions/refused-calls.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
@@ -72,8 +72,8 @@ export interface RunSeams {
   readonly delegated?: ((delegation: Delegation) => void) | undefined;
   /** Called as it prints a trace (compiled/traces/traces.ts); nobody asks, without. */
   readonly traced?: (() => void) | undefined;
-  /** Who listens to the record a recording build's run tells (compiled/recording/recording.ts). */
-  readonly recording?: Listening | undefined;
+  /** The streams a recording build's run tells its record into (compiled/recording/recordings.ts). */
+  readonly recording?: Recordings | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
   readonly holderTestMode?: HolderTestMode | undefined;
 }

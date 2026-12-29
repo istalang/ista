@@ -1,8 +1,8 @@
 /**
  * What a session keeps of one run (docs/work/playground/design.md §2.5): its external calls
- * (calls.ts), its starts and contexts (starts-and-contexts.ts), its logs, and its stand-ins as
- * they stand. A clean start makes a new one, so nothing of a run outlives it here. (The statement
- * record, protocol/record-protocol.ts, is another thing: a stream's steps, kept by its own part.)
+ * (calls.ts), its starts and contexts (starts-and-contexts.ts), its statement record
+ * (../record/statement-record.ts), its logs, and its stand-ins as they stand. A clean start makes
+ * a new one, so nothing of a run outlives it here.
  *
  * - **A stand-in is known once its runner loaded** (`loaded`), with which host implements each
  *   extern: a call's host and its stand-in are read from that, whoever answers it.
@@ -14,6 +14,7 @@ import { inputChecksOf } from '../../build/input-check.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { BuildHeld } from '../builds.ts';
+import { StatementRecord } from '../record/statement-record.ts';
 import { Calls } from './calls.ts';
 import { StartsAndContexts } from './starts-and-contexts.ts';
 
@@ -35,6 +36,7 @@ export type ToldOfRun = Extract<
       | 'committed'
       | 'waiting'
       | 'logged'
+      | 'recorded'
       | 'ended';
   }
 >;
@@ -45,6 +47,8 @@ interface KeptSeams {
   readonly now: () => number;
   /** The build the run is of; none before the first. */
   readonly build: BuildHeld | undefined;
+  /** How many steps of each stream of the statement record are kept. */
+  readonly stepsKept: number | undefined;
 }
 
 /** A stand-in as it stands. */
@@ -57,6 +61,7 @@ interface StandIn {
 export class RunKept {
   readonly calls: Calls;
   readonly standing: StartsAndContexts;
+  readonly record: StatementRecord;
   readonly #seams: KeptSeams;
   readonly #standIns = new Map<string, StandIn>();
   #loaded: Loaded | undefined;
@@ -75,6 +80,13 @@ export class RunKept {
       now,
       calls: this.calls,
       standInOf: (key) => this.#implementer(key)?.standIn,
+    });
+    this.record = new StatementRecord({
+      emit,
+      names: build?.record,
+      size: seams.stepsKept,
+      awaited: (of, cause) => this.standing.awaited(of, cause),
+      contextRuns: (name, called, input) => this.standing.contextRuns(name, called, input),
     });
   }
 
@@ -154,6 +166,9 @@ export class RunKept {
         return;
       case 'logged':
         this.#logged(told.records);
+        return;
+      case 'recorded':
+        this.record.heard(told.of, told.events);
         return;
       default:
         this.standing.ended(told.start, told.end);

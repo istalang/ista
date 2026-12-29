@@ -6,6 +6,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
 import { sessionTest, startedAt } from './session.test-kit.ts';
 
@@ -126,7 +127,7 @@ describe('a stand-in that says something of its own waits for the person', () =>
 
 describe('a context that panics', () => {
   const failing = [
-    "from '/std/runtime' import * as runtime",
+    runtimeImport,
     'extern live async fn ask(question: String) -> Int',
     'ista async fn failing() -> Int:',
     '  panic("broken")',
@@ -232,7 +233,7 @@ describe('a command that names another session', () => {
 /** A context taking a number by a call into it, a question, and a start taking a number. */
 const taking = program(
   "from '/std/inbox' import Inbox",
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'extern live async fn ask(question: String) -> Int',
   'ista const _numbers = Inbox.create<Int>()',
   'ista fn give(number: Int) -> Int:',

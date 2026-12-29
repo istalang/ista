@@ -6,10 +6,11 @@
  * - **An answer is checked by the session** before it is held (session/run/calls.ts): a person's
  *   that doesn't fit is refused in its form, a module's is a crash. The program would panic on
  *   either all the same, having lost its place.
- * - **Arguments are checked by the runner** as it takes the turn (runner/runner.ts), a page's and a
- *   stand-in's alike, so the one start fails or the one call is refused, with why. Unchecked, the
- *   program's own codecs refuse them once it runs, deep in a step, where the refusal is nobody's
- *   answer and ends the runner with every run it holds.
+ * - **A call's arguments are checked by the runner** as it takes the turn (runner/runner.ts), a
+ *   page's and a stand-in's alike, so the one call is refused, with why. Unchecked, the context's
+ *   own codecs refuse them once it runs, deep in its segment, where the refusal is nobody's answer
+ *   and ends the runner with every run it holds (docs/work/playground/debts.md). A start's need no
+ *   check here: its codecs refuse them as it is made, which fails that start alone.
  *
  * - **By the build's own schemas:** the interface holds the JSON Schema of every extern's result
  *   and every start's parameters as its codecs read them, with every type they name
@@ -32,7 +33,7 @@ type InputCheck = (key: string, json: JsonText) => string | undefined;
 export interface InputChecks {
   /** Of an answer to the extern `key`. */
   readonly answer: InputCheck;
-  /** Of the arguments, a JSON array, of the start `key`, which a call into a context names too. */
+  /** Of the arguments, a JSON array, a call into a context gives the function `key`. */
   readonly arguments: InputCheck;
 }
 
@@ -57,16 +58,20 @@ export function inputChecksOf(described: ProgramInterface): InputChecks {
     return {
       answer(key, json) {
         const given = read(json);
+        if ('why' in given) {
+          return given.why;
+        }
         const { schema } = described.externs.find((each) => each.key === key)?.result ?? {};
-        return 'why' in given || schema === undefined
-          ? (given as { why?: string }).why
-          : fits(schema, given.value);
+        return schema === undefined ? undefined : fits(schema, given.value);
       },
       arguments(key, json) {
         const given = read(json);
+        if ('why' in given) {
+          return given.why;
+        }
         const { parameters } = described.starts.find((each) => each.key === key) ?? {};
-        if ('why' in given || parameters === undefined) {
-          return (given as { why?: string }).why;
+        if (parameters === undefined) {
+          return;
         }
         const passed = given.value;
         if (!Array.isArray(passed) || passed.length !== parameters.length) {

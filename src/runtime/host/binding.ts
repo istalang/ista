@@ -15,7 +15,7 @@ import type { Clock } from '../clock.ts';
 import type { InstanceState, LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { Delegation } from '../natives/instance-capabilities.ts';
-import type { Listening } from '../run/compiled/recording/recording.ts';
+import type { Recordings } from '../run/compiled/recording/recordings.ts';
 import type { Wait } from '../run/executions/waits.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
 import type { InstanceStore } from '../store.ts';
@@ -42,11 +42,11 @@ export interface HostBinding {
    */
   readonly traced?: () => void;
   /**
-   * Who listens to the record a recording build's runs tell, asked once per stream: an instance's
-   * durable runs, or its live one (run/compiled/recording/events.ts). A snapshot read in a world
-   * apart is no run of the instance's, and tells nothing.
+   * The record a recording build's runs tell, a stream each: an instance's durable runs, or its
+   * live one (run/compiled/recording/recordings.ts). A snapshot read in a world apart is no run of
+   * the instance's, and tells nothing.
    */
-  readonly recording?: Listening;
+  readonly recording?: Recordings;
   readonly holderTestMode?: HolderTestMode;
   /**
    * Set by a host that shows where things happen (a playground): each log record and delegation

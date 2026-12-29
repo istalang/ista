@@ -12,7 +12,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
 import { type TestRuntime, testRuntime } from '../../../runtime.test-kit.ts';
 import type { RecordEvent, Shown } from './events.ts';
-import type { Listening } from './recording.ts';
+import { Recordings } from './recordings.ts';
 
 /** A recording build's program, deployed where every stream is listened to. */
 export interface RecordedProgram {
@@ -29,21 +29,19 @@ export interface RecordedProgram {
  */
 export function keptStreams(): {
   readonly streams: ReadonlyMap<string, readonly RecordEvent[]>;
-  readonly recording: Listening;
+  readonly recording: Recordings;
 } {
   const streams = new Map<string, RecordEvent[]>();
-  return {
-    streams,
-    recording: ({ name, durable }) => {
-      const events = memo(streams, `${name} ${durable ? 'durable' : 'live'}`, () => []);
-      return (event) => {
-        if (event.kind === 'restored') {
-          events.length = event.kept;
-        }
-        events.push(event);
-      };
-    },
-  };
+  const recording = new Recordings(({ name, durable }) => {
+    const events = memo(streams, `${name} ${durable ? 'durable' : 'live'}`, () => []);
+    return (event) => {
+      if (event.kind === 'restored') {
+        events.length = event.kept;
+      }
+      events.push(event);
+    };
+  });
+  return { streams, recording };
 }
 
 /** The program `main`, built to record, in a runtime keeping what each of its runs tells. */

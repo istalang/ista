@@ -155,6 +155,7 @@ export function recordingCall(instance = 'main'): RecordingCall {
       resolver: () => resolver,
       site: () => undefined,
       job: () => undefined,
+      future: undefined,
     },
     resolved,
     cancel: () => {

@@ -9,6 +9,8 @@
  *   renaming one deletes it here, and the rule fails on a line no longer needed, so the list only
  *   shrinks.
  * - Tests, test kits, sweeps and benches are left out: a kit's helper may share a test's name.
+ * - `byContract` names what a module exports because whoever loads it reads that name: every such
+ *   module declares it, and nobody imports it by a path, so a reader has no two meanings to tell.
  */
 
 import { globSync, readFileSync } from 'node:fs';
@@ -22,6 +24,9 @@ const exported =
 
 /** A test, a test kit, a sweep, a bench or a declaration file, which the rule leaves out. */
 const leftOut = /\.(?:test|test-kit|sweep|bench|d)\.ts$/u;
+
+/** The names a loader reads of a module it is given (the banner): a panel module's `report`. */
+const byContract: ReadonlySet<string> = new Set(['report']);
 
 /** The names declared twice in a folder when the rule was written (the banner). */
 const standing: Readonly<Record<string, readonly string[]>> = {
@@ -103,7 +108,9 @@ function declared(): ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>
     folders.set(folderOf(path), names);
     for (const { groups } of readFileSync(new URL(path, root), 'utf8').matchAll(exported)) {
       const name = groups?.name ?? '';
-      names.set(name, (names.get(name) ?? new Set()).add(path));
+      if (!byContract.has(name)) {
+        names.set(name, (names.get(name) ?? new Set()).add(path));
+      }
     }
   }
   return folders;

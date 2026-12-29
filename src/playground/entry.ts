@@ -31,6 +31,7 @@ export { sessionTransport } from './page/session-transport.ts';
 export { type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
 export { type OpenedPanel, type View, type Viewed, viewOf } from './page/view.ts';
+export type { Awaited } from './protocol/awaited.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type { Answered, CommandKind, CommandOf, Commands } from './protocol/page-commands.ts';
 export type {
@@ -45,9 +46,10 @@ export type {
   Standing,
   WaitShown,
 } from './protocol/page-events.ts';
-export { type RanBy, sameRan, type TimerNamed } from './protocol/ran-by.ts';
+export { type RanBy, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
 export type {
   FrameShown,
+  RecordedField,
   RecordedStep,
   RecordedValue,
   StepsAnswer,
@@ -62,4 +64,4 @@ export type { Base, PlaygroundPart } from './runner/stand-in.ts';
 export type { BuildMade } from './session/builds.ts';
 export type { Watching } from './session/runner-link.ts';
 export { Session, type SessionSeams } from './session/session.ts';
-export type { RecordReader, Shell } from './session/shell-commands.ts';
+export type { Shell } from './session/shell-commands.ts';

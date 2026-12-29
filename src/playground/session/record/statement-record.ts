@@ -1,0 +1,213 @@
+/**
+ * The statement record of one run, as its session keeps it (docs/work/playground/design.md §2.4):
+ * a stream per start and per context (stream-steps.ts), told to the pages by the steps each
+ * holds, and read by them a stretch or a stack at a time.
+ *
+ * - **Kept with the run** (run/run-kept.ts): it outlives the run's end and its runner, until the
+ *   next clean start, so it is read with what the build kept of its names (build/record-names.ts),
+ *   never by asking the runner.
+ * - **Read as a page shows it:** a function and a variable by name, a statement by its line, a
+ *   value by shown-values.ts. A future says what it is of as the session knows it when read: an
+ *   external call by its number, which the calls know by the future it fills (run/calls.ts).
+ * - **What a context runs is said by its record and its build** (design.md §4.2). A context runs
+ *   a block, the first call of the person's code in its stream. Where the build says that block
+ *   is one call of a function (build/record-names.ts `soleCalls`: the short form
+ *   `runtime.once("id") work(order)`, or the same in braces), the context runs that function,
+ *   with the first input that call gave it; any other block is named as itself. Rejected: naming
+ *   it by the first call the block happens to make, which is a helper's in a longer block.
+ * - **A wait's stack is its frame's, as it stands:** the runtime names the frame in the wait
+ *   (`Wait.frame`), and the stream reads the calls running now from it, which it keeps whatever
+ *   it dropped. Rejected: the wait saying a step, a number of the window's that leaves it while
+ *   the wait stands.
+ */
+
+import type { RecordEvent } from '../../../runtime/run/compiled/recording/events.ts';
+import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { RecordNames } from '../../build/record-names.ts';
+import type { Awaited } from '../../protocol/awaited.ts';
+import type { EventOf } from '../../protocol/page-events.ts';
+import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
+import type {
+  RecordedStep,
+  RecordedValue,
+  StepsAnswer,
+  VariablesAnswer,
+} from '../../protocol/record-protocol.ts';
+import { functionName, statementSite, variableName } from './named.ts';
+import { type Reading, readValue } from './shown-values.ts';
+import { type FrameHeld, type StepRead, StreamSteps } from './stream-steps.ts';
+
+/** How many steps of each stream are kept, unless its session says. */
+const stepsKept = 10_000;
+
+export interface RecordSeams {
+  readonly emit: (event: EventOf<'record'>) => void;
+  /** The names of the build the run is of; none before a build, when nothing records. */
+  readonly names: RecordNames | undefined;
+  /** How many steps of each stream are kept; `stepsKept` unless said. */
+  readonly size: number | undefined;
+  /** What the runs of `of` await by `cause`, as a wait on it is told. */
+  readonly awaited: (of: RanBy, cause: WaitCause) => Awaited;
+  /** The context `name` runs `function_`, given `input` first, if anything. */
+  readonly contextRuns: (name: string, function_: string, input: RecordedValue | undefined) => void;
+}
+
+interface Kept {
+  readonly of: RanBy;
+  readonly stream: StreamSteps;
+  /** Whether what its context runs was said, and the block's frame while its one call is to come. */
+  named: 'no' | 'yes' | { readonly block: number; readonly calls: number };
+}
+
+export class StatementRecord {
+  readonly #seams: RecordSeams;
+  readonly #streams = new Map<string, Kept>();
+
+  constructor(seams: RecordSeams) {
+    this.#seams = seams;
+  }
+
+  /** Keeps `events`, the next of `of`'s stream, and tells the steps it holds now. */
+  heard(of: RanBy, events: readonly RecordEvent[]): void {
+    const name = streamOf(of);
+    let kept = this.#streams.get(name);
+    if (kept === undefined) {
+      kept = {
+        of,
+        stream: new StreamSteps(this.#seams.size ?? stepsKept),
+        named: 'context' in of ? 'no' : 'yes',
+      };
+      this.#streams.set(name, kept);
+    }
+    for (const event of events) {
+      kept.stream.heard(event);
+      this.#names(kept, event);
+    }
+    this.#seams.emit({ kind: 'record', stream: name, ...kept.stream.span });
+  }
+
+  /** Says what `kept`'s context runs, once `event` tells it (the banner). */
+  #names(kept: Kept, event: RecordEvent): void {
+    const { named, of } = kept;
+    if (named === 'yes' || event.kind !== 'call' || event.library || !('context' in of)) {
+      return;
+    }
+    const reading = this.#reading(kept);
+    if (reading === undefined) {
+      return;
+    }
+    const calls = reading.names.soleCalls[event.function];
+    if (named === 'no' && calls !== undefined) {
+      kept.named = { block: event.frame, calls };
+      return;
+    }
+    const isItsCall =
+      named !== 'no' && event.parent === named.block && event.function === named.calls;
+    if (named !== 'no' && !isItsCall) {
+      return;
+    }
+    kept.named = 'yes';
+    const input = isItsCall ? event.inputs?.[0] : undefined;
+    this.#seams.contextRuns(
+      of.context,
+      functionName(reading.names, event.function),
+      input === undefined ? undefined : readValue(input, reading),
+    );
+  }
+
+  /** What reads a value of `kept`'s stream; none with no build's names. */
+  #reading({ of, stream }: Kept): Reading | undefined {
+    const { names, awaited } = this.#seams;
+    return (
+      names && {
+        names,
+        causeOf: (frame) => stream.causeOf(frame),
+        awaited: (cause) => awaited(of, cause),
+      }
+    );
+  }
+
+  /** The steps `from` to `to` of the stream `stream` that it holds; none for a stream not kept. */
+  steps(stream: string, from: number, to: number): StepsAnswer | undefined {
+    const kept = this.#streams.get(stream);
+    const reading = kept && this.#reading(kept);
+    if (kept === undefined || reading === undefined) {
+      return undefined;
+    }
+    return {
+      first: kept.stream.span.first,
+      steps: kept.stream.read(from, to).map((read) => stepRead(read, reading)),
+    };
+  }
+
+  /**
+   * The stack of the stream `stream` at the step `at.at`, or of its running frame `at.frame` as it
+   * stands now; none for a step it doesn't hold, or a frame that runs no more.
+   */
+  variables(
+    stream: string,
+    at: { readonly at: number } | { readonly frame: number },
+  ): VariablesAnswer | undefined {
+    const kept = this.#streams.get(stream);
+    const reading = kept && this.#reading(kept);
+    const stack = 'at' in at ? kept?.stream.stackAt(at.at) : kept?.stream.stackOf(at.frame);
+    if (kept === undefined || reading === undefined || stack === undefined) {
+      return undefined;
+    }
+    const step = 'at' in at ? at.at : kept.stream.span.last;
+    return { step, stack: stack.map((frame) => frameRead(frame, reading)) };
+  }
+}
+
+/** `read` as a page steps through it. */
+function stepRead(
+  { step, event, function: called, changed }: StepRead,
+  reading: Reading,
+): RecordedStep {
+  const { names } = reading;
+  const at = { step, frame: event.frame };
+  switch (event.kind) {
+    case 'call':
+      return {
+        ...at,
+        kind: 'call',
+        function: functionName(names, event.function),
+        parent: event.parent,
+        library: event.library,
+        inputs: event.inputs?.map((input) => readValue(input, reading)),
+      };
+    case 'statement':
+      return {
+        ...at,
+        kind: 'statement',
+        site: called === undefined ? undefined : statementSite(names, called, event.at),
+        changed:
+          called === undefined
+            ? []
+            : changed.map(({ variable, value }) => ({
+                name: variableName(names, called, variable),
+                value: readValue(value, reading),
+              })),
+      };
+    case 'return':
+      return { ...at, kind: 'return', value: readValue(event.value, reading) };
+    default:
+      return { ...at, kind: 'unwound' };
+  }
+}
+
+function frameRead(held: FrameHeld, reading: Reading): VariablesAnswer['stack'][number] {
+  const { names } = reading;
+  return {
+    frame: held.frame,
+    function: functionName(names, held.function),
+    library: held.library,
+    site: held.at === undefined ? undefined : statementSite(names, held.function, held.at),
+    variables: [...held.variables]
+      .sort(([first], [second]) => first - second)
+      .map(([variable, value]) => ({
+        name: variableName(names, held.function, variable),
+        value: readValue(value, reading),
+      })),
+  };
+}

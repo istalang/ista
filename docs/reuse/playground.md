@@ -24,8 +24,8 @@ How the parts fit: `docs/arch/playground.md`.
 - know which listed host implements an extern → `HostsTogether.implementers` (`src/runtime/host/boundary/host-modules.ts`); word what is wrong with the hosts → `hostProblemWords` there, the sentence of an extern two implement → `repeatedExternWords` (`src/foundation/language/failures/host-problems.ts`)
 - name who ran something, a start or a context, and compare two → `RanBy`, `sameRan` (`src/playground/protocol/ran-by.ts`); never a bare name
 - index the protocol's tables → `EventOf` (`src/playground/protocol/page-events.ts`), `CommandOf` (`src/playground/protocol/page-commands.ts`); never `Extract` spelled again
-- check a value against a schema of a program's interface → `schemaCheck` (`src/definition/formats/schema-check.ts`), the one reader; an answer to an extern, or a start's or a call's arguments, before the program gets them → `inputChecksOf` (`src/playground/build/input-check.ts`): the session checks answers, the runner arguments as it takes the turn
-- turn the runtime's values, times, timers and names into the protocol's → `src/playground/runner/told.ts` (`forPage`, `timerTold`, `callerOf`, `makerTold`); nothing above the runner converts
+- check a value against a schema of a program's interface → `schemaCheck` (`src/definition/formats/schema-check.ts`), the one reader; an answer to an extern, or the arguments of a call into a context, before the program gets them → `inputChecksOf` (`src/playground/build/input-check.ts`): the session checks answers, the runner a call's arguments as it takes the turn; a start's the runtime refuses itself, which fails that start
+- turn the runtime's values, times, timers and names into the protocol's → `src/playground/runner/told.ts` (`forPage`, `timerTold`, `callerOf`, `makerTold`); nothing above the runner converts, but for the statement record, whose events cross as the run told them and are read by the session (`src/playground/session/record/`), since a run tells millions and a page reads a screen
 - put a playground in a page → `createPlayground` (`playground/web/create-playground.tsx`), its two workers' bodies `serveSession` (`playground/web/session/session-host.ts`) and `serveRunner` (`playground/web/runner-host.ts`); hold one with no frame → `webShell` (`playground/web/web-shell.ts`)
 - reach a session in a worker → `workerTransport` (`playground/web/session/worker-transport.ts`); answer one in a worker, or pair the two sides in a test → `sessionDispatch` (`playground/web/session/session-dispatch.ts`)
 - hold a runner wherever it runs (a thread, a worker, a pair), a killed one saying nothing → `runnerAt` (`src/playground/runner/runner-handle.ts`); never the killed flag again
@@ -46,7 +46,11 @@ How the parts fit: `docs/arch/playground.md`.
 - make a workspace read its files anew → `Workspace.filesChanged` (`src/editor/language-service/workspace.ts`)
 - write or read what the page's build tells `ista dev` → `writtenPageOutputs`, `readPageOutputs`, `pageFiles` (`src/playground/page/page-outputs.ts`)
 - test a host half with no run → `recordingBase`, `recordingCall` (`src/playground/testing/recording-base.ts`); a panel or its `report` with no page → `recordingSession` (`src/playground/testing/recording-session.ts`)
-- render the record's answers before a session keeps a record → `stepsFixture`, `variablesFixture` (`src/playground/testing/record-fixtures.ts`)
+- say what is awaited, a wait's or a future's → `Awaited` (`src/playground/protocol/awaited.ts`), made by `StartsAndContexts.awaited` (`src/playground/session/run/starts-and-contexts.ts`); never a second shape or conversion
+- name a stream of the statement record → `streamOf` (`src/playground/protocol/ran-by.ts`); never the string spelled again
+- read a build's numbers in the record as names and places → `recordNamesOf` (`src/playground/build/record-names.ts`), `functionName`, `variableName`, `statementSite` (`src/playground/session/record/named.ts`); a run's value as a page reads it → `readValue` (`src/playground/session/record/shown-values.ts`)
+- keep the last steps of a stream with the calls' state before them → `StreamSteps` (`src/playground/session/record/stream-steps.ts`); a session's streams, read as `steps` and `variables` answer → `StatementRecord` (`src/playground/session/record/statement-record.ts`)
+- render the statement record's answers with no run → `stepsFixture`, `variablesFixture` (`src/playground/testing/record-fixtures.ts`)
 
 ## Test kits
 

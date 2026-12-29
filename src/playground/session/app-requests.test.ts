@@ -4,13 +4,14 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { buildOf, program, writtenHost } from '../testing/fixture.test-kit.ts';
 import { sessionTest } from './session.test-kit.ts';
 
 /** A context waiting for a number given by a call into it, which is what `main` gives. */
 const waiting = program(
   "from '/std/inbox' import Inbox",
-  "from '/std/runtime' import * as runtime",
+  runtimeImport,
   'ista const _numbers = Inbox.create<Int>()',
   'ista fn give(number: Int) -> Int:',
   '  _numbers.send(number)',
@@ -90,7 +91,7 @@ describe('arguments the program cannot take', () => {
   it('fail the one start and refuse the one call, each with why', async () => {
     const taking = program(
       "from '/std/inbox' import Inbox",
-      "from '/std/runtime' import * as runtime",
+      runtimeImport,
       'ista const _numbers = Inbox.create<Int>()',
       'ista fn give(number: Int) -> Int: number',
       'ista async fn taking() -> Int: await _numbers.receive()',
@@ -106,7 +107,9 @@ describe('arguments the program cannot take', () => {
       'the start to fail',
       ({ starts }) => starts.get(name)?.error !== undefined,
     );
-    expect(failed.starts.get(name)?.error?.message).toContain('number: ');
+    expect(failed.starts.get(name)?.error?.message).toBe(
+      '/pkg/main.other(Int) argument 1: expected an integer, found a string',
+    );
     const few = await send({ kind: 'call', context: 'taker', function: give, arguments: '[]' });
     expect(few).toEqual({
       kind: 'refused',

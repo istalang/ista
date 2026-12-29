@@ -59,7 +59,11 @@ export class PacedRun {
     this.#told = told;
   }
 
-  /** Starts the function `request` names, `main` by default, as the live run `name`. */
+  /**
+   * Starts the function `request` names, `main` by default, as the live run `name`. One the runtime
+   * refuses (../../refusal.ts: no such start, arguments its codecs don't take) throws so, nothing
+   * of it left running: its host tells that one start failed, and drives on.
+   */
   start(name: string, request: StartRequest = {}): void {
     const { logged } = this.#told;
     const { run, steps } = starting(this.#world, this.#program, { ...request, name, logged });
