@@ -1,0 +1,20 @@
+# An order: it is charged, and its customer told, each by a call that may take days.
+
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+
+struct Receipt { id: Int }
+
+extern live async fn charge(customer: String, amount: Int) -> Result<Receipt, String>
+extern live async fn tell(customer: String, text: String) -> Result<Receipt, String>
+
+ista async fn order(customer: String, amount: Int) -> String:
+  match await runtime.delegate charge(customer, amount):
+    case Ok(receipt):
+      _ = await runtime.delegate tell(customer, `Paid, receipt ${receipt.id}.`)
+      `paid as ${receipt.id}`
+    case Err(error): `not paid: ${error}`
+
+live async fn main() -> String:
+  log.info("An order came in.")
+  await runtime.once("order-1") order("ada@example.com", 42)

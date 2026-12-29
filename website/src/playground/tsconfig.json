@@ -1,0 +1,13 @@
+{
+  // The site's playground page, checked by the root's `npm run typecheck`: it is the playground
+  // workspace's web shell, React, where the rest of the site is Preact, and one project has one
+  // JSX. So this folder is a project of its own, as that workspace is (playground/tsconfig.json),
+  // and the site's project leaves it out.
+  "extends": "../../../playground/tsconfig.json",
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../../../src/stdlib/ista-source.d.ts",
+    "../../../src/definition/formats/avro/avsc-entry.d.ts"
+  ]
+}

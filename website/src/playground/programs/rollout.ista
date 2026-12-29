@@ -1,0 +1,18 @@
+# A rollout: a version goes out stage by stage, an hour apart, and stops where a stage fails.
+
+from '/std/log' import * as log
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+
+extern live async fn deploy(version: String, stage: String) -> Result<Int, String>
+
+ista async fn rollout(version: String) -> String:
+  for stage in ["canary", "half", "all"]:
+    match await runtime.delegate deploy(version, stage):
+      case Ok(_): log.info(`${stage} is out`)
+      case Err(error): return `stopped at ${stage}: ${error}`
+    await time.delay(1h)
+  `${version} is out`
+
+live async fn main() -> String:
+  await runtime.once("rollout-2.4") rollout("2.4")
