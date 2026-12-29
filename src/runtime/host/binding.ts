@@ -60,7 +60,11 @@ export interface Commit {
    * bookkeeping: the job loop taking over, taking a job, letting go of one.
    */
   readonly own: boolean;
-  readonly state: InstanceState;
+  /**
+   * Where it stands by this commit. A waiting one says no more here: what it waits on is `waits`'
+   * alone to tell, each timer and watched instance once.
+   */
+  readonly state: Exclude<InstanceState, { kind: 'waiting' }> | { readonly kind: 'waiting' };
   /** Where it waits now, in the order its calls were made. */
   readonly waits: readonly Wait[];
 }

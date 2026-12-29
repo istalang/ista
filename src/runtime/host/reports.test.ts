@@ -70,6 +70,8 @@ describe('what a host hears of a run', () => {
       [],
     ]);
     expect(own[0]?.waits[0]).toMatchObject({ kind: 'timer', until: 1000n });
+    // When it is due is the wait's alone to tell.
+    expect(own[0]?.state).toEqual({ kind: 'waiting' });
     // The job's number in its instance, which the call it runs and its delegation carry too.
     expect(own[1]?.waits[0]).toMatchObject({ kind: 'job', job: 0 });
   });

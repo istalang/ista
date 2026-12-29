@@ -82,11 +82,15 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
  */
 function tell(resident: Resident, reports: HostReports | undefined): void {
   const { run, status, name, parent } = resident;
-  reports?.committed?.({
+  if (reports?.committed === undefined) {
+    return;
+  }
+  const state = committedState(resident.committed);
+  reports.committed({
     instance: name,
     parent,
     own: run.executions.ranOwn() || status.kind !== 'active',
-    state: committedState(resident.committed),
+    state: state.kind === 'waiting' ? { kind: 'waiting' } : state,
     waits: status.kind === 'active' ? run.waits() : [],
   });
 }
