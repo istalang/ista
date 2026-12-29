@@ -3,7 +3,7 @@ phases:
     title: Spikes of the unproven seams
     worktree: own
   - id: p1a
-    title: One program entry, hosts below the CLI, the language server off Node
+    title: One program entry, hosts below the CLI
     needs: [p0]
   - id: p1b
     title: Runtime and compiler seams
@@ -11,9 +11,13 @@ phases:
     worktree: own
   - id: p1c
     title: Session core
-    needs: [p1a, p1b]
+    needs: [p1a, p1b, p1e]
   - id: p1d
     title: The UI workspace
+    needs: [p0]
+    worktree: own
+  - id: p1e
+    title: The language server off Node
     needs: [p0]
     worktree: own
   - id: p2a

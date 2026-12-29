@@ -18,21 +18,28 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
 
 | Surface | Owner | Others |
 | --- | --- | --- |
-| `src/playground/protocol/` (both protocols, as types only) | P1c | import |
-| `src/playground/session/`, `src/playground/runner/` | P1c | P4b adds `session/record/` |
-| `src/playground/testing/` (the recording `base` and `session`) | P1c | import |
+| `src/playground/protocol/` (both protocols, as types only, the answers of `steps` and `variables` included) | P1c | import |
+| `src/playground/session/` | P1c | P4b adds `session/record/` |
+| `src/playground/runner/`: the runner, and its worker-thread host (a Node-only module) | P1c | P2b imports the thread's; P2c writes the web worker's only |
+| `src/playground/page/`: the `Transport` type, the one projection of events into what `session` shows, the in-process transport | P1c | P2a binds it to React; P2b's test client and the lead's end-to-end use it |
+| `src/playground/testing/`: the recording `base` and `session`; one fixture plug-in with a panel | P1c | P2b, P2c, the lead |
+| `editor/lsp` on the files seam | P1e | P2c adds ranged edits, its first commits |
 | `dependency-layers.mjs`, package exports, `tsconfig.declarations.json` | P1a | add own lines |
 | `playground/` workspace: package, tsconfig, bundler, test setup, root wiring | P1d | add own folders |
 | `playground/kit/`, `playground/frame/`, `playground/panels/` | P2a | import |
 | `playground/web/` (workers, Monaco, `createPlayground`) | P2c | — |
 | `src/cli/commands/dev/` (server, watch, panel bundling) | P2b | — |
 | `examples/orm/library/host/` | P3 | — |
-| `definition/` debug information, `codegen/` hooks | P4a | P4b reads the stream |
+| `definition/` debug information, `codegen/` hooks | P4a, but for the authored mark (§5), P1b's | P4b reads the stream |
 
 - The playground layer sits below `cli` and above `hosting`, `live`, `runtime`, `project` and
   `editor/language-service`. The workspace imports the package by its exports only.
-- Package exports: `/compiler`, `/language-service`, `/interface` (P1a); `/playground` (the
-  session and runner), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
+- Package exports: `/compiler`, `/language-service`, `/interface` (P1a); `/language-server`
+  (`serveLanguage`, `servedProjects`, `memoryFiles`; P1e); `/playground` (session, runner,
+  page), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
+- **Build order,** wired by P1d: the package builds; the workspace builds on its exports; its
+  output is copied under `dist/playground/`, where `/playground/kit` points.
+- Owners are stated here only; `plan.md` cites them.
 
 ## 2. Session ↔ runner (owner P1c; spike 1, `research/spike-patches/spike-1-protocol.ts.txt`)
 
@@ -66,17 +73,19 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 - An outcome is a value, the expected failure (a value of the call's `Err`), or a crash.
 - "Nothing else can happen" is: `quiet.after` is the last ask sent, no call open, no stand-in
   needing the person. Only then may play move the clock.
-- A runner is `{ send, receive, kill }`; P2b gives one over a worker thread, P2c over a web
-  worker. Host modules reach it as addresses (a `blob:` address does not load in a thread).
+- A runner is `{ send, receive, kill }`: P1c's over a worker thread, P2c's over a web worker. Host modules reach it as addresses (a `blob:` address does not load in a thread).
 
 ## 3. Page ↔ session (owner P1c; transports P2b and P2c; spike 2)
 
 - First message `hello { session, resumed }`. `resumed: false` drops what the page holds.
 - Events are numbered `<session>:<n>`; a stream is reopened with `after`. A command carries the
   session; a wrong one is refused (409 locally).
-- Local transport: one HTTP server on 127.0.0.1, the token first in the path, events as a
-  stream, commands as posts. Web transport: the worker's messages. The page side of both is one
-  `connect(transport)` in `playground/frame/`, P2a's; P2b and P2c each write a transport only.
+- `Transport` is `{ send(command): Promise<answer>, events(after, heard), close() }`. Three
+  exist: in-process (P1c), HTTP (P2b: 127.0.0.1, the token first in the path, events as a
+  stream, commands as posts), a worker's messages (P2c).
+- The projection, `viewOf(transport)`, is the only code that turns events into the `session` of
+  `design.md` §4.2 and the frame's view. P2a's `usePlayground(transport)` binds it to React and
+  adds nothing.
 - The language server speaks on a channel of its own. In the web a build is asked with the
   document version it is of, so it is ordered against edits in flight.
 
@@ -86,13 +95,15 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | `answer { call, outcome }` | a person's answer to a held call |
 | `play`, `pause`, `step` | pacing; `step` while playing pauses first |
 | `clock { by \| to \| timer }` | move the clock by hand |
+| `build { version }`, `example { id }` | web only: build the workspace's program as of that document version; switch to an example's text and host modules, a clean start |
+| `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
-| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4); stubbed with fixtures until P4b |
+| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4); answered with events of §4, and with the stack and named values at a step; P1c writes the types and fixtures, P4b the answers |
 
 | Event | Carries |
 | --- | --- |
-| `build` | number, diagnostics, interface, offered or taken, stale |
+| `build` | number, diagnostics, interface, offered or taken, stale; locally the files and which changed since the running build |
 | `run` | none, playing, paused or ended (how), build, busy since |
 | `next` | what one step would let through, and the held queue |
 | `context`, `wait`, `save` | name, parent, state; kind, since, until, line, the panel it belongs to; line |
@@ -109,23 +120,31 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 - Events: `statement { line, changed }`, `call { function, inputs, library }`,
   `return { value }`, `restored` (drop what follows the last save).
 - A value is cut at a size and marked; a context, call or timer is a reference by id.
-- Definition: a `statement` instruction, and `variables: { name, register }[]` on entries of the
-  person's code only; a recording build gives each register one name.
+- Definition: a `statement` instruction, and `variables: { name, register }[]` on authored
+  entries (§5); a recording build gives each register one name and leaves those entries
+  unoptimized because it records, not because they have names.
 
 ## 5. Toolchain entries (spikes 1, 3, 4)
 
 | Entry | Owner | Used by |
 | --- | --- | --- |
 | A program from texts, built from the language service's workspace | P1a | P1c, P2b, P2c |
-| `serveLanguage(connection, projectsOf)`, `servedProjects(root, { files, sideRunner })`, `memoryFiles(texts)`; ranged edits accepted | P1a | P2c |
+| `serveLanguage(connection, projectsOf)`, `servedProjects(root, { files, sideRunner })`, `memoryFiles(texts)` | P1e | P2c |
+| Ranged edits accepted by the server | P2c | — |
+| One browser-shim fragment, exported, for the examples, the site and the playground | P1d | P2c |
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |
 | `Driving.admit`, one world per run, `timers()`, `fireOf()` | P1b | P1c |
+| **The authored mark:** one predicate at lowering (the entry's module is of the root package), written as a mark of its own on the Definition's entries in every build | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
 | `HostReports.committed`, waits, a context's parent; line and function on calls, logs, waits | P1b | P1c |
 | The job link: a delegated call tied to its `delegate` by (context, job number) | P1b | P1c, P4b |
 | An interface build of every exportable public constant | P1b | P1c, P3 |
 | Highlighted spans of a source text (`highlight()`, existing) | — | P2b |
 
-## 6. A panel module (owner P2a; loading P2b and P2c; spike 2)
+## 6. The frame and a panel module (owner P2a; loading P2b and P2c; spike 2)
+
+- `Frame({ view, loadPanel, source })`: `view` is the projection's; `source` is either
+  `{ editor: element }` (P2c's Monaco) or `{ read(file): Promise<{ text, spans }> }` (P2b's
+  transport, the `source` command), shown by the kit's read-only viewer, P2a's.
 
 - Default export `Panel({ session })`; optional `report(session)`; `design.md` §4.2 is the
   `session`. `session.send(command)` returns a promise of the answer.
@@ -136,4 +155,6 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
   over the page's and the panels' classes.
 - `LoadPanel(id, attempt)` gives the module; the frame shows it after the stylesheet. A panel
   that throws is loaded again with the next `attempt`.
-- The built page ships in the package under `dist/playground/`; `ista dev` serves it from there.
+- The built page ships under `dist/playground/`, placed empty by P1d, written by P2a, read by
+  P2b: `index.html`, `page.js`, `page.css`; `importmap.json` (an import map); `react-exports.json`
+  (module name to its export names); `classes.txt` (the page's class names, one per line).
