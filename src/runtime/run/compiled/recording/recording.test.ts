@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
 import { emitProgram } from '../../../../codegen/emit.ts';
 import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
-import { builtAs } from '../../../../compiler/recording.test-kit.ts';
+import { builtAs, recordingBuild } from '../../../../compiler/recording.test-kit.ts';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
 import { recordedProgram, runMain } from './recording.test-kit.ts';
@@ -137,6 +137,7 @@ describe('a recording build of main', () => {
     await runMain(recorded);
     expect(recorded.printed('main').filter((line) => line.includes('timer'))).toEqual([
       '    3| let timer = time.delay(2h)',
+      '    ~ /std/time.delay<#/std/prelude.Live<>> of timer',
       '    < /std/time.delay<#/std/prelude.Live<>> future of timer',
       '      timer = future of timer',
     ]);
@@ -288,6 +289,41 @@ describe('a call that waited, saved, failed and ran again', () => {
       '    x /std/prelude.panic',
       '  x /pkg/main.slow',
     ]);
+  });
+});
+
+describe('a stack that runs out as a call is told', () => {
+  /** Throws as the host does once its stack runs out, `deeper` frames further in. */
+  function exhaust(deeper: number): never {
+    if (deeper > 0) {
+      return exhaust(deeper - 1);
+    }
+    throw new RangeError('Maximum call stack size exceeded');
+  }
+
+  it('is the panic of the call that nested too deep, traced to it', async () => {
+    const definition = recordingBuild(
+      lines('fn down(n: Int) -> Int: 1 + down(n + 1)', 'live async fn main() -> Int: down(0)'),
+    );
+    let calls = 0;
+    const test = testRuntime({
+      recording: () => (event) => {
+        calls += event.kind === 'call' ? 1 : 0;
+        if (calls === 40 && event.kind === 'call') {
+          // Deeper than a stack an error keeps: none of the program's frames is on it.
+          exhaust(64);
+        }
+      },
+    });
+    const ended = await test.runtime.deploy(encodeDefinition(definition)).start('main', {});
+    expect(ended.state).toMatchObject({
+      kind: 'panicked',
+      message: 'A call nests deeper than the runtime allows.',
+    });
+    // As far as the stack an error keeps goes: each a frame of the program's, the innermost first.
+    const trace = ended.state.kind === 'panicked' ? ended.state.trace.split('\n') : [];
+    expect(trace.length).toBeGreaterThan(0);
+    expect(new Set(trace)).toEqual(new Set(['at /pkg/main.down (/pkg/main:1:29)']));
   });
 });
 

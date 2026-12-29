@@ -101,6 +101,11 @@ class Reading {
       return issues;
     }
     const entry = this.#definition.functions[frame.called];
+    if (event.kind === 'of') {
+      // What a future made inside it is of is a library frame's alone to say (events.ts).
+      const library = entry !== undefined && !isToldByStatement(entry);
+      return library ? issues : [...issues, `an of in the person's code, ${name}`];
+    }
     if (entry === undefined || !isToldByStatement(entry)) {
       return [...issues, `a ${event.kind} in library code, ${name}`];
     }

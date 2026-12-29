@@ -16,6 +16,10 @@
  *   last commit goes on from there, so what was told since that commit never happened. The event
  *   says how many of the stream's events stand, itself the next one. An event marking each commit
  *   was rejected: whoever keeps the stream would search it backwards for what the teller knows.
+ * - **What a value refers to is in the record, never in a name of the library's:** a future the run
+ *   knows the matter of says so (`of`); a library call's future given such a future is of the
+ *   same; and a library frame says what each such future made inside it is of (`of`, the event),
+ *   so a future carrying `frame` leads to a context with no library function known.
  * - Types alone, shared by the run that tells and whoever listens.
  */
 
@@ -40,6 +44,8 @@ export type Shown =
   | { readonly kind: 'absent' }
   | { readonly kind: 'cut' }
   | { readonly kind: 'text'; readonly start: string; readonly length: number }
+  /** A whole number past the size: its sign, and how many digits it has, to within one. */
+  | { readonly kind: 'integer'; readonly negative: boolean; readonly digits: number }
   | { readonly kind: 'array'; readonly items: readonly Shown[]; readonly length: number }
   | {
       readonly kind: 'map';
@@ -62,7 +68,13 @@ export type Shown =
       readonly frame?: number;
     }
   | { readonly kind: 'shared'; readonly id: number; readonly type: number; readonly value: Shown }
-  | { readonly kind: 'object'; readonly id?: number; readonly type?: number };
+  /** Any other object: by its id, or a handle the host made by its type and the name it holds. */
+  | {
+      readonly kind: 'object';
+      readonly id?: number;
+      readonly type?: number;
+      readonly name?: string;
+    };
 
 export type RecordEvent =
   /**
@@ -89,4 +101,6 @@ export type RecordEvent =
     }
   | { readonly kind: 'return'; readonly frame: number; readonly value: Shown }
   | { readonly kind: 'unwound'; readonly frame: number }
+  /** Code running in the library frame `frame` made a future `of` this. */
+  | { readonly kind: 'of'; readonly frame: number; readonly of: FutureOf }
   | { readonly kind: 'restored'; readonly kept: number };

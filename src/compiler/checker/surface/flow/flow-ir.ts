@@ -232,6 +232,11 @@ export type Operation = { readonly site: NodeOf<string> } & (
       readonly role: ImplicitRole | undefined;
       readonly arguments: readonly Argument[];
       readonly context: ContextFill;
+      /**
+       * Whether the code's author wrote it as a call: no call the language makes for a construct
+       * (`role`), nor one a desugaring built.
+       */
+      readonly written: boolean;
     }
   | {
       readonly op: 'callValue';
@@ -240,6 +245,8 @@ export type Operation = { readonly site: NodeOf<string> } & (
       readonly arguments: readonly Argument[];
       readonly context: ContextFill;
       readonly spreads: readonly number[];
+      /** As a `call`'s. */
+      readonly written: boolean;
       /**
        * Whether the callee may be an async function, whose frame holds what it is given: its type
        * gives a future, which tells no async function from a plain one giving a future.

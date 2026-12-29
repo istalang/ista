@@ -93,6 +93,9 @@ function printedWithin(
   if (event.kind === 'unwound') {
     return `x ${entry.name}`;
   }
+  if (event.kind === 'of') {
+    return `~ ${entry.name} of ${event.of.kind}`;
+  }
   const code = entry.kind === 'code' ? entry : unreachable(`${entry.name} is no code.`);
   if (event.kind === 'set') {
     const variable = code.variables?.[event.variable]?.name ?? unreachable('No such variable.');
@@ -122,6 +125,8 @@ function printedValue(definition: Definition, value: Shown): string {
       return '…';
     case 'text':
       return `${JSON.stringify(value.start)}…${value.length - value.start.length} more`;
+    case 'integer':
+      return `${value.negative ? '-' : ''}…${value.digits} digits`;
     case 'array':
       return `[${[...value.items.map(printed), ...more(value.items.length, value.length)].join(', ')}]`;
     case 'map': {

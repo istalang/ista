@@ -70,6 +70,7 @@ export function itemLoop(
       arguments: [],
       context: noContext,
       spreads: [],
+      written: false,
       async: callsAsyncValue(builder, cursor),
     } as const;
     // A `for` begins again as each pass takes its item; a comprehension or a spread is no statement.

@@ -11,7 +11,6 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../../context.ts';
 import type { UnfoldedCode } from '../../tables/folding/unfolded.ts';
 import type { DefinitionTables, EntryHeader } from '../../tables/tables.ts';
-import { isRecorded } from '../recorded.ts';
 import type { CodeWriter } from './code-writer.ts';
 import type { LazyKey } from './register-keys.ts';
 
@@ -38,9 +37,9 @@ interface CodeEntryShape {
   readonly fingerprint?: bigint;
   /**
    * What wrote it, where that has variables, each in the register it was written in: listed in an
-   * entry told statement by statement (../recorded.ts), which only code written from a body is.
+   * entry told statement by statement (../recorded.ts).
    */
-  readonly writer?: Pick<FunctionContext, 'tables' | 'module' | 'variables'>;
+  readonly writer?: Pick<FunctionContext, 'recorded' | 'variables'>;
 }
 
 /**
@@ -68,7 +67,7 @@ export function codeEntry(
     spans,
     ...(items === undefined ? {} : { items }),
     ...(fingerprint === undefined ? {} : { fingerprint }),
-    ...(writer !== undefined && built !== true && isRecorded(writer)
+    ...(writer?.recorded === true
       ? { variables: writer.variables.listed().flatMap((each) => placedVariable(each, placed)) }
       : {}),
   };

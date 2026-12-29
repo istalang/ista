@@ -16,18 +16,38 @@
  *   one running (its next statement, its return, the end of the resumption it ran in) ends those
  *   left above it as `unwound`. A hook in every entry's unwinding was rejected: only entries
  *   holding something have one.
+ * - **The stack may run out in a hook,** or in whoever listens: said again from the hook's call
+ *   (`hook`), or the recursion panic would be traced to nothing, a trace reading the program's
+ *   frames off the innermost few of the stack.
  * - **With no stream** (a recording build run by a host that asked for no record), `enter` gives no
  *   frame, and every hook taking one does nothing.
  */
 
+import { exhaustedHere } from '../../../natives/panic.ts';
 import type { Cell } from '../../objects/cell.ts';
+import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
+import type { RunObject } from '../../objects/run-object.ts';
 import type { Run } from '../../run.ts';
 import type { FutureOf, RecordEvent } from './events.ts';
 import { type FrameNote, type Listening, type Recording, recordingOf } from './recording.ts';
 import { type Showing, shownOf } from './shown.ts';
 
 type Told = FrameNote | undefined;
+
+/**
+ * `tell`, as code of the program calls it: the host's stack running out beneath it, in telling or
+ * in whoever listens, is said from its call, where a trace finds the program's frames.
+ */
+function hook<Given extends unknown[], Answer>(tell: (...given: Given) => Answer) {
+  return (...given: Given): Answer => {
+    try {
+      return tell(...given);
+    } catch (error) {
+      throw exhaustedHere(error);
+    }
+  };
+}
 
 export class Recorder {
   readonly #to: Recording | undefined;
@@ -63,77 +83,88 @@ export class Recorder {
   };
 
   /** A plain entry begins: its frame, a call of `called` given `inputs`. */
-  readonly enter = (called: number, inputs: readonly unknown[], library: boolean): Told => {
+  readonly enter = hook((called: number, inputs: readonly unknown[], library: boolean): Told => {
     if (this.#to === undefined) {
       return undefined;
     }
     const frame = this.#begin(called, inputs, library);
     this.#top = frame;
     return frame;
-  };
+  });
 
   /** A plain entry returns `value`, which this gives back. */
-  readonly leave = <Given>(frame: Told, value: Given): Given => {
+  readonly leave = hook(<Given>(frame: Told, value: Given): Given => {
     if (frame !== undefined) {
       this.#returned(frame, value);
       this.#top = frame.parent;
     }
     return value;
-  };
+  });
 
   /**
    * An async entry's code begins, running as `execution`: its frame, a call of `called` given
    * `inputs`, made by the top, which started it.
    */
-  readonly start = (
-    execution: { readonly object: number },
-    called: number,
-    inputs: readonly unknown[],
-    library: boolean,
-  ): Told => {
-    const to = this.#to;
-    if (to === undefined) {
-      return undefined;
-    }
-    const frame = this.#begin(called, inputs, library);
-    to.began(execution.object, frame);
-    this.#top = frame;
-    return frame;
-  };
+  readonly start = hook(
+    (
+      execution: { readonly object: number; readonly future: RunObject },
+      called: number,
+      inputs: readonly unknown[],
+      library: boolean,
+    ): Told => {
+      const to = this.#to;
+      if (to === undefined) {
+        return undefined;
+      }
+      const frame = this.#begin(called, inputs, library);
+      to.began(execution.object, frame);
+      // A library call given a future the run knows the matter of gives one of the same matter: the
+      // library's wrapping of what a native made.
+      const given = library ? inputs.find((each) => this.#matterOf(each) !== undefined) : undefined;
+      const of = this.#matterOf(given);
+      if (of !== undefined) {
+        to.noted(execution.future.object, of);
+      }
+      this.#top = frame;
+      return frame;
+    },
+  );
 
   /** The frame of the async call running as `execution`, whose code asks for it as it resumes. */
   readonly frame = (execution: { readonly object: number }): Told =>
     this.#to?.frameOf(execution.object);
 
   /** The statement at instruction `at` of `frame`'s function begins. */
-  readonly step = (frame: Told, at: number): void => {
+  readonly step = hook((frame: Told, at: number): void => {
     if (frame !== undefined) {
       this.#innermost(frame);
       this.#announced = undefined;
       this.#tell({ kind: 'statement', frame: frame.id, at });
     }
-  };
+  });
 
   /** `frame`'s variable `variable` holds `value`. */
-  readonly set = (frame: Told, variable: number, value: unknown): void => {
+  readonly set = hook((frame: Told, variable: number, value: unknown): void => {
     if (frame !== undefined) {
       this.#tell({ kind: 'set', frame: frame.id, variable, value: this.#shown(value) });
     }
-  };
+  });
 
   /** `frame`'s variable `variable` lives in `cell`, once it has one. */
-  readonly cell = (frame: Told, variable: number, cell: Cell | undefined): void => {
+  readonly cell = hook((frame: Told, variable: number, cell: Cell | undefined): void => {
     if (cell !== undefined) {
       this.set(frame, variable, cell.value);
     }
-  };
+  });
 
   /** `frame`'s variable `variable` is what `reference` refers to, once it refers to something. */
-  readonly reference = (frame: Told, variable: number, reference: Reference | undefined): void => {
-    if (frame !== undefined && reference !== undefined) {
-      this.set(frame, variable, this.#showing.deref(reference));
-    }
-  };
+  readonly reference = hook(
+    (frame: Told, variable: number, reference: Reference | undefined): void => {
+      if (frame !== undefined && reference !== undefined) {
+        this.set(frame, variable, this.#showing.deref(reference));
+      }
+    },
+  );
 
   // What the run calls.
 
@@ -141,13 +172,13 @@ export class Recorder {
    * An extern is called with `inputs`: its frame, if its call was written, the top while it runs,
    * as a function value it calls is called by it, until it leaves as a plain entry does (`leave`).
    */
-  native(called: number, inputs: readonly unknown[]): Told {
+  readonly native = hook((called: number, inputs: readonly unknown[]): Told => {
     if (!this.#written()) {
       return undefined;
     }
     this.#top = this.#begin(called, inputs, true);
     return this.#top;
-  }
+  });
 
   /**
    * The call running as `execution` runs on from here; what ran before it, for `settled`. One
@@ -194,9 +225,19 @@ export class Recorder {
     this.#top = outer;
   }
 
-  /** The future with id `future` is `of` something the run knows. */
+  /**
+   * The future with id `future`, made now, is `of` something the run knows; so is the library
+   * frame whose code made it, the nearest one told.
+   */
   noted(future: number, of: FutureOf): void {
     this.#to?.noted(future, of);
+    let within = this.#top;
+    while (within?.library === true && (within.toldAt === undefined || within.ended)) {
+      within = within.parent;
+    }
+    if (within?.library === true) {
+      this.#tell({ kind: 'of', frame: within.id, of });
+    }
   }
 
   /** The instance committed. */
@@ -213,6 +254,11 @@ export class Recorder {
 
   #tell(event: RecordEvent): number {
     return (this.#to as Recording).tell(event);
+  }
+
+  /** What `value` is of, where it is a future the run said the matter of. */
+  #matterOf(value: unknown): FutureOf | undefined {
+    return value instanceof Future ? this.#to?.futureOf(value.object) : undefined;
   }
 
   #shown(value: unknown) {

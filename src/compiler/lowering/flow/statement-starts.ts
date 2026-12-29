@@ -5,7 +5,6 @@
 
 import type { StatementStart } from '../../checker/surface/flow/flow-ir.ts';
 import type { FunctionContext } from '../context.ts';
-import { isRecorded } from '../functions/recorded.ts';
 
 /**
  * What writes, asked before each position of a block in turn, the `statement` of each of `starts`
@@ -15,7 +14,7 @@ export function statementBeginnings(
   context: FunctionContext,
   starts: readonly StatementStart[],
 ): (position: number) => void {
-  if (!isRecorded(context)) {
+  if (!context.recorded) {
     return () => undefined;
   }
   let next = 0;

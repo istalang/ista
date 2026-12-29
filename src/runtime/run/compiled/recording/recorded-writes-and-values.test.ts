@@ -10,6 +10,9 @@ import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
 import { recordedProgram, runMain } from './recording.test-kit.ts';
 import { shownLimits } from './shown.ts';
 
+/** The frame a printed future carries. */
+const toldFrame = /"frame":(?<frame>\d+)/u;
+
 describe('what a recording build of main tells', () => {
   it('tells a write through a field, an index, a pattern and a reference a call was given', async () => {
     const recorded = recordedProgram(
@@ -154,6 +157,14 @@ describe('what a recording build of main tells', () => {
     // Each is a reference by what it is of (events.ts `FutureOf`), so whoever reads the record can
     // show that context as it is now.
     expect(held('pending')).toContain('"of":{"kind":"context","name":"c"}');
-    expect(held('ran')).toContain('"of":{"kind":"context","name":"r"}');
+    // `run` opens the store before it calls: its future is a library call's, whose frame says the
+    // context once it calls into it, so no reader knows `run` by name.
+    const ran = toldFrame.exec(held('ran'))?.groups?.frame;
+    expect(ran).toBeDefined();
+    expect(
+      recorded
+        .events('main')
+        .flatMap((event) => (event.kind === 'of' && event.frame === Number(ran) ? [event.of] : [])),
+    ).toContainEqual({ kind: 'context', name: 'r' });
   });
 });

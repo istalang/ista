@@ -3,7 +3,8 @@
  *
  * - **Cut at a size, never whole.** A statement of a loop tells its collection each pass, and a
  *   copy of ten thousand items each pass took 78 times as long as the 64 parts kept here. A text is
- *   cut at its own size.
+ *   cut at its own size, and a whole number past it is told by its size alone: its digits cost
+ *   more than its size to write, and every statement reading it would write them.
  * - **Never held.** Holding the run's own value in the record was rejected: a held value is no
  *   longer unique, so every write would copy the whole collection, and a disposable would live
  *   longer than the program says.
@@ -29,6 +30,20 @@ export interface Showing {
   readonly futureOf: (id: number) => FutureOf | undefined;
   /** The frame of the async call running as the execution with this id, where it was told. */
   readonly frameOf: (execution: number) => number | undefined;
+}
+
+const decimal = 10n;
+const hexadecimal = 16;
+
+/** The least whole number told by its size: one of more digits than a text shows characters. */
+const largeInteger = decimal ** BigInt(shownLimits.text);
+const digitsPerHexDigit = Math.log10(hexadecimal);
+
+/** A whole number past the size, by its sign and its digits, counted from its hexadecimal ones. */
+function shownLarge(value: bigint): Shown {
+  const negative = value < 0n;
+  const hexDigits = (negative ? -value : value).toString(hexadecimal).length;
+  return { kind: 'integer', negative, digits: Math.ceil(hexDigits * digitsPerHexDigit) };
 }
 
 const absent: Shown = { kind: 'absent' };
@@ -57,6 +72,9 @@ class Sized {
       return value.length > shownLimits.text
         ? { kind: 'text', start: value.slice(0, shownLimits.text), length: value.length }
         : value;
+    }
+    if (typeof value === 'bigint' && (value >= largeInteger || value <= -largeInteger)) {
+      return shownLarge(value);
     }
     if (value === null || typeof value !== 'object') {
       return value as Shown;
@@ -127,7 +145,11 @@ class Sized {
       case 'closure':
         return { kind: 'function', function: value.function };
       case 'extern':
-        return { kind: 'object', type: value.type };
+        return {
+          kind: 'object',
+          type: value.type,
+          ...(typeof value.payload === 'string' ? { name: value.payload } : {}),
+        };
       default:
         return { kind: 'object', id: value.object };
     }
