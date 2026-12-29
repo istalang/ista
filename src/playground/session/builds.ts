@@ -18,8 +18,15 @@ import type { BuildShown, EventOf } from '../protocol/page-events.ts';
 export type BuildMade = WorkspaceBuild & {
   /** The host modules its program lists, each with where it is imported from. */
   readonly hosts: readonly HostAddress[];
-  /** Locally: each source file with a digest of its text, by which a change is told. */
-  readonly files?: readonly { readonly path: string; readonly digest: string }[];
+  /**
+   * Each source file, with the id of the module it is (as a `Site` names it) and a digest of its
+   * text, by which a change is told.
+   */
+  readonly files?: readonly {
+    readonly path: string;
+    readonly module: string;
+    readonly digest: string;
+  }[];
 };
 
 /** A build that can run, with its number. */
@@ -70,8 +77,9 @@ export class Builds {
         ...(build.files === undefined
           ? {}
           : {
-              files: build.files.map(({ path, digest }) => ({
+              files: build.files.map(({ path, module, digest }) => ({
                 path,
+                module,
                 changed: running.get(path) !== digest,
               })),
             }),
