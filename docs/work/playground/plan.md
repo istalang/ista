@@ -30,7 +30,10 @@ What is built: `design.md`. The UI: the designer's canvas (`research/ui-design-i
   workspace's import rule; later phases add their own lines only.
 - P1a–P4 are each a fork with a cold review and QA. P1a and P1b run in parallel; P2a, P2b, P2c
   and P4 run in parallel, in worktrees of their own. P2a–P2c skip end-to-end tests: none runs
-  whole until all three are merged, and the lead runs end-to-end after the last of them.
+  whole until all three are merged, and the lead runs end-to-end after the last of them, and again after P4, where the debugger
+  built on stubs first meets the real record.
+- After P0, with the kit's component surface fixed in `contracts.md`, the lead decides whether
+  P2a's panels are cut from its frame and kit into a phase of their own.
 - Browser tests use Playwright and live in the nightly tier, as do tests that start `ista dev`.
 - A merge review of the whole branch closes the task. `docs/arch/architecture.md` and
   `docs/reuse/` are updated in the phase that adds what they describe.
@@ -89,6 +92,8 @@ with its wait, and build the ORM shop example's interface with its `schema` cons
 - The clock: held timers, moving time, play, pause, one step.
 - Builds: last good kept, a new one offered or taken, a clean start; stop by killing the runner.
 - The kit's testing entry: a recording `base` and `session`.
+- Built on what exists: the session's clock is a `Clock` beside `ManualClock`; a host module per
+  runner is loaded as `loadHostModule(path, instance)` already loads one.
 
 **Done when** tests with no page: hold and answer a call; refuse a start for a synchronous call
 nobody implements, naming it; step one answer or timer at a time and play until a call is held;
@@ -98,7 +103,9 @@ send it a command; and run a host module with `connect` never called, as under `
 ## P2a · Page kit and built-in panels
 
 - The React and Tailwind workspace from the designer's canvas: the frame in both modes and at
-  its widths, the component set, the forms for every kind of value.
+  its widths, the component set, the forms for every kind of value. A maintained JSON Schema form
+  library is weighed first, and the reason for the choice recorded (whole numbers beyond a
+  JavaScript number travel as text).
 - The built-in panels: debugger (timeline, replay, variables, on the protocol's stubs until P4),
   to answer, start, clock, calls, logs; the states of the canvas.
 
