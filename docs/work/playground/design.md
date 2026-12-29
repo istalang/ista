@@ -35,16 +35,19 @@ project gets is decided by nothing but the host files its program lists.
   stand-ins end with it; the page keeps what they last published, read only; the next start is
   clean. Nothing resumes after a stop.
 - **Execution control.** Every answer and every timer reaches the program through the base, so
-  the base paces it: play (time moves by itself until something needs the person), pause, and one
-  step, which lets exactly one answer or timer through. Pause and step are for the whole program.
+  the base paces it, in two states for the whole program. Playing: answers pass as they come,
+  and the clock jumps to the next timer when nothing else can happen and nothing waits for the
+  person (a held call, or a stand-in saying so). Paused: nothing passes, and one step lets
+  exactly one answer or timer through. An open answer form holds the clock.
 - **Replay and variables.** Code is built to record what it runs: each statement with the values
   it changed. The page steps forward and back through that record, for saved and unsaved code
   alike, and reads a context's variables by name from it. The record holds calls and returns
   too, so the call stack is known at every step and at every wait, library frames included. The
-  record is kept per context up to a size; the current stack and variables are kept whatever is
-  dropped. Nothing ever pauses inside a line.
+  record is kept by the session, per context up to a size; the current stack and variables are
+  kept whatever is dropped, and all of it outlives a stop, until the next start. Nothing ever pauses inside a line.
 - **Saves** are observed, not stepped: each commit of a context is an event with its wait.
-  The runtime's own bookkeeping commits are not shown: one save per await the person wrote.
+  The runtime's own bookkeeping commits are not shown; a save inside a library is shown at the
+  line of the person's code that called it.
 - **The page frame.** The panels' places, the selection (one context, or everything), going to a
   source line.
 - **Built-in panels**, written on the plug-in contract of §4 so the base exercises it: the
@@ -92,7 +95,7 @@ export const playground = {
   title: 'Database',
   summary: 'A scratch database, emptied at every build.',
   connect(base) { … },                 // host half: called once, before the program starts
-  page: './database.panel.tsx',        // page half: default-exports a React component
+  page: './database.panel.tsx',        // page half, optional: default-exports a React component
 };
 ```
 
@@ -114,13 +117,18 @@ export const playground = {
 | `commands(handler)` | what the person asked of it in its panel |
 | `hold(call)` | leave an asynchronous call pending until the person answers it |
 | `answeredBy(call, who)` | name who answered a call, such as "you, as Omid" |
+| `needsPerson(open)` | say that something of its own waits for the person, so play holds the clock |
 | `app.start`, `app.call` | start a function, or call into a running context |
 | `manifest` | the build's interface |
 
 - Every external call and its result is recorded by the base, with its context, its source line
   and who answered, whatever module implements it.
-- Only an asynchronous call can be held. A synchronous call that no module implements refuses the
-  start, naming it; an asynchronous one is held by the base and shown in "to answer".
+- Only an asynchronous call can be held. A synchronous call that no module implements refuses
+  every start, naming it, known as soon as the build and its hosts are loaded; an asynchronous
+  one is held by the base and shown in "to answer".
+- A held call answered with a crash panics the live code that made it, which ends the run; the
+  contexts keep their last save.
+- A `connect` that throws refuses every start, with its error.
 
 ### 4.2 What the page half gets
 
@@ -134,7 +142,9 @@ designer's blocks) and anything else it needs.
 | `session.manifest` | the build's interface |
 | `session.calls` | the recorded calls of its own external calls, each with context and line |
 | `session.selection` | the selected context, read and set |
-| `session.report({ count, failed })` | what the frame shows on the panel's tab |
+| `session.contexts` | the contexts, each with its parent, state and waits |
+| `session.report({ count, attention })` | what the frame shows on the panel's tab |
+| `session.open(panel, item)` | open another panel at one of its items; a panel receives its own as `item` |
 | `session.start`, `session.call` | as the host half's |
 | `session.openSource(location)` | go to a source line |
 | `<Form schema>` | the kit's form for a value of a type |
