@@ -26,6 +26,8 @@
     "root": [
       // The apps: each command wires compiler, runtime, store, clock and host for its subcommand.
       "src/cli/commands/*.ts",
+      // `ista dev`, a command with a folder of its own: the same wiring, of a playground.
+      "src/cli/commands/dev/dev.ts",
       // The site's addresses: Astro serves each file here at its path, which wires a feature's pieces.
       "website/src/pages/**/*.ts",
       // The language server composes one provider per request.
@@ -253,9 +255,7 @@
       // (`bareModule`), for whoever imports one: a playground's runner today.
       "src/codegen/build/built-module.ts",
       // The playground's API to its shells and to a plug-in's author (`@istalang/ista/playground`):
-      // the session every shell holds (`ista dev`, a page's worker), and what a panel and its
-      // `report` are typed against, used here by the in-process transport and the fixture alone.
-      "src/playground/session/session.ts",
+      // what a panel and its `report` are typed against, used here by the fixture alone.
       "src/playground/page/panel-session.ts",
       // A stream's name is the protocol's (`steps`, `variables`, the `record` event): a page spells
       // it by `streamOf` as the session does, through the package's entry.
@@ -266,6 +266,15 @@
       // The one walk of a shown value's kinds, beside the type (`Shown`): a kind added there fails
       // to compile here, whoever rewrites values, a playground's session today.
       "src/runtime/run/compiled/recording/shown-parts.ts",
+      // What every shell of a playground builds and shows a program with (`ista dev`, a page's
+      // worker): a workspace's build, and a source as a page shows it.
+      "src/playground/build/workspace-build.ts",
+      "src/playground/build/source-shown.ts",
+      // What `ista dev`'s server and its page say to each other: the addresses, written by the
+      // one and read by the other, and what a page's build tells whoever serves it, written by
+      // the page's build in playground/ and read by the server.
+      "src/playground/page/local-addresses.ts",
+      "src/playground/page/page-outputs.ts",
       // The fallible patterns' entry (§11.3): `match` and `is` are its only callers, both
       // expressions, but it stands by construct with the walk it drives (patterns/walk/), as
       // targets.ts does.

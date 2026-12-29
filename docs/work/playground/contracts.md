@@ -128,6 +128,9 @@ never says which.
 
 What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of each stream a session keeps (10,000 unless said); a session keeps its own record, with no seam to read one by.
 
+- Each entry of `BuildShown.files` carries `module`, the module's id as a `Site` names it, beside
+  its path: the page reads a site's source through it and spells no module id itself.
+
 ## 4. The statement record (owner P4a for the events, P4b for the stream; spike 5)
 
 - One stream per (instance, durable or live): a ring of events with a folded state at both ends
