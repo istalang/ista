@@ -53,15 +53,28 @@ export function writtenPageOutputs(outputs: PageOutputs): Readonly<Record<string
   };
 }
 
-/** The outputs a build wrote, each file's text read by its name through `read`. */
-export function readPageOutputs(read: (file: string) => string): PageOutputs {
-  const { imports } = JSON.parse(read(files.imports)) as Pick<PageOutputs, 'imports'>;
+/** The stylesheet's source of a page whose build wrote none: Tailwind alone. */
+const tailwindAlone = '@import "tailwindcss";';
+
+/**
+ * The outputs a build wrote, each file's text read by its name through `read`, which gives
+ * undefined for a file that isn't there: only the stylesheet's source may be absent.
+ */
+export function readPageOutputs(read: (file: string) => string | undefined): PageOutputs {
+  const written = (file: string): string => {
+    const text = read(file);
+    if (text === undefined) {
+      throw new Error(`The built page holds no ${file}.`);
+    }
+    return text;
+  };
+  const { imports } = JSON.parse(written(files.imports)) as Pick<PageOutputs, 'imports'>;
   return {
     imports,
-    sharedExports: JSON.parse(read(files.sharedExports)) as PageOutputs['sharedExports'],
-    classes: read(files.classes)
+    sharedExports: JSON.parse(written(files.sharedExports)) as PageOutputs['sharedExports'],
+    classes: written(files.classes)
       .split('\n')
       .filter((name) => name !== ''),
-    styles: read(files.styles),
+    styles: read(files.styles) ?? tailwindAlone,
   };
 }

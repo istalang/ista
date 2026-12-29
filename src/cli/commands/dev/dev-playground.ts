@@ -21,9 +21,10 @@ import { join } from 'node:path';
 import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
 import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import { panelKey } from '../../../playground/page/local-addresses.ts';
-import { readPageOutputs } from '../../../playground/page/page-outputs.ts';
+import { type PageOutputs, readPageOutputs } from '../../../playground/page/page-outputs.ts';
 import type { RunnerHandle } from '../../../playground/protocol/runner-channel.ts';
 import { Session } from '../../../playground/session/session.ts';
+import { orNothing } from '../../../project/errno.ts';
 import type { ProjectFiles } from '../../../project/project-files.ts';
 import { Panels } from './panels.ts';
 import { type Listening, playgroundServer, type Served } from './playground-server.ts';
@@ -78,10 +79,14 @@ function sessionOf(given: DevPlayground, builds: ProjectBuilds): Session {
   });
 }
 
+/** What the build of the page in `folder` told of it. */
+const pageOutputsIn = (folder: string): PageOutputs =>
+  readPageOutputs((file) => orNothing(() => readFileSync(join(folder, file), 'utf8')));
+
 /** Starts the playground of a project; its server, listening. */
 export async function startedPlayground(given: DevPlayground): Promise<Listening> {
   const builds = new ProjectBuilds(given.program, given.files, given.sideRunner);
-  const outputs = readPageOutputs((file) => readFileSync(join(given.page, file), 'utf8'));
+  const outputs = pageOutputsIn(given.page);
   const panels = new Panels(outputs);
   const session = sessionOf(given, builds);
   const stopListening = session.listen(undefined, (event) => {

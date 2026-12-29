@@ -39,6 +39,8 @@ interface Bundled {
   readonly read: ReadonlyMap<string, string>;
   /** Whatever in its sources could be a class name. */
   readonly candidates: readonly string[];
+  /** Whether it didn't bundle, its code a module that throws why. */
+  readonly failed: boolean;
 }
 
 const between = /[\s"'`]+/u;
@@ -85,12 +87,12 @@ async function bundled(file: string, shared: readonly string[]): Promise<Bundled
         codeSplitting: false,
         sourcemap: 'inline',
       });
-      return { code: output[0].code, read, candidates };
+      return { code: output[0].code, read, candidates, failed: false };
     } finally {
       await bundle.close();
     }
   } catch (error) {
-    return { code: throwing(thrownMessage(error)), read, candidates };
+    return { code: throwing(thrownMessage(error)), read, candidates, failed: true };
   }
 }
 
@@ -166,8 +168,12 @@ export class Panels {
     const bundles = await Promise.all(
       [...this.#bundles].map(async ([key, bundle]) => [key, bundle, await bundle] as const),
     );
-    const changed = bundles.filter(([, , { read }]) =>
-      [...read].some(([file, stamp]) => diskStamp(file) !== stamp),
+    // A bundle that failed is of what it read and of what it asked for and didn't find, which
+    // rolldown tells nobody (an import of a file not made yet): it counts as changed at every
+    // ask, so it is tried again whenever anything moved, never kept as a good one is.
+    const changed = bundles.filter(
+      ([, , { read, failed }]) =>
+        failed || [...read].some(([file, stamp]) => diskStamp(file) !== stamp),
     );
     for (const [key, bundle] of changed) {
       // One asked for again meanwhile is another bundle, of the files as they now stand.
