@@ -29,6 +29,7 @@ import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
 import { unreachable } from '../../src/foundation/structures/unreachable.ts';
+import { diskFiles } from '../../src/project/files/disk-files.ts';
 import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { type Batch, batchOf, type CaseCompiled } from '../conformance/harness/batch.ts';
 import { conformanceFiles } from '../conformance/harness/tree.ts';
@@ -347,7 +348,7 @@ export function suiteCompiledOf(subject: SuiteSubject): SuiteCompiled {
     const { program, unloadable } = testProgramOf(
       suiteDirectory(subject.project),
       subject.paths,
-      testSideRunner,
+      { files: diskFiles, sideRunner: testSideRunner },
       checkedStd(testSideRunner),
     );
     const compiled = compileTests(program);

@@ -19,8 +19,10 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { formBuilder, sampleForm, sampleForms } from '../../test/form-builder.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
+import { builtModule } from '../codegen/build/built-module.ts';
+import { releaseModule } from '../codegen/build/release-module.ts';
 import { compileProgram } from '../compiler/compile.ts';
+import { diskFiles } from '../project/files/disk-files.ts';
 import { loadProject } from '../project/project.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { endedAs } from './built-program.test-kit.ts';
@@ -42,6 +44,7 @@ describe('a FormBuilder form built for release', () => {
     async (name) => {
       const { demo, host } = sampleForm(name);
       const { program, named } = loadProject(formBuilder, [demo], {
+        files: diskFiles,
         sideRunner: testSideRunner,
         root: formBuilder,
       });

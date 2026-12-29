@@ -10,6 +10,7 @@ import { tempProject as project } from '../../../test/project.test-kit.ts';
 import { specCode } from '../../../test/spec-examples.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { diagnose } from '../../compiler/compile.ts';
+import { diskFiles } from '../../project/files/disk-files.ts';
 import { ista, istaWith } from '../cli.test-kit.ts';
 import { inProcessSideRunner } from './side-runs/runners.ts';
 import { testProgramOf } from './test.ts';
@@ -261,7 +262,10 @@ describe('ista test', () => {
       'fn uses() -> Int: big',
     ].join('\n');
     const root = project({ 'a.test.ista': source });
-    const { program } = testProgramOf(root, [], await inProcessSideRunner());
+    const { program } = testProgramOf(root, [], {
+      files: diskFiles,
+      sideRunner: await inProcessSideRunner(),
+    });
     diagnose(program);
     const fromSnapshot = (...args: readonly string[]) =>
       istaWith({ localRepositories: true, snapshot: program }, root, 'test', ...args);

@@ -29,8 +29,8 @@ import { renderDiagnostics } from '../foundation/diagnostics/render.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
+import { diskFiles } from '../project/files/disk-files.ts';
 import { loadProject } from '../project/project.ts';
-import { diskFiles } from '../project/project-files.ts';
 import { sideProgramRunner } from '../runtime/host/side-program.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { programOverStd } from '../stdlib/std-program.ts';
@@ -161,7 +161,7 @@ export function describeModules(
   const program =
     directory === undefined
       ? programOverStd({ roots: [importer], sideRunner })
-      : loadProject(directory, [], { buffers: [importer], sideRunner }).program;
+      : loadProject(directory, [], { files: diskFiles, buffers: [importer], sideRunner }).program;
   return paths.map((path) => describedAt(program, path));
 }
 

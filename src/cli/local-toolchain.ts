@@ -13,7 +13,7 @@
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { toolchainFile } from '../project/toolchain-files.ts';
+import { toolchainFile } from '../project/toolchain/toolchain-files.ts';
 
 /** What this module reads of an npm manifest of the toolchain. */
 interface ToolchainManifest {

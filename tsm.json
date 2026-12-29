@@ -162,9 +162,9 @@
       "src/compiler/binder/entities/types.ts",
       // Namespace entities.
       "src/compiler/binder/entities/namespaces.ts",
-      // Where a vendored copy lies and whether it holds what the lock recorded (proposal 18): one
-      // home for the loader and the package manager, though only the manager asks for the hash.
-      "src/project/vendor/vendored.ts",
+      // Whether a vendored copy holds what the lock recorded (proposal 18): beside where it lies
+      // (vendored.ts), the layout's one home, though only the package manager asks for the hash.
+      "src/project/vendor/vendored-state.ts",
       // What a module asks of its host, read from its tree: apps reach trees only through the
       // program layer (depcruise), so the package manager's reading lives here.
       "src/compiler/program/extern-heads.ts",

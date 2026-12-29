@@ -8,6 +8,7 @@
  */
 
 import { finished } from 'node:stream/promises';
+import { keptDiskFiles } from '../../project/files/disk-files.ts';
 import { type CommandDefinition, exitCodes } from '../command.ts';
 import { type ConstantFuelOption, withConstantFuel } from '../compile-entry.ts';
 
@@ -21,17 +22,18 @@ export const defineLspCommand: CommandDefinition = (cli, { environment, exitWith
     const [
       { createConnection, StreamMessageReader, StreamMessageWriter },
       { serveLanguage },
+      { openedProjects },
       sideRunner,
     ] = await Promise.all([
       import('vscode-languageserver/node'),
       import('../../editor/lsp/server.ts'),
+      import('../../editor/lsp/served-projects.ts'),
       environment.sideRunner(constantFuel),
     ]);
     const { input, output } = environment.stdio;
     serveLanguage(
       createConnection(new StreamMessageReader(input), new StreamMessageWriter(output)),
-      environment.cwd,
-      sideRunner,
+      (params) => openedProjects(params, environment.cwd, { files: keptDiskFiles, sideRunner }),
     );
     await finished(input);
     exitWith(exitCodes.clean);

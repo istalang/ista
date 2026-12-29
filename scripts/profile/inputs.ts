@@ -16,8 +16,9 @@ import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { LocatedModule, Program } from '../../src/compiler/program/program.ts';
 import type { Workspace } from '../../src/editor/language-service/workspace.ts';
 import { languageModules } from '../../src/foundation/language/well-known/index.ts';
+import { diskFiles } from '../../src/project/files/disk-files.ts';
 import { loadProject } from '../../src/project/project.ts';
-import { findProjectSources, findSources } from '../../src/project/sources.ts';
+import { findProjectSources } from '../../src/project/sources.ts';
 import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { stdAlone } from '../../src/stdlib/std-base.ts';
 import { programOverStd } from '../../src/stdlib/std-program.ts';
@@ -83,7 +84,8 @@ export function formBuilderEntry(): {
 /** The form builder's program with its synthetic entry, and that entry's id. */
 export function formBuilderProgram(): { readonly program: Program; readonly mainId: ModuleId } {
   const { mainId, mainBuffer } = formBuilderEntry();
-  const { program } = loadProject(formBuilderDir, findProjectSources(formBuilderDir), {
+  const { program } = loadProject(formBuilderDir, findProjectSources(formBuilderDir, diskFiles), {
+    files: diskFiles,
     sideRunner: testSideRunner,
     buffers: [mainBuffer],
   });
@@ -101,7 +103,10 @@ export function hostedAppPackages(): readonly string[] {
 /** The hosted-app package in folder `name`, loaded as `ista check` run in it loads it. */
 export function hostedAppProgram(name: string): Program {
   const folder = resolve(hostedAppDir, name);
-  return loadProject(folder, findProjectSources(folder), { sideRunner: testSideRunner }).program;
+  return loadProject(folder, findProjectSources(folder, diskFiles), {
+    files: diskFiles,
+    sideRunner: testSideRunner,
+  }).program;
 }
 
 /**
@@ -186,8 +191,10 @@ export function togglingEdit(
 
 /** Every std test module, as `ista test` loads them. */
 export function stdTestsProgram(): Program {
-  return loadProject(repoRoot, findSources(stdDir, '.test.ista'), { sideRunner: testSideRunner })
-    .program;
+  return loadProject(repoRoot, diskFiles.sourcesIn(stdDir, '.test.ista'), {
+    files: diskFiles,
+    sideRunner: testSideRunner,
+  }).program;
 }
 
 /** One module of `text` named `name`, over the std library; a test module when `isTest`. */
@@ -216,10 +223,11 @@ export function everyStdProgram(): Program {
 
 /** Every conformance module's path, one module per file. */
 export function corpusPaths(): readonly string[] {
-  return findSources(resolve(repoRoot, 'test/conformance'), '.ista');
+  return diskFiles.sourcesIn(resolve(repoRoot, 'test/conformance'), '.ista');
 }
 
 /** The program of the corpus file at `path`, loaded as `ista check` would. */
 export function corpusProgram(path: string): Program {
-  return loadProject(resolve(path, '..'), [path], { sideRunner: testSideRunner }).program;
+  return loadProject(resolve(path, '..'), [path], { files: diskFiles, sideRunner: testSideRunner })
+    .program;
 }

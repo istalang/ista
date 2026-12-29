@@ -4,7 +4,7 @@
  * with its reason, rather than hidden, so the writer learns why.
  */
 
-import { CodeActionKind } from 'vscode-languageserver/node';
+import { CodeActionKind } from 'vscode-languageserver';
 import { quickFixesAt } from '../../../language-service/quick-fixes/quick-fixes.ts';
 import { rangeOf, spanOf } from '../../locations.ts';
 import type { Provider } from '../provider.ts';

@@ -47,7 +47,10 @@ import { whenFileDone } from '../../../test/teardowns.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { keptDiskFiles } from '../../project/files/disk-files.ts';
+import type { PackageReading } from '../../project/packages/manifests.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+import { openedProjects } from './served-projects.ts';
 import { serveLanguage } from './server.ts';
 
 /** A client connected to a server for the project at `root`. */
@@ -106,7 +109,7 @@ export async function connectedClient(
   capabilities?: ClientCapabilities,
   sideRunner?: SideProgramRunner,
 ): Promise<TestClient> {
-  const { client, stop } = await startedClient(root, capabilities, sideRunner);
+  const { client, stop } = await startedClient(root, capabilities, onDisk(sideRunner));
   whenFileDone(stop);
   return client;
 }
@@ -124,18 +127,25 @@ export async function openedMain(text: string, files: Readonly<Record<string, st
   return { root, uri, client, diagnostics: await publishing };
 }
 
-/** `connectedClient`, its server running until `stop`, whichever file is running. */
+/** The files and side runner a test's server reads a project on disk through. */
+function onDisk(sideRunner: SideProgramRunner = testSideRunner): PackageReading {
+  return { files: keptDiskFiles, sideRunner };
+}
+
+/**
+ * `connectedClient`, its server running until `stop`, whichever file is running. Its project is
+ * read through `reading`: the disk's files, unless a test holds its project elsewhere.
+ */
 export async function startedClient(
   root: string,
   capabilities: ClientCapabilities = {},
-  sideRunner: SideProgramRunner = testSideRunner,
+  reading: PackageReading = onDisk(),
 ): Promise<{ readonly client: TestClient; readonly stop: () => Promise<void> }> {
   const toServer = new PassThrough();
   const toClient = new PassThrough();
   serveLanguage(
     createConnection(new StreamMessageReader(toServer), new StreamMessageWriter(toClient)),
-    root,
-    sideRunner,
+    (params) => openedProjects(params, root, reading),
   );
   const connection = createProtocolConnection(
     new StreamMessageReader(toClient),

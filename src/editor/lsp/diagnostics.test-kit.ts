@@ -13,6 +13,7 @@ import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { moduleIdIn } from '../../project/file-loader.test-kit.ts';
+import { keptDiskFiles } from '../../project/files/disk-files.ts';
 import { loadProject } from '../../project/project.ts';
 import { findProjectSources } from '../../project/sources.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
@@ -20,7 +21,10 @@ import { projectDocuments } from './locations.ts';
 
 /** What `ista check` reports in `file` of `program`, as a client receives it. */
 export function checked(program: Program, file: string, root: string) {
-  const { uriOf } = projectDocuments(root, () => new Map(), testSideRunner);
+  const { uriOf } = projectDocuments(root, () => new Map(), {
+    files: keptDiskFiles,
+    sideRunner: testSideRunner,
+  });
   const { source, diagnostics } = diagnoseModule(program, moduleIdIn(file, root));
   return diagnostics.map(({ span, severity, code, message, related }) => ({
     range: rangeIn(source, span),
@@ -49,14 +53,18 @@ function rangeIn(source: SourceText, span: Span) {
 }
 
 /** The std modules every program loads, parsed once for every project loaded after. */
-const stdLoaded = loadProject(conformanceDirectory, [], { sideRunner: testSideRunner }).program;
+const stdLoaded = loadProject(conformanceDirectory, [], {
+  files: keptDiskFiles,
+  sideRunner: testSideRunner,
+}).program;
 
 /**
  * The program `ista check` makes of the project at `root`: its std trees are parsed alike whenever
  * loaded, so they are taken from `stdLoaded`; its checker is made afresh.
  */
 export function projectProgram(root: string): Program {
-  return loadProject(root, findProjectSources(root), {
+  return loadProject(root, findProjectSources(root, keptDiskFiles), {
+    files: keptDiskFiles,
     previous: stdLoaded,
     sideRunner: testSideRunner,
   }).program;

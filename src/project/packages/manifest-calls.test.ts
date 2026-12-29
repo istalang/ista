@@ -9,6 +9,7 @@ import { tempProject } from '../../../test/project.test-kit.ts';
 import { diagnoseModule } from '../../compiler/compile.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+import { diskFiles } from '../files/disk-files.ts';
 import { rootManifest } from '../package-root.ts';
 import { declaredManifest, readManifest } from './manifests.ts';
 
@@ -33,7 +34,10 @@ const readings = [
 
 /** The codes the manifest of a project holding `text` reports, read by `reading`. */
 function codesReading(reading: (typeof readings)[number][1], text: string): readonly number[] {
-  const read = reading(tempProject({ 'package.ista': text }), { sideRunner: testSideRunner });
+  const read = reading(tempProject({ 'package.ista': text }), {
+    files: diskFiles,
+    sideRunner: testSideRunner,
+  });
   if (read.kind !== 'invalid') {
     throw new Error(`the manifest read as ${read.kind}`);
   }
@@ -47,7 +51,7 @@ describe.each(readings)("a manifest's constant, read as %s", (_, reading) => {
     ['an operator', '"github.com/acme/" + "app"', []],
   ])('computed by %s holds what its run gave', (_what, name, before) => {
     const root = tempProject({ 'package.ista': manifestNamed(name, ...before) });
-    const read = reading(root, { sideRunner: testSideRunner });
+    const read = reading(root, { files: diskFiles, sideRunner: testSideRunner });
     expect(read.kind === 'read' && read.value.name).toBe('github.com/acme/app');
   });
 

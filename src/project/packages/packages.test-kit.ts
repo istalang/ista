@@ -19,6 +19,7 @@ import type { Lock, Locked } from '../../packages/lock.ts';
 import { packageNameOf, versionOf } from '../../packages/manifest.ts';
 import { lockText } from '../../packages/schema/codec/lock.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
+import { keptDiskFiles } from '../files/disk-files.ts';
 import { loadProject } from '../project.ts';
 
 /** A package's manifest: its `name` and `version`, then `fields` as lines written whole. */
@@ -120,7 +121,10 @@ export function project(
 export function diagnosticsOf(
   root: string,
 ): ReadonlyMap<ModuleId, readonly Diagnostic<Span, ModuleId>[]> {
-  const { program } = loadProject(root, [join(root, 'main.ista')], { sideRunner: testSideRunner });
+  const { program } = loadProject(root, [join(root, 'main.ista')], {
+    files: keptDiskFiles,
+    sideRunner: testSideRunner,
+  });
   return new Map([...diagnose(program)].map(([id, { diagnostics }]) => [id, diagnostics]));
 }
 

@@ -17,6 +17,7 @@ import { packageFolderOf } from '../../packages/hash.ts';
 import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { moduleIdOfFile } from '../file-loader.ts';
+import { diskFiles } from '../files/disk-files.ts';
 import { rootManifest } from '../package-root.ts';
 import { loadProject } from '../project.ts';
 import { packageLayoutOf } from './layout-reading.ts';
@@ -40,6 +41,7 @@ describe('a dependency', () => {
       dependencies,
     );
     const { program } = loadProject(root, [join(root, 'main.ista')], {
+      files: diskFiles,
       sideRunner: testSideRunner,
     });
     expect([...program.modules.keys()]).toEqual(
@@ -98,7 +100,7 @@ describe('two copies of one package', () => {
     const place = {
       root,
       cwd: root,
-      packages: packageLayoutOf(root, { sideRunner: testSideRunner }),
+      packages: packageLayoutOf(root, { files: diskFiles, sideRunner: testSideRunner }),
     };
     expect(moduleIdOfFile(join(folder, 'form.ista'), place)).toBe('/lib/d:/lib/forms/form');
   });
@@ -120,7 +122,7 @@ describe('an internal module', () => {
     const { program } = loadProject(
       root,
       ['main.ista', 'direct.ista', 'direct.test.ista'].map((file) => join(root, file)),
-      { sideRunner: testSideRunner },
+      { files: diskFiles, sideRunner: testSideRunner },
     );
     const internal = (id: string) =>
       diagnose(program)
@@ -143,6 +145,7 @@ describe('an internal module', () => {
       dependencies,
     );
     const { program } = loadProject(root, [join(root, 'api.test.ista')], {
+      files: diskFiles,
       sideRunner: testSideRunner,
     });
     expect(diagnose(program).get('/pkg/api.test' as ModuleId)?.diagnostics.length).toBeGreaterThan(
@@ -153,6 +156,7 @@ describe('an internal module', () => {
   it("of the std is refused to a user's import, and the std's own accepted", () => {
     const root = tempProject({ 'main.ista': "from '/std/_endings' import resultOfEnding\n" });
     const { program } = loadProject(root, [join(root, 'main.ista')], {
+      files: diskFiles,
       sideRunner: testSideRunner,
     });
     const reported = [...diagnose(program)].flatMap(([id, { diagnostics }]) =>
@@ -193,6 +197,7 @@ describe('the lock', () => {
       dependencies.filter(({ copy }) => copy !== '/lib/forms'),
     );
     const { program } = loadProject(root, [join(root, 'main.ista')], {
+      files: diskFiles,
       sideRunner: testSideRunner,
     });
     const manifest = diagnose(program).get(rootManifest);

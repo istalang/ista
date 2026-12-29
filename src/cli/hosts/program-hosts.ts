@@ -23,7 +23,7 @@ import { manifestConstant, programHostPath } from '../../packages/schema/codec/m
 import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
 import { rootManifest } from '../../project/package-root.ts';
 import { hostFileOf } from '../../project/packages/host-files.ts';
-import { diskFiles } from '../../project/project-files.ts';
+import type { ProjectFiles } from '../../project/project-files.ts';
 import {
   type HostAddress,
   hostsTogether,
@@ -48,7 +48,9 @@ export async function hostExternsOf(
 ): Promise<ProgramExterns> {
   const hosts =
     replacement === undefined
-      ? listedHostFiles(entry).map(({ host, file, copy }) => addressOf(host, file, copy))
+      ? listedHostFiles(entry, environment.files).map(({ host, file, copy }) =>
+          addressOf(host, file, copy),
+        )
       : [addressOf(replacement, resolve(environment.cwd, replacement), rootCopy)];
   const { externs, problems } = await hostsTogether(hosts, heldPackages(entry.program));
   const [problem] = problems;
@@ -76,10 +78,13 @@ export interface ListedHostFile {
   readonly copy: string;
 }
 
-/** The host modules `entry`'s manifest lists for it, each with its file. */
-export function listedHostFiles({ listed, place }: LoadedEntry): readonly ListedHostFile[] {
+/** The host modules `entry`'s manifest lists for it, each with its file among `files`. */
+export function listedHostFiles(
+  { listed, place }: LoadedEntry,
+  files: ProjectFiles,
+): readonly ListedHostFile[] {
   return (listed?.hosts ?? []).map((host) => {
-    const found = hostFileOf(host, place, diskFiles);
+    const found = hostFileOf(host, place, files);
     return typeof found === 'string'
       ? unreachable(`The manifest's check let '${host}' pass, which is a ${found}.`)
       : { host, ...found };

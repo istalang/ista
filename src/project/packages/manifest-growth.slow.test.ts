@@ -18,6 +18,7 @@ import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { sideProgramRunner } from '../../runtime/host/side-program.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
+import { diskFiles } from '../files/disk-files.ts';
 import { rootManifest } from '../package-root.ts';
 import { readManifest } from './manifests.ts';
 
@@ -85,6 +86,7 @@ function manifestGrowing([held, turn]: Growth[1]): string {
 function readGrowing(lines: Growth[1], sideRunner: SideProgramRunner) {
   const before = process.memoryUsage().heapUsed;
   const read = readManifest(tempProject({ 'package.ista': manifestGrowing(lines) }), {
+    files: diskFiles,
     sideRunner,
   });
   const diagnostics =

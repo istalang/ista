@@ -55,8 +55,12 @@ function fmt(
   sideRunner: SideProgramRunner,
 ): ExitCode {
   const { cwd } = environment;
-  const named = files.length > 0 ? files : findProjectSources(cwd);
-  const { program, named: modules, unloadable } = loadProject(cwd, named, { sideRunner });
+  const named = files.length > 0 ? files : findProjectSources(cwd, environment.files);
+  const {
+    program,
+    named: modules,
+    unloadable,
+  } = loadProject(cwd, named, { files: environment.files, sideRunner });
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;

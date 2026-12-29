@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-13
-last_updated: 2026-12-15
+last_updated: 2026-12-29
 tags: [reuse, text, spans, positions, code-points]
 ---
 
@@ -28,7 +28,8 @@ tags: [reuse, text, spans, positions, code-points]
 - split a string into its Unicode code points → `codePoints` (`src/foundation/text/code-points.ts`)
 - count the bytes a string takes as UTF-8 without encoding it → `utf8Length` (`src/foundation/text/code-points.ts`)
 - tell a control character (C0, DEL, C1), which a terminal may act on → `isControlCharacter` (`src/foundation/text/code-points.ts`)
-- write a relative file path with `/`, whatever the platform's separator → `slashedPath` (`src/project/project-files.ts`)
+- join, resolve or relate file paths in `src/project`, `src/editor/lsp` or anything a browser bundles → `pathe` (`join`, `resolve`, `relative`, `dirname`, `normalize`), which writes `/` on every platform; never `node:path` there, and no separator replaced by hand
+- read a file's path from its URI, or write a file's URI, with no Node built-in → `fileOfUri` (`src/editor/lsp/locations.ts`), a project's `Documents.uriOf`; never `node:url` in the server
 - count a string's Unicode code points without allocating an array → `codePointCount` (`src/foundation/text/code-points.ts`)
 - get the UTF-16 width (1 or 2) of the code point at a UTF-16 offset → `codePointWidth` (`src/foundation/text/code-points.ts`)
 - convert a code-point index to a UTF-16 offset → `utf16Offset` (`src/foundation/text/code-points.ts`)

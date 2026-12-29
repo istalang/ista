@@ -364,7 +364,7 @@
     {
       // A package entry naming units of several modules is one barrel, the only kind there is:
       // nothing inside the package imports through one. Each entry adds its file here.
-      "includes": ["src/compiler/entry.ts"],
+      "includes": ["src/compiler/entry.ts", "src/editor/lsp/language-server.ts"],
       "linter": { "rules": { "performance": { "noBarrelFile": "off" } } }
     }
   ]

@@ -14,8 +14,8 @@
  * published: one broken module must not leave every document's diagnostics stale.
  */
 
-import type { Connection, Diagnostic as LspDiagnostic } from 'vscode-languageserver/node';
-import { DiagnosticSeverity } from 'vscode-languageserver/node';
+import type { Connection, Diagnostic as LspDiagnostic } from 'vscode-languageserver';
+import { DiagnosticSeverity } from 'vscode-languageserver';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { Diagnostic, Severity } from '../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';

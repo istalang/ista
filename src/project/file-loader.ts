@@ -21,7 +21,7 @@
  *   from where it runs.
  */
 
-import { relative, resolve } from 'node:path';
+import { relative, resolve } from 'pathe';
 import { importedModuleId, type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
 import { type ModulePlace, modulePlaceOf } from '../foundation/language/names/import-paths.ts';
@@ -34,7 +34,7 @@ import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { holdsManifestIn, packageFileOf } from './package-root.ts';
 import { type CopyFolder, copyHolding, type PackageLayout } from './packages/package-layout.ts';
-import { diskFiles, type ProjectFiles, slashedPath } from './project-files.ts';
+import type { ProjectFiles } from './project-files.ts';
 
 /**
  * Where a project's files are: its package root, `/pkg`; the directory labels are relative to, the
@@ -48,7 +48,7 @@ export interface ProjectPlace {
 }
 
 /** The loader of the `files` of the project at `place`. */
-export function fileLoader(place: ProjectPlace, files: ProjectFiles = diskFiles): ModuleLoader {
+export function fileLoader(place: ProjectPlace, files: ProjectFiles): ModuleLoader {
   const { mounts } = place.packages;
   return (path, importer) => {
     const id = importedModuleId(path, importer, mounts);
@@ -65,7 +65,7 @@ export function fileLoader(place: ProjectPlace, files: ProjectFiles = diskFiles)
 export function locateFile(
   file: string,
   place: ProjectPlace,
-  files: ProjectFiles = diskFiles,
+  files: ProjectFiles,
 ): LocatedModule | undefined {
   const found = fileModuleOf(file, place, files);
   return typeof found === 'string' ? undefined : found;
@@ -84,7 +84,7 @@ export type NoModule = 'missing' | 'outside' | 'unnamed' | 'lockfile' | 'nested'
 export function fileModuleOf(
   file: string,
   place: ProjectPlace,
-  files: ProjectFiles = diskFiles,
+  files: ProjectFiles,
 ): LocatedModule | NoModule {
   if (!files.isFile(file)) {
     return 'missing';
@@ -146,7 +146,7 @@ function namesOf(id: ModuleId, file: string, cwd: string): ModuleNames {
 
 /** The id of the module at `path`, a file's path from its copy's folder; undefined for none. */
 function moduleIdIn(copy: string, path: string): ModuleId | undefined {
-  return moduleIdOf(`${copy}/${withoutSourceExtension(slashedPath(path))}`);
+  return moduleIdOf(`${copy}/${withoutSourceExtension(path)}`);
 }
 
 /** The id of the module in `file`, an absolute path, in the project at `place`; undefined for none. */

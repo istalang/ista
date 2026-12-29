@@ -9,10 +9,16 @@ import type { Readable, Writable } from 'node:stream';
 import type { Command } from 'commander';
 import type { Program } from '../compiler/program/program.ts';
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
+import type { ProjectFiles } from '../project/project-files.ts';
 
 export interface CliEnvironment {
   /** The directory `ista` runs in, from which the package root is found (project/package-root.ts). */
   readonly cwd: string;
+  /**
+   * The files its projects are read from: the disk's for the executable. One command keeps its
+   * own: `lsp` reads the disk through texts it keeps (files/disk-files.ts `keptDiskFiles`).
+   */
+  readonly files: ProjectFiles;
   readonly write: (text: string) => void;
   readonly writeError: (text: string) => void;
   /**

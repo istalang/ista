@@ -14,6 +14,7 @@ import { formatText } from '../../../formatter/format.ts';
 import { reportedIn } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { copyAt } from '../../../foundation/language/names/package-paths.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
+import { diskFiles } from '../../../project/files/disk-files.ts';
 import { lockFileName, rootLock } from '../../../project/package-root.ts';
 import { readLock } from '../../../project/packages/manifests.ts';
 import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
@@ -79,7 +80,7 @@ function fail(): never {
 /** The lockfile `lockfile` read back from a project on disk. */
 function readBack(lockfile: string) {
   const root = tempProject({ [lockFileName]: lockfile });
-  return readLock(root, { sideRunner: testSideRunner });
+  return readLock(root, { files: diskFiles, sideRunner: testSideRunner });
 }
 
 describe('a lockfile', () => {

@@ -48,6 +48,10 @@
       "types": "./dist/formatter/format.d.ts",
       "default": "./dist/formatter/format.js"
     },
+    "./language-server": {
+      "types": "./dist/editor/lsp/language-server.d.ts",
+      "default": "./dist/editor/lsp/language-server.js"
+    },
     "./documentation": {
       "types": "./dist/documentation/index.d.ts",
       "default": "./dist/documentation/index.js"
@@ -165,6 +169,7 @@
     "commander": "15.0.0",
     "lossless-json": "4.3.3",
     "lru-cache": "11.5.3",
+    "pathe": "2.0.3",
     "prettier": "3.9.10",
     "re2js": "2.9.0",
     "semver": "7.8.5",

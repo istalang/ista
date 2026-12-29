@@ -6,7 +6,7 @@
  * client's `ista.openLocation` (client-protocol.ts), which reaches a std module's document too.
  */
 
-import { MarkupKind } from 'vscode-languageserver/node';
+import { MarkupKind } from 'vscode-languageserver';
 import { programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';

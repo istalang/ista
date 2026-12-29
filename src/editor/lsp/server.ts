@@ -2,24 +2,22 @@
  * The language server: its projects, their open documents, and every feature over them.
  *
  * The connection is the app's to make (`ista lsp` makes it over standard input and output; tests
- * over streams in memory), so this module knows no transport. Each package is a project of its
- * own (served-projects.ts): a document belongs to the nearest manifest above its file, else to the
- * package of the client's first workspace folder, or of the directory the server runs in when the
- * client names none. The client
+ * over streams in memory; a page over a worker's port), and so are the projects, with the files
+ * and the side runner they stand on, so this module knows no transport and no disk, and imports no
+ * Node built-in: the protocol library's neutral entry serves every one of them. Each package is a
+ * project of its own (served-projects.ts): a document belongs to the nearest manifest above its
+ * file, else to the package the app opened. The client
  * sends each document's whole text on every change: an edit is replaced, never applied, so the
  * workspace's texts can't drift from the editor's.
  */
 
-import { fileURLToPath } from 'node:url';
 import {
   type Connection,
   type InitializeParams,
   type ServerCapabilities,
   TextDocumentSyncKind,
-} from 'vscode-languageserver/node';
+} from 'vscode-languageserver';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { packageRootOf } from '../../project/package-root.ts';
-import type { ProjectOptions } from '../../project/project.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
 import type { ServedProject } from './locations.ts';
 import { completion } from './providers/completion.ts';
@@ -36,7 +34,7 @@ import type { Provider } from './providers/provider.ts';
 import { semanticTokens } from './providers/semantic-tokens.ts';
 import { signatureHelp } from './providers/signature-help.ts';
 import { stdSource } from './providers/std-source.ts';
-import { type ServedProjects, servedProjects } from './served-projects.ts';
+import type { ServedProjects } from './served-projects.ts';
 
 const providers: readonly Provider[] = [
   documentSymbols,
@@ -54,14 +52,16 @@ const providers: readonly Provider[] = [
   completion,
 ];
 
-/** Serves the language over `connection`, for the project the client opens, else `cwd`. */
+/**
+ * Serves the language over `connection`, for the projects `projectsOf` makes of what the client
+ * opens.
+ */
 export function serveLanguage(
   connection: Connection,
-  cwd: string,
-  sideRunner: ProjectOptions['sideRunner'],
+  projectsOf: (params: InitializeParams) => ServedProjects,
 ): void {
   connection.onInitialize((params) => {
-    const projects = servedProjects(projectRootOf(params, cwd), sideRunner);
+    const projects = projectsOf(params);
     syncDocuments(connection, projects);
     for (const provider of providers) {
       provider.register(connection, projects, params.capabilities);
@@ -73,12 +73,6 @@ export function serveLanguage(
     return { capabilities, serverInfo: { name: 'ista' } };
   });
   connection.listen();
-}
-
-/** The root of the package the client's first workspace folder lies in (package-root.ts), else `cwd`'s. */
-function projectRootOf(params: InitializeParams, cwd: string): string {
-  const uri = params.workspaceFolders?.[0]?.uri ?? params.rootUri;
-  return packageRootOf(uri === undefined || uri === null ? cwd : fileURLToPath(uri));
 }
 
 /**

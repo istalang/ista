@@ -38,8 +38,8 @@ async function check(
   const { cwd } = environment;
   const { program, unloadable } = loadProject(
     cwd,
-    files.length > 0 ? files : findProjectSources(cwd),
-    { sideRunner: await environment.sideRunner(constantFuel) },
+    files.length > 0 ? files : findProjectSources(cwd, environment.files),
+    { files: environment.files, sideRunner: await environment.sideRunner(constantFuel) },
   );
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);

@@ -24,6 +24,7 @@ import { checkerOf, diagnose } from '../../src/compiler/compile.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import { Workspace } from '../../src/editor/language-service/workspace.ts';
 import { projectProgramLoader } from '../../src/editor/lsp/project-loader.ts';
+import { keptDiskFiles } from '../../src/project/files/disk-files.ts';
 import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { fileOfUrl, round, withCpuProfile } from './cpu-profile.ts';
 import {
@@ -113,7 +114,9 @@ function editing({ pkg, file, open, from, to }: Edit): Workload {
     repeat: editRepeat,
     run: () => {
       step ??= togglingEdit(
-        new Workspace(projectProgramLoader(folder, testSideRunner)),
+        new Workspace(
+          projectProgramLoader(folder, { files: keptDiskFiles, sideRunner: testSideRunner }),
+        ),
         module,
         text,
         edited,

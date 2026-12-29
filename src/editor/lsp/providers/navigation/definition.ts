@@ -7,7 +7,7 @@
  * does on a hover with Cmd held, so the preview shows a function's body and a struct's fields.
  */
 
-import type { LocationLink } from 'vscode-languageserver/node';
+import type { LocationLink } from 'vscode-languageserver';
 import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
