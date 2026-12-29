@@ -12,6 +12,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
 import { type TestRuntime, testRuntime } from '../../../runtime.test-kit.ts';
 import type { RecordEvent, Shown } from './events.ts';
+import type { Listening } from './recording.ts';
 
 /** A recording build's program, deployed where every stream is listened to. */
 export interface RecordedProgram {
@@ -22,26 +23,37 @@ export interface RecordedProgram {
   readonly events: (instance: string, kind?: 'live' | 'durable') => readonly RecordEvent[];
 }
 
-/** The program `main`, built to record, in a runtime keeping what each of its runs tells. */
-export function recordedProgram(
-  main: string,
-  options: Parameters<typeof testRuntime>[0] = {},
-): RecordedProgram {
-  const definition = recordingBuild(main);
+/**
+ * A listener keeping every stream as whoever folds it holds it, each by its instance's name and
+ * `durable` or `live`: what stands of it, a `restored` dropping what never happened.
+ */
+export function keptStreams(): {
+  readonly streams: ReadonlyMap<string, readonly RecordEvent[]>;
+  readonly recording: Listening;
+} {
   const streams = new Map<string, RecordEvent[]>();
-  const test = testRuntime({
-    ...options,
+  return {
+    streams,
     recording: ({ name, durable }) => {
       const events = memo(streams, `${name} ${durable ? 'durable' : 'live'}`, () => []);
       return (event) => {
-        // What was told since the last commit never happened (events.ts `restored`).
         if (event.kind === 'restored') {
           events.length = event.kept;
         }
         events.push(event);
       };
     },
-  });
+  };
+}
+
+/** The program `main`, built to record, in a runtime keeping what each of its runs tells. */
+export function recordedProgram(
+  main: string,
+  options: Parameters<typeof testRuntime>[0] = {},
+): RecordedProgram {
+  const definition = recordingBuild(main);
+  const { streams, recording } = keptStreams();
+  const test = testRuntime({ ...options, recording });
   const events = (instance: string, kind: 'live' | 'durable' = 'live') =>
     streams.get(`${instance} ${kind}`) ?? [];
   return {
@@ -143,6 +155,8 @@ function printedValue(definition: Definition, value: Shown): string {
       return `fn ${definition.functions[value.function]?.name ?? value.function}`;
     case 'future':
       return `future${value.of === undefined ? '' : ` of ${value.of.kind}`}${value.frame === undefined ? '' : ` frame ${value.frame}`}`;
+    case 'instance':
+      return `instance ${printed(value.name)}`;
     case 'shared':
       return `shared ${typeName(value.type)} ${printed(value.value)}`;
     default:

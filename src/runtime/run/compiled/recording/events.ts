@@ -17,8 +17,10 @@
  *   says how many of the stream's events stand, itself the next one. An event marking each commit
  *   was rejected: whoever keeps the stream would search it backwards for what the teller knows.
  * - **What a value refers to is in the record, never in a name of the library's:** a future the run
- *   knows the matter of says so (`of`); a library call's future given such a future is of the
- *   same; and a library frame says what each such future made inside it is of (`of`, the event),
+ *   knows the matter of says so (`of`); a library async call given such a future, itself among
+ *   its inputs, gives one carrying the same matter, its source's, whatever else the call waits on
+ *   (the library wrapping a native's future; one given several in a collection carries none); and
+ *   a library frame says what each such future made inside it is of (`of`, the event),
  *   so a future carrying `frame` leads to a context with no library function known.
  * - Types alone, shared by the run that tells and whoever listens.
  */
@@ -35,6 +37,13 @@ export type FutureOf =
  * shown, and `cut` stands for a part left out where its place must be kept; what has an identity by
  * its id, never a copy: a future with what it is of and, for an async call's, that call's frame.
  */
+/** A text past the size: its start, and how long it is. */
+export interface CutText {
+  readonly kind: 'text';
+  readonly start: string;
+  readonly length: number;
+}
+
 export type Shown =
   | null
   | boolean
@@ -43,7 +52,7 @@ export type Shown =
   | number
   | { readonly kind: 'absent' }
   | { readonly kind: 'cut' }
-  | { readonly kind: 'text'; readonly start: string; readonly length: number }
+  | CutText
   /** A whole number past the size: its sign, and how many digits it has, to within one. */
   | { readonly kind: 'integer'; readonly negative: boolean; readonly digits: number }
   | { readonly kind: 'array'; readonly items: readonly Shown[]; readonly length: number }
@@ -68,13 +77,9 @@ export type Shown =
       readonly frame?: number;
     }
   | { readonly kind: 'shared'; readonly id: number; readonly type: number; readonly value: Shown }
-  /** Any other object: by its id, or a handle the host made by its type and the name it holds. */
-  | {
-      readonly kind: 'object';
-      readonly id?: number;
-      readonly type?: number;
-      readonly name?: string;
-    };
+  /** A handle to an instance (`spawn`'s), by the instance's name. */
+  | { readonly kind: 'instance'; readonly type: number; readonly name: string | CutText }
+  | { readonly kind: 'object'; readonly id?: number; readonly type?: number };
 
 export type RecordEvent =
   /**

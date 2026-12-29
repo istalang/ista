@@ -21,8 +21,8 @@ import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import { isToldByStatement } from '../../../src/definition/tables/functions.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
-import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import type { RecordEvent } from '../../../src/runtime/run/compiled/recording/events.ts';
+import { keptStreams } from '../../../src/runtime/run/compiled/recording/recording.test-kit.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import {
   type Check,
@@ -127,21 +127,10 @@ function unreadable(definition: Definition, events: readonly RecordEvent[]): str
 
 async function recordsAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   definitionIssues(reloweredOf(subject, recordingLowering));
-  const streams = new Map<string, RecordEvent[]>();
+  const { streams, recording } = keptStreams();
   const recorded = await observedWith(subject, {
     relowering: recordingLowering,
-    observing: {
-      recording: ({ name, durable }) => {
-        const events = memo(streams, `${name} ${durable ? 'durable' : 'live'}`, () => []);
-        return (event) => {
-          // What was told since the last commit never happened (events.ts `restored`).
-          if (event.kind === 'restored') {
-            events.length = event.kept;
-          }
-          events.push(event);
-        };
-      },
-    },
+    observing: { recording },
   });
   expect(recorded).toEqual(await observedOf(subject));
   const definition = reloweredOf(subject, recordingLowering);

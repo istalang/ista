@@ -12,18 +12,23 @@
  *   struct's value is shown with it, one level each, since a cycle of them is legal.
  */
 
+import { hasRole } from '../../../../definition/tables/type-facts.ts';
+import type { RunType } from '../../../../definition/tables/types.ts';
+import { instanceNameOf } from '../../../../definition/values/instance-handles.ts';
 import type { CompositeValue, Value } from '../../../../definition/values/values.ts';
 import { Cell } from '../../objects/cell.ts';
 import { Future } from '../../objects/future.ts';
 import { Reference } from '../../objects/reference.ts';
 import { RunObject } from '../../objects/run-object.ts';
-import type { FutureOf, Shown } from './events.ts';
+import type { CutText, FutureOf, Shown } from './events.ts';
 
 /** How many parts of one value are shown, and how many characters of a text. */
 export const shownLimits = { parts: 64, text: 400, depth: 8 } as const;
 
 /** What showing a value reads of its run and stream. */
 export interface Showing {
+  /** The run's types, which say what an extern value is a handle to. */
+  readonly types: readonly RunType[];
   /** What `reference` refers to now. */
   readonly deref: (reference: Reference) => Value;
   /** What the future with this id is of, where the run said. */
@@ -44,6 +49,13 @@ function shownLarge(value: bigint): Shown {
   const negative = value < 0n;
   const hexDigits = (negative ? -value : value).toString(hexadecimal).length;
   return { kind: 'integer', negative, digits: Math.ceil(hexDigits * digitsPerHexDigit) };
+}
+
+/** `text`, cut at its size. */
+function shownText(text: string): string | CutText {
+  return text.length > shownLimits.text
+    ? { kind: 'text', start: text.slice(0, shownLimits.text), length: text.length }
+    : text;
 }
 
 const absent: Shown = { kind: 'absent' };
@@ -69,9 +81,7 @@ class Sized {
       return absent;
     }
     if (typeof value === 'string') {
-      return value.length > shownLimits.text
-        ? { kind: 'text', start: value.slice(0, shownLimits.text), length: value.length }
-        : value;
+      return shownText(value);
     }
     if (typeof value === 'bigint' && (value >= largeInteger || value <= -largeInteger)) {
       return shownLarge(value);
@@ -145,11 +155,9 @@ class Sized {
       case 'closure':
         return { kind: 'function', function: value.function };
       case 'extern':
-        return {
-          kind: 'object',
-          type: value.type,
-          ...(typeof value.payload === 'string' ? { name: value.payload } : {}),
-        };
+        return hasRole(this.#showing.types, value.type, 'instance')
+          ? { kind: 'instance', type: value.type, name: shownText(instanceNameOf(value)) }
+          : { kind: 'object', type: value.type };
       default:
         return { kind: 'object', id: value.object };
     }

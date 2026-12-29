@@ -187,6 +187,6 @@ describe('what a recording build of main tells', () => {
     const sets = recorded
       .events('k', 'durable')
       .flatMap((event) => (event.kind === 'set' ? [event.value] : []));
-    expect(sets).toMatchObject([{ kind: 'object', name: 'k/1' }]);
+    expect(sets).toMatchObject([{ kind: 'instance', name: 'k/1' }]);
   });
 });

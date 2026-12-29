@@ -57,10 +57,11 @@ export class Recorder {
   #announced: Told;
 
   /** The recorder of `run`, telling its instance's stream to whoever `listening` says listens. */
-  constructor(listening: Listening | undefined, run: Pick<Run, 'instance' | 'places'>) {
+  constructor(listening: Listening | undefined, run: Pick<Run, 'instance' | 'places' | 'tables'>) {
     const to = recordingOf(listening, run.instance);
     this.#to = to;
     this.#showing = {
+      types: run.tables.types,
       deref: (reference) => run.places.deref(reference),
       futureOf: (id) => to?.futureOf(id),
       frameOf: (execution) => {
