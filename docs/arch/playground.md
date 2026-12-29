@@ -84,6 +84,11 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   and fixtures of the statement record's answers. `testing/fixture/` is the repo's fixture project: a
   program and a mail host with two panels.
 
+The page itself is the `playground/` workspace, not this folder (`playground/README.md`): the
+frame, its own panels and the kit a plug-in's panel is built from, over `viewOf` and nothing else
+of a run. It ships built, under `dist/playground-page/`, and the kit also as
+`@istalang/ista/playground/kit`.
+
 A page's shell is outside the package, in the UI workspace (`playground/web/`,
 `playground/README.md`): the session in a worker beside the language server, the worker
 transport, Monaco, `createPlayground`.

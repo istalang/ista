@@ -25,3 +25,9 @@ export const rangeEndLayout = {
   inclusive: 'Inclusive',
   valueField: 'value',
 } as const;
+
+/**
+ * The key naming an enum value's variant in its JSON object (§17.4), which the json module's
+ * helpers are given, so no field of a variant may take it.
+ */
+export const variantTagKey = '_type';

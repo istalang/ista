@@ -1,0 +1,60 @@
+/**
+ * The stack the debugger shows: the frames the record holds, and the one looked at.
+ *
+ * What stands is read by the frame its wait stands in, never by a step: a step leaves the record's
+ * window while the wait stands, and the frame does not (docs/work/playground/contracts.md §4).
+ */
+
+import {
+  type RanBy,
+  type Standing,
+  streamOf,
+  type VariablesAnswer,
+} from '@istalang/ista/playground';
+import { useAsked } from '../../kit/use-asked.ts';
+import type { BaseSession } from '../../view/base-session.ts';
+
+/** Where a stack is read in a stream: at a step of it, or in a frame as it stands. */
+export type StackPlace = { readonly at: number } | { readonly frame: number };
+
+/**
+ * Where the stack of what stands as `standing` is read: the frame of its first wait that names
+ * one, else the last step `last` its record holds.
+ */
+export function standingPlace(
+  standing: Pick<Standing, 'waits'> | undefined,
+  last: number | undefined,
+): StackPlace | undefined {
+  const frame = standing?.waits.find((wait) => wait.frame !== undefined)?.frame;
+  if (frame !== undefined) {
+    return { frame };
+  }
+  return last === undefined ? undefined : { at: last };
+}
+
+/** The stack of `ran` at `place`; undefined while asked, or where no record holds it. */
+export function useStack(
+  { send, viewed }: Pick<BaseSession, 'send' | 'viewed'>,
+  ran: RanBy | undefined,
+  place: StackPlace | undefined,
+): VariablesAnswer | undefined {
+  const run = viewed.run?.run;
+  const key =
+    ran === undefined || place === undefined
+      ? undefined
+      : `${run}:${streamOf(ran)}:${JSON.stringify(place)}`;
+  return useAsked(key, async () => {
+    if (ran === undefined || place === undefined) {
+      return;
+    }
+    const answer = await send({ kind: 'variables', stream: streamOf(ran), ...place });
+    return answer.kind === 'done' ? answer.result : undefined;
+  });
+}
+
+/** The frame whose values are shown: the innermost of the person's own code, else the innermost. */
+export function shownFrame(
+  stack: VariablesAnswer | undefined,
+): VariablesAnswer['stack'][number] | undefined {
+  return stack?.stack.find(({ library }) => !library) ?? stack?.stack[0];
+}

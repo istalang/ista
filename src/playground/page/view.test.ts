@@ -38,6 +38,33 @@ describe("a page's view", () => {
     second.close();
   });
 
+  it('holds that its session is lost until it is heard from again, and asks its transport to try', () => {
+    let lose: () => void = () => undefined;
+    let hear: (event: { kind: 'hello'; session: string; resumed: boolean }) => void = () =>
+      undefined;
+    let retries = 0;
+    const view = viewOf({
+      send: () => new Promise(() => undefined),
+      events: (_after, heard, lost = () => undefined) => {
+        hear = heard;
+        lose = lost;
+      },
+      retry: () => {
+        retries += 1;
+      },
+      close: () => undefined,
+    });
+    hear({ kind: 'hello', session: 'one', resumed: false });
+    expect(view.get().lost).toBe(false);
+    lose();
+    expect(view.get()).toMatchObject({ lost: true, session: 'one' });
+    view.retry();
+    expect(retries).toBe(1);
+    hear({ kind: 'hello', session: 'one', resumed: true });
+    expect(view.get()).toMatchObject({ lost: false, session: 'one' });
+    view.close();
+  });
+
   it('goes on from the last event a page heard, and starts over for another session', async () => {
     const { session, startMain, ended, view } = testing(fixtureBuild());
     await startMain();
@@ -67,7 +94,7 @@ describe("a page's view", () => {
     const first = await ended();
     view.select({ context: 'welcome' });
     view.open('held', 3);
-    view.openSource({ function: '/pkg/main.main', module: '/pkg/main', line: 23, column: 3 });
+    view.openSource({ module: '/pkg/main', line: 23, column: 3 });
     expect(view.get()).toMatchObject({
       selection: { context: 'welcome' },
       opened: { panel: 'held', item: 3 },

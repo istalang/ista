@@ -1,0 +1,192 @@
+/**
+ * The debugger's one line of where things stand (the canvas, Messages): a pill and, where it
+ * helps, a sentence saying why and what to do. One state at a time, the most pressing first: no
+ * build, nothing can start, a replay, an ended run, a busy one, a paused one, then what is
+ * selected.
+ *
+ * - **A run ended by a crashed call is said as `main`'s failure** where it has a `main`: the
+ *   start's live code makes the calls for its contexts, so the crash lands there, and each
+ *   context is at its last save (design.md §10).
+ * - **A panic is said with its own message,** and a failed context with its error: neither is
+ *   dressed as something else.
+ */
+
+import { type EventOf, type RunEnd, sameRan, type Viewed } from '@istalang/ista/playground';
+import type { PillTone } from '../../kit/blocks/badge.tsx';
+import { ranWords } from '../../kit/words/names.ts';
+import { elapsed } from '../../kit/words/times.ts';
+import { buildStanding, compilingWords, errorsWords, NO_BUILD } from '../../view/build.ts';
+import { hasRan, ranTree, type StandingState, stateWord } from '../../view/ran.ts';
+import { type Replay, recordOf } from '../../view/replay.ts';
+import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
+import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
+import { timersOf } from '../../view/timers.ts';
+
+export interface Status {
+  readonly pill?: { readonly words: string; readonly tone: PillTone };
+  readonly message?: string;
+}
+
+const counted = (count: number, what: string): string[] => {
+  if (count === 0) {
+    return [];
+  }
+  return [count === 1 ? `one ${what}` : `${count} ${what}s`];
+};
+
+function noBuild(build: EventOf<'build'> | undefined): Status | undefined {
+  const built = buildStanding(build);
+  if (built.kind === 'compiling') {
+    return { pill: { words: compilingWords(built.number), tone: 'wait' } };
+  }
+  return built.kind === 'broken'
+    ? {
+        pill: { words: NO_BUILD, tone: 'fail' },
+        message: `The code has ${errorsWords(built.errors)}, and there is no earlier build to fall back on. It can run once ${built.errors === 1 ? 'it is' : 'they are'} fixed.`,
+      }
+    : undefined;
+}
+
+function refused(viewed: Viewed): Status | undefined {
+  const refusal = startRefusal(viewed);
+  if (refusal === undefined) {
+    return undefined;
+  }
+  return {
+    pill: { words: CANNOT_START, tone: 'fail' },
+    message:
+      refusal.kind === 'unanswered'
+        ? `Nothing answers ${refusal.extern}. It is an extern fn, so it must answer on the spot, and you cannot be asked. Add a host module that answers it.`
+        : `${refusal.refusals.join(' ')} Nothing was started: a program never runs with a stand-in missing.`,
+  };
+}
+
+function replaying(viewed: Viewed, replay: Replay): Status {
+  const record = recordOf(viewed, replay.ran);
+  const cut = record?.dropped === true && replay.step === record.first;
+  return {
+    pill: {
+      words: `Replay, step ${replay.step + 1} of ${(record?.last ?? replay.step) + 1}`,
+      tone: 'replay',
+    },
+    message: cut
+      ? 'Earlier steps are no longer kept. A context keeps its latest steps.'
+      : 'A recording of what already ran. The program is not doing this now.',
+  };
+}
+
+const closed = /[.!?]$/u;
+
+/** A message of the program's or the runner's as a sentence of the page's: closed, once. */
+const sentence = (message: string): string => (closed.test(message) ? message : `${message}.`);
+
+const LAST_HELD = 'Panels show what they last held.';
+
+/** Why the run ended, and what is left of it. */
+const endings: {
+  readonly [How in RunEnd['how']]: (end: RunEnd & { how: How }, viewed: Viewed) => string;
+} = {
+  stopped: () => LAST_HELD,
+  finished: () => LAST_HELD,
+  crashed: ({ call }, viewed) => {
+    const crashed = viewed.calls.get(call);
+    const what = crashed === undefined ? `Call ${call}` : callWords(crashed);
+    const why = crashed?.outcome?.kind === 'crash' ? `: ${crashed.outcome.message}` : '';
+    const main = ranMain(viewed) ? 'main makes the calls for its contexts, so main failed. ' : '';
+    return `${what} crashed${why}. ${main}Each context is at its last save.`;
+  },
+  panicked: ({ start, message }, viewed) =>
+    `${ranWords({ start }, viewed)} panicked: ${sentence(message)} Each context is at its last save.`,
+  failed: ({ message }) => `The runner failed: ${sentence(message)}`,
+};
+
+function ended(viewed: Viewed): Status | undefined {
+  const end = runEnd(viewed);
+  if (end === undefined) {
+    return undefined;
+  }
+  const why = (endings[end.how] as (end: RunEnd, viewed: Viewed) => string)(end, viewed);
+  return {
+    pill: { words: endedWords(viewed) ?? '', tone: endedWell(end) ? 'plain' : 'fail' },
+    message: `${why} ${BEGINS_CLEAN}`,
+  };
+}
+
+function paused(viewed: Viewed): Status {
+  const answers = viewed.next?.held.length ?? 0;
+  const timers = timersOf(viewed).filter(({ due }) => due).length;
+  const held = [...counted(answers, 'answer'), ...counted(timers, 'timer')].join(' and ');
+  return {
+    pill: { words: 'Paused', tone: 'you' },
+    message: held === '' ? 'Nothing is held right now.' : `Held: ${held}.`,
+  };
+}
+
+const capital = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+
+const tones: Readonly<Record<StandingState, PillTone>> = {
+  running: 'plain',
+  waiting: 'wait',
+  finished: 'plain',
+  failed: 'fail',
+  ended: 'plain',
+};
+
+function selected(viewed: Viewed): Status | undefined {
+  const node = ranTree(viewed).find(({ ran }) => sameRan(ran, viewed.selection));
+  if (node === undefined) {
+    return undefined;
+  }
+  const { state, error } = node.standing;
+  return {
+    pill: { words: capital(stateWord(state)), tone: tones[state] },
+    ...(error === undefined ? {} : { message: error.message }),
+  };
+}
+
+function live(viewed: Viewed, now: number): Status | undefined {
+  const { run } = viewed;
+  if (run?.life !== 'live') {
+    return undefined;
+  }
+  if (run.busySince !== undefined) {
+    return {
+      pill: { words: `Running for ${elapsed(now - run.busySince)}`, tone: 'wait' },
+      message: 'It has not reached an await, so it may be an endless loop. You can stop it.',
+    };
+  }
+  return run.paused ? paused(viewed) : undefined;
+}
+
+function standing(viewed: Viewed, hasEditor: boolean): Status {
+  const waiting = ranTree(viewed).filter((node) => node.standing.state === 'waiting').length;
+  if (hasRan(viewed)) {
+    return { pill: { words: `${waiting} waiting`, tone: 'wait' } };
+  }
+  return {
+    message: hasEditor
+      ? 'Press Run main, then answer the calls that wait for you.'
+      : 'The build is ready. Start a function of the program in Start.',
+  };
+}
+
+/** What the status reads beside the view. */
+export interface StatusAt {
+  readonly replay: Replay | undefined;
+  readonly hasEditor: boolean;
+  /** The real time, which a busy run's time is counted to. */
+  readonly now: number;
+}
+
+/** Where things stand, as the debugger says it first. */
+export function statusOf(viewed: Viewed, { replay, hasEditor, now }: StatusAt): Status {
+  return (
+    noBuild(viewed.build) ??
+    refused(viewed) ??
+    (replay && replaying(viewed, replay)) ??
+    ended(viewed) ??
+    live(viewed, now) ??
+    selected(viewed) ??
+    standing(viewed, hasEditor)
+  );
+}

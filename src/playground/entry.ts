@@ -10,8 +10,18 @@
  * `runner`. A page reaches the session through a `Transport`, and reads it through `viewOf`.
  */
 
+export {
+  type FieldShape,
+  type Shape,
+  shapeOf,
+  type Typed,
+  untyped,
+  within,
+} from '../definition/formats/interface-shape.ts';
+export { variantTagKey } from '../foundation/language/well-known/variants.ts';
 export { type HostAddress, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
+export type { Site } from '../runtime/instance-state.ts';
 export {
   type BuildDiagnostic,
   builtFromWorkspace,
@@ -27,10 +37,22 @@ export {
 } from './page/page-outputs.ts';
 export { type PanelReport, type PanelSession, panelSessionOf } from './page/panel-session.ts';
 export { nothingProjected, type Projected, projected } from './page/projection.ts';
+export {
+  failureOf,
+  type ResultSides,
+  resultSidesOf,
+  successOf,
+} from './page/result-sides.ts';
 export { sessionTransport } from './page/session-transport.ts';
 export { type Store, type Stored, stored } from './page/store.ts';
 export type { Transport } from './page/transport.ts';
-export { type OpenedPanel, type View, type Viewed, viewOf } from './page/view.ts';
+export {
+  type OpenedPanel,
+  type SourceLine,
+  type View,
+  type Viewed,
+  viewOf,
+} from './page/view.ts';
 export type { Awaited } from './protocol/awaited.ts';
 export type { JsonText } from './protocol/json-text.ts';
 export type { Answered, CommandKind, CommandOf, Commands } from './protocol/page-commands.ts';

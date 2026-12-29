@@ -1,0 +1,100 @@
+/**
+ * A field as the page draws one (the canvas, Forms): what it is called with a hint beside, what
+ * is typed or chosen under it, and what it lacks said under that. The one drawing of a text
+ * field, for a form's values, the clock's amounts and a filter alike.
+ */
+
+import type { ReactNode } from 'react';
+import { Input, Label, TextArea, TextField } from 'react-aria-components';
+
+const grid = 'grid gap-[5px] text-[13px] text-ink';
+const box =
+  'min-h-[34px] w-full rounded-[7px] border border-line2 bg-bg px-2.5 py-1.5 font-mono text-[13px] text-ink small:min-h-11';
+
+function Hint({ children }: { readonly children: string | undefined }): ReactNode {
+  return children === undefined ? null : (
+    <small className="ml-1.5 font-mono text-mute text-xs">{children}</small>
+  );
+}
+
+function Problem({ children }: { readonly children: string | undefined }): ReactNode {
+  return children === undefined ? null : <div className="text-err">{children}</div>;
+}
+
+/** Something to fill in that is no text box, under its name: a choice, a list, a struct's fields. */
+export function Labelled({
+  label,
+  hint,
+  problem,
+  children,
+}: {
+  readonly label: string;
+  /** What goes beside the name, small: its type, or the form it is typed in. */
+  readonly hint?: string;
+  readonly problem?: string | undefined;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <div className={grid}>
+      <div>
+        {label}
+        <Hint>{hint}</Hint>
+      </div>
+      {children}
+      <Problem>{problem}</Problem>
+    </div>
+  );
+}
+
+export function TextInput({
+  label,
+  hint,
+  value,
+  onChange,
+  problem,
+  isLabelShown = true,
+  placeholder,
+  lines = 1,
+  keys,
+}: {
+  readonly label: string;
+  readonly hint?: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly problem?: string | undefined;
+  /** A field whose place says what it is has its name for a screen reader alone. */
+  readonly isLabelShown?: boolean;
+  readonly placeholder?: string;
+  /** More than one makes it a box of that many lines. */
+  readonly lines?: number;
+  /** The keys a touch keyboard offers. */
+  readonly keys?: 'decimal';
+}): ReactNode {
+  return (
+    <TextField
+      {...(isLabelShown ? {} : { 'aria-label': label })}
+      className={grid}
+      isInvalid={problem !== undefined}
+      onChange={onChange}
+      value={value}
+    >
+      {isLabelShown ? (
+        <Label>
+          {label}
+          <Hint>{hint}</Hint>
+        </Label>
+      ) : null}
+      {lines > 1 ? (
+        <TextArea className={box} rows={lines} />
+      ) : (
+        <Input
+          className={box}
+          {...(keys === undefined ? {} : { inputMode: keys })}
+          {...(placeholder === undefined ? {} : { placeholder })}
+          type="text"
+        />
+      )}
+      <Problem>{problem}</Problem>
+    </TextField>
+  );
+}

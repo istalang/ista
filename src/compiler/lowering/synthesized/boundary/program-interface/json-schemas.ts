@@ -33,12 +33,12 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../../foundation/language/well-known/index.ts';
+import { variantTagKey } from '../../../../../foundation/language/well-known/variants.ts';
 import type {
   DerivedForm,
   JsonDirection,
   JsonField,
 } from '../../../../checker/surface/declared/json-form.ts';
-import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { optionalInner } from '../../../../checker/types/identity/identity.ts';
 import type { LiteralType, Type } from '../../../../checker/types/type/index.ts';
 import { unfolded } from '../../../../checker/types/type/recursive-types.ts';

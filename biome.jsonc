@@ -140,6 +140,7 @@
         "**/*.host.mjs",
         "examples/vite.config.ts",
         "playground/vite.config.ts",
+        "playground/vite.kit.config.ts",
         "examples/FormBuilder/form-builder/renderer/built-program.d.ts",
         // Host modules, which `ista run` takes by their default export.
         "examples/orm/library/host/environment.ts",
@@ -236,6 +237,12 @@
       }
     },
     {
+      // A tree's row is indented by how deep it is, and a timeline's bars and marks stand where
+      // their events are: values per drawing, which only a style attribute can hold.
+      "includes": ["playground/kit/blocks/row.tsx", "playground/frame/timeline/tracks.tsx"],
+      "linter": { "rules": { "style": { "noInlineStyles": "off" } } }
+    },
+    {
       // The kit's one bar (Progress, Steps' compact bar): how far it is filled is a value per
       // drawing, which only a style attribute can hold.
       "includes": ["examples/hosted-app/uikit/feedback/track.tsx"],
@@ -261,9 +268,13 @@
       "css": { "parser": { "tailwindDirectives": true } }
     },
     {
-      // The playground's page is React, held to its rules.
+      // The playground's page is React, held to its rules. Handlers are inline, as React writes
+      // them: nothing there is memoized on its props.
       "includes": ["playground/**"],
-      "linter": { "domains": { "react": "all" } }
+      "linter": {
+        "domains": { "react": "all" },
+        "rules": { "performance": { "noJsxPropsBind": "off" } }
+      }
     },
     {
       // hosted-app's components and page are React, held to its rules. Handlers are inline, as
@@ -381,7 +392,8 @@
         "src/compiler/entry.ts",
         "src/editor/lsp/language-server.ts",
         "src/playground/entry.ts",
-        "src/playground/testing/entry.ts"
+        "src/playground/testing/entry.ts",
+        "playground/kit/kit.ts"
       ],
       "linter": { "rules": { "performance": { "noBarrelFile": "off" } } }
     }

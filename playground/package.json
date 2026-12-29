@@ -6,7 +6,7 @@
   "exports": {
     "./web": "./web/create-playground.tsx",
     "./web/examples": "./web/examples/examples.ts",
-    "./web/frame": "./web/frame/frame-seam.ts",
+    "./frame": "./frame/frame.tsx",
     "./web/session-host": "./web/session/session-host.ts",
     "./web/runner-host": "./web/runner-host.ts",
     "./web/page-program": "./web/session/page-program.ts",
@@ -14,7 +14,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build --logLevel warn",
+    "build": "vite build --logLevel warn && vite build --logLevel warn --config vite.kit.config.ts && tsc -p tsconfig.kit.json",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
@@ -22,11 +22,13 @@
     "buffer": "6.0.3",
     "monaco-editor": "0.58.0",
     "react": "19.3.1",
+    "react-aria-components": "1.23.0",
     "react-dom": "19.3.1",
     "util": "0.12.5",
     "vscode-languageserver": "10.1.2"
   },
   "devDependencies": {
+    "@tailwindcss/oxide": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/react": "16.3.3",
     "@types/react": "19.3.3",

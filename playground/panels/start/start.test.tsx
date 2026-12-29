@@ -1,0 +1,79 @@
+/**
+ * @vitest-environment happy-dom
+ *
+ * Start over a scripted session: the program's functions, a form of each one's inputs, and what
+ * it says while nothing can start.
+ */
+
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { builds, ended, ready, refused } from '../testing/leave.test-kit.ts';
+import { keys } from '../testing/leave-interface.test-kit.ts';
+import { paneled } from '../testing/paneled.test-kit.ts';
+import { Start } from './start.tsx';
+
+afterEach(cleanup);
+
+const panel = { default: Start };
+const text = () => document.body.textContent;
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+const type = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+const requestLeave = /requestLeave/u;
+const days = /^days/u;
+const reason = /^reason/u;
+const by = /^by/u;
+
+describe('Start', () => {
+  it('waits for a build that works', () => {
+    paneled(panel, [builds.compiling]);
+    expect(text()).toContain('Waiting for a build that works');
+  });
+
+  it('runs main, which takes no inputs', () => {
+    const { sentOf } = paneled(panel, ready);
+    press('Run main');
+    expect(sentOf('start')).toEqual([{ kind: 'start', function: keys.main, arguments: '[]' }]);
+  });
+
+  it('starts a function with the inputs typed, each of its type', () => {
+    const { sentOf } = paneled(panel, ready);
+    press(requestLeave);
+    type(days, '3');
+    type(reason, 'rest');
+    type(by, 'omid');
+    press('Start requestLeave');
+    expect(sentOf('start')).toEqual([
+      {
+        kind: 'start',
+        function: keys.requestLeave,
+        arguments: '[{"days":3,"reason":"rest"},"omid"]',
+      },
+    ]);
+  });
+
+  it('starts nothing while an input is missing, and says which beside its field', () => {
+    const { sent } = paneled(panel, ready);
+    press(requestLeave);
+    press('Start requestLeave');
+    expect(sent).toEqual([]);
+    expect(text()).toContain('An Int, like 3');
+  });
+
+  it('says nothing can start after a refused start', () => {
+    paneled(panel, refused);
+    expect(text()).toContain('Nothing can start until every stand-in has started.');
+  });
+
+  it('says the next start begins clean once the run is over', () => {
+    paneled(panel, ended.finished);
+    expect(text()).toContain('The next start begins clean.');
+  });
+
+  it('says a refusal beside what was started', async () => {
+    paneled(panel, ready, { answered: () => ({ refused: 'main takes one argument' }) });
+    press('Run main');
+    await expect.poll(text).toContain('main takes one argument');
+  });
+});

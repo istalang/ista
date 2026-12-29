@@ -1,0 +1,227 @@
+/**
+ * @vitest-environment happy-dom
+ *
+ * The debugger over a scripted session: where the whole stands in each state the canvas draws,
+ * the tree of what ran, and of what is selected its line, values, call stack and saves.
+ */
+
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  builds,
+  busy,
+  busySince,
+  contextError,
+  contextFailed,
+  dueHeld,
+  ended,
+  held,
+  ready,
+  refused,
+  waiting,
+  welcomeFrame,
+} from '../testing/leave.test-kit.ts';
+import { paneled } from '../testing/paneled.test-kit.ts';
+import { Debugger } from './debugger.tsx';
+
+afterEach(cleanup);
+
+const panel = { default: Debugger };
+const text = () => document.body.textContent ?? '';
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+const marked = () =>
+  [...document.querySelectorAll('[data-mark]')].map(
+    (line) => `${line.getAttribute('data-line')}:${line.getAttribute('data-mark')}`,
+  );
+
+const approveWait = /^call approve/u;
+const timerWait = /^a timer/u;
+const everyAwait = /^At every await/u;
+const welcomeRow = /^welcome/u;
+const savedLine = /main\.ista:17/u;
+const unknownName = /Unknown name/u;
+const variablesHead = /Variables/u;
+const timerDueHeld = /^a timer.*Due, held$/u;
+const libraryRow = /^delegate/u;
+const ownFrameRow = /^welcome.*main\.ista:18$/u;
+
+describe('the debugger, by how the whole stands', () => {
+  it.each([
+    ['the first build compiling', [builds.compiling], 'Compiling build 1'],
+    ['no build that worked', [builds.neverWorked], 'Errors in your code, 1'],
+    ['a build ready', ready, 'The build is ready. Start a function of the program in Start.'],
+    ['a run waiting', waiting, '2 waiting'],
+    ['an answer held', held, 'Held: one answer.'],
+    ['a timer due and held', dueHeld, 'Held: one timer.'],
+    [
+      'a line that reaches no await',
+      busy,
+      'It has not reached an await, so it may be an endless loop.',
+    ],
+    ['a start refused', refused, 'The program cannot start'],
+    ['stopped', ended.stopped, 'Stopped'],
+    ['finished', ended.finished, 'Panels show what they last held. The next start begins clean.'],
+    ['a call crashed', ended.crashed, 'approve crashed: the office is closed.'],
+    ['a panic', ended.panicked, 'requestLeave 1 panicked: index 4 is out of range.'],
+    ['the runner lost', ended.failed, 'The runner failed: the runner was lost.'],
+  ] as const)('with %s says so', (_state, events, words) => {
+    paneled(panel, events);
+    expect(text()).toContain(words);
+  });
+
+  it('says how long a line has run without reaching an await', () => {
+    const seconds = 6000;
+    vi.setSystemTime(busySince + seconds);
+    paneled(panel, busy);
+    expect(text()).toContain('Running for 6 seconds');
+    vi.useRealTimers();
+  });
+
+  it('says a refused start started nothing, and why', () => {
+    paneled(panel, refused);
+    expect(text()).toContain('The stand-in mail failed to start: no outbox. Nothing was started');
+    expect(text()).toContain('Nothing could start');
+  });
+
+  it('leads from an error in the code to its line', () => {
+    const { view } = paneled(panel, [builds.neverWorked]);
+    press(unknownName);
+    expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 12 });
+  });
+});
+
+describe('the debugger, by its tree', () => {
+  it('draws each start and context under what made it, with what it waits for', () => {
+    paneled(panel, waiting);
+    expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(
+      expect.arrayContaining([
+        'requestLeave 1not savedwaiting',
+        'call approvesince 09:00To answer',
+        'welcome("ada@example.com") · welcomewaiting',
+        'a timersince 09:00, until Thu 5 Mar, 09:00Clock',
+      ]),
+    );
+  });
+
+  it('selects a row, and leads from a wait to where it is answered', () => {
+    const { view } = paneled(panel, waiting);
+    press(welcomeRow);
+    expect(view.get().selection).toEqual({ context: 'welcome' });
+    press(approveWait);
+    expect(view.get().opened).toEqual({ panel: 'answer', item: 1 });
+    press(timerWait);
+    expect(view.get().opened?.panel).toBe('clock');
+  });
+
+  it('says an answered call is held while paused', () => {
+    paneled(panel, held);
+    expect(text()).toContain('Answered, held');
+  });
+
+  it('draws what never returned of a run that is over as ended, and a failure as failed', () => {
+    paneled(panel, ended.crashed);
+    expect(text()).toContain('requestLeave 1not savedfailed');
+    expect(text()).toContain('welcomeended');
+  });
+
+  it('switches the pace, and has no switch once the run is over', () => {
+    const { sent, tell } = paneled(panel, waiting);
+    press(everyAwait);
+    expect(sent).toEqual([{ kind: 'pause' }]);
+    tell(...ended.stopped);
+    expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
+  });
+});
+
+describe('the debugger, by what is selected', () => {
+  it('shows its line, its values as Ista writes them, its call stack and its saves', async () => {
+    const { view, sentOf } = paneled(panel, waiting);
+    act(() => view.select({ context: 'welcome' }));
+    await waitFor(() => expect(text()).toContain('Variables of welcome'));
+    // What stands is read by the frame its wait stands in, never by a step of the record.
+    expect(sentOf('variables')).toEqual([
+      { kind: 'variables', stream: 'context:welcome', frame: welcomeFrame },
+    ]);
+    expect(text()).toContain('to:"ada@example.com"');
+    await waitFor(() => expect(marked()).toContain('18:at'));
+    expect(text()).toContain('Source, main.ista');
+    press(savedLine);
+    expect(view.get().source).toMatchObject({ line: 17 });
+  });
+
+  it('says nothing is recorded of what has no record, and why a failure failed', () => {
+    const { view } = paneled(panel, ended.panicked);
+    act(() => view.select({ start: 'requestLeave#1' }));
+    expect(text()).toContain('Nothing is recorded of it yet');
+    expect(text()).toContain('Why it failed');
+    expect(text()).toContain('at requestLeave (main.ista:13)');
+  });
+
+  it('folds a section, and keeps it folded', async () => {
+    const { view } = paneled(panel, waiting);
+    act(() => view.select({ context: 'welcome' }));
+    await waitFor(() => expect(text()).toContain('to:"ada@example.com"'));
+    press(variablesHead);
+    expect(text()).not.toContain('to:"ada@example.com"');
+  });
+
+  it('has no source of its own where the page holds an editor', async () => {
+    const { view, sentOf } = paneled(panel, waiting, { local: false });
+    act(() => view.select({ context: 'welcome' }));
+    await waitFor(() => expect(text()).toContain('Variables of welcome'));
+    expect(sentOf('source')).toEqual([]);
+    expect(text()).not.toContain('Source, main.ista');
+  });
+});
+
+describe('the debugger, by what holds a context up', () => {
+  it('says a timer moved past while paused is due and held', () => {
+    paneled(panel, dueHeld);
+    expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toContainEqual(
+      expect.stringMatching(timerDueHeld),
+    );
+  });
+
+  it('draws a context that panicked on its own as failed, the run going on', () => {
+    const { view } = paneled(panel, contextFailed);
+    expect(text()).toContain('welcomefailed');
+    // The run is not over: its pace can still be switched, and nothing says it ended.
+    expect(screen.getByRole('button', { name: everyAwait })).toBeDefined();
+    expect(text()).not.toContain('The next start begins clean.');
+    act(() => view.select({ context: 'welcome' }));
+    expect(text()).toContain('Failed');
+    expect(text()).toContain('Why it failed');
+    expect(text()).toContain(`${contextError.message}\n${contextError.trace}`);
+  });
+});
+
+describe('the debugger, by the frames of a call stack', () => {
+  it('lists a library frame on the call stack by its name alone, the values those of the nearest own frame', async () => {
+    const own = {
+      frame: welcomeFrame,
+      function: '/pkg/main.welcome',
+      library: false,
+      site: { function: '/pkg/main.welcome', module: '/pkg/main', line: 18, column: 3 },
+      variables: [{ name: 'to', value: 'ada@example.com' }],
+    };
+    const library = {
+      frame: 1,
+      function: '/std/runtime.delegate',
+      library: true,
+      site: undefined,
+      variables: [],
+    };
+    const { view } = paneled(panel, waiting, {
+      answered: ({ kind }) =>
+        kind === 'variables' ? { result: { step: 4, stack: [library, own] } } : undefined,
+    });
+    act(() => view.select({ context: 'welcome' }));
+    await waitFor(() => expect(text()).toContain('Variables of welcome'));
+    expect(text()).toContain('to:"ada@example.com"');
+    expect(text()).toContain('delegatelibrary');
+    // A library frame has no line of its own to go to; the person's frame leads to its line.
+    expect(screen.queryByRole('button', { name: libraryRow })).toBeNull();
+    press(ownFrameRow);
+    expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 18 });
+  });
+});

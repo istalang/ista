@@ -1,0 +1,14 @@
+{
+  // The kit's declarations, for whoever imports `@istalang/ista/playground/kit`: written beside
+  // its library build (vite.kit.config.ts), which gives no types.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "../dist/playground-page/library/types"
+  },
+  "include": [],
+  "files": ["kit/kit.ts"]
+}

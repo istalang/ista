@@ -1,0 +1,107 @@
+/**
+ * @vitest-environment happy-dom
+ *
+ * Clock over a scripted session: the time, the timers due next, and each way to move it.
+ */
+
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  builds,
+  dueHeld,
+  ended,
+  held,
+  ready,
+  timerDue,
+  waiting,
+} from '../testing/leave.test-kit.ts';
+import { paneled } from '../testing/paneled.test-kit.ts';
+import { Clock } from './clock.tsx';
+import { clockReport } from './timers-due.ts';
+
+afterEach(cleanup);
+
+const panel = { default: Clock, report: clockReport };
+const text = () => document.body.textContent;
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const type = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+const amount = /amount/u;
+const dateAndTime = /date and time/u;
+const minute = 60_000;
+const hour = 60 * minute;
+const typedMinutes = 90;
+const wednesdayNoon = Date.parse('2026-03-04T12:30:00Z');
+
+describe('Clock, by how the run stands', () => {
+  it('has no time before the session told one', () => {
+    paneled(panel, [builds.compiling]);
+    expect(text()).toContain('No time yet');
+  });
+
+  it('shows the time and that nothing is due', () => {
+    const { report } = paneled(panel, ready);
+    expect(text()).toContain('Mon 2 Mar 2026, 09:00 UTC');
+    expect(text()).toContain('Nothing is due');
+    expect(report()?.count).toBe(0);
+  });
+
+  it('lists the timer due next, how far it is and whose, and counts it', () => {
+    const { report } = paneled(panel, waiting);
+    expect(text()).toContain('Thu 5 Mar, 09:00');
+    expect(text()).toContain('In 3 days');
+    expect(report()).toEqual({ count: 1, elsewhere: 0, attention: false });
+  });
+
+  it('paused, says that timers moved past are held', () => {
+    paneled(panel, held);
+    expect(text()).toContain(
+      'Paused: timers you move past are due, and held until you press Forward.',
+    );
+  });
+
+  it('paused past a timer, says it is due and held, and no longer offers to move to it', () => {
+    const { report } = paneled(panel, dueHeld);
+    expect(text()).toContain('Due, held');
+    expect(screen.queryByRole('button', { name: 'Move to it' })).toBeNull();
+    expect(report()?.count).toBe(1);
+  });
+
+  it('after the run ended is read only, and says which timer never went off', () => {
+    paneled(panel, ended.crashed);
+    expect(text()).toContain('Never went off');
+    expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
+  });
+});
+
+describe('Clock, by how it is moved', () => {
+  it('moves forward by a step', () => {
+    const { sentOf } = paneled(panel, ready);
+    press('+1 hour');
+    expect(sentOf('clock')).toEqual([{ kind: 'clock', move: { by: hour } }]);
+  });
+
+  it('moves forward by an amount typed, in its unit', () => {
+    const { sentOf } = paneled(panel, ready);
+    fireEvent.click(screen.getByRole('radio', { name: 'minutes' }));
+    type(amount, String(typedMinutes));
+    press('Move');
+    expect(sentOf('clock')).toEqual([{ kind: 'clock', move: { by: typedMinutes * minute } }]);
+  });
+
+  it('goes to a date and time', () => {
+    const { sentOf } = paneled(panel, ready);
+    type(dateAndTime, '2026-03-04 12:30');
+    press('Go');
+    expect(sentOf('clock')).toEqual([{ kind: 'clock', move: { to: wednesdayNoon } }]);
+  });
+
+  it('moves to a timer', () => {
+    const { sentOf } = paneled(panel, waiting);
+    press('Move to it');
+    expect(sentOf('clock')).toEqual([
+      { kind: 'clock', move: { timer: { of: { context: 'welcome' }, at: timerDue } } },
+    ]);
+  });
+});

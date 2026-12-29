@@ -14,13 +14,12 @@ import {
   type CodecHelper,
   codecHelpers,
 } from '../../../../foundation/language/well-known/codecs.ts';
-import { resultVariants } from '../../../../foundation/language/well-known/variants.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import {
-  type DerivedForm,
-  type JsonField,
+  resultVariants,
   variantTagKey,
-} from '../../../checker/surface/declared/json-form.ts';
+} from '../../../../foundation/language/well-known/variants.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { DerivedForm, JsonField } from '../../../checker/surface/declared/json-form.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
 import { namedValues } from '../../../checker/types/type/fields/field-order.ts';
 import {

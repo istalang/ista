@@ -30,6 +30,7 @@ import type {
   HoldingPath,
   HoldingStep,
 } from '../../../../../foundation/language/values/constant-data.ts';
+import { variantTagKey } from '../../../../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionCall } from '../../../../checker/surface/calls/resolved-call.ts';
 import { declaredPositionOf } from '../../../../checker/surface/declared/checked-layout.ts';
@@ -38,7 +39,6 @@ import type {
   FunctionForm,
 } from '../../../../checker/surface/declared/constants/constant-form.ts';
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
-import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { noJsonFormText } from '../../../../checker/surface/declared/json-formless.ts';
 import { variantNamedIn } from '../../../../checker/surface/fields/named-variants.ts';
 import { namedValues } from '../../../../checker/types/type/fields/field-order.ts';

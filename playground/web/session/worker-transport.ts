@@ -49,6 +49,8 @@ export function workerTransport(port: SessionPort): Transport {
       streams.set(opened, heard);
       port.postMessage({ kind: 'events', stream: opened, after });
     },
+    // A session in the page's own worker is never lost.
+    retry: () => undefined,
     close: () => {
       for (const stream of streams.keys()) {
         port.postMessage({ kind: 'close', stream });

@@ -1,5 +1,5 @@
 ---
-description: what the playground's workspace is (the page built into the toolchain's package), how it builds and how it is tested — read before adding a folder, a dependency, a build output or a browser test to playground/, or putting a playground in a page
+description: what the playground's workspace is (the frame, its panels, the kit and the web shell, built into the toolchain's package), which libraries it is built on and why, how it builds and how it is tested — read before adding a panel, a kit component, a folder, a dependency, a build output or a test to playground/, or putting a playground in a page
 owner: tech-lead
 status: active
 applies_to: playground/
@@ -14,12 +14,51 @@ The playground's page: React and Tailwind, bundled by Vite. It is a workspace of
 `examples/` and `website/`, and ships inside the toolchain's package, under `dist/playground-page/`.
 What the playground is: `docs/work/playground/design.md` while it is built.
 
+## What it holds
+
+- `kit/`: what a panel is built from, the frame's own and a plug-in's alike: the blocks
+  (`blocks/`), the form of a value of any type (`form/`, over `schema/`), how values, times and
+  names are written (`words/`), the read-only source viewer (`source/`), the binding of a session
+  to React (`use-playground.ts`) and the page's own state (`page-state.ts`), of which a plug-in's
+  panel gets a part of its own. `kit.ts` is
+  `@istalang/ista/playground/kit`.
+- `panels/`: the panels the frame brings itself, one folder each, listed once in `built-in.ts`.
+  Each is a panel module as a plug-in's is (a component and a `report`), over the whole view
+  where a plug-in's gets one stand-in's part. A panel's folder imports the kit, `view/` and
+  `panels/shared/` (what only panels share), never another panel's or the frame's.
+- `view/`: what the view says, read once for the frame and the panels alike: who ran and how each
+  stands, how the run and the build stand, what a selection covers, the timers and calls waiting,
+  a replay, and the session a built-in panel gets (`base-session.ts`).
+- `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message,
+  tabs and open panels, timeline. Its mode is what `source` is: an editor (a shell's), or a reader
+  of the project's files.
+- `local/`: the page `ista dev` serves, and how it loads a panel.
+- `build/`: what the build writes for `ista dev`.
+
 ## What it may import
 
 The toolchain by the package's exports only (`@istalang/ista/…`), never `src/`
 (`.dependency-cruiser.mjs`): the page bundles what a user's page would. What runs a program (the
 session, the runner) is the package's, under `src/playground/`; this workspace holds what needs
-React or a browser.
+React or a browser. Nothing here holds run state: it reads the package's one projection of a
+session's events (`viewOf`).
+
+## Libraries, and why
+
+- **Components: `react-aria-components`.** Buttons, toggle groups and text fields with the
+  keyboard and screen-reader behaviour done; unstyled, so the designer's canvas is drawn with
+  Tailwind over them. The examples use it already. A styled set (Radix Themes, MUI) would fight
+  the canvas; headless hooks alone (`react-aria`) are the same library with more wiring.
+- **Forms: hand-written** (`kit/form/`). The interface's schemas are a closed dialect of a dozen
+  shapes, read in one place (`shapeOf`, the package's). `@rjsf/core` and `@jsonforms/react` were
+  weighed and left: both read a whole number as a JavaScript number, where an `Int` beyond one
+  must travel as typed; neither draws a tagged enum (`oneOf` over `_type`) as a choice of
+  variants without a custom widget for every kind; and each brings a validator and a theme the
+  page has no use for.
+- **Long lists: none.** Logs show the latest 500 lines with a way to the earlier ones; a
+  virtualizer earns its place when a list must scroll through all of a long run.
+- **Class names for `ista dev`: `@tailwindcss/oxide`,** Tailwind's own scanner, so the names the
+  build writes are the ones Tailwind itself would find.
 
 ## The web shell
 
@@ -36,28 +75,49 @@ React or a browser.
 - **The editor is the one writer of the text.** It sends ranged edits to the language server; a
   build is asked of a document version and waits for the server to hold it. Opening an example is
   the editor's own edit, after the session is told whose host modules the next build lists.
-- **Monaco with its own language-server client** (`web/editor/`), colours from the server's
-  semantic tokens; Monaco's own worker is an entry (`web/editor/editor.worker.ts`).
+- **Monaco with its own language-server client** (`web/editor/`), coloured by the server's
+  semantic tokens in the design's colours, read where the editor stands in the frame, so it
+  follows the frame's theme; Monaco's own worker is an entry (`web/editor/editor.worker.ts`).
+- **The frame is given** (`frame`): a page's is `Frame`; the shell's own browser tests give a
+  stub, and `web/framed.nightly.test.ts` tests the two together.
 - The workspace's `exports` (`package.json`) are what a page outside it imports; it stays private,
   never published.
 
 ## Building
 
 The root's `npm run build` builds the package, then this workspace on it, straight into
-`dist/playground-page/` (`vite.config.ts`). `npm run dev` here serves the page from its sources.
+`dist/playground-page/`: the page (`vite.config.ts`), then the kit as a library with its
+declarations (`vite.kit.config.ts`, `tsconfig.kit.json`).
 
-The build writes, at fixed names: `index.html`, `page.js`, `page.css`, and three files telling
-`ista dev` what a panel shares with the page (`page-outputs.ts`).
+- The page, at fixed names: `index.html`, `page.js`, `page.css`. `index.html` carries no import
+  map: `ista dev` writes it in.
+- What a panel shares with the page, an entry each at a fixed name (`build/shared-modules.ts`):
+  React and the kit, one instance on a page.
+- What tells `ista dev` of them (`build/page-outputs.ts`): the import map, each shared module's
+  export names, the page's class names and its stylesheet's source.
+- `library/`: the kit for whoever imports it by name, React left to the importer.
+
+`npm run dev` here serves the page from its sources.
 
 ## Tests
 
 Beside their code, run by the root's vitest, each tier by a file's name:
 
 - **Component tests** (`*.test.tsx`): happy-dom, by `@vitest-environment happy-dom` in the file's
-  banner, with `@testing-library/react`. No layout and no stylesheet.
+  banner, with `@testing-library/react`. No layout and no stylesheet. A page's state is forced by
+  telling a scripted session's events (`kit/scripted.test-kit.ts`), read through the package's
+  projection as a page reads them; `panels/testing/leave.test-kit.ts` is one program's run in each state
+  the design draws, and `panels/testing/paneled.test-kit.ts` renders one built-in panel alone.
 - **Browser tests** (`*.nightly.test.ts`): a real Chromium on the page, opened by `openedPage`
   (`browser.test-kit.ts`), the page itself or another of the workspace's by its path: the web
   shell's is `web/testing/`, a stub frame and the fixture plug-in. A night's tier only, since each costs a browser. The browser is
   downloaded once per machine: `npx playwright install --only-shell chromium`. By hand:
   `ISTA_NIGHTLY=1 npx vitest run --project quick playground`.
 - **The build's outputs** (`*.slow.test.ts`): what `dist/playground-page/` holds.
+
+## Add a built-in panel
+
+1. A folder under `panels/` with its component, and its reading of the view in a `.ts` beside it
+   (the tab's `report` reads the same, so the two never differ).
+2. Its id in `panels/built-in-ids.ts`, its line in `panels/built-in.ts`.
+3. A component test over `paneled`, in each state of `leave.test-kit.ts` it draws differently.
