@@ -113,3 +113,36 @@ the recording, which has them all); withdrawn tasks, until the inbox is built.
   panel at one item.
 - **A log row going to its line:** kept; it may arrive after the first version.
 - **"This library brings no panel":** kept; a stand-in may have no panel.
+
+## 6. Fewer artboards, please
+
+The canvas has grown to 66 artboards, and one source component draws all of them, the later
+plug-ins included. The people who build from it read that source, so everything on the canvas
+is in front of them whether they need it or not. Please cut it to the minimum:
+
+1. **Two canvases.** One for what is built now: the frame, the debugger, the built-in panels,
+   the database panel, the states, the components. A second for the later plug-ins (the app by
+   person, side by side, inbox, screens, what is declared, web requests, mail), with their sample
+   data moved out of the first. Builders open only the first.
+2. **One artboard per layout or state, never per sample.** Sara, Omid and Lena as three
+   artboards of one panel are one artboard. A panel's empty, filled and failed states can share
+   one artboard, stacked.
+3. **No artboard for what a token or a table already says.** Light and dark are the tokens; one
+   artboard in the other theme is enough. The widths table in Words covers the tablet.
+4. **Messages as one list.** Where only the message strip changes (new build, stayed, restarted,
+   lost connection, refused start), one artboard listing the strips, and a full artboard only
+   where the rest of the page changes too.
+
+What we need on the first canvas, about twenty-five artboards:
+
+- **Frame (5):** website on first visit; website with a context selected; developer's machine
+  with a context selected; phone; half a screen.
+- **Debugger (4):** paused; replay with call stack and variables; the replay limit; many
+  contexts.
+- **States (7):** compiling; code that does not compile (website, developer's machine, first
+  build); the run ended by a crashed call; an endless loop; stopped; the list of message strips.
+- **Built-in panels (6):** to answer, with the form open; start, with a function open; clock;
+  calls; logs; a panel that broke, a stand-in with no panel and one that failed to start, on one
+  artboard.
+- **Database (4):** rows; statements, one failed; schema; no rows and no tables, on one.
+- **Others (3):** the example picker; the editor; components and words.
