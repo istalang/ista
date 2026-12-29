@@ -18,6 +18,7 @@ import {
   type InitializeParams,
   type ServerCapabilities,
   TextDocumentSyncKind,
+  type VersionedTextDocumentIdentifier,
 } from 'vscode-languageserver';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
@@ -55,17 +56,28 @@ const providers: readonly Provider[] = [
   completion,
 ];
 
+/** What an app holding the projects hears of the documents its server syncs. */
+export interface DocumentsHeard {
+  /**
+   * The document at `uri` stands in its workspace as the client's `version` of it: an app asked,
+   * on a channel of its own, for something of a version (a build) waits for this, as nothing
+   * else orders the two channels.
+   */
+  readonly written: (uri: string, version: number) => void;
+}
+
 /**
  * Serves the language over `connection`, for the projects `projectsOf` makes of what the client
- * opens.
+ * opens, telling `heard` of each document written.
  */
 export function serveLanguage(
   connection: Connection,
   projectsOf: (params: InitializeParams) => ServedProjects,
+  heard?: DocumentsHeard,
 ): void {
   connection.onInitialize((params) => {
     const projects = projectsOf(params);
-    syncDocuments(connection, projects);
+    syncDocuments(connection, projects, heard);
     for (const provider of providers) {
       provider.register(connection, projects, params.capabilities);
     }
@@ -82,22 +94,27 @@ export function serveLanguage(
  * Keeps each project's texts as the client's, publishing a project's diagnostics after every
  * change to one of its documents, until shutdown.
  */
-function syncDocuments(connection: Connection, projects: ServedProjects): void {
+function syncDocuments(
+  connection: Connection,
+  projects: ServedProjects,
+  heard: DocumentsHeard | undefined,
+): void {
   const publishers = new WeakMap<ServedProject, ReturnType<typeof diagnosticsPublisher>>();
   const publisherOf = (project: ServedProject) =>
     memo(publishers, project, () => diagnosticsPublisher(connection, project));
-  const write = (uri: string, text: string) => {
+  const write = ({ uri, version }: VersionedTextDocumentIdentifier, text: string) => {
     const project = projects.of(uri);
     project.workspace.write(project.documents.moduleOf(uri), text);
     publisherOf(project).schedule();
+    heard?.written(uri, version);
   };
   connection.onDidOpenTextDocument(({ textDocument }) => {
-    write(textDocument.uri, textDocument.text);
+    write(textDocument, textDocument.text);
   });
   connection.onDidChangeTextDocument(({ textDocument, contentChanges }) => {
     const { workspace, documents } = projects.of(textDocument.uri);
     const before = workspace.openTexts.get(documents.moduleOf(textDocument.uri));
-    write(textDocument.uri, changedText(before ?? '', contentChanges));
+    write(textDocument, changedText(before ?? '', contentChanges));
   });
   connection.onDidCloseTextDocument(({ textDocument }) => {
     const project = projects.of(textDocument.uri);

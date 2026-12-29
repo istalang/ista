@@ -13,5 +13,6 @@
  */
 
 export { memoryFiles } from '../../project/files/memory-files.ts';
-export { servedProjects } from './served-projects.ts';
-export { serveLanguage } from './server.ts';
+export type { ServedProject } from './locations.ts';
+export { type ServedProjects, servedProjects } from './served-projects.ts';
+export { type DocumentsHeard, serveLanguage } from './server.ts';
