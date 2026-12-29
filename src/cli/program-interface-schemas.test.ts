@@ -180,7 +180,7 @@ function echoing(main: string): {
   );
   const compilation = compileProgram(program, idOf('main'), {
     starts: names,
-    describe: { constants: [] },
+    describe: { constants: { named: [], everyPublic: false } },
   });
   if (compilation.kind !== 'compiled' || compilation.described === undefined) {
     throw new Error(`main doesn't compile: ${compilation.kind}`);

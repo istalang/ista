@@ -26,7 +26,6 @@ import { checkerDiagnostics } from '../compiler/checker/diagnostics/index.ts';
 import { diagnoseModule } from '../compiler/compile.ts';
 import { parseSource } from '../compiler/parser/parse.ts';
 import { projectModuleId } from '../compiler/program/module-ids.ts';
-import { buildProgram } from '../compiler/program/program.ts';
 import { spanIn } from '../compiler/syntax/tree/positions.ts';
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import { type DocumentSymbol, symbolsOf } from '../editor/language-service/outline/symbols.ts';
@@ -37,8 +36,7 @@ import { applyEdits, type Edit } from '../foundation/text/edits.ts';
 import { LineMap } from '../foundation/text/line-map.ts';
 import { createSourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
-import { stdBase } from '../stdlib/std-base.ts';
-import { stdEnvironment } from '../stdlib/stdlib-loader.ts';
+import { programOverStd } from '../stdlib/std-program.ts';
 import type { Example } from './examples.ts';
 
 type Code = Pick<Example, 'form' | 'code' | 'title'>;
@@ -161,18 +159,12 @@ interface Checking {
 }
 
 function diagnosed(text: string, { isTest, sideRunner }: Checking): readonly Found[] {
-  const program = buildProgram(
-    {
-      roots: [{ id: exampleModule.id, label: exampleModule.path, isTest, read: () => text }],
-      ...environment,
-      sideRunner,
-    },
-    stdBase(),
-  );
+  const program = programOverStd({
+    roots: [{ id: exampleModule.id, label: exampleModule.path, isTest, read: () => text }],
+    sideRunner,
+  });
   return diagnoseModule(program, exampleModule.id).diagnostics;
 }
-
-const environment = stdEnvironment();
 
 const indent = '  ';
 

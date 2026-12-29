@@ -21,7 +21,7 @@ A Definition is persisted for an instance's whole life as avsc bytes in a versio
 (`formats/binary-format.ts`), keyed by their SHA-256. Its zod schema is the one description: the Avro
 type is derived from it once (`formats/avro/`), and zod never runs on a Definition. A decoded
 Definition is plain objects, an absent optional field absent, as lowering builds it. avsc is
-imported through its types-only entry; a browser bundle shims the `buffer` and `util` it needs. Everything that
+imported through its types-only entry; a browser bundle shims the `buffer` and `util` it needs (`browserShims`, live/browser-shims.ts). Everything that
 carries one carries an `EncodedDefinition` (value, bytes, hash), made and read by `definition.ts`
 alone, so a change of encoding stays there; a built module carries the run tables instead (Run
 tables). The host checks the envelope before admitting an in-memory deployment and when loading a
@@ -205,13 +205,13 @@ A function entry's `name` is for traces to read; names may repeat. It is the dec
 
 ## Recording
 
-A recording build (`BuildRequest.recording`) writes the same program so that a run of it can tell what it does, statement by statement, to whoever listens (docs/arch/runtime.md, "The record"). Only the code a person wrote is told so: an entry lowered from a body of the root package's modules, which lowering decides once per entry (`FunctionContext.recorded`); an entry it builds, a struct's computing its fields' defaults, is told as a frame alone. The Definition says it with two things no other build has:
+A recording build (`BuildRequest.recording`) writes the same program so that a run of it can tell what it does, statement by statement, to whoever listens (docs/arch/runtime.md, "The record"). Only the code a person wrote is told so: an `authored` entry, lowered from a body of the root package's modules, which lowering decides once per entry (`FunctionContext.recorded`); an entry it builds, a struct's computing its fields' defaults, is told as a frame alone. The Definition says it with two things no other build has:
 
 - A `statement` instruction where each statement begins, its span the statement's. A loop's header begins once per pass. It reads and writes nothing.
 - `variables` on the entry: each variable's name and register, a shadowed name once for each. Passes that renumber registers carry them as any register operand.
 - `written` on a `call` of such an entry that its author wrote as a call. The checker's flow says which those are (`written` on its `call` and `callValue`): a call expression no desugaring built. The calls the language makes for an operator, a conversion, a template's parts or a loop's cursor have none, so a record leaves them out.
 
-An entry told statement by statement (`isToldByStatement`, the one reading of it: today, that it lists `variables`) is left as lowering wrote it: the optimizer would merge the registers its variables live in and drop statements nothing reads. Every other entry of a recording build is what any build has, and codegen tells its calls alone (docs/arch/codegen.md, "Recording"). So a recording build is another program than the plain build of the same source: its frames differ, and with them its identity. A build without the option holds none of the three: its code, its run tables and its identity are byte for byte what they were, and its encoded Definition differs by the format's version and the absent mark of each optional field.
+An entry told statement by statement (`isToldByStatement`, the one reading of it: `authored`, and listing `variables`, which only a recording build's do) is left as lowering wrote it: the optimizer would merge the registers its variables live in and drop statements nothing reads. Every other entry of a recording build is what any build has, and codegen tells its calls alone (docs/arch/codegen.md, "Recording"). So a recording build is another program than the plain build of the same source: its frames differ, and with them its identity. A build without the option holds none of the three: its code, its run tables and its identity are byte for byte what they were, and its encoded Definition differs by the format's version and the absent mark of each optional field.
 
 Rejected: a table of statement positions beside the code, which every pass moving instructions would have to carry; instructions reading each variable where it changes, which lengthen lives and which the ownership verifier and every analysis would have to know.
 
@@ -220,7 +220,10 @@ Rejected: a table of statement positions beside the code, which every pass movin
 A run reads a projection of the Definition, its **run tables** (`definition/run/run-tables.ts`,
 `runTablesOf`): modules by id, types with no entry name (`runType`;
 field and variant names stay, natives read fields by name), the starts with each one's arity, the purpose, and per
-function what the run dispatches on: a code entry's module, `body` and `wrapping`, the parameters
+function what the run dispatches on: a code entry's module, `body`, `wrapping` and `authored` (set
+on an entry written from a body of the root package, in every build, `entryMarks`: what a
+host shows as the author's own code, never code lowering built; read by `isAuthored`,
+`runtime/run/compiled/traces/code-owners.ts`), the parameters
 it owns (`owns`, which a call through a function value reads), and the `frame` (parameters,
 registers; an ista one's `park`s, by label, and transients) only of an entry that starts an
 execution, whose frames the run builds, parks and restores; and an extern entry's `body` and key.

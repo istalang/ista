@@ -151,7 +151,10 @@ class Walk {
         return this.#function(form, type, at);
       case 'member':
         if (!this.#lowering.checker.json.tellsMembersApart(form.holder)) {
-          return this.#refuse(at, `this part needs ${noJsonFormText('union')}`);
+          // A union with a codec of its own (`Json`) writes whichever member it holds.
+          return this.#lowering.checker.json.codecOf(type, 'write') === undefined
+            ? this.#refuse(at, `this part needs ${noJsonFormText('union')}`)
+            : this.#leaf({ form, type }, at);
         }
         // `none` is an optional's only member without a value of its own (§17.4).
         return form.value.kind === 'primitive' && form.value.value === null

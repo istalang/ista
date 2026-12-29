@@ -12,6 +12,7 @@ import { compileProgram } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { diskFiles } from '../../project/files/disk-files.ts';
 import { loadProject } from '../../project/project.ts';
 import { realTime } from '../../runtime/clock.ts';
 import { mountedExterns } from '../../runtime/host/boundary/mounted-externs.ts';
@@ -37,7 +38,10 @@ async function builtApp() {
 describe("a linked package's externs", () => {
   it("are implemented by that package's own module under createRuntime", async () => {
     const { root, packages, externs } = await builtApp();
-    const { program, named } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner });
+    const { program, named } = loadProject(root, ['main.ista'], {
+      files: diskFiles,
+      sideRunner: testSideRunner,
+    });
     const compiled = compileProgram(program, named[0]?.id ?? unreachable('main.ista loads.'));
     const definition =
       compiled.kind === 'compiled' ? compiled.definition : unreachable('main.ista compiles.');

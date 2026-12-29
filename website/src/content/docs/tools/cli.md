@@ -155,6 +155,7 @@ Compiles a program to one JavaScript module, for [a host in Node.js](/how-to/nod
 | `--standalone` | writes a file that Node.js runs by itself, as in `./app.mjs`: it holds the runtime library, so it needs no installed package, and it is marked as executable. Run so, it runs `main` with the host modules that `package.ista` lists for the program, which stay in their own files, and prints what `ista run` prints. A host can still import it. It refuses a program that lists a host module of a linked package, and one without a `main`, or whose `--start` options leave `main` out |
 | `--interface <file>` | also writes what the program offers and asks for, as JSON |
 | `--const <name>` | also writes the value of this constant to the interface, so it needs `--interface`. It is a constant at the top level of a file. Repeat it for more |
+| `--public-consts` | also writes the value of every constant at the top level of a file whose name does not start with `_`, if it can be written as JSON. It needs `--interface` |
 | `--constant-fuel <units>` | how much work a constant at the top level of a file, or an annotation, may spend working out its value, since that happens while the program is compiled. 50,000,000 without it |
 
 `run`, `check`, `test` and `lsp` take `--constant-fuel` too, since they work out the same constants.

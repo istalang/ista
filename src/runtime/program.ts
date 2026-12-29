@@ -15,12 +15,15 @@
  *   records logged and the instances that panicked with no call hearing them (§17.1). It is not
  *   `createRuntime` over a memory store, whose programs compile Definitions and read legends
  *   (host/programs/known-programs.ts), which a browser's bundle of a built program would carry.
+ * - A host that decides what happens next runs its starts as one paced run instead (`paceLive`).
  */
 
 import type { KeyedTables } from '../definition/run/run-tables.ts';
-import type { HostBinding, ReportedPanic } from './host/binding.ts';
+import type { HostBinding, HostEntry, ReportedPanic } from './host/binding.ts';
 import { EntryWorlds } from './host/entries/entry-worlds.ts';
-import { deployed, type StartRequest, type StartRun } from './host/entries/programs.ts';
+import type { StartRequest, StartRun } from './host/entries/live-start.ts';
+import { PacedRun, type PacedTold } from './host/entries/paced-run.ts';
+import { deployed } from './host/entries/programs.ts';
 import { onlyProgram } from './host/programs/known-programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
@@ -84,6 +87,36 @@ export function startLiveNow(
 ): LiveRun {
   const { started, told, name, request } = deployedStart(keyed, binding, start, live);
   return withTold(started.startRunNow(name, request), told);
+}
+
+/**
+ * What a paced run is bound to: a host binding with what its one entry binds, the externs and the
+ * budget of every start in it; its store is its own, as a start's.
+ */
+export type PacedBinding = Omit<HostBinding, 'store' | 'budget'> & HostEntry;
+
+/**
+ * A paced run of `keyed`'s live code, bound by `binding`, running `live`'s code: every start and
+ * context call a host makes of it shares one world over a store of its own, let on as the host
+ * admits (host/entries/paced-run.ts), which `told` hears beside the binding's reports.
+ */
+export function paceLive(
+  { tables, hash }: KeyedTables,
+  { externs, budget, ...binding }: PacedBinding,
+  live: LiveCode,
+  told: PacedTold,
+): PacedRun {
+  const program = { tables, hash, code: live.code };
+  const { readBack } = live;
+  const entryWorlds = new EntryWorlds(
+    { ...binding, store: memoryStore() },
+    onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
+  );
+  const entry = {
+    ...(externs === undefined ? {} : { externs }),
+    ...(budget === undefined ? {} : { budget }),
+  };
+  return new PacedRun(entryWorlds.world(entry, { running: program }), program, told);
 }
 
 /** `keyed`'s live code deployed as `start` asks, on a store of its own, what its world tells kept. */

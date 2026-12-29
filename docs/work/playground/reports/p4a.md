@@ -186,3 +186,20 @@ RISK:
   - `Recording`'s map of what each future is of grows for the stream's life.
   - 7c47f98302 carries one structural extraction (`functions/code/rebound-calls.ts`, for the
     400-line limit) inside a behaviour fix.
+
+AFTER THE REPORT — the task branch merged in (p1a, p1b, p1d, p1e), the debt paid:
+  - The `isRecorded` stand-in is gone: an entry is recorded where its header is `authored` (P1b's
+    mark) and it is written from a body; `isToldByStatement` reads `authored` and `variables`;
+    validation refuses variables on an entry not authored. Debt ticked.
+  - P1b's mark covers function and nested entries only, so a context constant's accessor and a
+    constant's initializer are no longer told (the accessor noise of PLAN IMPACT is gone with it).
+  - contracts.md §4, to amend: what a future is of is no shape of the record's own any more but
+    P1b's `WaitCause` (`run/executions/waits.ts`, read by `causeOf`, the one reading a wait uses
+    too): `{ kind: 'timer', until }`, `{ kind: 'instance', instance }` (was `context, name`),
+    `{ kind: 'call', extern }` (was a bare `call`). An end watch's future (`instance.result()`)
+    is of its instance for free. The record's own map of futures is deleted (the growth risk too).
+  - Moved for the folder limit after the merge: `run/compiled/traces.ts` and P1b's
+    `code-owners.ts` now sit in `run/compiled/traces/`; `Run.filling` is inlined in
+    `run/capabilities.ts` (run.ts was over 400 lines merged).
+  - Not this phase's: `npm run knip` reports `@fontsource-variable/inter` unused in
+    `examples/package.json`, from a merged phase.

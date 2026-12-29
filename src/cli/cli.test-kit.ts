@@ -6,6 +6,7 @@
 
 import { PassThrough, Readable } from 'node:stream';
 import type { Run } from '../../test/built-modules.test-kit.ts';
+import { diskFiles } from '../project/files/disk-files.ts';
 import { runCli } from './cli.ts';
 import type { CliEnvironment } from './command.ts';
 import { inProcessSideRunner } from './commands/side-runs/runners.ts';
@@ -30,6 +31,7 @@ export async function istaWith(
   let err = '';
   const code = await runCli(args, {
     cwd,
+    files: diskFiles,
     write: (text) => {
       out += text;
     },

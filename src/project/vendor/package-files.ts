@@ -1,25 +1,24 @@
 /**
  * A package's vendored files (proposal 18, Vendoring), defined once, by one walk of its folder on
- * disk: its sources as `ista check` finds them (../project.ts), tests left out, plus its manifest
- * and its license files. What is hashed when a package is fetched, what `ista verify` hashes again,
+ * disk: its modules (vendored.ts `vendoredModulesIn`), its manifest among them, and its license
+ * files. What is hashed when a package is fetched, what `ista verify` hashes again,
  * what is copied into `vendor/`, and what the loader serves of a vendored copy are all this walk's
  * result, so the hash always states the files the compiler loads.
  *
  * A package folder holds no symbolic link anywhere: a link could stand for any file outside it, and
  * would be loaded through while hashed as something else. Where files are vendored, hashed or
  * verified (`packageFilesIn`), the walk finds none or refuses the folder, naming the link, for its
- * caller to report as it reports a refusal. The loader reads only which files are vendored
- * (`vendoredPathsIn`), from the kept scan: what a folder holds besides is `ista verify`'s to judge.
+ * caller to report as it reports a refusal. The loader reads only which modules are vendored
+ * (vendored.ts `vendoredModulesIn`), through its files: what a folder holds besides is
+ * `ista verify`'s to judge.
  */
 
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { sourceExtension } from '../../foundation/language/names/source-files.ts';
+import { join } from 'pathe';
 import { compareOrdered } from '../../foundation/language/values/order.ts';
-import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
 import type { PackageFile } from '../../packages/hash.ts';
-import { slashedPath } from '../project-files.ts';
-import { findSources } from '../sources.ts';
+import { diskFiles } from '../files/disk-files.ts';
+import { vendoredModulesIn } from './vendored.ts';
 
 /** A license file's name, at a package's top: `LICENSE`, `LICENSE.md`, `COPYING`, … */
 export const licenseName = /^(?:licen[cs]e|copying|unlicense|notice)(?:[.-][^/]*)?$/iu;
@@ -30,15 +29,12 @@ type Walked<Value> =
   | { readonly kind: 'linked'; readonly link: string };
 
 /** The `/`-separated paths of the files the package folder `folder` vendors, sorted. */
-export function vendoredPathsIn(folder: string): readonly string[] {
-  const sources = findSources(folder, sourceExtension).filter(
-    (file) => !file.endsWith(testModuleSuffix),
-  );
+function vendoredPathsIn(folder: string): readonly string[] {
   const tops = readdirSync(folder, { withFileTypes: true }).filter(
     (entry) => entry.isFile() && licenseName.test(entry.name),
   );
   const paths = new Set([
-    ...sources.map((file) => slashedPath(relative(folder, file))),
+    ...vendoredModulesIn(folder, diskFiles),
     ...tops.map((entry) => entry.name),
   ]);
   return [...paths].sort(compareOrdered);

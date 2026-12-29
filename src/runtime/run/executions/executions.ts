@@ -18,9 +18,12 @@ import { frameOf, ownedParametersOf, type RunTables } from '../../../definition/
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { JobLink } from '../../natives/instance-capabilities.ts';
 import type { Recorder } from '../compiled/recording/recorder.ts';
+import { isProgramCode } from '../compiled/traces/code-owners.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
+import type { Invocation } from '../instances/invocations.ts';
 import { Execution, type Frame } from '../objects/execution.ts';
 import type { Future } from '../objects/future.ts';
 import type { TransientScope } from '../objects/transient-scope.ts';
@@ -70,6 +73,8 @@ export class Executions {
   parkedSinceCommit: boolean;
   /** The execution that parked last, whose await a commit that fails names. */
   lastParked: Execution | undefined;
+  /** How many steps of the program's own work ran since the instance last committed (`ranOwn`). */
+  #ownSteps = 0;
 
   constructor(seams: ExecutionSeams) {
     this.#seams = seams;
@@ -87,6 +92,62 @@ export class Executions {
     const escaped = isObject(unwinding) ? this.#escaped.get(unwinding) : undefined;
     const outermost = escaped ?? this.#running[0];
     return outermost === undefined ? [] : this.awaitersOf(outermost);
+  }
+
+  /** The calls parked now, in the order they were made. */
+  parked(): readonly Execution[] {
+    return [...this.#live].filter(({ parked }) => parked);
+  }
+
+  /** Notes that `invocation` starts in the instance: the program's own work unless a job loop's. */
+  invoked(invocation: Pick<Invocation, 'ofJobLoop'>): void {
+    this.#ownSteps += invocation.ofJobLoop === true ? 0 : 1;
+  }
+
+  /**
+   * Whether the program's own work ran since the instance last committed: a call into the instance
+   * began that no job loop made, or a call of its own packages' code resumed, its author's or a
+   * library's. A segment with none is the runtime's bookkeeping (a job loop's), or the std's own
+   * step under the program's wait. Never noted at each plain call, a cost on the hot path: a
+   * plain function of the program's is counted by the call into the instance that reached it.
+   */
+  ranOwn(): boolean {
+    return this.#ownSteps > 0;
+  }
+
+  /** Begins what the next commit tells: nothing ran, nothing parked. */
+  committed(): void {
+    this.#ownSteps = 0;
+    this.parkedSinceCommit = false;
+  }
+
+  /** Marks the call running now as awaiting the result of job `job`, which it delegated. */
+  awaitsJob(job: number): void {
+    const running = this.current();
+    if (running !== undefined) {
+      running.awaitsJob = job;
+    }
+  }
+
+  /** Has the call running now begin `job`, which it and what it calls and awaits then run. */
+  beganJob(job: JobLink): void {
+    const running = this.current();
+    if (running !== undefined) {
+      running.job = job;
+    }
+  }
+
+  /**
+   * The delegated job the code running now runs: that of the nearest call that began one, among
+   * those running, innermost first, then those awaiting the outermost. Read from the chain when
+   * asked, as a trace is (`awaitersOf`), so no call pays for a link to its caller.
+   */
+  jobRunning(): JobLink | undefined {
+    const [outermost] = this.#running;
+    const awaiting = outermost === undefined ? [] : this.awaitersOf(outermost);
+    return [...this.#running.toReversed(), ...awaiting.map(({ execution }) => execution)].find(
+      ({ job }) => job !== undefined,
+    )?.job;
   }
 
   /**
@@ -183,6 +244,7 @@ export class Executions {
     let returned: { readonly returned: unknown } | undefined;
     this.#running.push(execution);
     const { frame } = execution;
+    this.#ownSteps += isProgramCode(this.#seams.tables, frame.function) ? 1 : 0;
     frame.decision = decision as Value;
     execution.parked = false;
     try {

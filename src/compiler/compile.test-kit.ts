@@ -103,10 +103,19 @@ function validEncoded(definition: Definition): EncodedDefinition {
  * program reporting any error, so it lowers here, the one compile that reads past an error.
  */
 export function encodedDespiteCycles(main: string): EncodedDefinition {
-  const { checker, entry } = checkedEntry(
-    { main },
-    (diagnostic) => isError(diagnostic) && !isCycle(diagnostic),
-  );
+  return encodedFiles({ main }, (diagnostic) => isError(diagnostic) && !isCycle(diagnostic));
+}
+
+/**
+ * The encoded Definition of the program rooted at the `main` of `files`, lowered here: for files
+ * the batched primitive takes none of, a library's module, keyed by its whole path
+ * (`/lib/kit/api`), among them.
+ */
+export function encodedFiles(
+  files: Files,
+  refused?: (diagnostic: Reported) => boolean,
+): EncodedDefinition {
+  const { checker, entry } = checkedEntry(files, refused);
   return validEncoded(optimize(lowerStarts(checker, entry).definition));
 }
 

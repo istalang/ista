@@ -34,7 +34,8 @@ export async function startedGives(
   key: string,
   args: readonly unknown[],
 ): Promise<unknown> {
-  const describe = constants === undefined ? undefined : { constants };
+  const describe =
+    constants === undefined ? undefined : { constants: { named: constants, everyPublic: false } };
   const compiled = compileProgram(stdProgramOf({ main }), idOf('main'), {
     starts: names,
     describe,

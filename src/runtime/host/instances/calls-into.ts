@@ -4,7 +4,8 @@
  *
  * - **Spawns** are made as the parent's segment commits (§14), with a seed the parent draws, so a
  *   segment run again spawns alike; a scoped world runs what it spawns (residents.ts).
- * - **Calls into a context** make it if new, as the caller's program and options say. A live run's
+ * - **Calls into a context** make it if new, as the caller's program and options say, its parent
+ *   what called: the instance whose job the calling live code runs, else the live run itself. A live run's
  *   call into a context of another program is answered at once with that.
  * - A call's answer leaves the context at its commit, a discarded segment's never; how the context
  *   ended answers a call still running as it ends. A host's call is answered through what the
@@ -32,6 +33,9 @@ import {
   withdrawing,
 } from './resident.ts';
 import type { Residents } from './residents.ts';
+
+/** What calls into a context, and what a context it makes is the child of, where it says. */
+type Caller = CallingProgram & { readonly parent?: string | undefined };
 
 /** What work entering instances needs of its world. */
 export interface CallsIntoSeams {
@@ -87,7 +91,7 @@ export class CallsInto {
    * withdraws the call, which a job loop's calls are as their loop stops.
    */
   invoke(
-    calling: CallingProgram,
+    calling: Caller,
     key: string,
     into: CallInto,
     answer: (end: ContextCallEnd) => void,
@@ -119,7 +123,7 @@ export class CallsInto {
   }
 
   /** The context `key`, held, read from the store, or made as `calling` says. */
-  #contextOf({ program, options }: CallingProgram, key: string): Resident {
+  #contextOf({ program, options, parent }: Caller, key: string): Resident {
     const { residents, binding } = this.#seams;
     return (
       residents.held(key) ??
@@ -128,6 +132,7 @@ export class CallsInto {
         program,
         seed: instanceSeed(binding.seed, { kind: 'context', key }),
         crashEveryAwait: options.crashEveryAwait ?? false,
+        parent,
       })
     );
   }

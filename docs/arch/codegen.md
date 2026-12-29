@@ -82,7 +82,7 @@ type; and the instantiated code states each plain entry's arity beside its entri
 - **Recursion** has no depth counter: the host's stack decides, and the run maps a stack overflow
   to the one panic, `A call nests deeper than the runtime allows.` (`runtime/natives/panic.ts`,
   `panicOf`); the spec's floor is 1,000 calls. Its trace starts at the innermost frame standing
-  at a `call` (`run/compiled/traces.ts`), since the stack runs out wherever the depth the run began at puts
+  at a `call` (`run/compiled/traces/traces.ts`), since the stack runs out wherever the depth the run began at puts
   it in the cycle, a helper an instruction calls included.
 
 - **Control** is blocks and loops (`control/structured/`) in every entry that runs on no frame
@@ -168,7 +168,7 @@ The code's **debug information** (`program-debug.ts`, `ProgramDebug`) is what on
 it stands at a call; none for a wrapping entry, an `untraced` one (the language's own machinery,
 `FunctionDefinition.untraced`) or a `rebound`), each function's name, the offsets
 its entry and instructions stand at, where its body begins, and each module's line starts. The run
-turns a JavaScript stack into the program's trace through it (`run/compiled/traces.ts`), so a panic
+turns a JavaScript stack into the program's trace through it (`run/compiled/traces/traces.ts`), so a panic
 names the program's frames, not the module's. After a wait the stack holds only the frames since
 the call resumed; the frames awaiting it follow, each at its `park`, read from what the run keeps
 for each wait (docs/arch/runtime.md, "Waits"), never from code written per call.
@@ -186,7 +186,8 @@ A program whose Definition has an entry listing `variables` records (docs/arch/d
 ## Release builds
 
 A built module (`build/built-module.ts`) embeds the run tables and the code; a debug build's code
-carries its debug information as JSON. `ista build --release` (`releaseModule`) embeds the same tables,
-leaves the debug information out, and minifies the whole module with swc (`@swc/core`, a runtime
-dependency of the CLI only: the runtime library never imports it). With no debug information the run reads no
+carries its debug information as JSON. `ista build --release` (`releaseModule`, `build/release-module.ts`) embeds the same tables,
+leaves the debug information out, and minifies the whole module with swc (`@swc/core`, a native addon
+and a runtime dependency of the CLI only: that one module imports it, so the runtime library and a
+debug build made in a browser never do). With no debug information the run reads no
 stack for a trace, and every trace is empty (spec §12).

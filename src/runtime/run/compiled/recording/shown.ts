@@ -16,11 +16,12 @@ import { hasRole } from '../../../../definition/tables/type-facts.ts';
 import type { RunType } from '../../../../definition/tables/types.ts';
 import { instanceNameOf } from '../../../../definition/values/instance-handles.ts';
 import type { CompositeValue, Value } from '../../../../definition/values/values.ts';
+import type { WaitCause } from '../../executions/waits.ts';
 import { Cell } from '../../objects/cell.ts';
 import { Future } from '../../objects/future.ts';
 import { Reference } from '../../objects/reference.ts';
 import { RunObject } from '../../objects/run-object.ts';
-import type { CutText, FutureOf, Shown } from './events.ts';
+import type { CutText, Shown } from './events.ts';
 
 /** How many parts of one value are shown, and how many characters of a text. */
 export const shownLimits = { parts: 64, text: 400, depth: 8 } as const;
@@ -31,8 +32,8 @@ export interface Showing {
   readonly types: readonly RunType[];
   /** What `reference` refers to now. */
   readonly deref: (reference: Reference) => Value;
-  /** What the future with this id is of, where the run said. */
-  readonly futureOf: (id: number) => FutureOf | undefined;
+  /** What `future` is of, where the run knows. */
+  readonly matterOf: (future: Future) => WaitCause | undefined;
   /** The frame of the async call running as the execution with this id, where it was told. */
   readonly frameOf: (execution: number) => number | undefined;
 }
@@ -99,7 +100,7 @@ class Sized {
 
   #object(object: RunObject, depth: number): Shown {
     if (object instanceof Future) {
-      const of = this.#showing.futureOf(object.object);
+      const of = this.#showing.matterOf(object);
       const frame =
         object.execution === undefined ? undefined : this.#showing.frameOf(object.execution.object);
       return {

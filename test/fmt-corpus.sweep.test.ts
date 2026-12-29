@@ -23,6 +23,7 @@ import { parseText } from '../src/compiler/parser/parse.test-kit.ts';
 import type { Program } from '../src/compiler/program/program.ts';
 import { formattableInputs } from '../src/formatter/format.test-kit.ts';
 import { formatTree } from '../src/formatter/format.ts';
+import { diskFiles } from '../src/project/files/disk-files.ts';
 import { loadProject } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
 import { testSideRunner } from '../src/runtime/host/side-program.test-kit.ts';
@@ -49,8 +50,11 @@ function corpusCopy(): string {
  */
 function projectAt(root: string, previous?: Program): Program {
   const programs = new Set(runPrograms.map(({ name }) => join(root, name)));
-  const sources = findProjectSources(root).filter((source) => !programs.has(resolve(root, source)));
-  return loadProject(root, sources, { sideRunner: testSideRunner, previous }).program;
+  const sources = findProjectSources(root, diskFiles).filter(
+    (source) => !programs.has(resolve(root, source)),
+  );
+  return loadProject(root, sources, { files: diskFiles, sideRunner: testSideRunner, previous })
+    .program;
 }
 
 /** A module with syntax errors, in line breaks and a tab that fmt would rewrite if it touched it. */

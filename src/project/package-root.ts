@@ -7,9 +7,9 @@
  * a module of this one: not a source `ista check` finds, and not a module an import names.
  */
 
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'pathe';
 import { projectModuleId } from '../compiler/program/module-ids.ts';
-import { diskFiles, type ProjectFiles } from './project-files.ts';
+import type { ProjectFiles } from './project-files.ts';
 
 /** The manifest's module, at a package's root, which names its file too. */
 const manifestModule = 'package';
@@ -44,7 +44,7 @@ export function packageFileOf(
   if (file === join(root, lockFileName)) {
     return 'lockfile';
   }
-  for (let folder = dirname(file); folder.startsWith(`${root}${sep}`); folder = dirname(folder)) {
+  for (let folder = dirname(file); folder.startsWith(`${root}/`); folder = dirname(folder)) {
     if (holdsManifest(folder)) {
       return 'nested';
     }
@@ -58,15 +58,12 @@ export function holdsManifestIn(files: ProjectFiles): (directory: string) => boo
 }
 
 /** The root of the package holding `directory`: the nearest directory holding a manifest. */
-export function packageRootOf(directory: string, files: ProjectFiles = diskFiles): string {
+export function packageRootOf(directory: string, files: ProjectFiles): string {
   return manifestRootOf(directory, files) ?? resolve(directory);
 }
 
 /** The nearest directory at or above `directory` holding a manifest; undefined where none does. */
-export function manifestRootOf(
-  directory: string,
-  files: ProjectFiles = diskFiles,
-): string | undefined {
+export function manifestRootOf(directory: string, files: ProjectFiles): string | undefined {
   const holdsManifest = holdsManifestIn(files);
   for (let current = resolve(directory); ; current = dirname(current)) {
     if (holdsManifest(current)) {

@@ -197,7 +197,7 @@ describe('what an interface tells a host', () => {
     const out = join(root, 'out.mjs');
     expect(await ista(root, 'build', 'main.ista', '--out', out, '--const', 'x')).toMatchObject({
       code: 1,
-      err: 'ista: --const exports a constant into --interface, which is missing.\n',
+      err: 'ista: --const and --public-consts export constants into --interface, which is missing.\n',
     });
     const unnamed = await built(
       { 'main.ista': 'fn other() -> Int: 0\n' },

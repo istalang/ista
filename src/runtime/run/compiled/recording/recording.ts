@@ -10,7 +10,7 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import type { FutureOf, RecordEvent } from './events.ts';
+import type { RecordEvent } from './events.ts';
 
 /** A call running, as the stream knows it. */
 export interface FrameNote {
@@ -67,22 +67,10 @@ export class Recording {
   readonly #calls = new Map<number, FrameNote>();
   /** The async calls ended since the instance last committed, which a run read back runs again. */
   #endedSinceSave: number[] = [];
-  /** What each future is of, by its id, as the run said making it. */
-  readonly #futures = new Map<number, FutureOf>();
 
   constructor(listener: (event: RecordEvent) => void, durable: boolean) {
     this.#listener = listener;
     this.#durable = durable;
-  }
-
-  /** The future with id `future` is `of` something the run knows. */
-  noted(future: number, of: FutureOf): void {
-    this.#futures.set(future, of);
-  }
-
-  /** What the future with id `future` is of, where the run said. */
-  futureOf(future: number): FutureOf | undefined {
-    return this.#futures.get(future);
   }
 
   /** `frame` is the async call running as `execution`. */

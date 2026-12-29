@@ -40,6 +40,11 @@ export class EndWatches {
     return future;
   }
 
+  /** The instance whose end `future` waits for; undefined for any other future. */
+  watched(future: Future): string | undefined {
+    return this.#pending.get(future);
+  }
+
   /** Keeps `watches`, a snapshot's, pending without asking the world: `askAgain` asks. */
   restore(watches: readonly PendingWatch[]): void {
     for (const { future, instance } of watches) {

@@ -22,8 +22,6 @@ import type { ExternSignature, SharedSignature } from '../../definition/tables/e
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
-import { stackSite } from '../natives/panic.ts';
-import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
 import { ClosureCalls } from './compiled/closure-calls.ts';
 import { calledTaking } from './compiled/handed-arguments.ts';
@@ -32,7 +30,7 @@ import type { CompiledProgram } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
 import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
 import { Recorder } from './compiled/recording/recorder.ts';
-import { Traces } from './compiled/traces.ts';
+import { Traces } from './compiled/traces/traces.ts';
 import { ValueBuilders } from './compiled/value-builders.ts';
 import { Executions, PARKED, STOP, STOPPED } from './executions/executions.ts';
 import { Fuel } from './executions/fuel.ts';
@@ -42,6 +40,7 @@ import { CallRefused } from './executions/refused-calls.ts';
 import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
+import { type Wait, waitsOf } from './executions/waits.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes/index.ts';
@@ -56,6 +55,7 @@ import { type Binding, NOT_REBOUND, Slots } from './instances/slots.ts';
 import type { World } from './instances/world.ts';
 import type { Execution, Frame } from './objects/execution.ts';
 import { Future, watchFuture } from './objects/future.ts';
+
 import type { WeakReference } from './objects/weak-reference.ts';
 
 type Entry = (...parameters: never[]) => unknown;
@@ -268,8 +268,12 @@ export class Run {
   timer(at: bigint): Future {
     const future = new Future(this.newId());
     this.timers.add({ at, future });
-    this.recorder.noted(future.object, { kind: 'timer', until: at });
     return future;
+  }
+
+  /** Where each of its calls waits that the author's code led to (executions/waits.ts). */
+  waits(): readonly Wait[] {
+    return waitsOf(this);
   }
 
   /** Settles every timer due at `now` or before, the earliest instant's together first. */
@@ -278,12 +282,6 @@ export class Run {
       this.settleTogether(this.timers.takeDue(at).map((future) => [future, null]));
       this.drain();
     }
-  }
-
-  /** How a host fills `future`, the pending future of the extern being called here (§17.2). */
-  filling(future: Future): HostFilling {
-    this.recorder.noted(future.object, { kind: 'call' });
-    return this.arrivals.filling(this, future, stackSite("the host extern's call"));
   }
 
   /** The future `weak`'s `disposed()` gives (§16): settled once its referent is disposed. */
@@ -399,6 +397,7 @@ export class Run {
     this.invocations.waitOnEnd(invocation);
     // Run as a call of its own, as a readied callback is: a plain function's waits (an inbox's
     // `select`) name the call they stand in (`currentCall`), and none runs outside it.
+    this.executions.invoked(invocation);
     const given = this.executions.asCall(() => this.slots.started(closure, passed));
     if (given instanceof Future) {
       this.invocations.attach(given, invocation);

@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
+import { keptDiskFiles } from '../../project/files/disk-files.ts';
 import {
   app,
   d,
@@ -52,7 +53,14 @@ describe('a vendored file in the editor', () => {
       packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b'))),
       'form.ista',
     );
-    return { root, documents: projectDocuments(root, () => new Map(), testSideRunner), sharedFile };
+    return {
+      root,
+      documents: projectDocuments(root, () => new Map(), {
+        files: keptDiskFiles,
+        sideRunner: testSideRunner,
+      }),
+      sharedFile,
+    };
   }
 
   it('is the module of the copy the lock lists first, where several share its folder', () => {
@@ -86,7 +94,10 @@ describe('a vendored file in the editor', () => {
 
   it('is in the program the editor builds, with no diagnostic for a project that is whole', () => {
     const root = project(app("from '/lib/d/api' import both\nfn f() -> Int: both()\n"), twins);
-    const program = projectProgramLoader(root, testSideRunner)(new Map(), undefined);
+    const program = projectProgramLoader(root, {
+      files: keptDiskFiles,
+      sideRunner: testSideRunner,
+    })(new Map(), undefined);
     expect([...program.modules.keys()]).toEqual(
       expect.arrayContaining(['/lib/d/api', '/lib/d:/lib/forms/form']),
     );
@@ -100,7 +111,10 @@ describe('a vendored file in the editor', () => {
 describe('a stale lock in the editor', () => {
   it('is a diagnostic of the manifest, and the project has no packages beyond its own', () => {
     const root = project(app(mixes), dependencies, dependencies.slice(0, 2));
-    const program = projectProgramLoader(root, testSideRunner)(new Map(), undefined);
+    const program = projectProgramLoader(root, {
+      files: keptDiskFiles,
+      sideRunner: testSideRunner,
+    })(new Map(), undefined);
     const reported = [...diagnose(program)].flatMap(([id, { diagnostics }]) =>
       diagnostics.map(({ message }) => [id, message] as const),
     );

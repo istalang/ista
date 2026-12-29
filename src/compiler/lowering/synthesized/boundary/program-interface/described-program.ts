@@ -18,13 +18,17 @@ import { startableOf } from '../starts/starts.ts';
 import { assembledInterface, type InterfaceOutcome } from './assemble.ts';
 import { leavesIn } from './constant-export.ts';
 import { leavesRequest } from './constant-leaves.ts';
-import { describedInterface, exportedConstants, exportedJsonsOf } from './description.ts';
+import {
+  type ConstantsAsked,
+  describedInterface,
+  exportedConstants,
+  exportedJsonsOf,
+} from './description.ts';
 import { declarationLocation } from './locations.ts';
 
 /** What a program's interface asks of it: its roots, and the constants exported by name. */
 export interface DescribedRoots extends ProgramRoots {
-  /** By qualified name or name alone (`exportedConstants`). */
-  readonly constants: readonly string[];
+  readonly constants: ConstantsAsked;
 }
 
 /** A program lowered with its interface still to describe (`describeProgram`). */

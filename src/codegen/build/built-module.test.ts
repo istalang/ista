@@ -3,10 +3,15 @@
  * release build, holding no constants, dictionaries, signatures, names or spans, nor, but for a
  * program making instances, keys; a debug
  * build's code keeps its debug information and a release build's none.
+ *
+ * A debug build is made where no native addon loads, a browser: what makes one reaches no swc,
+ * which is release-module.ts's alone, and no Node built-in a page hasn't shimmed already.
  */
 
+import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { encodedLines } from '../../compiler/compile.test-kit.ts';
 import { FormatError } from '../../definition/formats/format.ts';
 import { programKeysOf } from '../../definition/run/program-keys.ts';
@@ -16,7 +21,9 @@ import {
   runTablesOf,
 } from '../../definition/run/run-tables.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { builtModule, releaseModule } from './built-module.ts';
+import { bundledForBrowser, shimmedBuiltins } from '../../live/browser-bundle.test-kit.ts';
+import { builtModule } from './built-module.ts';
+import { releaseModule } from './release-module.ts';
 
 const { definition } = encodedLines(
   "from '/std/log' import * as log",
@@ -107,4 +114,14 @@ it('keeps no type entry name', () => {
 it('refuses run tables embedded in another version of their format', () => {
   const tables = embedded(releaseModule(definition));
   expect(() => embeddedTables({ ...tables, version: tables.version - 1 })).toThrow(FormatError);
+});
+
+// swc's addon is no module a browser bundle can hold: reaching it fails the bundling itself.
+it('makes a debug build with no swc and no Node built-in but those avsc requires', {
+  timeout: longTestTimeout,
+}, async () => {
+  const debugBuild = fileURLToPath(new URL('built-module.ts', import.meta.url));
+  const { nodeBuiltins, modules } = await bundledForBrowser(debugBuild);
+  expect(modules.filter((module) => module.endsWith('/release-module.ts'))).toEqual([]);
+  expect(nodeBuiltins).toEqual(shimmedBuiltins);
 });

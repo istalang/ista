@@ -38,6 +38,8 @@ export type ResidentMade =
       readonly seed: Uint8Array;
       readonly lineage?: readonly string[];
       readonly crashEveryAwait: boolean;
+      /** What made it (instance-state.ts `Commit.parent`); a spawned one's is its lineage's nearest. */
+      readonly parent?: string | undefined;
     }
   | { readonly name: string; readonly program: WorldProgram; readonly committed: Snapshot };
 
@@ -50,6 +52,8 @@ export class Resident {
   readonly seed: Uint8Array;
   /** The instances it was spawned from, nearest first (§17.1). */
   readonly lineage: readonly string[];
+  /** What made it, as a host hears with its commits (instance-state.ts `Commit.parent`). */
+  readonly parent: string | undefined;
   crashEveryAwait: boolean;
   /** The instance encoding its outcome, a spawned instance's whose type a codec writes (§17.4). */
   encoder: InstanceReference | undefined;
@@ -101,9 +105,11 @@ export class Resident {
       this.encoder = committed.encoder;
       this.terminatesOnPanic = committed.terminatesOnPanic;
       this.committed = committed;
+      this.parent = committed.lineage[0];
     } else {
       this.seed = made.seed;
       this.lineage = made.lineage ?? [];
+      this.parent = made.parent ?? this.lineage[0];
       this.status = { kind: 'active' };
       this.crashEveryAwait = made.crashEveryAwait;
       this.encoder = undefined;
@@ -139,13 +145,16 @@ export class Resident {
     this.run.fuel.refill();
   }
 
-  /** Starts a segment at `at` firing its timers due by then, if any are; whether any were. */
-  wake(at: bigint): boolean {
-    const due = this.run.timers.next();
-    if (due === undefined || due > at) {
+  /**
+   * Fires its timers due by `due`, if any are, in a segment starting at `at` if none is going: a
+   * timer let through late fires at the present (entries/paced-run.ts). Whether any were due.
+   */
+  wake(due: bigint, at = due): boolean {
+    const next = this.run.timers.next();
+    if (next === undefined || next > due) {
       return false;
     }
-    this.feed((run) => run.fireDue(at), at);
+    this.feed((run) => run.fireDue(due), at);
     return true;
   }
 

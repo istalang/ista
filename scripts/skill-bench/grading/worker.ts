@@ -17,6 +17,7 @@ import { compileTests, diagnose } from '../../../src/compiler/compile.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
 import { encodeDefinition } from '../../../src/definition/definition.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
+import { diskFiles } from '../../../src/project/files/disk-files.ts';
 import { loadProject, loadProjectAfter } from '../../../src/project/project.ts';
 import { findProjectSources } from '../../../src/project/sources.ts';
 import { realTime } from '../../../src/runtime/clock.ts';
@@ -32,7 +33,10 @@ const natives = withHost(stdNatives, { '/lib/contract/app.zone': () => 'UTC' });
 
 const [baseFolder = ''] = process.argv.slice(2);
 const sideRunner = await inProcessSideRunner();
-const base = loadProject(baseFolder, findProjectSources(baseFolder), { sideRunner }).program;
+const base = loadProject(baseFolder, findProjectSources(baseFolder, diskFiles), {
+  files: diskFiles,
+  sideRunner,
+}).program;
 const baseChecked = checked(base);
 if (baseChecked.errors.length > 0) {
   process.stderr.write(baseChecked.output);
@@ -55,8 +59,8 @@ async function answered(request: Request): Promise<Response> {
 }
 
 /** The program of `modules` of the package in `folder`, or of every one, checked over the base's. */
-function programOf(folder: string, modules = findProjectSources(folder)): Program {
-  return loadProjectAfter(base, folder, modules, { sideRunner }).program;
+function programOf(folder: string, modules = findProjectSources(folder, diskFiles)): Program {
+  return loadProjectAfter(base, folder, modules, { files: diskFiles, sideRunner }).program;
 }
 
 function checked(program: Program): Checked {

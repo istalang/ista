@@ -53,6 +53,14 @@ export const runtimeNatives = (
   [keys.of('_served', keys.type('_Runtime'), 'Int')]: fixed(([runtime, known], context) =>
     context.contexts.served(given(runtime), Number(int(known))),
   ),
+  [keys.of('_jobBegan', 'String', 'Int')]: fixed(([instance, job], context) => {
+    context.contexts.jobBegan({ instance: text(instance), job: Number(int(job)) });
+    return null;
+  }),
+  [keys.of('_delegated', 'Int')]: fixed(([job], context) => {
+    context.contexts.delegated(Number(int(job)));
+    return null;
+  }),
   [keys.of('_jobServer')]: fixed((_arguments, context) =>
     arrayOf([context.contexts.jobServer()].filter((server) => server !== undefined)),
   ),

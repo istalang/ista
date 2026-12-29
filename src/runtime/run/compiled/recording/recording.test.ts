@@ -207,9 +207,7 @@ describe('a recording build of a saved context', () => {
     '  11| _ = await rt.call("c") bump(1)',
     '      by = 1',
     '    4| count->value += by',
-    '    < /pkg/main.count shared /std/prelude.Shared {0}',
     '    5| let now = count->value',
-    '    < /pkg/main.count shared /std/prelude.Shared {1}',
     '      now = 1',
     '    6| if now > 100:',
     '    8| now',
@@ -220,16 +218,14 @@ describe('a recording build of a saved context', () => {
     '  12| _ = await rt.call("c") bump(200)',
     '      by = 200',
     '    4| count->value += by',
-    '    < /pkg/main.count shared /std/prelude.Shared {1}',
     '    5| let now = count->value',
-    '    < /pkg/main.count shared /std/prelude.Shared {201}',
     '      now = 201',
     '    6| if now > 100:',
     '    7| panic("too many")',
     '    x /std/prelude.panic',
     '  x /pkg/main.bump',
-    '  x /pkg/main.main.lambda',
-  ].map((line, at) => (at === 11 ? line.slice(2) : line));
+    'x /pkg/main.main.lambda',
+  ];
 
   it('tells its own stream, apart from the run calling it, a panic leaving its frames unreturned', async () => {
     const recorded = recordedProgram(counting);

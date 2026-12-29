@@ -1,6 +1,6 @@
 # Ista toolchain
 
-Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node 24 from 24.19, or ≥ 26.4. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
+Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node 24 from 24.19, or ≥ 26.4. Its root is a workspace root too, holding `examples/`, one package hosting every example (`examples/README.md`; `npm run examples` opens them all), `playground/`, the playground's page, built into the package (`playground/README.md`), and `website/`, istalang.com (`website/README.md`), so one install and the root's `verify` cover them.
 
 ## Commands
 
@@ -8,7 +8,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 - `npm run own-install`: gives a git worktree nested in another checkout (`.work/<task>`) an install of its own, a copy of the outer one's; run it once, first. Without one the package's name, `ista` and biome's types would all be the outer checkout's, so `build`, `typecheck`, `lint` and vitest refuse (`scripts/own-install.ts`).
 - `npm test`: the quick suite, for iterating; it stops at the first failing test (`--bail=1`; pass file paths after `--` to narrow it), builds nothing (an example importing the package by name gets its sources) and skips the slow tier: `src/editor`'s tests, sweeps (`*.sweep.test.ts`: whole-corpus checks) and slow-tier work (`*.slow.test.ts`: the build run as users run it, Git repositories, whole example apps), each costing seconds. Name a test file by its tier (vitest.config.ts).
 - `npm run test:full`: every test, as `verify` runs them: the whole quick tier, then the slow tier only if quick passed, each run to the end so one run shows all of its failures.
-- `npm run test:nightly`: `test:full` with every random case of a property, where a day's runs draw one in five (`test/random-runs.ts`), and the tests needing a server of their own (`*.nightly.test.ts`).
+- `npm run test:nightly`: `test:full` with every random case of a property, where a day's runs draw one in five (`test/random-runs.ts`), and the tests needing a server or a browser of their own (`*.nightly.test.ts`); the browser is downloaded once per machine (`npx playwright install --only-shell chromium`).
 - `npm run lint`, `npm run fix` (format plus safe fixes).
 - `npm run site`: builds `website/` from the toolchain's last build, with its programs, templates, examples and links checked; verify ends with it.
 - `npm run cohesion`: `tsm cohesion` over the root's and the examples' TypeScript projects, against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).
@@ -24,6 +24,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 - `src/`: code, organized by toolchain feature ("src" below).
 - `test/`: inputs shared across phases (`test/AGENTS.md`).
 - `website/`: the landing page and the docs. Read `website/README.md` before writing a page.
+- `playground/`: the playground's page, React and Tailwind, importing the toolchain by its exports only. Read `playground/README.md` before adding to it.
 - `brand/`: the source of every logo, icon, avatar and the social card.
 - `skills/ista/`: the skill teaching agents Ista, shipped in the npm package. `docs/reuse/documentation.md`, "Change the skill", before editing it.
 - `.vscode/extensions/ista/`: the VS Code extension, published as `istalang.ista` by pushing the tag `vscode-v<its version>`.
@@ -32,7 +33,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 
 - **Folders are by feature.** Inside a phase, they are by language construct.
 - **400 lines per file at most,** as the lint counts them (Biome's `noExcessiveLinesPerFile`): a comment or a template of several lines is one line, and an `.ista` file's docstrings are none. A file that outgrows the limit becomes `name/index.ts`, which keeps the entry's real logic, with the extracted parts beside it.
-- **No barrels or re-exports.** Import from the module that defines the thing.
+- **No barrels or re-exports.** Import from the module that defines the thing. The one exception is a package entry naming units of several modules (`@istalang/ista/compiler`): one barrel file, listed in `biome.jsonc`, which nothing inside the package imports through.
 - **Every file opens with a banner comment** giving the decisions and their reasons, never what the code already says. TSDoc on a function is 1–3 lines.
 - **DRY.** Every rule has one home, search for existence of similar impl before a new one. Before hand-rolling a subsystem, search for a maintained library.
 - **Coupling stays loose.** Phases talk through contracts (`compiler/syntax/`, later `definition/`). An open set of handlers is a typed table (`satisfies Record<Kind, Handler>`). Dependencies are passed in at composition roots, with no DI container and no import side effects.
@@ -64,11 +65,11 @@ Top-level folders are toolchain features. Their layers and contracts are in `doc
 - `hosting/`: the `@istalang/ista/host` entry (`host.ts`): a host's loop around the runtime, which activates instances in turns (`turns.ts`) and wakes them (`wakes.ts`), with no Node built-in, so a browser runs it too.
 - `live/`: the `@istalang/ista/live` entry (`program.ts`): a built program's module, started by key on the std's natives through `runtime/program.ts`, with no Node built-in, so it bundles for a browser.
 - `runtime/`: the run (`docs/arch/runtime.md`). `run/` one Run per instance over compiled code, `host/` the host runtime (`index.ts`: deploy, inspect, retry, terminate; `entries/`: each host call in a world of its own, a start, an activation of one instance, a retry; `programs/`: the programs instances run in, and a snapshot read in another than wrote it; `durable-world.ts`: segments; `instances/`: resident instances, their commits and the persisted snapshot format, `snapshot/`; `live-runs/`: the live runs and the runtimes live code opens; `boundary/`: host externs and what crosses to the host, `docs/arch/boundary.md`), `natives/` and `store.ts` its seams, `program.ts` a live start over a store of its own.
-- `project/`: a project on disk, for every app: `project.ts` finds sources and picks the loaders and roles, `file-loader.ts` loads project files by import path, `project-files.ts` is the files seam, with `DiskReadings` keeping what was read while the disk holds it.
+- `project/`: a project, for every app: `project.ts` picks the loaders and roles, `file-loader.ts` loads project files by import path, `project-files.ts` is the files seam, with no Node built-in and no default, `files/memory-files.ts` the seam over texts in memory, and `files/disk-files.ts` the seam over the disk, Node's, with `DiskReadings` keeping what was read while the disk holds it.
 - `formatter/`: a syntax tree to its canonical text; `format.ts` is its entry and the `@istalang/ista/formatter` API, with one printer table per family of constructs and comments placed on nodes (`comments/comment-placement.ts`).
 - `editor/`: editor support, from features to protocol to client.
   - `language-service/`: what an editor asks of a project, with no protocol and no I/O: the workspace (open texts and the program they make, `workspace.ts`), one module or folder per feature, and what features read of a module at a spot (`reading/`).
-  - `lsp/`: the language server over vscode-languageserver; `server.ts` composes it, `providers/` holds one provider per request (the navigation ones in `providers/navigation/`, the outline ones in `providers/outline/`, the ones that edit text, quick fixes and formatting, in `providers/edits/`), and `ista lsp` runs it.
+  - `lsp/`: the language server over vscode-languageserver, with no Node built-in, so a page's worker runs it too (`language-server.ts`, the package's entry); `server.ts` composes it, `providers/` holds one provider per request (the navigation ones in `providers/navigation/`, the outline ones in `providers/outline/`, the ones that edit text, quick fixes and formatting, in `providers/edits/`), and `ista lsp` runs it.
   - `vscode-client/`: the VS Code extension's client of `ista lsp`: `extension.ts` activates it and serves the `std:` documents, `server-command.ts` picks the `ista lsp` process a workspace runs. It imports of the server only `editor/lsp/client-protocol.ts`.
 - `documentation/`: Ista code in documentation (`@istalang/ista/documentation`): a document's examples read and really checked, code highlighted as an editor shows it, a module described from its own source. `test/documents.ts` lists the documents it checks.
 - `cli/`: the `ista` app. `cli.ts` is its composition root, `compile-entry.ts` compiles the program `run` and `build` take, `hosts/` loads and binds the host modules a program runs with, `report.ts` renders diagnostics, and `commands/` holds one module per subcommand.

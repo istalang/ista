@@ -6,7 +6,7 @@
  * docstring, a multi-line string or template) is sent as one token per line.
  */
 
-import { SemanticTokensBuilder } from 'vscode-languageserver/node';
+import { SemanticTokensBuilder } from 'vscode-languageserver';
 import { type LineMap, lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { semanticTokensOf } from '../../language-service/semantic-tokens/semantic-tokens.ts';

@@ -9,14 +9,18 @@ import type { TypeId } from '../../definition/table-ids.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { LogRecord } from '../instance-state.ts';
+import type { JobLink } from './instance-capabilities.ts';
 import type { Panic } from './panic.ts';
 
 /** The futures the runtime makes for an extern returning one (§17.2). */
 interface NativeFutures {
   /** A future that resolves at `at`, in milliseconds since the Unix epoch (`time.at`). */
   readonly timer: (at: bigint) => Value;
-  /** How a host fills `future`, the pending future its extern's call gives (§17.2). */
-  readonly filling: (future: Value) => HostFilling;
+  /**
+   * How a host fills `future`, the pending future a call of its extern gives (§17.2), the extern
+   * named by its key, its identity in every build, never the name a trace prints.
+   */
+  readonly filling: (future: Value, extern: string) => HostFilling;
 }
 
 /**
@@ -77,6 +81,8 @@ interface NativeEffects {
    * takes, so a segment run again keys its calls alike; none in a live run, which nothing runs again.
    */
   readonly key: () => string | undefined;
+  /** The delegated job the calling live code makes it for, if it runs one (§14, `JobLink`). */
+  readonly job: () => JobLink | undefined;
 }
 
 /**

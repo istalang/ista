@@ -6,7 +6,9 @@
  * evaluating text runs it.
  *
  * - A debug build keeps the code's debug information (../program-debug.ts), which traces read.
- * - A release build (§17.3) keeps none, and is minified (swc): its traces are empty (§12). Its
+ * - A release build (§17.3) keeps none, and is minified: its traces are empty (§12). The minifier
+ *   is swc, a native addon, so it is release-module.ts's alone and handed in here: a debug build
+ *   is then made wherever JavaScript runs, a browser too, which loads no addon. Its
  *   tables are the debug build's, so both builds of a program are one program, of one hash. Its
  *   registers share JavaScript names where they never hold values at once (../registers/names.ts),
  *   as code compiled in process does: swc's mangling names variables but never merges them, and a
@@ -18,7 +20,6 @@
  *   an executable; a module's first line may be one.
  */
 
-import { minifySync } from '@swc/core';
 import { keyedTablesOf } from '../../definition/run/program-identity.ts';
 import type { ProgramMain } from '../../definition/run/program-main.ts';
 import { type EmbeddedTables, runTablesFormat } from '../../definition/run/run-tables.ts';
@@ -38,8 +39,15 @@ export function builtModule(definition: Definition, standalone?: Standalone): st
   return executable(moduleOf(definition, written, standalone), standalone);
 }
 
-/** The module of a release build of `definition`. */
-export function releaseModule(definition: Definition, standalone?: Standalone): string {
+/**
+ * The module of a release build of `definition`, its text made small by `minified`, which
+ * release-module.ts gives.
+ */
+export function releaseModuleWith(
+  minified: (module: string) => string,
+  definition: Definition,
+  standalone?: Standalone,
+): string {
   const { body } = emitProgram(definition);
   const written = { instantiate: instantiator(body) };
   return executable(minified(moduleOf(definition, written, standalone)), standalone);
@@ -69,11 +77,6 @@ function completed(runtime: string, program: string): string {
   return around.length === 2
     ? around.join(`(${program})`)
     : unreachable(`A standalone runtime reads ${standaloneName} once.`);
-}
-
-/** `text`, an ES module's, minified: names mangled and code compressed. */
-function minified(text: string): string {
-  return minifySync(text, { module: true, compress: true, mangle: true }).code;
 }
 
 /** `body` as the function instantiating a program's entries over a run. */

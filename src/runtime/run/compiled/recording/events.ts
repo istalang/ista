@@ -17,7 +17,8 @@
  *   says how many of the stream's events stand, itself the next one. An event marking each commit
  *   was rejected: whoever keeps the stream would search it backwards for what the teller knows.
  * - **What a value refers to is in the record, never in a name of the library's:** a future the run
- *   knows the matter of says so (`of`); a library async call given such a future, itself among
+ *   knows the matter of says so (`of`, what a wait on it would be told as: executions/waits.ts
+ *   `WaitCause`, a timer, an instance, a host extern's call); a library async call given such a future, itself among
  *   its inputs, gives one carrying the same matter, its source's, whatever else the call waits on
  *   (the library wrapping a native's future; one given several in a collection carries none); and
  *   a library frame says what each such future made inside it is of (`of`, the event),
@@ -25,11 +26,7 @@
  * - Types alone, shared by the run that tells and whoever listens.
  */
 
-/** What a future is of, where the run knows: a timer's, an external call's, a call into a context's. */
-export type FutureOf =
-  | { readonly kind: 'timer'; readonly until: bigint }
-  | { readonly kind: 'call' }
-  | { readonly kind: 'context'; readonly name: string };
+import type { WaitCause } from '../../executions/waits.ts';
 
 /** A text past the size: its start, and how long it is. */
 export interface CutText {
@@ -73,7 +70,7 @@ export type Shown =
   | {
       readonly kind: 'future';
       readonly id: number;
-      readonly of?: FutureOf;
+      readonly of?: WaitCause;
       readonly frame?: number;
     }
   | { readonly kind: 'shared'; readonly id: number; readonly type: number; readonly value: Shown }
@@ -107,5 +104,5 @@ export type RecordEvent =
   | { readonly kind: 'return'; readonly frame: number; readonly value: Shown }
   | { readonly kind: 'unwound'; readonly frame: number }
   /** Code running in the library frame `frame` made a future `of` this. */
-  | { readonly kind: 'of'; readonly frame: number; readonly of: FutureOf }
+  | { readonly kind: 'of'; readonly frame: number; readonly of: WaitCause }
   | { readonly kind: 'restored'; readonly kept: number };

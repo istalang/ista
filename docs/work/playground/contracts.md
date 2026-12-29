@@ -34,13 +34,16 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
 | `definition/` debug information, `codegen/` hooks | P4a, but for the authored mark (§5), P1b's | P4b reads the stream |
 
 - The playground layer sits below `cli` and above `hosting`, `live`, `runtime`, `project` and
-  `editor/language-service`. The workspace imports the package by its exports only.
+  `editor/language-service`. The workspace imports the package by its exports only. Its tests may also import the root's `test/` kits, as the examples' do.
 - Package exports: `/compiler`, `/language-service`, `/interface` (P1a); `/language-server`
   (`serveLanguage`, `servedProjects`, `memoryFiles`; P1e); `/playground` (session, runner,
   page; no Node built-in, so a browser bundles it), `/playground/node` (the runner's
   worker-thread host), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
 - **Build order,** wired by P1d: the package builds; the workspace builds on its exports; its
-  output is copied under `dist/playground/`, where `/playground/kit` points.
+  output is built straight into `dist/playground/`, where `/playground/kit` points.
+- A package entry naming units of several modules is one barrel file for that entry (the
+  human's ruling), the only barrels in the repo: each is excepted from `noBarrelFile` in
+  `biome.jsonc` with that reason, and nothing inside the package imports through one.
 - Owners are stated here only; `plan.md` cites them.
 
 ## 2. Session ↔ runner (owner P1c; spike 1, `research/spike-patches/spike-1-protocol.ts.txt`)
@@ -119,28 +122,58 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 
 - One stream per (instance, durable or live): a ring of events with a folded state at both ends
   (stack, variables, step number), so a dropped start never loses the present.
-- Events: `statement { line, changed }`, `call { function, inputs, library }`,
-  `return { value }`, `restored` (drop what follows the last save).
-- A value is cut at a size and marked; a context, call or timer is a reference by id.
-- Definition: a `statement` instruction, and `variables: { name, register }[]` on authored
-  entries (§5); a recording build gives each register one name and leaves those entries
-  unoptimized because it records, not because they have names.
+- Events, as P4a built them (`src/runtime/run/compiled/recording/events.ts` is the exact shape):
+  - `call { frame, function, parent?, inputs?, library }`: frames numbered per stream, the stack
+    the chain of `parent`; `inputs` absent on a library frame told late.
+  - `statement { frame, at }`: `at` an instruction of the frame's function; its line from the
+    Definition's spans.
+  - `set { frame, variable, value }`: the variable by position in the entry's `variables`, after
+    the statement that wrote it. P4b folds what a statement changed.
+  - `return { frame, value }`; `unwound { frame }` (stopped, or left by a panic).
+  - `restored { kept }`: only the stream's first `kept` events stand.
+  - `of { frame, of }`: code in a library frame made a future of a timer, an external call or a
+    context. A future carrying `frame` leads to its context through this event, so no reader
+    knows a std function by name. A library async call given one noted future gives a future of
+    the same matter; given several in a collection, of none.
+  - A `set` is told wherever a variable may have been written, changed or not.
+- A value is `Shown`: cut at 64 parts or 400 characters, with its real size; a context, call or
+  timer by id, with its call's frame; a shared struct by id; a whole number past 400 digits as
+  `{ integer, negative, digits }`; a handle to an instance as `{ instance, type, name }`.
+- The seam: `HostBinding.recording?: ({ name, durable }) => ((event) => void) | undefined`, asked
+  once per stream. The runtime keeps a stream's counters and frames; P4b owns the ring and the fold.
+- Definition, recording builds only: a `statement` instruction, `variables` on authored entries
+  (names in `ProgramDebug.functions[].variables`), and `written: true` on a call the author
+  wrote, so the frames of operators, conversions and loop cursors are left out. Those entries
+  stay unoptimized because the build records, not because they have names.
+- Known and accepted: a library call that calls another tells both frames (`find`, `findIndex`),
+  so a stack has no hole; a struct's entry computing field defaults is a frame alone, told as
+  library; a `for` line steps where it stands and again per pass; a variable out of scope keeps
+  its last value (no event says it left; none is planned).
+- P4b's to settle: stream state is keyed by the host's listening function, so it moves onto the
+  host runtime or a new function per start begins a stream afresh; and how a future `of` a call
+  is tied to the session's `called { call }`.
+- A plain build's emitted code, run tables and program hash are what they were; its encoded
+  Definition is a new format version (the optional fields' absent marks).
 
 ## 5. Toolchain entries (spikes 1, 3, 4)
 
 | Entry | Owner | Used by |
 | --- | --- | --- |
-| A program from texts, built from the language service's workspace | P1a | P1c, P2b, P2c |
+| `programOverStd`: the one assembly of a program over the std | P1a (done) | every builder |
+| **A build from a workspace:** one unit in `src/playground/` taking a workspace of P1e's `servedProjects` (over `memoryFiles` in the web, the disk under `ista dev`) and giving the built module with its interface; `programInterface` moves below `cli` with it. The hand-written in-memory workspaces of tests (`build-workspace.test.ts`, the bench kit, `exports.slow.test.ts`) move onto `memoryFiles` + `servedProjects` | P1c | P2b, P2c |
 | `serveLanguage(connection, projectsOf)`, `servedProjects(root, { files, sideRunner })`, `memoryFiles(texts)` | P1e | P2c |
 | `ProjectFiles`: gains `sourcesIn` and `stdModuleAt`, loses `resolvedPath`, has no disk defaults | P1e | P1a, P1c |
+| Limit of the files seam, accepted by the lead: paths go through `pathe`, which reads `\\` as a separator everywhere, so a file or folder whose name holds one is not found. Addresses are spelled as Node's `pathToFileURL` (no `vscode-uri`) | P1e | all |
 | Ranged edits accepted by the server | P2c | — |
 | One browser-shim fragment, exported, for the examples, the site and the playground | P1d | P2c |
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |
-| `Driving.admit`, one world per run, `timers()`, `fireOf()` | P1b | P1c |
+| `Driving.admit`, one world per run, `PacedRun.timers()`, `PacedRun.fire(timer)` | P1b | P1c |
 | **The authored mark:** one predicate at lowering (the entry's module is of the root package), written as a mark of its own on the Definition's entries in every build | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
-| `HostReports.committed`, waits, a context's parent; line and function on calls, logs, waits | P1b | P1c |
-| The job link: a delegated call tied to its `delegate` by (context, job number) | P1b | P1c, P4b |
-| An interface build of every exportable public constant | P1b | P1c, P3 |
+| `HostReports.committed(Commit { instance, parent, own, state, waits })` (`host/binding.ts`); a context's panic is a commit whose `state.kind` is `panicked`; `own` is false for the job loop's bookkeeping and counts library code as well as authored; a waiting commit's timers and watched instances are in `waits` only | P1b | P1c |
+| `Site { function, module, line, column }`, one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site` | P1b | P1c |
+| `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }` (the extern's key, as `called.key` and `HostExterns` carry), `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
+| The job link `JobLink { instance, job }`: `HostCall.job()`, `HostReports.delegated(Delegation)`, and a wait of kind `job` carrying the same number | P1b | P1c, P4b |
+| An interface build of every exportable public constant: `--public-consts`, `describe.constants { named, everyPublic }` | P1b | P1c, P3 |
 | Highlighted spans of a source text (`highlight()`, existing) | — | P2b |
 
 ## 6. The frame and a panel module (owner P2a; loading P2b and P2c; spike 2)
@@ -162,3 +195,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 - The built page ships under `dist/playground/`, placed empty by P1d, written by P2a, read by
   P2b: `index.html`, `page.js`, `page.css`; `importmap.json` (an import map); `react-exports.json`
   (module name to its export names); `classes.txt` (the page's class names, one per line).
+- What the package and the workspace both need to know has its one home in the package, since
+  the package cannot import the workspace: the outputs' names and shapes are
+  `src/playground/page/page-outputs.ts` (P1c, moved from P1d's `playground/page-outputs.ts`),
+  exported by `/playground`; P2a writes through it, P2b reads through it.

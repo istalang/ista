@@ -24,12 +24,12 @@
  */
 
 import { exhaustedHere } from '../../../natives/panic.ts';
+import { causeOf, type WaitCause } from '../../executions/waits.ts';
 import type { Cell } from '../../objects/cell.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
-import type { RunObject } from '../../objects/run-object.ts';
 import type { Run } from '../../run.ts';
-import type { FutureOf, RecordEvent } from './events.ts';
+import type { RecordEvent } from './events.ts';
 import { type FrameNote, type Listening, type Recording, recordingOf } from './recording.ts';
 import { type Showing, shownOf } from './shown.ts';
 
@@ -52,18 +52,20 @@ function hook<Given extends unknown[], Answer>(tell: (...given: Given) => Answer
 export class Recorder {
   readonly #to: Recording | undefined;
   readonly #showing: Showing;
+  /** What a library call's future is of, given a future the run knows the matter of (`start`). */
+  readonly #derived = new WeakMap<Future, WaitCause>();
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
 
   /** The recorder of `run`, telling its instance's stream to whoever `listening` says listens. */
-  constructor(listening: Listening | undefined, run: Pick<Run, 'instance' | 'places' | 'tables'>) {
+  constructor(listening: Listening | undefined, run: Run) {
     const to = recordingOf(listening, run.instance);
     this.#to = to;
     this.#showing = {
       types: run.tables.types,
       deref: (reference) => run.places.deref(reference),
-      futureOf: (id) => to?.futureOf(id),
+      matterOf: (future) => causeOf(run, future) ?? this.#derived.get(future),
       frameOf: (execution) => {
         const frame = to?.frameOf(execution);
         return frame?.toldAt === undefined ? undefined : frame.id;
@@ -108,7 +110,7 @@ export class Recorder {
    */
   readonly start = hook(
     (
-      execution: { readonly object: number; readonly future: RunObject },
+      execution: { readonly object: number; readonly future: Future },
       called: number,
       inputs: readonly unknown[],
       library: boolean,
@@ -121,10 +123,9 @@ export class Recorder {
       to.began(execution.object, frame);
       // A library call given a future the run knows the matter of gives one of the same matter: the
       // library's wrapping of what a native made.
-      const given = library ? inputs.find((each) => this.#matterOf(each) !== undefined) : undefined;
-      const of = this.#matterOf(given);
+      const of = library ? inputs.map((each) => this.#matterOf(each)).find(Boolean) : undefined;
       if (of !== undefined) {
-        to.noted(execution.future.object, of);
+        this.#derived.set(execution.future, of);
       }
       this.#top = frame;
       return frame;
@@ -227,18 +228,19 @@ export class Recorder {
   }
 
   /**
-   * The future with id `future`, made now, is `of` something the run knows; so is the library
-   * frame whose code made it, the nearest one told.
+   * A native made `future`, which this gives back: where the run knows what it is of, so is the
+   * library frame whose code made it, the nearest one told.
    */
-  noted(future: number, of: FutureOf): void {
-    this.#to?.noted(future, of);
+  made(future: Future): Future {
+    const of = this.#to === undefined ? undefined : this.#matterOf(future);
     let within = this.#top;
     while (within?.library === true && (within.toldAt === undefined || within.ended)) {
       within = within.parent;
     }
-    if (within?.library === true) {
+    if (of !== undefined && within?.library === true) {
       this.#tell({ kind: 'of', frame: within.id, of });
     }
+    return future;
   }
 
   /** The instance committed. */
@@ -257,9 +259,9 @@ export class Recorder {
     return (this.#to as Recording).tell(event);
   }
 
-  /** What `value` is of, where it is a future the run said the matter of. */
-  #matterOf(value: unknown): FutureOf | undefined {
-    return value instanceof Future ? this.#to?.futureOf(value.object) : undefined;
+  /** What `value` is of, where it is a future the run knows the matter of. */
+  #matterOf(value: unknown): WaitCause | undefined {
+    return value instanceof Future ? this.#showing.matterOf(value) : undefined;
   }
 
   #shown(value: unknown) {

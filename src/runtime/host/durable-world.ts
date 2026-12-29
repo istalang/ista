@@ -38,6 +38,7 @@ import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
 import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
+import { WorldTimers } from './driving/world-timers.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
 import { readBackCalls } from './instances/host-answers.ts';
@@ -82,11 +83,13 @@ export class DurableWorld implements World {
   readonly #liveSeeds: LiveSeeds;
   /** The std's natives, with the host's externs bound to its extern declarations. */
   readonly #natives: Natives;
-  readonly #live = new LiveRuns();
+  readonly #live: LiveRuns;
   readonly #programs: KnownPrograms;
   /** What committing and recovering an instance need of this world. */
   readonly recovery: RecoverySeams;
   readonly #runtimes = new OpenRuntimes();
+  /** The timers its runs wait on. */
+  readonly timers: WorldTimers;
 
   /** A world bound by `binding`, running its instances with `programs`, as `options` say. */
   constructor(
@@ -98,6 +101,7 @@ export class DurableWorld implements World {
     this.#natives = withHost(binding.natives, externs);
     this.#programs = programs;
     this.#liveSeeds = liveSeeds;
+    this.#live = new LiveRuns(binding.reports?.waiting);
     const began = ({ name, program }: Resident) => this.#runtimes.began(name, program.hash);
     this.residents = new Residents(
       {
@@ -124,6 +128,12 @@ export class DurableWorld implements World {
     if (testing !== undefined) {
       this.testing = testing;
     }
+    this.timers = new WorldTimers({
+      live: this.#live,
+      residents: this.residents,
+      storeWorkRuns: () => this.#storeWorkRuns,
+      now: () => binding.clock.now(),
+    });
     this.recovery = {
       commits: {
         store: binding.store,
@@ -173,11 +183,13 @@ export class DurableWorld implements World {
     future.cancels.push(() => {
       heard = false;
     });
-    const into = { closure: call, passed: [], hears: () => heard };
+    const ofJobLoop = maker === 'jobs' ? { ofJobLoop: true as const } : {};
+    const into = { closure: call, passed: [], hears: () => heard, ...ofJobLoop };
     // Only a live run calls into a context, the call rule keeping ista code from its natives
     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
     const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');
-    const withdraw = this.into.invoke(calling, key, into, (end) =>
+    const parent = caller.executions.jobRunning()?.instance ?? caller.instance.name;
+    const withdraw = this.into.invoke({ ...calling, parent }, key, into, (end) =>
       caller.arrivals.arrive(future, (run, answered) =>
         run.settleArrived(answered, instanceEnding(end)),
       ),
@@ -282,7 +294,7 @@ export class DurableWorld implements World {
     if (!this.#runtimes.opening) {
       return false;
     }
-    if (!this.#wokeDue(this.binding.clock.now())) {
+    if (!this.timers.wakeDue(this.binding.clock.now())) {
       this.#runtimes.letOpenersGoOn();
     }
     return true;
@@ -296,28 +308,6 @@ export class DurableWorld implements World {
     return this.testing !== undefined || this.residents.scoped || this.#runtimes.anyOpen;
   }
 
-  /** Starts a segment of each running resident with a timer due by `now`; whether any had one. */
-  #wokeDue(now: bigint): boolean {
-    let woke = false;
-    for (const resident of this.residents.running()) {
-      woke = resident.wake(now) || woke;
-    }
-    return woke;
-  }
-
-  /** The earliest timer any run waits on, a resident's only while the store's work runs. */
-  nextTimer(): bigint | undefined {
-    let earliest: bigint | undefined;
-    const runs = this.#storeWorkRuns ? this.runs : this.#live.runs;
-    for (const run of runs) {
-      const next = run.timers.next();
-      if (next !== undefined && (earliest === undefined || next < earliest)) {
-        earliest = next;
-      }
-    }
-    return earliest;
-  }
-
   /**
    * Fires every run's due timers, a resident's as a segment of its own. The residents' go first and
    * run until `done` or nothing is ready, so what a context answers because of them reaches a live
@@ -325,13 +315,18 @@ export class DurableWorld implements World {
    */
   fireDue(now: bigint, done: () => boolean = () => false): void {
     if (this.#storeWorkRuns) {
-      this.#wokeDue(now);
+      this.timers.wakeDue(now);
     }
     this.drain(done);
     if (done()) {
       return;
     }
     this.#live.fireDue(now);
+  }
+
+  /** The live run whose step threw `error`, which escaped a drive of this world. */
+  failedLive(error: unknown): Run | undefined {
+    return this.#live.failedBy(error);
   }
 
   get awaitsHost(): boolean {
@@ -438,6 +433,8 @@ export class DurableWorld implements World {
       buildTime: this.binding.buildTime,
       traced: this.binding.traced,
       recording: world === this ? this.binding.recording : undefined,
+      sited: this.binding.sited,
+      delegated: this.binding.reports?.delegated,
     });
   }
 

@@ -39,6 +39,7 @@ import type {
   Natives,
   ValueChanges,
 } from '../natives/index.ts';
+import type { Delegation } from '../natives/instance-capabilities.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
 import type { Listening } from './compiled/recording/recording.ts';
@@ -65,7 +66,11 @@ export interface RunSeams {
   readonly fuel?: number | undefined;
   /** Set for a build's side run, which refuses some calls (executions/refused-calls.ts). */
   readonly buildTime?: true | undefined;
-  /** Called as it prints a trace (compiled/traces.ts); nobody asks, without. */
+  /** Whether each log record says where it was logged (host/binding.ts `HostBinding.sited`). */
+  readonly sited?: true | undefined;
+  /** Told of each job the instance delegated, as it commits (host/binding.ts `HostReports`). */
+  readonly delegated?: ((delegation: Delegation) => void) | undefined;
+  /** Called as it prints a trace (compiled/traces/traces.ts); nobody asks, without. */
   readonly traced?: (() => void) | undefined;
   /** Who listens to the record a recording build's run tells (compiled/recording/recording.ts). */
   readonly recording?: Listening | undefined;
@@ -205,6 +210,7 @@ function contextOf(
     spend: run.fuel.spend,
     trace: () => run.traces.here(),
     callerTrace: () => run.traces.callerHere(),
+    site: () => run.traces.authored(),
   };
 }
 

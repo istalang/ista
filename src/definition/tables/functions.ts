@@ -57,6 +57,14 @@ const common = {
    */
   untraced: z.literal(true).optional(),
   /**
+   * Set on an entry lowered from the root package's source: the code of the person whose program it
+   * is, as against a library's or the std's. A host showing where something happened shows the
+   * nearest such frame (runtime/run/compiled/traces/traces.ts `Traces.authored`), and a recording
+   * build records such entries' statements. In every build, so a host tells them apart in a release
+   * too.
+   */
+  authored: z.literal(true).optional(),
+  /**
    * Set on a function carrying `@NotCompileTime` (§5.5): a build's side run calling it fails
    * there (§5.1), where any other run calls it as any function.
    */
@@ -150,10 +158,11 @@ type FrameCode = Pick<CodeFunction, 'instructions'>;
 
 /**
  * Whether `entry` is told statement by statement as it runs (docs/arch/definition.md,
- * "Recording"): the one reading of it, which today is that a recording build listed its variables.
+ * "Recording"), the one reading of it: its program's author's code (`authored`), in a recording
+ * build, which alone lists an entry's variables.
  */
 export function isToldByStatement(entry: FunctionDefinition): entry is CodeFunction {
-  return entry.kind === 'code' && entry.variables !== undefined;
+  return entry.kind === 'code' && entry.authored === true && entry.variables !== undefined;
 }
 
 /** Whether a call of `entry` starts an execution of its own, which may wait: a live or ista one. */

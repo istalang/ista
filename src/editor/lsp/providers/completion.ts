@@ -20,7 +20,7 @@ import {
   InsertTextFormat,
   MarkupKind,
   type Range,
-} from 'vscode-languageserver/node';
+} from 'vscode-languageserver';
 import { importableStdModules } from '../../../stdlib/stdlib-loader.ts';
 import { completionsAt } from '../../language-service/completion/index.ts';
 import type {

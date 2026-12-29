@@ -34,10 +34,13 @@
 
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
-import { builtModule, releaseModule, type Standalone } from '../../codegen/build/built-module.ts';
+import { builtModule, type Standalone } from '../../codegen/build/built-module.ts';
+import { releaseModule } from '../../codegen/build/release-module.ts';
+import type { BuildRequest } from '../../compiler/compile.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
-import { toolchainFile } from '../../project/toolchain-files.ts';
+import type { ProjectFiles } from '../../project/project-files.ts';
+import { toolchainFile } from '../../project/toolchain/toolchain-files.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -60,6 +63,7 @@ interface BuildOptions extends ConstantFuelOption {
   readonly standalone?: true;
   readonly interface?: string;
   readonly const: readonly string[];
+  readonly publicConsts?: true;
 }
 
 /** A repeatable option's names so far, with `name`. */
@@ -86,11 +90,27 @@ export const defineBuildCommand: CommandDefinition = (cli, { environment, exitWi
         "export this top-level constant's value in the interface; repeatable",
         collected,
         [],
+      )
+      .option(
+        '--public-consts',
+        'export every public top-level constant that can be, in the interface',
       ),
   ).action(async (entry: string | undefined, options: BuildOptions) => {
     exitWith(await build(entry, options, environment));
   });
 };
+
+/** Whether `options` export constants with no interface to hold them. */
+function exportsNowhere(options: BuildOptions): boolean {
+  const exports = options.const.length > 0 || options.publicConsts === true;
+  return exports && options.interface === undefined;
+}
+
+/** What `options` ask described of the program, its constants among it; none without an interface. */
+function describedBy(options: BuildOptions): BuildRequest['describe'] {
+  const constants = { named: options.const, everyPublic: options.publicConsts === true };
+  return options.interface === undefined ? undefined : { constants };
+}
 
 async function build(
   entry: string | undefined,
@@ -98,17 +118,16 @@ async function build(
   environment: CliEnvironment,
 ): Promise<ExitCode> {
   const starts = options.start.length === 0 ? undefined : options.start;
-  if (options.interface === undefined && options.const.length > 0) {
+  if (exportsNowhere(options)) {
     environment.writeError(
-      'ista: --const exports a constant into --interface, which is missing.\n',
+      'ista: --const and --public-consts export constants into --interface, which is missing.\n',
     );
     return exitCodes.problems;
   }
-  const describe = options.interface === undefined ? undefined : { constants: options.const };
   const sideRunner = await environment.sideRunner(options.constantFuel);
   const compiled = compiledEntry(environment, entry, sideRunner, {
     starts,
-    describe,
+    describe: describedBy(options),
     release: options.release === true,
   });
   if ('exit' in compiled) {
@@ -117,7 +136,7 @@ async function build(
   const { definition, described } = compiled;
   const standalone =
     options.standalone === true
-      ? standaloneOf(compiled, resolve(environment.cwd, options.out))
+      ? standaloneOf(compiled, resolve(environment.cwd, options.out), environment.files)
       : undefined;
   if (standalone !== undefined && 'problem' in standalone) {
     environment.writeError(`ista: ${standalone.problem}\n`);
@@ -164,10 +183,14 @@ interface NotStandalone {
 
 /**
  * What makes the build of `entry`'s program at `out`, the module's path, standalone: the runtime
- * library's bundle, the `main` it runs, which the build must keep, and its hosts' files, each from
- * the folder of `out`; or why it can't be one.
+ * library's bundle, the `main` it runs, which the build must keep, and its hosts' files among
+ * `files`, each from the folder of `out`; or why it can't be one.
  */
-function standaloneOf(entry: CompiledEntry, out: string): Standalone | NotStandalone {
+function standaloneOf(
+  entry: CompiledEntry,
+  out: string,
+  files: ProjectFiles,
+): Standalone | NotStandalone {
   const { main, definition, path } = entry;
   if (main === undefined) {
     return {
@@ -183,7 +206,7 @@ function standaloneOf(entry: CompiledEntry, out: string): Standalone | NotStanda
       exit: exitCodes.problems,
     };
   }
-  const hosts = listedHostFiles(entry);
+  const hosts = listedHostFiles(entry, files);
   const linked = hosts.find(({ copy }) => copy !== rootCopy);
   if (linked !== undefined) {
     return {

@@ -38,6 +38,7 @@ import {
   type DescribedRoots,
   describeProgram,
 } from './lowering/synthesized/boundary/program-interface/described-program.ts';
+import type { ConstantsAsked } from './lowering/synthesized/boundary/program-interface/description.ts';
 import type {
   StartClash,
   UnnamedStart,
@@ -208,7 +209,7 @@ export interface BuildRequest {
   /** Only the starts these name (`startsNamed`, `ista build --start`), `main` only if named. */
   readonly starts?: readonly string[] | undefined;
   /** Its interface described, these top-level constants exported (`ista build --interface`). */
-  readonly describe?: { readonly constants: readonly string[] } | undefined;
+  readonly describe?: { readonly constants: ConstantsAsked } | undefined;
   /** Built for release: a use of a function marked `@BlocksRelease` refuses it (§17.3). */
   readonly release?: boolean | undefined;
   /** Built to record what it runs (docs/arch/definition.md, "Recording"). */

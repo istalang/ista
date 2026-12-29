@@ -30,6 +30,11 @@ export interface Invocation {
   readonly root: boolean;
   readonly hears: () => boolean;
   /**
+   * Set on a call the loop serving the instance's jobs makes (§14): the runtime's own bookkeeping,
+   * where any other call into the instance is the program's or its host's (`Executions.ranOwn`).
+   */
+  readonly ofJobLoop?: true;
+  /**
    * Whether its caller's own code waits on its call's future now, which a take it gave decides by
    * (§15.4); always, without: a call from another instance's code following an answer
    * (held-calls/across.ts) waits only once that code waits on its follower.

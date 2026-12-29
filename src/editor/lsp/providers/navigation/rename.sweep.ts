@@ -28,6 +28,7 @@ import { structTypeFieldOf } from '../../../../compiler/syntax/types/structs.ts'
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
+import { keptDiskFiles } from '../../../../project/files/disk-files.ts';
 import { testSideRunner } from '../../../../runtime/host/side-program.test-kit.ts';
 import type { NamePlace } from '../../../language-service/navigation/declarations.ts';
 import {
@@ -204,7 +205,10 @@ async function renamingProblems(
     newName,
   });
   const { texts, moved } = applied(edit ?? {}, newName);
-  const renamed = projectProgramLoader(corpus.directory, testSideRunner)(texts, corpusProgram);
+  const renamed = projectProgramLoader(corpus.directory, {
+    files: keptDiskFiles,
+    sideRunner: testSideRunner,
+  })(texts, corpusProgram);
   // Checked as the language server checks an edit: after the corpus, re-checking what it changed.
   checkerOf(renamed, { previous: corpusProgram });
   const after = diagnosticsOf(renamed, (message) => message.replaceAll(newName, old));

@@ -154,9 +154,9 @@ describe('what a recording build of main tells', () => {
       const variables = main?.kind === 'code' ? (main.variables ?? []) : [];
       return JSON.stringify(sets.find((set) => variables[set.variable]?.name === name)?.value);
     };
-    // Each is a reference by what it is of (events.ts `FutureOf`), so whoever reads the record can
+    // Each is a reference by what it is of (events.ts `of`), so whoever reads the record can
     // show that context as it is now.
-    expect(held('pending')).toContain('"of":{"kind":"context","name":"c"}');
+    expect(held('pending')).toContain('"of":{"kind":"instance","instance":"c"}');
     // `run` opens the store before it calls: its future is a library call's, whose frame says the
     // context once it calls into it, so no reader knows `run` by name.
     const ran = toldFrame.exec(held('ran'))?.groups?.frame;
@@ -165,7 +165,7 @@ describe('what a recording build of main tells', () => {
       recorded
         .events('main')
         .flatMap((event) => (event.kind === 'of' && event.frame === Number(ran) ? [event.of] : [])),
-    ).toContainEqual({ kind: 'context', name: 'r' });
+    ).toContainEqual({ kind: 'instance', instance: 'r' });
   });
 
   it('tells an instance a spawn made, held in a variable, by the name the host knows it by', async () => {

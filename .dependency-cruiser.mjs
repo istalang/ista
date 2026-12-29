@@ -1,5 +1,5 @@
 /**
- * Layer rules for src/, and the isolation of the examples (examples/) and the site (website/), as an allow-list over resolved
+ * Layer rules for src/, and the isolation of the examples (examples/), the playground's workspace (playground/) and the site (website/), as an allow-list over resolved
  * paths: a module may import only its own
  * layer and the layers listed beneath it. A new layer is therefore rejected until it is listed
  * here (docs/arch/architecture.md, Layers).
@@ -206,6 +206,21 @@ export default {
       },
     },
     {
+      // A page serves the language from a worker (`@istalang/ista/language-server`), so nothing
+      // that entry reaches, however far, is one of Node's built-ins, but avsc's `buffer` (its
+      // `util` resolves to the npm package of that name, which no rule here counts as Node's,
+      // while the bundle in editor/lsp/memory-server.test.ts counts it as a shim): files
+      // come through the seam (project/project-files.ts), paths by pathe, URIs by the platform's URL.
+      name: 'language-server-reaches-node',
+      severity: 'error',
+      from: { path: '^src/editor/lsp/language-server\\.ts$' },
+      to: {
+        path: `^(node:)?(${nodeBuiltins.join('|')})(/|$)`,
+        pathNot: '^buffer$',
+        reachable: true,
+      },
+    },
+    {
       // A Definition is compiled in process only by the runtime: its host deploys and test runner,
       // and the build's side programs (runtime/host/side-program.ts), so there is no second way to
       // run code at build time.
@@ -257,6 +272,11 @@ export default {
     { from: { path: '^src/' }, to: { dependencyTypes: ['npm'] } },
     { from: { path: layerPath(nodeLayers) }, to: { dependencyTypes: ['core'] } },
     { from: { path: avscBuffers }, to: { path: '^buffer$', dependencyTypes: ['core'] } },
+    // The toolchain's version is its npm manifest's, imported as data so a browser bundle holds it.
+    {
+      from: { path: '^src/project/toolchain/toolchain-version\\.ts$' },
+      to: { path: '^package\\.json$' },
+    },
     {
       // The VS Code client is bundled whole at build time, so what it imports are the package's
       // devDependencies; the package's own code, which runs from node_modules, may import none.
@@ -269,6 +289,10 @@ export default {
     { from: { path: '^examples/([^/]+)/' }, to: { path: '^examples/$1/' } },
     { from: { path: '^examples/[^/]+\\.ts$' }, to: { path: '^examples/[^/]+\\.ts$' } },
     { from: { path: '^examples/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
+    // The playground's workspace is a user of the toolchain too: it reaches it by the package's
+    // exports alone, never its source, so the page bundles what a user's page would.
+    { from: { path: '^playground/' }, to: { path: '^playground/' } },
+    { from: { path: '^playground/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
     // The site is a user of the toolchain, so it reaches it as the package alone, never its source.
     { from: { path: '^website/' }, to: { path: '^(website|skills)/' } },
     { from: { path: '^website/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },

@@ -15,6 +15,8 @@
  *   leaves once, at the commit that ends the instance: an ended instance still commits, answering
  *   later calls or resuming what its last segment readied (an unpersistable commit ends it with a
  *   call still ready), and telling its end again would report a heard panic as unheard.
+ * - **The host hears of each commit** (binding.ts `HostReports.committed`) as it is written,
+ *   before anything it did leaves it, with where the instance waits now, read off its run.
  * - **An ended instance writes nothing more**: its last commit is what its operator acts on (§12),
  *   and a later segment, a call into it or the job loop's, would put its own start in place of the
  *   failed segment's, which a retry then couldn't run again.
@@ -22,13 +24,14 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { utf8Length } from '../../../foundation/text/code-points.ts';
-import { parkedFramesOf, traceText } from '../../run/compiled/traces.ts';
+import { parkedFramesOf, traceText } from '../../run/compiled/traces/traces.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostReports } from '../binding.ts';
 import { tracedOf } from '../programs/program.ts';
 import type { Resident } from './resident.ts';
+import { committedState } from './snapshot/committed-state.ts';
 import { auditCounts } from './snapshot/count-audit.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
 import { snapshotOf, Unpersistable } from './snapshot/write.ts';
@@ -57,11 +60,12 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
   const before = resident.status;
   if (!resident.ended) {
     write(resident, seams);
+    tell(resident, seams.reports);
   }
   resident.inputs = [];
   resident.unstarted = false;
   resident.replay = undefined;
-  resident.run.executions.parkedSinceCommit = false;
+  resident.run.executions.committed();
   const running = resident.run.invocations.persisted();
   for (const { invocation } of running) {
     invocation.committed?.();
@@ -70,6 +74,25 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
     running.map(({ future, invocation }) => [future.object, invocation]),
   );
   return letOut(resident, before, seams.reports);
+}
+
+/**
+ * Tells the host of the commit `resident` just wrote, where it listens: its segment, or the panic
+ * that failed it, which left it standing as before, waiting on nothing any more.
+ */
+function tell(resident: Resident, reports: HostReports | undefined): void {
+  const { run, status, name, parent } = resident;
+  if (reports?.committed === undefined) {
+    return;
+  }
+  const state = committedState(resident.committed);
+  reports.committed({
+    instance: name,
+    parent,
+    own: run.executions.ranOwn() || status.kind !== 'active',
+    state: state.kind === 'waiting' ? { kind: 'waiting' } : state,
+    waits: status.kind === 'active' ? run.waits() : [],
+  });
 }
 
 /** Writes `resident`'s segment as its last commit: what it did, or the panic that failed it. */

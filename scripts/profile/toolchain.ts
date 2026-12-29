@@ -25,9 +25,9 @@ import { semanticTokensOf } from '../../src/editor/language-service/semantic-tok
 import { Workspace } from '../../src/editor/language-service/workspace.ts';
 import { formatSource } from '../../src/formatter/format.ts';
 import { createSourceText } from '../../src/foundation/text/source-text.ts';
+import { diskFiles } from '../../src/project/files/disk-files.ts';
 import { loadProject } from '../../src/project/project.ts';
-import { diskFiles } from '../../src/project/project-files.ts';
-import { findProjectSources, findSources } from '../../src/project/sources.ts';
+import { findProjectSources } from '../../src/project/sources.ts';
 import { ManualClock } from '../../src/runtime/clock.ts';
 import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
 import { runTests } from '../../src/runtime/testing/run-tests.ts';
@@ -109,7 +109,7 @@ function measureScaling(tests: string): Record<number, Record<string, number>> {
 }
 
 async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
-  const fbSources = findProjectSources(fbDir);
+  const fbSources = findProjectSources(fbDir, diskFiles);
   const { mainId, mainBuffer } = formBuilderEntry();
 
   let typeKeyCalls = 0;
@@ -126,6 +126,7 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
 
   const fbCheckProf = await withCpuProfile(outDir, 'formbuilder-check', () => {
     const { program } = loadProject(fbDir, fbSources, {
+      files: diskFiles,
       sideRunner: testSideRunner,
       buffers: [mainBuffer],
     });
@@ -162,11 +163,14 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
 }
 
 async function profileFormBuilderTools(outDir: string | undefined, fbDir: string) {
-  const fbSources = findProjectSources(fbDir);
+  const fbSources = findProjectSources(fbDir, diskFiles);
   const supId = projectModuleId('src/forms/supplier/supplier.gen');
   const supOrig = readFileSync(resolve(fbDir, 'src/forms/supplier/supplier.gen.ista'), 'utf8');
   const supEdited = supOrig.replace('120', '121');
-  const prog1 = loadProject(fbDir, fbSources, { sideRunner: testSideRunner }).program;
+  const prog1 = loadProject(fbDir, fbSources, {
+    files: diskFiles,
+    sideRunner: testSideRunner,
+  }).program;
   const evaluatorOf = evaluatorOn(testSideRunner);
   const checker1 = new ProgramChecker(prog1, { evaluatorOf });
   checker1.diagnosticsOf(supId);
@@ -191,16 +195,22 @@ async function profileFormBuilderTools(outDir: string | undefined, fbDir: string
   });
   const refOffset = supOrig.indexOf('addressView') + refNameOffset;
   const fbRefsProf = await withCpuProfile(outDir, 'formbuilder-refs', () => {
-    const { program } = loadProject(fbDir, fbSources, { sideRunner: testSideRunner });
+    const { program } = loadProject(fbDir, fbSources, {
+      files: diskFiles,
+      sideRunner: testSideRunner,
+    });
     referencesAt(program, supId, refOffset);
   });
   return { fbIncProf, recomputedTables, fbRefsProf };
 }
 
 function profileStdTests(outDir: string | undefined, root: string) {
-  const stdTestFiles = findSources(resolve(root, 'src/stdlib'), '.test.ista');
+  const stdTestFiles = diskFiles.sourcesIn(resolve(root, 'src/stdlib'), '.test.ista');
   return withCpuProfile(outDir, 'std-tests', async () => {
-    const { program } = loadProject(root, stdTestFiles, { sideRunner: testSideRunner });
+    const { program } = loadProject(root, stdTestFiles, {
+      files: diskFiles,
+      sideRunner: testSideRunner,
+    });
     const compiled = compileTests(program);
     if (compiled.kind === 'compiled') {
       const encoded = encodeDefinition(compiled.definition);
@@ -223,12 +233,13 @@ async function main(): Promise<void> {
   }
   const root = repoRoot;
   const fbDir = formBuilderDir;
-  const fbSources = findProjectSources(fbDir);
+  const fbSources = findProjectSources(fbDir, diskFiles);
   const fb = await profileFormBuilder(outDir, fbDir);
   const fbTools = await profileFormBuilderTools(outDir, fbDir);
-  const fmtSources = [...fbSources, ...findSources(resolve(root, 'src/stdlib'), '.ista')].map((p) =>
-    createSourceText(p, readFileSync(p, 'utf8')),
-  );
+  const fmtSources = [
+    ...fbSources,
+    ...diskFiles.sourcesIn(resolve(root, 'src/stdlib'), '.ista'),
+  ].map((p) => createSourceText(p, readFileSync(p, 'utf8')));
   const fmtProf = await withCpuProfile(outDir, 'formatter', () => {
     for (const source of fmtSources) {
       formatSource(source);

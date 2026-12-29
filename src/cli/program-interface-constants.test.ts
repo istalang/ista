@@ -322,7 +322,7 @@ describe("an exported constant's walk", () => {
         const program = stdProgramOf({ main: rich(value) });
         const compilation = compileProgram(program, idOf('main'), {
           starts: ['echoValue'],
-          describe: { constants: ['value'] },
+          describe: { constants: { named: ['value'], everyPublic: false } },
         });
         if (compilation.kind !== 'compiled' || compilation.described === undefined) {
           throw new Error(`main doesn't compile: ${compilation.kind}`);

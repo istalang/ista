@@ -18,10 +18,11 @@ import type { Program } from '../compiler/program/program.ts';
 import { encodeDefinition } from '../definition/definition.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { stdModuleSources } from '../stdlib/std-sources.ts';
+import { diskFiles } from './files/disk-files.ts';
 import { loadProject } from './project.ts';
 import { overlaidFiles } from './project-files.ts';
 import { findProjectSources } from './sources.ts';
-import { toolchainFile } from './toolchain-files.ts';
+import { toolchainFile } from './toolchain/toolchain-files.ts';
 
 describe('loadProject', () => {
   it('loads a std path from the std and a project path from the project, though they share a name', () => {
@@ -30,6 +31,7 @@ describe('loadProject', () => {
       'time.ista': '',
     });
     const { program } = loadProject(root, ['main.ista'], {
+      files: diskFiles,
       sideRunner: testSideRunner,
       std: { time: '' },
     });
@@ -42,6 +44,7 @@ describe('loadProject', () => {
   it('loads a std module when no project file claims its name', () => {
     const root = tempProject({ 'main.ista': "from '/std/time' import * as time\n" });
     const { program } = loadProject(root, ['main.ista'], {
+      files: diskFiles,
       sideRunner: testSideRunner,
       std: { time: 'fn now(): 1' },
     });
@@ -70,7 +73,7 @@ describe('loadProject', () => {
       [join(root, 'lib.ista'), 'fn a(): 2'],
       [join(root, 'draft.ista'), 'fn d(): 3'],
     ]);
-    const files = overlaidFiles(open);
+    const files = overlaidFiles(open, diskFiles);
     const { program, unloadable } = loadProject(root, ['main.ista', 'draft.ista'], {
       sideRunner: testSideRunner,
       files,
@@ -83,7 +86,10 @@ describe('loadProject', () => {
 
   it('loads every language role and its dependencies', () => {
     const root = tempProject({ 'main.ista': '' });
-    const { program } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner });
+    const { program } = loadProject(root, ['main.ista'], {
+      files: diskFiles,
+      sideRunner: testSideRunner,
+    });
     expect(program.roles).toEqual({
       prelude: '/std/prelude',
       time: '/std/time',
@@ -119,6 +125,7 @@ describe('loadProject', () => {
 
     it('is that std module, no file of the project, and checks clean', () => {
       const { program, named } = loadProject(toolchainFile(''), [time], {
+        files: diskFiles,
         sideRunner: testSideRunner,
       });
       // Its module, and the file it was read from, which the module's own source doesn't name.
@@ -132,14 +139,17 @@ describe('loadProject', () => {
     it('is that std module through a link to it, and no std module as an unsaved file', () => {
       const root = tempProject({});
       symlinkSync(toolchainFile(time), join(root, 'time-link.ista'));
-      const linked = loadProject(root, ['time-link.ista'], { sideRunner: testSideRunner });
+      const linked = loadProject(root, ['time-link.ista'], {
+        files: diskFiles,
+        sideRunner: testSideRunner,
+      });
       expect(linked.named).toEqual([
         { id: stdModuleId('time'), file: join(root, 'time-link.ista') },
       ]);
       const draft = join(root, 'time.ista');
       const unsaved = loadProject(root, ['time.ista'], {
         sideRunner: testSideRunner,
-        files: overlaidFiles(new Map([[draft, 'fn d(): 3']])),
+        files: overlaidFiles(new Map([[draft, 'fn d(): 3']]), diskFiles),
       });
       expect(unsaved.named).toEqual([{ id: projectModuleId('time'), file: draft }]);
     });
@@ -148,6 +158,7 @@ describe('loadProject', () => {
       const file = toolchainFile(time);
       const files = overlaidFiles(
         new Map([[file, `${stdModuleSources.time}\nfn unused() -> Int: nope()\n`]]),
+        diskFiles,
       );
       const { program } = loadProject(toolchainFile(''), [time], {
         sideRunner: testSideRunner,
@@ -177,7 +188,10 @@ describe('loadProject', () => {
       '..x.ista',
       join(outside, 'b.ista'),
     ];
-    const { program, unloadable } = loadProject(root, paths, { sideRunner: testSideRunner });
+    const { program, unloadable } = loadProject(root, paths, {
+      files: diskFiles,
+      sideRunner: testSideRunner,
+    });
     expect(unloadable).toEqual([
       { path: 'gone.ista', reason: 'missing' },
       { path: '.', reason: 'missing' },
@@ -259,9 +273,9 @@ describe('findProjectSources', () => {
           if (edit.settledBefore) {
             settle(root);
           }
-          expect(findProjectSources(root)).toEqual(walkedSources(root));
+          expect(findProjectSources(root, diskFiles)).toEqual(walkedSources(root));
           applyEdit(root, edit);
-          expect(findProjectSources(root)).toEqual(walkedSources(root));
+          expect(findProjectSources(root, diskFiles)).toEqual(walkedSources(root));
         }
       }),
       { numRuns: 40 },
@@ -273,10 +287,10 @@ describe('findProjectSources', () => {
     const lib = join(root, 'lib');
     const tick = Date.now() / 1000;
     utimesSync(lib, tick, tick);
-    expect(findProjectSources(root)).toEqual(walkedSources(root));
+    expect(findProjectSources(root, diskFiles)).toEqual(walkedSources(root));
     writeFileSync(join(lib, 'added.ista'), '');
     utimesSync(lib, tick, tick);
-    expect(findProjectSources(root)).toEqual(walkedSources(root));
+    expect(findProjectSources(root, diskFiles)).toEqual(walkedSources(root));
   });
 });
 
@@ -285,11 +299,14 @@ it('keeps standard module dependencies inside std when a project also defines ma
     'main.ista': 'fn f(x: Int): x.abs()',
     'math.ista': 'fn projectOnly(): 1',
   });
-  const { modules } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner }).program;
+  const { modules } = loadProject(root, ['main.ista'], {
+    files: diskFiles,
+    sideRunner: testSideRunner,
+  }).program;
   expect([...modules.values()].flatMap((m) => m.diagnostics)).toEqual([]);
   expect([...modules.values()].filter((m) => !m.isStd).map((m) => m.id)).toEqual(['/pkg/main']);
   for (const line of ["from './math' import projectOnly", "from '/pkg/math' import projectOnly"]) {
-    const files = overlaidFiles(new Map([[join(root, 'main.ista'), line]]));
+    const files = overlaidFiles(new Map([[join(root, 'main.ista'), line]]), diskFiles);
     const loaded = loadProject(root, ['main.ista'], { sideRunner: testSideRunner, files }).program;
     expect(
       [...loaded.modules.values()].flatMap((m) => m.diagnostics),
@@ -305,7 +322,11 @@ it('reports a missing standard dependency even when the project can supply that 
     'other.ista': 'const y = 1',
   });
   const std = { prelude: '', time: "from '/pkg/other' export y as x" };
-  const { program } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner, std });
+  const { program } = loadProject(root, ['main.ista'], {
+    files: diskFiles,
+    sideRunner: testSideRunner,
+    std,
+  });
   const { time } = program.roles;
   expect(time && program.modules.get(time)?.diagnostics.map((d) => d.code)).toEqual([
     programDiagnostics.unresolvedImport.code,
@@ -319,7 +340,10 @@ it('compiles one project to one program wherever it lies, naming none of its pat
   };
   const roots = [tempProject(files), tempProject(files)];
   const [first, second] = roots.map((root) => {
-    const { program } = loadProject(root, ['main.ista'], { sideRunner: testSideRunner });
+    const { program } = loadProject(root, ['main.ista'], {
+      files: diskFiles,
+      sideRunner: testSideRunner,
+    });
     const compiled = compileProgram(program, projectModuleId('main'));
     if (compiled.kind !== 'compiled') {
       throw new Error(`The project doesn't compile: ${compiled.kind}.`);

@@ -183,12 +183,11 @@ class FunctionLowering implements EntryContext {
   /** The lowering of the entry `lowered` owns, laid out as `frame`. */
   static of(lowered: Lowering & BodyReading, frame: Frame): FunctionLowering {
     const { checker, tables, owner, body } = lowered;
-    const module = ownerModule(checker, owner);
     const entry: EntryState = {
       checker,
       tables,
-      module,
-      recorded: isRecorded({ tables, module, body }),
+      module: ownerModule(checker, owner),
+      recorded: isRecorded({ tables, header: frame.header, body }),
       frame,
       code: new CodeWriter(tables.types.reference(frame.result), tables.types),
       variables: new VariableRegisters((type) => checker.typeKeys.typeKey(type)),

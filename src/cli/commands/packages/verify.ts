@@ -17,7 +17,8 @@ import {
   readLock,
   readManifest,
 } from '../../../project/packages/manifests.ts';
-import { vendoredFolderOf, vendoredStateOf } from '../../../project/vendor/vendored.ts';
+import { vendoredFolderOf } from '../../../project/vendor/vendored.ts';
+import { vendoredStateOf } from '../../../project/vendor/vendored-state.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -34,12 +35,16 @@ export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitW
     .description('check vendor/ against package-lock.ista')
     .action(async () => {
       const sideRunner = await environment.sideRunner();
-      exitWith(reportingPackageErrors(environment, () => verify(environment, { sideRunner })));
+      exitWith(
+        reportingPackageErrors(environment, () =>
+          verify(environment, { files: environment.files, sideRunner }),
+        ),
+      );
     });
 };
 
 function verify(environment: CliEnvironment, reading: PackageReading): ExitCode {
-  const root = packageRootOf(environment.cwd);
+  const root = packageRootOf(environment.cwd, reading.files);
   const lock = readLock(root, reading);
   if (lock.kind === 'invalid') {
     throw new PackageError(`${lockFileName} has errors.`, { program: lock.program });

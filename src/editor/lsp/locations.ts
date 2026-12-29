@@ -6,19 +6,15 @@
  * which names the module the way the file loader does. A std module's document is `std:json.ista`:
  * an editor tells a document's language by its URI's extension before it reads anything else (VS
  * Code shows a definition's preview by it). A client may spell a file's URI differently (VS Code
- * escapes characters Node's file URLs keep), so a file URI is read back through its path. Any
+ * escapes characters Node's file URLs keep), so a file URI is read back through its path. URIs are
+ * read and written through the platform's `URL`, with no Node built-in. Any
  * other document (an unsaved buffer) is a module no path names, identified by its URI. LSP counts
  * characters in UTF-16 code units by default, as the toolchain's offsets do, so a position is a
  * line map's line and column.
  */
 
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import type {
-  Location,
-  Position,
-  Range,
-  TextDocumentPositionParams,
-} from 'vscode-languageserver/node';
+import { normalize } from 'pathe';
+import type { Location, Position, Range, TextDocumentPositionParams } from 'vscode-languageserver';
 import {
   type ModuleId,
   stdModuleId,
@@ -33,7 +29,7 @@ import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { fileOfModule, moduleIdOfFile } from '../../project/file-loader.ts';
-import type { ProjectOptions } from '../../project/project.ts';
+import type { PackageReading } from '../../project/packages/manifests.ts';
 import type { OpenTexts, Workspace } from '../language-service/workspace.ts';
 import { editorView } from './project-loader.ts';
 
@@ -63,22 +59,22 @@ const stdExtension = '.ista';
 export function projectDocuments(
   root: string,
   open: () => OpenTexts,
-  sideRunner: ProjectOptions['sideRunner'],
+  reading: PackageReading,
 ): Documents {
   const place = () => ({
     root,
     cwd: root,
-    packages: editorView(root, open(), sideRunner).packages,
+    packages: editorView(root, open(), reading).packages,
   });
   return {
     moduleOf: (uri) => {
-      const url = new URL(uri);
       // A file outside the root, or one no module's path can name, stands for itself, as a buffer.
-      const file =
-        url.protocol === 'file:' ? moduleIdOfFile(fileURLToPath(url), place()) : undefined;
+      const path = fileOfUri(uri);
+      const file = path === undefined ? undefined : moduleIdOfFile(path, place());
       if (file !== undefined) {
         return file;
       }
+      const url = new URL(uri);
       if (url.protocol === stdProtocol) {
         const { pathname } = url;
         return stdModuleId(
@@ -93,9 +89,70 @@ export function projectDocuments(
         return `${stdProtocol}${std}${stdExtension}`;
       }
       const file = fileOfModule(module, place());
-      return file === undefined ? module : pathToFileURL(file).href;
+      return file === undefined ? module : uriOfFile(file);
     },
   };
+}
+
+/** `escaped` with its percent escapes read; undefined when one is malformed (`%zz`). */
+function unescaped(escaped: string): string | undefined {
+  try {
+    return decodeURIComponent(escaped);
+  } catch (error) {
+    if (error instanceof URIError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+/** A Windows drive at the head of a file URL's path: `/C:/…`, which names the path `C:/…`. */
+const drivePath = /^\/[A-Za-z]:\//u;
+
+/** The path the file URI `uri` names, written as a project's paths are; undefined for any other URI. */
+export function fileOfUri(uri: string): string | undefined {
+  const url = URL.parse(uri);
+  if (url?.protocol !== 'file:') {
+    return;
+  }
+  const path = unescaped(url.pathname);
+  return path === undefined ? undefined : normalize(drivePath.test(path) ? path.slice(1) : path);
+}
+
+/**
+ * What Node's file URLs escape in a path beyond what a URL's own path does (`node:url`
+ * `pathToFileURL`): characters a URL would read as its syntax or drop, and four it writes escaped.
+ */
+const escapedInPath: Readonly<Record<string, string>> = {
+  '%': '%25',
+  '\\': '%5C',
+  '\n': '%0A',
+  '\r': '%0D',
+  '\t': '%09',
+  '?': '%3F',
+  '#': '%23',
+  '[': '%5B',
+  ']': '%5D',
+  '|': '%7C',
+  '~': '%7E',
+};
+
+const escapedCharacter = /[%\\\n\r\t?#[\]|~]/gu;
+
+/**
+ * The URI of the file at `file`, spelled as Node's `pathToFileURL` spells it, which the server
+ * always wrote and its clients may hold, with no Node built-in: the platform's `URL` escapes a
+ * path, and `escapedInPath` adds what Node does besides (locations.test.ts holds the two equal).
+ * Rejected: `vscode-uri`, whose spelling differs in thirteen characters (`(`, `@`, `~`, …), so a
+ * document opened under one spelling would get its diagnostics under another.
+ */
+function uriOfFile(file: string): string {
+  const url = new URL('file://');
+  url.pathname = file.replace(
+    escapedCharacter,
+    (character) => escapedInPath[character] ?? character,
+  );
+  return url.href;
 }
 
 /** The range `span` covers in `source`. */

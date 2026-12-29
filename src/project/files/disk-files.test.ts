@@ -1,15 +1,18 @@
 /**
  * Readings of the disk kept while what they read holds: computed once while every path is alike
  * and settled, again once one changes, whatever its mtime then says, and never kept while a path's
- * mtime is too recent to tell a change in the same timestamp tick; and where the disk keeps a file
- * (`resolvedPath`): through links, nothing for a path naming nothing, a system refusal propagating.
+ * mtime is too recent to tell a change in the same timestamp tick; and whether a file is a std
+ * module's source (`stdModuleAt`): told through links, none for a path naming nothing, a system
+ * refusal propagating.
  */
 
-import { realpathSync, symlinkSync } from 'node:fs';
+import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { settledFile, tempProject } from '../../test/project.test-kit.ts';
-import { DiskReadings, diskFiles, overlaidFiles } from './project-files.ts';
+import { settledFile, tempProject } from '../../../test/project.test-kit.ts';
+import { overlaidFiles } from '../project-files.ts';
+import { toolchainFile } from '../toolchain/toolchain-files.ts';
+import { DiskReadings, diskFiles } from './disk-files.ts';
 
 /** A file of a project of its own, holding `text`, its mtime settled. */
 function fileHolding(text: string): string {
@@ -61,31 +64,34 @@ describe('DiskReadings', () => {
 /** What the system says of a link that leads back to itself. */
 const loopRefused = /ELOOP/u;
 
-describe('where the disk keeps a file (ProjectFiles.resolvedPath)', () => {
-  it('is the file through its links, and nothing for a path with nothing there', () => {
-    const root = realpathSync(tempProject({ 'real.ista': 'fn a(): 1', 'dir/x.ista': '' }));
-    symlinkSync(join(root, 'real.ista'), join(root, 'link.ista'));
-    expect(diskFiles.resolvedPath(join(root, 'link.ista'))).toBe(join(root, 'real.ista'));
-    expect(diskFiles.resolvedPath(join(root, 'absent.ista'))).toBeUndefined();
+/** The toolchain's own source of the std module `time`, in this checkout. */
+const timeSource = toolchainFile('src/stdlib/time/time.ista');
+
+describe("whether a file is a std module's source (ProjectFiles.stdModuleAt)", () => {
+  it('is told through its links, and is none for another file or a path with nothing there', () => {
+    const root = tempProject({ 'real.ista': 'fn a(): 1' });
+    symlinkSync(timeSource, join(root, 'link.ista'));
+    expect(diskFiles.stdModuleAt(timeSource)).toBe('time');
+    expect(diskFiles.stdModuleAt(join(root, 'link.ista'))).toBe('time');
+    expect(diskFiles.stdModuleAt(join(root, 'real.ista'))).toBeUndefined();
+    expect(diskFiles.stdModuleAt(join(root, 'absent.ista'))).toBeUndefined();
     // A path through a file, which names nothing either.
-    expect(diskFiles.resolvedPath(join(root, 'real.ista', 'x.ista'))).toBeUndefined();
+    expect(diskFiles.stdModuleAt(join(root, 'real.ista', 'x.ista'))).toBeUndefined();
   });
 
   it('propagates a refusal of the system, as a stat does', () => {
     const root = tempProject({});
     symlinkSync(join(root, 'b'), join(root, 'a'));
     symlinkSync(join(root, 'a'), join(root, 'b'));
-    expect(() => diskFiles.resolvedPath(join(root, 'a'))).toThrow(loopRefused);
+    expect(() => diskFiles.stdModuleAt(join(root, 'a'))).toThrow(loopRefused);
     expect(() => diskFiles.isFile(join(root, 'a'))).toThrow(loopRefused);
   });
 
-  it('is the disk its overlay lays open documents over: an unsaved file is kept nowhere', () => {
-    const root = tempProject({ 'saved.ista': '' });
-    const files = overlaidFiles(new Map([[join(root, 'draft.ista'), 'fn d(): 3']]));
+  it("is the disk's to say under an overlay: an unsaved file is no std source", () => {
+    const root = tempProject({});
+    const files = overlaidFiles(new Map([[join(root, 'draft.ista'), 'fn d(): 3']]), diskFiles);
     expect(files.isFile(join(root, 'draft.ista'))).toBe(true);
-    expect(files.resolvedPath(join(root, 'draft.ista'))).toBeUndefined();
-    expect(files.resolvedPath(join(root, 'saved.ista'))).toBe(
-      diskFiles.resolvedPath(join(root, 'saved.ista')),
-    );
+    expect(files.stdModuleAt(join(root, 'draft.ista'))).toBeUndefined();
+    expect(files.stdModuleAt(timeSource)).toBe('time');
   });
 });
