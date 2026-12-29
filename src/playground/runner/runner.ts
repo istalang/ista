@@ -28,6 +28,7 @@ import { embeddedTables } from '../../definition/run/run-tables.ts';
 import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
 import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import { hostProblemWords, hostsTogether } from '../../runtime/host/boundary/host-modules.ts';
+import { type ModuleImport, platformImport } from '../../runtime/host/boundary/module-import.ts';
 import type { PacedRun } from '../../runtime/host/entries/paced-run.ts';
 import type { Answer } from '../../runtime/instance-state.ts';
 import { paceLive } from '../../runtime/program.ts';
@@ -54,9 +55,6 @@ import { type WatchedExterns, watchedExterns } from './watched-externs.ts';
 
 type Load = Extract<Turn, { kind: 'load' }>;
 
-/** How a module is imported by its address; the platform's own by default. */
-type Imported = (url: string) => Promise<unknown>;
-
 /** A build loaded: its program, its externs watched, its stand-ins connected. */
 interface Loaded {
   readonly program: BareProgram<CompiledProgram>;
@@ -74,7 +72,7 @@ interface Loaded {
  */
 async function loadedBuild(
   ask: Load,
-  imported: Imported,
+  imported: ModuleImport,
   send: (told: Told) => void,
 ): Promise<Loaded> {
   const { default: program } = (await imported(textModuleAddress(ask.program))) as {
@@ -85,7 +83,7 @@ async function loadedBuild(
     implementers,
     playgrounds,
     problems,
-  } = await hostsTogether(ask.hosts, ask.interface.packages);
+  } = await hostsTogether(ask.hosts, ask.interface.packages, imported);
   const declared = ask.interface.externs.map(({ key, async: waits }) => ({ key, waits }));
   const externs = watchedExterns(declared, given, send);
   let connecting: Told[] | undefined = [];
@@ -119,7 +117,7 @@ async function loadedBuild(
 /** A runner's loop: what its session asked, applied one turn at a time as its run admits them. */
 class RunnerLoop {
   readonly #send: (told: Told) => void;
-  readonly #imported: Imported;
+  readonly #imported: ModuleImport;
   readonly #turns: ({ readonly n: number } & Turn)[] = [];
   #wake: (() => void) | undefined;
   /** The number of the last turn applied. */
@@ -130,7 +128,7 @@ class RunnerLoop {
   #run: PacedRun | undefined;
   #stopServing: (() => void) | undefined;
 
-  constructor(send: (told: Told) => void, imported: Imported) {
+  constructor(send: (told: Told) => void, imported: ModuleImport) {
     this.#send = send;
     this.#imported = imported;
   }
@@ -297,10 +295,14 @@ type TurnOf<Kind extends Turn['kind']> = Extract<Turn, { kind: Kind }>;
 /** The arguments a JSON text holds, as a start and a call take them. */
 const argumentsOf = (json: string) => decodeJson(json, undefined, 'exact') as readonly unknown[];
 
-/** Runs a runner on `channel`, loading modules through `imported`. */
+/**
+ * Runs a runner on `channel`, importing the program's module and each host module through
+ * `imported`: the platform's own, unless its shell brings the host modules itself, as a page's
+ * bundle does.
+ */
 export function runner(
   { send, receive }: Channel<Told, Ask>,
-  imported: Imported = (url) => import(/* @vite-ignore */ url),
+  imported: ModuleImport = platformImport,
 ): void {
   const loop = new RunnerLoop(send, imported);
   receive((ask) => loop.asked(ask));

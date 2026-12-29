@@ -41,6 +41,7 @@ import {
   ShutdownRequest,
   StreamMessageReader,
   StreamMessageWriter,
+  type TextDocumentContentChangeEvent,
 } from 'vscode-languageserver/node';
 import { tempProject } from '../../../test/project.test-kit.ts';
 import { whenFileDone } from '../../../test/teardowns.ts';
@@ -58,8 +59,10 @@ export interface TestClient {
   readonly connection: ProtocolConnection;
   readonly initialized: InitializeResult;
   readonly open: (uri: string, text: string) => Promise<void>;
-  /** Replaces a document's whole text, as the server asks clients to send it. */
+  /** Replaces a document's whole text. */
   readonly change: (uri: string, text: string) => Promise<void>;
+  /** Changes a document as an editor sending ranges does: each change after the one before it. */
+  readonly edit: (uri: string, changes: readonly TextDocumentContentChangeEvent[]) => Promise<void>;
   readonly close: (uri: string) => Promise<void>;
   /** The next diagnostics published for `uri` after this call. */
   readonly nextDiagnostics: (uri: string) => Promise<readonly Diagnostic[]>;
@@ -194,6 +197,11 @@ export async function startedClient(
       connection.sendNotification(DidChangeTextDocumentNotification.type, {
         textDocument: { uri, version: nextVersion(uri) },
         contentChanges: [{ text }],
+      }),
+    edit: (uri, changes) =>
+      connection.sendNotification(DidChangeTextDocumentNotification.type, {
+        textDocument: { uri, version: nextVersion(uri) },
+        contentChanges: [...changes],
       }),
     close: (uri) =>
       connection.sendNotification(DidCloseTextDocumentNotification.type, {

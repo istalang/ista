@@ -52,6 +52,10 @@
       "types": "./dist/editor/lsp/language-server.d.ts",
       "default": "./dist/editor/lsp/language-server.js"
     },
+    "./language-client": {
+      "types": "./dist/editor/lsp/std-documents.d.ts",
+      "default": "./dist/editor/lsp/std-documents.js"
+    },
     "./documentation": {
       "types": "./dist/documentation/index.d.ts",
       "default": "./dist/documentation/index.js"
@@ -123,7 +127,7 @@
   },
   "scripts": {
     "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild @istalang/ista --ignore-scripts --silent && npm run build --silent --workspace playground",
-    "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p playground && tsc -p website",
+    "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p playground && tsc -p website && tsc -p website/src/playground",
     "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples playground website",
     "fix": "biome check --write",
     "own-install": "node scripts/own-install.ts",
@@ -140,7 +144,7 @@
     "verify": "npm run build && npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run test:std && npm run site",
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
-    "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p playground/tsconfig.json -p website/tsconfig.json cohesion",
+    "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p playground/tsconfig.json -p website/tsconfig.json -p website/src/playground/tsconfig.json cohesion",
     "citations": "stale=$(tsm mentions --stale docs/reuse docs/arch) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
     "sweep:comments": "node --import ./scripts/ista-text-hook.ts scripts/formatter-comment-sweep.ts",

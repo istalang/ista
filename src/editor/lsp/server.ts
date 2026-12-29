@@ -6,9 +6,11 @@
  * and the side runner they stand on, so this module knows no transport and no disk, and imports no
  * Node built-in: the protocol library's neutral entry serves every one of them. Each package is a
  * project of its own (served-projects.ts): a document belongs to the nearest manifest above its
- * file, else to the package the app opened. The client
- * sends each document's whole text on every change: an edit is replaced, never applied, so the
- * workspace's texts can't drift from the editor's.
+ * file, else to the package the app opened.
+ *
+ * A change is applied as the client sends it, a range's new text or the whole text
+ * (document-changes.ts): Monaco's client sends ranges whatever a server announces, so one way of
+ * taking both serves every client, and the server announces the cheaper.
  */
 
 import {
@@ -16,9 +18,11 @@ import {
   type InitializeParams,
   type ServerCapabilities,
   TextDocumentSyncKind,
+  type VersionedTextDocumentIdentifier,
 } from 'vscode-languageserver';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
+import { changedText } from './document-changes.ts';
 import type { ServedProject } from './locations.ts';
 import { completion } from './providers/completion.ts';
 import { formatting } from './providers/edits/formatting.ts';
@@ -52,22 +56,33 @@ const providers: readonly Provider[] = [
   completion,
 ];
 
+/** What an app holding the projects hears of the documents its server syncs. */
+export interface DocumentsHeard {
+  /**
+   * The document at `uri` stands in its workspace as the client's `version` of it: an app asked,
+   * on a channel of its own, for something of a version (a build) waits for this, as nothing
+   * else orders the two channels.
+   */
+  readonly written: (uri: string, version: number) => void;
+}
+
 /**
  * Serves the language over `connection`, for the projects `projectsOf` makes of what the client
- * opens.
+ * opens, telling `heard` of each document written.
  */
 export function serveLanguage(
   connection: Connection,
   projectsOf: (params: InitializeParams) => ServedProjects,
+  heard?: DocumentsHeard,
 ): void {
   connection.onInitialize((params) => {
     const projects = projectsOf(params);
-    syncDocuments(connection, projects);
+    syncDocuments(connection, projects, heard);
     for (const provider of providers) {
       provider.register(connection, projects, params.capabilities);
     }
     const capabilities: ServerCapabilities = Object.assign(
-      { textDocumentSync: TextDocumentSyncKind.Full },
+      { textDocumentSync: TextDocumentSyncKind.Incremental },
       ...providers.map((provider) => provider.capabilities),
     );
     return { capabilities, serverInfo: { name: 'ista' } };
@@ -79,22 +94,30 @@ export function serveLanguage(
  * Keeps each project's texts as the client's, publishing a project's diagnostics after every
  * change to one of its documents, until shutdown.
  */
-function syncDocuments(connection: Connection, projects: ServedProjects): void {
+function syncDocuments(
+  connection: Connection,
+  projects: ServedProjects,
+  heard: DocumentsHeard | undefined,
+): void {
   const publishers = new WeakMap<ServedProject, ReturnType<typeof diagnosticsPublisher>>();
   const publisherOf = (project: ServedProject) =>
     memo(publishers, project, () => diagnosticsPublisher(connection, project));
-  const write = (uri: string, text: string) => {
+  const write = ({ uri, version }: VersionedTextDocumentIdentifier, text: string) => {
     const project = projects.of(uri);
     project.workspace.write(project.documents.moduleOf(uri), text);
     publisherOf(project).schedule();
+    heard?.written(uri, version);
   };
   connection.onDidOpenTextDocument(({ textDocument }) => {
-    write(textDocument.uri, textDocument.text);
+    write(textDocument, textDocument.text);
   });
   connection.onDidChangeTextDocument(({ textDocument, contentChanges }) => {
-    const change = contentChanges.at(-1);
-    if (change !== undefined) {
-      write(textDocument.uri, change.text);
+    const { workspace, documents } = projects.of(textDocument.uri);
+    const before = workspace.openTexts.get(documents.moduleOf(textDocument.uri));
+    // A change is of an open document (LSP): one of a document never opened has no text its
+    // ranges are of, and is dropped, never applied to an empty one.
+    if (before !== undefined) {
+      write(textDocument, changedText(before, contentChanges));
     }
   });
   connection.onDidCloseTextDocument(({ textDocument }) => {

@@ -26,6 +26,16 @@ How the parts fit: `docs/arch/playground.md`.
 - index the protocol's tables → `EventOf` (`src/playground/protocol/page-events.ts`), `CommandOf` (`src/playground/protocol/page-commands.ts`); never `Extract` spelled again
 - check a value against a schema of a program's interface → `schemaCheck` (`src/definition/formats/schema-check.ts`), the one reader; an answer to an extern, or a start's or a call's arguments, before the program gets them → `inputChecksOf` (`src/playground/build/input-check.ts`): the session checks answers, the runner arguments as it takes the turn
 - turn the runtime's values, times, timers and names into the protocol's → `src/playground/runner/told.ts` (`forPage`, `timerTold`, `callerOf`, `makerTold`); nothing above the runner converts
+- put a playground in a page → `createPlayground` (`playground/web/create-playground.tsx`), its two workers' bodies `serveSession` (`playground/web/session/session-host.ts`) and `serveRunner` (`playground/web/runner-host.ts`); hold one with no frame → `webShell` (`playground/web/web-shell.ts`)
+- reach a session in a worker → `workerTransport` (`playground/web/session/worker-transport.ts`); answer one in a worker, or pair the two sides in a test → `sessionDispatch` (`playground/web/session/session-dispatch.ts`)
+- hold a runner wherever it runs (a thread, a worker, a pair), a killed one saying nothing → `runnerAt` (`src/playground/runner/runner-handle.ts`); never the killed flag again
+- build a page's one-document program as its session does → `pageProgram` (`playground/web/session/page-program.ts`)
+- hold a value a page shows, for `useSyncExternalStore` → `stored` (`src/playground/page/store.ts`), which a `View` is
+- find what a bundle holds at an address → `heldAt`, `BundledModules` (`playground/web/held-modules.ts`); import a runner's host modules from one → `bundleImport` (`playground/web/runner-host.ts`)
+- name a std module's document or ask its text from a client that is no VS Code's → `isStdDocument`, `stdSourceMethod` (`src/editor/lsp/std-documents.ts`), the entry `@istalang/ista/language-client`
+- give a runner its bundle's host modules instead of the platform's import → `ModuleImport`, `platformImport` (`src/runtime/host/boundary/module-import.ts`), `runner`'s second argument; address a host module of the root package → `rootHost` (`src/runtime/host/boundary/host-modules.ts`)
+- hear the version of each document a language server wrote → `DocumentsHeard` (`src/editor/lsp/server.ts`), `serveLanguage`'s third argument; wait for one → `documentVersions` (`playground/web/session/document-versions.ts`)
+- apply a document's changes as a client sent them, ranges or whole → `changedText` (`src/editor/lsp/document-changes.ts`); a range to a span → `spanOfRange` (`src/editor/lsp/locations.ts`)
 - reach a session from a page or a test → `sessionTransport` (`src/playground/page/session-transport.ts`), any `Transport` (`src/playground/page/transport.ts`)
 - read a session as a page does → `viewOf` (`src/playground/page/view.ts`); fold events yourself → `projected` (`src/playground/page/projection.ts`); never a second fold
 - give a panel or its `report` its `session` → `panelSessionOf` (`src/playground/page/panel-session.ts`)
@@ -44,6 +54,7 @@ How the parts fit: `docs/arch/playground.md`.
 - build a program a test writes, or the fixture's → `buildOf`, `fixtureBuild`, `program`, `mailHost`, `writtenHost` (`src/playground/testing/fixture.test-kit.ts`)
 - run a runner in the test's thread → `pairedRunner` (`src/playground/runner/paired-runner.test-kit.ts`); it shares the thread's modules, so a stand-in is clean only at an address of its own
 - serve a session over HTTP in a test and read it as a page → `pageAt`, `asked`, `builtPage`, `fixtureProject`, and the built `ista dev` as a process, `devProcess` (`src/cli/commands/dev/dev.test-kit.ts`)
+- open a page of the UI workspace in a real browser, the package served from its sources → `openedPage(path)` (`playground/browser.test-kit.ts`); a frame that lists what a view holds → `StubFrame` (`playground/web/testing/stub-frame.test-kit.tsx`)
 - get a project's workspace over texts in memory → `memoryWorkspace` (`src/editor/lsp/memory-workspace.test-kit.ts`)
 
 ## One-way rules
@@ -53,6 +64,8 @@ How the parts fit: `docs/arch/playground.md`.
 - A session's command is answered `done` or `refused` through `src/playground/session/command-answers.ts`, never a thrown error.
 - A test of the built `ista dev` as a process is a night's and the build's: `*.slow.nightly.test.ts`.
 - Only a `*.slow.test.ts` starts a runner's thread (`src/playground/runner/thread-runner.slow.test.ts`): a thread loads the toolchain anew, which costs seconds.
+
+- In a page, the editor alone writes the program's text: the session builds what the language server's workspace holds and never writes it (`playground/web/session/session-host.ts`).
 
 ## Recipes
 
