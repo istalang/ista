@@ -38,7 +38,7 @@ What is built: `design.md`. The UI: the designer's canvas (`research/ui-design-i
 - A merge review of the whole branch closes the task. `docs/arch/architecture.md` and
   `docs/reuse/` are updated in the phase that adds what they describe.
 - Kept small on purpose (`design.md` §9): one step size, one run at a time, no rules, no palette,
-  no call stack, no annotations on functions.
+  no annotations on functions.
 
 ## P0 · Spikes of the unproven seams
 
@@ -55,7 +55,8 @@ external calls answered by hand, and reading a snapshot. These are what it did n
    diagnostics, completion and hover.
 4. **SQLite as WebAssembly** behind the ORM's driver seam: the ORM's own driver tests against it.
 5. **The statement record:** a build that records each statement with the values it changed, for
-   `main` and for a saved context, and what it costs in size and speed; pacing by holding answers
+   `main` and for a saved context, with calls and returns so the call stack is known at each
+   step, library frames included, and what it costs in size and speed; pacing by holding answers
    and timers; an event on each commit.
 
 **Done when** `reports/p0.md` says, per seam, "held as designed" or what must change, each with
@@ -106,7 +107,7 @@ send it a command; and run a host module with `connect` never called, as under `
   its widths, the component set, the forms for every kind of value. A maintained JSON Schema form
   library is weighed first, and the reason for the choice recorded (whole numbers beyond a
   JavaScript number travel as text).
-- The built-in panels: debugger (timeline, replay, variables, on the protocol's stubs until P4),
+- The built-in panels: debugger (timeline, replay, variables, call stack, on the protocol's stubs until P4),
   to answer, start, clock, calls, logs; the states of the canvas.
 
 **Done when** component tests drive the frame and each built-in panel through the testing
@@ -146,10 +147,10 @@ and starts clean after a new build; and the plug-in is tested on the three surfa
 
 ## P4 · The statement record
 
-- A build option that records each statement with the values it changed; variable names and
-  statement starts in the Definition's debug information.
+- A build option that records each statement with the values it changed, and each call and
+  return; variable names and statement starts in the Definition's debug information.
 - The record kept per context up to a size, sent on the protocol's replay and variables messages.
 
 **Done when** tests step forward and back through a recorded stretch of `main` and of a saved
 context, each step with its line and the values it changed; read a waiting context's variables
-by name; and see "earlier steps are no longer kept" once the size is passed.
+by name and its call stack, library frames included; and see "earlier steps are no longer kept" once the size is passed.

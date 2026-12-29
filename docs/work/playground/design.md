@@ -39,13 +39,16 @@ project gets is decided by nothing but the host files its program lists.
   step, which lets exactly one answer or timer through. Pause and step are for the whole program.
 - **Replay and variables.** Code is built to record what it runs: each statement with the values
   it changed. The page steps forward and back through that record, for saved and unsaved code
-  alike, and reads a context's variables by name from it. The record is kept per context up to a
-  size. Nothing ever pauses inside a line.
+  alike, and reads a context's variables by name from it. The record holds calls and returns
+  too, so the call stack is known at every step and at every wait, library frames included. The
+  record is kept per context up to a size; the current stack and variables are kept whatever is
+  dropped. Nothing ever pauses inside a line.
 - **Saves** are observed, not stepped: each commit of a context is an event with its wait.
+  The runtime's own bookkeeping commits are not shown: one save per await the person wrote.
 - **The page frame.** The panels' places, the selection (one context, or everything), going to a
   source line.
 - **Built-in panels**, written on the plug-in contract of §4 so the base exercises it: the
-  debugger (timeline, replay, variables), to answer (held calls), start (call forms), clock,
+  debugger (timeline, replay, variables, call stack), to answer (held calls), start (call forms), clock,
   calls, logs.
 
 Platform features (inboxes, views, roles, a database) are never in the base: their plug-ins are
@@ -200,6 +203,6 @@ site is Preact, so the playground is a page of its own there.
 
 ## 9. Not in this design
 
-Rules and taking a call over from a stand-in; a "go to" palette; the call stack; several runs at
+Rules and taking a call over from a stand-in; a "go to" palette; several runs at
 once; stepping save by save; going back and answering differently; saved sessions and share
 links; annotations on functions in the interface. The frame leaves room for them.
