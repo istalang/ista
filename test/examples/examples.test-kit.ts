@@ -24,10 +24,10 @@ import { renderDiagnostics } from '../../src/foundation/diagnostics/render.ts';
 import { sourceExtension } from '../../src/foundation/language/names/source-files.ts';
 import { testModuleSuffix } from '../../src/foundation/language/well-known/testing.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
+import { diskFiles } from '../../src/project/files/disk-files.ts';
 import { holdsManifestIn } from '../../src/project/package-root.ts';
 import { loadProjectAfter, type Project } from '../../src/project/project.ts';
-import { diskFiles } from '../../src/project/project-files.ts';
-import { findProjectSources, findSources } from '../../src/project/sources.ts';
+import { findProjectSources } from '../../src/project/sources.ts';
 import { longTestTimeout } from '../timeouts.ts';
 
 const examples = fileURLToPath(new URL('../../examples/', import.meta.url));
@@ -69,9 +69,12 @@ const loaded = new Map<string, Project>();
  */
 function examplePackage(folder: string): Project {
   return memo(loaded, folder, () =>
-    loadProjectAfter([...loaded.values()].at(-1)?.program, folder, findProjectSources(folder), {
-      sideRunner,
-    }),
+    loadProjectAfter(
+      [...loaded.values()].at(-1)?.program,
+      folder,
+      findProjectSources(folder, diskFiles),
+      { files: diskFiles, sideRunner },
+    ),
   );
 }
 
@@ -83,7 +86,8 @@ function suiteModulesOf(name: string): readonly ExampleSuite[] {
     const declaring = new Set(
       suitesOf(program, checker).map(({ declaration }) => checker.moduleOf(declaration)),
     );
-    return findSources(folder, testModuleSuffix)
+    return diskFiles
+      .sourcesIn(folder, testModuleSuffix)
       .map((file) => relative(folder, file))
       .filter((module) => declaring.has(projectModuleId(module.slice(0, -sourceExtension.length))))
       .map((module) => ({ folder, module }));

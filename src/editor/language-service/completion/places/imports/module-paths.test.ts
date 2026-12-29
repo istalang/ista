@@ -20,6 +20,7 @@ import {
 } from '../../../../../compiler/program/program.ts';
 import { moduleIdIn } from '../../../../../project/file-loader.test-kit.ts';
 import { fileLoader, locateFile } from '../../../../../project/file-loader.ts';
+import { memoryFiles } from '../../../../../project/files/memory-files.ts';
 import { noPackages } from '../../../../../project/packages/package-layout.ts';
 import type { ProjectFiles } from '../../../../../project/project-files.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
@@ -50,14 +51,9 @@ const loaders = [
 
 /** The project's files, `importer`'s holding `importerText`. */
 function filesWith(importer: string, importerText: string): ProjectFiles {
-  const texts = new Map(
-    project.map((name) => [fileOf(name), name === importer ? importerText : '']),
+  return memoryFiles(
+    new Map(project.map((name) => [fileOf(name), name === importer ? importerText : ''])),
   );
-  return {
-    isFile: (path) => texts.has(path),
-    read: (path) => texts.get(path) ?? '',
-    resolvedPath: () => undefined,
-  };
 }
 
 let previous: Program | undefined;

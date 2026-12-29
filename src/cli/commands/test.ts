@@ -18,9 +18,9 @@ import type { Program } from '../../compiler/program/program.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
+import { diskFiles } from '../../project/files/disk-files.ts';
 import { packageRootOf } from '../../project/package-root.ts';
 import { loadProjectAfter } from '../../project/project.ts';
-import { findSources } from '../../project/sources.ts';
 import { realTime } from '../../runtime/clock.ts';
 import { logLine } from '../../runtime/host/boundary/log-lines.ts';
 import type { TestReport } from '../../runtime/testing/run-tests.ts';
@@ -146,8 +146,11 @@ export function testProgramOf(
   sideRunner: SideProgramRunner,
   snapshot?: Program,
 ) {
-  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd)]);
-  const { program, unloadable } = loadProjectAfter(snapshot, cwd, found.modules, { sideRunner });
+  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd, diskFiles)]);
+  const { program, unloadable } = loadProjectAfter(snapshot, cwd, found.modules, {
+    files: diskFiles,
+    sideRunner,
+  });
   const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
   return { program, unloadable: [...missing, ...unloadable] };
 }
@@ -162,7 +165,7 @@ function testModulesOf(
   for (const path of paths) {
     const stats = statSync(resolve(cwd, path), { throwIfNoEntry: false });
     if (stats?.isDirectory() === true) {
-      modules.push(...findSources(resolve(cwd, path), testModuleSuffix));
+      modules.push(...diskFiles.sourcesIn(resolve(cwd, path), testModuleSuffix));
     } else if (stats?.isFile() === true) {
       modules.push(path);
     } else {

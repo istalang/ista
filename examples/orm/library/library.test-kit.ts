@@ -18,6 +18,7 @@ import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../../../src/foundation/diagnostics/render.ts';
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../../src/foundation/text/line-map.ts';
+import { diskFiles } from '../../../src/project/files/disk-files.ts';
 import { loadProjectAfter } from '../../../src/project/project.ts';
 import type { StartOptions } from '../../../src/runtime/instance-state.ts';
 import {
@@ -53,6 +54,7 @@ let checked: Program | undefined;
 /** The library's package with `text` as the module of a test's program. */
 function loadedWith(text: string): Program {
   checked = loadProjectAfter(checked, import.meta.dirname, [], {
+    files: diskFiles,
     buffers: [{ id: program, label: 'program.ista', read: () => text }],
     sideRunner,
   }).program;

@@ -8,6 +8,7 @@
  */
 
 import { diagnose } from '../../compiler/compile.ts';
+import { diskFiles } from '../../project/files/disk-files.ts';
 import { loadProject } from '../../project/project.ts';
 import { findProjectSources } from '../../project/sources.ts';
 import {
@@ -38,8 +39,8 @@ async function check(
   const { cwd } = environment;
   const { program, unloadable } = loadProject(
     cwd,
-    files.length > 0 ? files : findProjectSources(cwd),
-    { sideRunner: await environment.sideRunner(constantFuel) },
+    files.length > 0 ? files : findProjectSources(cwd, diskFiles),
+    { files: diskFiles, sideRunner: await environment.sideRunner(constantFuel) },
   );
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);

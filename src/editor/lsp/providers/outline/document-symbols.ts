@@ -3,7 +3,7 @@
  * symbols.
  */
 
-import { type DocumentSymbol as LspSymbol, SymbolKind } from 'vscode-languageserver/node';
+import { type DocumentSymbol as LspSymbol, SymbolKind } from 'vscode-languageserver';
 import type { SourceText } from '../../../../foundation/text/source-text.ts';
 import type { SymbolKind as Kind } from '../../../language-service/outline/symbols.ts';
 import { type DocumentSymbol, symbolsOf } from '../../../language-service/outline/symbols.ts';

@@ -34,10 +34,11 @@
 
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
-import { builtModule, releaseModule, type Standalone } from '../../codegen/build/built-module.ts';
+import { builtModule, type Standalone } from '../../codegen/build/built-module.ts';
+import { releaseModule } from '../../codegen/build/release-module.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
-import { toolchainFile } from '../../project/toolchain-files.ts';
+import { toolchainFile } from '../../project/toolchain/toolchain-files.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,

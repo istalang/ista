@@ -5,17 +5,9 @@
  * is read once: the language server loads a project at every edit.
  */
 
-import { readFileSync } from 'node:fs';
-import { toolchainFile } from './toolchain-files.ts';
+import manifest from '../../../package.json' with { type: 'json' };
 
-let version: string | undefined;
-
-/** The toolchain's version, read on first use. */
+/** The toolchain's version. */
 export function toolchainVersion(): string {
-  version ??= versionInManifest();
-  return version;
-}
-
-function versionInManifest(): string {
-  return JSON.parse(readFileSync(toolchainFile('package.json'), 'utf8')).version;
+  return manifest.version;
 }

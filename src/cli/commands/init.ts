@@ -34,9 +34,10 @@ import { createInterface, type Interface } from 'node:readline/promises';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { packageNameOf } from '../../packages/manifest.ts';
 import { packageNameOfRemote } from '../../packages/remote-urls.ts';
+import { diskFiles } from '../../project/files/disk-files.ts';
 import { packageRootOf } from '../../project/package-root.ts';
-import { toolchainFile } from '../../project/toolchain-files.ts';
-import { toolchainVersion } from '../../project/toolchain-version.ts';
+import { toolchainFile } from '../../project/toolchain/toolchain-files.ts';
+import { toolchainVersion } from '../../project/toolchain/toolchain-version.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -106,7 +107,7 @@ function init(template: string, { install }: InitOptions, environment: CliEnviro
     );
     return exitCodes.couldNotRun;
   }
-  const enclosing = packageRootOf(cwd);
+  const enclosing = packageRootOf(cwd, diskFiles);
   try {
     const values = templateValues(cwd);
     for (const file of files) {

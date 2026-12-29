@@ -25,6 +25,7 @@ import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import { failureMessage } from '../../../src/foundation/language/failure-messages.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
+import { diskFiles } from '../../../src/project/files/disk-files.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
 import {
@@ -95,6 +96,7 @@ export function loadedApart(directory: string, path: string, text: string) {
 function loadedOver(previous: ParsedModules, directory: string, path: string, text: string) {
   const id = moduleIdIn(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
+    files: diskFiles,
     buffers: [{ id, label: path, read: () => text }],
     sideRunner: testSideRunner,
     previous,

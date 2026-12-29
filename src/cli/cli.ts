@@ -14,7 +14,7 @@
 
 import { Command, CommanderError } from 'commander';
 import { isSystemError } from '../project/errno.ts';
-import { toolchainVersion } from '../project/toolchain-version.ts';
+import { toolchainVersion } from '../project/toolchain/toolchain-version.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,

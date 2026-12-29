@@ -13,8 +13,9 @@ import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../../../../foundation/diagnostics/render.ts';
+import { diskFiles } from '../../../../project/files/disk-files.ts';
 import { loadProject } from '../../../../project/project.ts';
-import { diskFiles, type ProjectFiles } from '../../../../project/project-files.ts';
+import { overlaidFiles } from '../../../../project/project-files.ts';
 import { testSideRunner } from '../../../../runtime/host/side-program.test-kit.ts';
 import { diagnose } from '../../../compile.ts';
 
@@ -35,11 +36,7 @@ function formsWith(from: string, to: string): string {
 
 /** The errors the library reports with `text` as its `forms.ista`, laid over the disk. */
 function errorsWith(text: string): string {
-  const files: ProjectFiles = {
-    isFile: diskFiles.isFile,
-    read: (path) => (path === forms ? text : diskFiles.read(path)),
-    resolvedPath: diskFiles.resolvedPath,
-  };
+  const files = overlaidFiles(new Map([[forms, text]]), diskFiles);
   const { program } = loadProject(library, [forms], { sideRunner: testSideRunner, files });
   return renderDiagnostics(diagnose(program), isError).join('\n');
 }

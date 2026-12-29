@@ -15,6 +15,7 @@
     "src/stdlib/natives.ts",
     "src/formatter/format.ts",
     "src/documentation/index.ts",
+    "src/editor/lsp/language-server.ts",
     "src/live/program.ts",
     "src/runtime/store.ts",
     "src/runtime/clock.ts",

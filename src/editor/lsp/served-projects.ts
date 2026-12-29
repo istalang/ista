@@ -13,20 +13,21 @@
  *   reach beside its tree (`../shared`), whether its loader serves the file as one of its copies'
  *   modules (file-loader.ts `fileModuleOf`): the same answer the loader gives the program.
  * - Asking makes no project: a root is read through its project's open texts where it has one,
- *   else through the disk alone. It is asked afresh for every request, as which roots lie above a
+ *   else through the server's files alone. It is asked afresh for every request, as which roots lie above a
  *   file is the disk's to say, and each root's layout is kept by its manifest and lockfile anyway.
  */
 
-import { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname } from 'pathe';
+import type { InitializeParams } from 'vscode-languageserver';
 import { packageOfModule } from '../../compiler/program/module-ids.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { fileModuleOf } from '../../project/file-loader.ts';
-import { manifestRootOf } from '../../project/package-root.ts';
-import type { ProjectOptions } from '../../project/project.ts';
+import { manifestRootOf, packageRootOf } from '../../project/package-root.ts';
+import type { PackageReading } from '../../project/packages/manifests.ts';
+import type { ProjectFiles } from '../../project/project-files.ts';
 import { Workspace } from '../language-service/workspace.ts';
-import { projectDocuments, type ServedProject } from './locations.ts';
+import { fileOfUri, projectDocuments, type ServedProject } from './locations.ts';
 import { editorView, projectProgramLoader } from './project-loader.ts';
 
 /** The projects of one server, each found by a document's URI. */
@@ -38,28 +39,40 @@ export interface ServedProjects {
 }
 
 /**
- * The projects of a server whose workspace folder's package is at `root`, their constants' calls
- * run on `sideRunner`, so the editor shows what a build reports of them.
+ * The projects of a server for what a client opened: the package its first workspace folder lies
+ * in (package-root.ts), or `cwd`'s when it names none, as a server run in a project's directory.
  */
-export function servedProjects(
-  root: string,
-  sideRunner: ProjectOptions['sideRunner'],
+export function openedProjects(
+  { workspaceFolders, rootUri }: Pick<InitializeParams, 'workspaceFolders' | 'rootUri'>,
+  cwd: string,
+  reading: PackageReading,
 ): ServedProjects {
+  const uri = workspaceFolders?.[0]?.uri ?? rootUri;
+  const opened = uri === undefined || uri === null ? undefined : fileOfUri(uri);
+  return servedProjects(packageRootOf(opened ?? cwd, reading.files), reading);
+}
+
+/**
+ * The projects of a server whose workspace folder's package is at `root`, read through
+ * `reading`: its files, and the side runner its constants' calls run on, so the editor shows what
+ * a build reports of them.
+ */
+export function servedProjects(root: string, reading: PackageReading): ServedProjects {
   const byRoot = new Map<string, ServedProject>();
   const projectAt = (packageRoot: string) =>
     memo(byRoot, packageRoot, () => {
-      const workspace = new Workspace(projectProgramLoader(packageRoot, sideRunner));
+      const workspace = new Workspace(projectProgramLoader(packageRoot, reading));
       return {
         workspace,
-        documents: projectDocuments(packageRoot, () => workspace.openTexts, sideRunner),
+        documents: projectDocuments(packageRoot, () => workspace.openTexts, reading),
       };
     });
   /**
    * How the package at `packageRoot` is seen now, making no project for it: through its project's
-   * open texts, else the disk alone, read afresh, as nothing keeps such a root's view.
+   * open texts, else the server's files alone, read afresh, as nothing keeps such a root's view.
    */
   const viewOf = (packageRoot: string) =>
-    editorView(packageRoot, byRoot.get(packageRoot)?.workspace.openTexts ?? new Map(), sideRunner);
+    editorView(packageRoot, byRoot.get(packageRoot)?.workspace.openTexts ?? new Map(), reading);
   /** Whether the package at `packageRoot` serves `file` as a module of one of its copies. */
   const servesAsCopy = (packageRoot: string, file: string) => {
     const { files, packages } = viewOf(packageRoot);
@@ -68,15 +81,14 @@ export function servedProjects(
   };
   /** The root of the package `file` belongs to; undefined where no manifest is above it. */
   const packageRootOfFile = (file: string) => {
-    const nearest = manifestRootOf(dirname(file));
-    const enclosing = nearest === undefined ? [] : enclosingRootsOf(nearest);
+    const nearest = manifestRootOf(dirname(file), reading.files);
+    const enclosing = nearest === undefined ? [] : enclosingRootsOf(nearest, reading.files);
     const linking = [...enclosing, ...(nearest === root || enclosing.includes(root) ? [] : [root])];
     return linking.find((each) => servesAsCopy(each, file)) ?? nearest;
   };
   return {
     of: (uri) => {
-      const url = URL.parse(uri);
-      const file = url?.protocol === 'file:' ? fileURLToPath(url) : undefined;
+      const file = fileOfUri(uri);
       return projectAt((file === undefined ? undefined : packageRootOfFile(file)) ?? root);
     },
     all: () => [...byRoot.values()],
@@ -84,11 +96,11 @@ export function servedProjects(
 }
 
 /** The package roots strictly above the package root `packageRoot`, nearest first. */
-function enclosingRootsOf(packageRoot: string): readonly string[] {
+function enclosingRootsOf(packageRoot: string, files: ProjectFiles): readonly string[] {
   const roots: string[] = [];
   for (let current = packageRoot; ; ) {
     const parent = dirname(current);
-    const enclosing = parent === current ? undefined : manifestRootOf(parent);
+    const enclosing = parent === current ? undefined : manifestRootOf(parent, files);
     if (enclosing === undefined) {
       return roots;
     }

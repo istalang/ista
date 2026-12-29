@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diagnoseModule } from '../../../../src/compiler/compile.ts';
 import { moduleIdIn } from '../../../../src/project/file-loader.test-kit.ts';
+import { diskFiles } from '../../../../src/project/files/disk-files.ts';
 import { loadProject } from '../../../../src/project/project.ts';
 import { overlaidFiles } from '../../../../src/project/project-files.ts';
 import { testSideRunner } from '../../../../src/runtime/host/side-program.test-kit.ts';
@@ -154,7 +155,7 @@ const texts = new Map(
 
 const { program } = loadProject(uikit, [...texts.keys()], {
   sideRunner: testSideRunner,
-  files: overlaidFiles(texts),
+  files: overlaidFiles(texts, diskFiles),
 });
 
 /** The errors checking case `name`'s module reports. */

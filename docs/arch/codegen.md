@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-14
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -176,7 +176,8 @@ for each wait (docs/arch/runtime.md, "Waits"), never from code written per call.
 ## Release builds
 
 A built module (`build/built-module.ts`) embeds the run tables and the code; a debug build's code
-carries its debug information as JSON. `ista build --release` (`releaseModule`) embeds the same tables,
-leaves the debug information out, and minifies the whole module with swc (`@swc/core`, a runtime
-dependency of the CLI only: the runtime library never imports it). With no debug information the run reads no
+carries its debug information as JSON. `ista build --release` (`releaseModule`, `build/release-module.ts`) embeds the same tables,
+leaves the debug information out, and minifies the whole module with swc (`@swc/core`, a native addon
+and a runtime dependency of the CLI only: that one module imports it, so the runtime library and a
+debug build made in a browser never do). With no debug information the run reads no
 stack for a trace, and every trace is empty (spec §12).

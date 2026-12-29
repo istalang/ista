@@ -15,7 +15,7 @@ import { longTestTimeout } from '../../test/timeouts.ts';
 import { testProgramOf } from '../cli/commands/test.ts';
 import { encodeDefinition } from '../definition/definition.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
-import { toolchainFile } from '../project/toolchain-files.ts';
+import { toolchainFile } from '../project/toolchain/toolchain-files.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { checkedStd, stdProgramApart, stdProgramOf } from './binder/bind.test-kit.ts';
 import { compileProgram, compileTests, diagnose } from './compile.ts';

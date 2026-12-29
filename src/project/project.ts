@@ -8,11 +8,12 @@
  * modules, with the prelude (§13.1), and the checks of the manifest and lockfile beside the
  * compiler's. The roots an app names are read with the same file loader its imports use, so "no
  * such file" has one meaning; a root that is the source of one of the toolchain's std modules
- * (toolchain-files.ts) is that std module, its text taken from the disk in place of the shipped one,
- * so a std developer checks and runs what they edited, and the program never holds it twice.
+ * (toolchain/toolchain-files.ts) is that std module, its text taken from the disk in place of the
+ * shipped one, so a std developer checks and runs what they edited, and the program never holds it
+ * twice.
  */
 
-import { join, resolve } from 'node:path';
+import { join, resolve } from 'pathe';
 import { checkerOf } from '../compiler/compile.ts';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import {
@@ -38,9 +39,8 @@ import { hostFileOf } from './packages/host-files.ts';
 import { packageLayoutOf } from './packages/layout-reading.ts';
 import { lockfileAt } from './packages/manifests.ts';
 import type { PackageLayout } from './packages/package-layout.ts';
-import { diskFiles, type ProjectFiles } from './project-files.ts';
-import { stdModuleSourcedAt } from './toolchain-files.ts';
-import { toolchainVersion } from './toolchain-version.ts';
+import type { ProjectFiles } from './project-files.ts';
+import { toolchainVersion } from './toolchain/toolchain-version.ts';
 
 /** A path an app named that loads no module, as given, and why. */
 export interface Unloadable {
@@ -72,7 +72,7 @@ export interface ProjectOptions {
   /** The package root, `/pkg`: by default, that of the package `cwd` lies in (package-root.ts). */
   readonly root?: string;
   /** Where the project's texts come from: the disk, unless an editor lays its documents over it. */
-  readonly files?: ProjectFiles;
+  readonly files: ProjectFiles;
   /** Std module sources in place of the shipped ones, for the loader and the roles alike. */
   readonly std?: StdSources;
   /** The program last loaded, whose unchanged trees the new one reuses, an editor's snapshot; by default the std's (`stdBase`). */
@@ -102,7 +102,7 @@ export function loadProject(
   cwd: string,
   paths: readonly string[],
   {
-    files = diskFiles,
+    files,
     root,
     std,
     previous = stdBase(),
@@ -120,7 +120,7 @@ export function loadProject(
     return {
       path,
       file,
-      stdName: files.isFile(file) ? stdModuleSourcedAt(file, files) : undefined,
+      stdName: files.isFile(file) ? files.stdModuleAt(file) : undefined,
     };
   });
   const stdSources = { ...(std ?? stdModuleSources), ...stdSourcesAmong(named, files) };

@@ -40,6 +40,7 @@ import { type Lock, sameSource } from '../../../../packages/lock.ts';
 import type { Manifest, Source } from '../../../../packages/manifest.ts';
 import { lockText } from '../../../../packages/schema/codec/lock.ts';
 import { type LinkChange, linkEdits } from '../../../../packages/schema/manifest-edits.ts';
+import { diskFiles } from '../../../../project/files/disk-files.ts';
 import {
   lockFileName,
   manifestFileName,
@@ -52,8 +53,7 @@ import {
   readManifest,
 } from '../../../../project/packages/manifests.ts';
 import { loadProject } from '../../../../project/project.ts';
-import { diskFiles, overlaidFiles } from '../../../../project/project-files.ts';
-import { findSources } from '../../../../project/sources.ts';
+import { overlaidFiles } from '../../../../project/project-files.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../../../command.ts';
 import { PackageError, reportingPackageErrors } from './package-error.ts';
 import { linksRefusal, type PendingPackage, resolvePackages } from './resolve.ts';
@@ -99,7 +99,7 @@ export async function syncPackages(
 ): Promise<ExitCode> {
   const sideRunner = await environment.sideRunner();
   return reportingPackageErrors(environment, () => {
-    const read = rootPackage(environment.cwd, { sideRunner });
+    const read = rootPackage(environment.cwd, { files: diskFiles, sideRunner });
     const edited =
       change.links === undefined ? read : editedLinks(read, change.links(read.manifest));
     const unshared = withoutSharing(edited.manifest);
@@ -127,7 +127,7 @@ export async function syncPackages(
 
 /** The root package `cwd` lies in; a PackageError when its manifest or lock doesn't read. */
 function rootPackage(cwd: string, reading: PackageReading): RootPackage {
-  const root = packageRootOf(cwd);
+  const root = packageRootOf(cwd, diskFiles);
   const manifest = readManifest(root, reading);
   if (manifest.kind === 'none') {
     throw new PackageError(`no ${manifestFileName} here or above; \`ista init\` writes one.`, {
@@ -166,10 +166,7 @@ function editedLinks(read: RootPackage, change: LinkChange): RootPackage {
   const files =
     text === undefined
       ? undefined
-      : overlaidFiles(
-          new Map([[join(read.root, manifestFileName), text]]),
-          read.reading.files ?? diskFiles,
-        );
+      : overlaidFiles(new Map([[join(read.root, manifestFileName), text]]), read.reading.files);
   const reading = files === undefined ? undefined : { ...read.reading, files };
   const reread = reading === undefined ? undefined : readManifest(read.root, reading);
   if (reading === undefined || reread?.kind !== 'read') {
@@ -273,7 +270,11 @@ function listExterns(
 ): void {
   for (const folder of folders) {
     const at = join(root, folder);
-    const { program } = loadProject(at, findSources(at, sourceExtension), { root: at, sideRunner });
+    const { program } = loadProject(at, diskFiles.sourcesIn(at, sourceExtension), {
+      files: diskFiles,
+      root: at,
+      sideRunner,
+    });
     const copies = [...lock].flatMap(([copy, locked]) =>
       packageFolderOf(locked) === folder ? [copy] : [],
     );

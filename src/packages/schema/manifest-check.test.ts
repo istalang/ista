@@ -16,6 +16,7 @@ import {
 } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { textOf } from '../../foundation/text/span.ts';
+import { diskFiles } from '../../project/files/disk-files.ts';
 import { rootManifest } from '../../project/package-root.ts';
 import { readManifest } from '../../project/packages/manifests.ts';
 import { loadProject } from '../../project/project.ts';
@@ -54,7 +55,10 @@ function manifestProject(text: string): string {
 /** The program of a project whose manifest is `text`, rooted at the manifest. */
 function manifestProgram(text: string) {
   const root = manifestProject(text);
-  return loadProject(root, [join(root, 'package.ista')], { sideRunner: testSideRunner }).program;
+  return loadProject(root, [join(root, 'package.ista')], {
+    files: diskFiles,
+    sideRunner: testSideRunner,
+  }).program;
 }
 
 /** What diagnosing the manifest `text` reports. */
@@ -78,6 +82,7 @@ describe('a manifest', () => {
     );
     const root = manifestProject(text);
     const { program } = loadProject(root, [join(root, 'package.ista')], {
+      files: diskFiles,
       sideRunner: testSideRunner,
     });
     const { source, diagnostics } = diagnoseModule(program, rootManifest);
@@ -86,7 +91,7 @@ describe('a manifest', () => {
       packageDiagnostics.staleLock.code,
       packageDiagnostics.staleLock.code,
     ]);
-    const read = readManifest(root, { sideRunner: testSideRunner });
+    const read = readManifest(root, { files: diskFiles, sideRunner: testSideRunner });
     const manifest = read.kind === 'read' ? read.value : undefined;
     expect(manifest?.homepage).toBe('https://acme.example');
     expect(manifest?.programs).toEqual(
@@ -106,6 +111,7 @@ describe('a manifest', () => {
 
   it('reads `none` for a homepage left out, and no programs or links', () => {
     const read = readManifest(manifestProject(manifestText(...required)), {
+      files: diskFiles,
       sideRunner: testSideRunner,
     });
     const manifest = read.kind === 'read' ? read.value : undefined;

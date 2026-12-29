@@ -5,7 +5,8 @@
 
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
+import { builtModule } from '../codegen/build/built-module.ts';
+import { releaseModule } from '../codegen/build/release-module.ts';
 import { reachedFromStarts } from '../definition/analysis/reached.test-kit.ts';
 import {
   deliveryOf,

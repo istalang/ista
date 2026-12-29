@@ -16,7 +16,8 @@ import {
   runTablesOf,
 } from '../../definition/run/run-tables.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { builtModule, releaseModule } from './built-module.ts';
+import { builtModule } from './built-module.ts';
+import { releaseModule } from './release-module.ts';
 
 const { definition } = encodedLines(
   "from '/std/log' import * as log",

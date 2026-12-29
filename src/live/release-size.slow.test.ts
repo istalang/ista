@@ -56,7 +56,7 @@
 
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { releaseModule } from '../codegen/build/built-module.ts';
+import { releaseModule } from '../codegen/build/release-module.ts';
 import { sizeOf, supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */

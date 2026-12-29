@@ -21,10 +21,9 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative } from 'pathe';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { type PackageFile, vendorFolderName } from '../../../../packages/hash.ts';
-import { slashedPath } from '../../../../project/project-files.ts';
 import { folderPathOf } from '../../../../project/vendor/vendored.ts';
 import { PackageError } from './package-error.ts';
 
@@ -55,7 +54,7 @@ export function vendoredFolders(root: string): readonly string[] {
       if (entry.isDirectory()) {
         const path = join(folder, entry.name);
         if (packageFolderName.test(entry.name)) {
-          found.push(slashedPath(relative(root, path)));
+          found.push(relative(root, path));
         } else {
           walk(path);
         }

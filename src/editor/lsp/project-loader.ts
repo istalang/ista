@@ -21,21 +21,17 @@
  * reads only what moved on disk, and reuses the tree of every file left alike.
  */
 
-import { join } from 'node:path';
+import { join } from 'pathe';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { LocatedModule } from '../../compiler/program/program.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { fileOfModule, type ProjectPlace } from '../../project/file-loader.ts';
 import { lockFileName, manifestFileName } from '../../project/package-root.ts';
 import { packageLayoutOf } from '../../project/packages/layout-reading.ts';
+import type { PackageReading } from '../../project/packages/manifests.ts';
 import { noPackages, type PackageLayout } from '../../project/packages/package-layout.ts';
 import { loadProject, type ProjectOptions } from '../../project/project.ts';
-import {
-  DiskReadings,
-  diskFiles,
-  overlaidFiles,
-  type ProjectFiles,
-} from '../../project/project-files.ts';
+import { overlaidFiles, type ProjectFiles } from '../../project/project-files.ts';
 import { findProjectSources } from '../../project/sources.ts';
 import type { OpenTexts, ProgramLoader } from '../language-service/workspace.ts';
 
@@ -46,23 +42,6 @@ interface EditorView {
   /** The files the open documents stand for. */
   readonly openFiles: readonly string[];
 }
-
-/** How many files' texts are kept: as many as a large project holds. */
-const keptTexts = 10_000;
-
-/**
- * The texts of the files on disk every editor view reads, each read again only once its file
- * changes (`DiskReadings`), so a file left alike gives back the very text it gave before, whose tree
- * a build then reuses at a glance: reading the files nobody has open at every keystroke cost most of
- * a build.
- */
-const diskTexts = new DiskReadings<string>(keptTexts);
-
-const disk: ProjectFiles = {
-  isFile: diskFiles.isFile,
-  read: (path) => diskTexts.read(path, () => ({ value: diskFiles.read(path), paths: [path] })),
-  resolvedPath: diskFiles.resolvedPath,
-};
 
 /** The root package's own open texts, by set of open texts and root: they place no copy's. */
 const ownTexts = new WeakMap<OpenTexts, Map<string, ReadonlyMap<string, string>>>();
@@ -79,13 +58,13 @@ const views = new WeakMap<OpenTexts, Map<string, WeakMap<PackageLayout, EditorVi
 export function editorView(
   root: string,
   open: OpenTexts,
-  sideRunner: ProjectOptions['sideRunner'],
+  { files, sideRunner }: PackageReading,
 ): EditorView {
   const byRoot = memo(ownTexts, open, () => new Map<string, ReadonlyMap<string, string>>());
   const own = memo(byRoot, root, () =>
     openFilesOf(open, { root, cwd: root, packages: noPackages }),
   );
-  const packages = layoutOf(root, overlaidFiles(own, disk), sideRunner);
+  const packages = layoutOf(root, overlaidFiles(own, files), sideRunner);
   const byRootOfView = memo(
     views,
     open,
@@ -94,7 +73,7 @@ export function editorView(
   const byLayout = memo(byRootOfView, root, () => new WeakMap<PackageLayout, EditorView>());
   return memo(byLayout, packages, () => {
     const texts = openFilesOf(open, { root, cwd: root, packages });
-    return { files: overlaidFiles(texts, disk), packages, openFiles: [...texts.keys()] };
+    return { files: overlaidFiles(texts, files), packages, openFiles: [...texts.keys()] };
   });
 }
 
@@ -143,19 +122,16 @@ function openFilesOf(open: OpenTexts, place: ProjectPlace): ReadonlyMap<string, 
 }
 
 /** The loader of the project at `root`, its constants' calls run on `sideRunner`. */
-export function projectProgramLoader(
-  root: string,
-  sideRunner: ProjectOptions['sideRunner'],
-): ProgramLoader {
+export function projectProgramLoader(root: string, reading: PackageReading): ProgramLoader {
   return (open, previous) => {
-    const { files, packages, openFiles } = editorView(root, open, sideRunner);
-    const roots = [...findProjectSources(root), ...openFiles];
+    const { files, packages, openFiles } = editorView(root, open, reading);
+    const roots = [...findProjectSources(root, files), ...openFiles];
     return loadProject(root, roots, {
       files,
       packages,
       previous,
       buffers: unsavedBuffers(open),
-      sideRunner,
+      sideRunner: reading.sideRunner,
     }).program;
   };
 }
