@@ -31,6 +31,7 @@ import { Instances } from './compiled/instances.ts';
 import type { CompiledProgram } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
 import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
+import { Recorder } from './compiled/recording/recorder.ts';
 import { Traces } from './compiled/traces.ts';
 import { ValueBuilders } from './compiled/value-builders.ts';
 import { Executions, PARKED, STOP, STOPPED } from './executions/executions.ts';
@@ -98,6 +99,8 @@ export class Run {
   readonly heldCalls = new HeldCalls();
   readonly endWatches: EndWatches;
   readonly executions: Executions;
+  /** What a recording build's code tells its record through, and the run with it. */
+  readonly recorder: Recorder;
   readonly slots: Slots;
   readonly traces: Traces;
   /** The calls compiled code makes through a function value of a few arguments. */
@@ -146,6 +149,7 @@ export class Run {
       settle: (future, value) => this.settleArrived(future, value),
       newId: this.newId,
     });
+    this.recorder = new Recorder(seams.recording, (reference) => this.places.deref(reference));
     this.executions = new Executions({
       tables,
       instance: this.instance,
@@ -156,6 +160,7 @@ export class Run {
       settle: (future, value) => this.settle(future, value),
       startedTransients: () => this.transients.started(),
       guarded: (run) => this.#guard.guarded(run),
+      recorder: this.recorder.tells ? this.recorder : undefined,
     });
     this.#natives = bindNatives(this, seams);
     this.notAtBuild = (index) => {
@@ -263,6 +268,7 @@ export class Run {
   timer(at: bigint): Future {
     const future = new Future(this.newId());
     this.timers.add({ at, future });
+    this.recorder.noted(future.object, { kind: 'timer', until: at });
     return future;
   }
 
@@ -276,6 +282,7 @@ export class Run {
 
   /** How a host fills `future`, the pending future of the extern being called here (§17.2). */
   filling(future: Future): HostFilling {
+    this.recorder.noted(future.object, { kind: 'call' });
     return this.arrivals.filling(this, future, stackSite("the host extern's call"));
   }
 

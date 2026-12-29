@@ -104,6 +104,11 @@ function write(resident: Resident, seams: CommitSeams): void {
   }
   resident.status = snapshot.status;
   resident.committed = snapshot;
+  // A panicked segment commits the instance as it stood before: its record is dropped as it is
+  // read back.
+  if (snapshot.status.kind !== 'panicked') {
+    resident.run.recorder.saved();
+  }
 }
 
 /** Commits `resident`, terminated (§12), holding nothing. */

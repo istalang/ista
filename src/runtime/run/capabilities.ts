@@ -130,6 +130,7 @@ function contextsOf(run: Run): NativeContexts {
     },
     call: (_runtime, call) => {
       const future = new Future(run.newId());
+      run.recorder.noted(future.object, { kind: 'context', name: call.key });
       run.world.call(run, call, future);
       return future as unknown as Value;
     },

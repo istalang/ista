@@ -548,6 +548,10 @@
       "src/compiler/checker/types/type/functions/words-taken.ts"
     ],
     "max-entries-for": [
+      // One file per family of instructions (data, places, control, calls, suspension, lifetimes,
+      // primitives' operations, a recording build's), beside what defines one, the union of them
+      // and what each does to ownership.
+      "src/definition/instructions=11",
       // The formatter's entry and printer seam, one printer module per family of constructs, its layout
       // and comment folders, and normalized code, the canonical text source identity is spelled from.
       "src/formatter=11",
@@ -726,8 +730,9 @@
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
       // The flow IR's node vocabulary: its ids, values, operations and what a `make` makes, blocks,
-      // function and the parameters it takes, and how a call fills its context.
-      "src/compiler/checker/surface/flow/flow-ir.ts=18",
+      // function and the parameters it takes, how a call fills its context, and where a block's
+      // statements begin.
+      "src/compiler/checker/surface/flow/flow-ir.ts=19",
       // What every reader asks of a flow's graph: its blocks, operations, exits, what an operation
       // reads and writes, how the parts of a value made read, and its parameters by their
       // positions, each lookup written once for the rules and lowering.

@@ -30,6 +30,8 @@ interface FunctionSource {
   readonly offset: number;
   readonly offsets: readonly number[];
   readonly bodyStart: number;
+  /** The names of its variables, where it is the person's code in a build that records. */
+  readonly variables?: readonly string[];
 }
 
 export interface ProgramDebug {
@@ -75,6 +77,9 @@ export function sourcesOf(
       offset: entry.span.start,
       offsets: entry.kind === 'code' ? entry.spans.map(({ start }) => start) : [],
       bodyStart: entry.kind === 'code' ? bodyStart(entry) : 0,
+      ...(entry.kind === 'code' && entry.variables !== undefined
+        ? { variables: entry.variables.map(({ name }) => name) }
+        : {}),
     })),
     lineStarts: definition.modules.map(({ lineStarts }) => lineStarts),
   };

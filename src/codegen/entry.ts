@@ -32,6 +32,7 @@ import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './instructions/dictionaries.ts';
 import { byNumber, type EntryScope, type TableSpelling } from './instructions/entry-scope.ts';
 import { emitInstruction, parking, resumed } from './instructions/index.ts';
+import { changesTold, frameBegun } from './instructions/recording.ts';
 import { type RegisterNaming, registerNamesOf } from './registers/names.ts';
 import { unwindingOf } from './registers/unwinding.ts';
 
@@ -57,9 +58,10 @@ export function emitEntry({ naming, spell = byNumber, ...scope }: EntrySource): 
   const { nameOf } = registerNamesOf(entry, naming, { onFrames, unwound: unwinding.unwound });
   const full: EntryScope = { ...scope, spell, classOf, unwinding, nameOf };
   const revisited = jumpedBackTo(entry);
+  const changes = scope.records === 'statements' ? changesTold(full) : () => '';
   const printer: LinePrinter = {
     line: (instruction, at, edges) => {
-      const text = emitInstruction(full, instruction, at, edges);
+      const text = `${emitInstruction(full, instruction, at, edges)}${changes(instruction)}`;
       const units = (revisited.has(at) ? 1 : 0) + builtUnits(instruction);
       return units > 0 ? `${spending(units)} ${text}` : text;
     },
@@ -72,7 +74,7 @@ export function emitEntry({ naming, spell = byNumber, ...scope }: EntrySource): 
     lines.push(text);
     instructions.push(at);
   };
-  for (const opening of openingLines(full)) {
+  for (const opening of [...openingLines(full), ...frameBegun(full)]) {
     line(opening);
   }
   // Registers sharing a name are listed once: the name holds what one of them owns, or nothing.

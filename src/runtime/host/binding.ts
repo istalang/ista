@@ -14,6 +14,7 @@
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
+import type { Recording } from '../run/compiled/recording/recording.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
 import type { InstanceStore } from '../store.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
@@ -35,6 +36,16 @@ export interface HostBinding {
   readonly buildTime?: true;
   /** Called as a run of its prints a trace (run/compiled/traces.ts), for who asks what a run read. */
   readonly traced?: () => void;
+  /**
+   * The stream a run of `instance` tells its record into, where the program is a recording build
+   * and somebody listens: one per instance and kind of run, its durable runs or its live one, the
+   * same one each time it is asked for (run/compiled/recording/recording.ts). A snapshot read in a
+   * world apart is no run of the instance's, and tells nothing.
+   */
+  readonly recording?: (instance: {
+    readonly name: string;
+    readonly durable: boolean;
+  }) => Recording | undefined;
   readonly holderTestMode?: HolderTestMode;
 }
 

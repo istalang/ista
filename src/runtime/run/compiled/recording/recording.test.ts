@@ -1,0 +1,229 @@
+/**
+ * What a recording build tells as it runs (docs/arch/runtime.md, "The record"): `main` and a saved
+ * context, read in order.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../../test/main-programs.test-kit.ts';
+import { emitProgram } from '../../../../codegen/emit.ts';
+import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
+import { builtAs } from '../../../../compiler/recording.test-kit.ts';
+import { encodeDefinition } from '../../../../definition/definition.ts';
+import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
+import { recordedProgram, runMain } from './recording.test-kit.ts';
+import { shownLimits } from './shown.ts';
+
+const summing = lines(
+  'fn double(n: Int) -> Int:',
+  '  n * 2',
+  'live async fn main() -> Int:',
+  '  let total = 0',
+  '  let xs = [1, 2]',
+  '  for x in xs:',
+  '    total += double(x)',
+  '  xs.push(total)',
+  '  let text = "ab".repeat(2)',
+  '  let doubled = xs.map(double)',
+  '  total',
+);
+
+describe('a recording build of main', () => {
+  it('tells each statement with its line and what it changed, each call and its return', async () => {
+    const recorded = recordedProgram(summing);
+    await runMain(recorded);
+    expect(recorded.printed('main')).toEqual([
+      '> /pkg/main.main()',
+      '  4| let total = 0',
+      '    total = 0',
+      '  5| let xs = [1, 2]',
+      '    xs = [1, 2]',
+      '  6| for x in xs:',
+      '  6| for x in xs:',
+      '    x = 1',
+      '  7| total += double(x)',
+      '  > /pkg/main.double(1)',
+      '      n = 1',
+      '    2| n * 2',
+      '  < /pkg/main.double 2',
+      '    total = 2',
+      '  6| for x in xs:',
+      '    x = 2',
+      '  7| total += double(x)',
+      '  > /pkg/main.double(2)',
+      '      n = 2',
+      '    2| n * 2',
+      '  < /pkg/main.double 4',
+      '    total = 6',
+      '  6| for x in xs:',
+      '  8| xs.push(total)',
+      '  > /std/prelude.push<Int>([1, 2], 6) library',
+      '  < /std/prelude.push<Int> ()',
+      '    xs = [1, 2, 6]',
+      '  9| let text = "ab".repeat(2)',
+      '  > /std/strings.repeat("ab", 2) library',
+      '  < /std/strings.repeat "abab"',
+      '    text = "abab"',
+      '  10| let doubled = xs.map(double)',
+      '  > /std/prelude.map<Int, Int, Never>([1, 2, 6], fn /pkg/main.double) library',
+      '    > /pkg/main.double(1)',
+      '        n = 1',
+      '      2| n * 2',
+      '    < /pkg/main.double 2',
+      '    > /pkg/main.double(2)',
+      '        n = 2',
+      '      2| n * 2',
+      '    < /pkg/main.double 4',
+      '    > /pkg/main.double(6)',
+      '        n = 6',
+      '      2| n * 2',
+      '    < /pkg/main.double 12',
+      '  < /std/prelude.map<Int, Int, Never> [2, 4, 12]',
+      '    doubled = [2, 4, 12]',
+      '  11| total',
+      '< /pkg/main.main 6',
+    ]);
+  });
+
+  it('tells a library call as one frame, whatever it calls, and none of its statements', async () => {
+    const recorded = recordedProgram(summing);
+    await runMain(recorded);
+    const events = recorded.events('main');
+    const library = new Set(
+      events.flatMap((event) => (event.kind === 'call' && event.library ? [event.frame] : [])),
+    );
+    const beneath = events.filter(
+      (event) => event.kind === 'call' && event.library && library.has(event.parent ?? -1),
+    );
+    const within = events.filter(
+      (event) => (event.kind === 'statement' || event.kind === 'set') && library.has(event.frame),
+    );
+    expect([library.size, beneath, within]).toEqual([3, [], []]);
+  });
+
+  it('cuts a large value at a size, saying how large it is', async () => {
+    const recorded = recordedProgram(
+      lines(
+        'live async fn main() -> Int:',
+        '  let long = "abc".repeat(500)',
+        '  let many = [0]',
+        '  while many.length() < 1000:',
+        '    many.push(7)',
+        '  many.length()',
+      ),
+    );
+    await runMain(recorded);
+    const sets = recorded.events('main').flatMap((event) => (event.kind === 'set' ? [event] : []));
+    const [long, many] = [sets.at(0)?.value, sets.at(-1)?.value];
+    expect([long, many]).toMatchObject([
+      { kind: 'text', length: 1500 },
+      { kind: 'array', length: 1000 },
+    ]);
+    const { start } = long as { readonly start: string };
+    const { items } = many as { readonly items: readonly unknown[] };
+    expect([start.length, items.length]).toEqual([shownLimits.text, shownLimits.parts - 1]);
+  });
+
+  it('tells a future by what it is of, and an async call by its frame while it runs', async () => {
+    const recorded = recordedProgram(
+      lines(
+        "from '/std/time' import * as time",
+        'async fn later(n: Int) -> Int:',
+        '  let timer = time.delay(2h)',
+        '  n + 1',
+        'live async fn main() -> Int:',
+        '  await later(1)',
+      ),
+    );
+    await runMain(recorded);
+    expect(recorded.printed('main').filter((line) => line.includes('timer'))).toEqual([
+      '    3| let timer = time.delay(2h)',
+      '    < /std/time.delay<#/std/prelude.Live<>> future of timer',
+      '      timer = future of timer',
+    ]);
+  });
+
+  it('runs with nobody listening as it does when listened to', async () => {
+    const { definition } = recordedProgram(summing);
+    const ended = await startToEnd(testRuntime(), encodeDefinition(definition));
+    expect(ended).toEqual({ kind: 'finished', outcome: '6' });
+  });
+});
+
+const recorderNamed = /\brec\b|recorder/u;
+
+/** `main` calling `bump` twice in the context "c", which panics the second time. */
+const counting = lines(
+  runtimeImport,
+  'ista const count = new Shared<Int>{value: 0}',
+  'ista fn bump(by: Int) -> Int:',
+  '  count->value += by',
+  '  let now = count->value',
+  '  if now > 100:',
+  '    panic("too many")',
+  '  now',
+  'live async fn main() -> Int:',
+  '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+  '  _ = await rt.call("c") bump(1)',
+  '  _ = await rt.call("c") bump(200)',
+  '  0',
+);
+
+/** The lines of a printed stream telling a statement, a variable, or a frame ending. */
+function withoutCalls(printed: readonly string[]): string[] {
+  return printed.filter((line) => !line.trimStart().startsWith('>'));
+}
+
+describe('a recording build of a saved context', () => {
+  const first = [
+    '  11| _ = await rt.call("c") bump(1)',
+    '      by = 1',
+    '    4| count->value += by',
+    '    < /pkg/main.count shared /std/prelude.Shared {0}',
+    '    5| let now = count->value',
+    '    < /pkg/main.count shared /std/prelude.Shared {1}',
+    '      now = 1',
+    '    6| if now > 100:',
+    '    8| now',
+    '  < /pkg/main.bump 1',
+    '< /pkg/main.main.lambda 1',
+  ];
+  const failed = [
+    '  12| _ = await rt.call("c") bump(200)',
+    '      by = 200',
+    '    4| count->value += by',
+    '    < /pkg/main.count shared /std/prelude.Shared {1}',
+    '    5| let now = count->value',
+    '    < /pkg/main.count shared /std/prelude.Shared {201}',
+    '      now = 201',
+    '    6| if now > 100:',
+    '    7| panic("too many")',
+    '    x /std/prelude.panic',
+    '  x /pkg/main.bump',
+    '  x /pkg/main.main.lambda',
+  ].map((line, at) => (at === 11 ? line.slice(2) : line));
+
+  it('tells its own stream, apart from the run calling it, a panic leaving its frames unreturned', async () => {
+    const recorded = recordedProgram(counting);
+    await runMain(recorded);
+    expect(withoutCalls(recorded.printed('c', 'durable'))).toEqual([...first, ...failed]);
+    expect(recorded.printed('main').some((line) => line.includes('/pkg/main.bump'))).toBe(false);
+  });
+
+  it('tells once a stretch that failed and ran again from the last save', async () => {
+    const recorded = recordedProgram(counting);
+    await runMain(recorded);
+    const saved = recorded.printed('c', 'durable').indexOf('< /pkg/main.main.lambda 1') + 1;
+    await recorded.test.runtime.retry('c');
+    expect(withoutCalls(recorded.printed('c', 'durable'))).toEqual([
+      ...first,
+      `restored, ${saved} kept`,
+      ...failed,
+    ]);
+  });
+});
+
+describe('a build that does not record', () => {
+  it('names no recorder in its code', () => {
+    expect(emitProgram(builtAs(summing, {})).body).not.toMatch(recorderNamed);
+  });
+});

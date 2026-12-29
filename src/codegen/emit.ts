@@ -30,6 +30,7 @@ import {
 import { type EmittedEntry, emitEntry } from './entry.ts';
 import { dictionaryTableLines, itemsOf } from './instructions/dictionaries.ts';
 import { byNumber, type TableSpelling } from './instructions/entry-scope.ts';
+import { isRecording, recordsOf } from './instructions/recording.ts';
 import { constantLines, literal } from './literal.ts';
 import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './program-debug.ts';
 import type { RegisterNaming } from './registers/names.ts';
@@ -121,8 +122,11 @@ export interface Emitting {
 /** The code of `definition`, emitted as `emitting` says. */
 export function emitProgram(
   definition: Definition,
-  { order = [...definition.functions.keys()], naming = 'shared', written }: Emitting = {},
+  { order = [...definition.functions.keys()], naming: asked = 'shared', written }: Emitting = {},
 ): EmittedProgram {
+  // A program that records reads a variable past its register's last use
+  // (instructions/recording.ts).
+  const naming = isRecording(definition) ? 'indexed' : asked;
   const { functions } = definition;
   const kept =
     written === undefined
@@ -195,6 +199,7 @@ export function emittedFunction(
         onFrames: runsOnFrames(entry),
         naming,
         spell,
+        records: recordsOf(definition, entry),
       })
     : undefined;
 }

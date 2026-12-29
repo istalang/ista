@@ -41,6 +41,7 @@ import type {
 } from '../natives/index.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
+import type { Recording } from './compiled/recording/recording.ts';
 import { CallRefused } from './executions/refused-calls.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
@@ -66,6 +67,8 @@ export interface RunSeams {
   readonly buildTime?: true | undefined;
   /** Called as it prints a trace (compiled/traces.ts); nobody asks, without. */
   readonly traced?: (() => void) | undefined;
+  /** The stream a recording build's run tells its record into (compiled/recording/recording.ts). */
+  readonly recording?: Recording | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
   readonly holderTestMode?: HolderTestMode | undefined;
 }
@@ -112,6 +115,7 @@ export function bindNatives(
     );
     const rebindable = rebindsFunctions(run.tables.purpose);
     const { fuel } = run;
+    const recorder = run.recorder.tells ? run.recorder : undefined;
     return ((...given: Value[]) => {
       if (rebindable && !run.slots.startsHere(index)) {
         const answer = run.slots.rebound(index, given);
@@ -136,13 +140,14 @@ export function bindNatives(
         capabilities,
         call: () => current,
       });
+      const told = recorder?.native(index, values);
       try {
         const result = native(values, context);
         if (makes) {
           fuel.spend(elementsIn(result));
         }
         // What it built spends as it enters the run, whatever the native (`adoptBuilt`).
-        return run.lifetimes.adoptBuilt(result, current.removed);
+        return run.recorder.leave(told, run.lifetimes.adoptBuilt(result, current.removed));
       } finally {
         current = outer;
       }

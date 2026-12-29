@@ -1,0 +1,154 @@
+/**
+ * A run's value as the record holds it (events.ts `Shown`).
+ *
+ * - **Cut at a size, never whole.** A statement of a loop tells its collection each pass, and a
+ *   copy of ten thousand items each pass took 78 times as long as the 64 parts kept here. A text is
+ *   cut at its own size.
+ * - **Never held.** Holding the run's own value in the record was rejected: a held value is no
+ *   longer unique, so every write would copy the whole collection, and a disposable would live
+ *   longer than the program says.
+ * - **What has an identity is told by it:** a future, a shared struct, any other object. A shared
+ *   struct's value is shown with it, one level each, since a cycle of them is legal.
+ */
+
+import type { CompositeValue, Value } from '../../../../definition/values/values.ts';
+import { Cell } from '../../objects/cell.ts';
+import { Future } from '../../objects/future.ts';
+import { Reference } from '../../objects/reference.ts';
+import { RunObject } from '../../objects/run-object.ts';
+import type { FutureOf, Shown } from './events.ts';
+
+/** How many parts of one value are shown, and how many characters of a text. */
+export const shownLimits = { parts: 64, text: 400, depth: 8 } as const;
+
+/** What showing a value reads of its run and stream. */
+export interface Showing {
+  /** What `reference` refers to now. */
+  readonly deref: (reference: Reference) => Value;
+  /** What the future with this id is of, where the run said. */
+  readonly futureOf: (id: number) => FutureOf | undefined;
+  /** The frame of the async call running as the execution with this id, where it was told. */
+  readonly frameOf: (execution: number) => number | undefined;
+}
+
+const absent: Shown = { kind: 'absent' };
+const cut: Shown = { kind: 'cut' };
+
+/** `value` as the record holds it; a register holding nothing is `absent`. */
+export function shownOf(value: unknown, showing: Showing): Shown {
+  return new Sized(showing).shown(value, 0);
+}
+
+/** One value being shown: how many of its parts the size still leaves room for. */
+class Sized {
+  readonly #showing: Showing;
+  #left: number = shownLimits.parts;
+
+  constructor(showing: Showing) {
+    this.#showing = showing;
+  }
+
+  shown(value: unknown, depth: number): Shown {
+    this.#left -= 1;
+    if (value === undefined) {
+      return absent;
+    }
+    if (typeof value === 'string') {
+      return value.length > shownLimits.text
+        ? { kind: 'text', start: value.slice(0, shownLimits.text), length: value.length }
+        : value;
+    }
+    if (value === null || typeof value !== 'object') {
+      return value as Shown;
+    }
+    if (value instanceof Reference) {
+      return this.shown(this.#showing.deref(value), depth);
+    }
+    return value instanceof RunObject
+      ? this.#object(value, depth)
+      : this.#composite(value as CompositeValue, depth);
+  }
+
+  #object(object: RunObject, depth: number): Shown {
+    if (object instanceof Future) {
+      const of = this.#showing.futureOf(object.object);
+      const frame =
+        object.execution === undefined ? undefined : this.#showing.frameOf(object.execution.object);
+      return {
+        kind: 'future',
+        id: object.object,
+        ...(of === undefined ? {} : { of }),
+        ...(frame === undefined ? {} : { frame }),
+      };
+    }
+    if (!(object instanceof Cell)) {
+      return { kind: 'object', id: object.object };
+    }
+    // A variable's cell is the variable; a shared struct's is the struct, which has an identity.
+    return object.shared === undefined
+      ? this.shown(object.value, depth)
+      : {
+          kind: 'shared',
+          id: object.object,
+          type: object.shared,
+          value: depth >= shownLimits.depth ? cut : this.shown(object.value, depth + 1),
+        };
+  }
+
+  #composite(value: CompositeValue, depth: number): Shown {
+    switch (value.kind) {
+      case 'array':
+        return {
+          kind: 'array',
+          items: this.#leading(value.elements, depth, (item) => this.shown(item, depth + 1)),
+          length: value.elements.length,
+        };
+      case 'map':
+        return {
+          kind: 'map',
+          entries: this.#leading(
+            value.entries,
+            depth,
+            ([key, held]) => [this.shown(key, depth + 1), this.shown(held, depth + 1)] as const,
+          ),
+          size: value.entries.length,
+        };
+      case 'tuple':
+        return { kind: 'tuple', items: this.#placed(value.elements, depth) };
+      case 'struct':
+        return { kind: 'struct', type: value.type, fields: this.#placed(value.fields, depth) };
+      case 'variant':
+        return {
+          kind: 'variant',
+          type: value.type,
+          variant: value.variant,
+          fields: this.#placed(value.fields, depth),
+        };
+      case 'closure':
+        return { kind: 'function', function: value.function };
+      case 'extern':
+        return { kind: 'object', type: value.type };
+      default:
+        return { kind: 'object', id: value.object };
+    }
+  }
+
+  /** Each of `parts` in its place, one past the size or the depth standing as `cut`. */
+  #placed(parts: readonly unknown[], depth: number): Shown[] {
+    return parts.map((part) =>
+      this.#left <= 0 || depth >= shownLimits.depth ? cut : this.shown(part, depth + 1),
+    );
+  }
+
+  /** The first of `parts` the size leaves room for, none past the depth. */
+  #leading<Part, Told>(parts: readonly Part[], depth: number, one: (part: Part) => Told): Told[] {
+    const told: Told[] = [];
+    for (const part of depth >= shownLimits.depth ? [] : parts) {
+      if (this.#left <= 0) {
+        break;
+      }
+      told.push(one(part));
+    }
+    return told;
+  }
+}

@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-14
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -172,6 +172,16 @@ turns a JavaScript stack into the program's trace through it (`run/compiled/trac
 names the program's frames, not the module's. After a wait the stack holds only the frames since
 the call resumed; the frames awaiting it follow, each at its `park`, read from what the run keeps
 for each wait (docs/arch/runtime.md, "Waits"), never from code written per call.
+
+## Recording
+
+A program whose Definition has an entry listing `variables` records (docs/arch/definition.md, "Recording"): its code tells the run's recorder what it does (`recording.ts`, docs/arch/runtime.md, "The record"). Any other program's code names no recorder, and is what it was.
+
+- Every entry a trace would show tells its frame. A plain entry tells its beginning with its inputs and its return with the value. An entry on a frame record tells its beginning the first time its code runs; the run tells its end, since its code ends by parking, returning, stopping or a panic. `untraced` and `wrapping` entries tell nothing: a call of a wrapper is its function's own.
+- An entry of the person's code (one listing variables) tells also each `statement` as it begins, each variable after an instruction that may have written it, and before a `written` call that its author wrote it, which is what makes a library callee's frame told.
+- A variable is told where it is written: its register, a place or reference rooted at it, a call given a reference to it, any call once a closure took its cell. Comparing every variable after every statement was rejected: it walks every collection each statement.
+- Registers keep one name each, as a debug build's do: a variable is read after the instruction writing it, when a register sharing its name may hold another's.
+- The recorder is read in each entry (`rt.recorder`), not once per program: an entry's text is kept for the programs sharing it (written-functions.ts), and must run in one that doesn't record.
 
 ## Release builds
 
