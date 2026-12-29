@@ -125,6 +125,8 @@ host modules of the platform, or of the library they belong to.
   their answers, timers, saves, waits, the statement record, logs, and each host half's
   messages. The runner is the only thing killed by a stop or a clean start.
 - A plug-in sees neither mode: its host half runs in the runner, its panels in the page.
+- The language service's workspace is the one owner of open texts and their checked program;
+  the session's build is made from it.
 - The editor speaks to the language server as VS Code does. There is one adapter per editor
   feature, the server's own.
 - In the web, choosing another example asks first when the code was edited, then starts clean
@@ -201,12 +203,14 @@ designer's blocks) and anything else it needs.
 | `session.calls` | the recorded calls of its own external calls, each with context, line and state |
 | `session.selection` | the selected context, read and set |
 | `session.contexts` | the contexts, each with its parent, state and waits |
-| `session.report({ count, elsewhere, attention })` | what the frame shows on the panel's tab; `elsewhere` counts items outside the selection |
 | `session.open(panel, item)` | open another panel at one of its items; a panel receives its own as `item` |
 | `session.start`, `session.call` | as the host half's; after the run ended, a start begins clean and a call is refused |
 | `session.openSource(location)` | go to a source line, in the page |
 | `<Form schema>` | the kit's form for a value of a type |
 
+- The module may also export `report(session)`, a pure function giving `{ count, elsewhere,
+  attention }` for the panel's tab (`elsewhere` counts items outside the selection); the frame
+  calls it, so a tab is right without its panel mounted.
 - After the run ended a panel has only what was last published; `send` is refused.
 - A panel that throws is replaced by its error in its own place, with a way to load it again.
 - The kit names a context by its function and first input, or the function and a number when
@@ -251,6 +255,7 @@ schema constant exportable, which a compiler defect refuses today.
 | One entry that makes a program from texts, with the existing assemblers moved onto it | compiler entry |
 | Package exports: compiler, language service, the interface's type, the playground kit | `package.json` |
 | The language server off Node built-ins, taking files through the files seam | `editor/lsp/` |
+| A program with its host modules, which is `ista run`'s today, below the CLI behind the files seam | from `cli/hosts/` |
 | A `playground` layer: both protocols, the session core, the runner | `src/playground/` |
 | `ista dev`: watch, rebuild, the local server, bundling the panels with rolldown | `cli/commands/` |
 | A host module's `playground` export read beside its default | `runtime/host/boundary/`, spec §17.3 |

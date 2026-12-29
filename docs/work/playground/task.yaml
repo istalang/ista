@@ -3,7 +3,7 @@ phases:
     title: Spikes of the unproven seams
     worktree: own
   - id: p1a
-    title: One program entry, exports, the language server off Node
+    title: One program entry, hosts below the CLI, the UI workspace
     needs: [p0]
   - id: p1b
     title: Small runtime and compiler seams
@@ -27,7 +27,11 @@ phases:
   - id: p3
     title: Database plug-in in the ORM example
     needs: [p2a, p2b, p2c]
-  - id: p4
-    title: The statement record
-    needs: [p1c]
+  - id: p4a
+    title: A build that records
+    needs: [p0]
+    worktree: own
+  - id: p4b
+    title: The record in the session
+    needs: [p1c, p4a]
     worktree: own
