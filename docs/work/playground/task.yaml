@@ -3,26 +3,30 @@ phases:
     title: Spikes of the unproven seams
     worktree: own
   - id: p1a
-    title: One program entry, hosts below the CLI, the UI workspace
+    title: One program entry, hosts below the CLI, the language server off Node
     needs: [p0]
   - id: p1b
-    title: Small runtime and compiler seams
+    title: Runtime and compiler seams
     needs: [p0]
     worktree: own
   - id: p1c
     title: Session core
     needs: [p1a, p1b]
+  - id: p1d
+    title: The UI workspace
+    needs: [p0]
+    worktree: own
   - id: p2a
     title: Page kit and built-in panels
-    needs: [p1c]
+    needs: [p1c, p1d]
     worktree: own
   - id: p2b
     title: ista dev
-    needs: [p1c]
+    needs: [p1c, p1d]
     worktree: own
   - id: p2c
     title: Web shell
-    needs: [p1c]
+    needs: [p1c, p1d]
     worktree: own
   - id: p3
     title: Database plug-in in the ORM example

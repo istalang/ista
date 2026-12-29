@@ -17,24 +17,15 @@ Reviews of this plan: `research/plan-review-r1.md`, `research/plan-review-r2.md`
 
 ## Process
 
-- **Spikes first (P0), then nine phases.** The design is unbuilt and crosses the compiler, the
+- **Spikes first (P0, done: `reports/p0.md`), then ten phases** on `contracts.md`. The design is unbuilt and crosses the compiler, the
   runtime, the CLI, a new UI workspace and an example.
-- P0 is five independent spikes run in parallel, each on a side branch that is never merged; it
-  merges documents only. After it the lead amends `design.md` and this plan, writes
-  `contracts.md`, the human approves, and the plan is reviewed again, `contracts.md` included,
-  before P1.
-- `contracts.md` holds everything two phases share, each with its owner: both protocols with
-  their messages (stepping, the statement record and variables; the next step and the held
-  queue, a call's states, the kinds of wait and of answerer, the session id, busy since, dropped
-  steps, references in values), the frame's props and editor slot, a panel module's exports, who
-  writes each transport's page side, the folders of the UI workspace per phase, how a panel
-  shares the page's React, how the built page gets into the package. A phase that needs a
+- P0 was five independent spikes, documents only merged; their patches are kept in
+  `research/spike-patches/` as evidence, redone properly by the phase that owns each.
+- `contracts.md` holds everything two phases share, each with its owner. A phase that needs a
   contract changed asks the lead, who decides and tells the others; consumers stub against it
   and never wait.
-- P1a owns the shared files: `dependency-layers.mjs`, the package exports,
-  `tsconfig.declarations.json`, and the UI workspace's scaffold with its wiring into the root's
-  checks. Later phases add their own lines only.
-- Every phase after P0 is a fork with a cold review and QA. P1a, P1b and P4a run in parallel;
+- Shared files have one owner each (`contracts.md` §1); later phases add their own lines only.
+- Every phase after P0 is a fork with a cold review and QA. P1a, P1b, P1d and P4a run in parallel;
   then P1c; then P2a, P2b, P2c and P4b in parallel, in worktrees of their own.
 - **Each of P2a–P2c is done on its own surface** and skips end-to-end: none runs whole until all
   three are merged. End-to-end is the lead's (below).
@@ -42,8 +33,8 @@ Reviews of this plan: `research/plan-review-r1.md`, `research/plan-review-r2.md`
   the in-process page side; the page holds no state of the run, so what follows adds transports
   and a projection, each tested on its own surface. P0's spikes 1 and 2 are the walking
   skeleton that fixes `contracts.md`.
-- After P0, with the kit's component surface fixed in `contracts.md`, the lead decides whether
-  P2a's panels are cut from its frame and kit into a phase of their own.
+- P2a stays one phase: the panels are the kit's first users, and a kit cut from them would be
+  shaped on a guess.
 - Browser tests use Playwright and live in the nightly tier, as do tests that start `ista dev`.
 - A merge review of the whole branch closes the task. `docs/arch/architecture.md` and
   `docs/reuse/` are updated in the phase that adds what they describe.
@@ -86,45 +77,47 @@ external calls answered by hand, and reading a snapshot. These are what it did n
 **Done when** `reports/p0.md` says, per seam, "held as designed" or what must change, each with
 what was run; and where a spike failed, what was tried.
 
-## P1a · One program entry, hosts below the CLI, the UI workspace
+## P1a · One program entry, hosts below the CLI, the language server off Node
 
-Structure only; no behaviour changes.
+Structure only; no behaviour changes. One commit per move.
 
 - One entry that makes a program from texts. Moved onto it: `project/project.ts`,
   `project/packages/manifests.ts`, `documentation/index.ts`, `documentation/checking.ts`,
   `scripts/profile/inputs.ts`, each on `buildProgram` today. The language service's workspace
-  is the one owner of open texts and their checked program; a build is made from it, never from
-  texts held twice.
+  is the one owner of open texts and their checked program; a build is made from it.
 - **A program with its host modules,** which is `ista run`'s today (`cli/commands/run.ts`,
-  `cli/hosts/program-hosts.ts`: the manifest's hosts, mounted externs, two modules for one
-  extern, the unimplemented extern named), moved below `cli` behind the files seam, with
-  `ista run` on it.
-- Package exports for the compiler, the language service and the interface's type.
-- The language server takes files through the files seam and runs with no Node built-in.
-- The browser shims an example and the site each configure today (`examples/vite.config.ts`
-  `browserConfig`): the need removed, or one fragment exported for all three.
-- The `playground` layer declared; the UI workspace scaffolded empty (package, tsconfig,
-  bundler, component and browser test setup) and wired into the root's `typecheck`, `lint`,
-  `cohesion`, `knip`, `verify` and test tiers. The web shell lives in that workspace; the site
-  only embeds it.
+  `cli/hosts/program-hosts.ts`), moved below `cli`: addresses in; externs, playgrounds and
+  problems out, as data; `ista run` on it.
+- The language server off Node, on a wider files seam (`contracts.md` §5): `serveLanguage`,
+  `servedProjects`, `memoryFiles`; `releaseModule` split from `builtModule`; one spelling of a
+  file's address decided for `@` in a path.
+- Package exports for the compiler, the language service and the interface's type; the
+  `playground` layer declared.
 
 **Done when** the existing suites pass unchanged; none of the listed files assembles a program
 itself; `ista run` composes its hosts through the moved unit, with no second composition left;
-a test runs the language server over in-memory files with no Node built-in imported; `verify`
-covers the empty workspace; and `architecture.md` names the hosts composition's home and the
-workspace.
+a test runs the language server over in-memory files with no Node built-in imported; and
+`architecture.md` names the hosts composition's home.
 
-## P1b · Small runtime and compiler seams
+## P1b · Runtime and compiler seams
 
+- **A paced run:** all the starts of a run in one world; `Driving.admit` for each answer and
+  timer; a context's due timers read and fired by instant.
 - The function name and the person's nearest line on host calls, logs and waits, from what holds
-  them already (`standing.ts`, the traces).
+  them already (`standing.ts`, the traces); **the job link**, so a call a library delegates
+  names the context and line that delegated it.
 - Events, as extensions of `HostReports`, whose `frozen` is already a context's panic: every
-  commit of a context, every wait of a context or of live code.
-- A constant holding `Json` exportable into the interface.
+  commit of a context, told apart from bookkeeping, with the context's parent; every wait of a
+  context or of live code.
+- The language server accepts ranged edits.
+- A constant holding `Json` exportable; an interface build of every exportable public constant.
 
-**Done when** tests read the person's line and function of a host call and of a log made inside
-a library, receive one event per commit with its wait, one per wait of `main`, one for a
-context that panics, and build the ORM shop example's interface with its `schema` constant.
+**Done when** tests: admit two held answers and a timer in a chosen order and see the program
+take them so; start two functions in one run without a context running twice; read the person's
+line and function of a host call, of a log made inside a library and of a call a library
+delegates; receive one event per commit with its wait, one per wait of `main`, one for a context
+that panics; apply a ranged edit; and build the ORM shop's interface with its `schema` constant
+and no constant named.
 
 ## P1c · Session core
 
@@ -132,23 +125,41 @@ context that panics, and build the ORM shop example's interface with its `schema
 - The runner is P1a's program-with-hosts plus the `playground` export: `connect`, `publish`,
   `commands`, `hold`, `describe`, `needsPerson`, `app.start`, `app.call`, `manifest`; several
   panels of one plug-in; spec §17.3. A clean start is a new runner, which loads the modules anew.
-- Held calls, refusal of an unanswerable synchronous one, the record of every call with its line
-  and answerer, logs, contexts with their parents.
-- The clock and pacing of `design.md` §2.3, as a `Driving` on `world-driving` and a `Clock`
-  beside `ManualClock`: held answers and timers, the order of steps, the next step published,
+- Held calls and the one path for answers (`settle`), each answer checked against the call's
+  type; refusal of an unanswerable synchronous call; the record of every call with its line and
+  answerer; logs; contexts with their parents; contexts served after `main` returns.
+- The clock and pacing of `design.md` §2.3, on P1b's paced run and a `Clock` beside
+  `ManualClock`: held answers and timers, the order of steps, the next step published,
   moving time by hand.
-- The run of `design.md` §2.2: how it ends, a clean start, a second start, busy since.
+- The run of `design.md` §2.2: how it ends, a clean start, a second start, busy by ping.
 - Builds, numbered: last good kept, a new one offered or taken; stop by killing the runner.
 - The kit's testing entry: a recording `base` and `session`.
 
 **Done when** tests with no page: hold and answer a call; refuse a start for a synchronous call
 nobody implements, naming it; step one answer or timer at a time and play until a call is held;
 move the clock past two timers and see them fire in order, or held when paused; answer a held
-call with its expected failure and with a crash, the crash ending the run; start clean after a
+call with its expected failure and with a crash, the crash ending the run; have a wrong-shaped
+answer refused; see a context finish after `main` returned; start clean after a
 crash, after a stop and after a run that ended by itself; try again after a `connect` that threw;
 kill an endless loop, reported busy first, and start again clean; switch builds; see a stand-in's
 published state and send it a command; and run a host module with `connect` never called, as
 under `ista run`.
+
+## P1d · The UI workspace
+
+Structure only; needs nothing but P0.
+
+- The `playground/` workspace scaffolded empty (package, tsconfig, bundler, component and
+  browser test setup) and wired into the root's `typecheck`, `lint`, `cohesion`, `knip`,
+  `verify` and test tiers, with its import rule: the package's exports only.
+- The browser shims an example and the site each configure today (`examples/vite.config.ts`
+  `browserConfig`): the need removed, or one fragment exported for all three.
+- The page build's outputs fixed as empty files in their places: the page, React's export
+  names, the import map, the class names (`contracts.md` §6).
+
+**Done when** `verify` covers the empty workspace, a placeholder component test and a
+placeholder nightly browser test run in their tiers, one shim fragment or none remains, and
+`architecture.md` names the workspace.
 
 ## P2a · Page kit and built-in panels
 
@@ -169,18 +180,23 @@ mounted, and a form round-trips every kind of value the interface can describe.
 ## P2b · `ista dev`
 
 - Watch, rebuild, the session in the process, the runner in a worker thread.
-- The local server on this machine with a token made for the run and a session id; serves the
-  built page and the source; bundles the listed host modules' panels with rolldown.
+- The local server on this machine: the token in the address, kept per project in a file only
+  the user reads; a foreign origin or host refused; a session id; a hidden tab's stream closed.
+- Serves the built page and the source as highlighted spans; bundles the listed host modules'
+  panels with rolldown and builds the one stylesheet, rolldown and Tailwind being optional
+  peers named when a project with a panel lacks them.
 
 **Done when** nightly tests, with a test client of the page protocol and a fixture plug-in:
 start `ista dev` on a project, start its `main`, edit a file and read the new build's events;
-reconnect and carry on from the last event; see another session id after a restart; are refused
-without the token; and fetch the fixture's panel bundled.
+reconnect and carry on from the last event; reach a restarted `ista dev` at the same address
+with another session id; are refused without the token or from a foreign origin; fetch the
+fixture's panel bundled and styled; and are told what to install when rolldown is absent.
 
 ## P2c · Web shell
 
 - In the UI workspace: the session in one worker, the runner in a second.
-- Monaco on the language server in the worker; `createPlayground({ examples })`, each example
+- Plain Monaco with its own language-server client, on the server in the worker, Monaco's
+  worker an entry of its own; `createPlayground({ examples })`, each example
   its text, introduction and host modules; asking before edited code is replaced; the code kept
   across a reload; a playground page on the website.
 
@@ -192,14 +208,18 @@ loop without the page freezing; and pick another example, whose host modules rep
 
 - In `examples/orm`'s library: the playground part over the existing driver seam, the library
   depending on no particular database.
-- Two thin host files sharing it: the existing `library/host/sqlite` (Node's own) for `ista dev`
-  and a platform; a WebAssembly SQLite driver for the web, passing the same
+- Two thin host files sharing it: the existing `library/host/sqlite` (Node's own) over a scratch
+  file for `ista dev`; a WebAssembly SQLite driver for the web, passing the same
   `driver.test-kit.ts`.
+- A playground program of the shop, its `main` migrating first, beside the real one and with
+  these hosts; it never reads `environment.ts`.
+- Tables from the schema constant and the ORM's catalogs; statements from the recorded calls,
+  with no new driver member.
 - The panel: tables, rows by page with a total, the statements run with their context, line,
   parameters, duration and failure, the schema as a diagram; its empty states; read only after
   the run ended.
 
-**Done when** the shop example runs in both shells with its tables, statements and schema shown
+**Done when** the shop's playground program runs in both shells with its tables, statements and schema shown
 and starts clean at every clean start, `main` started from the page in `ista dev`; and the
 plug-in is tested on the three surfaces of `design.md` §4.3.
 
@@ -210,16 +230,19 @@ Compiler, definition and codegen only; needs nothing of the session.
 - Variable names and statement starts in the Definition's debug information, written by a
   recording build only, as a structural commit of its own.
 - A build option that records each statement of the person's code with the values it changed,
-  and each call and return with inputs and the returned value, library code as frames only;
-  references for a context, call or timer.
+  and each call and return with inputs and the returned value, library code as frames only, the
+  language's own calls left out; values cut at a size; references for a context, call or timer;
+  a `restored` event; one name per register. Lowering marks statements, codegen adds the hooks,
+  the run receives them.
 
 **Done when** tests run a recording build of `main` and of a saved context and read, in order,
 each statement with its line and the values it changed, each call and return, a library call as
-one frame; and a build without the option is byte for byte what it was.
+one frame; a stretch that failed and ran again recorded once; a large value cut; and a build without the option is byte for byte what it was.
 
 ## P4b · The record in the session
 
-- The record kept per context up to a size, sent on the protocol's replay and variables messages.
+- The record kept per stream as a ring with a folded state at both ends (`contracts.md` §4),
+  sent on the protocol's `steps` and `variables` messages.
 
 **Done when** tests step forward and back through a recorded stretch of `main` and of a saved
 context; read a waiting context's variables by name and its call stack, library frames included;

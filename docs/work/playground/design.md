@@ -12,8 +12,8 @@ tags: [playground, design, plug-ins, hosts]
 
 The final state, not the steps. Evidence is in `research/`. The UI is the designer's canvas, last
 read in `research/ui-design-review-4.md`; where it and this document disagree, §10 and
-`designer-feedback-3.md` say which is followed. Nothing here is built; `plan.md` P0 proves the
-seams first.
+`designer-feedback-3.md` say which is followed. P0's spikes ran every seam (`reports/p0.md`, `research/spike-*.md`); what two phases share is
+spelled out in `contracts.md`.
 
 ## 1. The idea in one paragraph
 
@@ -39,17 +39,19 @@ project gets is decided by nothing but the host files its program lists.
 - One at a time. A run begins at the first start after a clean state and holds everything
   started since: `main` or any start, the contexts with their parent and state, where each
   waits, the program's logs.
-- **A run ends** when it is stopped, when live code panics (a call answered with a crash, a
-  panic of its own), or by itself when nothing is running or waiting. An ended run is ended:
+- Contexts go on after `main` returns: the runner keeps them served for as long as the run lives.
+- **A run ends** when it is stopped, when a call is answered with a crash, when `main` panics,
+  or by itself when nothing is running or waiting. An ended run is ended:
   the page keeps it, read only, and the next start is clean.
 - **A clean start** is a new runner (§3): stand-ins anew, the record emptied, the clock back to
   the real time. Pause or play and what the person typed are kept.
 - Starting `main` while a run lives begins clean; any other start joins the run. Both modes
   offer `main` when the program has one.
 - **Stop** kills the runner, so an endless loop stops too. No cooperative stop exists.
-- **Busy:** a runner that has not answered for some seconds is reported with the time since, so
-  the page can say it may be an endless loop.
-- A context that panics is failed, with its error; the run goes on unless live code awaited it.
+- **Busy:** the session pings the runner; one that has not answered for some seconds is reported
+  with the time since, so the page can say it may be an endless loop. Silence alone says nothing.
+- A context that panics is failed, with its error. `main` panics with it when it awaits that
+  context or still holds its call; otherwise the run goes on.
 
 ### 2.3 Execution control
 
@@ -60,22 +62,28 @@ states for the whole program.
   person (an open held call, or a stand-in saying so), the clock jumps to the next timer.
 - **Paused:** nothing passes. An answer given meanwhile is "answered, held"; a timer that came
   due is "due, held". One step lets exactly one through: held answers first, in the order given,
-  then the earliest timer. The session publishes what the next step is.
+  then the earliest timers, which are one context's timers of one instant together (apart, a
+  `select` could decide as no real run would). The session publishes what the next step is.
 - A step taken while playing pauses first.
 - **Moving the clock by hand:** by an amount, to a time, or to a timer; never back. The timers
-  passed fire in order, or are held when paused.
+  passed fire in order, or are held when paused; a timer let through late fires at the present
+  time.
 - A call is open, answered and held, or done.
 
 ### 2.4 The record: replay, variables, call stack
 
 - Code is built to record what it runs: each statement of the person's code with the values it
-  changed, and each call and return with inputs and the returned value. Library code is recorded
-  as frames only, with no statements, so the call stack is known at every step and wait, library
+  changed, and each call and return with inputs and the returned value. A playground build
+  always records; any other build is byte for byte what it is today. Library code is recorded
+  as frames only, with no statements, and the language's own calls (awaiting, iterating, joining
+  text) not at all, so the call stack is known at every step and wait, library
   frames included, and a library frame has no line of its own.
 - The page steps forward and back through the record, for saved and unsaved code alike, and
   reads a context's variables by name from it. Nothing ever pauses inside a line.
 - A value that is a context, a call or a timer is recorded as a reference; the page shows what
-  it refers to as it is now.
+  it refers to as it is now. Any other value is recorded up to a size and marked as cut beyond it.
+- A stretch that failed and runs again from its last save is recorded once: the record drops
+  what followed that save.
 - Kept by the session, per context up to a size. Steps keep their numbers when earlier ones are
   dropped; the current stack and variables, and the saves, are kept whatever is dropped. All of
   it outlives the run's end, until the next start.
@@ -112,7 +120,7 @@ host modules of the platform, or of the library they belong to.
 | Session: builds, the record of events, pacing, the clock | a worker | the `ista dev` process |
 | Compiler and language server | that worker | that process |
 | Runner: the program, its host modules and their host halves | a second worker | a worker thread |
-| Source | Monaco in the page | the project's files, watched; shown read only |
+| Source | Monaco in the page | the project's files, watched; shown read only, coloured by the language service, with no editor |
 | Programs | examples given to `createPlayground`, each with its text, introduction and host modules | the project's |
 
 - **Page ↔ session:** one protocol of commands and numbered events, over a worker's messages or
@@ -120,15 +128,20 @@ host modules of the platform, or of the library they belong to.
   is a projection of the events, so a test or an agent can drive the same session. What it keeps
   is its own: layout, theme, filters, what was typed.
 - A session has an id. A page that lost the local server reconnects and carries on from its last
-  event; a different id means `ista dev` was restarted, and the page starts over.
+  event; a different id means `ista dev` was restarted, and the page starts over. The page's
+  address survives a restart (§8). A hidden tab closes its stream, so many tabs do not starve
+  each other.
 - **Session ↔ runner:** a second, internal protocol, the same in both modes: external calls and
   their answers, timers, saves, waits, the statement record, logs, and each host half's
   messages. The runner is the only thing killed by a stop or a clean start.
 - A plug-in sees neither mode: its host half runs in the runner, its panels in the page.
 - The language service's workspace is the one owner of open texts and their checked program;
   the session's build is made from it.
-- The editor speaks to the language server as VS Code does. There is one adapter per editor
-  feature, the server's own.
+- The editor is plain Monaco with its own language-server client, speaking to the server as
+  VS Code does. There is one adapter per editor feature, the server's own.
+- One stylesheet serves the page and every panel: `ista dev` builds it over the panels it
+  bundles. Bundling panels needs rolldown and Tailwind, which a project installs only when one
+  of its host modules has a panel; `ista dev` says so when they are missing.
 - In the web, choosing another example asks first when the code was edited, then starts clean
   with that example's host modules, so the panels change with it.
 - A package may hold several programs, so mocks against a real backend is two programs with
@@ -141,7 +154,7 @@ A host module, as today, plus one optional named export:
 ```ts
 // database.ts, a host module of an ORM
 export default {                       // unchanged: the external calls, by key, over JSON
-  '/orm/driver/perform': (sql, parameters) => …,
+  '/pkg/running/externs.execute': (connection, sql, parameters) => …,
 };
 
 export const playground = {
@@ -171,7 +184,7 @@ export const playground = {
 | Member | Meaning |
 | --- | --- |
 | `publish(state)` | the stand-in's observable state, as JSON, for its panels |
-| `commands(handler)` | what the person asked of it in a panel |
+| `commands(handler)` | what the person asked of it in a panel; the handler's result is the command's answer |
 | `hold(call)` | leave an asynchronous call pending until the person answers it |
 | `describe(call, { title, result, answeredBy })` | how one of its calls reads: a title (the SQL), a result in words ("1 row written"), who answered ("you, as Omid") |
 | `needsPerson(open)` | say that something of its own waits for the person, so play holds the clock |
@@ -184,9 +197,11 @@ export const playground = {
 - Only an asynchronous call can be held. A synchronous call that no module implements refuses
   every start, naming it, known as soon as the build and its hosts are loaded; an asynchronous
   one is held by the base and shown in "to answer".
+- An answer is checked against the call's type before it reaches the program: a person's is
+  refused in the form; a module's wrong-shaped one is a crash.
 - **A held call is answered one of three ways:** with a value; with the failure its type
-  expects, when it returns a `Result`; or with a crash, which panics the live code that made it
-  and ends the run, the contexts keeping their last save.
+  expects, when it returns a `Result`; or with a crash, which ends the run, the contexts keeping
+  their last save.
 - A `connect` that throws refuses every start, with its error. Trying again is a new runner.
 
 ### 4.2 What a panel gets
@@ -197,10 +212,10 @@ designer's blocks) and anything else it needs.
 
 | Member | Meaning |
 | --- | --- |
-| `session.state`, `session.send` | its host half's published state, and commands to it |
+| `session.state`, `session.send` | its host half's published state, and commands to it, each answered (a page of rows) |
 | `session.manifest` | the build's interface |
 | `session.run` | the run: none, playing, paused or ended, and its build |
-| `session.calls` | the recorded calls of its own external calls, each with context, line and state |
+| `session.calls` | the recorded calls of its own external calls, each with context, line, state, arguments, answer and duration |
 | `session.selection` | the selected context, read and set |
 | `session.contexts` | the contexts, each with its parent, state and waits |
 | `session.open(panel, item)` | open another panel at one of its items; a panel receives its own as `item` |
@@ -234,8 +249,9 @@ designer's blocks) and anything else it needs.
 
 A plug-in finds what is its own in the build interface: constants of its library's types and
 external calls under its keys, each with a value or signature, a JSON Schema and a source
-location. What a library exports for its plug-in is that library's design: the ORM needs its
-schema constant exportable, which a compiler defect refuses today.
+location. A playground build exports every public constant of the program that can be exported;
+a plug-in picks its own by type. What a library exports for its plug-in is that library's
+design: the ORM needs its schema constant exportable, which a compiler defect refuses today.
 
 ## 6. How the cases fit
 
@@ -243,7 +259,7 @@ schema constant exportable, which a compiler defect refuses today.
 | --- | --- | --- |
 | Clock (built in) | none: time is the session's | time, due timers, moving it |
 | To answer (built in) | none: the base holds the calls | each held call with its form |
-| Database (this task) | SQLite in memory: WebAssembly in the web, Node's own locally | tables, rows, statements, schema |
+| Database (this task) | a scratch SQLite: WebAssembly in the web, Node's own over a temporary file locally | tables, rows, statements, schema |
 | Inbox (platform) | tasks in memory; answers delivered with `app.call` | tasks per person, "act as" |
 | Web requests (later) | holds each request, or answers by a rule | requests, rules, a response form |
 | Screens (platform) | none | the views found, each drawn |
@@ -261,6 +277,9 @@ schema constant exportable, which a compiler defect refuses today.
 | A host module's `playground` export read beside its default | `runtime/host/boundary/`, spec §17.3 |
 | The call site and function name, as the person's nearest line, on host calls, logs and waits | `runtime/host/` |
 | An event on every commit, on every wait of a context or of live code, and on a context's panic | `hosting/`, `runtime/host/` |
+| A paced run: one world for all the starts of a run, and a hook that admits each answer and timer | `runtime/host/` |
+| A delegated call tied to the context and line that delegated it | `runtime/host/` |
+| An interface build that exports every exportable public constant | `definition/formats/`, `cli` |
 | A build that records statements, calls and returns, with variable names and statement starts | `definition/`, `codegen/` |
 | A constant holding `Json` exportable | compiler, constant export |
 
@@ -275,7 +294,9 @@ site is Preact, so the playground is a page of its own there.
 - **Nothing is answered silently.** Every result says who gave it.
 - **One stop:** killing the runner.
 - **Local trust is `ista run`'s:** only the listed host modules are loaded. The local server
-  binds to this machine, takes a token made for that run and serves its own page.
+  binds to this machine, refuses a foreign origin or host, and serves its own page under a token
+  in the address. The token is made once per project and kept in a file only the user can read,
+  so the open page finds a restarted `ista dev`.
 - **In the web, a visitor's program runs in a worker** with only the hosts the page composed.
 
 ## 9. Not in this design
