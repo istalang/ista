@@ -6,9 +6,11 @@
  * and the side runner they stand on, so this module knows no transport and no disk, and imports no
  * Node built-in: the protocol library's neutral entry serves every one of them. Each package is a
  * project of its own (served-projects.ts): a document belongs to the nearest manifest above its
- * file, else to the package the app opened. The client
- * sends each document's whole text on every change: an edit is replaced, never applied, so the
- * workspace's texts can't drift from the editor's.
+ * file, else to the package the app opened.
+ *
+ * A change is applied as the client sends it, a range's new text or the whole text
+ * (document-changes.ts): Monaco's client sends ranges whatever a server announces, so one way of
+ * taking both serves every client, and the server announces the cheaper.
  */
 
 import {
@@ -19,6 +21,7 @@ import {
 } from 'vscode-languageserver';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
+import { changedText } from './document-changes.ts';
 import type { ServedProject } from './locations.ts';
 import { completion } from './providers/completion.ts';
 import { formatting } from './providers/edits/formatting.ts';
@@ -67,7 +70,7 @@ export function serveLanguage(
       provider.register(connection, projects, params.capabilities);
     }
     const capabilities: ServerCapabilities = Object.assign(
-      { textDocumentSync: TextDocumentSyncKind.Full },
+      { textDocumentSync: TextDocumentSyncKind.Incremental },
       ...providers.map((provider) => provider.capabilities),
     );
     return { capabilities, serverInfo: { name: 'ista' } };
@@ -92,10 +95,9 @@ function syncDocuments(connection: Connection, projects: ServedProjects): void {
     write(textDocument.uri, textDocument.text);
   });
   connection.onDidChangeTextDocument(({ textDocument, contentChanges }) => {
-    const change = contentChanges.at(-1);
-    if (change !== undefined) {
-      write(textDocument.uri, change.text);
-    }
+    const { workspace, documents } = projects.of(textDocument.uri);
+    const before = workspace.openTexts.get(documents.moduleOf(textDocument.uri));
+    write(textDocument.uri, changedText(before ?? '', contentChanges));
   });
   connection.onDidCloseTextDocument(({ textDocument }) => {
     const project = projects.of(textDocument.uri);

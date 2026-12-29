@@ -25,7 +25,7 @@ import { programModule } from '../../compiler/program/modules.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import { type AnchoredSpan, spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { stdScheme } from '../../foundation/language/well-known/std-paths.ts';
-import { lineMapOf } from '../../foundation/text/line-map.ts';
+import { type LineMap, lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { fileOfModule, moduleIdOfFile } from '../../project/file-loader.ts';
@@ -168,12 +168,21 @@ export function rangeOf(source: SourceText, span: Span): Range {
 
 /** The span `range` covers in `source`: `rangeOf` read back. */
 export function spanOf(source: SourceText, range: Range): Span {
-  return { start: offsetOf(source, range.start), end: offsetOf(source, range.end) };
+  return spanOfRange(lineMapOf(source), range);
+}
+
+/** The span `range` covers in the text `lines` maps. */
+export function spanOfRange(lines: LineMap, range: Range): Span {
+  return { start: offsetIn(lines, range.start), end: offsetIn(lines, range.end) };
+}
+
+function offsetIn(lines: LineMap, position: Position): number {
+  return lines.offsetAt({ line: position.line, column: position.character });
 }
 
 /** The offset `position` stands at in `source`. */
 function offsetOf(source: SourceText, position: Position): number {
-  return lineMapOf(source).offsetAt({ line: position.line, column: position.character });
+  return offsetIn(lineMapOf(source), position);
 }
 
 /** The module a request's document stands for, its text, and the offset its position stands at. */
