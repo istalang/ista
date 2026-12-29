@@ -16,6 +16,7 @@ import type {
   ValueId,
 } from '../../checker/surface/flow/flow-ir.ts';
 import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
+import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/call-instructions.ts';
 import { type ContextGiven, withContext } from '../calls/contexts.ts';
@@ -25,6 +26,7 @@ import { packElementsOf } from '../calls/packs.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 import { contextRebuilt } from '../functions/fits/wrapping.ts';
 import { argumentPassed } from '../functions/owned-parameters.ts';
+import { isRecorded } from '../functions/recorded.ts';
 import { listKeyOfStart } from './key-of-starts.ts';
 import { passedArguments } from './places/index.ts';
 import { caseResolverOf } from './waits/index.ts';
@@ -36,6 +38,14 @@ import type { FlowWriter } from './writer.ts';
  */
 function calleeParameters(type: Type): readonly ParameterSlot[] {
   return type.kind === 'function' ? type.parameters : [];
+}
+
+/**
+ * Whether the call at `site` is told as one its code's author wrote (definition/instructions/
+ * calls.ts `written`): a call expression's, in an entry told as it runs.
+ */
+function isWritten(writer: FlowWriter, site: NodeOf<string>): boolean {
+  return site.kind === 'Call' && isRecorded(writer.context);
 }
 
 export function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
@@ -57,6 +67,7 @@ export function called(writer: FlowWriter, operation: OperationOf<'call'>): void
     arguments: arguments_,
     caller: () => context.checker.keys.callerAt(context.module, site),
     context: contextGiven(writer, operation.context, span),
+    written: role === undefined && isWritten(writer, site),
   };
   const result = writer.typeOf(into);
   // A call's value has the type the checker gave it, a literal perhaps, laid out as what the callee
@@ -133,7 +144,11 @@ export function calledValue(writer: FlowWriter, operation: OperationOf<'callValu
   const target = { kind: 'value', register: writer.registerOf(callee) } as const;
   const result = context.tables.types.reference(writer.typeOf(into));
   const dst = withContext(context, filling, (laidOut) =>
-    emitCall(context, { span, callee: target, arguments: laidOut(arguments_) }, result),
+    emitCall(
+      context,
+      { span, callee: target, arguments: laidOut(arguments_), written: isWritten(writer, site) },
+      result,
+    ),
   );
   passed.leave();
   writer.define(into, dst, span, operation);

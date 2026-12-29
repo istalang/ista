@@ -1,0 +1,1 @@
+- [ ] `src/compiler/lowering/functions/authored.ts` stands in for the authored mark of `contracts.md` §5 (P1b): once P1b is merged, P4a's `isRecorded` and the recorder's "is this frame the person's" read that mark, and the stand-in goes.

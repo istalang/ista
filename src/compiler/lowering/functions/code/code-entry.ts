@@ -8,8 +8,10 @@ import { keptAt } from '../../../../definition/analysis/kept.ts';
 import type { CodeMode } from '../../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { FunctionContext } from '../../context.ts';
 import type { UnfoldedCode } from '../../tables/folding/unfolded.ts';
 import type { DefinitionTables, EntryHeader } from '../../tables/tables.ts';
+import { isRecorded } from '../recorded.ts';
 import type { CodeWriter } from './code-writer.ts';
 import type { LazyKey } from './register-keys.ts';
 
@@ -34,6 +36,11 @@ interface CodeEntryShape {
    * one's is taken of its finished code (tables/keys/lowered-fingerprints.ts).
    */
   readonly fingerprint?: bigint;
+  /**
+   * What wrote it, where that has variables, each in the register it was written in: listed in an
+   * entry told statement by statement (../recorded.ts), which only code written from a body is.
+   */
+  readonly writer?: Pick<FunctionContext, 'tables' | 'module' | 'variables'>;
 }
 
 /**
@@ -45,8 +52,8 @@ export function codeEntry(
   shape: CodeEntryShape,
   tables: Pick<DefinitionTables, 'treeAt'>,
 ): UnfoldedCode {
-  const { header, mode, parameters, captures, span, built, fingerprint } = shape;
-  const { registers, keys, instructions, spans, items } = code.finish(
+  const { header, mode, parameters, captures, span, built, fingerprint, writer } = shape;
+  const { registers, keys, instructions, spans, items, placed } = code.finish(
     tables.treeAt(header.module),
     span,
   );
@@ -61,12 +68,24 @@ export function codeEntry(
     spans,
     ...(items === undefined ? {} : { items }),
     ...(fingerprint === undefined ? {} : { fingerprint }),
+    ...(writer !== undefined && built !== true && isRecorded(writer)
+      ? { variables: writer.variables.listed().flatMap((each) => placedVariable(each, placed)) }
+      : {}),
   };
   const numbered = (register: number) => (built ? () => `#r${String(register)}` : undefined);
   return withKeys(
     written,
     keys.map((key, register) => key ?? numbered(register)),
   );
+}
+
+/** `variable` where its register is `placed`; none of a field loop's pass the entry dropped. */
+function placedVariable(
+  { name, register }: { readonly name: string; readonly register: number },
+  placed: (register: number) => number | undefined,
+): { name: string; register: number }[] {
+  const now = placed(register);
+  return now === undefined ? [] : [{ name, register: now }];
 }
 
 /**

@@ -411,6 +411,7 @@ class FunctionLowering implements EntryContext {
         captures: captures.map(({ entity }) => entity.name.text),
         span: this.frame.function.span,
         ...(written === undefined ? { built: true } : this.#fingerprint(written)),
+        writer: this,
       },
       this.tables,
     );

@@ -62,6 +62,8 @@ interface WrittenCode {
   readonly instructions: Instruction[];
   readonly spans: Span[];
   readonly items: DictionaryItem[] | undefined;
+  /** The number `register` has in `registers`, by its number while writing; none for one dropped. */
+  readonly placed: (register: Register) => Register | undefined;
 }
 
 export class CodeWriter {
@@ -444,6 +446,7 @@ export class CodeWriter {
       instructions,
       spans,
       items: this.#items.length === 0 ? undefined : this.#items,
+      placed: (register) => (this.#dropped.has(register) ? undefined : renumbered(register)),
     };
   }
 

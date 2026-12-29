@@ -62,9 +62,18 @@ export function optimize(definition: Definition): Definition {
   return withReferencedConstants({
     ...definition,
     functions: definition.functions.map((entry) =>
-      entry.kind === 'code' ? optimizedShared(entry, types) : entry,
+      entry.kind === 'code' && !isRecorded(entry) ? optimizedShared(entry, types) : entry,
     ),
   });
+}
+
+/**
+ * Whether `entry` is told statement by statement as it runs (docs/arch/definition.md, "Recording"),
+ * and so left as lowering wrote it: merged, the registers its variables live in would read as one
+ * another, and a statement nothing reads would never be told.
+ */
+function isRecorded(entry: CodeFunction): boolean {
+  return entry.variables !== undefined;
 }
 
 /**
