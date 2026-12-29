@@ -1,7 +1,7 @@
 /**
  * The page's editor (docs/work/playground/design.md §3): plain Monaco on the program's one
  * document, its features the language server's (language-client.ts), its colours the server's
- * semantic tokens (editor-theme.ts).
+ * semantic tokens in the design's colours, which whoever places it shows (editor-theme.ts).
  *
  * - **The editor owns the text.** What a session builds is what the server wrote of this model's
  *   edits; `version` is the number the client sends with each, which a build is asked of.
@@ -12,7 +12,6 @@
  */
 
 import { languages, editor as monacoEditor, Uri } from 'monaco-editor';
-import { editorThemes } from './editor-theme.ts';
 import { languageClient } from './language-client.ts';
 import { languageId } from './language-id.ts';
 
@@ -31,7 +30,7 @@ export interface IstaEditor {
 
 let isSetUp = false;
 
-/** What Monaco is told once per page: its worker, the language, the themes. */
+/** What Monaco is told once per page: its worker and the language. */
 function setUp(): void {
   if (isSetUp) {
     return;
@@ -41,9 +40,6 @@ function setUp(): void {
     getWorker: () => new Worker(new URL('./editor.worker.ts', import.meta.url), { type: 'module' }),
   };
   languages.register({ id: languageId, extensions: ['.ista'] });
-  for (const [name, theme] of Object.entries(editorThemes)) {
-    monacoEditor.defineTheme(name, theme);
-  }
   monacoEditor.registerEditorOpener({
     openCodeEditor: (source, resource, at) => {
       const model = monacoEditor.getModel(resource);
@@ -63,8 +59,6 @@ function setUp(): void {
   });
 }
 
-const prefersDark = () => globalThis.matchMedia('(prefers-color-scheme: dark)').matches;
-
 /**
  * An editor in `place` on the document at `document` holding `text`, served by the language
  * server behind `language`.
@@ -81,7 +75,6 @@ export function istaEditor(
   const model = monacoEditor.createModel(text, languageId, Uri.parse(document));
   const editor = monacoEditor.create(place, {
     model,
-    theme: prefersDark() ? 'ista-dark' : 'ista-light',
     'semanticHighlighting.enabled': true,
     automaticLayout: true,
     minimap: { enabled: false },

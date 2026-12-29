@@ -6,6 +6,7 @@
  */
 
 import fixtureProgram from '../../../src/playground/testing/fixture/main.ista?raw';
+import type { PanelModule } from '../../kit/panel.ts';
 import type { Example } from '../examples/examples.ts';
 import type { BundledModules } from '../held-modules.ts';
 
@@ -51,7 +52,7 @@ export const stubHosts: BundledModules = {
 };
 
 /** Each panel's module, by its page's address, for the page. */
-export const stubPanels: BundledModules = {
+export const stubPanels: BundledModules<PanelModule<never>> = {
   'fixture:/host/outbox-panel.ts': () =>
     import('../../../src/playground/testing/fixture/host/outbox-panel.ts'),
   'fixture:/host/held-panel.ts': () =>

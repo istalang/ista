@@ -6,7 +6,7 @@
   "exports": {
     "./web": "./web/create-playground.tsx",
     "./web/examples": "./web/examples/examples.ts",
-    "./web/frame": "./web/frame/frame-seam.ts",
+    "./frame": "./frame/frame.tsx",
     "./web/session-host": "./web/session/session-host.ts",
     "./web/runner-host": "./web/runner-host.ts",
     "./web/page-program": "./web/session/page-program.ts",

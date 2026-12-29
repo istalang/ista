@@ -13,20 +13,23 @@
 
 import type { SourceSpan } from '@istalang/ista/playground';
 import { memo, type ReactNode, useMemo } from 'react';
+import { type CodeTone, codeTones } from './code-tones.ts';
 
 export type LineMark = 'at' | 'fail' | 'replay' | 'ran' | 'dim';
 
-/** What a span's text is, to the tone it is drawn in; one not named is plain. */
-const tones: Readonly<Record<string, string>> = {
-  keyword: 'text-ice',
-  string: 'text-amber',
-  number: 'text-amber',
-  function: 'text-fn',
-  method: 'text-fn',
-  type: 'text-ink',
-  enumMember: 'text-ink',
-  comment: 'text-mute',
-  operator: 'text-mute',
+/** Each colour code is written in, as the class giving it. */
+const toneClasses: Readonly<Record<CodeTone, string>> = {
+  ice: 'text-ice',
+  amber: 'text-amber',
+  fn: 'text-fn',
+  ink: 'text-ink',
+  mute: 'text-mute',
+};
+
+/** The class of a span saying its text is a `token`; none for one that is plain. */
+const classOf = (token: string): string => {
+  const tone = Object.hasOwn(codeTones, token) ? codeTones[token] : undefined;
+  return tone === undefined ? '' : toneClasses[tone];
 };
 
 const marks: Readonly<Record<LineMark, string>> = {
@@ -64,7 +67,7 @@ function linesOf(text: string, spans: readonly SourceSpan[]): Piece[][] {
     // A span inside one already drawn is left to it.
     if (start >= from) {
       add(text.slice(from, start), '');
-      add(text.slice(start, end), tones[token] ?? '');
+      add(text.slice(start, end), classOf(token));
       from = end;
     }
   }

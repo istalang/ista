@@ -10,12 +10,9 @@ import {
   panelSessionOf,
   type Viewed,
 } from '@istalang/ista/playground';
-import { type ReactElement, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import type { LoadPanel, WebFrameProps } from '../frame/frame-seam.ts';
-
-interface PanelModule {
-  readonly default: (props: { readonly session: PanelSession }) => ReactElement;
-}
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import type { LoadPanel, PanelModule } from '../../kit/panel.ts';
+import type { WebFrameProps } from '../create-playground.tsx';
 
 const words = { start: 'Start main', stop: 'Stop' } as const;
 
@@ -30,10 +27,10 @@ function StubPanel({
   readonly loadPanel: LoadPanel;
   readonly session: PanelSession;
 }) {
-  const [loaded, setLoaded] = useState<PanelModule | string>('loading');
+  const [loaded, setLoaded] = useState<PanelModule<PanelSession> | string>('loading');
   useEffect(() => {
     loadPanel(panel, 0).then(
-      (module) => setLoaded(module as PanelModule),
+      (module) => setLoaded(module as PanelModule<PanelSession>),
       (error: unknown) => setLoaded(String(error)),
     );
   }, [panel, loadPanel]);

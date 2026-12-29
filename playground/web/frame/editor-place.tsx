@@ -1,19 +1,29 @@
 /**
  * The editor as a frame is given it: the shell's own element (../web-shell.ts), which React
- * neither makes nor renders into, moved under a place that fills whatever the frame puts it in.
+ * neither makes nor renders into, moved under a place that fills whatever the frame puts it in,
+ * and shown in the frame's theme as it stands there.
  */
 
 import { useCallback } from 'react';
+import { useTheme } from '../../frame/layout.ts';
+import { showEditorTheme } from '../editor/editor-theme.ts';
 
 /** The editor's element, placed. */
 export function EditorPlace({ editor }: { readonly editor: HTMLElement }) {
+  const [theme] = useTheme();
+  // A ref and no effect: the place is read for its colours once it is in the frame, which a ref
+  // is called after, and again whenever the theme changes.
   const placed = useCallback(
     (place: HTMLElement | null) => {
-      if (place !== null && editor.parentElement !== place) {
+      if (place === null) {
+        return;
+      }
+      if (editor.parentElement !== place) {
         place.replaceChildren(editor);
       }
+      showEditorTheme(place, theme);
     },
-    [editor],
+    [editor, theme],
   );
   return <div ref={placed} className="h-full min-h-0 w-full" />;
 }

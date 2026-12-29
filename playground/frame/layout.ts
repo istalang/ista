@@ -14,6 +14,10 @@ export type Mode = 'web' | 'local';
 
 export type Theme = 'dark' | 'light';
 
+/** The theme, the person's choice on the page, and how it is set. */
+export const useTheme = (): readonly [Theme, (theme: Theme) => void] =>
+  usePageState<Theme>('theme', 'dark');
+
 /** Which side a narrow page shows. */
 export type Side = 'code' | 'panels';
 

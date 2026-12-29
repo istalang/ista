@@ -13,19 +13,23 @@
  * - **Workers are the page's modules** (session/session-host.ts, runner-host.ts): a bundler
  *   finds a worker by the address its own module names, and the runner's holds the page's host
  *   modules.
- * - **The frame is given,** the page kit's or a test's stub: the shell knows only what a frame is
- *   rendered with (frame/frame-seam.ts).
+ * - **The frame is given,** the page's own (`Frame`, ../frame/frame.tsx) or a test's stub: the
+ *   shell is tested beside the frame and not through it.
  */
 
+import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { EditedSource, FrameProps } from '../frame/frame.tsx';
 import { ExamplePicker } from './examples/example-picker.tsx';
 import { EditorPlace } from './frame/editor-place.tsx';
-import type { WebFrame } from './frame/frame-seam.ts';
 import { type WebShellOptions, webShell } from './web-shell.ts';
+
+/** What a frame is rendered with in a page: the frame's own, its source the page's editor. */
+export type WebFrameProps = FrameProps & { readonly source: EditedSource };
 
 /** What a page gives `createPlayground`. */
 export interface PlaygroundOptions extends WebShellOptions {
-  readonly frame: WebFrame;
+  readonly frame: (props: WebFrameProps) => ReactNode;
 }
 
 /** A playground rendered in `place`; `dispose` takes it away, its workers ended. */

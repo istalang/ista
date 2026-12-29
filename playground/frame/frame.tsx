@@ -25,14 +25,18 @@ import { Slots, Tabs } from './dock/dock.tsx';
 import { type PanelModules, usePanelModules } from './dock/panel-modules.ts';
 import { type PanelShown, panelsListed } from './dock/panels-listed.ts';
 import { Header } from './header.tsx';
-import { type Mode, type Side, type Theme, useOpenPanels } from './layout.ts';
+import { type Mode, type Side, useOpenPanels, useTheme } from './layout.ts';
 import { type StripDo, type StripShown, stripOf } from './strip.ts';
 import { TimelineBar } from './timeline/timeline.tsx';
 
 /** Where the page's code is: its own editor, with what chooses an example; or a reader of the project's files. */
-export type FrameSource =
-  | { readonly editor: ReactNode; readonly examples?: ReactNode }
-  | { readonly read: ReadSource };
+/** The code as a page edits it: its editor, and the examples to choose among. */
+export interface EditedSource {
+  readonly editor: ReactNode;
+  readonly examples?: ReactNode;
+}
+
+export type FrameSource = EditedSource | { readonly read: ReadSource };
 
 export interface FrameProps {
   readonly view: View;
@@ -217,7 +221,7 @@ function FrameBody({ view, loadPanel, source }: FrameProps): ReactNode {
   const viewed = usePlayground(view);
   const mode: Mode = 'read' in source ? 'local' : 'web';
   const read = 'read' in source ? source.read : undefined;
-  const [theme, setTheme] = usePageState<Theme>('theme', 'dark');
+  const [theme, setTheme] = useTheme();
   const [side, setSide] = usePageState<Side>('side', mode === 'local' ? 'panels' : 'code');
   const [, setNote] = usePageState<string | undefined>(noteKey, undefined);
   const [open, openPanel] = useOpenPanels(mode);

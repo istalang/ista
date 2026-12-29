@@ -22,10 +22,10 @@ import {
   type View,
   viewOf,
 } from '@istalang/ista/playground';
+import type { LoadPanel, PanelModule } from '../kit/panel.ts';
 import { type IstaEditor, istaEditor } from './editor/ista-editor.ts';
 import type { Example } from './examples/examples.ts';
 import { browserStorage, type CodeStorage, keepCode, readKeptCode } from './examples/kept-code.ts';
-import type { LoadPanel } from './frame/frame-seam.ts';
 import { type BundledModules, heldAt } from './held-modules.ts';
 import type { SessionOpening } from './session/session-messages.ts';
 import { workerTransport } from './session/worker-transport.ts';
@@ -38,7 +38,7 @@ export interface WebShellOptions {
   /** A new worker running the page's session (session/session-host.ts). */
   readonly session: () => Worker;
   /** Each panel's module, by its page's address. */
-  readonly panels?: BundledModules;
+  readonly panels?: BundledModules<PanelModule<never>>;
   /** Where the code is kept across a reload: the browser's own, unless a test gives another. */
   readonly storage?: CodeStorage;
 }
@@ -91,7 +91,7 @@ function openedSession(worker: Worker, examples: readonly Example[], first: Exam
  * stand-in of `view` lists, and its module is held at the page it lists.
  */
 const panelLoader =
-  (view: View, panels: BundledModules): LoadPanel =>
+  (view: View, panels: BundledModules<PanelModule<never>>): LoadPanel =>
   (key) => {
     const listed = [...view.get().standIns.values()]
       .flatMap(({ standIn, panels: its }) => its.map((panel) => ({ standIn, ...panel })))

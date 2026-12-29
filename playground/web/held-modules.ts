@@ -5,7 +5,7 @@
  */
 
 /** Modules a bundle holds, each loaded by the address it is known at. */
-export type BundledModules = Readonly<Record<string, () => Promise<unknown>>>;
+export type BundledModules<Held = unknown> = Readonly<Record<string, () => Promise<Held>>>;
 
 /** What `table` holds at `key` itself, never what an object has of its own. */
 export function heldAt<Held>(table: Readonly<Record<string, Held>>, key: string): Held | undefined {
