@@ -96,7 +96,7 @@ function fieldDraftsOf(
   return Object.fromEntries(
     fields.map(({ name, schema }) => [
       name,
-      name in given
+      Object.hasOwn(given, name)
         ? draftOf(given[name], within(typed, schema))
         : emptyDraft(within(typed, schema)),
     ]),
@@ -247,14 +247,17 @@ class Reading {
 
   #entries(draft: Draft & { kind: 'entries' }, shape: Shape, typed: Typed, path: string): unknown {
     const values = shape.kind === 'map' ? shape.values : {};
-    const made: Record<string, unknown> = {};
+    // A Map, since a key is any text: an object's own would answer for `toString` too.
+    const made = new Map<string, unknown>();
     for (const [at, { key, value }] of draft.entries.entries()) {
-      made[key] =
-        key in made
+      made.set(
+        key,
+        made.has(key)
           ? this.#problem(under(path, at), `The key "${key}" is there twice`)
-          : this.read(value, within(typed, values), under(path, at));
+          : this.read(value, within(typed, values), under(path, at)),
+      );
     }
-    return allRead(made);
+    return allRead(Object.fromEntries(made));
   }
 
   #variant(draft: Draft & { kind: 'variant' }, shape: Shape, typed: Typed, path: string): unknown {

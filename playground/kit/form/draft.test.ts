@@ -23,6 +23,26 @@ describe('a draft', () => {
     );
   });
 
+  it.each(['toString', 'constructor', '__proto__'])(
+    'takes %s as a key of a map and as a field like any other name',
+    (name) => {
+      const map = typed({ type: 'object', additionalProperties: { type: 'integer' } });
+      const entries = {
+        kind: 'entries',
+        entries: [{ key: name, value: { kind: 'text', text: '1' } }],
+      };
+      const read = filled(entries as Parameters<typeof filled>[0], map);
+      expect([...read.problems]).toEqual([]);
+      expect(Object.entries(read.value as object)).toEqual([[name, 1n]]);
+      const struct = typed({
+        type: 'object',
+        properties: { [name]: { type: 'integer' } },
+        required: [name],
+      });
+      expect(filled(draftOf({}, struct), struct).problems.size).toBe(1);
+    },
+  );
+
   it('keeps a whole number beyond a JavaScript number as typed', () => {
     const { value } = filled(
       { kind: 'text', text: '123456789012345678901234567890' },
