@@ -84,12 +84,6 @@
       }
     },
     {
-      // A package entry naming units of several modules (package.json `exports`) is one barrel,
-      // which a host imports by the package's name; nothing inside the package imports through it.
-      "includes": ["src/editor/lsp/language-server.ts"],
-      "linter": { "rules": { "performance": { "noBarrelFile": "off" } } }
-    },
-    {
       // A corpus sweep check is a test body the sweep runs inside an `it` per subject and check
       // (test/sweep/sweep.ts), asserting what the kind of subject or run it was given calls for.
       "includes": ["test/sweep/checks/**"],
@@ -350,6 +344,12 @@
         "examples/FormBuilder/src/forms/*/*.app.ts"
       ],
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
+      // A package entry naming units of several modules is one barrel, the only kind there is:
+      // nothing inside the package imports through one. Each entry adds its file here.
+      "includes": ["src/compiler/entry.ts", "src/editor/lsp/language-server.ts"],
+      "linter": { "rules": { "performance": { "noBarrelFile": "off" } } }
     }
   ]
 }

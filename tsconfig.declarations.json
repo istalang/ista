@@ -20,6 +20,9 @@
     "src/runtime/store.ts",
     "src/runtime/clock.ts",
     "src/runtime/host/boundary/mounted-externs.ts",
+    "src/compiler/entry.ts",
+    "src/editor/language-service/workspace.ts",
+    "src/definition/formats/interface.ts",
     "src/stdlib/ista-source.d.ts",
     "src/definition/formats/avro/avsc-entry.d.ts"
   ]

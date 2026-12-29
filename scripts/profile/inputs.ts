@@ -14,15 +14,15 @@ import { resolve } from 'node:path';
 import type { ModuleId } from '../../src/compiler/program/module-ids.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { LocatedModule, Program } from '../../src/compiler/program/program.ts';
-import { buildProgram } from '../../src/compiler/program/program.ts';
 import type { Workspace } from '../../src/editor/language-service/workspace.ts';
 import { languageModules } from '../../src/foundation/language/well-known/index.ts';
 import { diskFiles } from '../../src/project/files/disk-files.ts';
 import { loadProject } from '../../src/project/project.ts';
 import { findProjectSources } from '../../src/project/sources.ts';
 import { testSideRunner } from '../../src/runtime/host/side-program.test-kit.ts';
+import { stdAlone } from '../../src/stdlib/std-base.ts';
+import { programOverStd } from '../../src/stdlib/std-program.ts';
 import { stdModuleSources } from '../../src/stdlib/std-sources.ts';
-import { stdEnvironment } from '../../src/stdlib/stdlib-loader.ts';
 import { programRunning } from '../../test/main-programs.test-kit.ts';
 
 export const repoRoot = resolve(import.meta.dirname, '../..');
@@ -205,14 +205,12 @@ export function programOf(
   previous?: Program,
 ): Program {
   const id = projectModuleId(name);
-  return buildProgram(
-    {
-      roots: [{ id, label: `${name}.ista`, isTest, read: () => text }],
-      ...stdEnvironment(),
-      sideRunner: testSideRunner,
-    },
-    previous,
-  );
+  return programOverStd({
+    roots: [{ id, label: `${name}.ista`, isTest, read: () => text }],
+    sideRunner: testSideRunner,
+    // A workload with no earlier program parses the std too, as a cold process does.
+    previous: previous ?? stdAlone(),
+  });
 }
 
 /** A program importing every std module, so each one is loaded and can be checked whole. */

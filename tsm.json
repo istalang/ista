@@ -77,8 +77,6 @@
       "src/definition/analysis/host-externs.ts",
       // An extern key's text read back: the inverse of extern-key.ts, whose spelling it follows.
       "src/definition/keys/key-reading.ts",
-      // `@istalang/ista/externs`: a host's own binding of a linked package's externs, as `ista run` binds.
-      "src/runtime/host/boundary/mounted-externs.ts",
       // Beneath every layer: the language's vocabulary, generic structures and source text.
       "src/foundation/language/**",
       "src/foundation/structures/**",
@@ -170,6 +168,9 @@
       // What a module asks of its host, read from its tree: apps reach trees only through the
       // program layer (depcruise), so the package manager's reading lives here.
       "src/compiler/program/extern-heads.ts",
+      // The loading core's entry, which does no I/O and knows no std: every app's program is
+      // assembled over it in one place (stdlib/std-program.ts), which is then its one caller.
+      "src/compiler/program/program.ts",
       // What a Program answers of a module: roles and privacy (§13.1).
       "src/compiler/program/modules.ts",
       // Bind's phase contract: the bindings its constructors build.
@@ -589,7 +590,7 @@
       // either, and no part of a built program's runtime library (live/).
       "src=14",
       // One folder per std module that has natives, beside the registry and loader files.
-      "src/stdlib=23",
+      "src/stdlib=24",
       // A body's analysis: its record, its context's contract, its operation table, its captures and
       // the openings it notes for the copy demands, beside one folder per concern they share.
       "src/compiler/checker/rules/lifetimes/analysis=12",

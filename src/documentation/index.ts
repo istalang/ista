@@ -19,7 +19,7 @@
 import { checkerOf } from '../compiler/compile.ts';
 import { parseSource } from '../compiler/parser/parse.ts';
 import { importedModuleId, unnamedModuleId } from '../compiler/program/module-ids.ts';
-import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
+import type { LocatedModule, Program } from '../compiler/program/program.ts';
 import {
   type ClassifiedSpan,
   semanticTokensOf,
@@ -33,7 +33,8 @@ import { diskFiles } from '../project/files/disk-files.ts';
 import { loadProject } from '../project/project.ts';
 import { sideProgramRunner } from '../runtime/host/side-program.ts';
 import { stdNatives } from '../stdlib/natives.ts';
-import { publicStdModules, stdEnvironment } from '../stdlib/stdlib-loader.ts';
+import { programOverStd } from '../stdlib/std-program.ts';
+import { publicStdModules } from '../stdlib/stdlib-loader.ts';
 import { exampleModule, type Ground, groundAfter, reportedOf, setupGround } from './checking.ts';
 import { type DescribedModule, describedModule } from './declarations.ts';
 import { type Example, readExamples } from './examples.ts';
@@ -159,7 +160,7 @@ export function describeModules(
   const importer = importerOf(paths);
   const program =
     directory === undefined
-      ? buildProgram({ roots: [importer], ...stdEnvironment(), sideRunner })
+      ? programOverStd({ roots: [importer], sideRunner })
       : loadProject(directory, [], { files: diskFiles, buffers: [importer], sideRunner }).program;
   return paths.map((path) => describedAt(program, path));
 }

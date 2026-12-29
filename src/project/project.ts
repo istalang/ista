@@ -16,17 +16,12 @@
 import { join, resolve } from 'pathe';
 import { checkerOf } from '../compiler/compile.ts';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
-import {
-  buildProgram,
-  type LocatedModule,
-  type ParsedModules,
-  type Program,
-} from '../compiler/program/program.ts';
+import type { LocatedModule, ParsedModules, Program } from '../compiler/program/program.ts';
 import type { SideProgramRunner } from '../definition/run/side-programs.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
-import { stdBase } from '../stdlib/std-base.ts';
+import { programOverStd } from '../stdlib/std-program.ts';
 import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
-import { type StdSources, stdEnvironment, stdModuleOf } from '../stdlib/stdlib-loader.ts';
+import { type StdSources, stdModuleOf } from '../stdlib/stdlib-loader.ts';
 import {
   fileLoader,
   fileModuleOf,
@@ -75,7 +70,7 @@ export interface ProjectOptions {
   readonly files: ProjectFiles;
   /** Std module sources in place of the shipped ones, for the loader and the roles alike. */
   readonly std?: StdSources;
-  /** The program last loaded, whose unchanged trees the new one reuses, an editor's snapshot; by default the std's (`stdBase`). */
+  /** The program last loaded, whose unchanged trees the new one reuses, an editor's snapshot; by default the std's (stdlib/std-program.ts). */
   readonly previous?: ParsedModules | undefined;
   /** Roots no file holds, such as an editor's unsaved buffers, loaded beside the paths. */
   readonly buffers?: readonly LocatedModule[];
@@ -101,15 +96,7 @@ export interface ProjectOptions {
 export function loadProject(
   cwd: string,
   paths: readonly string[],
-  {
-    files,
-    root,
-    std,
-    previous = stdBase(),
-    buffers = [],
-    packages: given,
-    sideRunner,
-  }: ProjectOptions,
+  { files, root, std, previous, buffers = [], packages: given, sideRunner }: ProjectOptions,
 ): Project {
   const packageRoot = root ?? packageRootOf(cwd, files);
   const packages = given ?? packageLayoutOf(packageRoot, { sideRunner, files });
@@ -132,29 +119,28 @@ export function loadProject(
   }));
   const manifest = locateFile(join(packageRoot, manifestFileName), place, files);
   const lockfile = lockfileAt(packageRoot, files);
-  const program = buildProgram(
-    {
-      roots: [
-        ...roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found])),
-        ...(manifest === undefined ? [] : [manifest]),
-        ...(lockfile === undefined ? [] : [lockfile]),
-        ...buffers,
-      ],
-      ...stdEnvironment([loader], stdSources),
-      constantChecks: [
-        manifestCheck(rootManifest, toolchainVersion(), {
-          isModule: (path) => loader(path, rootManifest) !== undefined,
-          noHostAt: noHostIn(place, files),
-          links: packages.problems,
-        }),
-        lockCheck(rootLock),
-      ],
-      mounts: packages.mounts,
-      packages: packages.identities,
-      sideRunner,
-    },
+  const program = programOverStd({
+    roots: [
+      ...roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found])),
+      ...(manifest === undefined ? [] : [manifest]),
+      ...(lockfile === undefined ? [] : [lockfile]),
+      ...buffers,
+    ],
+    loaders: [loader],
+    std: stdSources,
+    constantChecks: [
+      manifestCheck(rootManifest, toolchainVersion(), {
+        isModule: (path) => loader(path, rootManifest) !== undefined,
+        noHostAt: noHostIn(place, files),
+        links: packages.problems,
+      }),
+      lockCheck(rootLock),
+    ],
+    mounts: packages.mounts,
+    packages: packages.identities,
+    sideRunner,
     previous,
-  );
+  });
   const unloadable = roots.flatMap(({ path, found }) =>
     typeof found === 'string' ? [{ path, reason: found }] : [],
   );

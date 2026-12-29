@@ -80,6 +80,8 @@ export const layers = {
     'compiler/optimizer',
     'definition',
   ],
+  // `@istalang/ista/compiler`, the package entry naming what a tool compiles with (entry.ts).
+  'compiler/entry': ['compiler/compile', 'compiler/program', 'codegen', 'runtime', 'stdlib'],
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],
   formatter: [...syntaxDependencies, 'compiler/scanner', 'compiler/parser'],
   // Pure: manifests arrive as data the compiler read (constant checks); I/O is the apps' and project's.
@@ -137,7 +139,11 @@ export const layers = {
     'definition',
     'runtime',
   ],
+  // A playground's session, runner and page side (docs/work/playground/contracts.md): what runs a
+  // program under a person's hand, below the CLI, which serves it.
+  playground: ['hosting', 'live', 'runtime', 'project', 'editor/language-service'],
   cli: [
+    'playground',
     'foundation/text',
     'foundation/diagnostics',
     'compiler/program',

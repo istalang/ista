@@ -24,12 +24,7 @@ import { LRUCache } from 'lru-cache';
 import { join } from 'pathe';
 import { constantReadingOf, diagnoseModule } from '../../compiler/compile.ts';
 import type { ConstantCheck } from '../../compiler/program/constant-checks.ts';
-import {
-  buildProgram,
-  type LocatedModule,
-  type ModuleLoader,
-  type Program,
-} from '../../compiler/program/program.ts';
+import type { LocatedModule, ModuleLoader, Program } from '../../compiler/program/program.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
@@ -45,8 +40,7 @@ import {
   manifestOfReading,
   type SchemaValue,
 } from '../../packages/schema/manifest-check.ts';
-import { stdBase } from '../../stdlib/std-base.ts';
-import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
+import { programOverStd } from '../../stdlib/std-program.ts';
 import { fileLoader, locateFile } from '../file-loader.ts';
 import { lockFileName, manifestFileName, rootLock, rootManifest } from '../package-root.ts';
 import type { ProjectFiles } from '../project-files.ts';
@@ -135,10 +129,7 @@ function schemaProgram(
   sideRunner: SideProgramRunner,
   constantChecks: readonly ConstantCheck[],
 ): Program {
-  return buildProgram(
-    { roots: [module], ...stdEnvironment([loader]), constantChecks, sideRunner },
-    stdBase(),
-  );
+  return programOverStd({ roots: [module], loaders: [loader], constantChecks, sideRunner });
 }
 
 /**
