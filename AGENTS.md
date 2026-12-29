@@ -33,7 +33,7 @@ Compiler, runtime and tooling for Ista (spec: `docs/spec/`). One npm package: ES
 
 - **Folders are by feature.** Inside a phase, they are by language construct.
 - **400 lines per file at most,** as the lint counts them (Biome's `noExcessiveLinesPerFile`): a comment or a template of several lines is one line, and an `.ista` file's docstrings are none. A file that outgrows the limit becomes `name/index.ts`, which keeps the entry's real logic, with the extracted parts beside it.
-- **No barrels or re-exports.** Import from the module that defines the thing.
+- **No barrels or re-exports.** Import from the module that defines the thing. The one exception is a package entry naming units of several modules (`@istalang/ista/compiler`): one barrel file, listed in `biome.jsonc`, which nothing inside the package imports through.
 - **Every file opens with a banner comment** giving the decisions and their reasons, never what the code already says. TSDoc on a function is 1–3 lines.
 - **DRY.** Every rule has one home, search for existence of similar impl before a new one. Before hand-rolling a subsystem, search for a maintained library.
 - **Coupling stays loose.** Phases talk through contracts (`compiler/syntax/`, later `definition/`). An open set of handlers is a typed table (`satisfies Record<Kind, Handler>`). Dependencies are passed in at composition roots, with no DI container and no import side effects.
