@@ -154,11 +154,13 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | Ranged edits accepted by the server | P2c | — |
 | One browser-shim fragment, exported, for the examples, the site and the playground | P1d | P2c |
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |
-| `Driving.admit`, one world per run, `timers()`, `fireOf()` | P1b | P1c |
+| `Driving.admit`, one world per run, `PacedRun.timers()`, `PacedRun.fire(timer)` | P1b | P1c |
 | **The authored mark:** one predicate at lowering (the entry's module is of the root package), written as a mark of its own on the Definition's entries in every build | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
-| `HostReports.committed`, waits, a context's parent; line and function on calls, logs, waits | P1b | P1c |
-| The job link: a delegated call tied to its `delegate` by (context, job number) | P1b | P1c, P4b |
-| An interface build of every exportable public constant | P1b | P1c, P3 |
+| `HostReports.committed(Commit { instance, parent, own, state, waits })` (`host/binding.ts`); a context's panic is a commit whose `state.kind` is `panicked` | P1b | P1c |
+| `Site { function, module, line, column }`, one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site` | P1b | P1c |
+| `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }`, `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
+| The job link `JobLink { instance, job }`: `HostCall.job()`, `HostReports.delegated(Delegation)`, and a wait of kind `job` carrying the same number | P1b | P1c, P4b |
+| An interface build of every exportable public constant: `--public-consts`, `describe.constants { named, everyPublic }` | P1b | P1c, P3 |
 | Highlighted spans of a source text (`highlight()`, existing) | — | P2b |
 
 ## 6. The frame and a panel module (owner P2a; loading P2b and P2c; spike 2)
