@@ -6,10 +6,11 @@
  */
 
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   builds,
   busy,
+  busySince,
   contextError,
   contextFailed,
   dueHeld,
@@ -66,6 +67,14 @@ describe('the debugger, by how the whole stands', () => {
   ] as const)('with %s says so', (_state, events, words) => {
     paneled(panel, events);
     expect(text()).toContain(words);
+  });
+
+  it('says how long a line has run without reaching an await', () => {
+    const seconds = 6000;
+    vi.setSystemTime(busySince + seconds);
+    paneled(panel, busy);
+    expect(text()).toContain('Running for 6 seconds');
+    vi.useRealTimers();
   });
 
   it('says a refused start started nothing, and why', () => {

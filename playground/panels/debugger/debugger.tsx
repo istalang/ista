@@ -17,6 +17,7 @@ import { Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
+import { useNow } from '../../kit/use-now.ts';
 import { functionName } from '../../kit/words/function-name.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
@@ -238,7 +239,8 @@ function Selected({
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
   const { replay } = useReplay(viewed);
-  const status = statusOf(viewed, replay, session.read === undefined);
+  const now = useNow(viewed.run?.busySince !== undefined);
+  const status = statusOf(viewed, { replay, hasEditor: session.read === undefined, now });
   const ran = replay?.ran ?? viewed.selection;
   return (
     <div className="min-h-0 flex-1 overflow-auto">

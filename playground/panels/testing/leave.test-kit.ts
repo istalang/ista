@@ -249,10 +249,10 @@ const approved = approval('done', {
 });
 
 /** A line that has not reached an await: the runner has answered no ping for some seconds. */
-export const busy: readonly EventBody[] = [
-  ...waiting,
-  { ...live(false), busySince: dawn + minute },
-];
+/** When the runner of `busy` stopped answering, in the real time. */
+export const busySince = dawn + minute;
+
+export const busy: readonly EventBody[] = [...waiting, { ...live(false), busySince }];
 
 /** Paused, the clock moved past the context's timer: it is due, and held until a step lets it through. */
 export const dueHeld: readonly EventBody[] = [

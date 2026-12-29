@@ -7,6 +7,7 @@
  * - Never rounded to "about": a span says its days and hours, or its hours and minutes.
  */
 
+const second = 1000;
 const minute = 60_000;
 const minutesPerHour = 60;
 const minutesPerDay = 1440;
@@ -67,6 +68,12 @@ export function span(milliseconds: number): string {
   }
   return counted(minutes, 'minute');
 }
+
+/** How long `milliseconds` lasted so far: `6 seconds` under a minute, else as `span`. */
+export const elapsed = (milliseconds: number): string =>
+  milliseconds < minute
+    ? counted(Math.max(0, Math.floor(milliseconds / second)), 'second')
+    : span(milliseconds);
 
 /** How far ahead `milliseconds` is: `Due now` under a minute, else `In 2 days`. */
 export const untilWords = (milliseconds: number): string =>

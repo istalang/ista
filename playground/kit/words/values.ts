@@ -94,7 +94,8 @@ export function writtenValue(value: unknown, typed: Typed = untyped): string {
     return writtenValue(value, within(typed, shape.of));
   }
   if (value === null || value === undefined) {
-    return 'none';
+    // One JSON `null` for two values: the unit where the type is `Unit`, else an optional's none.
+    return shape.kind === 'none' ? '()' : 'none';
   }
   if (typeof value === 'number' || typeof value === 'bigint') {
     return shape.kind === 'float' ? float(value) : String(value);

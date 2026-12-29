@@ -8,14 +8,17 @@
  * - **A whole number travels as text:** it is read from its digits to a `BigInt`, never through a
  *   JavaScript number, so one of any size is given to the program as typed.
  * - **Nothing is guessed:** an empty `Int` or an unchosen `Bool` is a problem said beside its
- *   field, never a zero or a false. Only an optional and a field with a default may be left out.
+ *   field, never a zero or a false.
+ * - **A field with a default is left to it or given, and the draft says which:** left, its key
+ *   is not sent, so the program's default stands; given, whatever is typed is sent, an empty
+ *   text, an empty array and none included. Emptiness never stands for "left out".
  * - **A recursive type costs nothing until used:** an optional's and a variant's inner drafts are
  *   made when chosen.
  * - A type the dialect has no spelling for is typed in as JSON.
  */
 
 import type { JsonValue } from '@istalang/ista/interface';
-import { decodeJson } from '@istalang/ista/json';
+import { decodeJson, encodeJson } from '@istalang/ista/json';
 import {
   type FieldShape,
   type Shape,
@@ -30,6 +33,8 @@ export type Draft =
   | { readonly kind: 'bool'; readonly value: boolean | undefined }
   | { readonly kind: 'none' }
   | { readonly kind: 'optional'; readonly of: Draft | undefined }
+  /** A field with a default: left to it, or given `of`. */
+  | { readonly kind: 'defaulted'; readonly of: Draft | undefined }
   | { readonly kind: 'items'; readonly items: readonly Draft[] }
   | {
       readonly kind: 'entries';
@@ -42,8 +47,16 @@ export type Draft =
       readonly fields: Readonly<Record<string, Draft>>;
     };
 
+/** A field left to its default. */
+const leftToDefault: Draft = { kind: 'defaulted', of: undefined };
+
 const fieldDrafts = (fields: readonly FieldShape[], typed: Typed): Record<string, Draft> =>
-  Object.fromEntries(fields.map(({ name, schema }) => [name, emptyDraft(within(typed, schema))]));
+  Object.fromEntries(
+    fields.map(({ name, schema, required }) => [
+      name,
+      required ? emptyDraft(within(typed, schema)) : leftToDefault,
+    ]),
+  );
 
 const emptyOf: {
   readonly [Kind in Shape['kind']]: (shape: Shape & { kind: Kind }, typed: Typed) => Draft;
@@ -94,20 +107,17 @@ function fieldDraftsOf(
 ): Record<string, Draft> {
   const given = fieldsOfValue(value);
   return Object.fromEntries(
-    fields.map(({ name, schema }) => [
-      name,
-      Object.hasOwn(given, name)
+    fields.map(({ name, schema, required }) => {
+      const of = Object.hasOwn(given, name)
         ? draftOf(given[name], within(typed, schema))
-        : emptyDraft(within(typed, schema)),
-    ]),
+        : undefined;
+      return [
+        name,
+        required ? (of ?? emptyDraft(within(typed, schema))) : { kind: 'defaulted', of },
+      ];
+    }),
   );
 }
-
-/** JSON as a person types it: exact whole numbers written as their digits. */
-export const typedJson = (value: unknown): string =>
-  JSON.stringify(value, (_key, part: unknown) =>
-    typeof part === 'bigint' ? `${part}n` : part,
-  ).replace(/"(?<digits>-?\d+)n"/gu, '$<digits>');
 
 /** The draft of `value`, decoded with exact whole numbers, as a value of `typed`. */
 export function draftOf(value: unknown, typed: Typed): Draft {
@@ -118,9 +128,9 @@ export function draftOf(value: unknown, typed: Typed): Draft {
     case 'string':
       return { kind: 'text', text: String(value) };
     case 'any':
-      return { kind: 'text', text: typedJson(value) };
+      return { kind: 'text', text: encodeJson(value) };
     case 'literals':
-      return { kind: 'text', text: typedJson(value) };
+      return { kind: 'text', text: encodeJson(value) };
     case 'bool':
       return { kind: 'bool', value: value === true };
     case 'none':
@@ -209,7 +219,7 @@ class Reading {
         return text;
       case 'literals':
         return (
-          shape.values.find((value) => typedJson(value) === text) ??
+          shape.values.find((value) => encodeJson(value) === text) ??
           this.#problem(path, 'Choose one')
         );
       default:
@@ -227,20 +237,17 @@ class Reading {
     typed: Typed,
     path: string,
   ): unknown {
-    // A field that may be left out is left out while nothing is typed in it: its default stands.
-    const given = fields.filter(
-      ({ name, required }) => required || !isUntouched(drafts[name] ?? { kind: 'none' }),
-    );
     return allRead(
       Object.fromEntries(
-        given.map(({ name, schema }) => [
-          name,
-          this.read(
-            drafts[name] ?? emptyDraft(within(typed, schema)),
-            within(typed, schema),
-            under(path, name),
-          ),
-        ]),
+        fields.flatMap(({ name, schema, required }) => {
+          const draft =
+            drafts[name] ?? (required ? emptyDraft(within(typed, schema)) : leftToDefault);
+          const given = draft.kind === 'defaulted' ? draft.of : draft;
+          // A field left to its default is not sent: the program's default stands.
+          return given === undefined
+            ? []
+            : [[name, this.read(given, within(typed, schema), under(path, name))]];
+        }),
       ),
     );
   }
@@ -284,6 +291,9 @@ class Reading {
         return draft.of === undefined || shape.kind !== 'optional'
           ? null
           : this.read(draft.of, within(typed, shape.of), path);
+      case 'defaulted':
+        // Read by the struct holding it, which knows the field may be left out.
+        return draft.of === undefined ? missing : this.read(draft.of, typed, path);
       case 'items':
         return allRead(
           draft.items.map((item, at) =>
@@ -297,28 +307,6 @@ class Reading {
       default:
         return this.#variant(draft, shape, typed, path);
     }
-  }
-}
-
-/** Whether nothing was typed into `draft`. */
-function isUntouched(draft: Draft): boolean {
-  switch (draft.kind) {
-    case 'text':
-      return draft.text === '';
-    case 'bool':
-      return draft.value === undefined;
-    case 'optional':
-      return draft.of === undefined;
-    case 'variant':
-      return draft.chosen === undefined;
-    case 'items':
-      return draft.items.every(isUntouched);
-    case 'entries':
-      return draft.entries.length === 0;
-    case 'fields':
-      return Object.values(draft.fields).every(isUntouched);
-    default:
-      return false;
   }
 }
 

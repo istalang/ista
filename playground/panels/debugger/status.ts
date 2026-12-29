@@ -14,6 +14,7 @@
 import { type EventOf, type RunEnd, sameRan, type Viewed } from '@istalang/ista/playground';
 import type { PillTone } from '../../kit/blocks/badge.tsx';
 import { ranWords } from '../../kit/words/names.ts';
+import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, errorsWords, NO_BUILD } from '../../view/build.ts';
 import { hasRan, ranTree, type StandingState, stateWord } from '../../view/ran.ts';
 import { type Replay, recordOf } from '../../view/replay.ts';
@@ -143,14 +144,14 @@ function selected(viewed: Viewed): Status | undefined {
   };
 }
 
-function live(viewed: Viewed): Status | undefined {
+function live(viewed: Viewed, now: number): Status | undefined {
   const { run } = viewed;
   if (run?.life !== 'live') {
     return undefined;
   }
   if (run.busySince !== undefined) {
     return {
-      pill: { words: 'Still running', tone: 'wait' },
+      pill: { words: `Running for ${elapsed(now - run.busySince)}`, tone: 'wait' },
       message: 'It has not reached an await, so it may be an endless loop. You can stop it.',
     };
   }
@@ -169,14 +170,22 @@ function standing(viewed: Viewed, hasEditor: boolean): Status {
   };
 }
 
+/** What the status reads beside the view. */
+export interface StatusAt {
+  readonly replay: Replay | undefined;
+  readonly hasEditor: boolean;
+  /** The real time, which a busy run's time is counted to. */
+  readonly now: number;
+}
+
 /** Where things stand, as the debugger says it first. */
-export function statusOf(viewed: Viewed, replay: Replay | undefined, hasEditor: boolean): Status {
+export function statusOf(viewed: Viewed, { replay, hasEditor, now }: StatusAt): Status {
   return (
     noBuild(viewed.build) ??
     refused(viewed) ??
     (replay && replaying(viewed, replay)) ??
     ended(viewed) ??
-    live(viewed) ??
+    live(viewed, now) ??
     selected(viewed) ??
     standing(viewed, hasEditor)
   );

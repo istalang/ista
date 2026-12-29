@@ -29,7 +29,7 @@ describe('Calls', () => {
     const { report } = paneled(panel, waiting);
     expect(text().indexOf('acme-mail 1.2.0')).toBeGreaterThan(-1);
     expect(text().indexOf('/pkg/hr')).toBeGreaterThan(text().indexOf('acme-mail 1.2.0'));
-    expect(text()).toContain('("ada@example.com", "Welcome")  →  none');
+    expect(text()).toContain('("ada@example.com", "Welcome")  →  ()');
     expect(text()).toContain('Stand-in mail');
     expect(report()).toEqual({ count: 2, elsewhere: 0, attention: false });
   });

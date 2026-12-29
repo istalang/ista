@@ -12,6 +12,7 @@
  * - A part that repeats (an array's items, a map's entries) is added and removed one by one.
  */
 
+import { encodeJson } from '@istalang/ista/json';
 import {
   type FieldShape,
   type Shape,
@@ -24,7 +25,7 @@ import { Button } from '../blocks/button.tsx';
 import { Labelled, TextInput } from '../blocks/field.tsx';
 import { Segmented } from '../blocks/segmented.tsx';
 import { typeWords } from '../schema/type-words.ts';
-import { chosenVariant, type Draft, emptyDraft, type Problems, typedJson, under } from './draft.ts';
+import { chosenVariant, type Draft, emptyDraft, type Problems, under } from './draft.ts';
 
 interface FieldProps {
   /** What it is called: a parameter's or a field's name. */
@@ -101,37 +102,54 @@ function FieldsOf({
   readonly drafts: Readonly<Record<string, Draft>>;
   readonly onChange: (drafts: Readonly<Record<string, Draft>>) => void;
 }): ReactNode {
-  return fields.map(({ name, schema, required }) => (
-    <ValueFields
-      draft={drafts[name] ?? emptyDraft(within(typed, schema))}
-      key={name}
-      label={required ? name : `${name}, may be left out`}
-      onChange={(draft) => onChange({ ...drafts, [name]: draft })}
-      path={under(path, name)}
-      problems={problems}
-      typed={within(typed, schema)}
-    />
-  ));
+  return fields.map(({ name, schema, required }) => {
+    const field = {
+      label: name,
+      onChange: (next: Draft) => onChange({ ...drafts, [name]: next }),
+      path: under(path, name),
+      problems,
+      typed: within(typed, schema),
+    };
+    const held = drafts[name];
+    return required ? (
+      <ValueFields {...field} draft={held ?? emptyDraft(field.typed)} key={name} />
+    ) : (
+      <Settable
+        {...field}
+        draft={held ?? { kind: 'defaulted', of: undefined }}
+        key={name}
+        kind="defaulted"
+        of={field.typed}
+        unset={DEFAULT}
+      />
+    );
+  });
 }
 
 const NONE = 'none';
+const DEFAULT = 'its default';
 const SET = 'a value';
 const REMOVE = 'Remove';
 
-function OptionalValue(
-  props: FieldProps & { readonly shape: Shape & { kind: 'optional' } },
+/**
+ * A value that is either left unset, in the word `unset`, or typed in as a value of `of`: an
+ * optional's none, and the default of a field that has one.
+ */
+function Settable(
+  props: FieldProps & {
+    readonly kind: 'optional' | 'defaulted';
+    readonly of: Typed;
+    readonly unset: string;
+  },
 ): ReactNode {
-  const { label, typed, draft, onChange, shape } = props;
-  const of = within(typed, shape.of);
-  const inner = draft.kind === 'optional' ? draft.of : undefined;
+  const { label, draft, onChange, kind, of, unset } = props;
+  const inner = draft.kind === kind ? draft.of : undefined;
   return (
     <Chosen
       {...props}
-      choices={[NONE, SET]}
-      chosen={inner === undefined ? NONE : SET}
-      onChoose={(choice) =>
-        onChange({ kind: 'optional', of: choice === NONE ? undefined : emptyDraft(of) })
-      }
+      choices={[unset, SET]}
+      chosen={inner === undefined ? unset : SET}
+      onChoose={(choice) => onChange({ kind, of: choice === unset ? undefined : emptyDraft(of) })}
     >
       {inner === undefined ? null : (
         <Nested>
@@ -139,7 +157,7 @@ function OptionalValue(
             {...props}
             draft={inner}
             label={label}
-            onChange={(next) => onChange({ kind: 'optional', of: next })}
+            onChange={(next) => onChange({ kind, of: next })}
             typed={of}
           />
         </Nested>
@@ -289,7 +307,7 @@ export function ValueFields(props: FieldProps): ReactNode {
       return (
         <Chosen
           {...props}
-          choices={shape.values.map(typedJson)}
+          choices={shape.values.map(encodeJson)}
           chosen={draft.kind === 'text' && draft.text !== '' ? draft.text : undefined}
           onChoose={(text) => onChange({ kind: 'text', text })}
         />
@@ -301,7 +319,7 @@ export function ValueFields(props: FieldProps): ReactNode {
         </Labelled>
       );
     case 'optional':
-      return <OptionalValue {...props} shape={shape} />;
+      return <Settable {...props} kind="optional" of={within(typed, shape.of)} unset={NONE} />;
     case 'array':
     case 'tuple':
       return <Items {...props} shape={shape} />;
