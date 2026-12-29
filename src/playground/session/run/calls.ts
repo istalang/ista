@@ -15,7 +15,7 @@
 import type { Site } from '../../../runtime/instance-state.ts';
 import type { InputChecks } from '../../build/input-check.ts';
 import type { Answerer, EventOf } from '../../protocol/page-events.ts';
-import { type RanBy, sameRan } from '../../protocol/ran-by.ts';
+import { type RanBy, streamOf } from '../../protocol/ran-by.ts';
 import type { CallWords, Outcome, Told } from '../../protocol/runner-told.ts';
 
 type CallShown = EventOf<'call'>;
@@ -33,6 +33,7 @@ interface CallSeams {
 }
 
 const jobKey = (instance: string, job: number) => `${instance} ${job}`;
+const fillingKey = (of: RanBy, future: number) => `${streamOf(of)} ${future}`;
 
 export class Calls {
   readonly #seams: CallSeams;
@@ -43,6 +44,8 @@ export class Calls {
   readonly #delegations = new Map<string, Site | undefined>();
   /** The job each call's live code ran, for who asks which call a job made. */
   readonly #jobs = new Map<number, string>();
+  /** The call filling each future, by the runs it is of and its id there. */
+  readonly #fillings = new Map<string, number>();
 
   constructor(seams: CallSeams) {
     this.#seams = seams;
@@ -69,21 +72,18 @@ export class Calls {
     return this.#calls.get(call);
   }
 
-  /**
-   * The open call `by` waits on: its own of the extern `key`, or the one its job `job` made, which
-   * only a context has.
-   */
-  awaitedBy(
-    by: RanBy,
-    on: { readonly key: string } | { readonly job: number },
-  ): CallShown | undefined {
-    const delegated = 'job' in on && 'context' in by ? jobKey(by.context, on.job) : undefined;
+  /** The call filling the future `future` of the runs of `of`: what a wait on it, or a value, names. */
+  filling(of: RanBy, future: number): CallShown | undefined {
+    const call = this.#fillings.get(fillingKey(of, future));
+    return call === undefined ? undefined : this.#calls.get(call);
+  }
+
+  /** The open call the live code of the context `context`'s job `job` made. */
+  madeByJob(context: string, job: number): CallShown | undefined {
+    const delegated = jobKey(context, job);
     return [...this.#calls.values()].findLast(
       (call) =>
-        (call.state === 'open' || call.state === 'held') &&
-        ('key' in on
-          ? sameRan(call.by, by) && call.key === on.key
-          : delegated !== undefined && this.#jobs.get(call.call) === delegated),
+        (call.state === 'open' || call.state === 'held') && this.#jobs.get(call.call) === delegated,
     );
   }
 
@@ -91,10 +91,13 @@ export class Calls {
     this.#delegations.set(jobKey(instance, job), site);
   }
 
-  called({ call, key, arguments: passed, by, job, site, waits }: Called): void {
+  called({ call, key, arguments: passed, by, job, site, waits, fills }: Called): void {
     const delegated = job === undefined ? undefined : jobKey(job.instance, job.job);
     if (delegated !== undefined) {
       this.#jobs.set(call, delegated);
+    }
+    if (fills !== undefined) {
+      this.#fillings.set(fillingKey(fills.in, fills.future), call);
     }
     this.#set({
       kind: 'call',

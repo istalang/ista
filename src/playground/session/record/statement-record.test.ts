@@ -1,0 +1,308 @@
+/**
+ * The statement record through a session, as a page reads it (docs/work/playground/plan.md § P4b):
+ * stepping through a start and a saved context, a waiting context's stack and variables, what a
+ * future is of, and a stream past its size.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
+import type { RecordedStep, RecordedValue } from '../../protocol/record-protocol.ts';
+import { buildOf, program } from '../../testing/fixture.test-kit.ts';
+import { sessionTest } from '../session.test-kit.ts';
+
+const closing: (() => void)[] = [];
+afterEach(() => {
+  for (const close of closing.splice(0)) {
+    close();
+  }
+});
+
+const testing = (...given: Parameters<typeof sessionTest>) => {
+  const test = sessionTest(...given);
+  closing.push(test.close);
+  return test;
+};
+
+/** An order worked on in a context that asks a person, while `main` goes on and then waits for it. */
+const ordering = program(
+  runtimeImport,
+  'struct Order { id: Int, note: String }',
+  'extern live async fn ask(question: String) -> Int',
+  'ista async fn work(order: Order) -> Int:',
+  '  let total = order.id',
+  '  const answer = await runtime.delegate ask(order.note)',
+  '  total = total + answer',
+  '  total',
+  'fn double(n: Int) -> Int:',
+  '  const twice = n * 2',
+  '  twice',
+  'live async fn main() -> Int:',
+  '  const order = Order { id: 4, note: "how many?" }',
+  '  const pending = runtime.once("job") work(order)',
+  '  const small = double(3)',
+  '  const got = await pending',
+  '  got + small',
+);
+
+const int = (value: number): RecordedValue => ({ kind: 'int', text: String(value) });
+
+/** A step as a test reads it: a call by its function, a statement by its line, an end by its kind. */
+const brief = (step: RecordedStep): string => {
+  switch (step.kind) {
+    case 'call':
+      return `> ${step.function}${step.library ? ' library' : ''}`;
+    case 'statement':
+      return `${step.site?.line}`;
+    default:
+      return step.kind;
+  }
+};
+
+/** The ordering program run until its context waits for the person's answer. */
+async function orderingWaits(seams: Parameters<typeof sessionTest>[1] = {}) {
+  const session = testing(buildOf(ordering), seams);
+  await session.startMain();
+  // The start waiting is told once nothing more runs: every stream stands as it will.
+  const viewed = await session.until(
+    'the context and main to wait for the answer',
+    ({ calls, starts, contexts }) =>
+      calls.get(1)?.toAnswer === true &&
+      contexts.get('job')?.state === 'waiting' &&
+      starts.get('main')?.state === 'waiting',
+  );
+  const all = (stream: string) => session.done({ kind: 'steps', stream, from: 0, to: 1000 });
+  const stackAt = async (stream: string, at: number) =>
+    (await session.done({ kind: 'variables', stream, at })).stack;
+  return { ...session, viewed, all, stackAt };
+}
+
+const named = (variables: readonly { readonly name: string; readonly value: RecordedValue }[]) =>
+  Object.fromEntries(variables.map(({ name, value }) => [name, value]));
+
+describe('stepping', () => {
+  it('goes through main, forward and back, each step with what it changed', async () => {
+    const { all, stackAt } = await orderingWaits();
+    const { steps } = await all('start:main');
+    // What follows `main`'s last line is the run serving the context's job, the library's.
+    const mains = steps.slice(0, 10);
+    expect(mains.map(brief)).toEqual([
+      '> /pkg/main.main',
+      '13',
+      '14',
+      '> /std/runtime.once<Int> library',
+      '15',
+      '> /pkg/main.double',
+      '10',
+      '11',
+      'return',
+      '16',
+    ]);
+    expect(steps.map((step) => step.step)).toEqual(steps.map((_, index) => index));
+    expect(
+      mains.flatMap((step) => (step.kind === 'statement' ? [named(step.changed)] : [])),
+    ).toEqual([
+      { order: expect.objectContaining({ kind: 'struct', type: '/pkg/main.Order' }) },
+      { pending: expect.objectContaining({ kind: 'future' }) },
+      { small: int(6) },
+      { twice: int(6) },
+      {},
+      {},
+    ]);
+    const forward: unknown[] = [];
+    for (const { step } of steps) {
+      // biome-ignore lint/performance/noAwaitInLoops: a page steps one at a time.
+      forward.push(await stackAt('start:main', step));
+    }
+    const back: unknown[] = [];
+    for (const { step } of steps.toReversed()) {
+      // biome-ignore lint/performance/noAwaitInLoops: a page steps one at a time.
+      back.unshift(await stackAt('start:main', step));
+    }
+    expect(back).toEqual(forward);
+    // Inside `double`, `main` stands at the line calling it, `small` not written yet.
+    const inside = await stackAt('start:main', 6);
+    expect(inside.map((frame) => [frame.function, frame.site?.line])).toEqual([
+      ['/pkg/main.double', 10],
+      ['/pkg/main.main', 15],
+    ]);
+    expect(named(inside[0]?.variables ?? [])).toMatchObject({ twice: int(6) });
+    expect(Object.keys(named(inside[1]?.variables ?? []))).toEqual(['order', 'pending']);
+  });
+
+  it('goes through a saved context, named by the function it runs and its first input', async () => {
+    const { viewed, all, stackAt } = await orderingWaits();
+    expect(viewed.saves.map(({ context }) => context)).toContain('job');
+    expect(viewed.contexts.get('job')).toMatchObject({
+      function: '/pkg/main.work',
+      input: { kind: 'struct', type: '/pkg/main.Order' },
+    });
+    const { steps } = await all('context:job');
+    const lines = steps.flatMap((step) => (step.kind === 'statement' ? [step.site?.line] : []));
+    expect(lines).toEqual([14, 5, 6]);
+    const totals: unknown[] = [];
+    for (const { step } of steps.filter(({ kind }) => kind === 'statement').slice(1)) {
+      // biome-ignore lint/performance/noAwaitInLoops: a page steps one at a time.
+      totals.push(named((await stackAt('context:job', step))[0]?.variables ?? []).total);
+    }
+    expect(totals).toEqual([int(4), int(4)]);
+  });
+});
+
+describe('a waiting context', () => {
+  it('says the step it waits at, whose stack has its variables by name', async () => {
+    const { viewed, stackAt } = await orderingWaits();
+    const [wait] = viewed.contexts.get('job')?.waits ?? [];
+    expect(wait).toMatchObject({ kind: 'job', call: 1, site: { line: 6 } });
+    const stack = await stackAt('context:job', wait?.step ?? -1);
+    expect(stack.map((frame) => [frame.function, frame.library, frame.site?.line])).toEqual([
+      ['/pkg/main.work', false, 6],
+      ['/pkg/main.main.lambda', false, 14],
+    ]);
+    expect(named(stack[0]?.variables ?? [])).toMatchObject({ total: int(4) });
+  });
+
+  it('has the library frames in its call stack, each with no line of its own', async () => {
+    const { all, stackAt } = await orderingWaits();
+    const called = (await all('context:job')).steps.find(
+      (step) => step.kind === 'call' && step.library,
+    );
+    const stack = await stackAt('context:job', called?.step ?? -1);
+    expect(stack.map((frame) => [frame.function, frame.library, frame.site?.line])).toEqual([
+      ['/std/runtime.delegate<Int>', true, undefined],
+      ['/pkg/main.work', false, 6],
+      ['/pkg/main.main.lambda', false, 14],
+    ]);
+    // The job's live code runs in the start's run, under the library frames serving it.
+    const serving = (await all('start:main')).steps.find(
+      (step) => step.kind === 'call' && step.function === '/pkg/main.work.lambda',
+    );
+    const served = await stackAt('start:main', serving?.step ?? -1);
+    expect(served.at(0)).toMatchObject({ function: '/pkg/main.work.lambda', library: false });
+    expect(served.at(-1)).toMatchObject({ function: '/pkg/main.main', library: false });
+    expect(served.slice(1, -1).every((frame) => frame.library && frame.site === undefined)).toBe(
+      true,
+    );
+    expect(served.length).toBeGreaterThan(3);
+  });
+});
+
+describe('a future', () => {
+  it('of a context says which', async () => {
+    const { stackAt, viewed } = await orderingWaits();
+    const [wait] = viewed.starts.get('main')?.waits ?? [];
+    expect(wait).toMatchObject({ kind: 'instance', instance: 'job', site: { line: 16 } });
+    const [main] = await stackAt('start:main', wait?.step ?? -1);
+    expect(named(main?.variables ?? []).pending).toMatchObject({
+      kind: 'future',
+      of: { kind: 'context', name: 'job' },
+    });
+  });
+
+  it('of an external call says which call, by its number, as a wait on it does', async () => {
+    const asking = program(
+      'extern live async fn ask(question: String) -> Int',
+      'live async fn main() -> Int:',
+      '  const first = ask("one")',
+      '  const second = ask("two")',
+      '  const sum = await second + 1',
+      '  sum + await first',
+    );
+    const { startMain, leftToPerson, startIs, done, until } = testing(buildOf(asking));
+    await startMain();
+    await leftToPerson(2);
+    const { starts } = await startIs('main', 'waiting');
+    // Two open calls of one extern: the wait is on the one awaited, not on the last made.
+    const [wait] = starts.get('main')?.waits ?? [];
+    expect(wait).toMatchObject({ kind: 'call', call: 2, site: { line: 5 } });
+    const { stack } = await done({ kind: 'variables', stream: 'start:main', at: wait?.step ?? -1 });
+    const extern = '/pkg/main.ask(String)';
+    expect(named(stack[0]?.variables ?? [])).toMatchObject({
+      first: { kind: 'future', of: { kind: 'call', extern, call: 1 } },
+      second: { kind: 'future', of: { kind: 'call', extern, call: 2 } },
+    });
+    await done({ kind: 'answer', call: 2, outcome: { kind: 'value', json: '5' } });
+    const moved = await until(
+      'main to wait on its first call',
+      (viewed) => viewed.starts.get('main')?.waits[0]?.call === 1,
+    );
+    const [later] = moved.starts.get('main')?.waits ?? [];
+    expect(later).toMatchObject({ kind: 'call', call: 1, site: { line: 6 } });
+  });
+});
+
+describe('a variable holding a context', () => {
+  it('names it, so a page shows the result that context gives later', async () => {
+    const spawning = program(
+      runtimeImport,
+      'extern live async fn ask(question: String) -> Int',
+      'ista async fn work(n: Int) -> Int:',
+      '  n + await runtime.delegate ask("more?")',
+      'ista async fn parent() -> Int:',
+      '  const child = spawn work(4)',
+      '  match await child.result():',
+      '    case Ok(got): got',
+      '    case Err(_): 0',
+      'live async fn main() -> Int:',
+      '  await runtime.once("parent") parent()',
+    );
+    const { startMain, leftToPerson, contextIs, done, ended } = testing(buildOf(spawning));
+    await startMain();
+    await leftToPerson(1);
+    const { contexts } = await contextIs('parent', 'waiting');
+    const [wait] = contexts.get('parent')?.waits ?? [];
+    const child = async () => {
+      const { stack } = await done({
+        kind: 'variables',
+        stream: 'context:parent',
+        at: wait?.step ?? -1,
+      });
+      return named(stack[0]?.variables ?? []).child;
+    };
+    const held = await child();
+    const name = held !== null && typeof held === 'object' && 'name' in held ? held.name : '';
+    expect(held).toMatchObject({ kind: 'instance' });
+    expect(contexts.get(String(name))).toMatchObject({ function: '/pkg/main.work', input: int(4) });
+    expect(contexts.get(String(name))?.result).toBeUndefined();
+    await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
+    const over = await ended();
+    // The same variable, read after the run: the context it names stands finished.
+    expect(await child()).toEqual(held);
+    expect(over.contexts.get(String(name))).toMatchObject({ state: 'finished', result: '7' });
+  });
+});
+
+describe('a stream past its size', () => {
+  it('says earlier steps are no longer kept, later ones keeping their numbers', async () => {
+    const counting = program(
+      'fn sum(upTo: Int) -> Int:',
+      '  let total = 0',
+      '  for each in 0..upTo:',
+      '    total = total + each',
+      '  total',
+      'live async fn main() -> Int:',
+      '  sum(5)',
+    );
+    const stream = 'start:main';
+    const read = async (seams: Parameters<typeof sessionTest>[1]) => {
+      const { startMain, ended, done, send } = testing(buildOf(counting), seams);
+      await startMain();
+      const span = (await ended()).records.get(stream);
+      const { first, steps } = await done({ kind: 'steps', stream, from: 0, to: 1000 });
+      const stacks = await Promise.all(
+        steps.map(({ step }) => done({ kind: 'variables', stream, at: step })),
+      );
+      return { span, first, steps, stacks, send };
+    };
+    const whole = await read({});
+    const ring = await read({ stepsKept: 4 });
+    const last = whole.steps.length - 1;
+    expect(last).toBeGreaterThan(8);
+    expect(whole.span).toMatchObject({ first: 0, last, dropped: false });
+    expect(ring.span).toMatchObject({ first: last - 3, last, dropped: true });
+    expect(ring.first).toBe(last - 3);
+    expect(ring.steps).toEqual(whole.steps.slice(-4));
+    expect(ring.stacks).toEqual(whole.stacks.slice(-4));
+    const dropped = await ring.send({ kind: 'variables', stream, at: 0 });
+    expect(dropped).toMatchObject({ kind: 'refused' });
+  });
+});

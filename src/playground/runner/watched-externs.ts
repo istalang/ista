@@ -135,6 +135,7 @@ class WatchedCalls {
       job,
       site: call.site(),
       waits,
+      fills: call.future === undefined ? undefined : { in: callerOf(call), future: call.future },
     });
     return this.#made;
   }

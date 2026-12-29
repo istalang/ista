@@ -71,7 +71,7 @@ export interface Commands {
     readonly command: { readonly id: string; readonly command: unknown };
     readonly result: unknown;
   };
-  /** A stretch of a stream's record, by step numbers. */
+  /** A stretch of a stream's record: the steps numbered `from` to `to`, both among them. */
   readonly steps: {
     readonly command: { readonly stream: string; readonly from: number; readonly to: number };
     readonly result: StepsAnswer;

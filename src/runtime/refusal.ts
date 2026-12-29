@@ -52,9 +52,14 @@ export async function unlessRefused<Result, Refused>(
   try {
     return await action();
   } catch (error) {
-    if (!(error instanceof Refusal || error instanceof FormatError)) {
+    if (!isRefusal(error)) {
       throw error;
     }
     return refused(error.message);
   }
+}
+
+/** Whether `error` is the runtime refusing what a host asked, which the host reports (the banner). */
+export function isRefusal(error: unknown): error is Refusal | FormatError {
+  return error instanceof Refusal || error instanceof FormatError;
 }

@@ -5,6 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import {
   buildOf,
   fixtureBuild,
@@ -143,7 +144,7 @@ describe('a run', () => {
 describe('a start and a context of one name', () => {
   it('are kept apart: each its own state and result, the context a child of the start', async () => {
     const named = program(
-      "from '/std/runtime' import * as runtime",
+      runtimeImport,
       "from '/std/log' import * as log",
       'ista async fn work() -> Int:',
       '  log.info("working")',

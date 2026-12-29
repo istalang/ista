@@ -257,6 +257,12 @@
       // `report` are typed against, used here by the in-process transport and the fixture alone.
       "src/playground/session/session.ts",
       "src/playground/page/panel-session.ts",
+      // A stream's name is the protocol's (`steps`, `variables`, the `record` event): a page spells
+      // it by `streamOf` as the session does, through the package's entry.
+      "src/playground/protocol/ran-by.ts",
+      // The statement record is a part of the session beside run/ (docs/work/playground/contracts.md
+      // §1), though one run's keeper alone holds it, since it lives and ends with that run.
+      "src/playground/session/record/statement-record.ts",
       // The fallible patterns' entry (§11.3): `match` and `is` are its only callers, both
       // expressions, but it stands by construct with the walk it drives (patterns/walk/), as
       // targets.ts does.

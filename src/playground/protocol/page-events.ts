@@ -21,6 +21,7 @@ import type { Site } from '../../runtime/instance-state.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
+import type { RecordedValue } from './record-protocol.ts';
 import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
 
 /** A highlighted span of a source text, as the language service colours it. */
@@ -79,6 +80,11 @@ export interface WaitShown {
   readonly standIn?: string;
   readonly site: Site | undefined;
   readonly waypoint: string | undefined;
+  /**
+   * The step of its start's or context's statement record it stands at (`steps`, `variables`),
+   * where that still holds it: the stack there is the wait's.
+   */
+  readonly step?: number;
 }
 
 /** How a start or a context stands: its state, where it waits, and how it ended. */
@@ -139,11 +145,17 @@ export type EventBody =
       /** Its start key. */
       readonly function: string;
     } & Standing)
-  /** A context, as it stands by its last commit. `parent` is what made it, where the program did. */
+  /**
+   * A context, as it stands by its last commit. `parent` is what made it, where the program did;
+   * `function` and `input` are the function of the person's it runs and what that was given
+   * first, once its statement record told them.
+   */
   | ({
       readonly kind: 'context';
       readonly name: string;
       readonly parent: RanBy | undefined;
+      readonly function?: string;
+      readonly input?: RecordedValue;
     } & Standing)
   /** A context saved: one of its own commits, never the runtime's bookkeeping. */
   | {
@@ -203,7 +215,10 @@ export type EventBody =
       readonly state: unknown;
       readonly needsPerson: boolean;
     }
-  /** A stream's record: the step numbers it holds, and whether earlier ones were dropped. */
+  /**
+   * A stream's statement record (`streamOf`, ran-by.ts): the numbers of the first and the last
+   * step it holds, `last` below `first` with none, and whether earlier ones were dropped.
+   */
   | {
       readonly kind: 'record';
       readonly stream: string;

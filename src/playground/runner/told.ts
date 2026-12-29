@@ -36,17 +36,14 @@ export const logTold = ({ level, message, fields, site }: LogRecord, by: RanBy):
 export const makerTold = (maker: Maker | undefined): RanBy | undefined =>
   maker && ('live' in maker ? { start: maker.live } : { context: maker.instance });
 
-/** Who made a host's call: the context whose job its live code runs, else who the runtime says. */
-export function callerOf(
-  call: Pick<HostCall, 'instance' | 'effect'>,
-  job: JobLink | undefined,
-): RanBy {
-  if (job !== undefined) {
-    return { context: job.instance };
-  }
+/** The run a host's call was made in: a start's live one, or a context's. */
+const runOf = (call: Pick<HostCall, 'instance' | 'effect'>): RanBy =>
   // Only an instance's call has an effect key (host-natives.ts `HostCall.effect`).
-  return call.effect === undefined ? { start: call.instance } : { context: call.instance };
-}
+  call.effect === undefined ? { start: call.instance } : { context: call.instance };
+
+/** Who made a host's call: the context whose job its live code runs, else the run it was made in. */
+export const callerOf = (call: Pick<HostCall, 'instance' | 'effect'>, job?: JobLink): RanBy =>
+  job === undefined ? runOf(call) : { context: job.instance };
 
 export const waitTold = (wait: Wait): WaitTold =>
   wait.kind === 'timer' ? { ...wait, until: Number(wait.until) } : wait;

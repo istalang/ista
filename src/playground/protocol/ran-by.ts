@@ -19,6 +19,13 @@ export function sameRan(first: RanBy | undefined, second: RanBy | undefined): bo
     : 'context' in second && first.context === second.context;
 }
 
+/**
+ * The name of the statement record's stream of what `ran`: a start's live run, or a context's
+ * durable runs (docs/work/playground/contracts.md §4).
+ */
+export const streamOf = (ran: RanBy): string =>
+  'start' in ran ? `start:${ran.start}` : `context:${ran.context}`;
+
 /** A timer by whose it is and when it is due: a run's earliest. */
 export interface TimerNamed {
   readonly of: RanBy;

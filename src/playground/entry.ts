@@ -40,9 +40,11 @@ export type {
   Standing,
   WaitShown,
 } from './protocol/page-events.ts';
-export { type RanBy, sameRan, type TimerNamed } from './protocol/ran-by.ts';
+export { type RanBy, sameRan, streamOf, type TimerNamed } from './protocol/ran-by.ts';
 export type {
   FrameShown,
+  FutureOf,
+  RecordedField,
   RecordedStep,
   RecordedValue,
   StepsAnswer,
@@ -56,4 +58,4 @@ export type { Base, PlaygroundPart } from './runner/stand-in.ts';
 export type { BuildMade } from './session/builds.ts';
 export type { Watching } from './session/runner-link.ts';
 export { Session, type SessionSeams } from './session/session.ts';
-export type { RecordReader, Shell } from './session/shell-commands.ts';
+export type { Shell } from './session/shell-commands.ts';

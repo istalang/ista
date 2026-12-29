@@ -56,8 +56,15 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   builds (numbered, last good kept, a new one taken while nothing ran, else offered), what is
   kept of a run (`run/`: its calls, its starts and contexts, its stand-ins), the pace and the
   clock, the event log, the link to the runner. The run itself is one value: none with its
-  loaded runner, live, or ended with how. (The statement record is another thing, a stream's
-  steps: `protocol/record-protocol.ts`.)
+  loaded runner, live, or ended with how.
+- `session/record/`: the statement record, another thing: what a recording build's runs told,
+  statement by statement (every playground build records). The runner passes the runtime's events
+  on as they are, a stream per start and per context (`streamOf`); the session keeps the last
+  steps of each (10,000 unless its seams say) with the state of the calls before them, so a step
+  dropped keeps its number and the stack at any step kept is found by applying the steps up to
+  it. Numbers become names, and a future what it is of, only as a page reads (`steps`,
+  `variables`): a future of an external call names the session's call by the run and the
+  future's id, which `called` and a wait on it both carry. A wait says the step it stands at.
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's
   `playground` export, connects the stand-ins, watches the externs and drives the paced run.
   `thread-runner.ts` is its Node host; a page writes its worker's.
@@ -65,7 +72,7 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   messages are their shells'), `viewOf`, and `panelSessionOf`, the `session` a panel and its
   `report` get. `page-outputs.ts` names what the page's build tells `ista dev`.
 - `testing/`: `recordingBase`, `recordingCall` and `recordingSession`, for a plug-in's own tests,
-  and fixtures of the record's answers. `testing/fixture/` is the repo's fixture project: a
+  and fixtures of the statement record's answers. `testing/fixture/` is the repo's fixture project: a
   program and a mail host with two panels.
 
 ## Where a change goes
