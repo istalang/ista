@@ -36,8 +36,15 @@ export interface BuildShown {
   readonly interface: ProgramInterface;
   /** The start key of the program's `main`, where it has one. */
   readonly main: string | undefined;
-  /** Locally: each source file, and whether it changed since the build that is running. */
-  readonly files?: readonly { readonly path: string; readonly changed: boolean }[];
+  /**
+   * Locally: each source file, the module it is, as a `Site` names it, and whether it changed
+   * since the build that is running.
+   */
+  readonly files?: readonly {
+    readonly path: string;
+    readonly module: string;
+    readonly changed: boolean;
+  }[];
 }
 
 /** How a run ended. */

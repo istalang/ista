@@ -52,7 +52,7 @@ function programNamed(
 }
 
 /** A command's exit code for why it has nothing to compile. */
-interface Stopped {
+export interface Stopped {
   readonly exit: ExitCode;
 }
 
@@ -157,25 +157,34 @@ function stoppedBy(
   }
 }
 
+/** The file an entry names, as a path from the working directory, its package's root, and what its manifest lists it as. */
+export type EntryFile = Pick<LoadedEntry, 'path' | 'listed'> & { readonly root: string };
+
+/** Where an entry's file is; or why it names none: its manifest doesn't read, or lists no such program. */
+export type EntryLocation =
+  | ({ readonly kind: 'located' } & EntryFile)
+  | { readonly kind: 'invalidManifest'; readonly program: Program }
+  | { readonly kind: 'unnamed'; readonly message: string };
+
 /**
- * The file `entry` names, as a path from `environment.cwd` that messages show, its package's root,
- * and what its manifest lists it as; or why it names none.
+ * The file `entry` names from `cwd`, among `files`; or why it names none, nothing reported: what
+ * a command running once reports and stops at (`entryFileOf`), and one that goes on asks again
+ * (`ista dev`).
  */
-function entryFileOf(
-  environment: CliEnvironment,
+export function entryLocation(
+  { cwd, files }: Pick<CliEnvironment, 'cwd' | 'files'>,
   entry: string | undefined,
   sideRunner: SideProgramRunner,
-): (Pick<LoadedEntry, 'path' | 'listed'> & { readonly root: string }) | Stopped {
-  const { cwd, files } = environment;
+): EntryLocation {
   if (entry !== undefined && !isProgramName(entry)) {
     const path = entry.endsWith('.ista') ? entry : `${entry}.ista`;
-    return { path, root: packageRootOf(dirname(resolve(cwd, path)), files), listed: undefined };
+    const root = packageRootOf(dirname(resolve(cwd, path)), files);
+    return { kind: 'located', path, root, listed: undefined };
   }
   const root = packageRootOf(cwd, files);
   const read = readManifest(root, { files, sideRunner });
   if (read.kind === 'invalid') {
-    reportDiagnostics(diagnose(read.program), environment.writeError);
-    return { exit: exitCodes.problems };
+    return { kind: 'invalidManifest', program: read.program };
   }
   const programs = read.kind === 'read' ? read.value.programs : new Map<string, PackageProgram>();
   const name = entry ?? defaultProgram;
@@ -184,12 +193,30 @@ function entryFileOf(
   const file = id === undefined ? undefined : fileOfModule(id, { root, cwd, packages: noPackages });
   if (program === undefined || file === undefined) {
     const named = [...programs.keys()];
-    environment.writeError(
-      `ista: no program is named '${name}'${named.length === 0 ? '' : `; the package's are ${named.join(', ')}`}.\n`,
-    );
-    return { exit: exitCodes.couldNotRun };
+    const others = named.length === 0 ? '' : `; the package's are ${named.join(', ')}`;
+    return { kind: 'unnamed', message: `no program is named '${name}'${others}.` };
   }
-  return { path: relative(cwd, file), root, listed: { name, hosts: program.hosts } };
+  const listed = { name, hosts: program.hosts };
+  return { kind: 'located', path: relative(cwd, file), root, listed };
+}
+
+/** The file `entry` names (`entryLocation`); or the exit code for why it names none, reported. */
+export function entryFileOf(
+  environment: CliEnvironment,
+  entry: string | undefined,
+  sideRunner: SideProgramRunner,
+): EntryFile | Stopped {
+  const location = entryLocation(environment, entry, sideRunner);
+  switch (location.kind) {
+    case 'located':
+      return location;
+    case 'invalidManifest':
+      reportDiagnostics(diagnose(location.program), environment.writeError);
+      return { exit: exitCodes.problems };
+    default:
+      environment.writeError(`ista: ${location.message}\n`);
+      return { exit: exitCodes.couldNotRun };
+  }
 }
 
 /** What every command compiling a program takes of its constants' calls (§17.3). */

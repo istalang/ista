@@ -1,0 +1,122 @@
+/**
+ * The builds `ista dev` makes of a project (project-builds.ts): one per change of what a build is
+ * told by, a broken program or manifest told as a failed build, and the sources as the page
+ * shows them.
+ */
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { diskFiles, keptDiskFiles } from '../../../project/files/disk-files.ts';
+import { testSideRunner } from '../../../runtime/host/side-program.test-kit.ts';
+import { entryLocation } from '../../compile-entry.ts';
+import { fixtureProject } from './dev.test-kit.ts';
+import { ProjectBuilds } from './project-builds.ts';
+
+/** The builds of the fixture project's `main`, and a way to rewrite a file of it. */
+function fixtureBuilds(entry?: string) {
+  const cwd = fixtureProject();
+  const located = entryLocation({ cwd, files: diskFiles }, entry, testSideRunner);
+  if (located.kind !== 'located') {
+    throw new Error(`The fixture names no program: ${located.kind}.`);
+  }
+  const rewrite = (file: string, change: (text: string) => string) =>
+    writeFileSync(join(cwd, file), change(readFileSync(join(cwd, file), 'utf8')));
+  const builds = new ProjectBuilds({ cwd, entry, located }, keptDiskFiles, testSideRunner);
+  return { cwd, builds, rewrite };
+}
+
+describe("a project's builds", () => {
+  it('are of its program with its listed hosts, each source file named with its module', () => {
+    const { cwd, builds } = fixtureBuilds();
+    const build = builds.build();
+    expect(build).toMatchObject({
+      kind: 'built',
+      main: '/pkg/main.main()',
+      hosts: [{ host: '/pkg/host/mail.ts', path: join(cwd, 'host/mail.ts') }],
+      files: [{ path: 'main.ista', module: '/pkg/main' }, { module: '/pkg/package' }],
+    });
+    expect(builds.files).toContain(join(cwd, 'main.ista'));
+    expect(builds.root).toBe(cwd);
+  });
+
+  it('are made again only once a source or the list of hosts moved', () => {
+    const { builds, rewrite } = fixtureBuilds();
+    const first = builds.build();
+    expect(builds.build()).toBeUndefined();
+    rewrite('host/mail.ts', (text) => `${text}\n// edited\n`);
+    expect(builds.build()).toBeUndefined();
+    rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
+    const second = builds.build();
+    expect(second?.kind).toBe('built');
+    const digests = (build: typeof first) => build?.files?.map(({ digest }) => digest);
+    expect(digests(second)?.[0]).not.toBe(digests(first)?.[0]);
+    expect(digests(second)?.[1]).toBe(digests(first)?.[1]);
+    rewrite('package.ista', (text) => text.replace('["/pkg/host/mail.ts"]', '[]'));
+    expect(builds.build()).toMatchObject({ kind: 'built', hosts: [] });
+  });
+
+  it('tell a program that does not check as a failed build, placed, and go on from its fix', () => {
+    const { builds, rewrite } = fixtureBuilds();
+    builds.build();
+    rewrite('main.ista', (text) => text.replace('id + sent()', 'id + missing'));
+    expect(builds.build()).toMatchObject({
+      kind: 'failed',
+      diagnostics: [{ severity: 'error', at: { path: 'main.ista', line: 25 } }],
+    });
+    rewrite('main.ista', (text) => text.replace('id + missing', 'id + sent()'));
+    expect(builds.build()?.kind).toBe('built');
+  });
+
+  it('tell a manifest that lists a host that is no file, or does not read, as a failed build', () => {
+    const { builds, rewrite } = fixtureBuilds();
+    builds.build();
+    rewrite('package.ista', (text) => text.replace('mail.ts', 'post.ts'));
+    const unlisted = builds.build();
+    expect(unlisted?.kind).toBe('failed');
+    expect(unlisted?.diagnostics.map(({ message }) => message).join()).toContain('post.ts');
+    rewrite('package.ista', (text) => text.replace('version: "1.0.0"', 'version: 1'));
+    const unread = builds.build();
+    expect(unread).toMatchObject({ kind: 'failed' });
+    expect(unread?.diagnostics).toContainEqual(
+      expect.objectContaining({
+        severity: 'error',
+        at: expect.objectContaining({ path: 'package.ista', line: 4 }),
+      }),
+    );
+    rewrite('package.ista', (text) =>
+      text.replace('version: 1', 'version: "1.0.0"').replace('post.ts', 'mail.ts'),
+    );
+    expect(builds.build()).toMatchObject({ kind: 'built', hosts: [{ host: '/pkg/host/mail.ts' }] });
+  });
+
+  it('build a program named by its file, which lists no host', () => {
+    const { builds } = fixtureBuilds('main.ista');
+    expect(builds.build()).toMatchObject({ kind: 'built', hosts: [] });
+  });
+});
+
+describe('a source of the last build', () => {
+  it('is read by the path the build names it, with its spans as an editor colours it', () => {
+    const { cwd, builds } = fixtureBuilds();
+    builds.build();
+    const { text, spans } = builds.source({ file: 'main.ista' });
+    expect(text).toBe(readFileSync(join(cwd, 'main.ista'), 'utf8'));
+    const coloured = spans.map(({ start, end, token }) => [text.slice(start, end), token]);
+    expect(coloured).toContainEqual(['struct', 'keyword']);
+    expect(coloured).toContainEqual(['"Welcome"', 'string']);
+    expect(
+      spans.every(
+        ({ start, end }, index) => start < end && end <= (spans[index + 1]?.start ?? end),
+      ),
+    ).toBe(true);
+  });
+
+  it('is refused for a file the build holds none of, whatever the disk does', () => {
+    const { builds } = fixtureBuilds();
+    builds.build();
+    for (const file of ['host/mail.ts', '../fixture/main.ista', '/etc/passwd', 'other.ista']) {
+      expect(() => builds.source({ file })).toThrow(`The program holds no source file '${file}'.`);
+    }
+  });
+});

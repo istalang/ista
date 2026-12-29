@@ -1,0 +1,151 @@
+/**
+ * A project's playground as `ista dev` holds it (docs/work/playground/design.md §3): the session
+ * in this process, its builds made from the project's files as they change, its panels bundled
+ * as they are asked for, all behind the local server.
+ *
+ * - **One loop for whatever moved:** a change in a watched folder says only that something did
+ *   (watched-folders.ts). After a pause that lets a save of several files finish, the program is
+ *   built again if a source moved, and each bundled panel a file of which moved is told changed,
+ *   which loads that panel again in the pages, whole: a panel keeps no state the session doesn't.
+ * - **The session hears its own stand-ins** to learn each panel's file: the runner resolved its
+ *   address against the host module that lists it.
+ * - A host module's own file is loaded anew by the next runner, so an edit of one shows at the
+ *   next clean start; it is no new build.
+ * - Its seams are where it runs: the runners, the built page's folder, where the token is kept.
+ *   The command gives the toolchain's own; a test, a runner in its own thread.
+ */
+
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { SideProgramRunner } from '../../../definition/run/side-programs.ts';
+import { thrownMessage } from '../../../foundation/structures/thrown.ts';
+import { panelKey } from '../../../playground/page/local-addresses.ts';
+import { type PageOutputs, readPageOutputs } from '../../../playground/page/page-outputs.ts';
+import type { RunnerHandle } from '../../../playground/protocol/runner-channel.ts';
+import { Session } from '../../../playground/session/session.ts';
+import { orNothing } from '../../../project/errno.ts';
+import type { ProjectFiles } from '../../../project/project-files.ts';
+import { Panels } from './panels.ts';
+import { type Listening, playgroundServer, type Served } from './playground-server.ts';
+import { type ProgramNamed, ProjectBuilds } from './project-builds.ts';
+import { projectToken } from './token.ts';
+import { WatchedFolders } from './watched-folders.ts';
+
+/** What a project's playground is started with. */
+export interface DevPlayground {
+  readonly program: ProgramNamed;
+  /** The disk, each file read once while it stays as it is. */
+  readonly files: ProjectFiles;
+  readonly sideRunner: SideProgramRunner;
+  /** The port its server listens at; 0 for any free one. */
+  readonly port: number;
+  /** A new runner of the program. */
+  readonly runners: () => RunnerHandle;
+  /** The folder of the built page. */
+  readonly page: string;
+  /** The folder the projects' tokens are kept in. */
+  readonly tokens: string;
+  /** Told what stopped a rebuild that threw: a bug of the toolchain's, which must not end it. */
+  readonly failed: (message: string) => void;
+}
+
+/** How long after a change the files are read, in milliseconds: a save of several files in one. */
+const settleAfter = 60;
+
+/** `run` called once `settleAfter` passed since the last `touch`, unless stopped by then. */
+function settled(run: () => void) {
+  let timer: NodeJS.Timeout | undefined;
+  return {
+    touch: () => {
+      clearTimeout(timer);
+      timer = setTimeout(run, settleAfter);
+    },
+    stop: () => clearTimeout(timer),
+  };
+}
+
+/** A session in this process on `given`'s runners, its sources read through `builds`. */
+function sessionOf(given: DevPlayground, builds: ProjectBuilds): Session {
+  return new Session({
+    id: randomUUID(),
+    runners: given.runners,
+    realNow: () => Date.now(),
+    every: (milliseconds, tick) => {
+      const timer = setInterval(tick, milliseconds);
+      return () => clearInterval(timer);
+    },
+    shell: { source: builds.source },
+  });
+}
+
+/** What the build of the page in `folder` told of it. */
+const pageOutputsIn = (folder: string): PageOutputs =>
+  readPageOutputs((file) => orNothing(() => readFileSync(join(folder, file), 'utf8')));
+
+/** Starts the playground of a project; its server, listening. */
+export async function startedPlayground(given: DevPlayground): Promise<Listening> {
+  const builds = new ProjectBuilds(given.program, given.files, given.sideRunner);
+  const outputs = pageOutputsIn(given.page);
+  const panels = new Panels(outputs);
+  const session = sessionOf(given, builds);
+  const stopListening = session.listen(undefined, (event) => {
+    if (event.kind === 'standIn') {
+      for (const { id, page } of event.panels) {
+        panels.listed(panelKey(event.standIn, id), page);
+      }
+    }
+  });
+
+  const settling = settled(() => {
+    moved().catch((error: unknown) => given.failed(thrownMessage(error)));
+  });
+  const watched = new WatchedFolders(builds.root, settling.touch);
+  const watchRead = async () => watched.watching([...builds.files, ...(await panels.read())]);
+
+  /** Reads what moved: the program built again, each changed panel told, the watch brought up to date. */
+  async function moved(): Promise<void> {
+    const build = builds.build();
+    if (build !== undefined) {
+      session.made(build);
+    }
+    for (const panel of await panels.changed()) {
+      session.panelChanged(panel);
+    }
+    await watchRead();
+  }
+
+  function stop(): void {
+    settling.stop();
+    watched.close();
+    stopListening();
+    session.close();
+  }
+
+  /** The panels, each bundled panel's files watched from then on. */
+  const served: Served['panels'] = {
+    module: (key) =>
+      panels.module(key)?.then(async (module) => {
+        await watchRead();
+        return module;
+      }),
+    stylesheet: () => panels.stylesheet(),
+  };
+
+  await moved();
+  const token = projectToken(builds.root, given.tokens);
+  const page = { folder: given.page, outputs };
+  const server = await playgroundServer({ session, panels: served, page, token }, given.port).catch(
+    (error: unknown) => {
+      stop();
+      throw error;
+    },
+  );
+  return {
+    address: server.address,
+    close: async () => {
+      stop();
+      await server.close();
+    },
+  };
+}
