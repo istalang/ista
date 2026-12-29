@@ -131,10 +131,13 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
     the statement that wrote it. P4b folds what a statement changed.
   - `return { frame, value }`; `unwound { frame }` (stopped, or left by a panic).
   - `restored { kept }`: only the stream's first `kept` events stand.
-  - `of { frame, of }`: code in a library frame made a future of a timer, an external call or a
-    context. A future carrying `frame` leads to its context through this event, so no reader
-    knows a std function by name. A library async call given one noted future gives a future of
-    the same matter; given several in a collection, of none.
+  - `of { frame, of }`: code in a library frame made a future; `of` is the runtime's `WaitCause`
+    (`run/executions/waits.ts`, the one a wait's reading uses): `timer { until }`,
+    `instance { instance }`, `call { extern }`. A future carrying `frame` leads to its cause
+    through this event, so no reader knows a std function by name. A library async call given
+    one noted future gives a future of the same matter; given several in a collection, of none.
+    What a future is of is kept per run: a durable run read back has lost it for a call parked
+    before the commit.
   - A `set` is told wherever a variable may have been written, changed or not.
 - A value is `Shown`: cut at 64 parts or 400 characters, with its real size; a context, call or
   timer by id, with its call's frame; a shared struct by id; a whole number past 400 digits as
@@ -143,7 +146,9 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
   once per stream. The runtime keeps a stream's counters and frames; P4b owns the ring and the fold.
 - Definition, recording builds only: a `statement` instruction, `variables` on authored entries
   (names in `ProgramDebug.functions[].variables`), and `written: true` on a call the author
-  wrote, so the frames of operators, conversions and loop cursors are left out. Those entries
+  wrote, so the frames of operators, conversions and loop cursors are left out. Recorded is an
+  entry whose header is `authored` (P1b's mark: function and nested entries), so a constant's
+  initializer and a context constant's accessor are not told. Those entries
   stay unoptimized because the build records, not because they have names.
 - Known and accepted: a library call that calls another tells both frames (`find`, `findIndex`),
   so a stack has no hole; a struct's entry computing field defaults is a frame alone, told as
