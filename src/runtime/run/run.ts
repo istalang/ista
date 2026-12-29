@@ -41,6 +41,7 @@ import { CallRefused } from './executions/refused-calls.ts';
 import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
+import { type Wait, waitsOf } from './executions/waits.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes/index.ts';
@@ -55,6 +56,7 @@ import { type Binding, NOT_REBOUND, Slots } from './instances/slots.ts';
 import type { World } from './instances/world.ts';
 import type { Execution, Frame } from './objects/execution.ts';
 import { Future, watchFuture } from './objects/future.ts';
+
 import type { WeakReference } from './objects/weak-reference.ts';
 
 type Entry = (...parameters: never[]) => unknown;
@@ -266,6 +268,11 @@ export class Run {
     return future;
   }
 
+  /** Where each of its calls waits that the author's code led to (executions/waits.ts). */
+  waits(): readonly Wait[] {
+    return waitsOf(this);
+  }
+
   /** Settles every timer due at `now` or before, the earliest instant's together first. */
   fireDue(now: bigint): void {
     for (let at = this.timers.next(); at !== undefined && at <= now; at = this.timers.next()) {
@@ -392,6 +399,7 @@ export class Run {
     this.invocations.waitOnEnd(invocation);
     // Run as a call of its own, as a readied callback is: a plain function's waits (an inbox's
     // `select`) name the call they stand in (`currentCall`), and none runs outside it.
+    this.executions.invoked(invocation);
     const given = this.executions.asCall(() => this.slots.started(closure, passed));
     if (given instanceof Future) {
       this.invocations.attach(given, invocation);

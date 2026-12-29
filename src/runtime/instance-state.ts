@@ -32,6 +32,21 @@ export type Finished = Extract<InstanceState, { kind: 'finished' }>;
 /** The level of a log record (§19.2 `log`): its `log.Level` variant, as a host reads it. */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
+/**
+ * Where something happened, as a host shows it: the nearest frame of the program's author's own
+ * code that led to it (definition/tables/functions.ts `authored`), so what a library or the std
+ * does is shown at the line that called it. A build keeping no names or lines gives none.
+ */
+export interface Site {
+  /** The function, as a trace names it. */
+  readonly function: string;
+  /** The module's name, as an import of the root package writes it (`/pkg/main`). */
+  readonly module: string;
+  /** One-based, as a trace writes them. */
+  readonly line: number;
+  readonly column: number;
+}
+
 /** A log record (§19.2 `log`), as a committed segment of `instance` wrote it. */
 export interface LogRecord {
   readonly instance: string;
@@ -41,6 +56,8 @@ export interface LogRecord {
   readonly message: string;
   /** Its fields as the JSON a host works with (§17.3). */
   readonly fields: unknown;
+  /** Where it was logged, for a host that asks (host/binding.ts `HostBinding.sited`). */
+  readonly site?: Site | undefined;
 }
 
 /** How a new instance runs: options it keeps for its whole life (§18). */

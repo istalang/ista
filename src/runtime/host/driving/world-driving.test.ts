@@ -5,12 +5,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../test/main-programs.test-kit.ts';
-import { embeddedOf } from '../../codegen/build/built-module.ts';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { program } from '../../live/program.ts';
-import type { Clock } from '../clock.ts';
-import { compiledInProcess } from '../run/compiled/in-process.ts';
+import { programRunning } from '../../../../test/main-programs.test-kit.ts';
+import { embeddedOf } from '../../../codegen/build/built-module.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { program } from '../../../live/program.ts';
+import type { Clock } from '../../clock.ts';
+import { compiledInProcess } from '../../run/compiled/in-process.ts';
 
 const { definition } = compiledEncoded(
   programRunning(

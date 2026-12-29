@@ -29,14 +29,22 @@ import type { Run } from '../../run/run.ts';
 export interface Hearing {
   readonly hears: () => boolean;
   readonly host?: HostCallInto;
+  /** Set on a job loop's call (`Invocation.ofJobLoop`). */
+  readonly ofJobLoop?: true;
 }
 
 /** The invocation of a call into an instance heard as `hearing` says, `answer` told how it ended. */
 export function invocationOf(
-  { hears, host }: Hearing,
+  { hears, host, ofJobLoop }: Hearing,
   answer: (end: InvocationEnd) => void,
 ): Invocation {
-  return { answer, root: false, hears, ...(host === undefined ? {} : { host }) };
+  return {
+    answer,
+    root: false,
+    hears,
+    ...(host === undefined ? {} : { host }),
+    ...(ofJobLoop === undefined ? {} : { ofJobLoop }),
+  };
 }
 
 /** A call into the instance that answers no one. */

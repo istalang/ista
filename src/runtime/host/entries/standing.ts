@@ -21,6 +21,7 @@ import {
 } from '../../run/compiled/traces.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { Resident } from '../instances/resident.ts';
+import { committedState } from '../instances/snapshot/committed-state.ts';
 import type { Snapshot } from '../instances/snapshot/format.ts';
 import { tracedOf, type WorldProgram } from '../programs/program.ts';
 
@@ -58,29 +59,6 @@ export function committedInspection(
   committed: Snapshot | undefined,
 ): Inspection {
   return { state: committedState(committed), waitingAt: waitingAt(program, committed) };
-}
-
-function committedState(committed: Snapshot | undefined): InstanceState {
-  if (committed === undefined) {
-    return { kind: 'ready' };
-  }
-  const { status, timers, watches } = committed;
-  switch (status.kind) {
-    case 'finished':
-    case 'terminated':
-      return status;
-    case 'panicked':
-      return { kind: 'panicked', message: status.message, trace: status.trace };
-    default:
-      return {
-        kind: 'waiting',
-        until: timers.reduce<bigint | undefined>(
-          (earliest, { at }) => (earliest === undefined || at < earliest ? at : earliest),
-          undefined,
-        ),
-        watching: watches.map(({ instance }) => instance),
-      };
-  }
 }
 
 /** Where each parked execution of the instance `committed`, a snapshot of `program`'s, waits. */

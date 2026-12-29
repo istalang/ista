@@ -50,6 +50,9 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
+      // Whose code an entry is, both readings in one home though one reader asks the second
+      // (`isProgramCode`, a commit's): apart, the question had two homes.
+      "src/runtime/run/compiled/code-owners.ts",
       // What a `ResultSource`'s relation means, each question beside the type though one reader
       // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
@@ -625,6 +628,9 @@
       // The annotation model later phases read: an annotation as checked and its value, each place
       // an item stands at, and what may be asked of annotations.
       "src/compiler/checker/surface/declared/annotations/checked-annotation.ts=12",
+      // What a host reads of an instance, with where the author's code stood, which its log records
+      // carry (`Site`): nothing below it could hold that one type, and its folder is full.
+      "src/runtime/instance-state.ts=11",
       // The compiler's one facade for apps: each result an app asks of a program (diagnostics, a
       // release build's among them, a build's request, formatting, compiled starts and tests,
       // constants, `main`), and the program's checker, its constants' calls evaluated (`checkerOf`).

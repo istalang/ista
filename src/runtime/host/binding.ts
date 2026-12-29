@@ -12,8 +12,10 @@
  */
 
 import type { Clock } from '../clock.ts';
-import type { LogRecord } from '../instance-state.ts';
+import type { InstanceState, LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
+import type { Delegation } from '../natives/instance-capabilities.ts';
+import type { Wait } from '../run/executions/waits.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
 import type { InstanceStore } from '../store.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
@@ -36,12 +38,57 @@ export interface HostBinding {
   /** Called as a run of its prints a trace (run/compiled/traces.ts), for who asks what a run read. */
   readonly traced?: () => void;
   readonly holderTestMode?: HolderTestMode;
+  /**
+   * Set by a host that shows where things happen (a playground): each log record and delegation
+   * says where the author's code stood (instance-state.ts `Site`), which reads a stack each time,
+   * so no other host pays for it.
+   */
+  readonly sited?: true;
+}
+
+/** A commit of an instance (§14), as a host hears of it (`HostReports.committed`). */
+export interface Commit {
+  readonly instance: string;
+  /**
+   * What made the instance: the instance that spawned it, or whose job called into its context
+   * first, else the live run that did; none for one a host's call made or the store gave back.
+   */
+  readonly parent: string | undefined;
+  /**
+   * Whether the program's own work ran in the segment (a call into the instance no job loop made,
+   * or code of its packages resumed, its author's or a library's), or the segment ended the
+   * instance. Any other is the runtime's bookkeeping: the job loop taking over, taking a job,
+   * letting go of one, or a step of the std's alone.
+   */
+  readonly own: boolean;
+  /**
+   * Where it stands by this commit. A waiting one says no more here: what it waits on is `waits`'
+   * alone to tell, each timer and watched instance once.
+   */
+  readonly state: Exclude<InstanceState, { kind: 'waiting' }> | { readonly kind: 'waiting' };
+  /** Where it waits now, in the order its calls were made. */
+  readonly waits: readonly Wait[];
 }
 
 /** What a host hears of the instances it doesn't advance itself: their log records and panics. */
 export interface HostReports {
   readonly logs: (records: readonly LogRecord[]) => void;
   readonly panicked: (instance: string, panic: ReportedPanic) => void;
+  /**
+   * An instance committed (§14): a segment, told before what it did leaves it, or the panic that
+   * failed one, heard by a call or not (`panicked` tells only one no call heard).
+   */
+  readonly committed?: (commit: Commit) => void;
+  /**
+   * Where a live run's calls wait now, told each time that changed as the world ran it: a live
+   * run commits nothing, so this is all a host hears of where its code stands.
+   */
+  readonly waiting?: (instance: string, waits: readonly Wait[]) => void;
+  /**
+   * An instance delegated a job (§14), told as the segment that did commits. With `HostCall.job`
+   * it is the job link: what a job does as live code, tied to the `delegate` that asked for it.
+   */
+  readonly delegated?: (delegation: Delegation) => void;
 }
 
 /** What a host hears of a panic no call heard. */

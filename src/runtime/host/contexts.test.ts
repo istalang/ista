@@ -26,9 +26,9 @@ import {
   testSeed,
 } from '../runtime.test-kit.ts';
 import { type InstanceStore, memoryStore } from '../store.ts';
+import { runUntil } from './driving/world-driving.ts';
 import { DurableWorld } from './durable-world.ts';
 import { onlyProgram } from './programs/known-programs.ts';
-import { runUntil } from './world-driving.ts';
 
 const header = [
   runtimeImport,

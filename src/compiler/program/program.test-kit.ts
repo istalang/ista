@@ -7,6 +7,13 @@
  * the files they come from.
  */
 
+import { modulePlaceOf, type PackageMounts } from '../../foundation/language/names/import-paths.ts';
+import {
+  type CopyPath,
+  type Mount,
+  mountOf,
+  rootCopy,
+} from '../../foundation/language/names/package-paths.ts';
 import {
   sourceExtension,
   withoutSourceExtension,
@@ -17,7 +24,7 @@ import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { projectImports } from '../../stdlib/stdlib-loader.ts';
 import { type AnchoredSpan, spanIn } from '../syntax/tree/positions.ts';
-import { importedModuleId, type ModuleId, projectModuleId } from './module-ids.ts';
+import { importedModuleId, type ModuleId, moduleIdOf, projectModuleId } from './module-ids.ts';
 import { isStdModule, programModule } from './modules.ts';
 import {
   buildProgram,
@@ -33,10 +40,13 @@ export type Files = Readonly<Record<string, string>>;
 
 /**
  * The id of the in-memory module `key`, as a project ids the file: its path without `.ista`
- * (§13.1), whether the key names the file (`a.test.ista`) or the module (`a.test`).
+ * (§13.1), whether the key names the file (`a.test.ista`) or the module (`a.test`); a library's
+ * module by its whole path.
  */
 export function idOf(key: string): ModuleId {
-  return projectModuleId(withoutSourceExtension(key));
+  const path = withoutSourceExtension(key);
+  // A key that is a whole module path names a module of another package: `/lib/kit/api`.
+  return (path.startsWith('/') ? moduleIdOf(path) : undefined) ?? projectModuleId(path);
 }
 
 /** A loader serving `files`, each the project module at its key, a test module as its file says. */
@@ -52,10 +62,24 @@ export function memoryLoader(files: Files): ModuleLoader {
       },
     ]),
   );
+  const mounts = mountsOf(files);
   return (path, importer) => {
-    const id = importedModuleId(path, importer);
+    const id = importedModuleId(path, importer, mounts);
     return id === undefined ? undefined : modules.get(id);
   };
+}
+
+/** The mounts `files` imply: each library a key names by its whole path, linked by the root package at that path. */
+function mountsOf(files: Files): PackageMounts {
+  const linked = new Map<Mount, CopyPath>();
+  for (const key of Object.keys(files)) {
+    const copy = key.startsWith('/') ? modulePlaceOf(withoutSourceExtension(key))?.copy : undefined;
+    const mount = copy === undefined ? undefined : mountOf(copy);
+    if (copy !== undefined && typeof mount === 'string') {
+      linked.set(mount, copy);
+    }
+  }
+  return new Map([[rootCopy, linked]]);
 }
 
 export interface ProgramOfOptions {

@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -39,7 +39,9 @@ interpreter; a live run is a run that never commits.
   activation's is scoped to one instance and what it spawns there. `startLive`
   (`runtime/program.ts`) runs over a memory store that ends with the start, a test's world
   (`testing/test-world.ts`) over its own, answering what the test asks. Every driver drives it with
-  the one loop, `runUntil` (`host/world-driving.ts`).
+  the one loop, `runUntil` (`host/driving/world-driving.ts`), whose one seam is what it admits once nothing
+  is ready (`Driving.admit`): by default the clock and the host's answers as they come
+  (`byClockAndHost`); a paced run's host admits each itself.
 
 ## What the run does and what the prelude does
 
@@ -359,6 +361,26 @@ snapshot another program runs is `translated` into its terms.
   `Advanced` the answers, where the instance waits, and the instances that ended (`ended`).
 - **Effect keys** (`run/capabilities.ts`): an instance's extern call draws one, its name and the
   call's place among its draws, so a segment run again keys its calls alike (`HostCall.effect`).
+- **A paced run** (`paced-run.ts`, `PacedRun`; `paceLive` in `runtime/program.ts` over a store of
+  its own): every start of a run in one world, so two starts reaching one context share it, driven
+  by an `Admit` of its host's choosing: each host answer held until admitted (`serve`, `call`), a
+  context's due timers read and fired one by one (`host/driving/world-timers.ts`), and each start's end told
+  as it settles, a panic ending only the start whose run threw (`LiveRuns.failedBy`).
+  `live-start.ts` is one start's steps; a deployed program's `start` is the paced run of one start.
+- **What a host hears as it happens** (`HostReports`, `host/binding.ts`): `committed`, each commit
+  of an instance (`Commit`) with where it waits, what made it (`Resident.parent`) and whether the
+  program's own work ran in the segment (`own`, `Executions.ranOwn`: a call into the instance no
+  job loop made, or a call of the program's packages resumed; any other is the job loop's
+  bookkeeping, or a step of the std's alone); `waiting`, a live run's waits each time they change,
+  since it commits nothing; `delegated`, a job with the author's line that led to it, told at its
+  commit. A wait (`Wait`, `run/executions/waits.ts`) is a parked
+  call's on something outside its run, at the nearest line of the author's own code (`Site`: the
+  function, the module, a line and a column), on a timer, another instance, a host's answer to an
+  extern, or the job it delegated, by the job's number, which a snapshot keeps on the call
+  (`Execution.awaitsJob`). That number, with the instance, is the job's link (`JobLink`): the
+  delegation carries it, and so does each call the job makes as live code (`HostCall.job`), which
+  stands under no line of the author's. Lines are read only where the host asks
+  (`HostBinding.sited`).
 - `programs.ts`: `DeployedProgram.start(name, {function?, arguments?, crashEveryAwait?, externs?, budget?})`
   runs a live run named `name` (what `runtime.id()` reads). Its start entry decodes the arguments and calls
   the root without awaiting; the start's encoder, its outcome type's codec, runs the moment the

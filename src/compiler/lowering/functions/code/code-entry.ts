@@ -50,9 +50,12 @@ export function codeEntry(
     tables.treeAt(header.module),
     span,
   );
+  // Nobody wrote code lowering built, whatever declaration it is built for (an extern's wrapper).
+  const { authored, ...placed } = header;
   const written: UnfoldedCode = {
     kind: 'code',
-    ...header,
+    ...placed,
+    ...(authored === true && built !== true ? { authored } : {}),
     mode,
     parameters: parameters.map(({ hasDefault }) => ({ hasDefault })),
     captures: [...captures],

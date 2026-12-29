@@ -32,6 +32,11 @@ export class Timers {
     return earliest;
   }
 
+  /** When the timer `future` is comes due; undefined for any other future. */
+  dueOf(future: Future): bigint | undefined {
+    return this.#pending.find((timer) => timer.future === future)?.at;
+  }
+
   /** Takes out the timers due at `at` that haven't settled; their futures. */
   takeDue(at: bigint): Future[] {
     const due = this.#pending.filter((timer) => timer.at === at && !timer.future.settled);

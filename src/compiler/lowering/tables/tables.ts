@@ -76,7 +76,7 @@ import { TypeTable } from './type-table/index.ts';
  * always writes (a release build drops them later, codegen/build/release.ts).
  */
 export interface EntryHeader
-  extends Pick<FunctionDefinition, 'module' | 'untraced' | 'notCompileTime'> {
+  extends Pick<FunctionDefinition, 'module' | 'untraced' | 'notCompileTime' | 'authored'> {
   readonly name: string;
   readonly span: NonNullable<FunctionDefinition['span']>;
 }

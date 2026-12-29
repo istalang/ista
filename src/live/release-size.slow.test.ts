@@ -52,6 +52,9 @@
  * compute read as one constant of the module (compile-time-functions P22): 610,661 raw. That fold
  * made by the flow, a struct, tuple or variant alone built of its parts again and a fresh constant
  * of up to 16 values written as its builders' calls (P23, codegen/literal.ts): 614,140 and 56,316.
+ * Each entry of the root package's own code marked `authored`, in a release build too, where a
+ * host still tells the author's commits and waits from the runtime's (playground P1b): 615,772 and
+ * 56,224, 16 raw bytes for each of its 102 marks.
  */
 
 import { expect, it } from 'vitest';
@@ -60,7 +63,7 @@ import { releaseModule } from '../codegen/build/release-module.ts';
 import { sizeOf, supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 614_200, brotli: 56_400 };
+const limits = { raw: 615_800, brotli: 56_400 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,

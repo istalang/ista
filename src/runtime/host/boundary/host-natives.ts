@@ -45,7 +45,9 @@ import {
   plainOfJson,
 } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import type { Site } from '../../instance-state.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
+import type { JobLink } from '../../natives/instance-capabilities.ts';
 import { Panic } from '../../natives/panic.ts';
 import type { HostFilling, WithEffects, WithFutures } from '../../natives/run-capabilities.ts';
 import { Refusal } from '../../refusal.ts';
@@ -67,6 +69,17 @@ export interface HostCall {
    * the extern runs; the same one each time.
    */
   readonly resolver: () => HostResolver;
+  /**
+   * Where the author's own code stands that led to the call (instance-state.ts `Site`), read off
+   * the stack, so only while the extern runs.
+   */
+  readonly site: () => Site | undefined;
+  /**
+   * The delegated job the calling live code runs, if it runs one (§14): the instance that
+   * delegated it, whose `delegate` a host hears of (`HostReports.delegated`), and its number there.
+   * Read from the calls running, so only while the extern runs.
+   */
+  readonly job: () => JobLink | undefined;
 }
 
 /** A live future's resolver, as a host resolves it with JSON (proposal 8, Rule 9). */
@@ -124,15 +137,18 @@ export function withHost(natives: Natives, host: HostExterns): Natives {
 
 /** `host` as natives, by the same keys. */
 function hostNatives(host: HostExterns): Natives<HostContext> {
-  return Object.fromEntries(Object.entries(host).map(([key, extern]) => [key, hostNative(extern)]));
+  return Object.fromEntries(
+    Object.entries(host).map(([key, extern]) => [key, hostNative(key, extern)]),
+  );
 }
 
-function hostNative(extern: HostExtern): Native<HostContext> {
+/** `extern`, the host's implementation of the extern `key`, as a native. */
+function hostNative(key: string, extern: HostExtern): Native<HostContext> {
   return (values, context) => {
     const shape = jsonTypeOf(context.types);
     const read = (plain: unknown) => jsonOfPlain(plain, shape);
     const filled = fillsFuture(context)
-      ? context.futures.filling(values.at(-1) ?? null)
+      ? context.futures.filling(values.at(-1) ?? null, key)
       : undefined;
     const passed = filled === undefined ? values : values.slice(0, -1);
     let taken: HostResolver | undefined;
@@ -141,6 +157,8 @@ function hostNative(extern: HostExtern): Native<HostContext> {
       instance: context.instance,
       program: context.version,
       effect: context.effects.key(),
+      site: context.site,
+      job: context.effects.job,
       resolver: () => {
         if (!running || filled === undefined) {
           throw new Panic(`The host's ${context.name} took a resolver for no future of its call.`);
