@@ -73,10 +73,11 @@ export interface WaitShown extends Awaited {
   readonly site: Site | undefined;
   readonly waypoint: string | undefined;
   /**
-   * The step of its start's or context's statement record it stands at (`steps`, `variables`),
-   * where that still holds it: the stack there is the wait's.
+   * The frame it stands in, in its start's or context's statement record: `variables` of that
+   * frame is the wait's stack as it stands, whatever steps the record dropped. A number, never a
+   * step: a step is the window's, and leaves it while the wait stands.
    */
-  readonly step?: number;
+  readonly frame?: number;
 }
 
 /** How a start or a context stands: its state, where it waits, and how it ended. */

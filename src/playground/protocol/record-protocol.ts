@@ -121,7 +121,7 @@ export interface FrameShown {
   readonly variables: readonly RecordedField[];
 }
 
-/** The call stack and each frame's named values at a step. */
+/** The call stack and each frame's named values at a step: the one asked, or the stream's last. */
 export interface VariablesAnswer {
   readonly step: number;
   readonly stack: readonly FrameShown[];

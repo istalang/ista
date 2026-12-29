@@ -111,14 +111,14 @@ never says which.
 | `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
-| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each statement with what it changed; `variables` the stack at a step, innermost first, library frames included, once everything told before the next step was; refused for a step not kept. Names are resolved and a value is a `RecordedValue` (`protocol/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
+| `steps { stream, from, to }`, `variables { stream, at }` | the record (§4), a stream named by `streamOf(ran)` (`start:<name>`, `context:<name>`); `steps` answers the steps numbered `from` to `to`, both among them, that are kept, each statement with what it changed; `variables` takes `at`, a step, or `frame`, a running frame: the stack at that step, innermost first, library frames included, once everything told before the next step was, or the stack of that frame as it stands now, which is kept whatever steps were dropped; refused for a step not kept or a frame that runs no more. Names are resolved and a value is a `RecordedValue` (`protocol/record-protocol.ts`): a whole number as its digits, a struct's fields by name, a future as `{ id, of }` |
 
 | Event | Carries |
 | --- | --- |
 | `build` | number, diagnostics, interface, offered or taken, stale; locally the files and which changed since the running build |
 | `run` | none, playing, paused or ended (how), build, busy since |
 | `next` | what one step would let through, and the held queue |
-| `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to, and the `step` of its stream's record it stands at, where that is kept); a start's function, a context's parent (a ref). A context says the `function` it runs and its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
+| `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to, and the `frame` of its stream's record it stands in, which `variables` reads the stack of); a start's function, a context's parent (a ref). A context says the `function` it runs and its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
 | `save` | a context's own commit: context, time, line |
 | `call` | state (open; answered, held; done), key, arguments, answer, asked, answered, answerer (kind and words), `by` (a ref), line |
 | `clock`, `timer` | the time; each timer `{ of, at }` (a ref and its instant), due or not |
@@ -126,7 +126,7 @@ never says which.
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
 | `record` | a stream's span of step numbers, and that earlier ones were dropped |
 
-What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `step`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of each stream a session keeps (10,000 unless said); a session keeps its own record, with no seam to read one by.
+What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of each stream a session keeps (10,000 unless said); a session keeps its own record, with no seam to read one by.
 
 ## 4. The statement record (owner P4a for the events, P4b for the stream; spike 5)
 
@@ -172,7 +172,7 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   its last value (no event says it left; none is planned).
 - Settled by P4b: a stream's state is its record's, which a host binds (the seam above); a
   future `of` a call is tied to the session's `called { call }` by the run and the future's id
-  (`fills`, §2); a wait is tied to its step by the frame it names (`Wait.frame`).
+  (`fills`, §2); a wait is tied to its stack by the frame it names (`Wait.frame`), never by a step, which leaves the window while the wait stands.
 - A plain build's emitted code, run tables and program hash are what they were; its encoded
   Definition is a new format version (the optional fields' absent marks).
 

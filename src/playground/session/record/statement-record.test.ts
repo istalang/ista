@@ -134,14 +134,18 @@ describe('stepping', () => {
 });
 
 describe('a waiting context', () => {
-  it('says the step it waits at, whose stack has its variables by name', async () => {
-    const { viewed, stackAt } = await orderingWaits();
+  it('says the frame it waits in, whose stack has its variables by name', async () => {
+    const { viewed, done } = await orderingWaits();
     const [wait] = viewed.contexts.get('job')?.waits ?? [];
     expect(wait).toMatchObject({ kind: 'job', call: 1, site: { line: 6 } });
-    const stack = await stackAt('context:job', wait?.step ?? -1);
+    const { stack } = await done({
+      kind: 'variables',
+      stream: 'context:job',
+      frame: wait?.frame ?? -1,
+    });
+    // The block that called it gave its future and returned: `work` alone still runs.
     expect(stack.map((frame) => [frame.function, frame.library, frame.site?.line])).toEqual([
       ['/pkg/main.work', false, 6],
-      ['/pkg/main.main.lambda', false, 14],
     ]);
     expect(named(stack[0]?.variables ?? [])).toMatchObject({ total: int(4) });
   });
@@ -223,7 +227,11 @@ describe('a wait in a statement written over several lines', () => {
     const { starts } = await startIs('main', 'waiting');
     const [wait] = starts.get('main')?.waits ?? [];
     expect(wait).toMatchObject({ kind: 'call', call: 1, site: { line: 4 } });
-    const { stack } = await done({ kind: 'variables', stream: 'start:main', at: wait?.step ?? -1 });
+    const { stack } = await done({
+      kind: 'variables',
+      stream: 'start:main',
+      frame: wait?.frame ?? -1,
+    });
     // The innermost of three calls of one function, each standing at a line of its own.
     expect(stack.map((frame) => [frame.function, frame.site?.line])).toEqual([
       ['/pkg/main.count', 4],
@@ -242,10 +250,12 @@ describe('a wait in a statement written over several lines', () => {
 
 describe('a future', () => {
   it('of a context says which', async () => {
-    const { stackAt, viewed } = await orderingWaits();
+    const { done, viewed } = await orderingWaits();
     const [wait] = viewed.starts.get('main')?.waits ?? [];
     expect(wait).toMatchObject({ kind: 'instance', instance: 'job', site: { line: 16 } });
-    const [main] = await stackAt('start:main', wait?.step ?? -1);
+    const {
+      stack: [main],
+    } = await done({ kind: 'variables', stream: 'start:main', frame: wait?.frame ?? -1 });
     expect(named(main?.variables ?? []).pending).toMatchObject({
       kind: 'future',
       of: { kind: 'instance', instance: 'job' },
@@ -268,7 +278,11 @@ describe('a future', () => {
     // Two open calls of one extern: the wait is on the one awaited, not on the last made.
     const [wait] = starts.get('main')?.waits ?? [];
     expect(wait).toMatchObject({ kind: 'call', call: 2, site: { line: 5 } });
-    const { stack } = await done({ kind: 'variables', stream: 'start:main', at: wait?.step ?? -1 });
+    const { stack } = await done({
+      kind: 'variables',
+      stream: 'start:main',
+      frame: wait?.frame ?? -1,
+    });
     expect(named(stack[0]?.variables ?? [])).toMatchObject({
       first: { kind: 'future', of: { kind: 'call', call: 1 } },
       second: { kind: 'future', of: { kind: 'call', call: 2 } },
@@ -303,23 +317,19 @@ describe('a variable holding a context', () => {
     await leftToPerson(1);
     const { contexts } = await contextIs('parent', 'waiting');
     const [wait] = contexts.get('parent')?.waits ?? [];
-    const child = async () => {
-      const { stack } = await done({
-        kind: 'variables',
-        stream: 'context:parent',
-        at: wait?.step ?? -1,
-      });
-      return named(stack[0]?.variables ?? []).child;
-    };
-    const held = await child();
+    const { stack } = await done({
+      kind: 'variables',
+      stream: 'context:parent',
+      frame: wait?.frame ?? -1,
+    });
+    const held = named(stack[0]?.variables ?? []).child;
     const name = held !== null && typeof held === 'object' && 'name' in held ? held.name : '';
     expect(held).toMatchObject({ kind: 'instance' });
     expect(contexts.get(String(name))).toMatchObject({ function: '/pkg/main.work', input: int(4) });
     expect(contexts.get(String(name))?.result).toBeUndefined();
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
     const over = await ended();
-    // The same variable, read after the run: the context it names stands finished.
-    expect(await child()).toEqual(held);
+    // The context the variable names stands finished now, with its result.
     expect(over.contexts.get(String(name))).toMatchObject({ state: 'finished', result: '7' });
   });
 });

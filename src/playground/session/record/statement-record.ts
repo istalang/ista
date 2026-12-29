@@ -15,8 +15,10 @@
  *   `runtime.once("id") work(order)`, or the same in braces), the context runs that function,
  *   with the first input that call gave it; any other block is named as itself. Rejected: naming
  *   it by the first call the block happens to make, which is a helper's in a longer block.
- * - **A wait stands at a step:** the one its frame stands at, which the runtime names in the wait
- *   (`Wait.frame`), whose stack is the wait's.
+ * - **A wait's stack is its frame's, as it stands:** the runtime names the frame in the wait
+ *   (`Wait.frame`), and the stream reads the calls running now from it, which it keeps whatever
+ *   it dropped. Rejected: the wait saying a step, a number of the window's that leaves it while
+ *   the wait stands.
  */
 
 import type { RecordEvent } from '../../../runtime/run/compiled/recording/events.ts';
@@ -125,11 +127,6 @@ export class StatementRecord {
     );
   }
 
-  /** The step of `of`'s stream its frame `frame` stands at; none where the stream holds it no more. */
-  standsAt(of: RanBy, frame: number): number | undefined {
-    return this.#streams.get(streamOf(of))?.stream.standsAt(frame);
-  }
-
   /** The steps `from` to `to` of the stream `stream` that it holds; none for a stream not kept. */
   steps(stream: string, from: number, to: number): StepsAnswer | undefined {
     const kept = this.#streams.get(stream);
@@ -143,15 +140,22 @@ export class StatementRecord {
     };
   }
 
-  /** The stack at step `at` of the stream `stream`; none for a step it doesn't hold. */
-  variables(stream: string, at: number): VariablesAnswer | undefined {
+  /**
+   * The stack of the stream `stream` at the step `at.at`, or of its running frame `at.frame` as it
+   * stands now; none for a step it doesn't hold, or a frame that runs no more.
+   */
+  variables(
+    stream: string,
+    at: { readonly at: number } | { readonly frame: number },
+  ): VariablesAnswer | undefined {
     const kept = this.#streams.get(stream);
     const reading = kept && this.#reading(kept);
-    const stack = kept?.stream.stackAt(at);
-    if (reading === undefined || stack === undefined) {
+    const stack = 'at' in at ? kept?.stream.stackAt(at.at) : kept?.stream.stackOf(at.frame);
+    if (kept === undefined || reading === undefined || stack === undefined) {
       return undefined;
     }
-    return { step: at, stack: stack.map((frame) => frameRead(frame, reading)) };
+    const step = 'at' in at ? at.at : kept.stream.span.last;
+    return { step, stack: stack.map((frame) => frameRead(frame, reading)) };
   }
 }
 

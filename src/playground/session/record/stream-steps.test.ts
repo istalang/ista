@@ -91,17 +91,18 @@ describe('a stream past its size', () => {
   });
 });
 
-describe('the step a frame stands at', () => {
-  it('is its last statement or its call, while it runs and the window holds that step', () => {
-    const stream = streamOf(3, [call(0), statement(0, 1), call(1, 0), statement(0, 2)]);
-    expect(stream.standsAt(0)).toBe(3);
-    expect(stream.standsAt(1)).toBe(2);
-    stream.heard(returned(1));
-    expect(stream.standsAt(1)).toBeUndefined();
-    stream.heard(statement(2, 1));
-    stream.heard(statement(2, 2));
-    // Its statement left the window: nothing of it is held to stand at.
-    expect(stream.standsAt(0)).toBeUndefined();
+describe('the stack of a running frame', () => {
+  it('is read as it stands, whatever steps left the window, and of no frame that ended', () => {
+    const stream = streamOf(2, [call(0), statement(0, 1), set(0, 0, 5n), call(1, 0), returned(1)]);
+    stream.heard(call(2, 0));
+    stream.heard(statement(2, 3));
+    expect(stream.span.first).toBe(4);
+    expect(stream.stackOf(2)?.map(({ frame, at }) => [frame, at])).toEqual([
+      [2, 3],
+      [0, 1],
+    ]);
+    expect(stream.stackOf(0)?.[0]?.variables.get(0)).toBe(5n);
+    expect(stream.stackOf(1)).toBeUndefined();
   });
 });
 

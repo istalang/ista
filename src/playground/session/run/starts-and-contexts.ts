@@ -30,8 +30,6 @@ interface Seams {
   readonly calls: Calls;
   /** The stand-in whose module implements the extern `key`, if one does. */
   readonly standInOf: (key: string) => string | undefined;
-  /** The step of `by`'s statement record its frame `frame` stands at, where it holds one. */
-  readonly stepOf: (by: RanBy, frame: number) => number | undefined;
 }
 
 /** A wait as heard, with when it first was. */
@@ -183,13 +181,12 @@ export class StartsAndContexts {
   }
 
   #shown(by: RanBy, wait: WaitTold, since: number): WaitShown {
-    const step = wait.frame === undefined ? undefined : this.#seams.stepOf(by, wait.frame);
     return {
       ...this.awaited(by, wait),
       since,
       site: wait.site,
       waypoint: wait.waypoint,
-      ...(step === undefined ? {} : { step }),
+      ...(wait.frame === undefined ? {} : { frame: wait.frame }),
     };
   }
 }

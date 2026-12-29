@@ -65,7 +65,7 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   it. Numbers become names, and a future what it is of, only as a page reads (`steps`,
   `variables`). Nothing is found by searching: a future of an external call names the session's
   call by the run and the future's id, which `called` and a wait on it both carry; a wait says
-  the step it stands at by the frame the runtime names in it; a context says the function it
+  the frame it stands in, as the runtime names it, whose stack is read as it stands now; a context says the function it
   runs where its build says its block is one call. What is awaited has one shape (`Awaited`),
   a wait's and a recorded future's alike.
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's

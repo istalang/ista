@@ -39,34 +39,23 @@ describe('a wait whose stream passed its size', () => {
     return { ...session, viewed };
   }
 
-  // contracts.md §3, `start` and `context`: a wait says its step "where that is kept".
-  it('names no step its stream dropped', async () => {
-    const { viewed } = await loopingWaits(3);
-    const stale = [
-      ...[...viewed.starts.values()].map((start) => [`start:${start.name}`, start.waits] as const),
-      ...[...viewed.contexts.values()].map((each) => [`context:${each.name}`, each.waits] as const),
-    ].flatMap(([stream, waits]) => {
-      const first = viewed.records.get(stream)?.first ?? 0;
-      return waits.flatMap(({ step }) =>
-        step !== undefined && step < first ? [{ stream, step, first }] : [],
-      );
-    });
-    expect(stale).toEqual([]);
-  });
-
   // design.md §2.4: "the current stack and variables ... are kept whatever is dropped".
   it('still reads the waiting context its variables, written by steps long dropped', async () => {
     const { viewed, done } = await loopingWaits(3);
     const [wait] = viewed.contexts.get('job')?.waits ?? [];
     expect(viewed.records.get('context:job')).toMatchObject({ dropped: true });
-    expect(wait?.step, 'the step the waiting context stands at').toBeDefined();
     const { stack } = await done({
       kind: 'variables',
       stream: 'context:job',
-      at: wait?.step ?? -1,
+      frame: wait?.frame ?? -1,
     });
     expect(stack[0]).toMatchObject({ function: '/pkg/main.work', site: { line: 7 } });
     expect(named(stack[0]?.variables ?? [])).toMatchObject({ n: int(20), total: int(190) });
+    // Main's wait too, whose own steps its stream dropped while it served the context's job.
+    const [mains] = viewed.starts.get('main')?.waits ?? [];
+    expect(viewed.records.get('start:main')).toMatchObject({ dropped: true });
+    const main = await done({ kind: 'variables', stream: 'start:main', frame: mains?.frame ?? -1 });
+    expect(main.stack[0]).toMatchObject({ function: '/pkg/main.main', site: { line: 10 } });
   });
 });
 

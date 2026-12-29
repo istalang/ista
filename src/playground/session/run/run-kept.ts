@@ -80,7 +80,6 @@ export class RunKept {
       now,
       calls: this.calls,
       standInOf: (key) => this.#implementer(key)?.standIn,
-      stepOf: (by, frame) => this.record.standsAt(by, frame),
     });
     this.record = new StatementRecord({
       emit,

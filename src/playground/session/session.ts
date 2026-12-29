@@ -217,7 +217,7 @@ export class Session {
       return answer.kind === 'done' ? done(answer.result) : refused(answer.message);
     },
     steps: ({ stream, from, to }) => heldOr(this.#kept.record.steps(stream, from, to), noStep),
-    variables: ({ stream, at }) => heldOr(this.#kept.record.variables(stream, at), noStep),
+    variables: ({ stream, ...at }) => heldOr(this.#kept.record.variables(stream, at), noStep),
     build: (command) => doneByShell(this.#seams.shell, command),
     example: (command) => doneByShell(this.#seams.shell, command),
     source: (command) => doneByShell(this.#seams.shell, command),

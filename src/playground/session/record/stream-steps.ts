@@ -363,29 +363,25 @@ export class StreamSteps {
     if (asked === undefined) {
       return undefined;
     }
-    const frames = this.#at(index, 'stays');
-    const stack: FrameHeld[] = [];
-    let frame = frames.get(asked.event.frame);
-    while (frame !== undefined && !stack.includes(frame)) {
-      stack.push(frame);
-      frame = frame.parent === undefined ? undefined : frames.get(frame.parent);
-    }
-    return stack;
+    return chainFrom(this.#at(index, 'stays'), asked.event.frame);
   }
 
   /**
-   * The number of the step the running frame `frame` stands at, its statement or its call; none
-   * for a frame that ended, or whose last step left the window.
+   * The stack of the running frame `frame` as it stands now, innermost first: itself, then each
+   * that called it; none for a frame that runs no more. Kept whatever steps were dropped.
    */
-  standsAt(frame: number): number | undefined {
-    for (let index = this.#steps.length - 1; index >= this.#head; index -= 1) {
-      const kind =
-        this.#steps[index]?.event.frame === frame ? this.#steps[index]?.event.kind : undefined;
-      if (kind !== undefined) {
-        const stands = kind === 'call' || kind === 'statement';
-        return stands ? this.#first + index - this.#head : undefined;
-      }
-    }
-    return undefined;
+  stackOf(frame: number): readonly FrameHeld[] | undefined {
+    return chainFrom(this.#at(this.#held - 1, 'leaves'), frame);
   }
+}
+
+/** `frame` of `frames`, then each that called it; none where `frames` holds no such frame. */
+function chainFrom(frames: Frames, frame: number): readonly FrameHeld[] | undefined {
+  const stack: FrameHeld[] = [];
+  let held = frames.get(frame);
+  while (held !== undefined && !stack.includes(held)) {
+    stack.push(held);
+    held = held.parent === undefined ? undefined : frames.get(held.parent);
+  }
+  return stack.length === 0 ? undefined : stack;
 }
