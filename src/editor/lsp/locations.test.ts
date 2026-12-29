@@ -44,14 +44,17 @@ describe("a module's document URI", () => {
   });
 });
 
-/** A folder's name: any printable ASCII but `/`, and no name a path reads as a step (`.`, `..`). */
+/**
+ * A folder's name: any printable ASCII but `/` and `\\`, which a project's paths read as a separator
+ * on every platform (project/project-files.ts), and no name a path reads as a step (`.`, `..`).
+ */
 const folderName = fc
   .string({ unit: fc.constantFrom(...printableAscii()), minLength: 1, maxLength: 12 })
   .filter((name) => name !== '.' && name !== '..');
 
 function printableAscii(): readonly string[] {
   const all = Array.from({ length: 0x7f - 0x20 }, (_, index) => String.fromCharCode(0x20 + index));
-  return all.filter((character) => character !== '/');
+  return all.filter((character) => character !== '/' && character !== '\\');
 }
 
 describe("a file's URI", () => {

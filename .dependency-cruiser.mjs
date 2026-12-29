@@ -210,7 +210,7 @@ export default {
       // that entry reaches, however far, is one of Node's built-ins, but avsc's `buffer` (its
       // `util` resolves to the npm package of that name, which no rule here counts as Node's,
       // while the bundle in editor/lsp/memory-server.test.ts counts it as a shim): files
-      // come through the seam (project/project-files.ts), paths by pathe, URIs by vscode-uri.
+      // come through the seam (project/project-files.ts), paths by pathe, URIs by the platform's URL.
       name: 'language-server-reaches-node',
       severity: 'error',
       from: { path: '^src/editor/lsp/language-server\\.ts$' },

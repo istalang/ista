@@ -14,6 +14,8 @@
  *   falls back to the disk: whoever composes an app names its files, so a browser holds a project
  *   in memory and the same loader serves it. Paths are absolute and written with `/`, as `pathe`
  *   writes them on every platform.
+ * - A limit that buys it: `pathe` reads `\\` as a separator on every platform, so a file or folder
+ *   whose name holds one, as POSIX allows, is not found.
  * - Rejected: a `resolvedPath` member, for the project to compare with the toolchain's std
  *   sources. It served that one question, which only the disk can answer, so the question itself
  *   is the member (`stdModuleAt`).
