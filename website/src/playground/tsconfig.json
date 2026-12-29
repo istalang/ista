@@ -4,5 +4,12 @@
   // JSX. So this folder is a project of its own, as that workspace is (playground/tsconfig.json),
   // and the site's project leaves it out.
   "extends": "../../../playground/tsconfig.json",
-  "include": ["**/*.ts", "**/*.tsx"]
+  // The toolchain's ambient declarations, as that workspace includes them: the examples' test
+  // runs each on the session's test kit, from the toolchain's sources.
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../../../src/stdlib/ista-source.d.ts",
+    "../../../src/definition/formats/avro/avsc-entry.d.ts"
+  ]
 }

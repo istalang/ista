@@ -11,6 +11,9 @@ import { openedPage } from '../browser.test-kit.ts';
 
 const timeout = longTestTimeout;
 
+/** The build's line once the latest build is the one taken. */
+const latestBuildTaken = /build (?<number>\d+) of \k<number>/u;
+
 /** The test page opened, its first build made. */
 async function opened(): Promise<Page> {
   const page = await openedPage('web/testing/index.html');
@@ -51,6 +54,16 @@ it('runs the program and shows its events, its panels the fixture’s', { timeou
   expect(await ended.count()).toBe(1);
 });
 
+it('runs the program as it was edited', { timeout }, async () => {
+  const page = await opened();
+  await typed(page, 'live async fn main() -> Int: 41\n');
+  await page.getByLabel('Build').getByText('build 2 of 2').waitFor();
+  await page.getByRole('button', { name: 'Start main' }).click();
+  const finished = page.getByLabel('Starts').getByText('main finished 41');
+  await finished.waitFor();
+  expect(await finished.count()).toBe(1);
+});
+
 it('stops an endless loop while the page stays alive', { timeout }, async () => {
   const page = await opened();
   await page.getByLabel('Example').selectOption('loop');
@@ -74,6 +87,57 @@ it('replaces one example’s host modules with another’s', { timeout }, async 
   await page.getByLabel('Starts').getByText('main finished 2').waitFor();
 });
 
+it('starts clean on another example’s host modules while a run lives', { timeout }, async () => {
+  const page = await opened();
+  await page.getByLabel('Example').selectOption('loop');
+  await page.getByLabel('Build').getByText('build 2 of 2').waitFor();
+  await page.getByRole('button', { name: 'Start main' }).click();
+  await page.getByLabel('Run').getByText('live busy').waitFor();
+  // The loop still spins as the other example is picked: its runner is ended with its run.
+  await page.getByLabel('Example').selectOption('notes');
+  await page.getByLabel('Build').getByText('build 3 of 3').waitFor();
+  await page.getByLabel('Stand-ins').getByText('notes').first().waitFor();
+  expect(await page.getByLabel('Run').textContent()).toBe('none');
+  expect(await page.getByLabel('Starts').getByRole('listitem').count()).toBe(0);
+  await page.getByRole('button', { name: 'Start main' }).click();
+  await page.getByLabel('Starts').getByText('main finished 2').waitFor();
+});
+
+it('opens the example picked last, asking nothing where no code was edited', {
+  timeout,
+}, async () => {
+  const page = await opened();
+  await page.getByLabel('Stand-ins').getByText('mail').first().waitFor();
+  await page.evaluate(() => {
+    const asked: string[] = [];
+    Object.assign(globalThis, { asked });
+    new MutationObserver(() => {
+      const question = document.querySelector('[role=alertdialog]')?.textContent;
+      if (question !== undefined && question !== null) {
+        asked.push(question);
+      }
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  // One pick straight after another, as arrow keys on the list make them: the second lands
+  // while the first example is still opening.
+  await page.getByLabel('Example').selectOption('notes');
+  await page.getByLabel('Example').selectOption('loop');
+  await page.getByLabel('Build').getByText(latestBuildTaken).waitFor();
+  await expect.poll(() => page.getByLabel('Example').inputValue()).toBe('loop');
+  expect(await page.locator('.view-lines').first().textContent()).toContain('rounds');
+  expect(await page.evaluate(() => (globalThis as unknown as { asked: string[] }).asked)).toEqual(
+    [],
+  );
+});
+
+it('keeps what was typed just before a reload', { timeout }, async () => {
+  const page = await opened();
+  await typed(page, 'live async fn main() -> Int: 77\n');
+  await page.reload();
+  await page.getByLabel('Build').getByText('build 1 of 1').waitFor();
+  expect(await page.locator('.view-lines').first().textContent()).toContain('77');
+});
+
 it('asks before edited code is replaced, and keeps the code across a reload', {
   timeout,
 }, async () => {
@@ -93,4 +157,9 @@ it('asks before edited code is replaced, and keeps the code across a reload', {
   await page.getByRole('button', { name: 'Replace my code' }).click();
   await page.getByLabel('Stand-ins').getByText('notes').first().waitFor();
   expect(await page.locator('.view-lines').first().textContent()).toContain('note');
+  // A reload opens the example that was open, on its own host modules.
+  await page.reload();
+  await page.getByLabel('Build').getByText('build 1 of 1').waitFor();
+  expect(await page.getByLabel('Example').inputValue()).toBe('notes');
+  await page.getByLabel('Stand-ins').getByText('notes').first().waitFor();
 });
