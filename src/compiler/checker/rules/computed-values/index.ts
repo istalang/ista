@@ -21,7 +21,7 @@
  * which starts with the command now (docs/work/compile-time-functions/research/p21-measurement.md).
  */
 
-import type { ConstantFailure } from '../../../../foundation/language/run-failure.ts';
+import type { ConstantFailure } from '../../../../foundation/language/failures/run-failure.ts';
 import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';

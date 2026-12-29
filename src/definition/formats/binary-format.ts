@@ -13,6 +13,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
+import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import { avroCodecOf } from './avro/index.ts';
 import { FormatError, requireEnvelope } from './format.ts';
 
@@ -53,7 +54,7 @@ export function defineBinaryFormat<Body extends z.ZodType>(
       try {
         return envelope.write({ format: name, version, body: value });
       } catch (error) {
-        throw new FormatError(`Invalid ${name} body: ${messageOf(error)}`, { cause: error });
+        throw new FormatError(`Invalid ${name} body: ${thrownMessage(error)}`, { cause: error });
       }
     },
     read(bytes) {
@@ -61,7 +62,7 @@ export function defineBinaryFormat<Body extends z.ZodType>(
       try {
         return (envelope.read(bytes) as { readonly body: z.output<Body> }).body;
       } catch (error) {
-        throw new FormatError(`Invalid ${name} body: ${messageOf(error)}`, { cause: error });
+        throw new FormatError(`Invalid ${name} body: ${thrownMessage(error)}`, { cause: error });
       }
     },
   };
@@ -78,8 +79,4 @@ function headerOf(bytes: Uint8Array, name: string): { format: unknown; version: 
     throw new FormatError(`Not ${name} data: it has no envelope.`);
   }
   return found as { format: unknown; version: unknown };
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

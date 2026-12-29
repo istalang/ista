@@ -9,7 +9,7 @@
  * a result no form can hold, such as a lambda its run made, whose code lives in the run alone.
  */
 
-import type { ConstantFailure } from '../../../../../foundation/language/run-failure.ts';
+import type { ConstantFailure } from '../../../../../foundation/language/failures/run-failure.ts';
 import type { Entries } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';

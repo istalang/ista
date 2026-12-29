@@ -1,6 +1,7 @@
 /**
- * What a run's failure says (run-failure.ts), as a panic's message reads (§12): a panic its own,
- * the others the language's words, so a host shown only text reads each the same everywhere.
+ * What a run's failure says (run-failure.ts), as a panic's message reads (§12): a panic
+ * its own, the others the language's words, so a host shown only text reads each the same
+ * everywhere.
  */
 
 import type { RunFailure } from './run-failure.ts';

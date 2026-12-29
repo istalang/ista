@@ -85,8 +85,8 @@
       "default": "./dist/definition/formats/codec.js"
     },
     "./failure-messages": {
-      "types": "./dist/foundation/language/failure-messages.d.ts",
-      "default": "./dist/foundation/language/failure-messages.js"
+      "types": "./dist/foundation/language/failures/failure-messages.d.ts",
+      "default": "./dist/foundation/language/failures/failure-messages.js"
     },
     "./externs": {
       "types": "./dist/runtime/host/boundary/mounted-externs.d.ts",

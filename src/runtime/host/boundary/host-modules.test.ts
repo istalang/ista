@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { textModuleAddress } from '../../../foundation/language/names/module-addresses.ts';
 import { rootCopy } from '../../../foundation/language/names/package-paths.ts';
 import { type HostAddress, hostsTogether } from './host-modules.ts';
 
@@ -12,7 +13,7 @@ import { type HostAddress, hostsTogether } from './host-modules.ts';
 function module(host: string, code: string, copy: string = rootCopy): HostAddress {
   return {
     host,
-    url: `data:text/javascript,${encodeURIComponent(code)}`,
+    url: textModuleAddress(code),
     path: `${host}.js`,
     copy,
   };

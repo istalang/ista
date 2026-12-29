@@ -4,7 +4,7 @@
  * dispatches on it rather than reconstructing who reports it.
  */
 
-import type { ConstantFailure } from '../../../../foundation/language/run-failure.ts';
+import type { ConstantFailure } from '../../../../foundation/language/failures/run-failure.ts';
 import type { AssociatedUse } from './alias-uses.ts';
 import type { ComputedAlias } from './computed/computed-aliases.ts';
 import type { RecursiveUse, Type, WrittenThrough } from './index.ts';

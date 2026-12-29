@@ -694,7 +694,7 @@ alias's use, §5.1, §5.5, §4.6), or a closed call whose arguments are values a
   body (`host/entries/programs.ts`), **now**: a side call is simple code (a marked callee is refused), so it returns at
   once, and the checker runs it while it checks, which is synchronous. Each ends as its own `LiveEnd`
   (`definition/run/live-ends.ts`): the value its function returned, its JSON only where a codec writes it (a start lists
-  no encoder only for such a call), or a typed `RunFailure` (`foundation/language/run-failure.ts`, beneath every layer, as
+  no encoder only for such a call), or a typed `RunFailure` (`foundation/language/failures/run-failure.ts`, beneath every layer, as
   the language's outcomes: panics §12, fuel and refusals §14), never told apart by a message's text.
 - **One policy**: every side run refuses a call of a function whose entry says so (`notCompileTime`, set by lowering
   from `@NotCompileTime`, §5.5: the std's clock, random values, log and `runtime.id`) and of a host's extern

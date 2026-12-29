@@ -22,7 +22,7 @@ import { type EncodedDefinition, encodeDefinition } from '../../../src/definitio
 import { keyedTablesOf } from '../../../src/definition/run/program-identity.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
-import { failureMessage } from '../../../src/foundation/language/failure-messages.ts';
+import { failureMessage } from '../../../src/foundation/language/failures/failure-messages.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { diskFiles } from '../../../src/project/files/disk-files.ts';

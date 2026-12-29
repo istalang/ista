@@ -11,7 +11,7 @@
  * the old number are still kept.
  */
 
-import { FirstMetNumbering } from './first-met.ts';
+import { FirstMetNumbering } from './collections/first-met.ts';
 import { memo } from './memo/index.ts';
 
 /** How a part is spelled, each part it holds by `refOf`'s text. */

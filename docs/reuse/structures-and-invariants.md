@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-13
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 tags: [reuse, structures, memo, kind-table, invariants]
 ---
 
@@ -28,7 +28,7 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - build a map from what a reading finds for each key, the keys it finds nothing for left out → `foundBy` (`src/foundation/structures/collections/found.ts`); never a `new Map` filled by a loop testing `undefined`
 - find an item of a list by a key of its items, again and again (a field by its name, a union's member by its key): the list indexed once, the first item of each key and its place → `indexedBy` (`src/foundation/structures/collections/indexed.ts`); never `find` or `findIndex` on a list asked about once for each of its items, which costs its length squared; the list must be one kept between searches (read again, the very array): one built afresh each time is indexed afresh each time
 - keep a group of items per key, adding them one at a time → `addToGroup` (`src/foundation/structures/collections/groups.ts`); group a whole list by a key every item has → `Map.groupBy`
-- number keys in the order first met and read a number back to its key, renumbering a table into numbers of its own → `FirstMetNumbering` (`src/foundation/structures/first-met.ts`); never a `Map` and an array of your own
+- number keys in the order first met and read a number back to its key, renumbering a table into numbers of its own → `FirstMetNumbering` (`src/foundation/structures/collections/first-met.ts`); never a `Map` and an array of your own
 - spell a graph of parts (a type, an answer) as text equal exactly where the graphs unfold alike, each distinct part once, so sharing never makes it exponential → `spelledWhole` for one root, `SpelledParts` for many (`src/foundation/structures/spelled-parts.ts`); never a key that spells a part whole wherever it is reached
 - find the last of items kept in ascending order whose key is at most a value, by bisection → `lastIndexAtMost` (`src/foundation/structures/collections/sorted.ts`); never a `while (low < high)` loop of your own
 - find strongly connected components → `stronglyConnected`, `GraphEdge`; select the labelled edges on cycles in input order and look up their components → `cyclicEdges` (`src/foundation/structures/graphs/strongly-connected.ts`)
@@ -40,6 +40,8 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - give each of some items a slot it fits, some slots taking one item at most, by a memoized search → `assignedApart`, `Slots` (`src/foundation/structures/assignment.ts`); never a backtracking loop of your own
 - copy a value of a type by hand so that a field the type gains fails to compile, never passed on unread as a spread does → `allOf` (`src/foundation/structures/stated-fields.ts`)
 - fail on a broken toolchain invariant → `unreachable`, `Unreachable` (`src/foundation/structures/unreachable.ts`)
+- word whatever was thrown, an error or any other value → `thrownMessage` (`src/foundation/structures/thrown.ts`); never `instanceof Error ? … : String(…)` again
+- address a module beside this one with its own extension (a thread's entry, `.ts` from sources and `.js` built), or a module that is only a text → `neighbourModule`, `textModuleAddress` (`src/foundation/language/names/module-addresses.ts`)
 
 ## One-way rules
 

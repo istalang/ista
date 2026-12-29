@@ -38,7 +38,7 @@ import {
 } from '../../definition/references.ts';
 import { type CodeFunction, codeFunction } from '../../definition/tables/functions.ts';
 import { type RunType, runType } from '../../definition/tables/types.ts';
-import { FirstMetNumbering } from '../../foundation/structures/first-met.ts';
+import { FirstMetNumbering } from '../../foundation/structures/collections/first-met.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 
 /** An optimization of one code entry, its types `types`. */

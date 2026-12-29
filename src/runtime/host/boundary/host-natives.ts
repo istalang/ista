@@ -45,6 +45,7 @@ import {
   plainOfJson,
 } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import type { Site } from '../../instance-state.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
 import type { JobLink } from '../../natives/instance-capabilities.ts';
@@ -188,7 +189,7 @@ function hostNative(key: string, extern: HostExtern): Native<HostContext> {
           }
         },
         (reason: unknown) => {
-          const why = reason instanceof Error ? reason.message : String(reason);
+          const why = thrownMessage(reason);
           filled.fail(new Panic(`The host's ${context.name} rejected: ${why}`, { cause: reason }));
         },
       );

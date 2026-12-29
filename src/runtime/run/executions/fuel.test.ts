@@ -5,7 +5,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { outOfFuelMessage } from '../../../foundation/language/failure-messages.ts';
+import { outOfFuelMessage } from '../../../foundation/language/failures/failure-messages.ts';
 import { Fuel } from './fuel.ts';
 import { OutOfFuel } from './out-of-fuel.ts';
 

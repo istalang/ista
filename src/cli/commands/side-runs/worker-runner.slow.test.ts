@@ -15,7 +15,7 @@ import { built, istaProcess } from '../../../../test/built-modules.test-kit.ts';
 import { tempProject } from '../../../../test/project.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { SideProgram } from '../../../definition/run/side-programs.ts';
-import { heapOverrunMessage } from '../../../foundation/language/failure-messages.ts';
+import { heapOverrunMessage } from '../../../foundation/language/failures/failure-messages.ts';
 
 /** A function's body keeping ever more of what costs fuel a unit or less whatever its size. */
 const keeping = {

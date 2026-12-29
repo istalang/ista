@@ -13,7 +13,7 @@ import { whenFileDone } from '../../test/teardowns.ts';
 import { builtModule } from '../codegen/build/built-module.ts';
 import { releaseModule } from '../codegen/build/release-module.ts';
 import type { Definition } from '../definition/tables/index.ts';
-import { failureMessage } from '../foundation/language/failure-messages.ts';
+import { failureMessage } from '../foundation/language/failures/failure-messages.ts';
 import type { LiveProgram, LiveStart } from './program.ts';
 
 /** The module `text` written into a folder under `dist/`, removed after the file's tests, and loaded. */

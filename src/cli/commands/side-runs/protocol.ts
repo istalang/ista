@@ -12,14 +12,14 @@
 
 import type { MessagePort } from 'node:worker_threads';
 import type { SideEnd, SideProgram } from '../../../definition/run/side-programs.ts';
+import { neighbourModule } from '../../../foundation/language/names/module-addresses.ts';
 
 /**
  * The file of the worker thread `name`, a neighbour of this module: `.ts` run from the sources,
  * `.js` built.
  */
 export function workerFile(name: 'runner' | 'supervisor'): URL {
-  const extension = import.meta.url.slice(import.meta.url.lastIndexOf('.'));
-  return new URL(`./${name}${extension}`, import.meta.url);
+  return neighbourModule(import.meta.url, name);
 }
 
 /** The flag's values: nothing yet, an answer on the port, or the runner gone, and why. */

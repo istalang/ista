@@ -41,7 +41,7 @@ import type {
   SideProgram,
   SideProgramRunner,
 } from '../../../definition/run/side-programs.ts';
-import { heapOverrunMessage } from '../../../foundation/language/failure-messages.ts';
+import { heapOverrunMessage } from '../../../foundation/language/failures/failure-messages.ts';
 import {
   type RunAnswer,
   type RunnerStart,

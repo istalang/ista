@@ -28,6 +28,7 @@
 
 import { derived } from '../../foundation/structures/memo/derived.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { decodeJson, encodeJson, NestingError } from '../formats/codec.ts';
 import type { TypeId } from '../table-ids.ts';
@@ -128,7 +129,7 @@ function unreadMessage(error: unknown): string {
   if (error instanceof NestingError) {
     return `JSON nests deeper than ${maximumDepth} levels.`;
   }
-  return error instanceof Error ? error.message : String(error);
+  return thrownMessage(error);
 }
 
 /**

@@ -5,7 +5,7 @@
  * not met (generics.ts).
  */
 
-import { outOfFuelMessage } from '../../../foundation/language/failure-messages.ts';
+import { outOfFuelMessage } from '../../../foundation/language/failures/failure-messages.ts';
 
 /** `text`, then the trace of where the run stood, where it has one. */
 function traced(text: string, trace: string): string {

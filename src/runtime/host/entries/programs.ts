@@ -22,7 +22,7 @@ import { encodeJson } from '../../../definition/formats/codec.ts';
 import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import { failureMessage } from '../../../foundation/language/failure-messages.ts';
+import { failureMessage } from '../../../foundation/language/failures/failure-messages.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Advanced, Finished, InstanceState, LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
