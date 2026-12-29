@@ -35,6 +35,7 @@
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { builtModule, releaseModule, type Standalone } from '../../codegen/build/built-module.ts';
+import type { BuildRequest } from '../../compiler/compile.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { toolchainFile } from '../../project/toolchain-files.ts';
@@ -60,6 +61,7 @@ interface BuildOptions extends ConstantFuelOption {
   readonly standalone?: true;
   readonly interface?: string;
   readonly const: readonly string[];
+  readonly publicConsts?: true;
 }
 
 /** A repeatable option's names so far, with `name`. */
@@ -86,11 +88,24 @@ export const defineBuildCommand: CommandDefinition = (cli, { environment, exitWi
         "export this top-level constant's value in the interface; repeatable",
         collected,
         [],
+      )
+      .option(
+        '--public-consts',
+        'export every public top-level constant that can be, in the interface',
       ),
   ).action(async (entry: string | undefined, options: BuildOptions) => {
     exitWith(await build(entry, options, environment));
   });
 };
+
+/** What `options` ask described of the program; none without an interface, which its constants need. */
+function describedBy(options: BuildOptions): BuildRequest['describe'] | 'no interface' {
+  const constants = { named: options.const, everyPublic: options.publicConsts === true };
+  if (options.interface !== undefined) {
+    return { constants };
+  }
+  return constants.named.length > 0 || constants.everyPublic ? 'no interface' : undefined;
+}
 
 async function build(
   entry: string | undefined,
@@ -98,13 +113,13 @@ async function build(
   environment: CliEnvironment,
 ): Promise<ExitCode> {
   const starts = options.start.length === 0 ? undefined : options.start;
-  if (options.interface === undefined && options.const.length > 0) {
+  const describe = describedBy(options);
+  if (describe === 'no interface') {
     environment.writeError(
-      'ista: --const exports a constant into --interface, which is missing.\n',
+      'ista: --const and --public-consts export constants into --interface, which is missing.\n',
     );
     return exitCodes.problems;
   }
-  const describe = options.interface === undefined ? undefined : { constants: options.const };
   const sideRunner = await environment.sideRunner(options.constantFuel);
   const compiled = compiledEntry(environment, entry, sideRunner, {
     starts,

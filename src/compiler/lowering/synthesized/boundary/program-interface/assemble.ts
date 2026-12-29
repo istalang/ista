@@ -88,8 +88,11 @@ function filled(
   leaves: ReadonlyMap<ConstantLeaf, JsonValue | undefined>,
 ): JsonValue {
   switch (json.kind) {
-    case 'leaf':
-      return leaves.get(json.leaf) ?? unreachable("The leaves' program wrote every leaf.");
+    case 'leaf': {
+      // A leaf may be written as `null` (a `Json` holding none), which is no leaf left unwritten.
+      const written = leaves.get(json.leaf);
+      return written === undefined ? unreachable("The leaves' program wrote every leaf.") : written;
+    }
     case 'key':
       return json.key;
     case 'text':

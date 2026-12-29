@@ -20,6 +20,7 @@ import type {
   InterfaceStart,
   ProgramInterface,
 } from '../../../../../definition/formats/interface.ts';
+import { isPrivate } from '../../../../../foundation/language/names/naming.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import {
   constantPlace,
@@ -28,7 +29,11 @@ import {
 import { lambdaRunBy } from '../../../../checker/surface/declared/constants/constant-form.ts';
 import { isHostExtern } from '../../../../checker/surface/declared/host-externs.ts';
 import type { JsonDirection } from '../../../../checker/surface/declared/json-form.ts';
-import { namesDeclaration, qualifiedNameOf } from '../../../../checker/surface/qualified-names.ts';
+import {
+  declaredNameOf,
+  namesDeclaration,
+  qualifiedNameOf,
+} from '../../../../checker/surface/qualified-names.ts';
 import type { UsedCode } from '../../../../checker/surface/used-code.ts';
 import { awaitedOf } from '../../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
@@ -107,13 +112,24 @@ export interface DescribedInterface {
   readonly problems: readonly DescribedProblem[];
 }
 
+/** Which top-level constants of the program's own modules a build exports. */
+export interface ConstantsAsked {
+  /** Each by its qualified name or its name alone, as a person names one; it must be exportable. */
+  readonly named: readonly string[];
+  /**
+   * Every public one besides that can be exported, for a host finding what is its own by type
+   * (a playground's plug-ins): one that can't be, holding a part with no JSON, is left out.
+   */
+  readonly everyPublic: boolean;
+}
+
 /**
- * The top-level constants of the program's own modules `names` names, as a person names one, by
- * its qualified name or its name alone, each walked for its JSON with its annotations.
+ * The top-level constants of the program's own modules `asked` asks for, each walked for its JSON
+ * with its annotations.
  */
 export function exportedConstants(
   lowering: Lowering,
-  names: readonly string[],
+  { named: names, everyPublic }: ConstantsAsked,
   used?: UsedCode,
 ): ExportedConstants {
   const { checker } = lowering;
@@ -122,14 +138,20 @@ export function exportedConstants(
   const declared = ownItems(checker.program).flatMap((item) =>
     item.kind === 'VariableDeclaration' ? [item] : [],
   );
-  const found = declared.filter((item) => names.some((name) => named(name)(item)));
+  const isNamed = (item: ConstantDeclaration) => names.some((name) => named(name)(item));
+  const found = declared.filter(
+    (item) => isNamed(item) || (everyPublic && !isPrivate(declaredNameOf(checker, item).name)),
+  );
   for (const declaration of found) {
     used?.use(declaration);
     if (used?.isMistaken(declaration) === true) {
       throw new LoweredMistake('An exported constant holds a mistake.');
     }
   }
-  const walked = found.map((declaration) => exportedConstant(lowering, declaration));
+  const walked = found
+    .map((declaration) => ({ declaration, ...exportedConstant(lowering, declaration) }))
+    // A constant nobody named is exported only if it can be, whole.
+    .filter(({ declaration, problems }) => isNamed(declaration) || problems.length === 0);
   return {
     constants: walked.map(({ constant }) => constant),
     functions: walked.flatMap(({ functions }) => functions),
