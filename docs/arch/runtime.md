@@ -368,7 +368,7 @@ snapshot another program runs is `translated` into its terms.
   as it settles, a panic ending only the start whose run threw (`LiveRuns.failedBy`).
   `live-start.ts` is one start's steps; a deployed program's `start` is the paced run of one start.
 - **What a host hears as it happens** (`HostReports`, `host/binding.ts`): `committed`, each commit
-  of an instance (`Commit`) with where it waits, what made it (`Resident.parent`) and whether the
+  of an instance (`Commit`) with where it waits, what made it (`Maker`: an instance or a live run, which may bear one name) and whether the
   program's own work ran in the segment (`own`, `Executions.ranOwn`: a call into the instance no
   job loop made, or a call of the program's packages resumed; any other is the job loop's
   bookkeeping, or a step of the std's alone); `waiting`, a live run's waits each time they change,
