@@ -41,7 +41,7 @@ import type {
 } from '../natives/index.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
-import type { Recording } from './compiled/recording/recording.ts';
+import type { Listening } from './compiled/recording/recording.ts';
 import { CallRefused } from './executions/refused-calls.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
@@ -67,8 +67,8 @@ export interface RunSeams {
   readonly buildTime?: true | undefined;
   /** Called as it prints a trace (compiled/traces.ts); nobody asks, without. */
   readonly traced?: (() => void) | undefined;
-  /** The stream a recording build's run tells its record into (compiled/recording/recording.ts). */
-  readonly recording?: Recording | undefined;
+  /** Who listens to the record a recording build's run tells (compiled/recording/recording.ts). */
+  readonly recording?: Listening | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
   readonly holderTestMode?: HolderTestMode | undefined;
 }

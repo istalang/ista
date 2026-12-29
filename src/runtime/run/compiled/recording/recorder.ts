@@ -24,7 +24,7 @@ import type { Cell } from '../../objects/cell.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
 import type { FutureOf, RecordEvent } from './events.ts';
-import type { FrameNote, Recording } from './recording.ts';
+import { type FrameNote, type Listening, type Recording, recordingOf } from './recording.ts';
 import { type Showing, shownOf } from './shown.ts';
 
 type Told = FrameNote | undefined;
@@ -32,21 +32,19 @@ type Told = FrameNote | undefined;
 export class Recorder {
   readonly #to: Recording | undefined;
   readonly #showing: Showing;
-  /** Whether the run is its instance's durable one, read back from a commit where it fails. */
-  readonly #durable: boolean;
   #top: Told;
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
 
-  /** The recorder of `run`, telling `to`, if anybody listens. */
-  constructor(to: Recording | undefined, run: Pick<Run, 'instance' | 'places'>) {
+  /** The recorder of `run`, telling its instance's stream to whoever `listening` says listens. */
+  constructor(listening: Listening | undefined, run: Pick<Run, 'instance' | 'places'>) {
+    const to = recordingOf(listening, run.instance);
     this.#to = to;
-    this.#durable = run.instance.durable;
     this.#showing = {
       deref: (reference) => run.places.deref(reference),
-      futureOf: (id) => to?.futures.get(id),
+      futureOf: (id) => to?.futureOf(id),
       frameOf: (execution) => {
-        const frame = to?.calls.get(execution);
+        const frame = to?.frameOf(execution);
         return frame?.toldAt === undefined ? undefined : frame.id;
       },
     };
@@ -98,14 +96,14 @@ export class Recorder {
       return undefined;
     }
     const frame = this.#begin(called, inputs, library);
-    to.calls.set(execution.object, frame);
+    to.began(execution.object, frame);
     this.#top = frame;
     return frame;
   };
 
   /** The frame of the async call running as `execution`, whose code asks for it as it resumes. */
   readonly frame = (execution: { readonly object: number }): Told =>
-    this.#to?.calls.get(execution.object);
+    this.#to?.frameOf(execution.object);
 
   /** The statement at instruction `at` of `frame`'s function begins. */
   readonly step = (frame: Told, at: number): void => {
@@ -157,7 +155,7 @@ export class Recorder {
    */
   resumed(execution: number): Told {
     const outer = this.#top;
-    this.#top = this.#to?.calls.get(execution) ?? outer;
+    this.#top = this.#to?.frameOf(execution) ?? outer;
     return outer;
   }
 
@@ -171,7 +169,7 @@ export class Recorder {
     ended: boolean,
     value: { readonly returned: unknown } | undefined,
   ): void {
-    const frame = this.#to?.calls.get(execution);
+    const frame = this.#to?.frameOf(execution);
     if (frame !== undefined && value !== undefined) {
       this.#returned(frame, value.returned);
     }
@@ -180,7 +178,7 @@ export class Recorder {
     this.#unwind(this.#top, frame ?? outer);
     if (frame !== undefined && ended) {
       this.#unwound(frame);
-      this.#to?.callEnded(execution, this.#durable);
+      this.#to?.ended(execution);
     }
     this.#top = outer;
   }
@@ -198,7 +196,7 @@ export class Recorder {
 
   /** The future with id `future` is `of` something the run knows. */
   noted(future: number, of: FutureOf): void {
-    this.#to?.futures.set(future, of);
+    this.#to?.noted(future, of);
   }
 
   /** The instance committed. */

@@ -148,6 +148,14 @@ export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
 /** The code a frame steps through: a code entry's instructions, or a run frame's. */
 type FrameCode = Pick<CodeFunction, 'instructions'>;
 
+/**
+ * Whether `entry` is told statement by statement as it runs (docs/arch/definition.md,
+ * "Recording"): the one reading of it, which today is that a recording build listed its variables.
+ */
+export function isToldByStatement(entry: FunctionDefinition): entry is CodeFunction {
+  return entry.kind === 'code' && entry.variables !== undefined;
+}
+
 /** Whether a call of `entry` starts an execution of its own, which may wait: a live or ista one. */
 export function startsExecution(entry: CodeFunction): boolean {
   return entry.mode !== 'simple';

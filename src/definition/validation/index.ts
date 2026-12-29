@@ -28,7 +28,7 @@ import type { CodeMode } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { endsBlock, operandsOf, type SlotUse } from '../instructions/instruction.ts';
 import { type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
-import type { FunctionDefinition } from '../tables/functions.ts';
+import { type FunctionDefinition, isToldByStatement } from '../tables/functions.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
 import { assignmentIssues } from './assignment.ts';
 import { keepIssues } from './keeps.ts';
@@ -92,7 +92,7 @@ function codeIssues(scope: PartScope, at: (...within: Path) => string): readonly
       `${where}: ${String(entry.spans.length)} spans for ${String(instructions.length)} instructions.`,
     );
   }
-  if (entry.variables === undefined && instructions.some(({ kind }) => kind === 'statement')) {
+  if (!isToldByStatement(entry) && instructions.some(({ kind }) => kind === 'statement')) {
     issues.push(`${where}: it says where statements begin, yet lists no variables.`);
   }
   if (entry.wrapping === true && entry.captures.length === 0) {

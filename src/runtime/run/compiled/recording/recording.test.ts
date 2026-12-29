@@ -142,6 +142,34 @@ describe('a recording build of main', () => {
     ]);
   });
 
+  it('tells a variable a closure wrote, after the call that ran it', async () => {
+    const recorded = recordedProgram(
+      lines(
+        'live async fn main() -> Int:',
+        '  let n = 0',
+        '  fn bump():',
+        '    n += 5',
+        '  const twice = bump',
+        '  twice()',
+        '  n',
+      ),
+    );
+    await runMain(recorded);
+    const printed = recorded.printed('main');
+    expect(printed.slice(printed.indexOf('  6| twice()'))).toEqual([
+      '  6| twice()',
+      '  > /pkg/main.main.bump()',
+      '      n = 0',
+      '      bump = fn /pkg/main.main.bump',
+      '    4| n += 5',
+      '      n = 5',
+      '  < /pkg/main.main.bump ()',
+      '    n = 5',
+      '  7| n',
+      '< /pkg/main.main 5',
+    ]);
+  });
+
   it('runs with nobody listening as it does when listened to', async () => {
     const { definition } = recordedProgram(summing);
     const ended = await startToEnd(testRuntime(), encodeDefinition(definition));

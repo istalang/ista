@@ -3,10 +3,10 @@
  * each a call on the run's recorder (runtime/run/compiled/recording/recorder.ts), `rec` in an
  * entry, of the entry's frame, `F`.
  *
- * - **A program records where one of its entries lists variables** (definition/tables/functions.ts
- *   `variables`), which only a recording build's do. Then every entry a trace would show tells its
- *   frame: an entry of the person's code (one listing variables) its statements and what they
- *   wrote too, any other its frame alone.
+ * - **A program records where one of its entries is told statement by statement**
+ *   (definition/tables/functions.ts `isToldByStatement`). Then every entry a
+ *   trace would show tells its frame: one told by statement its statements and what they wrote
+ *   too, any other its frame alone.
  * - **`rec` is read in each entry,** not once for the program: an entry's text is kept for the
  *   programs sharing it (../written-functions.ts), and one written for a program that records must
  *   run in one that doesn't.
@@ -22,30 +22,30 @@
  */
 
 import { writtenGoingOn } from '../../definition/instructions/effects.ts';
-import type { Instruction } from '../../definition/instructions/instruction.ts';
+import { endsBlock, type Instruction } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
+import { type CodeFunction, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
+import { hasRole } from '../../definition/tables/type-facts.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import type { EntryScope, Records } from './entry-scope.ts';
 
 const recordingPrograms = new WeakMap<Definition, boolean>();
 
-/** Whether `definition` is a recording build's (the banner). */
+/** Whether `definition` is a recording build's: one of its entries is told by statement. */
 export function isRecording(definition: Definition): boolean {
-  return memo(recordingPrograms, definition, () =>
-    definition.functions.some((entry) => entry.kind === 'code' && entry.variables !== undefined),
-  );
+  return memo(recordingPrograms, definition, () => definition.functions.some(isToldByStatement));
 }
 
 /** What `entry` of `definition` tells; nothing in a program that doesn't record. */
 export function recordsOf(definition: Definition, entry: CodeFunction): Records | undefined {
   // The language's own machinery and a widened function value's wrapper have no frame, as no
   // trace shows one (definition/tables/functions.ts): a call of a wrapper is its function's own.
-  if (!isRecording(definition) || entry.untraced === true || entry.wrapping === true) {
+  const silent = entry.untraced === true || entry.wrapping === true;
+  if (!isRecording(definition) || silent) {
     return undefined;
   }
-  return entry.variables === undefined ? 'frame' : 'statements';
+  return isToldByStatement(entry) ? 'statements' : 'frame';
 }
 
 type RecordScope = Pick<EntryScope, 'entry' | 'index' | 'onFrames' | 'nameOf' | 'spell' | 'types'>;
@@ -108,8 +108,7 @@ function variablesOf(entry: CodeFunction): Variable[] {
 /** Whether `register` of `scope`'s entry holds a variable's cell, not its value. */
 function holdsCell({ entry, types }: Pick<EntryScope, 'entry' | 'types'>, register: Register) {
   const type = entry.registers[register]?.type;
-  const named = type?.kind === 'named' ? types[type.type] : undefined;
-  return named?.kind === 'extern' && named.role === 'cell';
+  return type?.kind === 'named' && hasRole(types, type.type, 'cell');
 }
 
 /** Tells `variable` as it stands: through its cell or its reference, where it lives in one. */
@@ -159,7 +158,11 @@ export function changesTold(scope: RecordScope): (instruction: Instruction) => s
         ]);
       }
       default:
-        return goesOn(instruction) ? told(writtenGoingOn(entry, instruction)) : '';
+        // Nothing follows the line of an instruction control never goes on from, nor a `park`'s,
+        // whose frame resumes at a line of its own.
+        return endsBlock(instruction) || instruction.kind === 'park'
+          ? ''
+          : told(writtenGoingOn(entry, instruction));
     }
   };
 }
@@ -181,30 +184,27 @@ function referredVariables(entry: CodeFunction, isVariable: (register: Register)
   return roots;
 }
 
-/** The variables a closure of `scope`'s entry took the cell of, which any call may write. */
+/**
+ * The variables a closure of `scope`'s entry took the cell of, which any call may write: each
+ * cell variable a captured register may hold, through however many copies and moves, wherever
+ * they stand in the entry.
+ */
 function capturedVariables(scope: RecordScope, isVariable: (register: Register) => boolean) {
-  /** What each register was copied or moved from: a closure captures a copy of a cell's register. */
-  const copies = new Map<Register, Register>();
-  const captures: Register[] = [];
+  const sources = new Map<Register, Register[]>();
+  const reached: Register[] = [];
   for (const each of scope.entry.instructions) {
     if (each.kind === 'copy' || each.kind === 'move') {
-      copies.set(each.dst, each.src);
+      sources.set(each.dst, [...(sources.get(each.dst) ?? []), each.src]);
     } else if (each.kind === 'closure') {
-      captures.push(...each.captures.map((capture) => copies.get(capture) ?? capture));
+      reached.push(...each.captures);
     }
   }
-  return new Set(captures.filter((from) => isVariable(from) && holdsCell(scope, from)));
-}
-
-/** Whether a line after `instruction`'s is ever reached: one leaving by a jump alone has none. */
-function goesOn({ kind }: Instruction): boolean {
-  return !(
-    kind === 'jump' ||
-    kind === 'branch' ||
-    kind === 'switch' ||
-    kind === 'return' ||
-    kind === 'unreachable' ||
-    kind === 'stopped' ||
-    kind === 'park'
-  );
+  const seen = new Set<Register>();
+  for (let next = reached.pop(); next !== undefined; next = reached.pop()) {
+    if (!seen.has(next)) {
+      seen.add(next);
+      reached.push(...(sources.get(next) ?? []));
+    }
+  }
+  return new Set([...seen].filter((from) => isVariable(from) && holdsCell(scope, from)));
 }

@@ -12,7 +12,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
 import { type TestRuntime, testRuntime } from '../../../runtime.test-kit.ts';
 import type { RecordEvent, Shown } from './events.ts';
-import { Recording } from './recording.ts';
 
 /** A recording build's program, deployed where every stream is listened to. */
 export interface RecordedProgram {
@@ -29,25 +28,22 @@ export function recordedProgram(
   options: Parameters<typeof testRuntime>[0] = {},
 ): RecordedProgram {
   const definition = recordingBuild(main);
-  const streams = new Map<string, { readonly events: RecordEvent[]; readonly to: Recording }>();
-  const stream = (name: string, durable: boolean) =>
-    memo(streams, `${name} ${durable ? 'durable' : 'live'}`, () => {
-      const events: RecordEvent[] = [];
-      const to = new Recording((event) => {
+  const streams = new Map<string, RecordEvent[]>();
+  const test = testRuntime({
+    ...options,
+    recording: ({ name, durable }) => {
+      const events = memo(streams, `${name} ${durable ? 'durable' : 'live'}`, () => []);
+      return (event) => {
         // What was told since the last commit never happened (events.ts `restored`).
         if (event.kind === 'restored') {
           events.length = event.kept;
         }
         events.push(event);
-      });
-      return { events, to };
-    });
-  const test = testRuntime({
-    ...options,
-    recording: ({ name, durable }) => stream(name, durable).to,
+      };
+    },
   });
   const events = (instance: string, kind: 'live' | 'durable' = 'live') =>
-    streams.get(`${instance} ${kind}`)?.events ?? [];
+    streams.get(`${instance} ${kind}`) ?? [];
   return {
     definition,
     test,

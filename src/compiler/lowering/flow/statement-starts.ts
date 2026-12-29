@@ -7,18 +7,24 @@ import type { StatementStart } from '../../checker/surface/flow/flow-ir.ts';
 import type { FunctionContext } from '../context.ts';
 import { isRecorded } from '../functions/recorded.ts';
 
-/** Writes the `statement` of each of `starts` beginning before `position` of its block. */
-export function beginStatements(
+/**
+ * What writes, asked before each position of a block in turn, the `statement` of each of `starts`
+ * beginning there: they stand in the order they begin, so one pass over them serves the block.
+ */
+export function statementBeginnings(
   context: FunctionContext,
   starts: readonly StatementStart[],
-  position: number,
-): void {
+): (position: number) => void {
   if (!isRecorded(context)) {
-    return;
+    return () => undefined;
   }
-  for (const { before, statement } of starts) {
-    if (before === position) {
-      context.code.emit({ kind: 'statement', span: statement.span });
+  let next = 0;
+  return (position) => {
+    for (; starts[next]?.before === position; next += 1) {
+      context.code.emit({
+        kind: 'statement',
+        span: (starts[next] as StatementStart).statement.span,
+      });
     }
-  }
+  };
 }

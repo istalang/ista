@@ -247,7 +247,7 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
 
 ## The record (`run/compiled/recording/`)
 
-A recording build's run tells what it does to whoever listens: a host gives a `Recording` per stream (`HostBinding.recording`, asked by instance name and whether the run is durable), and the run writes into it through its `Recorder`. With no stream the hooks do nothing. `events.ts` is the contract.
+A recording build's run tells what it does to whoever listens: a host gives a listener per stream (`HostBinding.recording`, asked once per stream, by instance name and whether its runs are durable). The stream's state (`Recording`: its count of events, the frames of calls a snapshot keeps, what each future is of) is the runtime's own, kept by what was asked, and each run writes into it through its `Recorder`. With no listener the hooks do nothing. `events.ts` is the contract.
 
 - **Streams.** One per instance and kind of run: an instance's durable runs follow each other in one stream; its live run is another, since an activation serves a context's jobs in a live run of the same name.
 - **Events.** `call` (a frame begins: its function, the frame that called it, its inputs, whether it is library code), `statement` (a frame, an instruction of its function, which the debug information turns into a line), `set` (a variable holds a value, told after the statement that wrote it), `return`, `unwound` (a frame stopped or left by a panic, with no return), `restored`. A frame's stack is its chain of callers.

@@ -15,7 +15,7 @@
  * - Every result passes the verifiers (definition/validation/), which the tests hold it to.
  */
 
-import type { CodeFunction } from '../../definition/tables/functions.ts';
+import { type CodeFunction, isToldByStatement } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { withReferencedConstants } from '../../definition/tables/referenced-constants.ts';
 import type { RunType } from '../../definition/tables/types.ts';
@@ -62,18 +62,11 @@ export function optimize(definition: Definition): Definition {
   return withReferencedConstants({
     ...definition,
     functions: definition.functions.map((entry) =>
-      entry.kind === 'code' && !isRecorded(entry) ? optimizedShared(entry, types) : entry,
+      // An entry told statement by statement is left as lowering wrote it: merged, the registers
+      // its variables live in would read as one another, and a statement nothing reads would go.
+      entry.kind === 'code' && !isToldByStatement(entry) ? optimizedShared(entry, types) : entry,
     ),
   });
-}
-
-/**
- * Whether `entry` is told statement by statement as it runs (docs/arch/definition.md, "Recording"),
- * and so left as lowering wrote it: merged, the registers its variables live in would read as one
- * another, and a statement nothing reads would never be told.
- */
-function isRecorded(entry: CodeFunction): boolean {
-  return entry.variables !== undefined;
 }
 
 /**

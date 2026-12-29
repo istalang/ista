@@ -15,7 +15,7 @@
  *   it imports types alone.
  */
 
-import type { CodeFunction } from '../definition/tables/functions.ts';
+import { type CodeFunction, isToldByStatement } from '../definition/tables/functions.ts';
 import type { Definition } from '../definition/tables/index.ts';
 
 /** The frame a line shows: its entry, its instruction, and whether that is a call (1) or not (0). */
@@ -77,12 +77,14 @@ export function sourcesOf(
       offset: entry.span.start,
       offsets: entry.kind === 'code' ? entry.spans.map(({ start }) => start) : [],
       bodyStart: entry.kind === 'code' ? bodyStart(entry) : 0,
-      ...(entry.kind === 'code' && entry.variables !== undefined
-        ? { variables: entry.variables.map(({ name }) => name) }
-        : {}),
+      ...(isToldByStatement(entry) ? { variables: variableNames(entry) } : {}),
     })),
     lineStarts: definition.modules.map(({ lineStarts }) => lineStarts),
   };
+}
+
+function variableNames(entry: CodeFunction): string[] {
+  return (entry.variables ?? []).map(({ name }) => name);
 }
 
 /** Where `entry`'s body begins: past its last default's, or at its start without one. */

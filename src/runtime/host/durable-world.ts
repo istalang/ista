@@ -437,7 +437,7 @@ export class DurableWorld implements World {
       fuel: this.binding.budget?.fuel,
       buildTime: this.binding.buildTime,
       traced: this.binding.traced,
-      recording: world === this ? this.binding.recording?.(made.instance) : undefined,
+      recording: world === this ? this.binding.recording : undefined,
     });
   }
 

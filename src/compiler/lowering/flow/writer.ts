@@ -52,7 +52,7 @@ import { type FlowEnd, givenInline } from './flow-end.ts';
 import { type FlowLayout, layoutOf } from './layout.ts';
 import { LastUses } from './life-ends.ts';
 import { operationWriters } from './operations.ts';
-import { beginStatements } from './statement-starts.ts';
+import { statementBeginnings } from './statement-starts.ts';
 import { nameExtras, nameValue } from './value-keys.ts';
 import {
   concreteType,
@@ -197,8 +197,9 @@ export class FlowWriter {
 
   #writeBlock({ operations, starts, exit }: FlowBlock): void {
     this.#lastUses.entering(this.#block, this.flow.root.span);
+    const beginBefore = statementBeginnings(this.context, starts);
     for (const [index, operation] of operations.entries()) {
-      beginStatements(this.context, starts, index);
+      beginBefore(index);
       const { code } = this.context;
       const first = code.registerCount;
       handlerBy('op', operationWriters, operation)(this, operation);
@@ -217,7 +218,7 @@ export class FlowWriter {
       }
       this.#lastUses.after({ block: this.#block, index }, operation.site.span);
     }
-    beginStatements(this.context, starts, operations.length);
+    beginBefore(operations.length);
     exitWriters[exit.kind](this, exit as never);
   }
 
