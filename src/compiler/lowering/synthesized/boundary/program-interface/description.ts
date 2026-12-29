@@ -139,19 +139,28 @@ export function exportedConstants(
     item.kind === 'VariableDeclaration' ? [item] : [],
   );
   const isNamed = (item: ConstantDeclaration) => names.some((name) => named(name)(item));
-  const found = declared.filter(
-    (item) => isNamed(item) || (everyPublic && !isPrivate(declaredNameOf(checker, item).name)),
-  );
-  for (const declaration of found) {
-    used?.use(declaration);
-    if (used?.isMistaken(declaration) === true) {
-      throw new LoweredMistake('An exported constant holds a mistake.');
+  const walked = declared.flatMap((declaration) => {
+    if (isNamed(declaration)) {
+      used?.use(declaration);
+      if (used?.isMistaken(declaration) === true) {
+        throw new LoweredMistake('An exported constant holds a mistake.');
+      }
+      // A constant whose value failed is an error of the check, before lowering describes it.
+      return [
+        exportedConstant(lowering, declaration) ??
+          unreachable('A constant a build exports has the value compile time computed.'),
+      ];
     }
-  }
-  const walked = found
-    .map((declaration) => ({ declaration, ...exportedConstant(lowering, declaration) }))
-    // A constant nobody named is exported only if it can be, whole.
-    .filter(({ declaration, problems }) => isNamed(declaration) || problems.length === 0);
+    // One nobody named is exported only if it can be, whole, and is used only then: a probe that
+    // leaves one out leaves it as unused as it was, so one whose value failed stops no build.
+    const offered = everyPublic && !isPrivate(declaredNameOf(checker, declaration).name);
+    const exported = offered ? exportedConstant(lowering, declaration) : undefined;
+    if (exported === undefined || exported.problems.length > 0) {
+      return [];
+    }
+    used?.use(declaration);
+    return [exported];
+  });
   return {
     constants: walked.map(({ constant }) => constant),
     functions: walked.flatMap(({ functions }) => functions),
@@ -160,7 +169,7 @@ export function exportedConstants(
   };
 }
 
-/** `declaration` walked for its JSON, with its annotations. */
+/** `declaration` walked for its JSON, with its annotations; none where its value failed. */
 function exportedConstant(lowering: Lowering, declaration: ConstantDeclaration) {
   const { checker, tables } = lowering;
   const module = checker.moduleOf(declaration);
@@ -168,8 +177,7 @@ function exportedConstant(lowering: Lowering, declaration: ConstantDeclaration) 
     locationIn(lowering, module, writtenPart(declaration.initializer, path).span);
   const { form, type } = tables.declared.writtenConstantOf(declaration) ?? {};
   if (form === undefined || type === undefined) {
-    // A constant whose value failed is an error of the check, before lowering describes it.
-    return unreachable('A constant a build exports has the value compile time computed.');
+    return;
   }
   const value = exportedValue(lowering, { form, type, own: declaration });
   const annotated = walkedAnnotations(lowering, {

@@ -22,6 +22,8 @@ const _hidden = 4
 const either: Home | Away = Away{left: 1}
 `;
 
+const mistaken = 'fn other() -> Int: 0\nconst fine = 1\nconst broken: Int = "no"\n';
+
 /** The keys of the constants `args` export of `main`, or the run that refused. */
 async function exportedBy(...args: string[]) {
   const written = await built({ 'main.ista': main }, '--start', 'other', ...args);
@@ -70,6 +72,17 @@ describe('every public constant, none named', () => {
     expect(await exportedBy('--public-consts', '--const', 'either')).toMatchObject({
       code: 1,
       err: expect.stringContaining('this part needs a JSON form') as string,
+    });
+  });
+
+  it('leaves out one holding a mistake, which stops the build only when named', async () => {
+    const args = ['--start', 'other', '--public-consts'];
+    const written = await built({ 'main.ista': mistaken }, ...args);
+    expect('constants' in written ? Object.keys(written.constants) : written).toEqual([
+      '/pkg/main.fine',
+    ]);
+    expect(await built({ 'main.ista': mistaken }, ...args, '--const', 'broken')).toMatchObject({
+      code: 1,
     });
   });
 

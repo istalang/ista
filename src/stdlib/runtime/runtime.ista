@@ -271,16 +271,17 @@ ista fn delegate<R: Encodable & Decodable>(
   jobs->unanswered[queued.number] = result
   jobs->count += 1
   jobs->queue.send(Run(queued))
-  _delegated(queued.number)
   _decoded<R>(queued.number, result)
 
-# Tells the host this instance delegated job `number`, here, once the segment commits.
+# Marks the call running now as the one awaiting job `number`'s result, and tells the host this
+# instance delegated it, at the line that led here, once the segment commits.
 extern ista fn _delegated(number: Int)
 
 # Job `number`'s result, once it commits: its wait is the waypoint `job`, where an operator, or a
 # test that serves no job, sees the instance wait on one (§18). Its release withdraws the job, which
 # leaves nothing to withdraw once its result has committed.
 ista async fn _decoded<R: Decodable>(number: Int, result: Slot<Json>) -> R:
+  _delegated(number)
   const cleanup = onExit _release(number)
   @Waypoint{"job"}
   const answer = await result.take()

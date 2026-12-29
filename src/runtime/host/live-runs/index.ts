@@ -13,7 +13,7 @@
  * Rejected: wrapping what is thrown with its run, which every driver of a world would unwrap.
  */
 
-import type { Wait } from '../../instance-state.ts';
+import type { Wait } from '../../run/executions/waits.ts';
 import { letGoOfHost } from '../../run/holders/disposal.ts';
 import type { Run } from '../../run/run.ts';
 import type { HostReports } from '../binding.ts';

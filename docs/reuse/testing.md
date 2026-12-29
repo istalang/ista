@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-25
-last_updated: 2026-12-26
+last_updated: 2026-12-29
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -62,6 +62,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - ask a checked `main.ista` by names as written, ask every query a tool may ask of a node, or compare two checkers' answers at every node of a module → `checkedMain`, `answersAt`, `spelledAnswers` (`src/compiler/checker/lookup/lookup.test-kit.ts`)
 - check a rule across every std module at once → `everyStdModule` (`src/stdlib/std-modules.test-kit.ts`)
 - encode a program text's Definition as a host deploys it, validated (compiled through `definitionOf`, once per file) → `compiledEncoded`, a `main` given as its lines → `encodedLines`; a module's diagnostics → `diagnosedAt`; check files for a test that lowers them itself, throwing at an error (or what a predicate refuses) → `checkedFiles`, with `main`'s entry → `checkedEntry` (`src/compiler/compile.test-kit.ts`); never a check, diagnose and throw of your own
+- run a compiled program as a paced run, on the std's natives, a manual clock and the tests' seed, hearing its starts' ends and its live logs → `pacedTest` (`src/runtime/host/entries/paced-run.test-kit.ts`)
 - create a test `Runtime` (host/index.ts) with manual clock, recording store and fixed seed, its holders in a test mode, copying on every write, counting copies or auditing counts (`holderTestMode`) → `testRuntime`, `recordingStore`, `testSeed`; a host's call starting a function of `/pkg/main` as an instance → `call` (`src/runtime/runtime.test-kit.ts`), `ManualClock` (`src/runtime/clock.ts`)
 - list every std extern function under the key lowering gives it → `stdExterns` (`src/stdlib/std-externs.test-kit.ts`)
 - start a program's live `main` on a test `Runtime` to its end, for a test of the host (its store, wakes, in-memory externs), and read how it ended → `startToEnd` (`src/runtime/runtime.test-kit.ts`)

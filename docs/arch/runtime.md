@@ -368,12 +368,19 @@ snapshot another program runs is `translated` into its terms.
   as it settles, a panic ending only the start whose run threw (`LiveRuns.failedBy`).
   `live-start.ts` is one start's steps; a deployed program's `start` is the paced run of one start.
 - **What a host hears as it happens** (`HostReports`, `host/binding.ts`): `committed`, each commit
-  of an instance with where it waits (`run/executions/waits.ts`, `Wait`: the nearest line of the author's own
-  code and what it waits on), what made it (`Resident.parent`) and whether the author's code ran in
-  the segment (`own`; any other is the job loop's bookkeeping); `waiting`, a live run's waits each
-  time they change, since it commits nothing; `delegated`, a job with the author's line that led
-  to it, told at its commit. A host joins that line to a call a library delegates by the call's
-  job (`HostCall.job`). Lines are read only where the host asks (`HostBinding.sited`).
+  of an instance (`Commit`) with where it waits, what made it (`Resident.parent`) and whether the
+  program's own work ran in the segment (`own`, `Executions.ranOwn`: a call into the instance no
+  job loop made, or a call of the program's packages resumed, or the std's that such code awaits;
+  any other is the job loop's bookkeeping); `waiting`, a live run's waits each time they change,
+  since it commits nothing; `delegated`, a job with the author's line that led to it, told at its
+  commit. A wait (`Wait`, `run/executions/waits.ts`) is a parked
+  call's on something outside its run, at the nearest line of the author's own code (`Site`: the
+  function, the module, a line and a column), on a timer, another instance, a host's answer to an
+  extern, or the job it delegated, by the job's number, which a snapshot keeps on the call
+  (`Execution.awaitsJob`). That number, with the instance, is the job's link (`JobLink`): the
+  delegation carries it, and so does each call the job makes as live code (`HostCall.job`), which
+  stands under no line of the author's. Lines are read only where the host asks
+  (`HostBinding.sited`).
 - `programs.ts`: `DeployedProgram.start(name, {function?, arguments?, crashEveryAwait?, externs?, budget?})`
   runs a live run named `name` (what `runtime.id()` reads). Its start entry decodes the arguments and calls
   the root without awaiting; the start's encoder, its outcome type's codec, runs the moment the

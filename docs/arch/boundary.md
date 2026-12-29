@@ -131,7 +131,8 @@ its instance is numbered by, so its native sees only JSON:
   host gives back is read as `JSON.stringify` would write it, `undefined` as `null` or a field
   left out (definition/values/json-values.ts). Every host writes an extern one way (spec §17.3):
   its arguments spread, then the call (`HostCall`: its resolver, and while the extern runs, where
-  the author's code stood, `site()`, and the delegated job it runs in, `job()`), which a host
+  the author's code stood, `site()`, as parts a host opens a file by, and the delegated job it runs
+  in, `job()`), which a host
   needing no resolver leaves off,
   so a runtime's externs, an `@istalang/ista/live` start's and an `ista run --host` module's
   (`cli/hosts/host-module.ts`) are the same objects, never adapted. The call comes after the
@@ -282,7 +283,7 @@ JSON pointer (`held`), the checker deciding once what a part holds (`ConstantFor
 
 A build exports the constants it names, each of which must be exportable, and with
 `--public-consts` every public one besides that can be exported whole (`ConstantsAsked`), for a
-host finding what is its own by type.
+host finding what is its own by type; one left out is never used, so nothing of it is built.
 
 Annotations take one path wherever they stand (`described-annotations.ts`): walked as a constant
 is, described as written, and, but for a constant's, whose functions the build lists as starts, each

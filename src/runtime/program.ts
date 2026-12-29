@@ -93,7 +93,7 @@ export function startLiveNow(
  * What a paced run is bound to: a host binding with what its one entry binds, the externs and the
  * budget of every start in it; its store is its own, as a start's.
  */
-type PacedBinding = Omit<HostBinding, 'store' | 'budget'> & HostEntry;
+export type PacedBinding = Omit<HostBinding, 'store' | 'budget'> & HostEntry;
 
 /**
  * A paced run of `keyed`'s live code, bound by `binding`, running `live`'s code: every start and
@@ -112,7 +112,10 @@ export function paceLive(
     { ...binding, store: memoryStore() },
     onlyProgram(() => (readBack === undefined ? program : { ...program, code: readBack() })),
   );
-  const entry = { ...(externs === undefined ? {} : { externs }), ...(budget && { budget }) };
+  const entry = {
+    ...(externs === undefined ? {} : { externs }),
+    ...(budget === undefined ? {} : { budget }),
+  };
   return new PacedRun(entryWorlds.world(entry, { running: program }), program, told);
 }
 

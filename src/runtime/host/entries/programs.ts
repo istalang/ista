@@ -8,13 +8,9 @@
  *   its promise settling with how it ended, at once when its root call returns (§18). Ista code
  *   runs in the contexts live code calls (§17.1), each an instance of the world, which a start's
  *   options (`crashEveryAwait`, §18) hold for.
- * - What crosses is JSON: arguments are decoded by the start entry, and the outcome encoded by
- *   the start's encoder, its type's codec, the moment the root call's outcome settles; an outcome
- *   JSON can't hold refuses the start, once the run finished.
- * - A host's misuse of a resolver panics the run, even in the step its root returned in
- *   (runtime/natives/run-capabilities.ts `HostFilling`).
- * - A start ends once, as a `LiveEnd` (definition/run/live-ends.ts), its failure typed; a host
- *   reads it as an instance's state (`Advanced`), and a live start (runtime/program.ts) as itself.
+ * - What a start's body does, what crosses and how it ends is live-start.ts's to say; a host
+ *   reads its end as an instance's state (`Advanced`), and a live start (runtime/program.ts) as
+ *   itself.
  * - A start of simple code may also run now (`startRunNow`), off a turn of its own: the build's
  *   side calls (definition/run/side-programs.ts), which the checker runs while it checks, and
  *   checking is synchronous. Both run one body (live-start.ts `starting`): a host's start is the one

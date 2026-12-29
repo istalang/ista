@@ -69,6 +69,7 @@ export function translatedExecution(values: ValueTranslation, execution: Executi
     parked: execution.parked,
     given: given.map(register),
     awaiting: awaiting.map(values.value),
+    awaitsJob: execution.awaitsJob,
     transients: transients?.map(({ instance, key, cell }) =>
       allOf<NonNullable<Execution['transients']>[number]>({
         instance: values.reference(instance),

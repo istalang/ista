@@ -367,6 +367,7 @@ function executionOf(execution: Execution, naming: Naming): PersistedObject {
     parked: execution.parked,
     given: execution.given.map((given) => registerOf(given, naming)),
     awaiting: execution.awaiting.map(persisted),
+    ...(execution.awaitsJob === undefined ? {} : { awaitsJob: execution.awaitsJob }),
     ...(transients.length === 0
       ? {}
       : {

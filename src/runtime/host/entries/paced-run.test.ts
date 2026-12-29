@@ -6,15 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { encodedLines } from '../../../compiler/compile.test-kit.ts';
-import type { LiveEnd } from '../../../definition/run/live-ends.ts';
-import { keyedTablesOf } from '../../../definition/run/program-identity.ts';
-import { stdNatives } from '../../../stdlib/natives.ts';
-import { ManualClock } from '../../clock.ts';
-import { paceLive } from '../../program.ts';
-import { compiledInProcess } from '../../run/compiled/in-process.ts';
-import { testSeed } from '../../runtime.test-kit.ts';
 import type { HostCall, HostExterns, HostResolver } from '../boundary/host-natives.ts';
 import { type Admit, byClockAndHost } from '../driving/world-driving.ts';
+import { pacedTest } from './paced-run.test-kit.ts';
 
 const program = encodedLines(
   runtimeImport,
@@ -48,8 +42,6 @@ const program = encodedLines(
 function paced() {
   const notes: string[] = [];
   const asked = new Map<string, HostResolver>();
-  const ends = new Map<string, LiveEnd['kind']>();
-  const clock = new ManualClock();
   const externs: HostExterns = {
     '/pkg/main.note(String)': (text: string) => {
       notes.push(text);
@@ -59,13 +51,7 @@ function paced() {
       asked.set(who, call.resolver());
     },
   };
-  const run = paceLive(
-    keyedTablesOf(program),
-    { natives: stdNatives, clock, seed: testSeed, externs },
-    { code: compiledInProcess(program.definition) },
-    { ended: (start, end) => ends.set(start, end.kind), logged: () => undefined },
-  );
-  return { run, notes, asked, ends, clock };
+  return { ...pacedTest(program, { externs }), notes, asked };
 }
 
 /** An admission letting in one of `steps` at a time, in order, and stopping after the last. */

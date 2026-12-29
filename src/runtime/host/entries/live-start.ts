@@ -2,9 +2,9 @@
  * The body of a start (§17.3), one for every way a host runs it: a paced run's starts, a host's
  * single one among them (paced-run.ts), and simple code run now (`startedNow`).
  *
- * - It is a generator yielding what its root call gave, to be settled, and given back what that
- *   settled to, so who waits, and on what, is its driver's: a paced run waits on its world, one run
- *   now has nothing to wait on.
+ * - It is a generator yielding the future its root call gave, if it gave one, and given back what
+ *   that settled to, so who waits, and on what, is its driver's: a paced run waits on its world,
+ *   and simple code, giving its outcome at once, yields nothing.
  * - What crosses is JSON: arguments are decoded by the start entry, and the outcome encoded by
  *   the start's encoder, its type's codec, the moment the root call's outcome settles; an outcome
  *   JSON can't hold refuses the start, once the run finished.
@@ -51,15 +51,16 @@ export interface LiveStart extends StartRequest {
   readonly logged: (record: LogRecord) => void;
 }
 
-/** A start begun: its live run, and its body's steps, what its root call gave, then its end. */
+/** A start begun: its live run, and its body's steps, the future its root call gave, then its end. */
 export interface Started {
   readonly run: Run;
-  readonly steps: Generator<unknown, LiveEnd, Value | undefined>;
+  /** Given back what the future settled to, or nothing where it never did. */
+  readonly steps: Generator<Future, LiveEnd, Value | undefined>;
 }
 
 /**
- * Begins a start of `program` as `start` says: its steps yield what its root call gave, to be
- * settled, and are given back what that settled to, if it did (the banner). A function no host
+ * Begins a start of `program` as `start` says: its steps yield the future its root call gave, and
+ * are given back what that settled to, if it did (the banner). A function no host
  * can start is refused before any run is made.
  */
 export function starting(world: DurableWorld, program: WorldProgram, start: LiveStart): Started {
@@ -86,7 +87,7 @@ function* body(
     const values = passed.map((each) => run.lifetimes.adopt(jsonIn(tables, each)));
     const given = run.callInstance({ kind: 'entry', function: entry.function }, values);
     run.lifetimes.letGo(...values);
-    const outcome = yield given;
+    const outcome = given instanceof Future ? yield given : (given as Value);
     if (outcome === undefined) {
       return { kind: 'unsettled' };
     }
@@ -118,24 +119,14 @@ export function startedNow(
 ): StartRun {
   const logs: LogRecord[] = [];
   const { steps } = starting(world, program, { ...start, logged: (record) => logs.push(record) });
-  const pending = steps.next();
-  const end =
-    pending.done === true
-      ? pending.value
-      : endOf(
-          steps.next(
-            pending.value instanceof Future
-              ? unreachable('A simple start gave a future.')
-              : (pending.value as Value),
-          ),
-        );
+  const end = endOf(steps.next(), 'A simple start gave a future.');
   world.drain();
   return { end, logs };
 }
 
-/** The end a start's body reached, once given its outcome. */
-export function endOf(step: IteratorResult<unknown, LiveEnd>): LiveEnd {
-  return step.done === true ? step.value : unreachable('A start yields its outcome once.');
+/** The end a start's body reached at `step`, which is a bug named `otherwise` if it waits on. */
+export function endOf(step: IteratorResult<Future, LiveEnd>, otherwise: string): LiveEnd {
+  return step.done === true ? step.value : unreachable(otherwise);
 }
 
 /** Ends `run`, which failed. A host value its host then fails to release is told with `failure`, which is never lost. */

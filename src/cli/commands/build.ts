@@ -98,13 +98,16 @@ export const defineBuildCommand: CommandDefinition = (cli, { environment, exitWi
   });
 };
 
-/** What `options` ask described of the program; none without an interface, which its constants need. */
-function describedBy(options: BuildOptions): BuildRequest['describe'] | 'no interface' {
+/** Whether `options` export constants with no interface to hold them. */
+function exportsNowhere(options: BuildOptions): boolean {
+  const exports = options.const.length > 0 || options.publicConsts === true;
+  return exports && options.interface === undefined;
+}
+
+/** What `options` ask described of the program, its constants among it; none without an interface. */
+function describedBy(options: BuildOptions): BuildRequest['describe'] {
   const constants = { named: options.const, everyPublic: options.publicConsts === true };
-  if (options.interface !== undefined) {
-    return { constants };
-  }
-  return constants.named.length > 0 || constants.everyPublic ? 'no interface' : undefined;
+  return options.interface === undefined ? undefined : { constants };
 }
 
 async function build(
@@ -113,8 +116,7 @@ async function build(
   environment: CliEnvironment,
 ): Promise<ExitCode> {
   const starts = options.start.length === 0 ? undefined : options.start;
-  const describe = describedBy(options);
-  if (describe === 'no interface') {
+  if (exportsNowhere(options)) {
     environment.writeError(
       'ista: --const and --public-consts export constants into --interface, which is missing.\n',
     );
@@ -123,7 +125,7 @@ async function build(
   const sideRunner = await environment.sideRunner(options.constantFuel);
   const compiled = compiledEntry(environment, entry, sideRunner, {
     starts,
-    describe,
+    describe: describedBy(options),
     release: options.release === true,
   });
   if ('exit' in compiled) {

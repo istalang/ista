@@ -183,7 +183,8 @@ export class DurableWorld implements World {
     future.cancels.push(() => {
       heard = false;
     });
-    const into = { closure: call, passed: [], hears: () => heard };
+    const ofJobLoop = maker === 'jobs' ? { ofJobLoop: true as const } : {};
+    const into = { closure: call, passed: [], hears: () => heard, ...ofJobLoop };
     // Only a live run calls into a context, the call rule keeping ista code from its natives
     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
     const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');

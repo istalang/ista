@@ -48,6 +48,7 @@ import type { Site } from '../../instance-state.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
 import { OutOfFuel } from '../executions/out-of-fuel.ts';
 import { CallRefused } from '../executions/refused-calls.ts';
+import { isAuthored } from './code-owners.ts';
 
 /**
  * A stack frame's location: where it is, then its line and column. It starts where a word does:
@@ -203,12 +204,11 @@ export class Traces {
 function tracedFrameOf(program: Traced, index: number, pc: number): TracedFrame | undefined {
   const source = program.debug?.functions[index];
   const at = instructionAt(program, index, pc);
-  const entry = program.tables.functions[index];
   return source === undefined || at?.offset === undefined
     ? undefined
     : {
         name: source.name,
-        authored: entry?.kind === 'code' && entry.authored === true,
+        authored: isAuthored(program.tables, index),
         ...at,
         offset: at.offset,
         inPrologue: pc < source.bodyStart,
@@ -301,9 +301,13 @@ export function traceText(program: Traced, frames: readonly TracedFrame[]): stri
  */
 function siteOf(program: Traced, frames: readonly TracedFrame[]): Site | undefined {
   const nearest = frames.find(({ authored }) => authored);
-  return nearest === undefined
-    ? undefined
-    : { function: nearest.name, location: locationOf(program, nearest.module, nearest.offset) };
+  const module = nearest && program.tables.modules[nearest.module]?.id;
+  const lineStarts = nearest && program.debug?.lineStarts[nearest.module];
+  if (nearest === undefined || module === undefined || lineStarts === undefined) {
+    return undefined;
+  }
+  const { line, column } = positionIn(lineStarts, nearest.offset);
+  return { function: nearest.name, module, line: line + 1, column: column + 1 };
 }
 
 /**

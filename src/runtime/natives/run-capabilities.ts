@@ -8,7 +8,8 @@
 import type { TypeId } from '../../definition/table-ids.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import type { Value } from '../../definition/values/values.ts';
-import type { JobLink, LogRecord } from '../instance-state.ts';
+import type { LogRecord } from '../instance-state.ts';
+import type { JobLink } from './instance-capabilities.ts';
 import type { Panic } from './panic.ts';
 
 /** The futures the runtime makes for an extern returning one (§17.2). */

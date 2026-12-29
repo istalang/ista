@@ -65,8 +65,7 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
   resident.inputs = [];
   resident.unstarted = false;
   resident.replay = undefined;
-  resident.run.executions.parkedSinceCommit = false;
-  resident.run.executions.ranAuthored = false;
+  resident.run.executions.committed();
   const running = resident.run.invocations.persisted();
   for (const { invocation } of running) {
     invocation.committed?.();
@@ -86,7 +85,7 @@ function tell(resident: Resident, reports: HostReports | undefined): void {
   reports?.committed?.({
     instance: name,
     parent,
-    own: run.executions.ranAuthored || status.kind !== 'active',
+    own: run.executions.ranOwn() || status.kind !== 'active',
     state: committedState(resident.committed),
     waits: status.kind === 'active' ? run.waits() : [],
   });

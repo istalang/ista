@@ -20,9 +20,8 @@
  */
 
 import type { LiveEnd } from '../../../definition/run/live-ends.ts';
-import type { Value } from '../../../definition/values/values.ts';
 import type { Answer, LogRecord } from '../../instance-state.ts';
-import { Future } from '../../run/objects/future.ts';
+import type { Future } from '../../run/objects/future.ts';
 import type { Run } from '../../run/run.ts';
 import { type Admit, type Driven, runUntil } from '../driving/world-driving.ts';
 import type { WaitingTimer } from '../driving/world-timers.ts';
@@ -66,12 +65,10 @@ export class PacedRun {
     const { run, steps } = starting(this.#world, this.#program, { ...request, name, logged });
     const pending = steps.next();
     if (pending.done === true) {
+      // Refused, or simple code, which gave its outcome at once.
       this.#told.ended(name, pending.value);
-    } else if (pending.value instanceof Future) {
-      this.#going.add({ name, steps, given: pending.value, run });
     } else {
-      // Simple code gave its outcome at once.
-      this.#told.ended(name, endOf(steps.next(pending.value as Value)));
+      this.#going.add({ name, steps, given: pending.value, run });
     }
   }
 
@@ -158,9 +155,9 @@ export class PacedRun {
     }
   }
 
-  #end(start: Going, step: IteratorResult<unknown, LiveEnd>): void {
+  #end(start: Going, step: IteratorResult<Future, LiveEnd>): void {
     this.#going.delete(start);
-    this.#told.ended(start.name, endOf(step));
+    this.#told.ended(start.name, endOf(step, 'A start yields its future once.'));
   }
 
   #startOf(run: Run | undefined): Going | undefined {

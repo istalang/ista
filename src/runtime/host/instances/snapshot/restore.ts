@@ -279,6 +279,7 @@ function filledExecution(
   execution.parked = persisted.parked;
   execution.given = persisted.given.map((given) => registerOf(given, reading) ?? null);
   execution.awaiting = persisted.awaiting.map(restored);
+  execution.awaitsJob = persisted.awaitsJob;
   execution.transients = transientsOf(entry, execution.frame, persisted, object);
 }
 

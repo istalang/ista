@@ -35,70 +35,16 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 /**
  * Where something happened, as a host shows it: the nearest frame of the program's author's own
  * code that led to it (definition/tables/functions.ts `authored`), so what a library or the std
- * does is shown at the line that called it.
+ * does is shown at the line that called it. A build keeping no names or lines gives none.
  */
 export interface Site {
-  /** The function, as a trace names it; the empty text where the build keeps no names. */
+  /** The function, as a trace names it. */
   readonly function: string;
-  /** `module:line:column`, as a trace names it; the module alone where the build keeps no lines. */
-  readonly location: string;
-}
-
-/**
- * Where a call of the author's own code waits, or one of a library or the std that it led to,
- * and on what: a timer, another instance (its end, or a call into it), a host's answer to an
- * extern's call, or anything else, such as a value another call of the same instance gives.
- */
-export type Wait = {
-  /** Where the author's code stands; none where the build keeps no names. */
-  readonly site: Site | undefined;
-  /** The waypoint it waits at, if its code named one (§18): `job` for a delegated job's result. */
-  readonly waypoint: string | undefined;
-} & (
-  | { readonly kind: 'timer'; readonly until: bigint }
-  | { readonly kind: 'instance'; readonly instance: string }
-  | { readonly kind: 'call'; readonly extern: string }
-  | { readonly kind: 'other' }
-);
-
-/** What a wait is on, of what the run itself knows how to time, watch or fill. */
-export type WaitCause = Wait extends infer Each
-  ? Each extends Wait
-    ? Omit<Each, 'site' | 'waypoint'>
-    : never
-  : never;
-
-/** A segment an instance committed (§14), as a host hears of it (host/binding.ts `HostReports`). */
-export interface Commit {
-  readonly instance: string;
-  /**
-   * What made the instance: the instance that spawned it, or whose job called into its context
-   * first, else the live run that did; none for one a host's call made or the store gave back.
-   */
-  readonly parent: string | undefined;
-  /**
-   * Whether the author's own code ran in the segment, or it ended the instance. Any other is the
-   * runtime's bookkeeping: the job loop taking over, taking a job, letting go of one.
-   */
-  readonly own: boolean;
-  readonly state: InstanceState;
-  /** Where it waits now (`Wait`), in the order its calls were made. */
-  readonly waits: readonly Wait[];
-}
-
-/**
- * A delegated job (§14), by its stable key: the instance that delegated it and its number there.
- * It ties what the job does as live code, in the run serving it, to the `delegate` that asked.
- */
-export interface JobLink {
-  readonly instance: string;
-  readonly job: number;
-}
-
-/** A job an instance delegated in a segment it committed, and where its `delegate` stood. */
-export interface Delegation extends JobLink {
-  /** For a host that asks (host/binding.ts `HostBinding.sited`). */
-  readonly site: Site | undefined;
+  /** The module's name, as an import of the root package writes it (`/pkg/main`). */
+  readonly module: string;
+  /** One-based, as a trace writes them. */
+  readonly line: number;
+  readonly column: number;
 }
 
 /** A log record (§19.2 `log`), as a committed segment of `instance` wrote it. */

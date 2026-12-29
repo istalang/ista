@@ -30,7 +30,7 @@ import type { ClosureOf, CompositeValue, Value } from '../../definition/values/v
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
-import type { Delegation, LogRecord } from '../instance-state.ts';
+import type { LogRecord } from '../instance-state.ts';
 import { costOf, elementsIn } from '../natives/costs.ts';
 import type {
   FullNativeContext,
@@ -39,6 +39,7 @@ import type {
   Natives,
   ValueChanges,
 } from '../natives/index.ts';
+import type { Delegation } from '../natives/instance-capabilities.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
 import { CallRefused } from './executions/refused-calls.ts';

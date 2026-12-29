@@ -9,14 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-programs.test-kit.ts';
 import { encodedFiles } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
-import { keyedTablesOf } from '../../../definition/run/program-identity.ts';
-import { stdNatives } from '../../../stdlib/natives.ts';
-import { ManualClock } from '../../clock.ts';
-import type { Delegation, JobLink, LogRecord, Site } from '../../instance-state.ts';
-import { paceLive } from '../../program.ts';
-import { compiledInProcess } from '../../run/compiled/in-process.ts';
-import { testSeed } from '../../runtime.test-kit.ts';
+import type { LogRecord, Site } from '../../instance-state.ts';
+import type { Delegation, JobLink } from '../../natives/instance-capabilities.ts';
 import { byClockAndHost } from '../driving/world-driving.ts';
+import { pacedTest } from '../entries/paced-run.test-kit.ts';
 import type { HostCall, HostExterns } from './host-natives.ts';
 
 const library = lines(
@@ -45,6 +41,9 @@ const program = encodedFiles({
   '/lib/kit/api': library,
 });
 
+/** A place in the program's `main` module, as a site states it. */
+const main = (line: number, column: number) => ({ module: '/pkg/main', line, column });
+
 interface Called {
   readonly key: string;
   readonly site: Site | undefined;
@@ -65,36 +64,27 @@ async function heard() {
       return Promise.resolve(text);
     },
   };
-  const ends: string[] = [];
-  const run = paceLive(
-    keyedTablesOf(program),
-    {
-      natives: stdNatives,
-      clock: new ManualClock(),
-      seed: testSeed,
-      externs,
-      sited: true,
-      reports: {
-        logs: (records) => logs.push(...records),
-        panicked: () => undefined,
-        delegated: (delegation) => delegations.push(delegation),
-      },
+  const { run, ends, logged } = pacedTest(program, {
+    externs,
+    sited: true,
+    reports: {
+      logs: (records) => logs.push(...records),
+      panicked: () => undefined,
+      delegated: (delegation) => delegations.push(delegation),
     },
-    { code: compiledInProcess(program.definition) },
-    { ended: (_, end) => ends.push(end.kind), logged: (record) => logs.push(record) },
-  );
+  });
   run.start('main');
   await run.drive(byClockAndHost());
-  return { calls, logs, delegations, ends };
+  return { calls, logs: [...logged, ...logs], delegations, ends };
 }
 
 describe("where the author's code stood", () => {
   it('is the line of an extern call, with its function', async () => {
     const { calls, ends } = await heard();
-    expect(ends).toEqual(['finished']);
+    expect([...ends]).toEqual([['main', 'finished']]);
     expect(calls.find(({ key }) => key === 'stamp')).toEqual({
       key: 'stamp',
-      site: { function: '/pkg/main.main', location: '/pkg/main:8:7' },
+      site: { function: '/pkg/main.main', ...main(8, 7) },
       job: undefined,
     });
   });
@@ -102,8 +92,8 @@ describe("where the author's code stood", () => {
   it("is the caller's line for a log record a library makes, in live code and in a context", async () => {
     const { logs } = await heard();
     expect(logs.map(({ message, site }) => [message, site])).toEqual([
-      ['in live code', { function: '/pkg/main.main', location: '/pkg/main:9:3' }],
-      ['in a context', { function: '/pkg/main.order', location: '/pkg/main:5:3' }],
+      ['in live code', { function: '/pkg/main.main', ...main(9, 3) }],
+      ['in a context', { function: '/pkg/main.order', ...main(5, 3) }],
     ]);
   });
 
@@ -113,11 +103,7 @@ describe("where the author's code stood", () => {
     // The job runs as live code of the loop serving it, under no frame of the author's.
     expect(send).toEqual({ key: 'send', site: undefined, job: { instance: 'k', job: 0 } });
     expect(delegations).toEqual([
-      {
-        instance: 'k',
-        job: 0,
-        site: { function: '/pkg/main.order', location: '/pkg/main:6:9' },
-      },
+      { instance: 'k', job: 0, site: { function: '/pkg/main.order', ...main(6, 9) } },
     ]);
   });
 });

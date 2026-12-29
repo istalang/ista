@@ -45,8 +45,9 @@ import {
   plainOfJson,
 } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { JobLink, Site } from '../../instance-state.ts';
+import type { Site } from '../../instance-state.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
+import type { JobLink } from '../../natives/instance-capabilities.ts';
 import { Panic } from '../../natives/panic.ts';
 import type { HostFilling, WithEffects, WithFutures } from '../../natives/run-capabilities.ts';
 import { Refusal } from '../../refusal.ts';

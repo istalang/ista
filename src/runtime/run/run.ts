@@ -21,8 +21,7 @@ import { ownedParametersOf, type RunTables } from '../../definition/run/run-tabl
 import type { ExternSignature, SharedSignature } from '../../definition/tables/extern-signature.ts';
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
-import type { ClosureOf, Value } from '../../definition/values/values.ts';
-import type { Wait } from '../instance-state.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
@@ -42,7 +41,7 @@ import { CallRefused } from './executions/refused-calls.ts';
 import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
-import { waitsOf } from './executions/waits.ts';
+import { type Wait, waitsOf } from './executions/waits.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes/index.ts';
@@ -57,6 +56,7 @@ import { type Binding, NOT_REBOUND, Slots } from './instances/slots.ts';
 import type { World } from './instances/world.ts';
 import type { Execution, Frame } from './objects/execution.ts';
 import { Future, watchFuture } from './objects/future.ts';
+
 import type { WeakReference } from './objects/weak-reference.ts';
 
 type Entry = (...parameters: never[]) => unknown;
@@ -399,7 +399,7 @@ export class Run {
     this.invocations.waitOnEnd(invocation);
     // Run as a call of its own, as a readied callback is: a plain function's waits (an inbox's
     // `select`) name the call they stand in (`currentCall`), and none runs outside it.
-    this.executions.ran((closure as ClosureOf<Value>).function);
+    this.executions.invoked(invocation);
     const given = this.executions.asCall(() => this.slots.started(closure, passed));
     if (given instanceof Future) {
       this.invocations.attach(given, invocation);

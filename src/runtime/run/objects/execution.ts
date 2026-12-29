@@ -5,7 +5,7 @@
 
 import type { Label } from '../../../definition/operands.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { JobLink } from '../../instance-state.ts';
+import type { JobLink } from '../../natives/instance-capabilities.ts';
 import type { Instance } from '../instances/instances.ts';
 import { Future } from './future.ts';
 import { RunObject } from './run-object.ts';
@@ -32,6 +32,11 @@ export class Execution extends RunObject {
    * and awaits runs that job (executions.ts `jobRunning`). Never an instance's, so no snapshot's.
    */
   job: JobLink | undefined;
+  /**
+   * The job it delegated and awaits the result of, by its number in the instance (runtime.ista
+   * `_decoded`): what its wait is told as (executions/waits.ts). A snapshot keeps it, the wait outliving a segment.
+   */
+  awaitsJob: number | undefined;
   /** The transients' cells its code sees (§7.1): those visible where it started, then its calls'. */
   transients = new TransientScope();
 

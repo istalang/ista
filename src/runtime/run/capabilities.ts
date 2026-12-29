@@ -24,9 +24,9 @@ import { instanceHandle } from '../../definition/values/instance-handles.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
-import type { Delegation, LogRecord } from '../instance-state.ts';
+import type { LogRecord } from '../instance-state.ts';
 import type { NativeCapabilities } from '../natives/index.ts';
-import type { NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
+import type { Delegation, NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
 import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
 import { referentOf } from './holders/weak-references.ts';
 import type { TestingWorld } from './instances/world.ts';
@@ -131,6 +131,7 @@ function contextsOf(run: Run, { delegated, sited }: CapabilitySeams): NativeCont
   return {
     jobBegan: (job) => run.executions.beganJob(job),
     delegated: (job) => {
+      run.executions.awaitsJob(job);
       if (delegated !== undefined) {
         // Where its `delegate` stands is read now, off the stack; a discarded segment's never leaves.
         const site = sited === true ? run.traces.authored() : undefined;

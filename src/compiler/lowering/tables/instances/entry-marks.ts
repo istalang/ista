@@ -4,7 +4,10 @@
  * says the same: `untraced` where it is the language's own machinery, a prelude function private
  * to it or a `dispose`, and `notCompileTime` where it carries the annotation (§5.5), which a
  * build's side run refuses the call by; and `authored` where its module is the root package's,
- * the one place that is decided, which every later reader takes from the entry's mark.
+ * the one place a module is judged the author's. It is a header's claim, which only code written
+ * from a body keeps (functions/code/code-entry.ts): what lowering built for such a declaration, an
+ * extern's wrapper or a start, is nobody's writing. Every later reader takes the entry's mark
+ * (runtime/run/compiled/code-owners.ts `isAuthored`).
  */
 
 import type { FunctionDefinition } from '../../../../definition/tables/functions.ts';
