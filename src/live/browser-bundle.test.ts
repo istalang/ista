@@ -8,7 +8,7 @@
  * - Of Node, every import of a built-in it can't resolve to a browser file is one a host must
  *   shim. One resolving to an npm package of the built-in's own name is such a shim, installed
  *   (the examples package installs `buffer` and `util`, which its workspace hoists), so it counts
- *   too. The list is exactly what avsc, the Definition's encoding (definition/formats/avro/),
+ *   too. The list is `browserShims`' (browser-shims.ts), exactly what avsc, the Definition's encoding (definition/formats/avro/),
  *   requires and its own package doesn't map for a browser: `buffer`, whose Buffers it reads and
  *   writes, and `util`, whose `inherits` builds its types. Anything more is a new cost of shipping
  *   the runtime to a browser, which this test makes a decision.
@@ -24,6 +24,7 @@ import { expect, it } from 'vitest';
 import { istaTextPlugin } from '../../scripts/ista-text-plugin.ts';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
+import { browserShims } from './browser-shims.ts';
 
 const live = fileURLToPath(new URL('program.ts', import.meta.url));
 
@@ -42,7 +43,7 @@ const tab = [
 const nodeScheme = /^node:/u;
 
 /** The Node built-ins a browser bundle of `@istalang/ista/live` needs shimmed, and whose they are. */
-const shimmed = ['buffer', 'util'];
+const shimmed = Object.keys(browserShims.alias);
 
 /** What a browser bundle of `entry` reaches. */
 interface Bundled {

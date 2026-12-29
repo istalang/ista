@@ -23,6 +23,7 @@
   },
   "workspaces": [
     "examples",
+    "playground",
     "website"
   ],
   "files": [
@@ -54,6 +55,10 @@
     "./live": {
       "types": "./dist/live/program.d.ts",
       "default": "./dist/live/program.js"
+    },
+    "./browser-shims": {
+      "types": "./dist/live/browser-shims.d.ts",
+      "default": "./dist/live/browser-shims.js"
     },
     "./host": {
       "types": "./dist/hosting/host.d.ts",
@@ -101,9 +106,9 @@
     }
   },
   "scripts": {
-    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild @istalang/ista --ignore-scripts --silent",
-    "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p website",
-    "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples website",
+    "build": "node scripts/own-install.ts --check && tsdown --log-level silent && tsc -p tsconfig.declarations.json && npm rebuild @istalang/ista --ignore-scripts --silent && npm run build --silent --workspace playground",
+    "typecheck": "node scripts/own-install.ts --check && tsc -p tsconfig.json && tsc -p examples && tsc -p playground && tsc -p website",
+    "lint": "node scripts/own-install.ts --check && biome ci && depcruise src examples playground website",
     "fix": "biome check --write",
     "own-install": "node scripts/own-install.ts",
     "test": "vitest run --project quick --bail=1",
@@ -119,7 +124,7 @@
     "verify": "npm run build && npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run test:std && npm run site",
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
-    "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p website/tsconfig.json cohesion",
+    "cohesion": "tsm -p tsconfig.json -p examples/tsconfig.json -p playground/tsconfig.json -p website/tsconfig.json cohesion",
     "citations": "stale=$(tsm mentions --stale docs/reuse docs/arch) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
     "sweep:comments": "node --import ./scripts/ista-text-hook.ts scripts/formatter-comment-sweep.ts",

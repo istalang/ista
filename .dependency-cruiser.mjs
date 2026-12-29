@@ -1,5 +1,5 @@
 /**
- * Layer rules for src/, and the isolation of the examples (examples/) and the site (website/), as an allow-list over resolved
+ * Layer rules for src/, and the isolation of the examples (examples/), the playground's workspace (playground/) and the site (website/), as an allow-list over resolved
  * paths: a module may import only its own
  * layer and the layers listed beneath it. A new layer is therefore rejected until it is listed
  * here (docs/arch/architecture.md, Layers).
@@ -269,6 +269,10 @@ export default {
     { from: { path: '^examples/([^/]+)/' }, to: { path: '^examples/$1/' } },
     { from: { path: '^examples/[^/]+\\.ts$' }, to: { path: '^examples/[^/]+\\.ts$' } },
     { from: { path: '^examples/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
+    // The playground's workspace is a user of the toolchain too: it reaches it by the package's
+    // exports alone, never its source, so the page bundles what a user's page would.
+    { from: { path: '^playground/' }, to: { path: '^playground/' } },
+    { from: { path: '^playground/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
     // The site is a user of the toolchain, so it reaches it as the package alone, never its source.
     { from: { path: '^website/' }, to: { path: '^(website|skills)/' } },
     { from: { path: '^website/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
