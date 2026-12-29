@@ -27,7 +27,6 @@ import { utf8Length } from '../../../foundation/text/code-points.ts';
 import { parkedFramesOf, traceText } from '../../run/compiled/traces.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
-import { waitsOf } from '../../run/waits.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostReports } from '../binding.ts';
 import { tracedOf } from '../programs/program.ts';
@@ -89,7 +88,7 @@ function tell(resident: Resident, reports: HostReports | undefined): void {
     parent,
     own: run.executions.ranAuthored || status.kind !== 'active',
     state: committedState(resident.committed),
-    waits: status.kind === 'active' ? waitsOf(run) : [],
+    waits: status.kind === 'active' ? run.waits() : [],
   });
 }
 

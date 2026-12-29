@@ -15,7 +15,7 @@
  *   `signal` aborts any wait.
  */
 
-import type { DurableWorld } from './durable-world.ts';
+import type { DurableWorld } from '../durable-world.ts';
 
 /** What a driver adds to the loop: progress of its own, and what it lets in once nothing is ready. */
 export interface Driving {

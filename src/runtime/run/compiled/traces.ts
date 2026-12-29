@@ -299,7 +299,7 @@ export function traceText(program: Traced, frames: readonly TracedFrame[]): stri
  * The site of `frames`, innermost first: the nearest one of the author's own code, so what a
  * library or the std does stands at the line that called it; none where no such frame shows.
  */
-export function siteOf(program: Traced, frames: readonly TracedFrame[]): Site | undefined {
+function siteOf(program: Traced, frames: readonly TracedFrame[]): Site | undefined {
   const nearest = frames.find(({ authored }) => authored);
   return nearest === undefined
     ? undefined

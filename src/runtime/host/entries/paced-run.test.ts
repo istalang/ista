@@ -14,7 +14,7 @@ import { paceLive } from '../../program.ts';
 import { compiledInProcess } from '../../run/compiled/in-process.ts';
 import { testSeed } from '../../runtime.test-kit.ts';
 import type { HostCall, HostExterns, HostResolver } from '../boundary/host-natives.ts';
-import { type Admit, byClockAndHost } from '../world-driving.ts';
+import { type Admit, byClockAndHost } from '../driving/world-driving.ts';
 
 const program = encodedLines(
   runtimeImport,

@@ -14,7 +14,7 @@ import type { Commit, Wait } from '../instance-state.ts';
 import { paceLive } from '../program.ts';
 import { compiledInProcess } from '../run/compiled/in-process.ts';
 import { testSeed } from '../runtime.test-kit.ts';
-import { byClockAndHost } from './world-driving.ts';
+import { byClockAndHost } from './driving/world-driving.ts';
 
 const program = encodedLines(
   runtimeImport,

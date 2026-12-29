@@ -10,15 +10,16 @@
  *   is left out, told by the Definition's mark, so a release build's are left out alike.
  * - **What it is on** is asked of what owns each kind of future: the run's timers, its end
  *   watches, and what live code alone awaits, a host's filling and a call into a context
- *   (`Run.liveWaits`), neither ever in a snapshot. Anything else is `other`, once per call.
+ *   (`Future.outside`), neither ever in a snapshot.
+ * - Asked through `Run.waits`, the run's own answer, never read off its parts by a host. Anything else is `other`, once per call.
  */
 
-import { parkOf } from '../../definition/run/run-frames.ts';
-import { frameOf } from '../../definition/run/run-tables.ts';
-import type { Wait, WaitCause } from '../instance-state.ts';
-import type { Execution, Frame } from './objects/execution.ts';
-import { Future } from './objects/future.ts';
-import type { Run } from './run.ts';
+import { parkOf } from '../../../definition/run/run-frames.ts';
+import { frameOf } from '../../../definition/run/run-tables.ts';
+import type { Wait, WaitCause } from '../../instance-state.ts';
+import type { Execution, Frame } from '../objects/execution.ts';
+import { Future } from '../objects/future.ts';
+import type { Run } from '../run.ts';
 
 /** Where each call of `run` waits that the author's code led to, in the order they were made. */
 export function waitsOf(run: Run): readonly Wait[] {
@@ -50,7 +51,7 @@ function causeOf(run: Run, future: Future): WaitCause | undefined {
     return { kind: 'timer', until };
   }
   const instance = run.endWatches.watched(future);
-  return instance === undefined ? run.liveWaits.get(future) : { kind: 'instance', instance };
+  return instance === undefined ? future.outside : { kind: 'instance', instance };
 }
 
 function isAuthored(run: Run, frame: Frame): boolean {

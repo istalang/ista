@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-12-16
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -429,6 +429,8 @@ src/
                         await, a crash at every await rerunning the segment, panics committing the instance as it stood
                         before; scoped to one instance for an activation) — docs/arch/runtime.md; side-program.ts (the
                           runner of side programs, Build-time execution below)
+      driving/          a world driven: world-driving.ts (the one loop, and what it admits once nothing is ready),
+                          world-timers.ts (the timers waited on, for a host firing them itself)
       programs/         the programs instances run in: program.ts (one as a world runs it), known-programs.ts (those a
                           world runs, the seam), deployed-programs.ts (a runtime's, deployed or kept by its store, and
                           which reads a snapshot whose own is gone)
@@ -439,6 +441,8 @@ src/
                           returns), activation.ts (one instance run until it waits, a host's call into it, its jobs
                           served, one store batch), instance-calls.ts (retry, terminate, inspect), standing.ts (where an
                           instance stands and waits, from its last commit), starts.ts (a start by key, its arguments from JSON),
+                          live-start.ts (one start's steps), paced-run.ts (every start of a run in one world, each
+                          answer and timer admitted by its host),
                           apart-calls.ts (every host call on a turn of its own)
       instances/        resident ista instances (resident.ts; residents.ts: made, read back, watched; calls-into.ts: spawns
                           and calls into contexts; host-answers.ts: a host's calls answered as they end; recovery.ts:

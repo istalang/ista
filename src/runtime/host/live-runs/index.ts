@@ -16,7 +16,6 @@
 import type { Wait } from '../../instance-state.ts';
 import { letGoOfHost } from '../../run/holders/disposal.ts';
 import type { Run } from '../../run/run.ts';
-import { waitsOf } from '../../run/waits.ts';
 import type { HostReports } from '../binding.ts';
 import type { CallingProgram } from '../instances/resident.ts';
 
@@ -91,7 +90,7 @@ export class LiveRuns {
     if (this.#waiting === undefined || !this.#running.has(run)) {
       return;
     }
-    const waits = waitsOf(run);
+    const waits = run.waits();
     const text = waitsText(waits);
     if (text !== (this.#told.get(run) ?? '[]')) {
       this.#told.set(run, text);

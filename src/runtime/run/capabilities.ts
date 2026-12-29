@@ -108,7 +108,11 @@ function testingOf(run: Run): WithTesting['testing'] {
 function futuresOf(run: Run): WithFutures['futures'] {
   return {
     timer: (at) => run.timer(at) as unknown as Value,
-    filling: (future, extern) => run.filling(future as unknown as Future, extern),
+    filling: (awaited, extern) => {
+      const future = awaited as unknown as Future;
+      future.outside = { kind: 'call', extern };
+      return run.filling(future);
+    },
   };
 }
 
@@ -142,7 +146,7 @@ function contextsOf(run: Run, { delegated, sited }: CapabilitySeams): NativeCont
     },
     call: (_runtime, call) => {
       const future = new Future(run.newId());
-      run.liveWaits.set(future, { kind: 'instance', instance: call.key });
+      future.outside = { kind: 'instance', instance: call.key };
       run.world.call(run, call, future);
       return future as unknown as Value;
     },

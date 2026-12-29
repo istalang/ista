@@ -22,7 +22,7 @@ import type { ExternSignature, SharedSignature } from '../../definition/tables/e
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { ClosureOf, Value } from '../../definition/values/values.ts';
-import type { WaitCause } from '../instance-state.ts';
+import type { Wait } from '../instance-state.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
@@ -42,6 +42,7 @@ import { CallRefused } from './executions/refused-calls.ts';
 import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
+import { waitsOf } from './executions/waits.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes/index.ts';
@@ -91,11 +92,6 @@ export class Run {
   readonly fuel: Fuel;
   readonly queue = new ReadyQueue();
   readonly timers = new Timers();
-  /**
-   * What live code alone awaits of outside its run, by the future it awaits: a host's filling of
-   * an extern's call, a call into a context (waits.ts). Never an instance's, so no snapshot's.
-   */
-  readonly liveWaits = new WeakMap<Future, WaitCause>();
   readonly arrivals = new Arrivals();
   readonly weakReferences = new WeakReferences();
   readonly resources = new Resources(() => this.newId());
@@ -272,6 +268,11 @@ export class Run {
     return future;
   }
 
+  /** Where each of its calls waits that the author's code led to (executions/waits.ts). */
+  waits(): readonly Wait[] {
+    return waitsOf(this);
+  }
+
   /** Settles every timer due at `now` or before, the earliest instant's together first. */
   fireDue(now: bigint): void {
     for (let at = this.timers.next(); at !== undefined && at <= now; at = this.timers.next()) {
@@ -281,8 +282,7 @@ export class Run {
   }
 
   /** How a host fills `future`, the pending future of the extern being called here (§17.2). */
-  filling(future: Future, extern: string): HostFilling {
-    this.liveWaits.set(future, { kind: 'call', extern });
+  filling(future: Future): HostFilling {
     return this.arrivals.filling(this, future, stackSite("the host extern's call"));
   }
 

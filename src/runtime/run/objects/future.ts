@@ -5,6 +5,7 @@
  */
 
 import type { Value } from '../../../definition/values/values.ts';
+import type { WaitCause } from '../../instance-state.ts';
 import type { Waiting } from '../../natives/run-primitives.ts';
 import type { Execution } from './execution.ts';
 import { RunObject } from './run-object.ts';
@@ -18,6 +19,11 @@ export class Future extends RunObject {
   readonly listeners: ((value: Value) => void)[] = [];
   /** What the run does if it is disposed before it settles: a host's cancel (§17.2). */
   readonly cancels: (() => void)[] = [];
+  /**
+   * What of outside its run live code awaits by it: a host's filling of an extern's call, a call
+   * into a context (executions/waits.ts). Never an instance's future, so no snapshot keeps it.
+   */
+  outside: WaitCause | undefined;
   /** The execution it is the future of, for an async call's. */
   readonly execution: Execution | undefined;
 

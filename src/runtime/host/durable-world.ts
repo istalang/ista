@@ -38,6 +38,7 @@ import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
 import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
+import { WorldTimers } from './driving/world-timers.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
 import { readBackCalls } from './instances/host-answers.ts';
@@ -51,7 +52,6 @@ import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 import type { KnownPrograms, ReadSnapshot } from './programs/known-programs.ts';
 import type { WorldProgram } from './programs/program.ts';
 import { apartWorld, settled } from './programs/translation/settle.ts';
-import { WorldTimers } from './world-timers.ts';
 
 /** How a world runs, beyond its binding. */
 export interface WorldOptions {

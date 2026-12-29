@@ -39,7 +39,7 @@ interpreter; a live run is a run that never commits.
   activation's is scoped to one instance and what it spawns there. `startLive`
   (`runtime/program.ts`) runs over a memory store that ends with the start, a test's world
   (`testing/test-world.ts`) over its own, answering what the test asks. Every driver drives it with
-  the one loop, `runUntil` (`host/world-driving.ts`), whose one seam is what it admits once nothing
+  the one loop, `runUntil` (`host/driving/world-driving.ts`), whose one seam is what it admits once nothing
   is ready (`Driving.admit`): by default the clock and the host's answers as they come
   (`byClockAndHost`); a paced run's host admits each itself.
 
@@ -364,11 +364,11 @@ snapshot another program runs is `translated` into its terms.
 - **A paced run** (`paced-run.ts`, `PacedRun`; `paceLive` in `runtime/program.ts` over a store of
   its own): every start of a run in one world, so two starts reaching one context share it, driven
   by an `Admit` of its host's choosing: each host answer held until admitted (`serve`, `call`), a
-  context's due timers read and fired one by one (`host/world-timers.ts`), and each start's end told
+  context's due timers read and fired one by one (`host/driving/world-timers.ts`), and each start's end told
   as it settles, a panic ending only the start whose run threw (`LiveRuns.failedBy`).
   `live-start.ts` is one start's steps; a deployed program's `start` is the paced run of one start.
 - **What a host hears as it happens** (`HostReports`, `host/binding.ts`): `committed`, each commit
-  of an instance with where it waits (`run/waits.ts`, `Wait`: the nearest line of the author's own
+  of an instance with where it waits (`run/executions/waits.ts`, `Wait`: the nearest line of the author's own
   code and what it waits on), what made it (`Resident.parent`) and whether the author's code ran in
   the segment (`own`; any other is the job loop's bookkeeping); `waiting`, a live run's waits each
   time they change, since it commits nothing; `delegated`, a job with the author's line that led

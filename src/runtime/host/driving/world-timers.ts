@@ -1,7 +1,7 @@
 /**
  * The timers a world's runs wait on (§15.1): which is next, and which are due.
  *
- * - A resident's timers count, and fire, only while the store's work runs (durable-world.ts
+ * - A resident's timers count, and fire, only while the store's work runs (../durable-world.ts
  *   `#storeWorkRuns`): no runtime open over the store, its instances wait.
  * - A resident's due timers fire as a segment of its own, which the world then runs and commits.
  * - **One run's timers of one instant** fire alone (`fire`) for a host that paces its world
@@ -9,9 +9,9 @@
  *   decide as no run on a clock could.
  */
 
-import type { Run } from '../run/run.ts';
-import type { Residents } from './instances/residents.ts';
-import type { LiveRuns } from './live-runs/index.ts';
+import type { Run } from '../../run/run.ts';
+import type { Residents } from '../instances/residents.ts';
+import type { LiveRuns } from '../live-runs/index.ts';
 
 /** A run waiting on a timer: a live run or an instance, and when its earliest timer is due. */
 export interface WaitingTimer {

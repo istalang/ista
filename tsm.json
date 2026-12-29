@@ -624,6 +624,9 @@
       // The annotation model later phases read: an annotation as checked and its value, each place
       // an item stands at, and what may be asked of annotations.
       "src/compiler/checker/surface/declared/annotations/checked-annotation.ts=12",
+      // What a host reads of an instance and hears of it as it runs, the host API's one vocabulary:
+      // its state, its log records, its commits and waits, a job's link, where the author stood.
+      "src/runtime/instance-state.ts=16",
       // The compiler's one facade for apps: each result an app asks of a program (diagnostics, a
       // release build's among them, a build's request, formatting, compiled starts and tests,
       // constants, `main`), and the program's checker, its constants' calls evaluated (`checkerOf`).

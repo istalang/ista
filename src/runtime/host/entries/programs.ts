@@ -30,9 +30,9 @@ import { failureMessage } from '../../../foundation/language/failure-messages.ts
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Advanced, Finished, InstanceState, LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
+import { byClockAndHost } from '../driving/world-driving.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { WorldProgram } from '../programs/program.ts';
-import { byClockAndHost } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { calledApart } from './apart-calls.ts';
 import type { EntryWorlds } from './entry-worlds.ts';

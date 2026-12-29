@@ -16,7 +16,7 @@ import type { Delegation, JobLink, LogRecord, Site } from '../../instance-state.
 import { paceLive } from '../../program.ts';
 import { compiledInProcess } from '../../run/compiled/in-process.ts';
 import { testSeed } from '../../runtime.test-kit.ts';
-import { byClockAndHost } from '../world-driving.ts';
+import { byClockAndHost } from '../driving/world-driving.ts';
 import type { HostCall, HostExterns } from './host-natives.ts';
 
 const library = lines(

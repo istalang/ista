@@ -1,6 +1,6 @@
 /**
  * A paced run: one world holding every start and context call of a host, driven by an admission
- * the host gives (../world-driving.ts `Admit`).
+ * the host gives (../driving/world-driving.ts `Admit`).
  *
  * - **One world.** `deployed`'s calls each run in a world of their own (entry-worlds.ts); a paced
  *   run's share one, so a start joins the contexts an earlier one began, and no context runs in two
@@ -24,10 +24,10 @@ import type { Value } from '../../../definition/values/values.ts';
 import type { Answer, LogRecord } from '../../instance-state.ts';
 import { Future } from '../../run/objects/future.ts';
 import type { Run } from '../../run/run.ts';
+import { type Admit, type Driven, runUntil } from '../driving/world-driving.ts';
+import type { WaitingTimer } from '../driving/world-timers.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { WorldProgram } from '../programs/program.ts';
-import { type Admit, type Driven, runUntil } from '../world-driving.ts';
-import type { WaitingTimer } from '../world-timers.ts';
 import { called, type HostContextCall, servingJobs } from './activation.ts';
 import { endOf, type Started, type StartRequest, starting } from './live-start.ts';
 
@@ -102,7 +102,10 @@ export class PacedRun {
     return [...this.#going].map(({ name }) => name);
   }
 
-  /** Each run waiting on a timer, in the order the clock would fire them (../world-timers.ts). */
+  /**
+   * Each run waiting on a timer, in the order the clock would fire them
+   * (../driving/world-timers.ts).
+   */
   timers(): readonly WaitingTimer[] {
     return this.#world.timers.waiting();
   }
