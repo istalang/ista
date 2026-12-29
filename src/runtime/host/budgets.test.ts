@@ -10,7 +10,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
 import { encodedLines } from '../../compiler/compile.test-kit.ts';
-import { outOfFuelMessage } from '../../foundation/language/failure-messages.ts';
+import { outOfFuelMessage } from '../../foundation/language/failures/failure-messages.ts';
 import { Refusal } from '../refusal.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 import type { Budget } from './binding.ts';

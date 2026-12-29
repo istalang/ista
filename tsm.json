@@ -50,6 +50,9 @@
       "src/compiler/checker/constructs/declarations/declaration-annotations.ts"
     ],
     "contract": [
+      // The one reader of the interface's schemas, beside them: a playground checks answers by it, and
+      // the tests holding the schemas to their codecs do too (cli/json-schema-arbitrary.test-kit.ts).
+      "src/definition/formats/schema-check.ts",
       // Whose code an entry is, both readings in one home though one reader asks the second
       // (`isProgramCode`, a commit's): apart, the question had two homes.
       "src/runtime/run/compiled/traces/code-owners.ts",
@@ -246,8 +249,14 @@
       // the package's own loop (hosting/) and `ista run`, whose import its action makes (cli.ts),
       // which the scan doesn't count.
       "src/runtime/host/index.ts",
-      // The language service's entry (architecture, workspace contract).
-      "src/editor/language-service/workspace.ts",
+      // What a bare module's default export is, beside the function that writes one
+      // (`bareModule`), for whoever imports one: a playground's runner today.
+      "src/codegen/build/built-module.ts",
+      // The playground's API to its shells and to a plug-in's author (`@istalang/ista/playground`):
+      // the session every shell holds (`ista dev`, a page's worker), and what a panel and its
+      // `report` are typed against, used here by the in-process transport and the fixture alone.
+      "src/playground/session/session.ts",
+      "src/playground/page/panel-session.ts",
       // The fallible patterns' entry (§11.3): `match` and `is` are its only callers, both
       // expressions, but it stands by construct with the walk it drives (patterns/walk/), as
       // targets.ts does.
@@ -594,8 +603,10 @@
       // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18);
       // documentation/ stands above the editor's features, which it reads as the server does;
       // hosting/ is a host's loop over the runtime, which it can't fold into for the std's natives
-      // either, and no part of a built program's runtime library (live/).
-      "src=14",
+      // either, and no part of a built program's runtime library (live/); playground/ runs a
+      // program under a person's hand for the CLI and for a page alike, so it is below cli/ and
+      // reaches no Node built-in, which cli/ is made of.
+      "src=15",
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=24",
       // A body's analysis: its record, its context's contract, its operation table, its captures and

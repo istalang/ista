@@ -14,6 +14,9 @@
  *   as code compiled in process does: swc's mangling names variables but never merges them, and a
  *   large entry's hundreds of variables would take two-letter names that compress poorly. A debug
  *   build names each by its index, for its reader.
+ * - A bare module (`bareModule`) is a debug build with no `program` around its tables and code,
+ *   importing nothing: for a runner that brings the runtime library itself and loads the module
+ *   from a text, where no bare name resolves (a playground's, src/playground/runner/).
  * - A standalone build of either imports no runtime library: it is the library's own text
  *   (live/standalone.ts, bundled), in which the name that file leaves free is replaced by the
  *   program. It begins with the line by which a system runs a file with Node, so the one file is
@@ -37,6 +40,22 @@ export function builtModule(definition: Definition, standalone?: Standalone): st
   const { body, debug } = emitProgram(definition, { naming: 'indexed' });
   const written = { debug: literal(debug), instantiate: instantiator(body) };
   return executable(moduleOf(definition, written, standalone), standalone);
+}
+
+/** What a bare module default-exports: the tables as embedded, and the program's code. */
+export interface BareProgram<Code> {
+  readonly tables: EmbeddedTables;
+  readonly code: Code;
+}
+
+/**
+ * A debug build of `definition` as a module importing nothing, default-exporting its tables and
+ * code alone (`BareProgram`).
+ */
+export function bareModule(definition: Definition): string {
+  const { body, debug } = emitProgram(definition, { naming: 'indexed' });
+  const written = { debug: literal(debug), instantiate: instantiator(body) };
+  return `export default ${bareProgram(definition, written)};\n`;
 }
 
 /**
@@ -92,15 +111,25 @@ function moduleOf(
   written: WrittenProgram,
   standalone: Standalone | undefined,
 ): string {
-  const tables = literal(embeddedOf(definition));
-  const fields = Object.entries(written).map(([field, expression]) => `${field}: ${expression}`);
-  const code = `{ ${fields.join(', ')} }`;
+  const { tables, code } = writtenParts(definition, written);
   if (standalone !== undefined) {
     const { hosts, main } = standalone;
     const rest = `hosts: ${literal(hosts)}, main: ${literal(main)}`;
     return completed(standalone.runtime, `{ tables: ${tables}, code: ${code}, ${rest} }`);
   }
   return `import { program } from "@istalang/ista/live";\n\nexport default program(${tables}, ${code});\n`;
+}
+
+/** `definition`'s embedded tables and its `written` code, each as an expression. */
+function writtenParts(definition: Definition, written: WrittenProgram) {
+  const fields = Object.entries(written).map(([field, expression]) => `${field}: ${expression}`);
+  return { tables: literal(embeddedOf(definition)), code: `{ ${fields.join(', ')} }` };
+}
+
+/** `definition` and its `written` code as the expression of a `BareProgram`. */
+function bareProgram(definition: Definition, written: WrittenProgram): string {
+  const { tables, code } = writtenParts(definition, written);
+  return `{ tables: ${tables}, code: ${code} }`;
 }
 
 /** What a built module embeds of `definition`. */

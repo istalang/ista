@@ -13,8 +13,8 @@
  */
 
 import fc from 'fast-check';
-import { z } from 'zod';
 import type { JsonValue, ProgramInterface } from '../definition/formats/interface.ts';
+import { schemaCheck } from '../definition/formats/schema-check.ts';
 
 type Schema = Readonly<Record<string, unknown>>;
 
@@ -122,29 +122,11 @@ function objectOf(
   );
 }
 
-/** Whether a value meets `schema`, its named types `types`, read by zod's JSON Schema reader. */
+/** Whether a value meets `schema`, its named types `types` (definition/formats/schema-check.ts). */
 export function validator(
   schema: JsonValue,
   types: ProgramInterface['types']['read' | 'write'],
 ): (value: unknown) => boolean {
-  const read = z.fromJSONSchema({ ...asObject(schema), $defs: types } as Parameters<
-    typeof z.fromJSONSchema
-  >[0]);
-  // zod's integer is a safe one, and an integer past a double's range reads as a `BigInt`; the
-  // schemas bound no integer's size, so a wider one meets them as the widest safe one does.
-  return (value) => read.safeParse(JSON.parse(JSON.stringify(value, safe))).success;
-}
-
-function safe(_key: string, value: unknown): unknown {
-  if (typeof value !== 'bigint' && !Number.isInteger(value)) {
-    return value;
-  }
-  const number = Number(value);
-  return Math.sign(number) * Math.min(Math.abs(number), Number.MAX_SAFE_INTEGER);
-}
-
-function asObject(schema: JsonValue): Readonly<Record<string, unknown>> {
-  return typeof schema === 'object' && schema !== null && !Array.isArray(schema)
-    ? (schema as Readonly<Record<string, unknown>>)
-    : {};
+  const check = schemaCheck(schema, types);
+  return (value) => check(value) === undefined;
 }

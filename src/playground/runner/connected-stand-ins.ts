@@ -1,0 +1,153 @@
+/**
+ * The stand-ins of a runner (docs/work/playground/design.md §4.1): each host module's playground
+ * part read, connected to its base once, before the program starts, and what the person and the
+ * program's contexts then say to its host half.
+ *
+ * - **What is wrong refuses every start:** a part that is no part, two of one id, a `connect`
+ *   that threw. Each is worded here, where the stand-in is known by its host.
+ * - **A base tells, the session does:** a start or a call into a context a host half asks for is
+ *   told to the session, which makes it as it makes a page's, so there is one order of turns.
+ */
+
+import { encodeJson } from '../../definition/formats/codec.ts';
+import type { ProgramInterface } from '../../definition/formats/interface.ts';
+import { thrownMessage } from '../../foundation/structures/thrown.ts';
+import type { HostAddress, HostsTogether } from '../../runtime/host/boundary/host-modules.ts';
+import type { Answer } from '../../runtime/instance-state.ts';
+import type { StandInLoaded, Told } from '../protocol/runner-told.ts';
+import { type Base, type PlaygroundPart, standInOf } from './stand-in.ts';
+import { forPage } from './told.ts';
+import type { WatchedExterns } from './watched-externs.ts';
+
+type CommandAnswer = Extract<Told, { kind: 'commanded' }>['answer'];
+
+/** What a runner's stand-ins are made of. */
+export interface StandInsGiven {
+  readonly hosts: readonly HostAddress[];
+  readonly playgrounds: HostsTogether['playgrounds'];
+  readonly externs: WatchedExterns;
+  readonly manifest: ProgramInterface;
+  readonly tell: (told: Told) => void;
+}
+
+export interface ConnectedStandIns {
+  /** Each stand-in connected or refused, as the session lists them. */
+  readonly listed: readonly StandInLoaded[];
+  /** What refuses every start. */
+  readonly refusals: readonly string[];
+  /** Gives `command` to the stand-in `standIn`'s handler; what it gave, or threw. */
+  readonly commanded: (standIn: string, command: unknown) => Promise<CommandAnswer>;
+  /** A call into a context ended: given to the stand-in that made it, if one did. */
+  readonly returned: (answer: Answer) => void;
+}
+
+/** The stand-ins among `playgrounds`, each connected. */
+export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
+  const { hosts, playgrounds } = given;
+  const handlers = new Map<string, (command: unknown) => unknown>();
+  const calls = new Map<string, (answer: Answer) => void>();
+  const listed: StandInLoaded[] = [];
+  const refusals: string[] = [];
+  for (const { host, playground } of playgrounds) {
+    const url = hosts.find((each) => each.host === host)?.url ?? '';
+    const read = standInOf({ host, url }, playground);
+    if ('problem' in read) {
+      refusals.push(read.problem);
+    } else if (listed.some(({ id }) => id === read.listed.id)) {
+      refusals.push(`${host}: another stand-in is '${read.listed.id}' already.`);
+    } else {
+      listed.push(read.listed);
+      try {
+        read.part.connect?.(baseOf(read.part, given, handlers, calls));
+      } catch (error) {
+        refusals.push(`${host}: its connect threw: ${thrownMessage(error)}`);
+      }
+    }
+  }
+  return {
+    listed,
+    refusals,
+    commanded: async (standIn, command) => {
+      const handler = handlers.get(standIn);
+      if (handler === undefined) {
+        return { kind: 'threw', message: `${standIn} takes no commands.` };
+      }
+      try {
+        return { kind: 'done', result: forPage(await handler(command)) };
+      } catch (error) {
+        return { kind: 'threw', message: thrownMessage(error) };
+      }
+    },
+    returned: (answer) => {
+      calls.get(answer.call)?.(answer);
+      calls.delete(answer.call);
+    },
+  };
+}
+
+/** What `connect` gives the stand-in `part`. */
+function baseOf(
+  { id: standIn }: PlaygroundPart,
+  { externs, manifest, tell }: StandInsGiven,
+  handlers: Map<string, (command: unknown) => unknown>,
+  calls: Map<string, (answer: Answer) => void>,
+): Base {
+  let asked = 0;
+  return {
+    publish: (state) => tell({ kind: 'published', standIn, state: forPage(state) }),
+    commands: (handler) => {
+      handlers.set(standIn, handler);
+    },
+    needsPerson: (open) => tell({ kind: 'needsPerson', standIn, open }),
+    describe: (call, words) => {
+      const number = externs.numberOf(call);
+      if (number !== undefined) {
+        tell({ kind: 'described', call: number, words });
+      }
+    },
+    hold: (call) => {
+      const number = externs.numberOf(call);
+      if (number === undefined) {
+        throw new Error(`${standIn} held what is no call of its own still running.`);
+      }
+      if (!externs.waits(call)) {
+        // Its value is its answer, given as its module returns: nothing would ever wait on a hold.
+        throw new Error(`${standIn} held a call that gives no future, which can't be left open.`);
+      }
+      tell({ kind: 'held', call: number });
+      return new Promise<never>(() => undefined);
+    },
+    app: {
+      start: (function_, arguments_ = []) => {
+        const passed = encodeJson(arguments_);
+        const request = { kind: 'start', function: function_, arguments: passed } as const;
+        tell({ kind: 'requested', standIn, request });
+      },
+      call: (context, function_, arguments_ = []) => {
+        asked += 1;
+        const id = `${standIn}#${asked}`;
+        const answered = new Promise<unknown>((resolve, reject) => {
+          calls.set(id, (answer) => {
+            if (answer.kind === 'returned') {
+              resolve(answer.value);
+            } else {
+              const why = answer.kind === 'panicked' ? answer.message : 'The context ended first.';
+              reject(new Error(why));
+            }
+          });
+        });
+        const passed = encodeJson(arguments_);
+        const request = {
+          kind: 'call',
+          id,
+          context,
+          function: function_,
+          arguments: passed,
+        } as const;
+        tell({ kind: 'requested', standIn, request });
+        return answered;
+      },
+    },
+    manifest,
+  };
+}

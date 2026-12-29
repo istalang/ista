@@ -4,8 +4,8 @@
  * numbers what it meets so, and reads each number back to the key it was given for.
  */
 
-import { memo } from './memo/index.ts';
-import { unreachable } from './unreachable.ts';
+import { memo } from '../memo/index.ts';
+import { unreachable } from '../unreachable.ts';
 
 /** Keys numbered from 0 in the order first met (the banner). */
 export class FirstMetNumbering<Key> {

@@ -184,8 +184,13 @@ itself, a playground's runner. Addresses go in (how the list names each module, 
 imported from, the package copy it is of) with the packages the program holds; data comes out: the
 externs, a linked package's respelled as the program holds them, each module's `playground` export
 as the module gave it, and the problems (a module unfit to implement externs, an extern two
-implement). It reaches no disk and writes nothing, so a runner with neither uses it as it is: finding
-files and wording a problem are each runner's own.
+implement), with which listed module implements each extern. It reaches no disk and writes nothing,
+so a runner with neither uses it as it is: finding files is each runner's own. A problem has one
+wording (`hostProblemWords`), which a runner only says, and the CLI reports at its place in the
+manifest.
+A playground's runner alone reads the `playground` exports (`playground/runner/stand-in.ts`), and
+binds each extern through a watch of its own, so every call is told and an asynchronous one is
+settled by its session alone (`playground/runner/watched-externs.ts`; `docs/arch/playground.md`).
 
 ## Starting runs
 
@@ -273,7 +278,7 @@ and the compilation assembles the interface (`assemble.ts`) with what
 only the build knows: the module's identity, the host externs the optimized Definition holds
 (`definition/analysis/host-externs.ts`), listed once since any start may call any of them, the
 packages, and the JSON of exported values' leaves, which the CLI's one run gives
-(`cli/program-interface.ts`).
+(`playground/build/program-interface.ts`).
 
 A constant holding functions has no codec, yet its JSON must be the codecs' to the last tag and
 digit. Its value is walked at compile time (`constant-export.ts`) through every part whose codec is

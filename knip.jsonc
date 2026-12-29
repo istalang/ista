@@ -13,7 +13,20 @@
       // The combination engine loads its generator files by reading their folders
       // (test/conformance/combinations/generators.ts `modulesIn`), so no module imports them.
       // A package entry's barrel is imported by the package's name alone, never inside it.
-      "entry": ["test/conformance/combinations/{equivalences,grids}/*.ts", "src/compiler/entry.ts"]
+      // The playground's fixture plug-in is a host module with its panels, each loaded by its
+      // address, as a program's manifest and a stand-in list them.
+      "entry": [
+        "test/conformance/combinations/{equivalences,grids}/*.ts",
+        "src/compiler/entry.ts",
+        "src/playground/entry.ts",
+        "src/playground/testing/entry.ts",
+        // `@istalang/ista/playground/node`: a module that is an entry by itself, no barrel.
+        "src/playground/runner/thread-runner.ts",
+        "src/playground/testing/fixture/host/*.ts"
+      ],
+      // A panel imports the page's React, shared with it and never its own
+      // (docs/work/playground/contracts.md §6): the fixture's panels, which only tests load.
+      "ignoreDependencies": ["react"]
     },
     "website": {
       // Astro finds the site's pages, its content and its configuration by their places (knip's Astro

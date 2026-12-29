@@ -19,6 +19,7 @@
  */
 
 import { copied } from '../../../definition/values/replacing.ts';
+import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import { Panic } from '../../natives/panic.ts';
 import type { HostFilling } from '../../natives/run-capabilities.ts';
 import type { Future } from '../objects/future.ts';
@@ -169,7 +170,7 @@ export class Arrivals {
       try {
         callback();
       } catch (error) {
-        const why = error instanceof Error ? error.message : String(error);
+        const why = thrownMessage(error);
         misused(new Panic(`A host's onCancel threw: ${why}`, { cause: error }));
       }
     };

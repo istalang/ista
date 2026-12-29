@@ -1,0 +1,155 @@
+/**
+ * Execution control (docs/work/playground/design.md §2.3): paused, exactly one answer or one
+ * run's timers of one instant passes at each step; playing, everything passes until something
+ * waits for the person; and the clock moved by hand fires what it passes in order, or holds it due.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildOf, fixtureBuild, program } from '../testing/fixture.test-kit.ts';
+import { sessionTest, startedAt } from './session.test-kit.ts';
+
+/** Two timers logging as they fire, and a question nobody answers, which holds the clock. */
+const timing = program(
+  "from '/std/log' import * as log",
+  "from '/std/time' import * as time",
+  'extern live async fn ask(question: String) -> Int',
+  'live async fn noting(text: String, after: time.Duration):',
+  '  await time.delay(after)',
+  '  log.info(text)',
+  'live async fn main() -> Int:',
+  '  const long = noting("long", 5s)',
+  '  const short = noting("short", 1s)',
+  '  const answer = await ask("How many?")',
+  '  await short',
+  '  await long',
+  '  answer',
+);
+
+let tested: ReturnType<typeof sessionTest> | undefined;
+
+function testing(...given: Parameters<typeof sessionTest>) {
+  tested = sessionTest(...given);
+  return tested;
+}
+
+afterEach(() => tested?.close());
+
+const logged = ({ logs }: { readonly logs: readonly { text: string; at: number }[] }) =>
+  logs.map(({ text, at }) => [text, at - startedAt]);
+
+describe('a paused run', () => {
+  it('lets one answer or one timer through at each step, the next one told before it', async () => {
+    const { done, startMain, until, callIs, startIs, contextIs } = testing(fixtureBuild());
+    await done({ kind: 'pause' });
+    await startMain();
+    // The mail answered at once; its answer is held, and is what a step lets through.
+    const held = await until('the answer to be held', ({ next }) => next?.step?.kind === 'answer');
+    expect(held.next).toMatchObject({ step: { kind: 'answer', call: 1 }, held: [1] });
+    expect(held.calls.get(1)).toMatchObject({ state: 'held', outcome: { kind: 'value' } });
+    expect(held.starts.get('main')?.state).toBe('waiting');
+    await done({ kind: 'step' });
+    await callIs(1, 'done');
+    // Nothing is held now: the next step is the reminder's timer, an hour ahead.
+    await startIs('main', 'finished');
+    const timed = await until('the timer to be next', ({ next }) => next?.step?.kind === 'timer');
+    const hour = startedAt + 3_600_000;
+    expect(timed.next?.step).toEqual({
+      kind: 'timer',
+      timer: { of: { context: 'welcome/1' }, at: hour },
+    });
+    expect(timed.clock).toBe(startedAt);
+    expect(timed.calls.size).toBe(2);
+    await done({ kind: 'step' });
+    // The step moved the clock to the timer and fired it: the reminder's mail is the next held.
+    const reminded = await until(
+      'the reminder to be held',
+      ({ next }) => next?.held.includes(3) === true,
+    );
+    expect(reminded.clock).toBe(hour);
+    expect(reminded.contexts.get('welcome/1')?.state).toBe('waiting');
+    await done({ kind: 'step' });
+    await contextIs('welcome/1', 'finished');
+  });
+
+  it('holds the timers the clock was moved past, due, and fires one at a step, late', async () => {
+    const { done, startMain, leftToPerson, until } = testing(buildOf(timing));
+    await startMain();
+    await leftToPerson(1);
+    await until('a timer to wait', ({ timers }) => timers.length === 1);
+    await done({ kind: 'pause' });
+    await done({ kind: 'clock', move: { by: 10_000 } });
+    const moved = await until('the clock to move', ({ clock }) => clock === startedAt + 10_000);
+    // A run's next timer is the one told: its later one shows once this fired.
+    expect(moved.timers).toEqual([{ of: { start: 'main' }, at: startedAt + 1000, due: true }]);
+    expect(moved.logs).toEqual([]);
+    expect(moved.run?.paused).toBe(true);
+    await done({ kind: 'step' });
+    const first = await until(
+      'the first timer to fire, the second held',
+      ({ logs, timers }) => logs.length === 1 && timers[0]?.at === startedAt + 5000,
+    );
+    expect(logged(first)).toEqual([['short', 10_000]]);
+    expect(first.timers).toEqual([{ of: { start: 'main' }, at: startedAt + 5000, due: true }]);
+  });
+});
+
+describe('a playing run', () => {
+  it('lets every answer through and jumps to each timer, until a call is held', async () => {
+    const { startMain, until, view } = testing(fixtureBuild());
+    await startMain();
+    // The welcome's mail passed by itself; the reminder's timer was jumped to, an hour on.
+    await until('the reminder to be sent', ({ calls }) => calls.get(3)?.state === 'done');
+    expect(view.get().clock).toBe(startedAt + 3_600_000);
+    expect(view.get().run?.end).toBeUndefined();
+    tested?.close();
+
+    const second = testing(fixtureBuild());
+    await second.until('the mail to load', ({ standIns }) => standIns.has('mail'));
+    await second.done({ kind: 'standIn', id: 'mail', command: { kind: 'hold', next: true } });
+    await second.startMain();
+    await second.leftToPerson(1);
+    const held = await second.until('the timer to wait', ({ timers }) => timers.length === 1);
+    // A call waits for the person: the clock stays, and the reminder's timer waits its hour.
+    expect(held.clock).toBe(startedAt);
+    expect(held.timers).toEqual([
+      { of: { context: 'welcome/1' }, at: startedAt + 3_600_000, due: false },
+    ]);
+    expect(held.next?.step?.kind).toBe('timer');
+  });
+
+  it('fires the timers the clock is moved past in order, the clock at each in turn', async () => {
+    const { done, startMain, leftToPerson, until } = testing(buildOf(timing));
+    await startMain();
+    const waiting = await leftToPerson(1);
+    expect(waiting.clock).toBe(startedAt);
+    await done({ kind: 'clock', move: { by: 10_000 } });
+    const moved = await until(
+      'both timers to fire',
+      ({ logs, clock }) => logs.length === 2 && clock === startedAt + 10_000,
+    );
+    expect(logged(moved)).toEqual([
+      ['short', 1000],
+      ['long', 5000],
+    ]);
+    expect(moved.timers).toEqual([]);
+  });
+
+  it('moves the clock to a timer, firing it, and never back', async () => {
+    const { done, send, startMain, leftToPerson, until } = testing(buildOf(timing));
+    await startMain();
+    await leftToPerson(1);
+    const { timers } = await until('a timer to wait', (viewed) => viewed.timers.length === 1);
+    const [short] = timers;
+    if (short === undefined) {
+      throw new Error('No timer waits.');
+    }
+    const { due: _, ...timer } = short;
+    await done({ kind: 'clock', move: { timer } });
+    const moved = await until('the short timer to fire', ({ logs }) => logs.length === 1);
+    expect(logged(moved)).toEqual([['short', 1000]]);
+    await until('the clock to arrive', ({ clock }) => clock === startedAt + 1000);
+    expect(await send({ kind: 'clock', move: { to: startedAt } })).toMatchObject({
+      kind: 'refused',
+    });
+  });
+});

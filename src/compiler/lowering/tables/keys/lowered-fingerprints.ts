@@ -28,7 +28,7 @@ import type { TypeId } from '../../../../definition/table-ids.ts';
 import { typeDefinition, typeReference } from '../../../../definition/tables/types.ts';
 import { value } from '../../../../definition/values/on-disk.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
-import { FirstMetNumbering } from '../../../../foundation/structures/first-met.ts';
+import { FirstMetNumbering } from '../../../../foundation/structures/collections/first-met.ts';
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

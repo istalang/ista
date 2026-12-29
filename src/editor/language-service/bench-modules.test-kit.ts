@@ -14,34 +14,30 @@ import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
 import decimalTests from '../../stdlib/decimal/decimal.test.ista';
 import preludeTests from '../../stdlib/prelude/prelude.test.ista';
 
-const { Workspace } = await built<typeof import('./workspace.ts')>(
-  'editor/language-service/workspace.js',
-);
 const { projectModuleId } = await built<typeof import('../../compiler/program/module-ids.ts')>(
   'compiler/program/module-ids.js',
 );
-const { programOverStd } =
-  await built<typeof import('../../stdlib/std-program.ts')>('stdlib/std-program.js');
+const { servedProjects } = await built<typeof import('../lsp/served-projects.ts')>(
+  'editor/lsp/served-projects.js',
+);
+const { memoryFiles } = await built<typeof import('../../project/files/memory-files.ts')>(
+  'project/files/memory-files.js',
+);
+
+/** Where the benchmarks' project lies in memory. */
+const root = '/bench';
 
 /** The module a benchmark's workspace holds. */
 export const benchModule = projectModuleId('main.test');
 
-/** A workspace of one project test module, `main.test.ista`, over the shipped std. */
+/**
+ * A workspace of one project test module, `main.test.ista`, over the shipped std: a project
+ * served from memory, as a page's editor holds one, its text what a benchmark writes.
+ */
 export function benchWorkspace() {
-  return new Workspace((open, previous) =>
-    programOverStd({
-      roots: [
-        {
-          id: benchModule,
-          label: 'main.test.ista',
-          isTest: true,
-          read: () => open.get(benchModule) ?? '',
-        },
-      ],
-      sideRunner: testSideRunner,
-      previous,
-    }),
-  );
+  const files = memoryFiles(new Map([[`${root}/main.test.ista`, '']]));
+  return servedProjects(root, { files, sideRunner: testSideRunner }).of(`file://${root}/`)
+    .workspace;
 }
 
 /** A top-level declaration's name, but a static function's owner. */

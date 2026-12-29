@@ -174,6 +174,12 @@ export function formattingOf(program: Program, id: ModuleId) {
  */
 type Compilation = { readonly diagnostics: ProgramDiagnostics } & Compiled;
 
+/** What is wrong with `clash`, as whoever built the program words it after naming the program. */
+export function clashWords({ key, functions }: StartClash): string {
+  const named = functions.map((name) => `'${name}'`).join(' and ');
+  return `starts of ${named} both keyed '${key}'; rename one.`;
+}
+
 type Compiled =
   | {
       readonly kind: 'compiled';

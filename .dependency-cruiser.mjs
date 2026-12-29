@@ -221,6 +221,19 @@ export default {
       },
     },
     {
+      // A page runs a playground whole, session and runner (`@istalang/ista/playground`), so
+      // nothing that entry reaches, however far, is one of Node's built-ins, but avsc's `buffer`:
+      // the runner's worker thread is an entry of its own (`/playground/node`).
+      name: 'playground-reaches-node',
+      severity: 'error',
+      from: { path: '^src/playground/entry\\.ts$' },
+      to: {
+        path: `^(node:)?(${nodeBuiltins.join('|')})(/|$)`,
+        pathNot: '^buffer$',
+        reachable: true,
+      },
+    },
+    {
       // A Definition is compiled in process only by the runtime: its host deploys and test runner,
       // and the build's side programs (runtime/host/side-program.ts), so there is no second way to
       // run code at build time.
@@ -272,6 +285,18 @@ export default {
     { from: { path: '^src/' }, to: { dependencyTypes: ['npm'] } },
     { from: { path: layerPath(nodeLayers) }, to: { dependencyTypes: ['core'] } },
     { from: { path: avscBuffers }, to: { path: '^buffer$', dependencyTypes: ['core'] } },
+    // A playground's runner in a worker thread (`@istalang/ista/playground/node`): the thread's
+    // two ends, the only modules of the playground that import a built-in.
+    {
+      from: { path: '^src/playground/runner/(thread-runner|runner-entry)\\.ts$' },
+      to: { path: '^worker_threads$', dependencyTypes: ['core'] },
+    },
+    // A panel imports the page's React, shared with it and never the package's own
+    // (docs/work/playground/contracts.md §6): the fixture's panels, which only tests load.
+    {
+      from: { path: '^src/playground/testing/fixture/host/[^/]+-panel\\.ts$' },
+      to: { path: '^node_modules/react/' },
+    },
     // The toolchain's version is its npm manifest's, imported as data so a browser bundle holds it.
     {
       from: { path: '^src/project/toolchain/toolchain-version\\.ts$' },

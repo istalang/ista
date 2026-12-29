@@ -1,0 +1,21 @@
+/**
+ * The module a runner's worker thread runs (thread-runner.ts starts it by its file): the runner on
+ * the thread's port to its session. A web worker's entry is its page's to write, on the same
+ * `runner` (runner.ts).
+ */
+
+import { parentPort } from 'node:worker_threads';
+import type { Told } from '../protocol/runner-told.ts';
+import type { Ask } from '../protocol/runner-turns.ts';
+import { runner } from './runner.ts';
+
+if (parentPort === null) {
+  throw new Error('A runner is started as a worker thread, by its session.');
+}
+
+const port = parentPort;
+
+runner({
+  send: (told: Told) => port.postMessage(told),
+  receive: (heard) => port.on('message', (ask: Ask) => heard(ask)),
+});

@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { outOfFuelMessage } from '../../../../../foundation/language/failure-messages.ts';
+import { outOfFuelMessage } from '../../../../../foundation/language/failures/failure-messages.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import type { ConstantEvaluation } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { checkProgram } from '../../../wiring/program/program-checking.ts';

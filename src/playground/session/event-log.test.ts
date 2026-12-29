@@ -1,0 +1,103 @@
+/**
+ * A session's numbered events (event-log.ts): a page that comes back goes on from the last it
+ * heard, or is given what stands, and a thing told to stand as it already does is not told again.
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { EventBody, Hello, SessionEvent } from '../protocol/page-events.ts';
+import { EventLog } from './event-log.ts';
+
+const clock = (now: number): EventBody => ({ kind: 'clock', now });
+
+const log = (text: string): EventBody => ({
+  kind: 'log',
+  level: 'info',
+  text,
+  fields: '{}',
+  by: { start: 'main' },
+  at: 0,
+  site: undefined,
+});
+
+const panel = (attempt: number): EventBody => ({ kind: 'panel', panel: 'outbox', attempt });
+
+/** What a listener from `after` hears: the stream's hello, then each event's id. */
+function heardFrom(events: EventLog, after: string | undefined) {
+  const heard: (Hello | SessionEvent)[] = [];
+  const stop = events.listen(after, (event) => heard.push(event));
+  const [hello, ...rest] = heard;
+  return {
+    hello,
+    ids: () => heard.slice(1).map((event) => (event as SessionEvent).id),
+    rest,
+    stop,
+  };
+}
+
+describe("a session's events", () => {
+  it('are numbered from one, and told to every listener as they come', () => {
+    const events = new EventLog('s');
+    const { hello, ids, stop } = heardFrom(events, undefined);
+    events.emit(log('one'));
+    events.emit(log('two'));
+    stop();
+    events.emit(log('three'));
+    expect(hello).toEqual({ kind: 'hello', session: 's', resumed: false });
+    expect(ids()).toEqual(['s:1', 's:2']);
+  });
+
+  it('go on from the last one a page heard, resumed', () => {
+    const events = new EventLog('s');
+    events.emit(log('one'));
+    events.emit(log('two'));
+    events.emit(log('three'));
+    const { hello, ids } = heardFrom(events, 's:1');
+    expect(hello).toMatchObject({ resumed: true });
+    expect(ids()).toEqual(['s:2', 's:3']);
+    expect(heardFrom(events, 's:3')).toMatchObject({ hello: { resumed: true }, rest: [] });
+  });
+
+  it('go on for a session whose id holds a colon', () => {
+    const events = new EventLog('dev:4173');
+    events.emit(log('one'));
+    events.emit(log('two'));
+    const { hello, ids } = heardFrom(events, 'dev:4173:1');
+    expect(hello).toMatchObject({ resumed: true });
+    expect(ids()).toEqual(['dev:4173:2']);
+  });
+
+  it("are given whole, not resumed, to a page of another session or one ahead of the log's", () => {
+    const events = new EventLog('s');
+    events.emit(log('one'));
+    for (const after of ['other:1', 's:9', 's:x', 'nonsense']) {
+      const { hello, ids } = heardFrom(events, after);
+      expect(hello).toMatchObject({ session: 's', resumed: false });
+      expect(ids()).toEqual(['s:1']);
+    }
+  });
+
+  it('tell a thing only when it stands otherwise than last told', () => {
+    const events = new EventLog('s');
+    events.emit(clock(1));
+    events.emit(clock(1));
+    events.emit(clock(2));
+    events.emit(log('same'));
+    events.emit(log('same'));
+    expect(heardFrom(events, undefined).ids()).toEqual(['s:1', 's:2', 's:3', 's:4']);
+  });
+
+  it('drop a run at a clean start, keeping what outlives one, and resume no page across it', () => {
+    const events = new EventLog('s');
+    events.emit(panel(1));
+    events.emit(clock(1));
+    events.emit(log('of the run'));
+    events.emit(panel(2));
+    events.dropRun();
+    const { hello, rest } = heardFrom(events, 's:2');
+    expect(hello).toMatchObject({ resumed: false });
+    expect(rest).toEqual([{ ...panel(2), id: 's:4' }]);
+    // The clock of the new run is told though it stands as the last run's did.
+    events.emit(clock(1));
+    expect(heardFrom(events, 's:4').ids()).toEqual(['s:5']);
+  });
+});

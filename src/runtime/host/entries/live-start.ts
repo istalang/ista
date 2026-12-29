@@ -18,8 +18,9 @@
 import { encodeJson } from '../../../definition/formats/codec.ts';
 import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import { failureMessage } from '../../../foundation/language/failure-messages.ts';
-import type { RunFailure } from '../../../foundation/language/run-failure.ts';
+import { failureMessage } from '../../../foundation/language/failures/failure-messages.ts';
+import type { RunFailure } from '../../../foundation/language/failures/run-failure.ts';
+import { thrownMessage } from '../../../foundation/structures/thrown.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { LogRecord, StartOptions } from '../../instance-state.ts';
 import { Future } from '../../run/objects/future.ts';
@@ -134,7 +135,7 @@ function endFailed(world: DurableWorld, run: Run, failure: RunFailure): void {
   try {
     world.endLive(run);
   } catch (error) {
-    const why = error instanceof Error ? error.message : String(error);
+    const why = thrownMessage(error);
     throw new Error(
       `A run failed, and its host then failed to release what it held (${why}): ${failureMessage(failure)}\n${failure.trace}`,
       { cause: error },

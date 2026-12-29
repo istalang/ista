@@ -93,23 +93,18 @@ describe('the package exports', () => {
     ]);
   });
 
-  it('build a program from a workspace through ./compiler and ./language-service alone', async () => {
+  it('build a program from a workspace through ./compiler and ./language-server alone', async () => {
     const compiler = await exported<typeof import('../src/compiler/entry.ts')>('./compiler');
-    const { Workspace } =
-      await exported<typeof import('../src/editor/language-service/workspace.ts')>(
-        './language-service',
-      );
+    const server =
+      await exported<typeof import('../src/editor/lsp/language-server.ts')>('./language-server');
     const { stdNatives } = await exported<typeof import('../src/stdlib/natives.ts')>('./stdlib');
     const main = compiler.projectModuleId('main');
     const text = 'const base = 40 + 1\n\nlive async fn main() -> Int: base + 1\n';
-    const workspace = new Workspace((open, previous) =>
-      compiler.programOverStd({
-        roots: [{ id: main, label: 'main.ista', read: () => open.get(main) ?? '' }],
-        sideRunner: compiler.sideProgramRunner(stdNatives),
-        previous,
-      }),
-    );
-    workspace.write(main, text);
+    const files = server.memoryFiles(new Map([['/project/main.ista', text]]));
+    const sideRunner = compiler.sideProgramRunner(stdNatives);
+    const { workspace } = server
+      .servedProjects('/project', { files, sideRunner })
+      .of('file:///project/main.ista');
     expect(
       [...compiler.diagnose(workspace.program).values()].flatMap((of) => of.diagnostics),
     ).toEqual([]);

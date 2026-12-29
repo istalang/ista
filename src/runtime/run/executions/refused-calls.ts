@@ -12,7 +12,7 @@
  *   where it stands, as any panic does, its trace showing where.
  */
 
-import { failureMessage } from '../../../foundation/language/failure-messages.ts';
+import { failureMessage } from '../../../foundation/language/failures/failure-messages.ts';
 import { Panic } from '../../natives/panic.ts';
 
 export class CallRefused extends Panic {

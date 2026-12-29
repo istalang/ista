@@ -12,6 +12,7 @@ import type { LogRecord, StartOptions } from '../../instance-state.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
+import type { Maker } from '../binding.ts';
 import type { WorldProgram } from '../programs/program.ts';
 import { type Hearing, rootInvocation, unheardInvocation } from './answering.ts';
 import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
@@ -38,13 +39,18 @@ export type ResidentMade =
       readonly seed: Uint8Array;
       readonly lineage?: readonly string[];
       readonly crashEveryAwait: boolean;
-      /** What made it (instance-state.ts `Commit.parent`); a spawned one's is its lineage's nearest. */
-      readonly parent?: string | undefined;
+      /** What made it (host/binding.ts `Commit.parent`); a spawned one's is its lineage's nearest. */
+      readonly parent?: Maker | undefined;
     }
   | { readonly name: string; readonly program: WorldProgram; readonly committed: Snapshot };
 
 /** Something waking a segment, applied to the run; a rerun applies it again. */
 export type Input = (run: Run) => void;
+
+/** The instance that spawned one of `lineage`, its nearest; none for one never spawned. */
+function spawner([nearest]: readonly string[]): Maker | undefined {
+  return nearest === undefined ? undefined : { instance: nearest };
+}
 
 export class Resident {
   readonly name: string;
@@ -52,8 +58,8 @@ export class Resident {
   readonly seed: Uint8Array;
   /** The instances it was spawned from, nearest first (§17.1). */
   readonly lineage: readonly string[];
-  /** What made it, as a host hears with its commits (instance-state.ts `Commit.parent`). */
-  readonly parent: string | undefined;
+  /** What made it, as a host hears with its commits (host/binding.ts `Commit.parent`). */
+  readonly parent: Maker | undefined;
   crashEveryAwait: boolean;
   /** The instance encoding its outcome, a spawned instance's whose type a codec writes (§17.4). */
   encoder: InstanceReference | undefined;
@@ -105,11 +111,11 @@ export class Resident {
       this.encoder = committed.encoder;
       this.terminatesOnPanic = committed.terminatesOnPanic;
       this.committed = committed;
-      this.parent = committed.lineage[0];
+      this.parent = spawner(committed.lineage);
     } else {
       this.seed = made.seed;
       this.lineage = made.lineage ?? [];
-      this.parent = made.parent ?? this.lineage[0];
+      this.parent = made.parent ?? spawner(this.lineage);
       this.status = { kind: 'active' };
       this.crashEveryAwait = made.crashEveryAwait;
       this.encoder = undefined;

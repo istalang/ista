@@ -40,7 +40,7 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
   page; no Node built-in, so a browser bundles it), `/playground/node` (the runner's
   worker-thread host), `/playground/testing` (P1c); `/playground/kit` is the workspace's (P2a).
 - **Build order,** wired by P1d: the package builds; the workspace builds on its exports; its
-  output is built straight into `dist/playground/`, where `/playground/kit` points.
+  output is built straight into `dist/playground-page/`, where `/playground/kit` points.
 - A package entry naming units of several modules is one barrel file for that entry (the
   human's ruling), the only barrels in the repo: each is excepted from `noBarrelFile` in
   `biome.jsonc` with that reason, and nothing inside the package imports through one.
@@ -48,7 +48,14 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
 
 ## 2. Session ↔ runner (owner P1c; spike 1, `research/spike-patches/spike-1-protocol.ts.txt`)
 
-Program values cross as canonical JSON text. The session asks, numbered; the runner tells.
+Program values cross as canonical JSON text, and a time as a number of milliseconds, in both
+protocols: the runner alone converts from and to the runtime's. The session asks, numbered; the
+runner tells.
+
+**Who ran something is a tagged ref,** `RanBy = { start: name } | { context: name }`, in both
+protocols, wherever a call, a log, a timer, a context's parent or the page's selection names one:
+a start and a context may bear one name (`main` calling into a context `main`), so a bare name
+never says which.
 
 | Ask | Meaning |
 | --- | --- |
@@ -56,7 +63,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | `start { name, function, arguments }` | start `main` or a start, under a name |
 | `call { id, context, function, arguments }` | call into a running context |
 | `settle { call, outcome }` | **the only way an answer reaches the program**, a module's or a person's |
-| `fire { instance, at, now }` | let one context's timers of one instant through |
+| `fire { timer { of, at }, now }` | let the timers of one start or context, of one instant, through |
 | `time { now }` | move the clock |
 | `serve` | keep contexts running with no live code of the program's |
 | `command { standIn, command, id }` | a panel's command; answered by `commanded { id, result }` |
@@ -66,12 +73,12 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | --- | --- |
 | `loaded { standIns, unanswered, refusals }` | panels and summaries; sync externs nobody implements; `connect`s that threw |
 | `published`, `needsPerson`, `commanded` | a stand-in's state, its wait for the person, a command's answer |
-| `called { call, key, arguments, instance, delegatedBy, line, function, waits }` | an external call; `delegatedBy` and the line come from the job link (§5) |
+| `called { call, key, arguments, by, job, site, waits }` | an external call; `by` is who made it (the context whose job it is, where a job made it), and the line of a job's is its `delegate`'s (§5) |
 | `described { call, words }`, `held { call }`, `withdrawn { call }` | a stand-in's words; a call left for the person; a call nobody waits for any more |
 | `answered { call, outcome }` | a module's result, **not yet let through**: the session settles it |
-| `committed { instance, parent, own, state, waits }` | a save; `own: false` is bookkeeping |
-| `waiting { instance, live, waits }` | where a context or live code waits: kind, since, until, line |
-| `logged`, `panicked { instance, message, line }`, `ended { start, end }` | logs; a context's panic; a start's result |
+| `committed { instance, parent, own, state, waits }` | a context's commit, `parent` a ref; `own: false` is bookkeeping |
+| `waiting { start, waits }` | where a start's calls wait: kind, until, line (a context's are in its commits) |
+| `logged`, `ended { start, end }` | logs, each `by` a ref; a start's result (a context's panic is its commit) |
 | `recorded { stream, events }` | the statement record (§4) |
 | `quiet { after, timers, running }` | nothing is ready; `after` is the last ask applied |
 
@@ -111,10 +118,11 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | `build` | number, diagnostics, interface, offered or taken, stale; locally the files and which changed since the running build |
 | `run` | none, playing, paused or ended (how), build, busy since |
 | `next` | what one step would let through, and the held queue |
-| `context`, `wait`, `save` | name, parent, state; kind, since, until, line, the panel it belongs to; line |
-| `call` | state (open; answered, held; done), key, arguments, answer, asked, answered, answerer (kind and words), context, line |
-| `clock`, `timer` | the time; a timer due, or due and held |
-| `log` | level, text, fields, context, line |
+| `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to); a start's function, a context's parent (a ref). No `wait` event: a wait is told with what waits |
+| `save` | a context's own commit: context, time, line |
+| `call` | state (open; answered, held; done), key, arguments, answer, asked, answered, answerer (kind and words), `by` (a ref), line |
+| `clock`, `timer` | the time; each timer `{ of, at }` (a ref and its instant), due or not |
+| `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
 | `record` | a stream's span of step numbers, and that earlier ones were dropped |
 
@@ -131,10 +139,13 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
     the statement that wrote it. P4b folds what a statement changed.
   - `return { frame, value }`; `unwound { frame }` (stopped, or left by a panic).
   - `restored { kept }`: only the stream's first `kept` events stand.
-  - `of { frame, of }`: code in a library frame made a future of a timer, an external call or a
-    context. A future carrying `frame` leads to its context through this event, so no reader
-    knows a std function by name. A library async call given one noted future gives a future of
-    the same matter; given several in a collection, of none.
+  - `of { frame, of }`: code in a library frame made a future; `of` is the runtime's `WaitCause`
+    (`run/executions/waits.ts`, the one a wait's reading uses): `timer { until }`,
+    `instance { instance }`, `call { extern }`. A future carrying `frame` leads to its cause
+    through this event, so no reader knows a std function by name. A library async call given
+    one noted future gives a future of the same matter; given several in a collection, of none.
+    What a future is of is kept per run: a durable run read back has lost it for a call parked
+    before the commit.
   - A `set` is told wherever a variable may have been written, changed or not.
 - A value is `Shown`: cut at 64 parts or 400 characters, with its real size; a context, call or
   timer by id, with its call's frame; a shared struct by id; a whole number past 400 digits as
@@ -143,7 +154,9 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
   once per stream. The runtime keeps a stream's counters and frames; P4b owns the ring and the fold.
 - Definition, recording builds only: a `statement` instruction, `variables` on authored entries
   (names in `ProgramDebug.functions[].variables`), and `written: true` on a call the author
-  wrote, so the frames of operators, conversions and loop cursors are left out. Those entries
+  wrote, so the frames of operators, conversions and loop cursors are left out. Recorded is an
+  entry whose header is `authored` (P1b's mark: function and nested entries), so a constant's
+  initializer and a context constant's accessor are not told. Those entries
   stay unoptimized because the build records, not because they have names.
 - Known and accepted: a library call that calls another tells both frames (`find`, `findIndex`),
   so a stack has no hole; a struct's entry computing field defaults is a frame alone, told as
@@ -169,7 +182,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |
 | `Driving.admit`, one world per run, `PacedRun.timers()`, `PacedRun.fire(timer)` | P1b | P1c |
 | **The authored mark:** one predicate at lowering (the entry's module is of the root package), written as a mark of its own on the Definition's entries in every build | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
-| `HostReports.committed(Commit { instance, parent, own, state, waits })` (`host/binding.ts`); a context's panic is a commit whose `state.kind` is `panicked`; `own` is false for the job loop's bookkeeping and counts library code as well as authored; a waiting commit's timers and watched instances are in `waits` only | P1b | P1c |
+| `HostReports.committed(Commit { instance, parent, own, state, waits })` (`host/binding.ts`); `parent` is `Maker = { instance } \| { live }`, what made it (the instance that spawned it or whose job called into it first, else the live run), since an instance and a live run may bear one name; a context's panic is a commit whose `state.kind` is `panicked`; `own` is false for the job loop's bookkeeping and counts library code as well as authored; a waiting commit's timers and watched instances are in `waits` only | P1b | P1c |
 | `Site { function, module, line, column }`, one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site` | P1b | P1c |
 | `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }` (the extern's key, as `called.key` and `HostExterns` carry), `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
 | The job link `JobLink { instance, job }`: `HostCall.job()`, `HostReports.delegated(Delegation)`, and a wait of kind `job` carrying the same number | P1b | P1c, P4b |
@@ -192,7 +205,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 - A `panel` event says a panel's file changed; the frame loads it with the next `attempt`.
 - `LoadPanel(id, attempt)` gives the module; the frame shows it after the stylesheet. A panel
   that throws is loaded again with the next `attempt`.
-- The built page ships under `dist/playground/`, placed empty by P1d, written by P2a, read by
+- The built page ships under `dist/playground-page/`, placed empty by P1d, written by P2a, read by
   P2b: `index.html`, `page.js`, `page.css`; `importmap.json` (an import map); `react-exports.json`
   (module name to its export names); `classes.txt` (the page's class names, one per line).
 - What the package and the workspace both need to know has its one home in the package, since

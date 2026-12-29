@@ -12,6 +12,7 @@ import { idOf } from '../compiler/program/program.test-kit.ts';
 import type { ProgramInterface } from '../definition/formats/interface.ts';
 import { keyedTablesOf } from '../definition/run/program-identity.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
+import { programInterface } from '../playground/build/program-interface.ts';
 import { realTime } from '../runtime/clock.ts';
 import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { startLive } from '../runtime/program.ts';
@@ -19,7 +20,6 @@ import { Refusal } from '../runtime/refusal.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { admitted, validator } from './json-schema-arbitrary.test-kit.ts';
-import { programInterface } from './program-interface.ts';
 
 /**
  * Boundary types of every form a schema writes: each start echoes what it reads. A type crossing

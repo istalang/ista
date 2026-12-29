@@ -1,7 +1,7 @@
 /**
  * The playground page's dev server and build.
  *
- * - **Built into the package:** the build goes straight to the package's `dist/playground/`, the
+ * - **Built into the package:** the build goes straight to the package's `dist/playground-page/`, the
  *   one place it ships from, so no step copies it and no second copy goes stale. The package's own
  *   build empties `dist` as it starts, so the root's `npm run build` runs this one after it.
  * - **Fixed file names** (`page.js`, `page.css`): `ista dev` serves the page by them, and a hash
@@ -21,7 +21,7 @@ import { pageOutputs } from './page-outputs.ts';
 const workspace = import.meta.dirname;
 
 /** Where the built page ships from, in the package. */
-const builtPage = join(workspace, '..', 'dist', 'playground');
+const builtPage = join(workspace, '..', 'dist', 'playground-page');
 
 const stylesheet = /\.css$/u;
 

@@ -22,6 +22,7 @@
  * - No Node built-in is reached here, as a module is imported by its URL.
  */
 
+import { repeatedExternWords } from '../../../foundation/language/failures/host-problems.ts';
 import { rootCopy } from '../../../foundation/language/names/package-paths.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { unlessRefused } from '../../refusal.ts';
@@ -85,14 +86,23 @@ export interface RepeatedExtern {
 }
 
 /** What is wrong with a program's hosts: a module that implements no externs, or an extern two do. */
-type HostProblem =
+export type HostProblem =
   | { readonly kind: 'unfit'; readonly host: string; readonly problem: string }
   | ({ readonly kind: 'repeated' } & RepeatedExtern);
+
+/** `problem` in words, for a runner that only says it; one reporting it at its place words it too. */
+export function hostProblemWords(problem: HostProblem): string {
+  return problem.kind === 'unfit'
+    ? problem.problem
+    : repeatedExternWords(problem.host, problem.key, problem.other);
+}
 
 /** A program's host modules together. */
 export interface HostsTogether {
   /** The externs of every module that loaded, each by its first implementer. */
   readonly externs: HostExterns;
+  /** Which listed host implements each of `externs`, by the extern's key. */
+  readonly implementers: Readonly<Record<string, string>>;
   /** The `playground` export of each module that has one, as the module gave it. */
   readonly playgrounds: readonly { readonly host: string; readonly playground: unknown }[];
   /** The unfit modules, in the list's order, then the externs two implement. */
@@ -130,6 +140,7 @@ export async function hostsTogether(
   }
   return {
     externs: Object.fromEntries([...implementing].map(([key, { extern }]) => [key, extern])),
+    implementers: Object.fromEntries([...implementing].map(([key, { host }]) => [key, host])),
     playgrounds: fit.flatMap(({ host, playground }) =>
       playground === undefined ? [] : [{ host, playground }],
     ),
