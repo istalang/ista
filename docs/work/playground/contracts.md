@@ -126,6 +126,9 @@ never says which.
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
 | `record` | a stream's span of step numbers, and that earlier ones were dropped |
 
+- Each entry of `BuildShown.files` carries `module`, the module's id as a `Site` names it, beside
+  its path: the page reads a site's source through it and spells no module id itself.
+
 ## 4. The statement record (owner P4a for the events, P4b for the stream; spike 5)
 
 - One stream per (instance, durable or live): a ring of events with a folded state at both ends
