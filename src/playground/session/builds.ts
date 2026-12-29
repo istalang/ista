@@ -12,7 +12,7 @@
 
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { WorkspaceBuild } from '../build/workspace-build.ts';
-import type { BuildShown, EventBody } from '../protocol/page-events.ts';
+import type { BuildShown, EventOf } from '../protocol/page-events.ts';
 
 /** A build as it is given to a session. */
 export type BuildMade = WorkspaceBuild & {
@@ -60,7 +60,7 @@ export class Builds {
   }
 
   /** The builds as a page reads them. */
-  shown(): Extract<EventBody, { kind: 'build' }> {
+  shown(): EventOf<'build'> {
     const running = new Map(this.#taken?.files?.map(({ path, digest }) => [path, digest]));
     const shown = (build: BuildHeld | undefined): BuildShown | undefined =>
       build && {

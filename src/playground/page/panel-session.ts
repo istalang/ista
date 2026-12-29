@@ -14,8 +14,8 @@ import { encodeJson } from '../../definition/formats/codec.ts';
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { Site } from '../../runtime/instance-state.ts';
 import type { Answered } from '../protocol/page-commands.ts';
-import type { WaitShown } from '../protocol/page-events.ts';
-import type { EventOf } from './projection.ts';
+import type { EventOf } from '../protocol/page-events.ts';
+import type { RanBy } from '../protocol/ran-by.ts';
 import type { View } from './view.ts';
 
 /** The `session` of a panel of a stand-in publishing `State`. */
@@ -32,11 +32,12 @@ export interface PanelSession<State = unknown> {
   };
   /** The recorded calls of its own external calls, in the order made. */
   readonly calls: readonly EventOf<'call'>[];
-  /** The selected context. */
-  readonly selection: string | undefined;
-  readonly select: (context: string | undefined) => void;
-  /** The starts and contexts, each with its waits, in the order first heard. */
-  readonly contexts: readonly (EventOf<'context'> & { readonly waits: readonly WaitShown[] })[];
+  /** The start or context selected. */
+  readonly selection: RanBy | undefined;
+  readonly select: (selection: RanBy | undefined) => void;
+  /** The starts, then the contexts, each with its waits, in the order first heard. */
+  readonly starts: readonly EventOf<'start'>[];
+  readonly contexts: readonly EventOf<'context'>[];
   /** The item it was opened at, if another panel opened it at one. */
   readonly item: unknown;
   /** Opens another panel at one of its items. */
@@ -54,6 +55,10 @@ export interface PanelSession<State = unknown> {
   readonly openSource: (location: Site) => void;
 }
 
+/**
+ * A live run's pace as a panel reads it. The run's event keeps the pace apart from its life,
+ * since the pace is the person's and outlives a run; a panel asks only how the run stands.
+ */
 const paceOf = (paused: boolean) => (paused ? 'paused' : 'playing');
 
 /** The session of the panel `panel` of the stand-in `standIn`, as `view` stands. */
@@ -69,10 +74,8 @@ export function panelSessionOf(view: View, standIn: string, panel: string): Pane
     calls: [...viewed.calls.values()].filter((call) => host !== undefined && call.host === host),
     selection: viewed.selection,
     select: view.select,
-    contexts: [...viewed.contexts.values()].map((context) => ({
-      ...context,
-      waits: viewed.waits.get(context.name) ?? [],
-    })),
+    starts: [...viewed.starts.values()],
+    contexts: [...viewed.contexts.values()],
     item: viewed.opened?.panel === panel ? viewed.opened.item : undefined,
     open: view.open,
     start: (function_, arguments_ = []) =>

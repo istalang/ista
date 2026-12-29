@@ -19,11 +19,12 @@
  *   sets it to the real time.
  */
 
-import type { EventBody, TimerNamed } from '../protocol/page-events.ts';
+import type { EventBody, EventOf } from '../protocol/page-events.ts';
+import { sameRan, type TimerNamed } from '../protocol/ran-by.ts';
 import type { Calls } from './run/calls.ts';
 import type { RunnerLink } from './runner-link.ts';
 
-type Next = Extract<EventBody, { kind: 'next' }>['step'];
+type Next = EventOf<'next'>['step'];
 
 interface PacingSeams {
   readonly emit: (event: EventBody) => void;
@@ -72,7 +73,7 @@ export class Pacing {
   #heardTimers(): void {
     const quiet = this.#seams.link()?.quiet;
     if (quiet !== undefined) {
-      this.#timers = quiet.timers.map(({ at, ...timer }) => ({ ...timer, at: Number(at) }));
+      this.#timers = quiet.timers;
     }
   }
 
@@ -195,14 +196,10 @@ export class Pacing {
         this.#now = timer.at;
         this.#tellClock();
       }
-      link.turn({
-        kind: 'fire',
-        timer: { ...timer, at: BigInt(timer.at) },
-        now: BigInt(this.#now),
-      });
-      const isFired = (each: TimerNamed) =>
-        each.instance === timer.instance && each.at === timer.at;
-      this.#timers = this.#timers.filter((each) => !(isFired(each) && each.live === timer.live));
+      link.turn({ kind: 'fire', timer, now: this.#now });
+      this.#timers = this.#timers.filter(
+        (each) => !(sameRan(each.of, timer.of) && each.at === timer.at),
+      );
     }
     this.tell();
   }
@@ -220,7 +217,7 @@ export class Pacing {
   #arrive(at: number): void {
     this.#now = at;
     this.#tellClock();
-    this.#seams.link()?.turn({ kind: 'time', now: BigInt(at) });
+    this.#seams.link()?.turn({ kind: 'time', now: at });
   }
 
   #tellClock(): void {

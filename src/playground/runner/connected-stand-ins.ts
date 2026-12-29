@@ -11,11 +11,12 @@
 
 import { encodeJson } from '../../definition/formats/codec.ts';
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
+import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import type { HostAddress, HostsTogether } from '../../runtime/host/boundary/host-modules.ts';
 import type { Answer } from '../../runtime/instance-state.ts';
 import type { StandInLoaded, Told } from '../protocol/runner-told.ts';
 import { type Base, type PlaygroundPart, standInOf } from './stand-in.ts';
-import { forPage, messageOf } from './told.ts';
+import { forPage } from './told.ts';
 import type { WatchedExterns } from './watched-externs.ts';
 
 type CommandAnswer = Extract<Told, { kind: 'commanded' }>['answer'];
@@ -59,7 +60,7 @@ export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
       try {
         read.part.connect?.(baseOf(read.part, given, handlers, calls));
       } catch (error) {
-        refusals.push(`${host}: its connect threw: ${messageOf(error)}`);
+        refusals.push(`${host}: its connect threw: ${thrownMessage(error)}`);
       }
     }
   }
@@ -74,7 +75,7 @@ export function connectedStandIns(given: StandInsGiven): ConnectedStandIns {
       try {
         return { kind: 'done', result: forPage(await handler(command)) };
       } catch (error) {
-        return { kind: 'threw', message: messageOf(error) };
+        return { kind: 'threw', message: thrownMessage(error) };
       }
     },
     returned: (answer) => {
@@ -108,6 +109,10 @@ function baseOf(
       const number = externs.numberOf(call);
       if (number === undefined) {
         throw new Error(`${standIn} held what is no call of its own still running.`);
+      }
+      if (!externs.waits(call)) {
+        // Its value is its answer, given as its module returns: nothing would ever wait on a hold.
+        throw new Error(`${standIn} held a call that gives no future, which can't be left open.`);
       }
       tell({ kind: 'held', call: number });
       return new Promise<never>(() => undefined);

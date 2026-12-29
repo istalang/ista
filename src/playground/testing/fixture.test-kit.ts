@@ -9,6 +9,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { projectModuleId } from '../../compiler/program/module-ids.ts';
 import { memoryWorkspace } from '../../editor/lsp/memory-workspace.test-kit.ts';
+import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import { testSideRunner } from '../../runtime/host/side-program.test-kit.ts';
@@ -36,7 +37,7 @@ export function mailHost(): HostAddress {
 /** A host module written as `text`, listed as `host`: one a test writes in its own lines. */
 export function writtenHost(host: string, text: string): HostAddress {
   loads += 1;
-  const url = `data:text/javascript;charset=utf-8,${encodeURIComponent(`// ${loads}\n${text}`)}`;
+  const url = textModuleAddress(`// ${loads}\n${text}`);
   return { host, url, path: host, copy: rootCopy };
 }
 

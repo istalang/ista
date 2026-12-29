@@ -23,8 +23,11 @@
  */
 
 import type { BareProgram } from '../../codegen/build/built-module.ts';
+import { decodeJson } from '../../definition/formats/codec.ts';
 import { embeddedTables } from '../../definition/run/run-tables.ts';
-import { hostsTogether } from '../../runtime/host/boundary/host-modules.ts';
+import { textModuleAddress } from '../../foundation/language/names/module-addresses.ts';
+import { thrownMessage } from '../../foundation/structures/thrown.ts';
+import { hostProblemWords, hostsTogether } from '../../runtime/host/boundary/host-modules.ts';
 import type { PacedRun } from '../../runtime/host/entries/paced-run.ts';
 import type { Answer } from '../../runtime/instance-state.ts';
 import { paceLive } from '../../runtime/program.ts';
@@ -36,7 +39,16 @@ import type { Told } from '../protocol/runner-told.ts';
 import type { Ask, Turn } from '../protocol/runner-turns.ts';
 import { type ConnectedStandIns, connectedStandIns } from './connected-stand-ins.ts';
 import { heldClock } from './held-clock.ts';
-import { argumentsOf, callEnd, contextState, logTold, messageOf, startEnd } from './told.ts';
+import {
+  callEnd,
+  contextState,
+  logTold,
+  makerTold,
+  startEnd,
+  timerFired,
+  timerTold,
+  waitTold,
+} from './told.ts';
 import { type WatchedExterns, watchedExterns } from './watched-externs.ts';
 
 type Load = Extract<Turn, { kind: 'load' }>;
@@ -62,8 +74,7 @@ async function loadedBuild(
   imported: Imported,
   send: (told: Told) => void,
 ): Promise<Loaded> {
-  const address = `data:text/javascript;charset=utf-8,${encodeURIComponent(ask.program)}`;
-  const { default: program } = (await imported(address)) as {
+  const { default: program } = (await imported(textModuleAddress(ask.program))) as {
     readonly default: BareProgram<CompiledProgram>;
   };
   const {
@@ -88,14 +99,7 @@ async function loadedBuild(
       }
     },
   });
-  const refusals = [
-    ...problems.map((problem) =>
-      problem.kind === 'unfit'
-        ? problem.problem
-        : `'${problem.host}' implements ${problem.key}, which '${problem.other}' does too.`,
-    ),
-    ...standIns.refusals,
-  ];
+  const refusals = [...problems.map(hostProblemWords), ...standIns.refusals];
   const unanswered = declared
     .filter(({ key, waits }) => !waits && given[key] === undefined)
     .map(({ key }) => key);
@@ -155,7 +159,7 @@ class RunnerLoop {
   }
 
   async #load(ask: { readonly n: number } & Load): Promise<void> {
-    this.#clock.set(ask.now);
+    this.#clock.set(BigInt(ask.now));
     this.#applied = ask.n;
     const held = await loadedBuild(ask, this.#imported, this.#send);
     this.#held = held;
@@ -172,19 +176,31 @@ class RunnerLoop {
         externs: held.externs.externs,
         sited: true,
         reports: {
-          logs: (records) => send({ kind: 'logged', records: records.map(logTold) }),
+          logs: (records) =>
+            send({
+              kind: 'logged',
+              records: records.map((each) => logTold(each, { context: each.instance })),
+            }),
           // Its commit tells the same of it, heard by a call or not.
           panicked: () => undefined,
           committed: ({ instance, parent, own, state, waits }) =>
-            send({ kind: 'committed', instance, parent, own, state: contextState(state), waits }),
-          waiting: (instance, waits) => send({ kind: 'waiting', instance, waits }),
+            send({
+              kind: 'committed',
+              instance,
+              parent: makerTold(parent),
+              own,
+              state: contextState(state),
+              waits: waits.map(waitTold),
+            }),
+          waiting: (start, waits) => send({ kind: 'waiting', start, waits: waits.map(waitTold) }),
           delegated: ({ instance, job, site }) => send({ kind: 'delegated', instance, job, site }),
         },
       },
       { code: held.program.code },
       {
         ended: (start, end) => send({ kind: 'ended', start, end: startEnd(end) }),
-        logged: (record) => send({ kind: 'logged', records: [logTold(record)] }),
+        logged: (record) =>
+          send({ kind: 'logged', records: [logTold(record, { start: record.instance })] }),
         answered: (answer) => this.#returned(answer),
       },
     );
@@ -201,7 +217,7 @@ class RunnerLoop {
   async #admit(): Promise<undefined> {
     const run = this.#run;
     if (this.#turns.length === 0) {
-      const timers = run?.timers() ?? [];
+      const timers = (run?.timers() ?? []).map(timerTold);
       this.#send({ kind: 'quiet', after: this.#applied, timers, running: run?.running ?? [] });
       await new Promise<void>((resolve) => {
         this.#wake = resolve;
@@ -230,11 +246,11 @@ class RunnerLoop {
         await this.#held?.externs.settle(turn.call, turn.outcome);
         return;
       case 'fire':
-        this.#clock.set(turn.now);
-        paced.fire(turn.timer);
+        this.#clock.set(BigInt(turn.now));
+        paced.fire(timerFired(turn.timer));
         return;
       case 'time':
-        this.#clock.set(turn.now);
+        this.#clock.set(BigInt(turn.now));
         return;
       case 'serve':
         this.#stopServing ??= paced.serve(turn.name);
@@ -249,12 +265,15 @@ class RunnerLoop {
     try {
       paced.call(turn.context, request);
     } catch (error) {
-      this.#returned({ call: turn.id, kind: 'panicked', message: messageOf(error), trace: '' });
+      this.#returned({ call: turn.id, kind: 'panicked', message: thrownMessage(error), trace: '' });
     }
   }
 }
 
 /** Runs a runner on `channel`, loading modules through `imported`. */
+/** The arguments a JSON text holds, as a start and a call take them. */
+const argumentsOf = (json: string) => decodeJson(json, undefined, 'exact') as readonly unknown[];
+
 export function runner(
   { send, receive }: Channel<Told, Ask>,
   imported: Imported = (url) => import(/* @vite-ignore */ url),

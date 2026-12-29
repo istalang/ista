@@ -39,7 +39,7 @@ describe('a runner in a thread', () => {
     const { startMain, ended, until } = testing(fixtureBuild(), { runners: threadRunner });
     await startMain();
     const first = await ended();
-    expect(first.contexts.get('main')?.result).toBe('2');
+    expect(first.starts.get('main')?.result).toBe('2');
     expect(first.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
     await startMain();
     const second = await until(
@@ -47,7 +47,7 @@ describe('a runner in a thread', () => {
       ({ run }) => run?.life === 'ended' && run.run !== first.run?.run,
     );
     // The same mail as the first run's, counted from none.
-    expect(second.contexts.get('main')?.result).toBe('2');
+    expect(second.starts.get('main')?.result).toBe('2');
     expect(second.standIns.get('mail')?.state).toMatchObject({ sent: [{}, {}] });
   });
 
@@ -79,6 +79,6 @@ describe('a runner in a thread', () => {
       ({ run }) => run?.life === 'ended' && run.run !== stopped.run?.run,
     );
     expect(again.run?.end).toEqual({ how: 'finished' });
-    expect([...again.contexts.values()].map(({ result }) => result)).toEqual(['7']);
+    expect([...again.starts.values()].map(({ result }) => result)).toEqual(['7']);
   });
 });

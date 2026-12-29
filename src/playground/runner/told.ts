@@ -6,14 +6,15 @@
 
 import { decodeJson, encodeJson } from '../../definition/formats/codec.ts';
 import type { LiveEnd } from '../../definition/run/live-ends.ts';
-import { failureMessage } from '../../foundation/language/failure-messages.ts';
-import type { Commit } from '../../runtime/host/binding.ts';
+import { failureMessage } from '../../foundation/language/failures/failure-messages.ts';
+import type { Commit, Maker } from '../../runtime/host/binding.ts';
+import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
+import type { WaitingTimer } from '../../runtime/host/driving/world-timers.ts';
 import type { Answer, LogRecord } from '../../runtime/instance-state.ts';
-import type { ContextState, LogTold, StartEnd, Told } from '../protocol/runner-told.ts';
-
-/** The arguments a JSON text holds, as a start and a call take them. */
-export const argumentsOf = (json: string) =>
-  decodeJson(json, undefined, 'exact') as readonly unknown[];
+import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
+import type { Wait } from '../../runtime/run/executions/waits.ts';
+import type { RanBy, TimerNamed } from '../protocol/ran-by.ts';
+import type { ContextState, LogTold, StartEnd, Told, WaitTold } from '../protocol/runner-told.ts';
 
 /**
  * `value` as a page reads it: plain JSON, a whole number a number. A stand-in holds the program's
@@ -22,15 +23,44 @@ export const argumentsOf = (json: string) =>
 export const forPage = (value: unknown): unknown =>
   value === undefined ? undefined : decodeJson(encodeJson(value), undefined, 'plain');
 
-export const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
-export const logTold = ({ instance, level, message, fields, site }: LogRecord): LogTold => ({
-  instance,
+/** `record` as told, logged by `by`: a start's come apart from a context's, so the runner knows which. */
+export const logTold = ({ level, message, fields, site }: LogRecord, by: RanBy): LogTold => ({
+  by,
   level,
   message,
   fields: encodeJson(fields ?? null),
   site,
+});
+
+/** What made a context, as told: the runtime's live run is a start here. */
+export const makerTold = (maker: Maker | undefined): RanBy | undefined =>
+  maker && ('live' in maker ? { start: maker.live } : { context: maker.instance });
+
+/** Who made a host's call: the context whose job its live code runs, else who the runtime says. */
+export function callerOf(
+  call: Pick<HostCall, 'instance' | 'effect'>,
+  job: JobLink | undefined,
+): RanBy {
+  if (job !== undefined) {
+    return { context: job.instance };
+  }
+  // Only an instance's call has an effect key (host-natives.ts `HostCall.effect`).
+  return call.effect === undefined ? { start: call.instance } : { context: call.instance };
+}
+
+export const waitTold = (wait: Wait): WaitTold =>
+  wait.kind === 'timer' ? { ...wait, until: Number(wait.until) } : wait;
+
+/** A timer waiting, as told, and as the runtime fires it. */
+export const timerTold = ({ instance, live, at }: WaitingTimer): TimerNamed => ({
+  of: live ? { start: instance } : { context: instance },
+  at: Number(at),
+});
+
+export const timerFired = ({ of, at }: TimerNamed): WaitingTimer => ({
+  instance: 'start' in of ? of.start : of.context,
+  live: 'start' in of,
+  at: BigInt(at),
 });
 
 export function startEnd(end: LiveEnd): StartEnd {

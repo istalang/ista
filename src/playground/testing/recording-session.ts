@@ -4,13 +4,16 @@
  * back what the panel sent, selected, opened and asked of the program.
  */
 
+import { encodeJson } from '../../definition/formats/codec.ts';
 import type { Site } from '../../runtime/instance-state.ts';
 import type { PanelSession } from '../page/panel-session.ts';
+import type { RanBy } from '../protocol/ran-by.ts';
+import { forPage } from '../runner/told.ts';
 
 /** What a panel did with its session. */
 export type PanelDid =
   | { readonly kind: 'send'; readonly command: unknown }
-  | { readonly kind: 'select'; readonly context: string | undefined }
+  | { readonly kind: 'select'; readonly selection: RanBy | undefined }
   | { readonly kind: 'open'; readonly panel: string; readonly item: unknown }
   | { readonly kind: 'start'; readonly function: string; readonly arguments: readonly unknown[] }
   | {
@@ -25,7 +28,7 @@ export type PanelDid =
 export type PanelReads<State> = Partial<
   Pick<
     PanelSession<State>,
-    'state' | 'manifest' | 'run' | 'calls' | 'selection' | 'contexts' | 'item'
+    'state' | 'manifest' | 'run' | 'calls' | 'selection' | 'starts' | 'contexts' | 'item'
   >
 >;
 
@@ -58,13 +61,17 @@ export function recordingSession<State = unknown>(
       run: { life: 'none', build: undefined },
       calls: [],
       selection: undefined,
+      starts: [],
       contexts: [],
       item: undefined,
       ...reads,
       send: (command) =>
-        Promise.resolve({ kind: 'done', result: answered(done({ kind: 'send', command })) }),
-      select: (context) => {
-        done({ kind: 'select', context });
+        Promise.resolve({
+          kind: 'done',
+          result: forPage(answered(done({ kind: 'send', command }))),
+        }),
+      select: (selection) => {
+        done({ kind: 'select', selection });
       },
       open: (panel, item) => {
         done({ kind: 'open', panel, item });
@@ -77,7 +84,7 @@ export function recordingSession<State = unknown>(
         const call = done({ kind: 'call', context, function: function_, arguments: arguments_ });
         return Promise.resolve({
           kind: 'done',
-          result: { json: JSON.stringify(answered(call) ?? null) },
+          result: { json: encodeJson(answered(call) ?? null) },
         });
       },
       openSource: (location) => {

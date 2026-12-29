@@ -1,9 +1,10 @@
 /**
  * What a runner tells its session, and the rules of all the two say to each other
  * (docs/work/playground/design.md §3; what the session asks is runner-turns.ts): the same in
- * a worker thread and in a web worker, as messages a structured clone carries, so a time is the
- * runtime's `bigint` here, and a program's value its canonical JSON text
- * (definition/formats/codec.ts), exact at any integer size.
+ * a worker thread and in a web worker, as messages a structured clone carries. A time is a number
+ * of milliseconds since the Unix epoch and a program's value its canonical JSON text
+ * (definition/formats/codec.ts), as in the page's protocol: the runner alone turns each from and
+ * to the runtime's (runner/told.ts), so nothing above it converts.
  *
  * - **The session asks, the runner tells.** An ask that is a turn of the program is numbered, and
  *   applied one at a time, each only once nothing is ready. `quiet` says the last one applied, so a
@@ -20,6 +21,7 @@ import type { Site } from '../../runtime/instance-state.ts';
 import type { JobLink } from '../../runtime/natives/instance-capabilities.ts';
 import type { Wait } from '../../runtime/run/executions/waits.ts';
 import type { JsonText } from './json-text.ts';
+import type { RanBy, TimerNamed } from './ran-by.ts';
 
 /**
  * How an external call is answered: with a value, the failure its type expects being one (a
@@ -51,12 +53,12 @@ export interface CallWords {
   readonly answeredBy?: string;
 }
 
-/** A run waiting on a timer, as the runtime orders them (runtime/host/driving/world-timers.ts). */
-export interface TimerWaiting {
-  readonly instance: string;
-  readonly live: boolean;
-  readonly at: bigint;
-}
+/** A wait as the runtime tells it (`Wait`), a timer's due time in milliseconds. */
+export type WaitTold = Wait extends infer Each
+  ? Each extends { readonly kind: 'timer' }
+    ? Omit<Each, 'until'> & { readonly until: number }
+    : Each
+  : never;
 
 /** How a start ended. */
 export type StartEnd =
@@ -83,7 +85,7 @@ type AppRequest =
 
 /** A log record as it crosses: its fields as JSON text. */
 export interface LogTold {
-  readonly instance: string;
+  readonly by: RanBy;
   readonly level: 'debug' | 'info' | 'warn' | 'error';
   readonly message: string;
   readonly fields: JsonText;
@@ -127,7 +129,8 @@ export type Told =
       readonly call: number;
       readonly key: string;
       readonly arguments: JsonText;
-      readonly instance: string;
+      /** The start whose live code made it, or the context whose own code or job did. */
+      readonly by: RanBy;
       readonly job: JobLink | undefined;
       readonly site: Site | undefined;
       readonly waits: boolean;
@@ -150,13 +153,13 @@ export type Told =
   | {
       readonly kind: 'committed';
       readonly instance: string;
-      readonly parent: string | undefined;
+      readonly parent: RanBy | undefined;
       readonly own: boolean;
       readonly state: ContextState;
-      readonly waits: readonly Wait[];
+      readonly waits: readonly WaitTold[];
     }
-  /** Where a live run's calls wait now. */
-  | { readonly kind: 'waiting'; readonly instance: string; readonly waits: readonly Wait[] }
+  /** Where a start's calls wait now. */
+  | { readonly kind: 'waiting'; readonly start: string; readonly waits: readonly WaitTold[] }
   | { readonly kind: 'logged'; readonly records: readonly LogTold[] }
   /** A start ended; the run goes on. */
   | { readonly kind: 'ended'; readonly start: string; readonly end: StartEnd }
@@ -176,6 +179,6 @@ export type Told =
   | {
       readonly kind: 'quiet';
       readonly after: number;
-      readonly timers: readonly TimerWaiting[];
+      readonly timers: readonly TimerNamed[];
       readonly running: readonly string[];
     };

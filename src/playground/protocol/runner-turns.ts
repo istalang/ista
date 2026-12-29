@@ -7,7 +7,8 @@
 import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
 import type { JsonText } from './json-text.ts';
-import type { Outcome, TimerWaiting } from './runner-told.ts';
+import type { TimerNamed } from './ran-by.ts';
+import type { Outcome } from './runner-told.ts';
 
 /** A turn of the program, numbered by the session as it sends it. */
 export type Turn =
@@ -20,7 +21,7 @@ export type Turn =
       readonly program: string;
       readonly interface: ProgramInterface;
       readonly hosts: readonly HostAddress[];
-      readonly now: bigint;
+      readonly now: number;
     }
   /** Start `function` as the live run `name`. */
   | {
@@ -40,9 +41,9 @@ export type Turn =
   /** The only way an answer reaches the program, a module's or a person's. */
   | { readonly kind: 'settle'; readonly call: number; readonly outcome: Outcome }
   /** Let one run's timers due by `at` through, the clock at `now`. */
-  | { readonly kind: 'fire'; readonly timer: TimerWaiting; readonly now: bigint }
+  | { readonly kind: 'fire'; readonly timer: TimerNamed; readonly now: number }
   /** Move the clock. */
-  | { readonly kind: 'time'; readonly now: bigint }
+  | { readonly kind: 'time'; readonly now: number }
   /** Keep the contexts running while no live code of the program's does, served by the live run `name`. */
   | { readonly kind: 'serve'; readonly name: string };
 

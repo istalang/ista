@@ -1,7 +1,8 @@
 /**
- * What a session records of one run (docs/work/playground/design.md §2.5): its external calls
- * (calls.ts), its starts and contexts (contexts.ts), its logs, and its stand-ins as they stand. A
- * clean start makes a new one, so nothing of a run outlives it here.
+ * What a session keeps of one run (docs/work/playground/design.md §2.5): its external calls
+ * (calls.ts), its starts and contexts (starts-and-contexts.ts), its logs, and its stand-ins as
+ * they stand. A clean start makes a new one, so nothing of a run outlives it here. (The statement
+ * record, protocol/record-protocol.ts, is another thing: a stream's steps, kept by its own part.)
  *
  * - **A stand-in is known once its runner loaded** (`loaded`), with which host implements each
  *   extern: a call's host and its stand-in are read from that, whoever answers it.
@@ -14,12 +15,12 @@ import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { BuildHeld } from '../builds.ts';
 import { answerCheckOf } from './answer-check.ts';
 import { Calls } from './calls.ts';
-import { Contexts } from './contexts.ts';
+import { StartsAndContexts } from './starts-and-contexts.ts';
 
 type Loaded = Extract<Told, { kind: 'loaded' }>;
 
-/** What the runner tells that is of the record. */
-export type ToldOfRecord = Extract<
+/** What the runner tells that is kept of the run. */
+export type ToldOfRun = Extract<
   Told,
   {
     kind:
@@ -38,7 +39,7 @@ export type ToldOfRecord = Extract<
   }
 >;
 
-interface RecordSeams {
+interface KeptSeams {
   readonly emit: (event: EventBody) => void;
   /** The session's clock. */
   readonly now: () => number;
@@ -53,14 +54,14 @@ interface StandIn {
   needsPerson: boolean;
 }
 
-export class RunRecord {
+export class RunKept {
   readonly calls: Calls;
-  readonly contexts: Contexts;
-  readonly #seams: RecordSeams;
+  readonly standing: StartsAndContexts;
+  readonly #seams: KeptSeams;
   readonly #standIns = new Map<string, StandIn>();
   #loaded: Loaded | undefined;
 
-  constructor(seams: RecordSeams) {
+  constructor(seams: KeptSeams) {
     this.#seams = seams;
     const { emit, now, build } = seams;
     this.calls = new Calls({
@@ -69,7 +70,7 @@ export class RunRecord {
       check: build === undefined ? () => undefined : answerCheckOf(build.interface),
       implementer: (key) => this.#implementer(key),
     });
-    this.contexts = new Contexts({
+    this.standing = new StartsAndContexts({
       emit,
       now,
       calls: this.calls,
@@ -101,7 +102,7 @@ export class RunRecord {
 
   /** Whether nothing of the run goes on, or waits for the person. */
   get isOver(): boolean {
-    return this.contexts.allAtRest && this.calls.allEnded && !this.needsPerson;
+    return this.standing.allAtRest && this.calls.allEnded && !this.needsPerson;
   }
 
   hasStandIn(id: string): boolean {
@@ -117,8 +118,8 @@ export class RunRecord {
     }
   }
 
-  /** Records what the runner told. */
-  heard(told: ToldOfRecord): void {
+  /** Keeps what the runner told. */
+  heard(told: ToldOfRun): void {
     switch (told.kind) {
       case 'published':
         this.#standInChanged(told.standIn, { state: told.state });
@@ -128,7 +129,7 @@ export class RunRecord {
         return;
       case 'called':
         this.calls.called(told);
-        this.contexts.callChanged(told.job?.instance ?? told.instance);
+        this.standing.callChanged(told.by);
         return;
       case 'described':
         this.calls.described(told.call, told.words);
@@ -146,24 +147,38 @@ export class RunRecord {
         this.calls.delegated(told.instance, told.job, told.site);
         return;
       case 'committed':
-        this.contexts.committed(told);
+        this.standing.committed(told);
         return;
       case 'waiting':
-        this.contexts.waiting(told.instance, told.waits);
+        this.standing.waiting(told.start, told.waits);
         return;
       case 'logged':
         this.#logged(told.records);
         return;
       default:
-        this.contexts.ended(told.start, told.end);
+        this.standing.ended(told.start, told.end);
     }
   }
 
   #logged(records: Extract<Told, { kind: 'logged' }>['records']): void {
     const at = this.#seams.now();
-    for (const { instance, level, message, fields, site } of records) {
-      this.#seams.emit({ kind: 'log', level, text: message, fields, context: instance, at, site });
+    for (const { by, level, message, fields, site } of records) {
+      this.#seams.emit({ kind: 'log', level, text: message, fields, by, at, site });
     }
+  }
+
+  /** The stand-in `standIn` has `text` to say of its own, which no code of the program logged. */
+  standInSaid(standIn: string, text: string): void {
+    const at = this.#seams.now();
+    this.#seams.emit({
+      kind: 'log',
+      level: 'error',
+      text,
+      fields: '{}',
+      by: { standIn },
+      at,
+      site: undefined,
+    });
   }
 
   /** The host that implements the extern `key`, and its stand-in's id if it is one. */

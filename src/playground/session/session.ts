@@ -15,22 +15,22 @@
  * - **Contexts go on after the starts return:** once no start runs and a context still does, the
  *   runner is asked to serve them, until the next start.
  * - **A new good build is taken by itself while nothing has run,** and offered otherwise.
- * - Each part keeps its own record and tells its own events: the calls (run/calls.ts), the starts
- *   and contexts (run/contexts.ts), the pace and the clock (pacing.ts), the builds (builds.ts).
+ * - Each part keeps its own state and tells its own events: the calls (run/calls.ts), the starts
+ *   and contexts (run/starts-and-contexts.ts), the pace and the clock (pacing.ts), the builds (builds.ts).
  *   This module routes what the runner tells and what a page commands between them.
  */
 
 import type { JsonText } from '../protocol/json-text.ts';
-import type { Answered, CommandKind, Commands } from '../protocol/page-commands.ts';
+import type { Answered, CommandKind, CommandOf, Commands } from '../protocol/page-commands.ts';
 import type { EventBody, Hello, RunEnd, SessionEvent } from '../protocol/page-events.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
 import { type BuildHeld, type BuildMade, Builds } from './builds.ts';
-import { type CommandOf, done, refused } from './command-answers.ts';
+import { done, refused } from './command-answers.ts';
 import { EventLog } from './event-log.ts';
 import { Pacing } from './pacing.ts';
 import { ContextCalls } from './run/context-calls.ts';
-import { RunRecord } from './run/run-record.ts';
+import { RunKept } from './run/run-kept.ts';
 import { RunnerLink, type Watching } from './runner-link.ts';
 import { doneByShell, type RecordReader, readOfRecord, type Shell } from './shell-commands.ts';
 
@@ -50,6 +50,26 @@ interface Runner {
   readonly loaded: Promise<void>;
 }
 
+/**
+ * The run as it stands. Before the first start it has a runner once a build is taken, loaded and
+ * showing its stand-ins; an ended one has none, its runner killed as it ended.
+ */
+type Run =
+  | { readonly life: 'none'; readonly runner: Runner | undefined }
+  | {
+      readonly life: 'live';
+      readonly runner: Runner;
+      /** How many starts it took, which names each but `main`. */
+      starts: number;
+      /** Whether its runner serves the contexts, no start running. */
+      isServing: boolean;
+      /** The call a crash was let through to, which ends the run once the program has it. */
+      crashed: number | undefined;
+    }
+  | { readonly life: 'ended'; readonly end: RunEnd };
+
+const runnerOf = (run: Run): Runner | undefined => (run.life === 'ended' ? undefined : run.runner);
+
 /** The name of the live run that serves a run's contexts while no start does. */
 const servingName = 'playground';
 
@@ -58,15 +78,10 @@ export class Session {
   readonly #log: EventLog;
   readonly #builds = new Builds();
   readonly #pacing: Pacing;
-  #record: RunRecord;
-  #runner: Runner | undefined;
-  #run = 0;
-  #life: 'none' | 'live' | 'ended' = 'none';
-  #end: RunEnd | undefined;
-  #starts = 0;
-  #isServing = false;
-  /** The call a crash was let through to, which ends the run once the program has it. */
-  #crashed: number | undefined;
+  #kept: RunKept;
+  #run: Run = { life: 'none', runner: undefined };
+  /** The run's number: another at each clean state. */
+  #number = 0;
   readonly #contextCalls = new ContextCalls();
   readonly #panelAttempts = new Map<string, number>();
 
@@ -75,14 +90,16 @@ export class Session {
     this.#log = new EventLog(seams.id);
     this.#pacing = new Pacing({
       emit: this.#tell,
-      calls: () => this.#record.calls,
-      link: () => (this.#life === 'ended' ? undefined : this.#runner?.link),
-      needsPerson: () => this.#record.needsPerson,
+      calls: () => this.#kept.calls,
+      link: () => runnerOf(this.#run)?.link,
+      needsPerson: () => this.#kept.needsPerson,
       crashed: (call) => {
-        this.#crashed = call;
+        if (this.#run.life === 'live') {
+          this.#run.crashed = call;
+        }
       },
     });
-    this.#record = this.#newRecord();
+    this.#kept = this.#newKept();
     this.#clean();
   }
 
@@ -93,7 +110,7 @@ export class Session {
   /** A build was made: taken at once while nothing has run, else offered, or only told. */
   made(build: BuildMade): void {
     this.#builds.made(build);
-    if (build.kind === 'built' && this.#life === 'none' && this.#builds.take()) {
+    if (build.kind === 'built' && this.#run.life === 'none' && this.#builds.take()) {
       this.#clean();
     }
     this.#tell(this.#builds.shown());
@@ -113,8 +130,8 @@ export class Session {
 
   /** Ends the session: its runner is killed, and nothing more is told. */
   close(): void {
-    this.#runner?.link.kill();
-    this.#runner = undefined;
+    runnerOf(this.#run)?.link.kill();
+    this.#run = { life: 'none', runner: undefined };
   }
 
   /** Does `command`, sent for the session `session`. */
@@ -139,16 +156,14 @@ export class Session {
     ) => Promise<Answered<Kind>> | Answered<Kind>;
   } = {
     start: ({ function: function_, arguments: passed }) => this.#start(function_, passed),
-    call: (command) => {
-      const runner = this.#life === 'live' ? this.#runner : undefined;
-      return runner === undefined
-        ? refused('No run lives to call into.')
-        : this.#contextCalls.ask(runner.link, command);
-    },
+    call: (command) =>
+      this.#run.life === 'live'
+        ? this.#contextCalls.ask(this.#run.runner.link, command)
+        : refused('No run lives to call into.'),
     answer: ({ call, outcome }) => {
       const why =
-        this.#life === 'live'
-          ? this.#record.calls.answeredByPerson(call, outcome)
+        this.#run.life === 'live'
+          ? this.#kept.calls.answeredByPerson(call, outcome)
           : 'No run lives.';
       this.#pacing.pace();
       return why === undefined ? done(undefined) : refused(why);
@@ -164,7 +179,7 @@ export class Session {
     step: () => this.#paced(() => this.#pacing.step()),
     clock: ({ move }) => this.#paced(() => this.#pacing.moveTo(this.#movedTo(move))),
     stop: () => {
-      if (this.#runner === undefined || this.#life === 'ended') {
+      if (runnerOf(this.#run) === undefined) {
         return refused('Nothing runs.');
       }
       this.#ended({ how: 'stopped' });
@@ -179,22 +194,22 @@ export class Session {
       return done(undefined);
     },
     tryAgain: () => {
-      if (this.#life === 'live') {
+      if (this.#run.life === 'live') {
         return refused('A run lives: stop it first.');
       }
       this.#clean();
       return done(undefined);
     },
     standIn: async ({ id, command }) => {
-      const runner = this.#life === 'ended' ? undefined : this.#runner;
-      if (runner === undefined || !this.#record.hasStandIn(id)) {
+      const runner = runnerOf(this.#run);
+      if (runner === undefined || !this.#kept.hasStandIn(id)) {
         return refused(`No stand-in '${id}' takes commands: its run ended, or none is loaded.`);
       }
       const answer = await runner.link.command(id, command);
       // A run over but for this command ends now that it is answered.
       const { quiet } = runner.link;
-      if (quiet !== undefined && runner === this.#runner && this.#life === 'live') {
-        this.#quiet(runner, quiet.running);
+      if (quiet !== undefined && runnerOf(this.#run) === runner) {
+        this.#quiet(quiet.running);
       }
       return answer.kind === 'done' ? done(answer.result) : refused(answer.message);
     },
@@ -229,23 +244,27 @@ export class Session {
       return refused(`The program has no start keyed '${function_}'.`);
     }
     const isMain = function_ === taken.main;
-    if (this.#life === 'ended' || (this.#life === 'live' && isMain) || this.#runner === undefined) {
+    if (runnerOf(this.#run) === undefined || (this.#run.life === 'live' && isMain)) {
       this.#clean();
     }
-    const runner = this.#runner;
+    const runner = runnerOf(this.#run);
     await runner?.loaded;
-    if (runner === undefined || runner !== this.#runner || this.#life === 'ended') {
+    if (runner === undefined || runner !== runnerOf(this.#run)) {
       return refused('The run it was to start in ended first.');
     }
-    const { refusal } = this.#record;
+    const { refusal } = this.#kept;
     if (refusal !== undefined) {
       return refused(`Nothing was started. ${refusal}`);
     }
-    this.#starts += 1;
-    const name = isMain ? 'main' : `${function_}#${this.#starts}`;
-    this.#life = 'live';
-    this.#isServing = false;
-    this.#record.contexts.started(name, function_);
+    const live =
+      this.#run.life === 'live'
+        ? this.#run
+        : { life: 'live' as const, runner, starts: 0, isServing: false, crashed: undefined };
+    live.starts += 1;
+    live.isServing = false;
+    this.#run = live;
+    const name = isMain ? 'main' : `${function_}#${live.starts}`;
+    this.#kept.standing.started(name, function_);
     runner.link.turn({ kind: 'start', name, function: function_, arguments: passed });
     this.#tellRun();
     return done({ name });
@@ -253,29 +272,20 @@ export class Session {
 
   /** A clean state: a new run number, a new runner loading the build in use, the clock at the real time. */
   #clean(): void {
-    this.#runner?.link.kill();
+    runnerOf(this.#run)?.link.kill();
     this.#contextCalls.lose();
     this.#log.dropRun();
-    this.#run += 1;
-    this.#life = 'none';
-    this.#end = undefined;
-    this.#starts = 0;
-    this.#isServing = false;
-    this.#crashed = undefined;
-    this.#runner = undefined;
-    this.#record = this.#newRecord();
+    this.#number += 1;
+    this.#kept = this.#newKept();
     const { taken } = this.#builds;
-    const now = this.#seams.realNow();
-    if (taken !== undefined) {
-      this.#runner = this.#loading(taken);
-    }
+    this.#run = { life: 'none', runner: taken && this.#loading(taken) };
     this.#tellRun();
-    this.#pacing.restart(now);
+    this.#pacing.restart(this.#seams.realNow());
     this.#pacing.tell();
   }
 
-  #newRecord(): RunRecord {
-    return new RunRecord({
+  #newKept(): RunKept {
+    return new RunKept({
       emit: this.#tell,
       now: () => this.#pacing.now,
       build: this.#builds.taken,
@@ -290,7 +300,7 @@ export class Session {
         this.#seams.runners(),
         this.#seams,
         (told) => {
-          if (this.#runner === runner) {
+          if (runnerOf(this.#run) === runner) {
             this.#heard(runner, told, loaded);
           }
         },
@@ -301,7 +311,7 @@ export class Session {
       }),
     };
     const { module, interface: described, hosts } = build;
-    const now = BigInt(this.#seams.realNow());
+    const now = this.#seams.realNow();
     runner.link.turn({ kind: 'load', program: module, interface: described, hosts, now });
     return runner;
   }
@@ -313,7 +323,7 @@ export class Session {
         // The link's own (runner-link.ts).
         return;
       case 'loaded':
-        this.#record.wasLoaded(told);
+        this.#kept.wasLoaded(told);
         this.#tellRun();
         loaded();
         return;
@@ -323,7 +333,7 @@ export class Session {
         return;
       case 'requested':
         if (told.request.kind === 'start') {
-          this.#start(told.request.function, told.request.arguments).catch(() => undefined);
+          this.#startedFor(told.standIn, told.request.function, told.request.arguments);
         } else {
           runner.link.turn(told.request);
         }
@@ -332,10 +342,10 @@ export class Session {
         this.#contextCalls.returned(told.id, told.end);
         return;
       case 'quiet':
-        this.#quiet(runner, told.running);
+        this.#quiet(told.running);
         return;
       default:
-        this.#record.heard(told);
+        this.#kept.heard(told);
         if (told.kind === 'ended' && told.start === 'main' && told.end.kind === 'failed') {
           this.#mainFailed(told.end);
         }
@@ -343,28 +353,37 @@ export class Session {
     }
   }
 
+  /** Makes the start a stand-in's host half asked for; a refusal is told as its own words. */
+  async #startedFor(standIn: string, function_: string, passed: JsonText): Promise<void> {
+    const answer = await this.#start(function_, passed);
+    if (answer.kind === 'refused') {
+      this.#kept.standInSaid(standIn, `Its start of ${function_} was refused: ${answer.why}`);
+    }
+  }
+
   /** `main` failed: the run ends as its panic, unless a crash let through is what failed it. */
   #mainFailed({ message, trace }: { readonly message: string; readonly trace: string }): void {
-    if (this.#crashed === undefined) {
+    if (this.#run.life === 'live' && this.#run.crashed === undefined) {
       this.#ended({ how: 'panicked', start: 'main', message, trace });
     }
   }
 
   /** The runner is quiet: the run ends if it is over, is served if only contexts go on, and is paced. */
-  #quiet(runner: Runner, running: readonly string[]): void {
-    if (this.#life === 'live') {
-      if (this.#crashed !== undefined) {
-        this.#ended({ how: 'crashed', call: this.#crashed });
+  #quiet(running: readonly string[]): void {
+    const run = this.#run;
+    if (run.life === 'live') {
+      if (run.crashed !== undefined) {
+        this.#ended({ how: 'crashed', call: run.crashed });
         return;
       }
-      const isOver = running.length === 0 && this.#record.isOver && !runner.link.isCommanding;
-      if (isOver) {
+      const isIdle = running.length === 0;
+      if (isIdle && this.#kept.isOver && !run.runner.link.isCommanding) {
         this.#ended({ how: 'finished' });
         return;
       }
-      if (running.length === 0 && !this.#isServing && this.#record.contexts.anyContextGoing) {
-        this.#isServing = true;
-        runner.link.turn({ kind: 'serve', name: servingName });
+      if (isIdle && !run.isServing && this.#kept.standing.anyContextGoing) {
+        run.isServing = true;
+        run.runner.link.turn({ kind: 'serve', name: servingName });
         return;
       }
     }
@@ -373,24 +392,24 @@ export class Session {
 
   /** The run ended as `end` says: its runner is killed, and what was told of it stays. */
   #ended(end: RunEnd): void {
-    this.#life = 'ended';
-    this.#end = end;
-    this.#runner?.link.kill();
+    runnerOf(this.#run)?.link.kill();
+    this.#run = { life: 'ended', end };
     this.#contextCalls.lose();
     this.#tellRun();
   }
 
   #tellRun(): void {
-    const { unanswered = [], refusals = [] } = this.#record.loaded ?? {};
+    const run = this.#run;
+    const { unanswered = [], refusals = [] } = this.#kept.loaded ?? {};
     const isRefused = unanswered.length + refusals.length > 0;
-    const busySince = this.#life === 'ended' ? undefined : this.#runner?.link.busySince;
+    const busySince = runnerOf(run)?.link.busySince;
     this.#tell({
       kind: 'run',
-      run: this.#run,
-      life: this.#life,
+      run: this.#number,
+      life: run.life,
       paused: this.#pacing.paused,
       build: this.#builds.taken?.number,
-      ...(this.#end === undefined ? {} : { end: this.#end }),
+      ...(run.life === 'ended' ? { end: run.end } : {}),
       ...(isRefused ? { refused: { unanswered, refusals } } : {}),
       ...(busySince === undefined ? {} : { busySince }),
     });

@@ -13,11 +13,12 @@
  */
 
 import type { Site } from '../../../runtime/instance-state.ts';
-import type { Answerer, EventBody } from '../../protocol/page-events.ts';
+import type { Answerer, EventOf } from '../../protocol/page-events.ts';
+import { type RanBy, sameRan } from '../../protocol/ran-by.ts';
 import type { CallWords, Outcome, Told } from '../../protocol/runner-told.ts';
 import type { AnswerCheck } from './answer-check.ts';
 
-type CallShown = Extract<EventBody, { kind: 'call' }>;
+type CallShown = EventOf<'call'>;
 type Called = Extract<Told, { kind: 'called' }>;
 
 /** What the calls read of their session. */
@@ -68,17 +69,21 @@ export class Calls {
     return this.#calls.get(call);
   }
 
-  /** The open call `context` waits on: its own of the extern `key`, or its job `job`'s. */
+  /**
+   * The open call `by` waits on: its own of the extern `key`, or the one its job `job` made, which
+   * only a context has.
+   */
   awaitedBy(
-    context: string,
+    by: RanBy,
     on: { readonly key: string } | { readonly job: number },
   ): CallShown | undefined {
+    const delegated = 'job' in on && 'context' in by ? jobKey(by.context, on.job) : undefined;
     return [...this.#calls.values()].findLast(
       (call) =>
         (call.state === 'open' || call.state === 'held') &&
         ('key' in on
-          ? call.context === context && call.key === on.key
-          : this.#jobs.get(call.call) === jobKey(context, on.job)),
+          ? sameRan(call.by, by) && call.key === on.key
+          : delegated !== undefined && this.#jobs.get(call.call) === delegated),
     );
   }
 
@@ -86,7 +91,7 @@ export class Calls {
     this.#delegations.set(jobKey(instance, job), site);
   }
 
-  called({ call, key, arguments: passed, instance, job, site, waits }: Called): void {
+  called({ call, key, arguments: passed, by, job, site, waits }: Called): void {
     const delegated = job === undefined ? undefined : jobKey(job.instance, job.job);
     if (delegated !== undefined) {
       this.#jobs.set(call, delegated);
@@ -101,7 +106,7 @@ export class Calls {
       arguments: passed,
       asked: this.#seams.now(),
       host: this.#seams.implementer(key)?.host,
-      context: job?.instance ?? instance,
+      by,
       site: site ?? (delegated === undefined ? undefined : this.#delegations.get(delegated)),
     });
   }

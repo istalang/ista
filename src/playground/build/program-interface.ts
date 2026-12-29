@@ -11,7 +11,7 @@
 import type { DescribedBuild } from '../../compiler/compile.ts';
 import type { LiveEnd } from '../../definition/run/live-ends.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
-import { failureMessage } from '../../foundation/language/failure-messages.ts';
+import { failureMessage } from '../../foundation/language/failures/failure-messages.ts';
 
 /** The interface `described`, its leaves written by a run of their side program on `runner`. */
 export function programInterface(

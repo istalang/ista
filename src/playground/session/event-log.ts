@@ -15,7 +15,7 @@
  *   drop: the events of the new run say it began.
  */
 
-import type { EventBody, Hello, SessionEvent } from '../protocol/page-events.ts';
+import type { EventBody, EventOf, Hello, SessionEvent } from '../protocol/page-events.ts';
 
 type Heard = (event: Hello | SessionEvent) => void;
 
@@ -29,12 +29,12 @@ const standingOf: { readonly [Kind in EventBody['kind']]?: (event: never) => str
   next: () => '',
   clock: () => '',
   timer: () => '',
-  context: ({ name }: Extract<EventBody, { kind: 'context' }>) => name,
-  wait: ({ context }: Extract<EventBody, { kind: 'wait' }>) => context,
-  call: ({ call }: Extract<EventBody, { kind: 'call' }>) => String(call),
-  standIn: ({ standIn }: Extract<EventBody, { kind: 'standIn' }>) => standIn,
-  record: ({ stream }: Extract<EventBody, { kind: 'record' }>) => stream,
-  panel: ({ panel }: Extract<EventBody, { kind: 'panel' }>) => panel,
+  start: ({ name }: EventOf<'start'>) => name,
+  context: ({ name }: EventOf<'context'>) => name,
+  call: ({ call }: EventOf<'call'>) => String(call),
+  standIn: ({ standIn }: EventOf<'standIn'>) => standIn,
+  record: ({ stream }: EventOf<'record'>) => stream,
+  panel: ({ panel }: EventOf<'panel'>) => panel,
 };
 
 /** The kinds whose standing outlives a run. */
@@ -107,8 +107,8 @@ export class EventLog {
 
   /** The events after the one `after` names, while the log holds the very next; else undefined. */
   #following(after: string | undefined): readonly SessionEvent[] | undefined {
-    const [session, number] = after?.split(':') ?? [];
-    const heardLast = Number(number);
+    const heardLast = after === undefined ? Number.NaN : numberOf({ id: after });
+    const session = after?.slice(0, after.lastIndexOf(':'));
     if (session !== this.#session || !Number.isInteger(heardLast) || heardLast > this.#count) {
       return undefined;
     }
@@ -121,4 +121,6 @@ export class EventLog {
   }
 }
 
-const numberOf = ({ id }: SessionEvent): number => Number(id.slice(id.lastIndexOf(':') + 1));
+/** The number of the event `id` names: what follows its last colon, a session's id holding any. */
+const numberOf = ({ id }: Pick<SessionEvent, 'id'>): number =>
+  Number(id.slice(id.lastIndexOf(':') + 1));

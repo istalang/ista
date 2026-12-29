@@ -11,7 +11,8 @@
  */
 
 import type { JsonText } from './json-text.ts';
-import type { SourceSpan, TimerNamed } from './page-events.ts';
+import type { SourceSpan } from './page-events.ts';
+import type { TimerNamed } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record-protocol.ts';
 import type { Outcome } from './runner-told.ts';
 
@@ -84,10 +85,10 @@ export interface Commands {
 
 export type CommandKind = keyof Commands;
 
-/** A command as a page sends it. */
-export type Command = {
-  [Kind in CommandKind]: { readonly kind: Kind } & Commands[Kind]['command'];
-}[CommandKind];
+/** A command of kind `Kind` as a page sends it; of any kind, with none named. */
+export type CommandOf<Kind extends CommandKind = CommandKind> = {
+  [Each in Kind]: { readonly kind: Each } & Commands[Each]['command'];
+}[Kind];
 
 /** How a command of kind `Kind` was answered. */
 export type Answered<Kind extends CommandKind = CommandKind> =

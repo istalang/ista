@@ -10,16 +10,17 @@
  * - The state is immutable: each event gives a new one, sharing what it didn't change.
  */
 
-import type { EventBody, Hello, SessionEvent } from '../protocol/page-events.ts';
+import type { EventOf, Hello, SessionEvent } from '../protocol/page-events.ts';
 
 /** What a run told, dropped with it. */
 interface RunHeld {
   readonly next: EventOf<'next'> | undefined;
   readonly clock: number | undefined;
   readonly timers: EventOf<'timer'>['timers'];
-  /** The starts and contexts, by name, in the order first heard. */
+  /** The starts, by name, in the order first heard. */
+  readonly starts: ReadonlyMap<string, EventOf<'start'>>;
+  /** The contexts, by name, in the order first heard: a start may bear a context's name. */
   readonly contexts: ReadonlyMap<string, EventOf<'context'>>;
-  readonly waits: ReadonlyMap<string, EventOf<'wait'>['waits']>;
   readonly saves: readonly EventOf<'save'>[];
   /** The external calls, by number. */
   readonly calls: ReadonlyMap<number, EventOf<'call'>>;
@@ -44,8 +45,8 @@ const noRun: RunHeld = {
   next: undefined,
   clock: undefined,
   timers: [],
+  starts: new Map(),
   contexts: new Map(),
-  waits: new Map(),
   saves: [],
   calls: new Map(),
   logs: [],
@@ -88,10 +89,10 @@ function folded(held: Projected, event: SessionEvent): Projected {
       return { ...held, clock: event.now };
     case 'timer':
       return { ...held, timers: event.timers };
+    case 'start':
+      return { ...held, starts: withEntry(held.starts, event.name, event) };
     case 'context':
       return { ...held, contexts: withEntry(held.contexts, event.name, event) };
-    case 'wait':
-      return { ...held, waits: withEntry(held.waits, event.context, event.waits) };
     case 'save':
       return { ...held, saves: [...held.saves, event] };
     case 'call':
@@ -106,6 +107,3 @@ function folded(held: Projected, event: SessionEvent): Projected {
       return { ...held, panels: withEntry(held.panels, event.panel, event.attempt) };
   }
 }
-
-/** The event of kind `Kind`. */
-export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { readonly kind: Kind }>;

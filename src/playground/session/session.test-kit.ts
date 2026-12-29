@@ -6,7 +6,8 @@
 
 import { sessionTransport } from '../page/session-transport.ts';
 import { type Viewed, viewOf } from '../page/view.ts';
-import type { Answered, CommandKind, Commands } from '../protocol/page-commands.ts';
+import type { Answered, CommandKind, CommandOf, Commands } from '../protocol/page-commands.ts';
+import type { Standing } from '../protocol/page-events.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import { pairedRunner } from '../runner/paired-runner.test-kit.ts';
 import type { BuildMade } from './builds.ts';
@@ -51,10 +52,11 @@ export function sessionTest(
       };
       const timer = setTimeout(() => {
         stop();
-        const { run, calls, contexts } = view.get();
+        const { run, calls, starts, contexts } = view.get();
         const held = JSON.stringify({
           run,
           calls: [...calls.values()],
+          starts: [...starts.values()],
           contexts: [...contexts.values()],
         });
         reject(new Error(`Waited for ${what}, which never stood. Held: ${held}`));
@@ -64,7 +66,7 @@ export function sessionTest(
     });
   /** Sends `command`; its result, or a failure saying how it was refused. */
   const done = async <Kind extends CommandKind>(
-    command: { readonly kind: Kind } & Commands[Kind]['command'],
+    command: CommandOf<Kind>,
   ): Promise<Commands[Kind]['result']> => {
     const answer: Answered<Kind> = await view.send(command);
     if (answer.kind !== 'done') {
@@ -95,9 +97,15 @@ export function sessionTest(
         `call ${call} to be left for the person`,
         ({ calls }) => calls.get(call)?.toAnswer === true,
       ),
-    /** The view once the start or context `name` stands as `state`. */
-    contextIs: (name: string, state: 'running' | 'waiting' | 'finished' | 'failed') =>
-      until(`${name} to be ${state}`, ({ contexts }) => contexts.get(name)?.state === state),
+    /** The view once the start `name` stands as `state`. */
+    startIs: (name: string, state: Standing['state']) =>
+      until(`the start ${name} to be ${state}`, ({ starts }) => starts.get(name)?.state === state),
+    /** The view once the context `name` stands as `state`. */
+    contextIs: (name: string, state: Standing['state']) =>
+      until(
+        `the context ${name} to be ${state}`,
+        ({ contexts }) => contexts.get(name)?.state === state,
+      ),
     close: () => {
       view.close();
       session.close();

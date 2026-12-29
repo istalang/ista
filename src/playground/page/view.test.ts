@@ -65,10 +65,13 @@ describe("a page's view", () => {
     const { startMain, ended, until, view } = testing(fixtureBuild());
     await startMain();
     const first = await ended();
-    view.select('welcome');
+    view.select({ context: 'welcome' });
     view.open('held', 3);
     view.openSource({ function: '/pkg/main.main', module: '/pkg/main', line: 23, column: 3 });
-    expect(view.get()).toMatchObject({ selection: 'welcome', opened: { panel: 'held', item: 3 } });
+    expect(view.get()).toMatchObject({
+      selection: { context: 'welcome' },
+      opened: { panel: 'held', item: 3 },
+    });
     expect(view.get().calls).toBe(first.calls);
     await startMain();
     const next = await until('the next run', ({ run }) => run?.run !== first.run?.run);
@@ -88,13 +91,13 @@ describe("a panel's session", () => {
     expect(session.run).toEqual({ life: 'ended', build: 1 });
     expect(session.calls.map(({ call }) => call)).toEqual([1, 2, 3]);
     expect(session.manifest?.externs.map(({ key }) => key)).toContain('/pkg/main.sent()');
+    expect(session.starts.map(({ name, state }) => [name, state])).toEqual([['main', 'finished']]);
     expect(session.contexts.map(({ name, waits }) => [name, waits.length])).toEqual([
-      ['main', 0],
       ['welcome', 0],
       ['welcome/1', 0],
     ]);
     expect(outboxReport(session)).toEqual({ count: 2, elsewhere: 0, attention: false });
-    view.select('welcome');
+    view.select({ context: 'welcome' });
     expect(outboxReport(mailSession(view))).toEqual({ count: 2, elsewhere: 2, attention: false });
   });
 
@@ -115,10 +118,10 @@ describe("a panel's session", () => {
       attention: true,
     });
     mailSession(view).open('held', 1);
-    mailSession(view).select('main');
+    mailSession(view).select({ start: 'main' });
     expect(mailSession(view, 'held').item).toBe(1);
     expect(mailSession(view, 'outbox').item).toBeUndefined();
-    expect(mailSession(view).selection).toBe('main');
+    expect(mailSession(view).selection).toEqual({ start: 'main' });
     expect(heldReport(mailSession(view, 'held')).elsewhere).toBe(1);
     const refused = await mailSession(view).call('nobody', '/pkg/main.main()');
     expect(refused).toMatchObject({ kind: 'refused' });

@@ -90,11 +90,14 @@ describe('a recording call', () => {
 describe('a recording session', () => {
   it("gives a panel's report what the test states, and records what a panel did", async () => {
     const state: MailState = { sent: [{ to: 'ada@example.com', body: 'Welcome' }], holding: true };
-    const { session, did } = recordingSession<MailState>({ state, selection: 'welcome' }, () => 3);
+    const { session, did } = recordingSession<MailState>(
+      { state, selection: { context: 'welcome' } },
+      () => 3,
+    );
     expect(outboxReport(session)).toEqual({ count: 1, elsewhere: 0, attention: true });
     expect(heldReport(session)).toEqual({ count: 0, elsewhere: 0, attention: false });
     expect(await session.send({ kind: 'clear' })).toEqual({ kind: 'done', result: 3 });
-    session.select('main');
+    session.select({ start: 'main' });
     session.open('held', 4);
     await session.start('/pkg/main.main()');
     expect(await session.call('taker', '/pkg/main.give(Int)', [1])).toEqual({

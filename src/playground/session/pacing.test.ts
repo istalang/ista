@@ -39,23 +39,23 @@ const logged = ({ logs }: { readonly logs: readonly { text: string; at: number }
 
 describe('a paused run', () => {
   it('lets one answer or one timer through at each step, the next one told before it', async () => {
-    const { done, startMain, until, callIs, contextIs } = testing(fixtureBuild());
+    const { done, startMain, until, callIs, startIs, contextIs } = testing(fixtureBuild());
     await done({ kind: 'pause' });
     await startMain();
     // The mail answered at once; its answer is held, and is what a step lets through.
     const held = await until('the answer to be held', ({ next }) => next?.step?.kind === 'answer');
     expect(held.next).toMatchObject({ step: { kind: 'answer', call: 1 }, held: [1] });
     expect(held.calls.get(1)).toMatchObject({ state: 'held', outcome: { kind: 'value' } });
-    expect(held.contexts.get('main')?.state).toBe('waiting');
+    expect(held.starts.get('main')?.state).toBe('waiting');
     await done({ kind: 'step' });
     await callIs(1, 'done');
     // Nothing is held now: the next step is the reminder's timer, an hour ahead.
-    await contextIs('main', 'finished');
+    await startIs('main', 'finished');
     const timed = await until('the timer to be next', ({ next }) => next?.step?.kind === 'timer');
     const hour = startedAt + 3_600_000;
     expect(timed.next?.step).toEqual({
       kind: 'timer',
-      timer: { instance: 'welcome/1', live: false, at: hour },
+      timer: { of: { context: 'welcome/1' }, at: hour },
     });
     expect(timed.clock).toBe(startedAt);
     expect(timed.calls.size).toBe(2);
@@ -80,9 +80,7 @@ describe('a paused run', () => {
     await done({ kind: 'clock', move: { by: 10_000 } });
     const moved = await until('the clock to move', ({ clock }) => clock === startedAt + 10_000);
     // A run's next timer is the one told: its later one shows once this fired.
-    expect(moved.timers).toEqual([
-      { instance: 'main', live: true, at: startedAt + 1000, due: true },
-    ]);
+    expect(moved.timers).toEqual([{ of: { start: 'main' }, at: startedAt + 1000, due: true }]);
     expect(moved.logs).toEqual([]);
     expect(moved.run?.paused).toBe(true);
     await done({ kind: 'step' });
@@ -91,9 +89,7 @@ describe('a paused run', () => {
       ({ logs, timers }) => logs.length === 1 && timers[0]?.at === startedAt + 5000,
     );
     expect(logged(first)).toEqual([['short', 10_000]]);
-    expect(first.timers).toEqual([
-      { instance: 'main', live: true, at: startedAt + 5000, due: true },
-    ]);
+    expect(first.timers).toEqual([{ of: { start: 'main' }, at: startedAt + 5000, due: true }]);
   });
 });
 
@@ -116,7 +112,7 @@ describe('a playing run', () => {
     // A call waits for the person: the clock stays, and the reminder's timer waits its hour.
     expect(held.clock).toBe(startedAt);
     expect(held.timers).toEqual([
-      { instance: 'welcome/1', live: false, at: startedAt + 3_600_000, due: false },
+      { of: { context: 'welcome/1' }, at: startedAt + 3_600_000, due: false },
     ]);
     expect(held.next?.step?.kind).toBe('timer');
   });

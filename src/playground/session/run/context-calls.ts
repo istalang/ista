@@ -4,9 +4,9 @@
  * run ended first.
  */
 
-import type { Answered } from '../../protocol/page-commands.ts';
+import type { Answered, CommandOf } from '../../protocol/page-commands.ts';
 import type { Told } from '../../protocol/runner-told.ts';
-import { type CommandOf, done, refused } from '../command-answers.ts';
+import { done, refused } from '../command-answers.ts';
 import type { RunnerLink } from '../runner-link.ts';
 
 type CallEnd = Extract<Told, { kind: 'returned' }>['end'];

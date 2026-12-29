@@ -8,13 +8,13 @@
  */
 
 import { Worker } from 'node:worker_threads';
+import { neighbourModule } from '../../foundation/language/names/module-addresses.ts';
 import type { RunnerHandle } from '../protocol/runner-channel.ts';
 import type { Told } from '../protocol/runner-told.ts';
 
 /** A new runner in a thread of its own. */
 export function threadRunner(): RunnerHandle {
-  const extension = import.meta.url.slice(import.meta.url.lastIndexOf('.'));
-  const worker = new Worker(new URL(`./runner-entry${extension}`, import.meta.url));
+  const worker = new Worker(neighbourModule(import.meta.url, 'runner-entry'));
   let isKilled = false;
   // A session that lets go of its runner doesn't keep its process running.
   worker.unref();

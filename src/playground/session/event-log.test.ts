@@ -14,7 +14,7 @@ const log = (text: string): EventBody => ({
   level: 'info',
   text,
   fields: '{}',
-  context: 'main',
+  by: { start: 'main' },
   at: 0,
   site: undefined,
 });
@@ -55,6 +55,15 @@ describe("a session's events", () => {
     expect(hello).toMatchObject({ resumed: true });
     expect(ids()).toEqual(['s:2', 's:3']);
     expect(heardFrom(events, 's:3')).toMatchObject({ hello: { resumed: true }, rest: [] });
+  });
+
+  it('go on for a session whose id holds a colon', () => {
+    const events = new EventLog('dev:4173');
+    events.emit(log('one'));
+    events.emit(log('two'));
+    const { hello, ids } = heardFrom(events, 'dev:4173:1');
+    expect(hello).toMatchObject({ resumed: true });
+    expect(ids()).toEqual(['dev:4173:2']);
   });
 
   it("are given whole, not resumed, to a page of another session or one ahead of the log's", () => {

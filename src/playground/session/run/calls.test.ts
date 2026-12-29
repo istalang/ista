@@ -37,9 +37,9 @@ describe('an external call', () => {
     await startMain();
     const { calls } = await ended();
     expect(
-      [...calls.values()].map(({ key, context, site, answerer, words, state, outcome }) => ({
+      [...calls.values()].map(({ key, by, site, answerer, words, state, outcome }) => ({
         key,
-        context,
+        by,
         line: site?.line,
         answerer,
         words,
@@ -49,7 +49,7 @@ describe('an external call', () => {
     ).toEqual([
       {
         key: send,
-        context: 'welcome',
+        by: { context: 'welcome' },
         line: 18,
         answerer: { kind: 'standIn', host: '/pkg/host/mail.ts', standIn: 'mail' },
         words: { title: 'Mail to ada@example.com' },
@@ -58,7 +58,7 @@ describe('an external call', () => {
       },
       {
         key: '/pkg/main.sent()',
-        context: 'main',
+        by: { start: 'main' },
         line: 25,
         answerer: { kind: 'standIn', host: '/pkg/host/mail.ts', standIn: 'mail' },
         words: undefined,
@@ -67,7 +67,7 @@ describe('an external call', () => {
       },
       {
         key: send,
-        context: 'welcome/1',
+        by: { context: 'welcome/1' },
         line: 12,
         answerer: { kind: 'standIn', host: '/pkg/host/mail.ts', standIn: 'mail' },
         words: { title: 'Mail to ada@example.com' },
@@ -86,15 +86,15 @@ describe('an external call', () => {
       host: undefined,
       arguments: '["How many?"]',
     });
-    const { waits } = await until(
+    const onIt = await until(
       'main to wait on it',
-      (viewed) => viewed.waits.get('main')?.[0]?.call === 1,
+      (viewed) => viewed.starts.get('main')?.waits[0]?.call === 1,
     );
-    expect(waits.get('main')).toMatchObject([{ kind: 'call', call: 1 }]);
+    expect(onIt.starts.get('main')?.waits).toMatchObject([{ kind: 'call', call: 1 }]);
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '42' } });
-    const { contexts, run, calls: answered } = await ended();
+    const { starts, run, calls: answered } = await ended();
     expect(run?.end).toEqual({ how: 'finished' });
-    expect(contexts.get('main')).toMatchObject({ state: 'finished', result: '42' });
+    expect(starts.get('main')).toMatchObject({ state: 'finished', result: '42' });
     expect(answered.get(1)).toMatchObject({ state: 'done', answerer: { kind: 'person' } });
   });
 
@@ -107,11 +107,11 @@ describe('an external call', () => {
     expect(calls.get(1)).toMatchObject({ toAnswer: true, host: '/pkg/host/mail.ts' });
     const answer = { kind: 'value', json: '{"_type":"Ok","value":{"id":7}}' } as const;
     await done({ kind: 'answer', call: 1, outcome: answer });
-    const { contexts } = await until(
+    const { starts } = await until(
       'main to end',
-      (viewed) => viewed.contexts.get('main')?.state === 'finished',
+      (viewed) => viewed.starts.get('main')?.state === 'finished',
     );
-    expect(contexts.get('main')?.result).toBe('7');
+    expect(starts.get('main')?.result).toBe('7');
     await done({ kind: 'stop' });
     await ended();
   });
@@ -124,11 +124,11 @@ describe('an external call', () => {
     await leftToPerson(1);
     const failure = { kind: 'value', json: '{"_type":"Err","error":"bounced"}' } as const;
     await done({ kind: 'answer', call: 1, outcome: failure });
-    const { contexts, run } = await until(
+    const { starts, run } = await until(
       'main to end',
-      (viewed) => viewed.contexts.get('main')?.state === 'finished',
+      (viewed) => viewed.starts.get('main')?.state === 'finished',
     );
-    expect(contexts.get('main')?.result).toBe('0');
+    expect(starts.get('main')?.result).toBe('0');
     expect(run?.life).toBe('live');
   });
 
@@ -141,9 +141,9 @@ describe('an external call', () => {
       call: 1,
       outcome: { kind: 'crash', message: 'The line dropped.' },
     });
-    const { run, contexts, calls } = await ended();
+    const { run, starts, calls } = await ended();
     expect(run?.end).toEqual({ how: 'crashed', call: 1 });
-    expect(contexts.get('main')?.error?.message).toContain('The line dropped.');
+    expect(starts.get('main')?.error?.message).toContain('The line dropped.');
     expect(calls.get(1)).toMatchObject({ state: 'done', outcome: { kind: 'crash' } });
   });
 
@@ -177,6 +177,36 @@ describe('an external call', () => {
   });
 });
 
+describe('a synchronous call a stand-in holds', () => {
+  it('is refused where it is held, with why: nothing would ever wait on the hold', async () => {
+    const holding = writtenHost(
+      '/pkg/host/holding.ts',
+      [
+        'let base;',
+        "export default { '/pkg/main.count()': (call) => base.hold(call) };",
+        "export const playground = { id: 'holding', connect: (given) => { base = given; } };",
+      ].join('\n'),
+    );
+    const counting = program('extern fn count() -> Int', 'live async fn main() -> Int: count()');
+    const { startMain, ended } = testing(buildOf(counting, [holding]));
+    await startMain();
+    const { calls, run } = await ended();
+    // A module's throw in a synchronous call is its module's failure, as in any run.
+    expect(run?.end).toMatchObject({
+      how: 'failed',
+      message: expect.stringContaining('gives no future'),
+    });
+    expect(calls.get(1)).toMatchObject({
+      state: 'done',
+      toAnswer: false,
+      outcome: {
+        kind: 'crash',
+        message: "holding held a call that gives no future, which can't be left open.",
+      },
+    });
+  });
+});
+
 describe('a synchronous call nobody implements', () => {
   it('refuses every start, naming it, as soon as the build is loaded', async () => {
     const { send: sent, until, view } = testing(buildOf(fixtureProgram));
@@ -187,6 +217,6 @@ describe('a synchronous call nobody implements', () => {
     expect(started).toMatchObject({ kind: 'refused' });
     expect(started.kind === 'refused' && started.why).toContain('/pkg/main.sent()');
     expect(view.get().run?.life).toBe('none');
-    expect(view.get().contexts.size).toBe(0);
+    expect(view.get().starts.size).toBe(0);
   });
 });

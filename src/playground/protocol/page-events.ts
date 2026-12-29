@@ -20,6 +20,7 @@ import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { Site } from '../../runtime/instance-state.ts';
 import type { BuildDiagnostic } from '../build/workspace-build.ts';
 import type { JsonText } from './json-text.ts';
+import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { CallWords, Outcome, PanelListed } from './runner-told.ts';
 
 /** A highlighted span of a source text, as the language service colours it. */
@@ -27,13 +28,6 @@ export interface SourceSpan {
   readonly start: number;
   readonly end: number;
   readonly token: string;
-}
-
-/** A timer as a command names it: whose, and when it is due. */
-export interface TimerNamed {
-  readonly instance: string;
-  readonly live: boolean;
-  readonly at: number;
 }
 
 /** A build as a page reads it. */
@@ -70,7 +64,7 @@ export type Answerer =
   | { readonly kind: 'service'; readonly host: string }
   | { readonly kind: 'person' };
 
-/** Where a context or live code waits. */
+/** Where a context or a start waits. */
 export interface WaitShown {
   readonly kind: 'timer' | 'instance' | 'call' | 'job' | 'other';
   /** When the session first heard of it. */
@@ -86,6 +80,18 @@ export interface WaitShown {
   readonly site: Site | undefined;
   readonly waypoint: string | undefined;
 }
+
+/** How a start or a context stands: its state, where it waits, and how it ended. */
+export interface Standing {
+  readonly state: 'running' | 'waiting' | 'finished' | 'failed';
+  /** Every wait of it, as they stand; a context waiting on none rests until a call comes. */
+  readonly waits: readonly WaitShown[];
+  readonly result?: JsonText;
+  readonly error?: { readonly message: string; readonly trace: string };
+}
+
+/** The event of kind `Kind`. */
+export type EventOf<Kind extends EventBody['kind']> = Extract<EventBody, { readonly kind: Kind }>;
 
 export type EventBody =
   /**
@@ -126,20 +132,19 @@ export type EventBody =
         | undefined;
       readonly held: readonly number[];
     }
-  /** A start or a context, as it stands. `live` is live code: a start, which commits nothing. */
-  | {
+  /** A start, as it stands: live code its session started, which commits nothing. */
+  | ({
+      readonly kind: 'start';
+      readonly name: string;
+      /** Its start key. */
+      readonly function: string;
+    } & Standing)
+  /** A context, as it stands by its last commit. `parent` is what made it, where the program did. */
+  | ({
       readonly kind: 'context';
       readonly name: string;
-      readonly live: boolean;
-      /** The start key of a start. */
-      readonly function?: string;
-      readonly parent: string | undefined;
-      readonly state: 'running' | 'waiting' | 'finished' | 'failed';
-      readonly result?: JsonText;
-      readonly error?: { readonly message: string; readonly trace: string };
-    }
-  /** Every wait of one context or start, as they stand. */
-  | { readonly kind: 'wait'; readonly context: string; readonly waits: readonly WaitShown[] }
+      readonly parent: RanBy | undefined;
+    } & Standing)
   /** A context saved: one of its own commits, never the runtime's bookkeeping. */
   | {
       readonly kind: 'save';
@@ -168,7 +173,7 @@ export type EventBody =
       /** The host module that implements it, as the program's list names it; none implements it otherwise. */
       readonly host: string | undefined;
       /** The context that made it, or delegated the job that did; else the start. */
-      readonly context: string;
+      readonly by: RanBy;
       readonly site: Site | undefined;
     }
   | { readonly kind: 'clock'; readonly now: number }
@@ -182,7 +187,8 @@ export type EventBody =
       readonly level: 'debug' | 'info' | 'warn' | 'error';
       readonly text: string;
       readonly fields: JsonText;
-      readonly context: string;
+      /** Whose code logged it; a stand-in's own words (a start it asked for refused) are its own. */
+      readonly by: RanBy | { readonly standIn: string };
       readonly at: number;
       readonly site: Site | undefined;
     }

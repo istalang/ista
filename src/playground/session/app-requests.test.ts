@@ -59,8 +59,8 @@ describe('a call into a running context', () => {
       arguments: '[41]',
     });
     expect(called).toEqual({ json: '42' });
-    const { contexts } = await ended();
-    expect(contexts.get('main')?.result).toBe('41');
+    const { starts } = await ended();
+    expect(starts.get('main')?.result).toBe('41');
   });
 
   it('is refused for a context that is not running, and after the run ended', async () => {
@@ -82,7 +82,7 @@ describe('a call into a running context', () => {
     await contextIs('taker', 'waiting');
     const command = { kind: 'call', context: 'taker', function: give, arguments: [9] };
     expect(await done({ kind: 'standIn', id: 'asking', command })).toBe(10);
-    expect((await ended()).contexts.get('main')?.result).toBe('9');
+    expect((await ended()).starts.get('main')?.result).toBe('9');
   });
 });
 
@@ -97,14 +97,33 @@ describe("a start asked by a stand-in's host half", () => {
       id: 'asking',
       command: { kind: 'start', function: '/pkg/main.other()' },
     });
-    const started = await until('the other start to end', ({ contexts }) =>
-      [...contexts.values()].some(
+    const started = await until('the other start to end', ({ starts }) =>
+      [...starts.values()].some(
         (each) => each.function === '/pkg/main.other()' && each.state === 'finished',
       ),
     );
     expect(
-      [...started.contexts.values()].find((each) => each.function === '/pkg/main.other()')?.result,
+      [...started.starts.values()].find((each) => each.function === '/pkg/main.other()')?.result,
     ).toBe('7');
     expect(started.run?.life).toBe('live');
+  });
+
+  it('that is refused is told as a log of the stand-in, never dropped', async () => {
+    const { done, until } = testing(buildOf(waiting, [asking()]));
+    await until('the stand-in to load', ({ standIns }) => standIns.has('asking'));
+    await done({
+      kind: 'standIn',
+      id: 'asking',
+      command: { kind: 'start', function: '/pkg/main.missing()' },
+    });
+    const { logs, run } = await until('the refusal to be told', (viewed) => viewed.logs.length > 0);
+    expect(logs).toMatchObject([
+      {
+        level: 'error',
+        by: { standIn: 'asking' },
+        text: "Its start of /pkg/main.missing() was refused: The program has no start keyed '/pkg/main.missing()'.",
+      },
+    ]);
+    expect(run?.life).toBe('none');
   });
 });

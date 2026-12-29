@@ -24,6 +24,10 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
 - **The page holds no state of the run.** Every event carries the whole of what it tells, so a page
   is the fold of the events it heard (`page/projection.ts`), and a second page, a test and an agent
   read the same. What a page keeps is its own: the selection, the panel opened, the source shown.
+- **A start and a context are two kinds,** never told apart by a name: a host names its starts
+  and a program its contexts, so one name may be both. Each has its own event, carrying its
+  waits, and whatever names who ran something (a call, a log, a timer, a context's parent, the
+  page's selection) is a ref, `{ start } | { context }` (`protocol/ran-by.ts`).
 - **Events are numbered within a session,** `<session>:<n>`. A stream asked from the last id heard
   goes on from it; otherwise it starts with what stands, not resumed. An event telling how a thing
   already stands is not told again, and a clean start drops what a run told.
@@ -39,8 +43,9 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   one lives, a build taken, trying again) is a new runner, which loads each host module anew, so a
   stand-in keeps its state in its module and starts clean with no reset of its own.
 - **Busy is an unanswered ping,** never silence: an idle runner is silent too.
-- **A value crosses as canonical JSON text** between runner, session and page; a time is a bigint
-  in the runner's protocol and a number of milliseconds in the page's, which is plain JSON.
+- **A value crosses as canonical JSON text** and a time as a number of milliseconds, between
+  runner, session and page alike: the runner is the one edge that converts from and to the
+  runtime's values, times and names (`runner/told.ts`), so nothing above it does.
 
 ## Parts
 
@@ -48,9 +53,11 @@ page ──commands──▶ session ──turns──▶ runner (a thread or a 
   a bare module, which imports nothing, with its interface: every start, extern and exportable
   public constant. What stops a build is told as diagnostics.
 - `session/`: `Session` routes; each part keeps its own record and tells its own events: the
-  builds (numbered, last good kept, a new one taken while nothing ran, else offered), a run's
-  record (calls, starts and contexts, stand-ins), the pace and the clock, the event log, the link
-  to the runner.
+  builds (numbered, last good kept, a new one taken while nothing ran, else offered), what is
+  kept of a run (`run/`: its calls, its starts and contexts, its stand-ins), the pace and the
+  clock, the event log, the link to the runner. The run itself is one value: none with its
+  loaded runner, live, or ended with how. (The statement record is another thing, a stream's
+  steps: `protocol/record-protocol.ts`.)
 - `runner/`: `runner(channel)` is the same in a thread and a worker. It reads each host module's
   `playground` export, connects the stand-ins, watches the externs and drives the paced run.
   `thread-runner.ts` is its Node host; a page writes its worker's.

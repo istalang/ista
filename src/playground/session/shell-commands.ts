@@ -4,8 +4,9 @@
  * the statement record. A session with no such part refuses the command, saying so.
  */
 
-import type { Answered, Commands } from '../protocol/page-commands.ts';
-import { type CommandOf, done, refused } from './command-answers.ts';
+import { thrownMessage } from '../../foundation/structures/thrown.ts';
+import type { Answered, CommandOf, Commands } from '../protocol/page-commands.ts';
+import { done, refused } from './command-answers.ts';
 
 type ShellKind = 'build' | 'example' | 'source';
 type RecordKind = 'steps' | 'variables';
@@ -36,7 +37,7 @@ export async function doneByShell<Kind extends ShellKind>(
   try {
     return done(await handler(command));
   } catch (error) {
-    return refused(error instanceof Error ? error.message : String(error));
+    return refused(thrownMessage(error));
   }
 }
 

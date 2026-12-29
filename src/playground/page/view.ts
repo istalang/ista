@@ -11,6 +11,7 @@
  */
 
 import type { Site } from '../../runtime/instance-state.ts';
+import type { RanBy } from '../protocol/ran-by.ts';
 import { nothingProjected, type Projected, projected } from './projection.ts';
 import type { Transport } from './transport.ts';
 
@@ -22,8 +23,8 @@ export interface OpenedPanel {
 
 /** What a page shows: what it holds of its session, and what is its own. */
 export interface Viewed extends Projected {
-  /** The selected context, by name. */
-  readonly selection: string | undefined;
+  /** The start or context selected. */
+  readonly selection: RanBy | undefined;
   readonly opened: OpenedPanel | undefined;
   /** The source line gone to. */
   readonly source: Site | undefined;
@@ -35,7 +36,7 @@ export interface View {
   /** Calls `changed` after each change; what stops it. */
   readonly subscribe: (changed: () => void) => () => void;
   readonly send: Transport['send'];
-  readonly select: (context: string | undefined) => void;
+  readonly select: (selection: RanBy | undefined) => void;
   readonly open: (panel: string, item?: unknown) => void;
   readonly openSource: (location: Site) => void;
   /** Lets go of the transport. */

@@ -18,6 +18,7 @@
  */
 
 import { decodeJson, encodeJson } from '../../definition/formats/codec.ts';
+import { thrownMessage } from '../../foundation/structures/thrown.ts';
 import {
   callHostExtern,
   type HostCall,
@@ -25,6 +26,7 @@ import {
   type HostResolver,
 } from '../../runtime/host/boundary/host-natives.ts';
 import type { Outcome, Told } from '../protocol/runner-told.ts';
+import { callerOf } from './told.ts';
 
 /** An extern the program declares: its key, and whether its call gives a future. */
 export interface DeclaredExtern {
@@ -39,6 +41,8 @@ export interface WatchedExterns {
   readonly settle: (call: number, outcome: Outcome) => Promise<void>;
   /** The number of `call`, one a module was handed and is still running or holding. */
   readonly numberOf: (call: HostCall) => number | undefined;
+  /** Whether `call` gives a future, so it can be left open: a synchronous one's value is its answer. */
+  readonly waits: (call: HostCall) => boolean;
 }
 
 const outcomeOf = (value: unknown): Outcome => ({
@@ -48,7 +52,7 @@ const outcomeOf = (value: unknown): Outcome => ({
 
 const crashOf = (error: unknown): Outcome => ({
   kind: 'crash',
-  message: error instanceof Error ? error.message : String(error),
+  message: thrownMessage(error),
 });
 
 type Extern = HostExterns[string];
@@ -66,6 +70,7 @@ class WatchedCalls {
   readonly #tell: (told: Told) => void;
   readonly #open = new Map<number, (outcome: Outcome) => Promise<void>>();
   readonly #numbers = new WeakMap<HostCall, number>();
+  readonly #waiting = new WeakSet<HostCall>();
   #made = 0;
 
   constructor(tell: (told: Told) => void) {
@@ -74,6 +79,10 @@ class WatchedCalls {
 
   numberOf(call: HostCall): number | undefined {
     return this.#numbers.get(call);
+  }
+
+  waits(call: HostCall): boolean {
+    return this.#waiting.has(call);
   }
 
   async settle(call: number, outcome: Outcome): Promise<void> {
@@ -116,13 +125,14 @@ class WatchedCalls {
   /** Tells the call made, and gives its number. */
   #called(key: string, waits: boolean, passed: readonly unknown[], call: HostCall): number {
     this.#made += 1;
+    const job = call.job();
     this.#tell({
       kind: 'called',
       call: this.#made,
       key,
       arguments: encodeJson(passed),
-      instance: call.instance,
-      job: call.job(),
+      by: callerOf(call, job),
+      job,
       site: call.site(),
       waits,
     });
@@ -184,6 +194,7 @@ class WatchedCalls {
       },
     };
     this.#numbers.set(theirs, id);
+    this.#waiting.add(theirs);
     let gave: unknown;
     try {
       gave = callHostExtern(extern, passed, theirs);
@@ -224,5 +235,6 @@ export function watchedExterns(
     ),
     settle: (call, outcome) => calls.settle(call, outcome),
     numberOf: (call) => calls.numberOf(call),
+    waits: (call) => calls.waits(call),
   };
 }

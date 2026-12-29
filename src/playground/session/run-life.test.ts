@@ -31,12 +31,12 @@ const counting = (gives: number) =>
 
 describe('a run', () => {
   it('serves its contexts after main returned, and ends by itself once all are over', async () => {
-    const { startMain, contextIs, ended } = testing(fixtureBuild());
+    const { startMain, startIs, ended } = testing(fixtureBuild());
     await startMain();
-    const returned = await contextIs('main', 'finished');
+    const returned = await startIs('main', 'finished');
     // The reminder was spawned by the welcome, and outlives the start that began it.
     expect(returned.contexts.get('welcome/1')).toMatchObject({
-      parent: 'welcome',
+      parent: { context: 'welcome' },
       state: 'waiting',
     });
     expect(returned.run?.life).toBe('live');
@@ -46,7 +46,7 @@ describe('a run', () => {
       state: 'finished',
       result: '"reminded as 2"',
     });
-    expect(contexts.get('welcome')).toMatchObject({ parent: 'main', live: false });
+    expect(contexts.get('welcome')).toMatchObject({ parent: { start: 'main' } });
     expect(saves.map(({ context }) => context)).toContain('welcome/1');
   });
 
@@ -61,7 +61,8 @@ describe('a run', () => {
       ({ run }) => run?.life === 'ended' && run.run !== first.run?.run,
     );
     expect(second.run?.run).toBe((first.run?.run ?? 0) + 1);
-    expect([...second.contexts.keys()]).toEqual(['main']);
+    expect([...second.starts.keys()]).toEqual(['main']);
+    expect(second.contexts.size).toBe(0);
   });
 
   it('is stopped by killing its runner, and starts clean after', async () => {
@@ -99,9 +100,9 @@ describe('a run', () => {
     await startMain();
     await leftToPerson(1);
     await done({ kind: 'answer', call: 1, outcome: { kind: 'value', json: '3' } });
-    const { contexts, run } = await ended();
+    const { starts, run } = await ended();
     expect(run?.end).toEqual({ how: 'finished' });
-    expect(contexts.get('main')?.result).toBe('3');
+    expect(starts.get('main')?.result).toBe('3');
   });
 
   it('ends when main panics, with its message and trace', async () => {
@@ -122,20 +123,44 @@ describe('a run', () => {
     await leftToPerson(1);
     const { name } = await done({ kind: 'start', function: '/pkg/main.other()', arguments: '[]' });
     const both = await leftToPerson(2);
-    expect([...both.contexts.keys()]).toEqual(['main', name]);
-    expect(both.calls.get(2)?.context).toBe(name);
+    expect([...both.starts.keys()]).toEqual(['main', name]);
+    expect(both.calls.get(2)?.by).toEqual({ start: name });
     await startMain();
     const clean = await until(
       'a new run',
       ({ run }) => run?.run === (both.run?.run ?? 0) + 1 && run.life === 'live',
     );
-    expect([...clean.contexts.keys()]).toEqual(['main']);
+    expect([...clean.starts.keys()]).toEqual(['main']);
   });
 
   it('refuses a start the program has not', async () => {
     const { send } = testing(buildOf(counting(1)));
     const answer = await send({ kind: 'start', function: '/pkg/main.none()', arguments: '[]' });
     expect(answer).toMatchObject({ kind: 'refused' });
+  });
+});
+
+describe('a start and a context of one name', () => {
+  it('are kept apart: each its own state and result, the context a child of the start', async () => {
+    const named = program(
+      "from '/std/runtime' import * as runtime",
+      "from '/std/log' import * as log",
+      'ista async fn work() -> Int:',
+      '  log.info("working")',
+      '  5',
+      'live async fn main() -> Int:',
+      '  log.info("starting")',
+      '  1 + await runtime.once("main") work()',
+    );
+    const { startMain, ended } = testing(buildOf(named));
+    await startMain();
+    const { starts, contexts, logs } = await ended();
+    expect(starts.get('main')).toMatchObject({ state: 'finished', result: '6' });
+    expect(contexts.get('main')).toMatchObject({ parent: { start: 'main' }, state: 'waiting' });
+    expect(logs.map(({ text, by }) => [text, by])).toEqual([
+      ['starting', { start: 'main' }],
+      ['working', { context: 'main' }],
+    ]);
   });
 });
 
@@ -170,7 +195,7 @@ describe('a connect that threw', () => {
       (viewed) => viewed.run?.refused === undefined && viewed.standIns.has('unsteady'),
     );
     await startMain();
-    expect((await ended()).contexts.get('main')?.result).toBe('4');
+    expect((await ended()).starts.get('main')?.result).toBe('4');
   });
 });
 
@@ -222,7 +247,7 @@ describe('the builds', () => {
     session.made(buildOf(counting(2)));
     expect(view.get().build).toMatchObject({ taken: { number: 2 }, offered: undefined, latest: 2 });
     await startMain();
-    expect((await ended()).contexts.get('main')?.result).toBe('2');
+    expect((await ended()).starts.get('main')?.result).toBe('2');
     session.made(buildOf(counting(3)));
     const offered = view.get();
     expect(offered.build).toMatchObject({ taken: { number: 2 }, offered: { number: 3 } });
@@ -231,9 +256,9 @@ describe('the builds', () => {
     const taken = await until('the build to be taken', ({ build }) => build?.taken?.number === 3);
     expect(taken.build?.offered).toBeUndefined();
     expect(taken.run).toMatchObject({ life: 'none', build: 3 });
-    expect(taken.contexts.size).toBe(0);
+    expect(taken.starts.size + taken.contexts.size).toBe(0);
     await startMain();
-    expect((await ended()).contexts.get('main')?.result).toBe('3');
+    expect((await ended()).starts.get('main')?.result).toBe('3');
     expect(await send({ kind: 'takeBuild' })).toMatchObject({ kind: 'refused' });
   });
 
@@ -251,7 +276,7 @@ describe('the builds', () => {
       { severity: 'error', at: { module: '/pkg/main', line: 1 } },
     ]);
     await startMain();
-    expect((await ended()).contexts.get('main')?.result).toBe('1');
+    expect((await ended()).starts.get('main')?.result).toBe('1');
   });
 });
 

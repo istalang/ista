@@ -5,11 +5,12 @@
 
 import { createElement, type ReactElement } from 'react';
 import type { PanelReport, PanelSession } from '../../../page/panel-session.ts';
+import { sameRan } from '../../../protocol/ran-by.ts';
 import type { MailCommand, MailState } from './mail.ts';
 
 /** The panel's tab: how many were sent, how many to another context than the selected one. */
 export function report({ state, calls, selection }: PanelSession<MailState>): PanelReport {
-  const elsewhere = calls.filter((call) => selection !== undefined && call.context !== selection);
+  const elsewhere = calls.filter(({ by }) => selection !== undefined && !sameRan(by, selection));
   return {
     count: state?.sent.length ?? 0,
     elsewhere: elsewhere.length,

@@ -9,6 +9,7 @@ import type { ProgramInterface } from '../../definition/formats/interface.ts';
 import type { HostCall } from '../../runtime/host/boundary/host-natives.ts';
 import type { CallWords } from '../protocol/runner-told.ts';
 import type { Base } from '../runner/stand-in.ts';
+import { forPage } from '../runner/told.ts';
 
 /** What a host half asked of the program. */
 export type AppAsked =
@@ -69,7 +70,7 @@ export function recordingBase({
   let needsPerson = false;
   const base: Base = {
     publish: (state) => {
-      published.push(state);
+      published.push(forPage(state));
     },
     commands: (given) => {
       handler = given;
@@ -109,7 +110,7 @@ export function recordingBase({
       if (handler === undefined) {
         throw new Error('The host half takes no commands.');
       }
-      return await handler(command);
+      return forPage(await handler(command));
     },
   };
 }
