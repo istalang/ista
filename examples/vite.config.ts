@@ -16,10 +16,8 @@
  *   server, so a second server would only repeat it.
  * - **The landing page** lists the pages as links written into `index.html` at serve and build time
  *   (`<!-- examples -->`): plain HTML, needing no script of its own.
- * - **The browser shims** (`browserConfig`): `@istalang/ista/live` needs Node's `buffer` and `util` in a
- *   browser (its Definition encoding, avsc, uses them; src/live/browser-bundle.test.ts), so their
- *   browser ports are aliased by name. `util`'s port reads `process.env.NODE_DEBUG` as it loads, the
- *   one `process` read on avsc's path, so that is defined rather than a whole `process` shimmed.
+ * - **The browser shims** (`browserConfig`) are the package's own (`@istalang/ista/browser-shims`):
+ *   the packages it names, `buffer` and `util`, are installed here.
  * - `@istalang/ista` is linked from the repository's root, above this folder; Vite's default `fs.allow`,
  *   the workspace root, already lets the dev server serve it.
  */
@@ -27,6 +25,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { browserShims } from '@istalang/ista/browser-shims';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { type Connect, defineConfig, mergeConfig, type Plugin, type UserConfig } from 'vite';
@@ -84,8 +83,8 @@ function examplesPlugin(root: string): Plugin {
 /** What every page needs to run in a browser: React, Tailwind, and `@istalang/ista/live`'s shims. */
 export const browserConfig: UserConfig = {
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { buffer: 'buffer/', util: 'util/' } },
-  define: { 'process.env.NODE_DEBUG': 'false' },
+  resolve: { alias: browserShims.alias },
+  define: browserShims.define,
 };
 
 /** The config serving and building the package at `root`: the landing page and every page. */

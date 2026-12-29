@@ -55,6 +55,10 @@
       "types": "./dist/live/program.d.ts",
       "default": "./dist/live/program.js"
     },
+    "./browser-shims": {
+      "types": "./dist/live/browser-shims.d.ts",
+      "default": "./dist/live/browser-shims.js"
+    },
     "./host": {
       "types": "./dist/hosting/host.d.ts",
       "default": "./dist/hosting/host.js"
