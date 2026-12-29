@@ -185,7 +185,9 @@ imported from, the package copy it is of) with the packages the program holds; d
 externs, a linked package's respelled as the program holds them, each module's `playground` export
 as the module gave it, and the problems (a module unfit to implement externs, an extern two
 implement), with which listed module implements each extern. It reaches no disk and writes nothing,
-so a runner with neither uses it as it is: finding files and wording a problem are each runner's own.
+so a runner with neither uses it as it is: finding files is each runner's own. A problem has one
+wording (`hostProblemWords`), which a runner only says, and the CLI reports at its place in the
+manifest.
 A playground's runner alone reads the `playground` exports (`playground/runner/stand-in.ts`), and
 binds each extern through a watch of its own, so every call is told and an asynchronous one is
 settled by its session alone (`playground/runner/watched-externs.ts`; `docs/arch/playground.md`).

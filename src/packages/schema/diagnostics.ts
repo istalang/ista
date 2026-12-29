@@ -5,6 +5,7 @@
  */
 
 import { defineDiagnostics } from '../../foundation/diagnostics/catalog.ts';
+import { repeatedExternWords } from '../../foundation/language/failures/host-problems.ts';
 
 export const packageDiagnostics = defineDiagnostics('packages', {
   noManifest: {
@@ -144,7 +145,7 @@ export const packageDiagnostics = defineDiagnostics('packages', {
   repeatedExtern: {
     code: 6030,
     message: (path: string, other: string, extern: string) =>
-      `'${path}' implements ${extern}, which '${other}' does too.`,
+      repeatedExternWords(path, extern, other),
   },
   dependencyLinkProblem: {
     code: 6026,

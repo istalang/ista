@@ -18,9 +18,9 @@
 import type { LiveEnd } from '../definition/run/live-ends.ts';
 import type { ProgramMain } from '../definition/run/program-main.ts';
 import type { EmbeddedTables } from '../definition/run/run-tables.ts';
-import { failureMessage } from '../foundation/language/failure-messages.ts';
+import { failureMessage } from '../foundation/language/failures/failure-messages.ts';
 import { rootCopy } from '../foundation/language/names/package-paths.ts';
-import { hostsTogether } from '../runtime/host/boundary/host-modules.ts';
+import { hostProblemWords, hostsTogether } from '../runtime/host/boundary/host-modules.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import { logLine } from '../runtime/host/boundary/log-lines.ts';
 import {
@@ -79,9 +79,8 @@ async function externsOf(
   if (first === undefined) {
     return { externs };
   }
-  return first.kind === 'unfit'
-    ? couldNotRun(first.problem)
-    : problem(`'${first.host}' implements ${first.key}, which '${first.other}' does too.`);
+  const words = hostProblemWords(first);
+  return first.kind === 'unfit' ? couldNotRun(words) : problem(words);
 }
 
 /** How a live start's `end` reads as the end of `main` run as a command. */
