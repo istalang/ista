@@ -156,9 +156,9 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |
 | `Driving.admit`, one world per run, `PacedRun.timers()`, `PacedRun.fire(timer)` | P1b | P1c |
 | **The authored mark:** one predicate at lowering (the entry's module is of the root package), written as a mark of its own on the Definition's entries in every build | P1b | the nearest line (P1b), the record (P4a, which stubs the predicate until P1b merges) |
-| `HostReports.committed(Commit { instance, parent, own, state, waits })` (`host/binding.ts`); a context's panic is a commit whose `state.kind` is `panicked` | P1b | P1c |
+| `HostReports.committed(Commit { instance, parent, own, state, waits })` (`host/binding.ts`); a context's panic is a commit whose `state.kind` is `panicked`; `own` is false for the job loop's bookkeeping and counts library code as well as authored; a waiting commit's timers and watched instances are in `waits` only | P1b | P1c |
 | `Site { function, module, line, column }`, one-based, undefined in a release build: `HostCall.site()`, `LogRecord.site`, `Delegation.site`, `Wait.site` | P1b | P1c |
-| `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }`, `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
+| `Wait = { site, waypoint }` with a kind: `timer { until }`, `instance { instance }`, `call { extern }` (the extern's key, as `called.key` and `HostExterns` carry), `job { job }`, other. It carries no time: the session stamps `since` when it hears the wait | P1b | P1c |
 | The job link `JobLink { instance, job }`: `HostCall.job()`, `HostReports.delegated(Delegation)`, and a wait of kind `job` carrying the same number | P1b | P1c, P4b |
 | An interface build of every exportable public constant: `--public-consts`, `describe.constants { named, everyPublic }` | P1b | P1c, P3 |
 | Highlighted spans of a source text (`highlight()`, existing) | — | P2b |
