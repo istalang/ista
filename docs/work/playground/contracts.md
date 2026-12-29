@@ -24,6 +24,7 @@ change is asked of the lead. Source of each shape: `reports/p0.md` and the spike
 | `src/playground/page/`: the `Transport` type, the one projection of events into what `session` shows, the in-process transport | P1c | P2a binds it to React; P2b's test client and the lead's end-to-end use it |
 | `src/playground/testing/`: the recording `base` and `session`; one fixture plug-in with a panel | P1c | P2b, P2c, the lead |
 | `editor/lsp` on the files seam | P1e | P2c adds ranged edits, its first commits |
+| The files seam, `project/project-files.ts` | P1e | P1a codes against its new shape (§5), not today's |
 | `dependency-layers.mjs`, package exports, `tsconfig.declarations.json` | P1a | add own lines |
 | `playground/` workspace: package, tsconfig, bundler, test setup, root wiring | P1d | add own folders |
 | `playground/kit/`, `playground/frame/`, `playground/panels/` | P2a | import |
@@ -130,6 +131,7 @@ Program values cross as canonical JSON text. The session asks, numbered; the run
 | --- | --- | --- |
 | A program from texts, built from the language service's workspace | P1a | P1c, P2b, P2c |
 | `serveLanguage(connection, projectsOf)`, `servedProjects(root, { files, sideRunner })`, `memoryFiles(texts)` | P1e | P2c |
+| `ProjectFiles`: gains `sourcesIn` and `stdModuleAt`, loses `resolvedPath`, has no disk defaults | P1e | P1a, P1c |
 | Ranged edits accepted by the server | P2c | — |
 | One browser-shim fragment, exported, for the examples, the site and the playground | P1d | P2c |
 | Hosts composition below the CLI: addresses in; externs, playgrounds and problems out, as data | P1a | P1c, `ista run` |
