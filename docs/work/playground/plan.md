@@ -207,8 +207,8 @@ plug-in is tested on the three surfaces of `design.md` §4.3.
 
 Compiler, definition and codegen only; needs nothing of the session.
 
-- Variable names and statement starts in the Definition's debug information, as a structural
-  commit of its own.
+- Variable names and statement starts in the Definition's debug information, written by a
+  recording build only, as a structural commit of its own.
 - A build option that records each statement of the person's code with the values it changed,
   and each call and return with inputs and the returned value, library code as frames only;
   references for a context, call or timer.
