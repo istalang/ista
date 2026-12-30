@@ -171,8 +171,7 @@ function timersOf(
       const due = waits.flatMap(({ kind, until }) =>
         kind === 'timer' && until !== undefined ? [until] : [],
       );
-      const at = Math.min(...due);
-      return due.length === 0 ? [] : [{ of, at, due: at <= clock }];
+      return due.length === 0 ? [] : [Math.min(...due)].map((at) => ({ of, at, due: at <= clock }));
     })
     .sort((first, second) => first.at - second.at);
 }
