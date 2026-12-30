@@ -56,8 +56,6 @@ interface PacingSeams {
   readonly watching: PaceWatching;
 }
 
-type TimerTold = EventOf<'timer'>['timers'][number];
-
 /** How a session's pace is watched: what of its session's seams the pace reads. */
 export interface PaceWatching extends Pick<Watching, 'every'> {
   /**
@@ -173,14 +171,10 @@ export class Pacing {
   /** Tells what stands: the next step, the answers held, and the timers with which are due. */
   tell(): void {
     const { emit } = this.#seams;
-    const { calls, record } = this.kept;
-    emit({ kind: 'next', step: this.#next(), held: [...calls.held] });
+    emit({ kind: 'next', step: this.#next(), held: [...this.kept.calls.held] });
     emit({
       kind: 'timer',
-      timers: this.#timers.map((timer): TimerTold => {
-        const set = record.timersSet.of(timer.of, timer.at);
-        return { ...timer, due: timer.at <= this.#now, ...(set === undefined ? {} : { set }) };
-      }),
+      timers: this.#timers.map((timer) => ({ ...timer, due: timer.at <= this.#now })),
     });
   }
 

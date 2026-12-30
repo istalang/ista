@@ -50,15 +50,15 @@ describe('a timer made on one line and awaited on another', () => {
       at: startedAt + tenMinutes + hour,
       due: false,
     });
-    expect(timer?.set?.site, 'the line of `const reminder = time.delay(1h)`').toMatchObject({
+    // What waits for it is the `select`, lines later: the wait says where its timer was made.
+    const wait = waiting.starts.get('main')?.waits.find(({ kind }) => kind === 'timer');
+    expect(wait?.set?.site, 'the line of `const reminder = time.delay(1h)`').toMatchObject({
       function: '/pkg/main.main',
       line: madeLine,
     });
-    expect(timer?.set?.at, 'made once the clock was moved, not as the run started').toBe(
+    expect(wait?.set?.at, 'made once the clock was moved, not as the run started').toBe(
       startedAt + tenMinutes,
     );
-    // What waits for it is the `select`, lines later: the two are told apart.
-    const wait = waiting.starts.get('main')?.waits.find(({ kind }) => kind === 'timer');
     expect(wait?.site?.line, 'the line of `await select:`').toBe(awaitedLine);
   });
 });
