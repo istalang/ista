@@ -182,8 +182,8 @@ describe('what a recording build of main tells', () => {
       const variables = main?.kind === 'code' ? (main.variables ?? []) : [];
       return JSON.stringify(sets.find((set) => variables[set.variable]?.name === name)?.value);
     };
-    // Each is a reference by what it is of (events.ts `of`), so whoever reads the record can
-    // show that context as it is now.
+    // Each is a reference by what it is of (../../../observer/record.ts `of`), so whoever reads the
+    // record can show that context as it is now.
     expect(held('pending')).toContain('"of":{"kind":"instance","instance":"c"}');
     // `run` opens the store before it calls: its future is a library call's, whose frame says the
     // context once it calls into it, so no reader knows `run` by name.

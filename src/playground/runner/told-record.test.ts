@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
+import type { RecordEvent } from '../../runtime/observer/record.ts';
 import { StreamSteps } from '../protocol/record/stream-steps.ts';
 import type { Told } from '../protocol/runner-told.ts';
 import { toldRecord } from './told-record.ts';
@@ -40,8 +40,8 @@ function heardBy(size: number, told: readonly Told[]): StreamSteps {
 describe('the record a runner tells', () => {
   it('names a live run by its start and durable runs by their context, each told when asked', () => {
     const { told, record } = recording();
-    const main = record.listening({ kind: 'live', name: 'main' });
-    const job = record.listening({ kind: 'instance', name: 'job' });
+    const main = record.recording({ kind: 'live', name: 'main' });
+    const job = record.recording({ kind: 'instance', name: 'job' });
     job?.(statement(1));
     main?.(statement(2));
     main?.(statement(3));
@@ -57,7 +57,7 @@ describe('the record a runner tells', () => {
 
   it("tells a stream's first stretch at once, and its next ones as time passes", () => {
     const { told, clock, record } = recording();
-    const main = record.listening({ kind: 'live', name: 'main' });
+    const main = record.recording({ kind: 'live', name: 'main' });
     const events = Array.from({ length: 3000 }, (_, at) => statement(at));
     for (const [index, event] of events.entries()) {
       clock.now = index;
@@ -79,7 +79,7 @@ describe('a run telling faster than it is heard', () => {
   function spun(rounds: number) {
     const { told, clock, record } = recording(size);
     const whole = new StreamSteps({ authors: size, others: size });
-    const main = record.listening({ kind: 'live', name: 'main' });
+    const main = record.recording({ kind: 'live', name: 'main' });
     const hear = (event: RecordEvent) => {
       main?.(event);
       whole.heard(event);

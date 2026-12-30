@@ -18,7 +18,7 @@
 
 import type { Advanced, Inspection } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
-import type { HostEntry } from '../binding.ts';
+import type { HostEntry } from '../binding/index.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { restart, terminate } from '../instances/recovery.ts';
 import type { Resident } from '../instances/resident.ts';

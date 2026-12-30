@@ -62,7 +62,10 @@ describe('Source, by the files of the build', () => {
   const listed = taken.files ?? [];
 
   it('opens at the file the program starts in, never the first by name', async () => {
-    const files = [{ path: 'a-first.ista', module: '/pkg/a-first', changed: false }, ...listed];
+    const files = [
+      { path: 'a-first.ista', module: '/pkg/a-first', changed: false, whose: 'author' as const },
+      ...listed,
+    ];
     const { sentOf } = paneled(panel, [{ ...builds.ready, taken: { ...taken, files } }]);
     await waitFor(() => expect(sentOf('source')).toEqual([{ kind: 'source', file: 'main.ista' }]));
   });
@@ -72,6 +75,7 @@ describe('Source, by the files of the build', () => {
       path: `${name}.ista`,
       module: `/pkg/${name}`,
       changed: false,
+      whose: 'author' as const,
     }));
     const { sentOf } = paneled(panel, [
       { ...builds.ready, taken: { ...taken, files: [...listed, ...more] } },

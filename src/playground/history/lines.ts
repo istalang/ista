@@ -12,7 +12,7 @@
  */
 
 import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
-import type { Site } from '../../runtime/instance-state.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
 import { callsIn, leadingTo } from './calls-told.ts';
 
 /** A step of a record, as far as where it stands goes: a `RecordedStep` is one, its values left out. */
@@ -22,7 +22,7 @@ export type StepOutline = { readonly step: number; readonly frame: number } & (
   | { readonly kind: 'return' | 'unwound' }
 );
 
-/** A statement with the line it stands on, a library's saying so (`site.library`). */
+/** A statement with the line it stands on, a library's saying so (`site.whose`). */
 export type LineOf<Step extends StepOutline> = Extract<Step, { readonly kind: 'statement' }> & {
   readonly site: Site;
 };

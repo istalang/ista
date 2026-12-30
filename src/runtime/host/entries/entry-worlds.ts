@@ -9,12 +9,14 @@
  *   Nothing of one call's world outlives it but what it committed. Which entry runs an instance
  *   when is the host's to serialize (an activation's lease).
  * - **Live seeds** are counted across every world (live-runs/live-seeds.ts), so two starts under
- *   one name draw apart whichever worlds run them.
+ *   one name draw apart whichever worlds run them; so is the record of a watched runtime's runs
+ *   kept (host/binding/recordings.ts).
  */
 
 import type { LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
-import type { Budget, HostBinding, HostEntry } from '../binding.ts';
+import type { Budget, HostBinding, HostEntry } from '../binding/index.ts';
+import { Recordings } from '../binding/recordings.ts';
 import { DurableWorld } from '../durable-world.ts';
 import { LiveSeeds } from '../live-runs/live-seeds.ts';
 import type { KnownPrograms } from '../programs/known-programs.ts';
@@ -42,10 +44,14 @@ export class EntryWorlds {
   readonly binding: HostBinding;
   readonly programs: KnownPrograms;
   readonly #liveSeeds = new LiveSeeds();
+  /** The record of its runs, one across its worlds; none for a host that watches nothing. */
+  readonly #recordings: Recordings | undefined;
 
   constructor(binding: HostBinding, programs: KnownPrograms) {
     this.binding = { ...binding, budget: mergedBudget(binding.budget) };
     this.programs = programs;
+    const { observer } = binding;
+    this.#recordings = observer && new Recordings((of) => observer.recording(of));
   }
 
   /** The world of one host entry, bound as `entry` and `scope` say. */
@@ -61,6 +67,7 @@ export class EntryWorlds {
     return new DurableWorld(bound, this.programs, {
       running,
       liveSeeds: this.#liveSeeds,
+      recordings: this.#recordings,
       externs,
       ...(scope === undefined ? {} : { scope }),
     });

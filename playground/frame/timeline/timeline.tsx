@@ -105,7 +105,7 @@ function Ticked({
 /** Whether a step into stops at a library's lines; offered where the program links one. */
 function IntoLibraries({ session }: { readonly session: BaseSession }): ReactNode {
   const [on, setOn] = usePageState(intoLibrariesKey, false);
-  const links = session.now.build?.taken?.files?.some(({ library }) => library === true);
+  const links = session.now.build?.taken?.files?.some(({ whose }) => whose === 'library');
   return links === true ? <Ticked on={on} onChange={setOn} title={INTO_LIBRARIES} /> : null;
 }
 

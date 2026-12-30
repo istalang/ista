@@ -13,6 +13,19 @@ export const beneathEveryLayer = ['foundation/structures', 'foundation/language'
 
 const syntaxDependencies = ['foundation/text', 'foundation/diagnostics', 'compiler/syntax'];
 
+/** What the playground may import of the runtime, by layer or module. */
+const playgroundRuntime = [
+  'runtime/observer',
+  'runtime/instance-state',
+  'runtime/program',
+  'runtime/host/binding',
+  'runtime/host/boundary',
+  'runtime/host/entries/paced-run',
+  'runtime/clock',
+  'runtime/random-draws',
+  'runtime/refusal',
+];
+
 export const layers = {
   'foundation/structures': [],
   'foundation/language': [],
@@ -154,7 +167,9 @@ export const layers = {
     'stdlib',
     'hosting',
     'live',
-    'runtime',
+    // Of the runtime, what a host may hear of a run, and what the runner starts and drives one
+    // with: never the run itself (docs/arch/runtime.md, "The observer").
+    ...playgroundRuntime,
     'project',
     'editor/language-service',
     'editor/lsp',

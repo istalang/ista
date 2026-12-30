@@ -26,7 +26,7 @@
  *   last stood.
  * - **The state at a step is found by applying the steps up to it.** Keeping a state per step was
  *   rejected: a window's worth of copies, for a read a page makes once per step it shows.
- * - **`restored` drops what never happened** (runtime/run/compiled/recording/events.ts): the steps
+ * - **`restored` drops what never happened** (runtime/observer/record.ts): the steps
  *   told since the event it names, and what followed the last one standing. One naming an event
  *   already folded away, or left with that last step by steps dropped after it, leaves no state to
  *   go back to: the stream holds no step, the calls stay as known with nothing said of where they
@@ -36,8 +36,8 @@
  *   session/record/shown-values.ts's.
  */
 
-import type { RecordEvent } from '../../../runtime/run/compiled/recording/events.ts';
-import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { RecordEvent } from '../../../runtime/observer/record.ts';
+import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import {
   applied,
   chainFrom,

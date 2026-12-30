@@ -154,7 +154,7 @@ describe('the keys', () => {
       };
       const back = walked('before', undefined);
       const sites = await Promise.all(back.map(siteAt));
-      expect(sites.some((site) => site?.library === true)).toBe(libraries);
+      expect(sites.some((site) => site?.whose === 'library')).toBe(libraries);
       const first = back.at(-1);
       expect(placeBy(viewed, layout, 'first', libraries)).toEqual(
         first && {
@@ -176,7 +176,7 @@ it('reads the stack at the line shown, wherever the page stands, a library’s l
     .map((place) => ({ ...place, run }));
   const places = [...gone, ...everyMoment];
   const stood = places.filter(({ moment }) => viewed.moments[moment]?.step !== undefined);
-  expect(viewed.moments.some(({ site }) => site?.library === true)).toBe(true);
+  expect(viewed.moments.some(({ site }) => site?.whose === 'library')).toBe(true);
   const lines = await Promise.all(
     stood.map(async (place) => {
       const [line, stack] = [await siteAt(place), await stackAt(place)];

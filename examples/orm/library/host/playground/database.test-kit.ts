@@ -106,9 +106,15 @@ export function statementCall(
       module: `${library}/running/connections`,
       line: 38,
       column: 38,
-      library: true,
+      whose: 'library',
     },
-    authorSite: { function: '/pkg/main.main', module: '/pkg/main', line: 10 + call, column: 3 },
+    authorSite: {
+      function: '/pkg/main.main',
+      module: '/pkg/main',
+      line: 10 + call,
+      column: 3,
+      whose: 'author',
+    },
   } as EventOf<'call'>;
 }
 

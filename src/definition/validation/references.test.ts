@@ -42,7 +42,11 @@ describe("validation of the tables' references", () => {
       written: true as const,
       variables: [{ name: 'x', register: 0 }],
     };
-    expect(validationIssues({ ...valid, functions: [recorded] })).toEqual([]);
+    expect(validationIssues({ ...valid, recording: true, functions: [recorded] })).toEqual([]);
+    expect(validationIssues({ ...valid, functions: [recorded] })).toEqual([
+      'function 0 (main.f): it lists variables, yet no record tells its statements.',
+      'function 0 (main.f): it says where statements begin, yet no record tells them.',
+    ]);
   });
 
   it.each<[string, Definition, string]>([
@@ -150,15 +154,17 @@ describe("validation of the tables' references", () => {
       'statements begun in an entry listing no variables',
       {
         ...valid,
+        recording: true,
         functions: [
           {
             ...entry,
             instructions: [{ kind: 'statement' }, ...entry.instructions],
             spans: [entry.span, ...entry.spans],
+            written: true,
           },
         ],
       },
-      'function 0 (main.f): it says where statements begin, yet lists no variables.',
+      'function 0 (main.f): it is told statement by statement, yet lists no variables.',
     ],
   ])('refuses %s', (_, definition, issue) => {
     expect(validationIssues(definition).join('\n')).toContain(issue);

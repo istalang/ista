@@ -3,10 +3,11 @@
  * each a call on the run's recorder (runtime/run/compiled/recording/recorder.ts), `rec` in an
  * entry, of the entry's frame, `F`.
  *
- * - **A program records where one of its entries is told statement by statement**
- *   (definition/tables/functions.ts `isToldByStatement`). Then every entry a
- *   trace would show tells its frame: one told by statement its statements and what they wrote
- *   too, any other its frame alone.
+ * - **In a recording build** (`Definition.recording`) every entry a trace would show tells its
+ *   frame: one told statement by statement (definition/tables/functions.ts `isToldByStatement`)
+ *   its statements and what they wrote too, any other its frame alone.
+ * - **`rec` is there only where somebody listens** (runtime/run/run.ts `recorder`), so each hook is
+ *   asked by `?.`, which reads none of what it would be given.
  * - **`rec` is read in each entry,** not once for the program: an entry's text is kept for the
  *   programs sharing it (../written-functions.ts), and one written for a program that records must
  *   run in one that doesn't.
@@ -31,24 +32,15 @@ import type { Definition } from '../../definition/tables/index.ts';
 import { hasRole } from '../../definition/tables/type-facts.ts';
 import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { showsFrame } from '../program-debug.ts';
 import type { EntryScope, Records } from './entry-scope.ts';
-
-const recordingPrograms = new WeakMap<Definition, boolean>();
-
-/** Whether `definition` is a recording build's: one of its entries is told by statement. */
-export function isRecording(definition: Definition): boolean {
-  return memo(recordingPrograms, definition, () => definition.functions.some(isToldByStatement));
-}
 
 /** What `entry` of `definition` tells; nothing in a program that doesn't record. */
 export function recordsOf(definition: Definition, entry: CodeFunction): Records | undefined {
-  // The language's own machinery and a widened function value's wrapper have no frame, as no
-  // trace shows one (definition/tables/functions.ts): a call of a wrapper is its function's own.
-  const silent = entry.untraced === true || entry.wrapping === true;
-  if (!isRecording(definition) || silent) {
+  if (definition.recording !== true || !showsFrame(entry)) {
     return undefined;
   }
-  return isToldByStatement(entry) ? 'statements' : 'frame';
+  return isToldByStatement(definition, entry) ? 'statements' : 'frame';
 }
 
 type RecordScope = Pick<EntryScope, 'entry' | 'index' | 'onFrames' | 'nameOf' | 'spell' | 'types'>;
@@ -66,12 +58,12 @@ export function frameBegun(scope: RecordScope & Pick<EntryScope, 'records'>): st
     .filter(({ register }) => register < given)
     .map((variable) => variableTold(scope, variable));
   if (!onFrames) {
-    return ['  const rec = rt.recorder;', `  const F = rec.enter(${called});`, ...indented(told)];
+    return ['  const rec = rt.recorder;', `  const F = rec?.enter(${called});`, ...indented(told)];
   }
   // Its code runs again at each resumption: its frame begins the first time alone.
   return [
     '  const rec = rt.recorder;',
-    `  const F = frame.parkedAt === undefined ? rec.start(frame.execution, ${called}) : rec.frame(frame.execution);`,
+    `  const F = frame.parkedAt === undefined ? rec?.start(frame.execution, ${called}) : rec?.frame(frame.execution);`,
     ...(told.length === 0 ? [] : [`  if (frame.parkedAt === undefined) { ${told.join(' ')} }`]),
   ];
 }
@@ -80,9 +72,11 @@ function indented(lines: readonly string[]): string[] {
   return lines.map((line) => `  ${line}`);
 }
 
-/** `value`, the expression a plain entry of `scope` returns, told as its frame's return. */
+/** `value`, the register a plain entry of `scope` returns, told as its frame's return. */
 export function returnTold(scope: Pick<EntryScope, 'records' | 'onFrames'>, value: string): string {
-  return scope.records === undefined || scope.onFrames ? value : `rec.leave(F, ${value})`;
+  return scope.records === undefined || scope.onFrames
+    ? value
+    : `rec === undefined ? ${value} : rec.leave(F, ${value})`;
 }
 
 /** What goes before a call's line: that its author wrote it, where lowering says so. */
@@ -90,12 +84,12 @@ export function callAnnounced(
   scope: Pick<EntryScope, 'records'>,
   call: { readonly written?: true | undefined },
 ): string {
-  return scope.records === 'statements' && call.written === true ? 'rec.calls(F); ' : '';
+  return scope.records === 'statements' && call.written === true ? 'rec?.calls(F); ' : '';
 }
 
 /** The line of a `statement` at `at`. */
 export function statementTold(at: number): string {
-  return `rec.step(F, ${at});`;
+  return `rec?.step(F, ${at});`;
 }
 
 interface Variable {
@@ -116,7 +110,7 @@ function holdsCell({ entry, types }: Pick<EntryScope, 'entry' | 'types'>, regist
 
 /** Tells `variable` as it stands: through its cell or its reference, where it lives in one. */
 function variableTold(scope: RecordScope, { at, register }: Variable): string {
-  return `rec.${readingOf(scope, register)}(F, ${at}, ${scope.nameOf(register)});`;
+  return `rec?.${readingOf(scope, register)}(F, ${at}, ${scope.nameOf(register)});`;
 }
 
 /** The recorder's hook reading what `register`, a variable's, holds of it. */

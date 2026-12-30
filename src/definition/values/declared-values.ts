@@ -34,10 +34,7 @@ export function typeArgumentOf(types: readonly RunType[], type: TypeId, position
  * `fields` in the order `declared` lists them: a composite is built through its declaration, never
  * by position, so a field this doesn't give fails loudly here.
  */
-function inDeclaredOrder(
-  declared: readonly { readonly name: string }[],
-  fields: NamedFields,
-): Value[] {
+function asDeclared(declared: readonly { readonly name: string }[], fields: NamedFields): Value[] {
   return declared.map(({ name }) => {
     const given = Object.hasOwn(fields, name) ? fields[name] : undefined;
     // A `Unit` field holds `null`, so only a field left out is missing.
@@ -51,7 +48,7 @@ export function structOf(types: readonly RunType[], type: TypeId, fields: NamedF
   if (declared?.kind !== 'struct') {
     unreachable(`Type ${type} isn't a struct.`);
   }
-  return structValue(type, inDeclaredOrder(declared.fields, fields));
+  return structValue(type, asDeclared(declared.fields, fields));
 }
 
 /** The variant a value actually holds, as its type declares it. */

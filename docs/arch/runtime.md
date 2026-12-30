@@ -32,7 +32,7 @@ interpreter; a live run is a run that never commits.
   At an instant timers come due, the instances' fire first and run to their commits, so what a
   context answers because of them reaches a live run before its own timers due then decide what
   waited on both (`DurableWorld.fireDue`).
-- The one `World` is `host/durable-world.ts`, made from the one host binding (`host/binding.ts`:
+- The one `World` is `host/durable-world.ts`, made from the one host binding (`host/binding/index.ts`:
   natives, clock, seed, store, reports, budget). The host runtime makes one per host call that runs
   code, bound to what that call gives (`HostEntry`: its externs, its budget laid over the runtime's
   field by field, each field checked), over the host's store (`host/entries/entry-worlds.ts`); an
@@ -249,12 +249,12 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
 
 ## The record (`run/compiled/recording/`)
 
-A recording build's run tells what it does to whoever listens: a host binds a record (`HostBinding.recording`, a `Recordings` over who listens, asked once per stream, by whose it is, a `RunNamed`). The streams live with the record bound, across the worlds of its runtime; a record bound anew begins afresh. A stream's state (`Recording`: its count of events, the frames of calls a snapshot keeps) is its own, and each run writes into it through its `Recorder`. With no listener the hooks do nothing. `events.ts` is the contract. A future of a host's call is told with that future's id in its run (`WaitCause`, kind `call`), which the host's extern is given too (`HostCall.future`), so a host ties a wait or a recorded future to the call it watched. A wait names the frame of the author's call it stands in (`Wait.frame`), which leads to its stack in the record.
+A recording build's run tells what it does to whoever listens: an observer (`RunObserver.recording`, "The observer") is asked once per stream, by whose it is, a `RunNamed`. A runtime keeps the streams (`Recordings`, `host/entries/entry-worlds.ts`) across its worlds; a record begun afresh is a new runtime's. A stream's state (`Recording`: its count of events, the frames of calls a snapshot keeps) is its own, and each run writes into it through its `Recorder`. A run nobody listens to has no recorder: the run and the code of a recording build ask for it by `?.`. `observer/record.ts` is the contract. A future of a host's call is told with that future's id in its run (`WaitCause`, kind `call`), which the host's extern is given too (`HostCall.future`), so a host ties a wait or a recorded future to the call it watched. A wait names the frame of the author's call it stands in (`Wait.frame`), which leads to its stack in the record.
 
 - **Streams.** One per instance and kind of run: an instance's durable runs follow each other in one stream; its live run is another, since an activation serves a context's jobs in a live run of the same name.
 - **Events.** `call` (a frame begins: its function, the frame that called it, its inputs, whose the function is: the author's, a library's or the std's), `statement` (a frame, an instruction of its function, which the debug information turns into a line), `set` (a variable holds a value, told after the statement that wrote it), `return`, `unwound` (a frame stopped or left by a panic, with no return), `of` (code in a frame whose statements are untold made a future of a timer, an external call or a context), `restored`. A frame's stack is its chain of callers.
 - **Which frames.** The person's and a library's always, with statements and variables: a line a library ran is a line of the record. A frame of the std's when its call was written, and, late and without inputs, when it stands between two told frames (a callback's caller), so a stack has no hole. Its statements never. An extern only when its call was written.
-- **Values** are shown, never held (`shown.ts`): a plain value as it is, a composite by its parts up to 64 of them and a text up to 400 characters, each saying its real size, a whole number of more digits by its sign and how many; a future, a shared struct or another object by its id, a handle to an instance by the instance's name, a future with what it is of, as a wait on it is told (`WaitCause`: a timer and its instant, an instance by name, a host extern's call by its key) and, for an async call's, that call's frame. Type and function numbers are the Definition's.
+- **Values** are shown, never held (`shown.ts`): a plain value as it is, a composite by its parts up to 64 of them and a text up to 400 characters, each saying its real size, a whole number of more digits by its sign and how many (what a start gave, told once, at ten times those sizes); a future, a shared struct or another object by its id, a handle to an instance by the instance's name, a future with what it is of, as a wait on it is told (`WaitCause`: a timer, its instant and the future it fills, an instance by name, a host extern's call by its key) and, for an async call's, that call's frame. Type and function numbers are the Definition's.
 - **What a value refers to needs no library name.** The run knows what a native's future is of (executions/waits.ts `causeOf`, the one reading, a wait's too); a call of the std's given such a future gives one of the same (the std wraps a native's future in a call of its own); and a frame of the std's tells what each such future made inside it is of, so a future carrying a frame leads to its context through the record alone (`runtime.run` opens the store before it calls).
 - **Restored.** A commit marks the stream (`Recorder.saved`). A run read back from the last commit says `restored` with how many events stand: what was told since never happened, so a stretch that failed and ran again is recorded once. Frames of calls parked at the commit keep their numbers, found again by their execution's id, which a snapshot keeps.
 - **A stack running out in a hook,** or in the listener, is said again from the hook's call: a trace reads the program's frames off the innermost few of the stack (`natives/panic.ts` `exhaustedHere`).
@@ -382,28 +382,43 @@ snapshot another program runs is `translated` into its terms.
   context's due timers read and fired one by one (`host/driving/world-timers.ts`), and each start's end told
   as it settles, a panic ending only the start whose run threw (`LiveRuns.failedBy`).
   `live-start.ts` is one start's steps; a deployed program's `start` is the paced run of one start.
-- **What a host hears as it happens** (`HostReports`, `host/binding.ts`): `committed`, each commit
-  of an instance (`Commit`) with where it waits, what made it (a `RunNamed`: an instance or a live run, which may bear one name, the one shape a host is told a run by, in a commit, a waiting timer, a record's stream and a host's call alike) and whether the
-  program's own work ran in the segment (`own`, `Executions.ranOwn`: a call into the instance no
-  job loop made, or a call of the program's packages resumed; any other is the job loop's
-  bookkeeping, or a step of the std's alone), and what the calls into it did in the segment
-  (`calls`, `CallRan` of `run/instances/invocations.ts`: each that began, by the function started,
-  and each that returned, its value shown as the run's record shows one, a job loop's left
-  out, with how many of them still run, `open`; who made an invocation is its own to say,
-  `Invocation.bookkeeping`, a job loop's and a held call's follower the runtime's own; a return
-  is often told a bookkeeping commit after the program's last step, once the std
-  gave the call its result); `waiting`, a live run's waits each time they change,
-  since it commits nothing; `delegated`, a job with the line of its `delegate` and the author's that led to it, told at its
-  commit. A wait (`Wait`, `run/executions/waits.ts`) is a parked
-  call's on something outside its run, at the nearest line of the program's own code, the line that really ran (`Site`: the
-  function, the module, a line and a column, and `library` where the module is a library's, built in
-  one place, `run/compiled/traces/sites.ts`; only the std's code stands at the line that called it), on a timer, another instance, a host's answer to an
-  extern, or the job it delegated, by the job's number, which a snapshot keeps on the call
-  (`Execution.awaitsJob`). That number, with the instance, is the job's link (`JobLink`): the
-  delegation carries it, and so does each call the job makes as live code (`HostCall.job`), which
-  may stand under no line of the author's: the `delegate`'s (`authorSite`) is then the one that led to it. Lines are read only where the host asks
-  (`HostBinding.sited`). A log record says where its run's record stood as it was written
-  (`LogRecord.recorded`), where the host records: a context's reach the host at its commit.
+- **The observer** (`runtime/observer/`): a host that watches its runs gives `HostBinding.observer`, a
+  `RunObserver`; every host has `HostReports`, `logs` and `panicked`, beside it. The folder holds all a
+  host may hear, types and the pure functions that build or read them, and names nothing of a run,
+  so the run's insides change without a host's; `run/`, `host/` and `natives/` import it, never the
+  other way round. An observer hears a run whole, each member required:
+  - `committed`, each commit of an instance (`Commit`) with where it waits, what made it, whether the
+    program's own work ran in the segment (`own`: a call into the instance no job loop made, or a
+    call of the program's packages resumed; any other is the job loop's bookkeeping, or a step of
+    the std's alone), and what the calls into it did there (`calls`, `CallRan`: each that began, by
+    the function started, and each that returned, its value as the run's record shows one, a job
+    loop's left out, with how many still run, `open`; who made an invocation is its own to say,
+    `Invocation.bookkeeping`; a return is often told a bookkeeping commit after the program's last
+    step, once the std gave the call its result).
+  - `waiting`, a live run's waits each time they change, since it commits nothing.
+  - `delegated`, a job with the line of its `delegate` and the author's that led to it, at its commit.
+  - `recording`, who listens to a stream of the record.
+  - **A run is named by one shape,** `RunNamed`, an instance or a live run, which may bear one name: in
+    a commit, a waiting timer, a log record, a record's stream and a host's call alike.
+  - **A wait** (`Wait`) is a parked call's on something outside its run, at the line that really ran
+    (`Site`: the function, the module, a line and a column, and whose code the module is; only the
+    std's code stands at the line that called it), on a timer or a host's answer, by the id of the
+    future it fills, which tells two timers of one instant apart, on another instance, or on the
+    job it delegated, by the job's number, which a snapshot keeps on the call
+    (`Execution.awaitsJob`). That number, with the instance, is the job's link (`JobLink`): the
+    delegation carries it, and so does each call the job makes as live code (`HostCall.job`), which
+    may stand under no line of the author's: the `delegate`'s (`authorSite`) is then the one that
+    led to it.
+  - **Nothing is done unobserved.** A run has what its segments did (`run/instances/segment-told.ts`) and a
+    recorder only with an observer, and a log record's and a delegation's lines are read, off a
+    stack, only then. What every run does on purpose: a job's context learns its parent
+    (`std:runtime` `_delegated`, `_jobBegan`), and `awaitsJob` is in every snapshot, since another
+    runtime may read it back and tell the wait.
+  - A log record says where its run's record stood as it was written (`LogRecord.recorded`): a
+    context's reach the host at its commit.
+  - Rejected: a switch per thing told (`sited`, a record bound apart, optional reports), of which a
+    reader had to ask which were there. Rejected: a debugger's protocol (DAP, CDP) as the seam: both name a
+    paused program, and nothing pauses inside a segment.
 - `programs.ts`: `DeployedProgram.start(name, {function?, arguments?, crashEveryAwait?, externs?, budget?})`
   runs a live run named `name` (what `runtime.id()` reads). Its start entry decodes the arguments and calls
   the root without awaiting; the start's encoder, its outcome type's codec, runs the moment the

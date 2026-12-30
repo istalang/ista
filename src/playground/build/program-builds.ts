@@ -22,7 +22,7 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { SideProgramRunner } from '../../definition/run/side-programs.ts';
 import type { Workspace } from '../../editor/language-service/workspace.ts';
-import { ownerOf } from '../../foundation/language/names/code-owner.ts';
+import { type CodeOwner, ownerOf } from '../../foundation/language/names/code-owner.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { HostAddress } from '../../runtime/host/boundary/host-modules.ts';
@@ -42,8 +42,8 @@ export type BuildMade = WorkspaceBuild & {
     readonly path: string;
     readonly module: string;
     readonly text: string;
-    /** Set on a file of a package the program links: no code of the person's. */
-    readonly library?: true;
+    /** Whose code it is: a library's is of a package the program links. */
+    readonly whose: CodeOwner;
   }[];
   /** What tells it from another build: all it was made of, as its maker keys it. */
   readonly told?: string;
@@ -117,7 +117,7 @@ export class ProgramBuilds {
       path: tree.source.path,
       module: id,
       digest: digestOf(tree.source),
-      ...(ownerOf(id) === 'library' && { library: true as const }),
+      whose: ownerOf(id),
     }));
     return this.#unlessAlike(JSON.stringify([named, told, hosts, unfit]), () => {
       const built = instead?.() ?? builtFromWorkspace(workspace, entry, this.#sideRunner);

@@ -20,24 +20,24 @@
  * - **The stack may run out in a hook,** or in whoever listens: said again from the hook's call
  *   (`hook`), or the recursion panic would be traced to nothing, a trace reading the program's
  *   frames off the innermost few of the stack.
- * - **With no stream** (a recording build run by a host that asked for no record), `enter` gives no
- *   frame, and every hook taking one does nothing.
+ * - **A run nobody listens to has none** (`Run.recorder`), which its callers and the code a recording
+ *   build emits ask by `?.`: nothing here checks for a listener. A hook given no frame does nothing:
+ *   an extern's whose call was not written, or a call's whose beginning another stream was told.
  */
 
 import type { RunTables } from '../../../../definition/run/run-tables.ts';
-import type { LogRecord, RunNamed } from '../../../instance-state.ts';
 import { exhaustedHere } from '../../../natives/panic.ts';
-import { causeOf, type WaitCause } from '../../executions/waits.ts';
+import type { RecordEvent, Shown } from '../../../observer/record.ts';
+import type { WaitCause } from '../../../observer/waits.ts';
+import { causeOf } from '../../executions/waits.ts';
 import type { Cell } from '../../objects/cell.ts';
 import type { Execution, Frame } from '../../objects/execution.ts';
 import { Future } from '../../objects/future.ts';
 import type { Reference } from '../../objects/reference.ts';
 import type { Run } from '../../run.ts';
 import { whoseEntry } from '../traces/code-owners.ts';
-import type { RecordEvent, Shown } from './events.ts';
 import type { FrameNote, Recording } from './recording.ts';
-import type { Recordings } from './recordings.ts';
-import { type Showing, shownOf } from './shown.ts';
+import { resultLimits, type Showing, shownOf } from './shown.ts';
 
 type Told = FrameNote | undefined;
 
@@ -56,9 +56,7 @@ function hook<Given extends unknown[], Answer>(tell: (...given: Given) => Answer
 }
 
 export class Recorder {
-  readonly #to: Recording | undefined;
-  /** Whose stream it tells. */
-  readonly #of: RunNamed;
+  readonly #to: Recording;
   readonly #showing: Showing;
   /** What a call's future is of: a future it was given (`start`) or came to await (`awaits`). */
   readonly #derived = new WeakMap<Future, WaitCause>();
@@ -69,10 +67,8 @@ export class Recorder {
   /** The frame whose code said its next call is one its author wrote; none once that call began. */
   #announced: Told;
 
-  /** The recorder of `run`, telling its instance's stream of `recordings`; nothing with none. */
-  constructor(recordings: Recordings | undefined, run: Run) {
-    this.#of = run.instance.named;
-    const to = recordings?.of(this.#of);
+  /** The recorder of `run`, telling the stream `to`. */
+  constructor(to: Recording, run: Run) {
     this.#to = to;
     this.#tables = run.tables;
     this.#showing = {
@@ -84,20 +80,15 @@ export class Recorder {
     this.#awaitersOf = (execution) => run.executions.awaitersOf(execution);
   }
 
-  /** Where its stream stands now, as a log written now says it; none with no stream. */
-  get stood(): LogRecord['recorded'] {
-    return this.#to && { of: this.#of, events: this.#to.told };
+  /** How many events its stream was told, as a log written now says where it stands. */
+  get told(): number {
+    return this.#to.told;
   }
 
   /** The frame, as the stream was told it, of the async call running as `execution`; none untold. */
   toldFrame(execution: number): number | undefined {
-    const frame = this.#to?.frameOf(execution);
+    const frame = this.#to.frameOf(execution);
     return frame?.toldAt === undefined ? undefined : frame.id;
-  }
-
-  /** Whether the run tells a stream: what the run's own hooks ask before doing any work. */
-  get tells(): boolean {
-    return this.#to !== undefined;
   }
 
   // What a recording build's code calls.
@@ -108,10 +99,7 @@ export class Recorder {
   };
 
   /** A plain entry begins: its frame, a call of `called` given `inputs`. */
-  readonly enter = hook((called: number, inputs: readonly unknown[], lines: boolean): Told => {
-    if (this.#to === undefined) {
-      return undefined;
-    }
+  readonly enter = hook((called: number, inputs: readonly unknown[], lines: boolean): FrameNote => {
     const frame = this.#begin(called, inputs, lines);
     this.#top = frame;
     return frame;
@@ -136,13 +124,9 @@ export class Recorder {
       called: number,
       inputs: readonly unknown[],
       lines: boolean,
-    ): Told => {
-      const to = this.#to;
-      if (to === undefined) {
-        return undefined;
-      }
+    ): FrameNote => {
       const frame = this.#begin(called, inputs, lines);
-      to.began(execution.object, frame);
+      this.#to.began(execution.object, frame);
       // A call whose lines are untold, given a future the run knows the matter of, gives one of the
       // same matter: the std's wrapping of what a native made.
       const of = lines ? undefined : inputs.map((each) => this.#matterOf(each)).find(Boolean);
@@ -156,7 +140,7 @@ export class Recorder {
 
   /** The frame of the async call running as `execution`, whose code asks for it as it resumes. */
   readonly frame = (execution: { readonly object: number }): Told =>
-    this.#to?.frameOf(execution.object);
+    this.#to.frameOf(execution.object);
 
   /** The statement at instruction `at` of `frame`'s function begins. */
   readonly step = hook((frame: Told, at: number): void => {
@@ -170,7 +154,7 @@ export class Recorder {
   /** `frame`'s variable `variable` holds `value`. */
   readonly set = hook((frame: Told, variable: number, value: unknown): void => {
     if (frame !== undefined) {
-      this.#tell({ kind: 'set', frame: frame.id, variable, value: this.#shown(value) });
+      this.#tell({ kind: 'set', frame: frame.id, variable, value: this.shown(value) });
     }
   });
 
@@ -210,7 +194,7 @@ export class Recorder {
    */
   resumed(execution: number): Told {
     const outer = this.#top;
-    this.#top = this.#to?.frameOf(execution) ?? outer;
+    this.#top = this.#to.frameOf(execution) ?? outer;
     return outer;
   }
 
@@ -224,7 +208,7 @@ export class Recorder {
     ended: boolean,
     value: { readonly returned: unknown } | undefined,
   ): void {
-    const frame = this.#to?.frameOf(execution);
+    const frame = this.#to.frameOf(execution);
     if (frame !== undefined && value !== undefined) {
       this.#returned(frame, value.returned);
     }
@@ -233,7 +217,7 @@ export class Recorder {
     this.#unwind(this.#top, frame ?? outer);
     if (frame !== undefined && ended) {
       this.#unwound(frame);
-      this.#to?.ended(execution);
+      this.#to.ended(execution);
     }
     this.#top = outer;
   }
@@ -250,14 +234,14 @@ export class Recorder {
   }
 
   /**
-   * A native made `future`, which this gives back: where the run knows what it is of, so is the
+   * A native made `future`: where the run knows what it is of, so is the
    * plain call whose code made it and gives it on (the std's `time.delay`), the nearest one told,
    * if its lines are untold: a line told is where its future was made. Never looked for past an
    * async call, which is begun under whoever started it and may run on for another (a loop serving
    * several callers): its future is of what it comes to await (`awaits`).
    */
-  made(future: Future): Future {
-    const of = this.#to === undefined ? undefined : this.#matterOf(future);
+  made(future: Future): void {
+    const of = this.#matterOf(future);
     let within = this.#top;
     while (
       within?.lines === false &&
@@ -269,7 +253,6 @@ export class Recorder {
     if (of !== undefined && within?.lines === false && !within.isAsync) {
       this.#tell({ kind: 'of', frame: within.id, of });
     }
-    return future;
   }
 
   /**
@@ -280,14 +263,13 @@ export class Recorder {
    * what it makes for another is none of the first one's.
    */
   awaits(execution: Execution, awaited: unknown): void {
-    const to = this.#to;
-    const of = to === undefined ? undefined : this.#matterOf(awaited);
-    if (to === undefined || of === undefined) {
+    const of = this.#matterOf(awaited);
+    if (of === undefined) {
       return;
     }
     const awaiters = this.#awaitersOf(execution).map((frame) => frame.execution);
     for (const each of [execution, ...awaiters]) {
-      const frame = to.frameOf(each.object);
+      const frame = this.#to.frameOf(each.object);
       if (frame?.lines === true) {
         return;
       }
@@ -298,34 +280,35 @@ export class Recorder {
     }
   }
 
-  /** `value` as the stream shows one; none where the run tells no stream. */
-  shown(value: unknown): Shown | undefined {
-    return this.#to === undefined ? undefined : this.#shown(value);
+  /** `value` as the stream shows one. */
+  shown(value: unknown): Shown {
+    return shownOf(value, this.#showing);
+  }
+
+  /** `value`, what a start gave, as the stream shows one but at a result's own size. */
+  shownResult(value: unknown): Shown {
+    return shownOf(value, this.#showing, resultLimits);
   }
 
   /** The instance committed. */
   saved(): void {
-    this.#to?.saved();
+    this.#to.saved();
   }
 
   /** This run was read back from the instance's last commit. */
   readBack(): void {
-    this.#to?.readBack();
+    this.#to.readBack();
   }
 
   // Frames.
 
   #tell(event: RecordEvent): number {
-    return (this.#to as Recording).tell(event);
+    return this.#to.tell(event);
   }
 
   /** What `value` is of, where it is a future the run knows the matter of. */
   #matterOf(value: unknown): WaitCause | undefined {
     return value instanceof Future ? this.#showing.matterOf(value) : undefined;
-  }
-
-  #shown(value: unknown) {
-    return shownOf(value, this.#showing);
   }
 
   /** Whether the call beginning now is one the top's author wrote. */
@@ -339,7 +322,7 @@ export class Recorder {
    */
   #begin(called: number, inputs: readonly unknown[], lines: boolean): FrameNote {
     const whose = whoseEntry(this.#tables, called);
-    const frame = (this.#to as Recording).frame(called, this.#top, { whose, lines });
+    const frame = this.#to.frame(called, this.#top, { whose, lines });
     if (lines || this.#written()) {
       this.#told(frame, inputs);
     }
@@ -380,7 +363,7 @@ export class Recorder {
       frame: frame.id,
       function: frame.function,
       ...(caller === undefined ? {} : { parent: caller.id }),
-      ...(inputs === undefined ? {} : { inputs: inputs.map((each) => this.#shown(each)) }),
+      ...(inputs === undefined ? {} : { inputs: inputs.map((each) => this.shown(each)) }),
       whose: frame.whose,
     });
   }
@@ -390,7 +373,7 @@ export class Recorder {
     this.#innermost(frame);
     frame.ended = true;
     if (frame.toldAt !== undefined) {
-      this.#tell({ kind: 'return', frame: frame.id, value: this.#shown(value) });
+      this.#tell({ kind: 'return', frame: frame.id, value: this.shown(value) });
     }
   }
 

@@ -18,12 +18,11 @@ import { frameOf, ownedParametersOf, type RunTables } from '../../../definition/
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { JobLink } from '../../natives/instance-capabilities.ts';
+import type { JobLink } from '../../observer/jobs.ts';
 import type { Recorder } from '../compiled/recording/recorder.ts';
-import { isProgramCode } from '../compiled/traces/code-owners.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
-import { type Invocation, isCall } from '../instances/invocations.ts';
+import type { SegmentTold } from '../instances/segment-told.ts';
 import { Execution, type Frame } from '../objects/execution.ts';
 import type { Future } from '../objects/future.ts';
 import type { TransientScope } from '../objects/transient-scope.ts';
@@ -55,7 +54,9 @@ interface ExecutionSeams {
   /** What `run` gives; a panic in a durable instance ends the instance, and gives nothing. */
   readonly guarded: <Result>(run: () => Result) => Result | undefined;
   /** Where each call's resumption and end are told, in a run telling a record of itself. */
-  readonly recorder?: Recorder | undefined;
+  readonly recorder: Recorder | undefined;
+  /** What its segments did, for an observer; none without one. */
+  readonly told: SegmentTold | undefined;
 }
 
 export class Executions {
@@ -73,8 +74,6 @@ export class Executions {
   parkedSinceCommit: boolean;
   /** The execution that parked last, whose await a commit that fails names. */
   lastParked: Execution | undefined;
-  /** How many steps of the program's own work ran since the instance last committed (`ranOwn`). */
-  #ownSteps = 0;
 
   constructor(seams: ExecutionSeams) {
     this.#seams = seams;
@@ -99,25 +98,8 @@ export class Executions {
     return [...this.#live].filter(({ parked }) => parked);
   }
 
-  /** Notes that `invocation` starts in the instance: the program's own work unless a job loop's. */
-  invoked(invocation: Pick<Invocation, 'bookkeeping'>): void {
-    this.#ownSteps += isCall(invocation) ? 1 : 0;
-  }
-
-  /**
-   * Whether the program's own work ran since the instance last committed: a call into the instance
-   * began that no job loop made, or a call of its own packages' code resumed, its author's or a
-   * library's. A segment with none is the runtime's bookkeeping (a job loop's), or the std's own
-   * step under the program's wait. Never noted at each plain call, a cost on the hot path: a
-   * plain function of the program's is counted by the call into the instance that reached it.
-   */
-  ranOwn(): boolean {
-    return this.#ownSteps > 0;
-  }
-
-  /** Begins what the next commit tells: nothing ran, nothing parked. */
+  /** The instance committed: nothing parked since. */
   committed(): void {
-    this.#ownSteps = 0;
     this.parkedSinceCommit = false;
   }
 
@@ -236,7 +218,7 @@ export class Executions {
 
   /** Runs `execution` from where it parked, with `decision`, until it parks or ends. */
   resume(execution: Execution, decision: unknown): void {
-    const { instance, lifetimes, entry, guarded, settle, recorder } = this.#seams;
+    const { instance, lifetimes, entry, guarded, settle, recorder, told } = this.#seams;
     if (execution.ended || instance.end !== undefined) {
       return;
     }
@@ -244,7 +226,7 @@ export class Executions {
     let returned: { readonly returned: unknown } | undefined;
     this.#running.push(execution);
     const { frame } = execution;
-    this.#ownSteps += isProgramCode(this.#seams.tables, frame.function) ? 1 : 0;
+    told?.ran(frame.function);
     frame.decision = decision as Value;
     execution.parked = false;
     try {
@@ -261,7 +243,8 @@ export class Executions {
       // A call stopping as it is disposed returns into no future (its `return` lets go of what it
       // gives with the rest).
       if (result !== STOPPED && result !== undefined) {
-        returned = { returned: result };
+        // Kept for the record alone.
+        returned = recorder && { returned: result };
         settle(execution.future, result as Value);
       }
     } catch (error) {

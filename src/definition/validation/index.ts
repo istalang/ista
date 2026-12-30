@@ -62,7 +62,13 @@ export function validationIssues(definition: Definition): readonly string[] {
     if (entry.kind === 'code') {
       const dictionaries = (dictionariesOf.get(index) ?? []).map(({ items }) => items);
       const at = (...within: Path) => placeOf(definition, ['functions', index, ...within]);
-      issues.push(...codeIssues({ entry, types: definition.types, dictionaries }, at));
+      issues.push(
+        ...codeIssues(
+          { entry, types: definition.types, dictionaries },
+          isToldByStatement(definition, entry),
+          at,
+        ),
+      );
       issues.push(
         ...ownershipIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
         ...lendIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
@@ -74,8 +80,12 @@ export function validationIssues(definition: Definition): readonly string[] {
   return issues;
 }
 
-/** The issues of `scope`'s entry's code; `at` names the entry, or a place within it. */
-function codeIssues(scope: PartScope, at: (...within: Path) => string): readonly string[] {
+/** The issues of `scope`'s entry's code, `told` statement by statement or not; `at` names the entry, or a place within it. */
+function codeIssues(
+  scope: PartScope,
+  told: boolean,
+  at: (...within: Path) => string,
+): readonly string[] {
   const { entry } = scope;
   const issues: string[] = [];
   const { instructions } = entry;
@@ -92,11 +102,15 @@ function codeIssues(scope: PartScope, at: (...within: Path) => string): readonly
       `${where}: ${String(entry.spans.length)} spans for ${String(instructions.length)} instructions.`,
     );
   }
-  if (!isToldByStatement(entry) && instructions.some(({ kind }) => kind === 'statement')) {
-    issues.push(`${where}: it says where statements begin, yet lists no variables.`);
+  if (told !== (entry.variables !== undefined)) {
+    issues.push(
+      told
+        ? `${where}: it is told statement by statement, yet lists no variables.`
+        : `${where}: it lists variables, yet no record tells its statements.`,
+    );
   }
-  if (entry.variables !== undefined && entry.written !== true) {
-    issues.push(`${where}: it lists variables, yet nobody wrote it in the program's own packages.`);
+  if (!told && instructions.some(({ kind }) => kind === 'statement')) {
+    issues.push(`${where}: it says where statements begin, yet no record tells them.`);
   }
   if (entry.wrapping === true && entry.captures.length === 0) {
     issues.push(`${where}: it wraps a function value, yet captures none.`);

@@ -88,7 +88,7 @@ export function session(
         : lineStoodOn(before)?.site;
     };
     const site = place.step === undefined ? moment.site : await siteAt(place.step);
-    const whose = site?.library === true ? 'kit ' : '';
+    const whose = site?.whose === 'library' ? 'kit ' : '';
     return `${whose}${site?.line ?? '-'}${place.step === undefined ? '.' : ''}`;
   };
   const step = (
@@ -103,7 +103,7 @@ export function session(
     const stream = 'start' in of ? `start:${of.start}` : `context:${of.context}`;
     const { steps } = await done({ kind: 'steps', stream, from: 0, to: 9999 });
     const found = linesOf(steps).find(
-      ({ site }) => site.line === line && (site.library === true) === library,
+      ({ site }) => site.line === line && (site.whose === 'library') === library,
     );
     const { moments } = view.get();
     const owner = moments.find(

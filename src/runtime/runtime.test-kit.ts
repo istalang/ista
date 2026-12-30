@@ -11,7 +11,7 @@
 import type { EncodedDefinition } from '../definition/definition.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
-import type { HostBinding, HostEntry } from './host/binding.ts';
+import type { HostBinding, HostEntry } from './host/binding/index.ts';
 import type { HostExterns } from './host/boundary/host-natives.ts';
 import type { Activation } from './host/entries/activation.ts';
 import type { DeployedProgram } from './host/entries/programs.ts';
@@ -83,7 +83,7 @@ export function testRuntime({
   reports,
   budget,
   holderTestMode,
-  recording,
+  observer,
 }: TestRuntimeOptions = {}): TestRuntime {
   const inner = createRuntime({
     natives,
@@ -93,7 +93,7 @@ export function testRuntime({
     ...(reports === undefined ? {} : { reports }),
     ...(budget === undefined ? {} : { budget }),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
-    ...(recording === undefined ? {} : { recording }),
+    ...(observer === undefined ? {} : { observer }),
   });
   /** What a host call gives, `externs` bound unless it binds its own. */
   const entry = <Entry extends HostEntry>(given?: Entry) => ({ externs, ...given });

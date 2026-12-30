@@ -24,11 +24,12 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { utf8Length } from '../../../foundation/text/code-points.ts';
+import type { InstanceEnd } from '../../instance-state.ts';
+import type { RunObserver } from '../../observer/observer.ts';
 import { parkedFramesOf, traceText } from '../../run/compiled/traces/traces.ts';
-import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
-import type { HostReports } from '../binding.ts';
+import type { HostBinding, HostReports } from '../binding/index.ts';
 import { tracedOf } from '../programs/program.ts';
 import type { Resident } from './resident.ts';
 import { committedState } from './snapshot/committed-state.ts';
@@ -38,10 +39,8 @@ import { snapshotOf, Unpersistable } from './snapshot/write.ts';
 
 /** What committing needs of the world. */
 export interface CommitSeams {
-  readonly store: InstanceStore;
-  readonly reports: HostReports | undefined;
-  /** The UTF-8 bytes a committed snapshot may take (§14, *Budgets*); unlimited without. */
-  readonly snapshotBytes: number | undefined;
+  /** Where it writes, who hears of it, and the bytes a snapshot may take (§14, *Budgets*). */
+  readonly binding: Pick<HostBinding, 'store' | 'reports' | 'observer' | 'budget'>;
   /**
    * A fresh run of `resident`, read back as it last committed if it did: one `replacing` a run
    * takes over what that run asked of the world, any other asks again.
@@ -60,13 +59,13 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
   const before = resident.status;
   if (!resident.ended) {
     write(resident, seams);
-    tell(resident, seams.reports);
+    tell(resident, seams.binding.observer);
   }
   resident.inputs = [];
   resident.unstarted = false;
   resident.replay = undefined;
   resident.run.executions.committed();
-  resident.run.invocations.committed();
+  resident.run.told?.committed();
   const running = resident.run.invocations.persisted();
   for (const { invocation } of running) {
     invocation.committed?.();
@@ -74,29 +73,29 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
   resident.callsAtCommit = new Map(
     running.map(({ future, invocation }) => [future.object, invocation]),
   );
-  return letOut(resident, before, seams.reports);
+  return letOut(resident, before, seams.binding.reports);
 }
 
 /**
- * Tells the host of the commit `resident` just wrote, where it listens: its segment, or the panic
- * that failed it, which left it standing as before, waiting on nothing any more.
+ * Tells `observer`, if the host has one, of the commit `resident` just wrote: its segment, or the
+ * panic that failed it, which left it standing as before, waiting on nothing any more.
  */
-function tell(resident: Resident, reports: HostReports | undefined): void {
+function tell(resident: Resident, observer: RunObserver | undefined): void {
   const { run, status, name, parent } = resident;
-  if (reports?.committed === undefined) {
+  const { told } = run;
+  // A run has what it did told where the host has an observer, and only there.
+  if (observer === undefined || told === undefined) {
     return;
   }
   const state = committedState(resident.committed);
-  reports.committed({
+  observer.committed({
     instance: name,
     parent,
-    own: run.executions.ranOwn() || status.kind !== 'active',
+    own: told.ranOwn || status.kind !== 'active',
     state: state.kind === 'waiting' ? { kind: 'waiting' } : state,
     waits: status.kind === 'active' ? run.waits() : [],
     calls:
-      status.kind === 'panicked'
-        ? run.invocations.ran.filter(({ kind }) => kind === 'began')
-        : run.invocations.ran,
+      status.kind === 'panicked' ? told.calls.filter(({ kind }) => kind === 'began') : told.calls,
     // An ended instance's calls were answered by its end.
     open: status.kind === 'active' ? run.invocations.open : 0,
   });
@@ -109,7 +108,7 @@ function write(resident: Resident, seams: CommitSeams): void {
   let text: string;
   try {
     snapshot = written(resident, statusOf(resident.run.instance.end, startedAt));
-    text = withinBudget(snapshotFormat.write(snapshot), seams.snapshotBytes);
+    text = withinBudget(snapshotFormat.write(snapshot), seams.binding.budget?.snapshotBytes);
   } catch (error) {
     if (!(error instanceof Unpersistable)) {
       throw error;
@@ -126,7 +125,7 @@ function write(resident: Resident, seams: CommitSeams): void {
     text = snapshotFormat.write(snapshot);
   }
   try {
-    writeSnapshot(seams.store, resident.name, text);
+    writeSnapshot(seams.binding.store, resident.name, text);
   } catch (error) {
     // A write the store fails commits nothing: the instance stands as it last committed (§14).
     backToLastCommit(resident, seams);
@@ -137,7 +136,7 @@ function write(resident: Resident, seams: CommitSeams): void {
   // A panicked segment commits the instance as it stood before: its record is dropped as it is
   // read back.
   if (snapshot.status.kind !== 'panicked') {
-    resident.run.recorder.saved();
+    resident.run.recorder?.saved();
   }
 }
 
@@ -149,11 +148,11 @@ export function commitTerminated(
 ): void {
   const status: PersistedStatus = { kind: 'terminated', ...panic };
   const snapshot = { ...emptySnapshot(resident), ...header(resident, status) };
-  writeSnapshot(seams.store, resident.name, snapshotFormat.write(snapshot));
+  writeSnapshot(seams.binding.store, resident.name, snapshotFormat.write(snapshot));
   const before = resident.status;
   resident.status = status;
   resident.committed = snapshot;
-  letOut(resident, before, seams.reports);
+  letOut(resident, before, seams.binding.reports);
 }
 
 /** Writes `text`, a snapshot of the instance `name`, to `store`: one commit. */

@@ -180,7 +180,7 @@ export class Breakpoints {
         columns.set(`${module}:${line}`, linesIn(build, module)?.get(line));
       }
       const libraries = new Set(
-        build.files?.filter(({ library }) => library).map(({ module }) => module),
+        build.files?.filter(({ whose }) => whose === 'library').map(({ module }) => module),
       );
       this.#stops = {
         build,

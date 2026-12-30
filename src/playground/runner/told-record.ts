@@ -19,11 +19,11 @@
  * - **A stream's first stretch is told at once,** so what a context runs, said by its first calls
  *   (session/record/statement-record.ts), is heard as events however the run goes on.
  * - **A stream is a start's or a context's:** a live run's is its start's, an instance's durable
- *   runs' its context's (runtime/run/compiled/recording/events.ts).
+ *   runs' its context's (runtime/observer/record.ts).
  */
 
-import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
-import type { Listening } from '../../runtime/run/compiled/recording/recordings.ts';
+import type { RunObserver } from '../../runtime/observer/observer.ts';
+import type { RecordEvent } from '../../runtime/observer/record.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
 import { type StepsKept, StreamSteps } from '../protocol/record/stream-steps.ts';
 import type { Told } from '../protocol/runner-told.ts';
@@ -36,8 +36,8 @@ const stretch = 512;
 const between = 250;
 
 export interface ToldRecord {
-  /** Who listens to each stream of a record a runtime is bound to (`HostBinding.recording`). */
-  readonly listening: Listening;
+  /** Who listens to each stream of a record a runtime is bound to (runtime `RunObserver.recording`). */
+  readonly recording: RunObserver['recording'];
   /** Tells what was gathered, each stream's in the order it began. */
   readonly flush: () => void;
 }
@@ -101,7 +101,7 @@ export function toldRecord({
     }
   };
   return {
-    listening: (run) => {
+    recording: (run) => {
       const stream: Gathered = {
         of: ranBy(run),
         steps: new StreamSteps(stepsKept),

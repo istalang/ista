@@ -123,7 +123,9 @@ describe("a page's program", () => {
     }
     expect(page.source({ file: 'prices.ista' }).text).toBe('const price = 40\n');
     // The library's alone say they are a library's.
-    const libraries = build.files?.filter(({ library }) => library).map(({ module }) => module);
+    const libraries = build.files
+      ?.filter(({ whose }) => whose === 'library')
+      .map(({ module }) => module);
     expect(libraries).toEqual(['/lib/mail/send']);
     expect(page.source({ file: '../mail/send.ista' }).text).toContain('extern live fn send');
     expect(() => page.source({ file: 'other.ista' })).toThrow('holds no source file');

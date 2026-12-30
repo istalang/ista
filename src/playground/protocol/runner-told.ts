@@ -22,11 +22,12 @@
  * - Types alone.
  */
 
-import type { LogLevel, Site } from '../../runtime/instance-state.ts';
-import type { Delegation, JobLink } from '../../runtime/natives/instance-capabilities.ts';
-import type { RecordEvent, Shown } from '../../runtime/run/compiled/recording/events.ts';
-import type { Wait } from '../../runtime/run/executions/waits.ts';
-import type { CallRan } from '../../runtime/run/instances/invocations.ts';
+import type { LogLevel } from '../../runtime/instance-state.ts';
+import type { CallRan } from '../../runtime/observer/calls-ran.ts';
+import type { Delegation, JobLink } from '../../runtime/observer/jobs.ts';
+import type { RecordEvent, Shown } from '../../runtime/observer/record.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
+import type { Wait } from '../../runtime/observer/waits.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StreamState } from './record/stream-steps.ts';
@@ -102,7 +103,7 @@ export interface LogTold {
   readonly site: Site | undefined;
   /**
    * How many events the record of `by`'s stream had been told as it was written (runtime
-   * `LogRecord.recorded`); none where another run wrote it, a context's job its live code.
+   * `LogRecord.recorded`); none where no record is kept of it.
    */
   readonly recorded: number | undefined;
 }

@@ -31,9 +31,9 @@
  *   code made, known only once that call is: its waits are told again then (`callChanged`).
  */
 
-import type { Shown } from '../../../runtime/run/compiled/recording/events.ts';
-import { traceLines } from '../../../runtime/run/compiled/traces/trace-lines.ts';
-import type { WaitCause } from '../../../runtime/run/executions/waits.ts';
+import type { Shown } from '../../../runtime/observer/record.ts';
+import { traceLines } from '../../../runtime/observer/traces.ts';
+import type { WaitCause } from '../../../runtime/observer/waits.ts';
 import type { Awaited, TimerSet, WaitShown } from '../../protocol/awaited.ts';
 import type { EventBody, EventOf, Standing } from '../../protocol/page-events.ts';
 import type { RanBy, StartedBy, TimerNamed } from '../../protocol/ran-by.ts';

@@ -5,7 +5,7 @@
  * call or panel.
  */
 
-import type { Site } from '../../runtime/instance-state.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
 
 export interface Awaited {
   readonly kind: 'timer' | 'instance' | 'call' | 'job' | 'other';

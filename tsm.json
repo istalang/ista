@@ -71,7 +71,7 @@
       "src/definition/formats/schemas/schema-check.ts",
       // A trace's reader beside its writer, held to it by one property, though one reader asks
       // (a playground's session): apart, the format had two homes and nothing bound them.
-      "src/runtime/run/compiled/traces/trace-lines.ts",
+      "src/runtime/observer/traces.ts",
       // What a `ResultSource`'s relation means, each question beside the type though one reader
       // asks it: read apart in four files, "the argument's own value" was told three ways (Q256).
       "src/compiler/checker/rules/lifetimes/summaries/value-sources.ts",
@@ -261,7 +261,7 @@
       "src/runtime/instance-state.ts",
       // The one walk of a shown value's kinds, beside the type (`Shown`): a kind added there fails
       // to compile here, whoever rewrites values, a playground's session today.
-      "src/runtime/run/compiled/recording/shown-parts.ts",
+      "src/runtime/observer/record.ts",
       // The maker of a root package's host address stands beside `HostAddress` and its other
       // makers, whoever names a host: a built program's own runner today, and every test kit.
       "src/runtime/host/boundary/host-modules.ts",
@@ -620,6 +620,9 @@
       // what reads every group: the catalog (components.ts) and the renderer with its tests, which
       // in a folder of their own would leave every component's view used only from there.
       "examples/hosted-app/uikit=14",
+      // The runtime's halves (host/, run/, natives/), what a host that watches hears (observer/), its
+      // testing, and its seams, each a root of its own.
+      "src/runtime=11",
       // The Definition's tables: one module per table, and one folder per pass over them (instance
       // keys, key order, the std's reuse, type layouts, folding).
       "src/compiler/lowering/tables=11",

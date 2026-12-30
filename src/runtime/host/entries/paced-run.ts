@@ -21,20 +21,20 @@
 
 import type { LiveEnd } from '../../../definition/run/live-ends.ts';
 import type { Answer, LogRecord } from '../../instance-state.ts';
-import type { Shown } from '../../run/compiled/recording/events.ts';
+import type { Shown } from '../../observer/record.ts';
+import type { WaitingTimer } from '../../observer/waits.ts';
 import type { Future } from '../../run/objects/future.ts';
 import type { Run } from '../../run/run.ts';
 import { type Admit, type Driven, runUntil } from '../driving/world-driving.ts';
-import type { WaitingTimer } from '../driving/world-timers.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { WorldProgram } from '../programs/program.ts';
 import { called, type HostContextCall, servingJobs } from './activation.ts';
 import { endOf, type Started, type StartRequest, starting } from './live-start.ts';
 
-/** What a paced run tells its host, beside what its world reports (../binding.ts `HostReports`). */
+/** What a paced run tells its host, beside what its world reports (../binding/index.ts). */
 export interface PacedTold {
   /**
-   * A start ended, by its name; `returned` is what it gave as its run's record shows a value, none
+   * A start ended, by its name; `returned` is what it gave as its run's record shows a value, at a result's own size, none
    * where it gave nothing or its run tells no record.
    */
   readonly ended: (start: string, end: LiveEnd, returned: Shown | undefined) => void;
@@ -125,12 +125,11 @@ export class PacedRun {
    * live run panics, until `until` says so after one did, or `admit` stops it; why it stopped.
    */
   async drive(admit: Admit, until: () => boolean = () => false): Promise<Driven> {
-    const settled = () => [...this.#going].filter(({ given }) => given.settled);
     while (!until()) {
       let driven: Driven = 'done';
       try {
         // biome-ignore lint/performance/noAwaitInLoops: each turn runs what the last one's admission readied.
-        driven = await runUntil(this.#world, () => settled().length > 0, {
+        driven = await runUntil(this.#world, () => this.#anySettled(), {
           admit: (world, done) => {
             this.#tellAnswers();
             return admit(world, done);
@@ -143,8 +142,10 @@ export class PacedRun {
         }
         this.#end(failed, failed.steps.throw(error));
       }
-      for (const each of settled()) {
-        this.#end(each, each.steps.next(each.given.value));
+      for (const each of [...this.#going]) {
+        if (each.given.settled) {
+          this.#end(each, each.steps.next(each.given.value));
+        }
       }
       // The instances an ended start reached go on as far as they can without waiting.
       this.#world.drain();
@@ -154,6 +155,16 @@ export class PacedRun {
       }
     }
     return 'done';
+  }
+
+  /** Whether a start's outcome settled: asked at every step of the world, so it makes nothing. */
+  #anySettled(): boolean {
+    for (const { given } of this.#going) {
+      if (given.settled) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Ends every start still running as unsettled: its driver waits for it no longer. */
@@ -169,7 +180,7 @@ export class PacedRun {
   }
 
   #tellEnd(name: string, run: Run, end: LiveEnd): void {
-    const returned = end.kind === 'finished' ? run.recorder.shown(end.value) : undefined;
+    const returned = end.kind === 'finished' ? run.recorder?.shownResult(end.value) : undefined;
     this.#told.ended(name, end, returned);
   }
 

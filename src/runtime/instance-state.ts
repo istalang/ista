@@ -14,7 +14,9 @@
  * committed segments wrote (§19.2 `log`), which no snapshot keeps.
  */
 
-import type { InstanceEnd } from './run/instances/instances.ts';
+import type { Value } from '../definition/values/values.ts';
+import type { RunNamed } from './observer/runs.ts';
+import type { Site } from './observer/sites.ts';
 
 export type InstanceState =
   | { readonly kind: 'ready' }
@@ -32,51 +34,20 @@ export type Finished = Extract<InstanceState, { kind: 'finished' }>;
 /** The level of a log record (§19.2 `log`): its `log.Level` variant, as a host reads it. */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
-/**
- * Where something happened, as a host shows it: the nearest frame of the program's own code that
- * led to it, its author's or a library's, the line that really ran, so only what the std does is
- * shown at the line that called it. A build keeping no names or lines gives none. Built in one
- * place (run/compiled/traces/sites.ts `siteOf`), which says whose it is.
- */
-export interface Site {
-  /** The function, as a trace names it. */
-  readonly function: string;
-  /** The module's name, as an import of the root package writes it (`/pkg/main`). */
-  readonly module: string;
-  /** One-based, as a trace writes them. */
-  readonly line: number;
-  readonly column: number;
-  /** Set where the module is a library's, a package the program links: no code of its author's. */
-  readonly library?: true;
-}
-
-/**
- * A run by what it is and its name: an instance, whose durable runs follow each other, or a live
- * run. The one shape wherever a host is told which run, or says which: an instance and a live run
- * may bear one name (a start `main` calling into a context `main`), so a name alone, or a flag
- * beside it, would have each reader work out which.
- */
-export interface RunNamed {
-  readonly kind: 'instance' | 'live';
-  readonly name: string;
-}
-
-/** A log record (§19.2 `log`), as a committed segment of `instance` wrote it. */
+/** A log record (§19.2 `log`), as a committed segment of an instance, or a live run, wrote it. */
 export interface LogRecord {
-  readonly instance: string;
+  /** The run that wrote it: the instance, or the live run. */
+  readonly by: RunNamed;
   /** When its segment started, in milliseconds since the Unix epoch, as `now()` read then (§14). */
   readonly time: bigint;
   readonly level: LogLevel;
   readonly message: string;
   /** Its fields as the JSON a host works with (§17.3). */
   readonly fields: unknown;
-  /** Where it was logged, for a host that asks (host/binding.ts `HostBinding.sited`). */
+  /** Where it was logged, told an observer (observer/observer.ts). */
   readonly site?: Site | undefined;
-  /**
-   * Where its run's record stood as it was logged, for a host that records: whose stream the run
-   * tells, and how many events it had been told.
-   */
-  readonly recorded?: { readonly of: RunNamed; readonly events: number };
+  /** How many events its run's record had been told as it was logged, where one is kept of it. */
+  readonly recorded?: number;
 }
 
 /** How a new instance runs: options it keeps for its whole life (§18). */
@@ -124,3 +95,12 @@ export interface Inspection {
   /** Every execution's wait, in the order the executions were created. */
   readonly waitingAt: readonly WaitingPoint[];
 }
+
+/**
+ * How an instance ended: with what it gave, and that outcome's JSON as a host reads it
+ * (`plainOfJson`) when a codec writes it, or with the panic that ended it. The run tells it, a
+ * snapshot's status keeps it and a host reads it, each as this one shape.
+ */
+export type InstanceEnd =
+  | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: unknown }
+  | { readonly kind: 'panicked'; readonly message: string; readonly trace: string };

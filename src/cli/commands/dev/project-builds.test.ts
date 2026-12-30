@@ -61,9 +61,9 @@ describe("a project's builds", () => {
     const { builds } = buildsAt(join(root, 'shop'), 'main.ista');
     const build = builds.pending()?.();
     expect(build?.diagnostics).toEqual([]);
-    const libraries = build?.files?.filter(({ library }) => library) ?? [];
+    const libraries = build?.files?.filter(({ whose }) => whose === 'library') ?? [];
     expect(libraries.map(({ module }) => module)).toEqual(['/lib/kit/api']);
-    expect(build?.files?.find(({ module }) => module === '/pkg/main')?.library).toBeUndefined();
+    expect(build?.files?.find(({ module }) => module === '/pkg/main')?.whose).toBe('author');
     expect(builds.source({ file: libraries[0]?.path ?? '' }).text).toContain('fn doubled');
     expect(builds.files).toContain(join(root, 'kit/api.ista'));
   });

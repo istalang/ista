@@ -1,19 +1,21 @@
 /**
- * What a host hears of a paced run as it happens (binding.ts `HostReports`): each commit of a
+ * What a host that watches a paced run hears of it as it happens (observer/observer.ts): each commit of a
  * context with where it waits, what made it and what the calls into it did, the runtime's
  * bookkeeping told apart; each wait of live code; and a context's panic.
  */
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-programs.test-kit.ts';
-import { encodedLines } from '../../compiler/compile.test-kit.ts';
-import { Recordings } from '../run/compiled/recording/recordings.ts';
-import type { Wait } from '../run/executions/waits.ts';
-import type { Commit } from './binding.ts';
+import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { builtAs, recordingBuild } from '../../compiler/recording.test-kit.ts';
+import { hearing } from '../observer/observer.test-kit.ts';
+import type { Commit, RunObserver } from '../observer/observer.ts';
+import type { RunNamed } from '../observer/runs.ts';
+import type { Wait } from '../observer/waits.ts';
 import { byClockAndHost } from './driving/world-driving.ts';
 import { pacedTest } from './entries/paced-run.test-kit.ts';
 
-const program = encodedLines(
+const source = lines(
   runtimeImport,
   "from '/std/time' import * as time",
   'extern live async fn ask(who: String) -> String',
@@ -30,19 +32,24 @@ const program = encodedLines(
   'live async fn plainly() -> Int: await runtime.once("p") plain()',
 );
 
+type Program = Parameters<typeof pacedTest>[0];
+const plain: Program = { definition: builtAs(source, {}) };
+const main = { kind: 'live', name: 'main' } as const;
+
 /** What a host hears of the start `start` of the program, run to its end. */
-async function heardOf(start: string | undefined, recording?: Recordings) {
+async function heardOf(
+  start: string | undefined,
+  { program = plain, ...listened }: Partial<RunObserver> & { readonly program?: Program } = {},
+) {
   const commits: Commit[] = [];
-  const waits: (readonly [string, readonly Wait[]])[] = [];
+  const waits: (readonly [RunNamed, readonly Wait[]])[] = [];
   const { run } = pacedTest(program, {
     externs: { '/pkg/main.ask(String)': (who: string) => Promise.resolve(`for ${who}`) },
-    ...(recording === undefined ? {} : { recording }),
-    reports: {
-      logs: () => undefined,
-      panicked: () => undefined,
+    observer: hearing({
       committed: (commit) => commits.push(commit),
-      waiting: (instance, where) => waits.push([instance, where]),
-    },
+      waiting: (of, where) => waits.push([of, where]),
+      ...listened,
+    }),
   });
   run.start('main', start === undefined ? {} : { function: start });
   await run.drive(byClockAndHost());
@@ -87,13 +94,29 @@ describe('what a host hears of a run', () => {
 
   it('is each wait of live code, once, as it comes to it', async () => {
     const { waits } = await heardOf(undefined);
-    expect(waits.map(([instance, where]) => [instance, where.map(placed)])).toEqual([
-      ['main', [['other', '/pkg/main:9:15', undefined]]],
-      ['main', [['instance', '/pkg/main:9:15', undefined]]],
-      ['main', [['timer', '/pkg/main:10:3', undefined]]],
+    expect(waits.map(([run, where]) => [run, where.map(placed)])).toEqual([
+      [main, [['other', '/pkg/main:9:15', undefined]]],
+      [main, [['instance', '/pkg/main:9:15', undefined]]],
+      [main, [['timer', '/pkg/main:10:3', undefined]]],
       // It returned: nothing of it waits any more.
-      ['main', []],
+      [main, []],
     ]);
+  });
+
+  it('tells two timers of one instant apart, each by the future it fills', async () => {
+    const twins = lines(
+      "from '/std/time' import * as time",
+      'live async fn main() -> Int:',
+      '  const one = time.delay(1h)',
+      '  const other = time.delay(1h)',
+      '  await select:',
+      '    case one: 1',
+      '    case other: 2',
+    );
+    const { waits } = await heardOf(undefined, { program: { definition: builtAs(twins, {}) } });
+    const timers = waits[0]?.[1].flatMap((wait) => (wait.kind === 'timer' ? [wait] : [])) ?? [];
+    expect(timers.map(({ until }) => until)).toEqual([3_600_000n, 3_600_000n]);
+    expect(new Set(timers.map(({ future }) => future)).size).toBe(2);
   });
 
   it("counts a plain function of the author's, which resumes no call, as the context's own", async () => {
@@ -125,14 +148,19 @@ describe('what a host hears of a run', () => {
   });
 
   it('shows what a call returned as its record does, and nothing where it tells none', async () => {
-    const calls = async (recording?: Recordings) =>
-      (await heardOf('/pkg/main.plainly()', recording)).commits.flatMap((commit) => commit.calls);
-    expect(await calls()).toEqual([
+    const program = { definition: recordingBuild(source) };
+    const calls = async (listened: Parameters<typeof heardOf>[1]) =>
+      (await heardOf('/pkg/main.plainly()', listened)).commits.flatMap((commit) => commit.calls);
+    const listener = { recording: () => () => undefined };
+    const untold = [
       { kind: 'began', function: expect.any(Number) },
       { kind: 'returned', value: undefined },
-    ]);
-    const listened = await calls(new Recordings(() => () => undefined));
-    expect(listened[1]).toEqual({ kind: 'returned', value: 4n });
+    ];
+    expect(await calls({ program })).toEqual(untold);
+    // A build that records nothing has no record to be listened to.
+    expect(await calls(listener)).toEqual(untold);
+    const [, returned] = await calls({ program, ...listener });
+    expect(returned).toEqual({ kind: 'returned', value: 4n });
   });
 
   it('tells of a panicked segment the calls it began alone', async () => {

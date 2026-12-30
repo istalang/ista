@@ -81,7 +81,7 @@ export function stoodWords(viewed: Viewed, ran: RanBy, { at, isRead }: Stood): s
   if (at === undefined) {
     return `${who}, before its first line`;
   }
-  return `${who}, ${at.library === true ? siteWords(at, viewed.build?.taken) : `line ${at.line}`}`;
+  return `${who}, ${at.whose === 'library' ? siteWords(at, viewed.build?.taken) : `line ${at.line}`}`;
 }
 
 /**

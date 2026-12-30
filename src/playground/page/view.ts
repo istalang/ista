@@ -17,7 +17,7 @@
  *   and a test both read.
  */
 
-import type { Site } from '../../runtime/instance-state.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
 import { isSameLine } from '../history/lines.ts';
 import {
   lookingAt,

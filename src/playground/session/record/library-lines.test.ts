@@ -76,12 +76,12 @@ describe("a library's lines in the record", () => {
     const { session } = await parked();
     const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 99 });
     const sites = steps.flatMap((step) => (step.kind === 'statement' ? [step.site] : []));
-    expect(sites.map((site) => [site?.module, site?.line, site?.library])).toEqual([
-      ['/pkg/main', 3, undefined],
-      ['/lib/kit/api', 3, true],
-      ['/lib/kit/api', 4, true],
-      ['/pkg/main', 4, undefined],
-      ['/lib/kit/api', 6, true],
+    expect(sites.map((site) => [site?.module, site?.line, site?.whose])).toEqual([
+      ['/pkg/main', 3, 'author'],
+      ['/lib/kit/api', 3, 'library'],
+      ['/lib/kit/api', 4, 'library'],
+      ['/pkg/main', 4, 'author'],
+      ['/lib/kit/api', 6, 'library'],
     ]);
     expect(sites[1]).toMatchObject({ function: '/lib/kit/api.doubled', column: 3 });
   });
@@ -100,7 +100,7 @@ describe("a library's lines in the record", () => {
       ['/lib/kit/api.doubled', 'library', '/lib/kit/api', 4],
       ['/pkg/main.main', 'author', '/pkg/main', 3],
     ]);
-    expect(stack[0]?.site?.library).toBe(true);
+    expect(stack[0]?.site?.whose).toBe('library');
     expect(stack[0]?.variables.map(({ name }) => name)).toEqual(['count', 'twice']);
   });
 
@@ -114,7 +114,7 @@ describe("a library's lines in the record", () => {
       module: '/lib/kit/api',
       line: 6,
       column: 3,
-      library: true,
+      whose: 'library',
     });
     const { stack } = await session.done({ kind: 'variables', stream, frame: wait?.frame ?? -1 });
     expect(stack[0]).toMatchObject({ function: wait?.site?.function, whose: 'library' });
@@ -129,8 +129,8 @@ describe("a library's lines in the record", () => {
       (viewed) => viewed.contexts.get('job')?.state === 'waiting',
     );
     const job = contexts.get('job');
-    expect(job?.waits.map(({ site }) => [site?.module, site?.line, site?.library])).toEqual([
-      ['/lib/kit/jobs', 3, true],
+    expect(job?.waits.map(({ site }) => [site?.module, site?.line, site?.whose])).toEqual([
+      ['/lib/kit/jobs', 3, 'library'],
     ]);
     expect(job).toMatchObject({ function: '/lib/kit/jobs.work', input: int(4) });
     await session.done({ kind: 'clock', move: { by: 1000 } });
@@ -145,7 +145,7 @@ describe("a library's lines in the record", () => {
     const { first, last } = viewed.records.get(stream) ?? { first: -1, last: -1 };
     const { steps } = await session.done({ kind: 'steps', stream, from: first, to: last });
     const lines = steps.flatMap((step) =>
-      step.kind === 'statement' && step.site?.library !== true ? [step] : [],
+      step.kind === 'statement' && step.site?.whose !== 'library' ? [step] : [],
     );
     expect(lines.map(({ site }) => site?.line)).toEqual([3, 4, 5]);
     expect(lines.map(({ changed }) => named(changed))).toEqual([

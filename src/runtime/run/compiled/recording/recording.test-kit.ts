@@ -10,9 +10,10 @@ import type { Definition } from '../../../../definition/tables/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../../foundation/text/line-map.ts';
+import { hearing } from '../../../observer/observer.test-kit.ts';
+import type { RunObserver } from '../../../observer/observer.ts';
+import type { RecordEvent, Shown } from '../../../observer/record.ts';
 import { type TestRuntime, testRuntime } from '../../../runtime.test-kit.ts';
-import type { RecordEvent, Shown } from './events.ts';
-import { Recordings } from './recordings.ts';
 
 /** A recording build's program, deployed where every stream is listened to. */
 export interface RecordedProgram {
@@ -29,10 +30,10 @@ export interface RecordedProgram {
  */
 export function keptStreams(): {
   readonly streams: ReadonlyMap<string, readonly RecordEvent[]>;
-  readonly recording: Recordings;
+  readonly observer: RunObserver;
 } {
   const streams = new Map<string, RecordEvent[]>();
-  const recording = new Recordings(({ name, kind }) => {
+  const recording: RunObserver['recording'] = ({ name, kind }) => {
     const events = memo(streams, `${name} ${kind === 'instance' ? 'durable' : 'live'}`, () => []);
     return (event) => {
       if (event.kind === 'restored') {
@@ -40,8 +41,8 @@ export function keptStreams(): {
       }
       events.push(event);
     };
-  });
-  return { streams, recording };
+  };
+  return { streams, observer: hearing({ recording }) };
 }
 
 /** The program `main`, built to record, in a runtime keeping what each of its runs tells. */
@@ -50,8 +51,8 @@ export function recordedProgram(
   options: Parameters<typeof testRuntime>[0] = {},
 ): RecordedProgram {
   const definition = recordingBuild(main);
-  const { streams, recording } = keptStreams();
-  const test = testRuntime({ ...options, recording });
+  const { streams, observer } = keptStreams();
+  const test = testRuntime({ ...options, observer });
   const events = (instance: string, kind: 'live' | 'durable' = 'live') =>
     streams.get(`${instance} ${kind}`) ?? [];
   return {

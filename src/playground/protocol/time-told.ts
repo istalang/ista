@@ -11,7 +11,7 @@
  * event, for a time a page reads of one future on a screen.
  */
 
-import type { Wait, WaitCause } from '../../runtime/run/executions/waits.ts';
+import type { Wait, WaitCause } from '../../runtime/observer/waits.ts';
 
 /** `Waiting` with a timer's due time in milliseconds. */
 export type TimeTold<Waiting> = Waiting extends { readonly kind: 'timer' }

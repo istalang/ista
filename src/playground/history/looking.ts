@@ -12,7 +12,7 @@
  *   taken to, and what is over and did not fail stands nowhere.
  */
 
-import type { Site } from '../../runtime/instance-state.ts';
+import type { Site } from '../../runtime/observer/sites.ts';
 import type { Place } from '../protocol/page-commands.ts';
 import { type RanBy, ranOf, streamOf } from '../protocol/ran-by.ts';
 import type { Moment } from './stretches.ts';
@@ -84,7 +84,7 @@ export function standingLine({
     passed.add(stream);
     const waits = what.kind === 'awaited' || what.kind === 'saved';
     const stands = isPaused || what.kind === 'failed' || (isPlaying && waits);
-    const isElsewhere = isPlaying && selected === undefined && site?.library === true;
+    const isElsewhere = isPlaying && selected === undefined && site?.whose === 'library';
     if (isLast && stands && !isElsewhere && site !== undefined) {
       return site;
     }

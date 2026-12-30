@@ -17,17 +17,18 @@
  *   says how many of the stream's events stand, itself the next one. An event marking each commit
  *   was rejected: whoever keeps the stream would search it backwards for what the teller knows.
  * - **What a value refers to is in the record, never in a name of the library's:** a future the run
- *   knows the matter of says so (`of`, what a wait on it would be told as: executions/waits.ts
+ *   knows the matter of says so (`of`, what a wait on it would be told as: waits.ts
  *   `WaitCause`, a timer, an instance, a host extern's call); a library async call given such a future, itself among
  *   its inputs, gives one carrying the same matter, its source's, whatever else the call waits on
  *   (the library wrapping a native's future; one given several in a collection carries none); and
  *   a frame whose statements are untold says what each such future made inside it is of (`of`,
  *   the event), so a future carrying `frame` leads to a context with no library function known.
- * - Types alone, shared by the run that tells and whoever listens.
+ * - Shared by the run that tells and whoever listens.
  */
 
-import type { CodeOwner } from '../../../../foundation/language/names/code-owner.ts';
-import type { WaitCause } from '../../executions/waits.ts';
+import type { CodeOwner } from '../../foundation/language/names/code-owner.ts';
+import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
+import type { WaitCause } from './waits.ts';
 
 /** A text past the size: its start, and how long it is. */
 export interface CutText {
@@ -38,9 +39,10 @@ export interface CutText {
 
 /**
  * A value as the record holds it: a plain value as it is; a composite by its parts, cut where it
- * passes a size (`shown.ts`), so `length` and `size` say how many there are, not how many are
- * shown, and `cut` stands for a part left out where its place must be kept; what has an identity by
- * its id, never a copy: a future with what it is of and, for an async call's, that call's frame.
+ * passes a size (`run/compiled/recording/shown.ts`), so `length` and `size` say how many there
+ * are, not how many are shown, and `cut` stands for a part left out where its place must be kept;
+ * what has an identity by its id, never a copy: a future with what it is of and, for an async
+ * call's, that call's frame.
  */
 export type Shown =
   | null
@@ -120,3 +122,37 @@ export type RecordEvent =
   /** Code running in `frame`, one whose statements are untold, made a future `of` this. */
   | { readonly kind: 'of'; readonly frame: number; readonly of: WaitCause }
   | { readonly kind: 'restored'; readonly kept: number };
+
+// The values a shown value holds, for whoever rewrites one without reading every kind itself: an
+// entry per kind, so a new kind holding values fails to compile here instead of being passed over.
+
+type Mapped = (part: Shown) => Shown;
+
+const whole = (_: Mapped, value: ShownByKind): Shown => value;
+
+const parts: Handlers<Mapped, ShownByKind, [], Shown> = {
+  absent: whole,
+  cut: whole,
+  text: whole,
+  integer: whole,
+  function: whole,
+  future: whole,
+  instance: whole,
+  object: whole,
+  array: (mapped, value) => ({ ...value, items: value.items.map(mapped) }),
+  tuple: (mapped, value) => ({ ...value, items: value.items.map(mapped) }),
+  struct: (mapped, value) => ({ ...value, fields: value.fields.map(mapped) }),
+  variant: (mapped, value) => ({ ...value, fields: value.fields.map(mapped) }),
+  map: (mapped, value) => ({
+    ...value,
+    entries: value.entries.map(([key, held]) => [mapped(key), mapped(held)] as const),
+  }),
+  shared: (mapped, value) => ({ ...value, value: mapped(value.value) }),
+};
+
+/** `value` with each value it holds directly replaced by what `mapped` gives of it. */
+export function withParts(value: Shown, mapped: Mapped): Shown {
+  return value === null || typeof value !== 'object'
+    ? value
+    : handlerOf(parts, value)(mapped, value);
+}

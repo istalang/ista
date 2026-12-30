@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { type EncodedDefinition, encodeDefinition } from '../../../src/definition/definition.ts';
 import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
-import type { HostReports } from '../../../src/runtime/host/binding.ts';
+import type { HostReports } from '../../../src/runtime/host/binding/index.ts';
 import type { HostExterns } from '../../../src/runtime/host/boundary/host-natives.ts';
 import { createRuntime, type Runtime } from '../../../src/runtime/host/index.ts';
 import type { Advanced, Inspection, InstanceState } from '../../../src/runtime/instance-state.ts';

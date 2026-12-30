@@ -44,5 +44,5 @@ export function libraryOfFile(
   build: BuildShown | undefined,
 ): string | undefined {
   const file = build?.files?.find((each) => each.module === module);
-  return file?.library === true ? libraryWords(file.module, build?.interface) : undefined;
+  return file?.whose === 'library' ? libraryWords(file.module, build?.interface) : undefined;
 }
