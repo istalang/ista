@@ -8,8 +8,8 @@ import type { EventOf, Viewed } from '@istalang/ista/playground';
 import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
 import { openCalls } from '../../view/calls.ts';
+import type { Looked } from '../../view/history/position.ts';
 import { canPace } from '../../view/pace.ts';
-import type { Replay } from '../../view/replay.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 
@@ -64,10 +64,10 @@ function liveWords(viewed: Viewed): string {
   return next === undefined ? 'Nothing is due.' : `Moving to ${next}`;
 }
 
-/** The timeline's line, as the run, the pace and a replay stand. */
-export function paceWords(viewed: Viewed, replay: Replay | undefined): string {
-  if (replay !== undefined) {
-    return `Replay of ${ranWords(replay.ran, viewed)}. Forward goes to its next line.`;
+/** The timeline's line, as the run and the pace stand, or as the page looks at what ran. */
+export function paceWords(viewed: Viewed, looked: Looked | undefined): string {
+  if (looked !== undefined) {
+    return `Replay of ${ranWords(looked.ran, viewed)}. Forward goes to the next line, whatever context ran it.`;
   }
   const over = overWords(viewed);
   if (over !== undefined) {

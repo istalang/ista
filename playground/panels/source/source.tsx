@@ -4,17 +4,16 @@
  * replay, marked on its lines.
  */
 
+import type { Viewed } from '@istalang/ista/playground';
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
-import { fileOf, mayHaveMoved } from '../../kit/words/sites.ts';
+import { fileOf } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { useReplay } from '../../view/replay.ts';
-import { awaitedWords } from '../shared/awaited.ts';
-import { replayMarks, standingMarks } from '../shared/line-marks.ts';
-import { useSteps } from '../shared/record-asked.ts';
+import { useCodeLooked } from '../shared/code-looked.ts';
+import { marksIn } from '../shared/line-marks.ts';
 import { useSource } from '../shared/use-source.ts';
 import { moduleShown } from './module-shown.ts';
 
@@ -32,34 +31,48 @@ function useLineInSight(
   return box;
 }
 
+/**
+ * The module shown, and what picks another by hand: the one the page went to, a link's line or
+ * the position's, until a file is picked, which holds until the page goes to another line.
+ */
+function useModuleShown(
+  viewed: Viewed,
+  gone: { readonly module: string; readonly line: number } | undefined,
+): readonly [string | undefined, (module: string) => void] {
+  const build = viewed.build?.taken;
+  const goneTo = gone && `${gone.module}:${gone.line}`;
+  const [picked, setPicked] = usePageState<
+    { readonly module: string; readonly after: string | undefined } | undefined
+  >('source:picked', undefined);
+  const followed =
+    gone !== undefined && fileOf(gone.module, build) !== undefined
+      ? gone.module
+      : moduleShown(viewed, build);
+  return [
+    picked !== undefined && picked.after === goneTo ? picked.module : followed,
+    (module) => setPicked({ module, after: goneTo }),
+  ];
+}
+
 export function Source({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
   const build = viewed.build?.taken;
   const files = build?.files ?? [];
-  const gone = viewed.source;
-  // The file picked by hand holds until a link goes to a line: the latest of the two wins.
-  const [picked, setPicked] = usePageState<
-    { readonly module: string; readonly after: unknown } | undefined
-  >('source:picked', undefined);
-  const module =
-    picked !== undefined && picked.after === gone ? picked.module : moduleShown(viewed, build);
+  const code = useCodeLooked(session);
+  // The line the position stands on is followed before a line a link went to.
+  const gone = code.at ?? viewed.source;
+  const [module, pick] = useModuleShown(viewed, gone);
   const file = module === undefined ? undefined : fileOf(module, build);
   const source = useSource(session, file);
-  const replay = useReplay(viewed);
-  const steps = useSteps(session, replay);
   const box = useLineInSight(
     gone?.module === module ? gone?.line : undefined,
     source !== undefined,
   );
-  const marks =
-    module === undefined || source === undefined || replay === undefined || steps === undefined
-      ? undefined
-      : replayMarks(steps, module, awaitedWords(viewed));
   return (
     <>
       <PanelHead
         about="The project's files, read only. Edit them in your editor."
-        moved={mayHaveMoved(viewed)}
+        moved={code.old}
         title="Source"
       />
       {files.length > 1 ? (
@@ -68,7 +81,7 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
             choices={files.map(({ path, module: id }) => ({ id, title: path }))}
             chosen={module}
             label="File"
-            onChoose={(id) => setPicked({ module: id, after: gone })}
+            onChoose={pick}
           />
         </div>
       ) : null}
@@ -86,10 +99,10 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
           </Blocks>
         ) : (
           <SourceView
-            old={mayHaveMoved(viewed)}
+            old={code.old}
             spans={source.spans}
             text={source.text}
-            {...(marks ?? standingMarks(viewed, module))}
+            {...marksIn(code.marks, module)}
           />
         )}
       </div>

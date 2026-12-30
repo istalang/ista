@@ -6,15 +6,8 @@
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  builds,
-  dueHeld,
-  ended,
-  held,
-  ready,
-  timerDue,
-  waiting,
-} from '../testing/leave.test-kit.ts';
+import { builds, dueHeld, ended, held, ready, waiting } from '../testing/leave.test-kit.ts';
+import { timerDue } from '../testing/leave-history.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Clock } from './clock.tsx';
 import { clockReport } from './timers-due.ts';

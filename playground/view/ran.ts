@@ -52,7 +52,6 @@ export const hasRan = ({ starts, contexts }: Pick<Viewed, 'starts' | 'contexts'>
 export const NOT_SAVED = 'not saved';
 
 /** The choice of no start and no context: everything the run started. */
-export const EVERYTHING = 'Everything';
 
 /**
  * The tree in the order drawn, parents first; `hideReturned` leaves out what returned, but `kept`

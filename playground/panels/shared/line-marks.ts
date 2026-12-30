@@ -1,15 +1,23 @@
 /**
- * The marks on a source file's lines (docs/arch/playground.md, The record): where what is
- * selected waits, the line a link went to, a build's errors, and, in a replay, the step it
- * stands on with the lines of its stretch already run.
+ * The marks on the code's lines (docs/arch/playground.md, The record), read once for every place
+ * code is shown: the page's editor, the files read only, the lines around where the debugger
+ * stands.
+ *
+ * - **As the program stands:** where what is selected awaits, where it failed, the line a link
+ *   went to, a build's errors.
+ * - **Looking at what already ran:** the line stood on, the lines its stretch ran before it with
+ *   what each changed, and every other line dimmed.
+ * - **By module, all at once:** whoever shows a file reads its own (`marksIn`), so a file shown
+ *   beside the one stood in is dimmed or marked by the same reading.
  */
 
-import type { RecordedStep, Viewed } from '@istalang/ista/playground';
+import { type RecordedStep, streamOf, type Viewed } from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
-import type { LineMark } from '../../kit/source/source-view.tsx';
+import type { LineMark } from '../../kit/source/line-mark.ts';
 import { type AwaitedWords, recordedWords } from '../../kit/words/recorded.ts';
 import { ranTree } from '../../view/ran.ts';
 
+/** The marks of one file's lines. */
 export interface Marks {
   readonly marked: ReadonlyMap<number, LineMark>;
   readonly values: ReadonlyMap<number, readonly string[]>;
@@ -17,50 +25,89 @@ export interface Marks {
   readonly rest?: LineMark;
 }
 
-/** The marks of the module `module` while the program is looked at as it stands. */
-export function standingMarks(viewed: Viewed, module: string): Marks {
-  const marked = new Map<number, LineMark>();
+/** The marks of every module's lines. */
+export interface CodeMarks {
+  readonly byModule: ReadonlyMap<string, Omit<Marks, 'rest'>>;
+  readonly rest?: LineMark;
+}
+
+/** The marks `code` has for the lines of `module`. */
+export function marksIn({ byModule, rest }: CodeMarks, module: string): Marks {
+  const { marked = new Map(), values = new Map() } = byModule.get(module) ?? {};
+  return { marked, values, ...(rest === undefined ? {} : { rest }) };
+}
+
+/** Marks being gathered, a module at a time. */
+function gathering() {
+  const byModule = new Map<
+    string,
+    { readonly marked: Map<number, LineMark>; readonly values: Map<number, readonly string[]> }
+  >();
+  return {
+    byModule,
+    of: (module: string) => {
+      const held = byModule.get(module) ?? { marked: new Map(), values: new Map() };
+      byModule.set(module, held);
+      return held;
+    },
+  };
+}
+
+type Gathering = ReturnType<typeof gathering>;
+
+/** Where what is in scope awaits, and where what of it failed did. */
+function markStanding(viewed: Viewed, { of }: Gathering) {
   const scope = scopeOf(viewed);
-  for (const { ran, standing } of ranTree(viewed)) {
-    for (const { site } of scope(ran) ? standing.waits : []) {
-      if (site?.module === module) {
-        marked.set(site.line, 'at');
-      }
+  const inScope = ranTree(viewed).filter(({ ran }) => scope(ran));
+  for (const { site } of inScope.flatMap(({ standing }) => standing.waits)) {
+    if (site !== undefined) {
+      of(site.module).marked.set(site.line, 'at');
     }
   }
-  if (viewed.source?.module === module) {
-    marked.set(viewed.source.line, 'at');
+  const failed = new Set(
+    inScope.filter(({ standing }) => standing.state === 'failed').map(({ ran }) => streamOf(ran)),
+  );
+  for (const { what, site, stream } of viewed.moments.filter((moment) => moment !== undefined)) {
+    if (what.kind === 'failed' && site !== undefined && failed.has(stream)) {
+      of(site.module).marked.set(site.line, 'fail');
+    }
+  }
+}
+
+/** The marks while the program is looked at as it stands. */
+export function standingMarks(viewed: Viewed): CodeMarks {
+  const gathered = gathering();
+  const { byModule, of } = gathered;
+  markStanding(viewed, gathered);
+  if (viewed.source !== undefined) {
+    of(viewed.source.module).marked.set(viewed.source.line, 'at');
   }
   for (const { at, severity } of viewed.build?.diagnostics ?? []) {
-    if (at?.module === module && severity === 'error') {
-      marked.set(at.line, 'fail');
+    if (at !== undefined && severity === 'error') {
+      of(at.module).marked.set(at.line, 'fail');
     }
   }
-  return { marked, values: new Map() };
+  return { byModule };
 }
 
 /**
- * The marks of the module `module` in a replay standing on the last of `steps`: that statement's
- * line, the lines the steps before it ran with what each changed, and every other line dimmed.
+ * The marks looking at the last of `steps`: that statement's line, the lines the steps before it
+ * ran with what each changed, and every other line dimmed.
  */
-export function replayMarks(
-  steps: readonly RecordedStep[],
-  module: string,
-  awaited: AwaitedWords,
-): Marks {
-  const marked = new Map<number, LineMark>();
-  const values = new Map<number, readonly string[]>();
+export function lookedMarks(steps: readonly RecordedStep[], awaited: AwaitedWords): CodeMarks {
+  const { byModule, of } = gathering();
   const statements = steps.flatMap((step) =>
-    step.kind === 'statement' && step.site?.module === module
-      ? [{ line: step.site.line, changed: step.changed }]
+    step.kind === 'statement' && step.site !== undefined
+      ? [{ site: step.site, changed: step.changed }]
       : [],
   );
-  for (const [at, { line, changed }] of statements.entries()) {
-    marked.set(line, at === statements.length - 1 ? 'replay' : 'ran');
-    values.set(
-      line,
+  for (const [at, { site, changed }] of statements.entries()) {
+    const lines = of(site.module);
+    lines.marked.set(site.line, at === statements.length - 1 ? 'replay' : 'ran');
+    lines.values.set(
+      site.line,
       changed.map(({ name, value }) => `${name} = ${recordedWords(value, awaited)}`),
     );
   }
-  return { marked, values, rest: 'dim' };
+  return { byModule, rest: 'dim' };
 }

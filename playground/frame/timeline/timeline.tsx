@@ -3,8 +3,11 @@
  * four controls, its clock, the pace in a word and a line, and the tracks (tracks.tsx).
  *
  * - **Playing or paused, nothing between.** Play lets answers and due timers through as they
- *   come; paused, Forward lets exactly one through. In a replay the same two buttons walk the
- *   record instead, and Play leaves it.
+ *   come; paused, Forward lets exactly one through.
+ * - **Back and Forward walk what already ran** (position-walk.ts): a line at a time, on to
+ *   whatever context ran next. The clock then says that place's time, and Play looks at the
+ *   present again.
+ * - **A press on a mark of the past looks at it:** the page stands there, as it was then.
  * - **A press on a held mark lets the next in order through,** whichever mark it was, and says
  *   which went: the order is the session's, never the person's pick.
  */
@@ -13,16 +16,16 @@ import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { Pill, type PillTone, Tick } from '../../kit/blocks/badge.tsx';
 import { usePageState } from '../../kit/page-state.ts';
-import { ranWords } from '../../kit/words/names.ts';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
+import { lookedAt, REPLAY, usePositionControl } from '../../view/history/position.ts';
+import { stepsRead } from '../../view/history/steps-read.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey } from '../../view/ran.ts';
-import { REPLAY, useReplayControl } from '../../view/replay.ts';
 import { isEnded } from '../../view/run.ts';
 import { nextWords, paceWords } from './pace-words.ts';
-import { stepBack, stepForward } from './replay-steps.ts';
+import { canGoBack, placeAfter, placeBefore } from './position-walk.ts';
 import { type MarkPress, timelineOf } from './timeline-model.ts';
 import { Tracks } from './tracks.tsx';
 
@@ -68,7 +71,7 @@ const FORWARD = 'Forward: pause, and let one answer or timer through';
 const NEXT_LINE = 'Next line';
 const STOP = 'Stop the program';
 const HIDE = 'Hide returned';
-const BACK_NONE = 'Select a context to step back through it';
+const BACK = 'Back: the line before, whatever context ran it';
 const NO_TIME = '--:--';
 
 /** The pace in a word: a replay, paused or playing; none while nothing runs or a line is running. */
@@ -86,14 +89,19 @@ function modeOf(
   return run.paused ? { words: PAUSED, tone: 'you' } : { words: 'Playing', tone: 'wait' };
 }
 
-/** What a press on a mark does: goes to it, moves the clock to it, or lets the next held through. */
-function pressed(session: BaseSession, press: MarkPress): void {
-  if (press.kind === 'goTo') {
-    session.select(press.ran);
-    if (press.site !== undefined) {
-      session.openSource(press.site);
+type Control = ReturnType<typeof usePositionControl>;
+
+/** What a press on a mark does: looks at it, moves the clock to it, or lets the next held through. */
+function pressed(session: BaseSession, { show, leave }: Control, press: MarkPress): void {
+  const run = session.viewed.run?.run;
+  if (press.kind === 'lookAt') {
+    if (run !== undefined) {
+      show({ run, moment: press.moment });
     }
-  } else if (press.kind === 'moveTo') {
+    return;
+  }
+  leave();
+  if (press.kind === 'moveTo') {
     tell(session, { kind: 'clock', move: { timer: press.timer } });
   } else {
     const next = nextWords(session.viewed);
@@ -106,30 +114,35 @@ function pressed(session: BaseSession, press: MarkPress): void {
   }
 }
 
-function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
+function RunControls({
+  session,
+  control: { position, show, leave },
+}: {
+  readonly session: BaseSession;
+  readonly control: Control;
+}): ReactNode {
   const { viewed } = session;
   const { run } = viewed;
-  const { replay, show, leave } = useReplayControl(session);
   const isLive = run?.life === 'live';
   const isBusy = run?.busySince !== undefined;
-  const isPlaying = isLive && !run.paused && replay === undefined;
-  const back = stepBack(viewed, replay);
-  const subject = replay?.ran ?? viewed.selection;
+  const isPlaying = isLive && !run.paused && position === undefined;
   const canStep = isLive && viewed.next?.step !== undefined;
+  const read = stepsRead(session.command);
+  /** Goes where a walk leads once its steps are read: a place, or the present past the last. */
+  const walk = (place: ReturnType<typeof placeAfter>) => {
+    place
+      .then((next) => (next === undefined ? leave() : show(next)))
+      .catch((error: unknown) => session.say(String(error)));
+  };
   const play = () => {
     leave();
     tell(session, { kind: isPlaying ? 'pause' : 'play' });
   };
   const forward = () => {
-    if (replay === undefined) {
+    if (position === undefined) {
       tell(session, { kind: 'step' });
     } else {
-      const next = stepForward(viewed, replay);
-      if (next === undefined) {
-        leave();
-      } else {
-        show(next);
-      }
+      walk(placeAfter(viewed, position, read));
     }
   };
   return (
@@ -137,9 +150,9 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
     <div aria-label="Run control" className="flex flex-none gap-0.5" role="group">
       <Control
         icon="back"
-        isDisabled={back === undefined || isBusy}
-        label={subject === undefined ? BACK_NONE : `Step back through ${ranWords(subject, viewed)}`}
-        onPress={() => back && show(back)}
+        isDisabled={!canGoBack(viewed, position) || isBusy}
+        label={BACK}
+        onPress={() => walk(placeBefore(viewed, position, read))}
       />
       <Control
         icon={isPlaying ? 'pause' : 'play'}
@@ -150,8 +163,8 @@ function RunControls({ session }: { readonly session: BaseSession }): ReactNode 
       />
       <Control
         icon="forward"
-        isDisabled={replay === undefined && !canStep}
-        label={replay === undefined ? FORWARD : NEXT_LINE}
+        isDisabled={position === undefined && !canStep}
+        label={position === undefined ? FORWARD : NEXT_LINE}
         onPress={forward}
       />
       <Control
@@ -184,23 +197,27 @@ function HideReturned({ session }: { readonly session: BaseSession }): ReactNode
 
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const { replay, leave } = useReplayControl(session);
+  const control = usePositionControl(session);
+  const { position } = control;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const mode = modeOf(session, replay !== undefined);
-  const isHeldBack = viewed.run?.life === 'live' && viewed.run.paused && replay === undefined;
+  const looked = lookedAt(viewed, position);
+  const mode = modeOf(session, looked !== undefined);
+  const isHeldBack = viewed.run?.life === 'live' && viewed.run.paused && looked === undefined;
+  // Looking back, the clock is that moment's: nothing takes time inside a stretch.
+  const time = looked?.moment.at ?? viewed.clock;
   return (
     <section
       aria-label="Timeline"
-      className={`min-w-0 border-line2 border-t bg-bg ${replay === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
+      className={`min-w-0 border-line2 border-t bg-bg ${looked === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
       <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 small:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
-        <RunControls session={session} />
+        <RunControls control={control} session={session} />
         <Button
           aria-label="Open Clock"
           className="flex-none cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-medium font-mono text-[16px] text-ink tracking-[-0.03em]"
           onPress={() => session.open(builtInIds.clock)}
         >
-          {viewed.clock === undefined ? NO_TIME : dayAndTime(viewed.clock)}
+          {time === undefined ? NO_TIME : dayAndTime(time)}
         </Button>
         {mode === undefined ? null : (
           <Pill small={true} tone={mode.tone}>
@@ -210,18 +227,15 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         <span
           className={`min-w-0 flex-1 truncate text-[13px] mid:whitespace-normal small:basis-full ${isHeldBack ? 'text-amber' : 'text-text'}`}
         >
-          {paceWords(viewed, replay)}
+          {paceWords(viewed, looked)}
         </span>
         <HideReturned session={session} />
       </div>
       <Tracks
         ended={isEnded(viewed)}
-        onPress={(press) => {
-          leave();
-          pressed(session, press);
-        }}
+        onPress={(press) => pressed(session, control, press)}
         onSelect={({ node }) => session.select(node.ran)}
-        timeline={timelineOf(viewed, hideReturned)}
+        timeline={timelineOf(viewed, hideReturned, position)}
       />
     </section>
   );

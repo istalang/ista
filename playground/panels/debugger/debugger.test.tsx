@@ -18,10 +18,10 @@ import {
   held,
   ready,
   refused,
-  timerDue,
   waiting,
   welcomeFrame,
 } from '../testing/leave.test-kit.ts';
+import { timerDue } from '../testing/leave-history.test-kit.ts';
 import { keys } from '../testing/leave-interface.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Debugger } from './debugger.tsx';
@@ -40,7 +40,7 @@ const approveWait = /^call approve/u;
 const timerWait = /^a timer/u;
 const everyAwait = /^At every await/u;
 const welcomeRow = /^welcome/u;
-const savedLine = /main\.ista:17/u;
+const savedRow = /Awaiting a timer, line 18/u;
 const unknownName = /Unknown name/u;
 const variablesHead = /Variables/u;
 const timerDueHeld = /^a timer.*Due, held$/u;
@@ -178,8 +178,22 @@ describe('the debugger, by what is selected', () => {
     expect(text()).toContain('to:"ada@example.com"');
     await waitFor(() => expect(marked()).toContain('18:at'));
     expect(text()).toContain('Source, main.ista');
-    press(savedLine);
-    expect(view.get().source).toMatchObject({ line: 17 });
+    // A save pressed stands as the replay there: the page looks at that moment.
+    press(savedRow);
+    await waitFor(() => expect(text()).toContain('Replay, step'));
+    await waitFor(() => expect(marked()).toContain('18:replay'));
+    expect(screen.getByRole('button', { name: savedRow }).getAttribute('aria-current')).toBe(
+      'true',
+    );
+  });
+});
+
+describe('the debugger, by where what is selected stopped', () => {
+  it('lists the awaits of a start, which saves nothing', () => {
+    const { view } = paneled(panel, waiting);
+    act(() => view.select({ start: 'requestLeave#1' }));
+    expect(text()).toContain('Awaits, not saved');
+    expect(text()).toContain('Awaiting call approve, line 12');
   });
 
   it('shows what a start returned, above the values it ended with', () => {

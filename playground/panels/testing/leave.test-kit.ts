@@ -7,22 +7,10 @@
 
 import type { EventBody, EventOf } from '@istalang/ista/playground';
 import { failureOf, successOf } from '@istalang/ista/playground';
+import { dawn, history, module, site, timerDue } from './leave-history.test-kit.ts';
 import { keys, leaveInterface } from './leave-interface.test-kit.ts';
 
-const module = '/pkg/main';
-const site = (line: number, function_ = '/pkg/main.welcome') => ({
-  function: function_,
-  module,
-  line,
-  column: 3,
-});
-
-/** 2026-03-02 09:00 UTC, a Monday: where the run's clock starts. */
-const dawn = Date.UTC(2026, 2, 2, 9, 0);
 const minute = 60_000;
-const day = 24 * 60 * minute;
-/** When the context's timer is due. */
-export const timerDue = dawn + 3 * day;
 
 type Build = EventOf<'build'>;
 const shown = (number: number): NonNullable<Build['taken']> => ({
@@ -201,15 +189,7 @@ export const waiting: readonly EventBody[] = [
   approval('open'),
   welcome(),
   mailed,
-  {
-    kind: 'moment',
-    moment: 0,
-    stream: 'context:welcome',
-    step: 4,
-    at: dawn,
-    site: site(17),
-    what: { kind: 'saved', awaited: undefined },
-  },
+  ...history,
   { kind: 'timer', timers: [{ ...timer, due: false }] },
   {
     kind: 'log',

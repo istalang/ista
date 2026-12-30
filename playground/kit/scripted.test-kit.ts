@@ -55,9 +55,21 @@ const scriptedSource = Array.from({ length: 24 }, (_, at) => `line ${at + 1}`).j
 
 const results: Partial<Record<CommandKind, unknown>> = {
   source: { text: scriptedSource, spans: [] },
-  steps: stepsFixture,
   variables: variablesFixture,
 };
+
+/** What a command is answered with where the test says nothing: the record's fixtures, a file's text. */
+function answeredAlways(command: Command): unknown {
+  if (command.kind !== 'steps') {
+    return results[command.kind];
+  }
+  // A stretch of the record, as a session gives one: the steps asked for alone.
+  const { from, to } = command;
+  return {
+    ...stepsFixture,
+    steps: stepsFixture.steps.filter(({ step }) => step >= from && step <= to),
+  };
+}
 
 /**
  * A view over a script; `answered` gives what a command is answered with, where it is not what
@@ -76,7 +88,7 @@ export function scripted(
   const transport: Transport = {
     send: <Kind extends CommandKind>(command: CommandOf<Kind>) => {
       sent.push(command as Command);
-      const answer = answered(command as Command) ?? { result: results[command.kind] };
+      const answer = answered(command as Command) ?? { result: answeredAlways(command as Command) };
       const whole =
         'refused' in answer
           ? { kind: 'refused', why: answer.refused }

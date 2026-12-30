@@ -17,19 +17,14 @@ import { Row, type RowTone } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { clockTime, dayAndTime, dayOf, yearOf } from '../../kit/words/times.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import {
-  EVERYTHING,
-  hideReturnedKey,
-  NOT_SAVED,
-  ranTree,
-  standingState,
-  stateWord,
-} from '../../view/ran.ts';
+import { hideReturnedKey, NOT_SAVED, ranTree, standingState, stateWord } from '../../view/ran.ts';
 import { isEnded } from '../../view/run.ts';
 import { timerOf } from '../../view/timers.ts';
 import { builtInIds } from '../built-in-ids.ts';
 import { awaitedWords } from '../shared/awaited.ts';
 import { callStanding, DUE_HELD } from '../shared/standing-words.ts';
+
+const EVERYTHING = 'Everything';
 
 interface WaitRow {
   readonly title: string;

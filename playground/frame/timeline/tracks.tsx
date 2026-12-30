@@ -1,55 +1,93 @@
 /**
  * The timeline's tracks drawn (timeline-model.ts): a row per start and context, its bar over the
- * events it lived through, its marks on them, and a line at the present. It scrolls in its own
- * box, the names of the tracks and the times of the columns staying in sight.
+ * stretches it lived through, its marks on them, and a line where the page looks: the present,
+ * or a place in what already ran. It scrolls in its own box, the names of the tracks and the
+ * times of the columns staying in sight, and follows the line and the track selected.
  *
- * A mark is a button named by what it is: a round one a save, an open square where it waits, a
- * diamond a timer to come, a filled amber diamond what is held.
+ * A mark is a button named by what it is: a round one a save, an open square an await that
+ * saved nothing, a filled square how it ended, a diamond a timer to come, a filled amber diamond
+ * what is held.
  */
 
 import { streamOf } from '@istalang/ista/playground';
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
-import { NOT_SAVED, standingState } from '../../view/ran.ts';
-import type { Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
+import { NOT_SAVED, standingState, stateWord } from '../../view/ran.ts';
+import type { LineAt, Mark, MarkPress, Timeline, Track } from './timeline-model.ts';
 
 const columnWidth = 84;
 const edge = 12;
 const indent = 14;
+const rowHeight = 26;
+/** How far inside the box the line is kept, in pixels. */
+const inSight = 48;
 
-/** Where a column's middle is, from the left of the tracks. */
-const middleOf = (column: number) => edge + column * columnWidth + columnWidth / 2;
+/** Where a column begins, and where its middle is, from the left of the tracks. */
+const leftOf = (column: number) => edge + column * columnWidth;
+const middleOf = (column: number) => leftOf(column) + columnWidth / 2;
 /** Where the present is: the left of the first column still to come. */
-const presentOf = (now: number) => edge + now * columnWidth;
+const presentOf = (now: number) => leftOf(now);
+/** Where the line stands: at the present, or `along` its column towards the column's mark. */
+const lineOf = ({ column, along, stream }: LineAt) =>
+  stream === undefined ? presentOf(column) : leftOf(column) + (along * columnWidth) / 2;
 
 const marks: Readonly<Record<Mark['kind'], string>> = {
   save: 'size-[11px] rounded-full bg-ice',
-  wait: 'size-[11px] rounded-xs border-2 border-ice bg-bg',
+  await: 'size-[11px] rounded-xs border-2 border-ice bg-bg',
+  returned: 'size-[11px] rounded-xs bg-ok',
+  failed: 'size-[11px] rounded-xs bg-err',
+  ended: 'size-[11px] rounded-xs bg-line3',
   due: 'size-2.5 rotate-45 rounded-[1px] border-2 border-ice bg-bg',
   held: 'size-2.5 rotate-45 rounded-[1px] bg-amber',
 };
+
+/** The marks that keep their colour outside the selection: how a thing ended, and what is held. */
+const loud: ReadonlySet<Mark['kind']> = new Set(['held', 'failed']);
 
 const head =
   'sticky left-0 z-2 flex w-(--head) min-w-0 flex-none items-center gap-2 border-0 border-line border-r bg-pane pr-2.5 pl-3.5 text-left text-[13px] small:gap-1.5 small:pr-1.5 small:pl-2';
 
 const NOTHING = 'Nothing has run yet';
+const WHAT_RAN = 'What ran';
+
+/** Where a track ran: from what set it going to where it stopped, or on to the present. */
+function Ran({
+  columns,
+  inScope,
+}: {
+  readonly columns: readonly number[];
+  readonly inScope: boolean;
+}): ReactNode {
+  return columns.map((column) => (
+    <span
+      className={`absolute top-[11px] h-[3px] rounded-full ${inScope ? 'bg-ice' : 'bg-line3'}`}
+      data-ran={column}
+      key={column}
+      style={{ left: leftOf(column), width: columnWidth / 2 }}
+    />
+  ));
+}
 
 function TrackRow({
   track,
   now,
   ended,
+  looked,
   onSelect,
   onPress,
 }: {
   readonly track: Track;
   readonly now: number;
   readonly ended: boolean;
+  /** Where the place looked at is on this track; none where it is on another, or the present. */
+  readonly looked: number | undefined;
   readonly onSelect: () => void;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
   const { node, inScope, isSelected } = track;
-  const from = track.from < now ? middleOf(track.from) : presentOf(now) - edge;
+  const state = standingState(node.standing, ended);
+  const from = track.from < now ? leftOf(track.from) : presentOf(now) - edge;
   const to = track.to < now ? middleOf(track.to) : presentOf(now);
   const hasComing = track.marks.some(({ column }) => column >= now);
   const comingWidth = hasComing ? middleOf(track.comingTo) - presentOf(now) : 0;
@@ -58,14 +96,16 @@ function TrackRow({
     ? `top-3 h-0 border-t ${inScope ? 'border-ice-l' : 'border-line3'}`
     : `top-2 h-[9px] rounded-[3px] ${inScope ? 'bg-ice-t shadow-[inset_0_0_0_1px_var(--color-ice-l)]' : 'bg-raise shadow-[inset_0_0_0_1px_var(--color-line2)]'}`;
   return (
-    <div className="flex h-[26px]">
+    <div className="flex" data-selected={isSelected} style={{ height: rowHeight }}>
       <Button
+        // Its state is a glyph to the eye alone: the name says it.
+        aria-label={`${node.words}${node.isStart ? `, ${NOT_SAVED}` : ''}, ${stateWord(state)}`}
         aria-pressed={isSelected}
         className={`${head} cursor-pointer hover:bg-card ${inScope ? 'text-ink' : 'text-mute'} ${isSelected ? 'bg-[color-mix(in_oklab,var(--color-ice)_14%,var(--color-pane))]' : ''}`}
         onPress={onSelect}
       >
         <span className="flex-none" style={{ width: node.depth * indent }} />
-        <Glyph square={node.isStart} state={standingState(node.standing, ended)} />
+        <Glyph square={node.isStart} state={state} />
         <span className="truncate">{node.words}</span>
         {node.isStart ? (
           <span className="ml-auto whitespace-nowrap text-mute text-xs small:hidden">
@@ -77,6 +117,7 @@ function TrackRow({
         className={`relative min-w-0 flex-1 border-line border-b ${isSelected ? 'bg-ice-t' : ''}`}
       >
         <span className={`absolute ${bar}`} style={{ left: from, width: Math.max(2, to - from) }} />
+        <Ran columns={track.ran} inScope={inScope} />
         <span
           className="absolute top-3 border-line3 border-t border-dashed"
           style={{ left: presentOf(now), width: comingWidth }}
@@ -95,13 +136,54 @@ function TrackRow({
             style={{ left: middleOf(column) }}
           >
             <i
-              className={`${marks[kind]} ${inScope || kind === 'held' ? '' : 'border-line3! bg-line3'}`}
+              className={`${marks[kind]} ${inScope || loud.has(kind) ? '' : 'border-line3! bg-line3'}`}
             />
           </Button>
         ))}
+        {looked === undefined ? null : (
+          <i
+            aria-hidden="true"
+            className="-ml-[6px] pointer-events-none absolute top-[6px] z-2 size-3 rounded-full border-2 border-bg bg-ink"
+            data-looked=""
+            style={{ left: looked }}
+          />
+        )}
       </div>
     </div>
   );
+}
+
+/**
+ * Keeps the line and the track selected in sight of `box`, as either moves: a run of many
+ * contexts is wider and taller than the box, and where the page looks is what is read.
+ */
+function useFollowing(
+  box: RefObject<HTMLDivElement | null>,
+  line: number,
+  selectedRow: number,
+): void {
+  useEffect(() => {
+    const scrolled = box.current;
+    if (scrolled === null) {
+      return;
+    }
+    const headWidth = scrolled.querySelector('[data-head]')?.clientWidth ?? 0;
+    const sight = Math.max(0, scrolled.clientWidth - headWidth);
+    if (line < scrolled.scrollLeft + inSight || line > scrolled.scrollLeft + sight - inSight) {
+      scrolled.scrollLeft = Math.max(0, line - sight / 2);
+    }
+  }, [box, line]);
+  useEffect(() => {
+    const scrolled = box.current;
+    if (scrolled === null || selectedRow < 0) {
+      return;
+    }
+    const top = selectedRow * rowHeight;
+    const sight = scrolled.clientHeight - rowHeight;
+    if (top < scrolled.scrollTop || top + rowHeight > scrolled.scrollTop + sight) {
+      scrolled.scrollTop = Math.max(0, top - sight / 2);
+    }
+  }, [box, selectedRow]);
 }
 
 export function Tracks({
@@ -115,12 +197,22 @@ export function Tracks({
   readonly onSelect: (track: Track) => void;
   readonly onPress: (press: MarkPress) => void;
 }): ReactNode {
-  const { labels, tracks, now } = timeline;
+  const { labels, tracks, now, line } = timeline;
   const width = edge * 2 + Math.max(1, labels.length) * columnWidth;
+  const at = lineOf(line);
+  const box = useRef<HTMLDivElement>(null);
+  useFollowing(
+    box,
+    at,
+    tracks.findIndex(({ isSelected }) => isSelected),
+  );
   return (
-    <div className="h-[158px] overflow-auto small:h-[132px]">
+    <div className="h-[158px] overflow-auto small:h-[132px]" ref={box}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form. */}
       <div
+        aria-label={WHAT_RAN}
         className="relative min-w-full [--head:268px] mid:[--head:230px] small:[--head:184px]"
+        role="group"
         style={
           {
             width: `calc(var(--head) + ${width}px)`,
@@ -129,14 +221,14 @@ export function Tracks({
         }
       >
         <div className="sticky top-0 z-3 flex h-6 border-line border-b bg-pane">
-          <div className={head} />
+          <div className={head} data-head="" />
           <div className="relative min-w-0 flex-1">
             {labels.map((label, column) => (
               <span
-                className="absolute top-1 w-(--column) whitespace-nowrap text-center text-mute text-xs leading-4"
+                className="absolute top-1 w-(--column) overflow-hidden whitespace-nowrap text-center text-mute text-xs leading-4"
                 // biome-ignore lint/suspicious/noArrayIndexKey: a column is its place.
                 key={column}
-                style={{ left: edge + column * columnWidth }}
+                style={{ left: leftOf(column) }}
               >
                 {label}
               </span>
@@ -144,7 +236,7 @@ export function Tracks({
           </div>
         </div>
         {tracks.length === 0 ? (
-          <div className="flex h-[26px]">
+          <div className="flex" style={{ height: rowHeight }}>
             <div className={`${head} text-mute`}>{NOTHING}</div>
           </div>
         ) : null}
@@ -152,6 +244,7 @@ export function Tracks({
           <TrackRow
             ended={ended}
             key={streamOf(track.node.ran)}
+            looked={line.stream === streamOf(track.node.ran) ? at : undefined}
             now={now}
             onPress={onPress}
             onSelect={() => onSelect(track)}
@@ -162,7 +255,9 @@ export function Tracks({
           <div
             aria-hidden="true"
             className="pointer-events-none absolute top-6 bottom-0 z-1 -ml-px w-0.5 translate-x-(--head) bg-ink"
-            style={{ left: presentOf(now) }}
+            data-line={line.stream === undefined ? 'present' : 'position'}
+            data-place={line.place}
+            style={{ left: at }}
           />
         )}
       </div>
