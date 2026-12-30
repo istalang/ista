@@ -12,6 +12,7 @@
 
 import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
+import type { StepsKept } from '../../protocol/record/stream-steps.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { Turn } from '../../protocol/runner-turns.ts';
 import type { BuildHeld } from '../builds.ts';
@@ -50,7 +51,7 @@ interface KeptSeams {
   readonly now: () => number;
   /** The build the run is of; none before the first. */
   readonly build: BuildHeld | undefined;
-  /** How many steps of each stream of the statement record are kept. */
+  /** How many steps of each window of each stream of the statement record are kept, where said. */
   readonly stepsKept: number | undefined;
 }
 
@@ -61,8 +62,16 @@ interface StandIn {
   needsPerson: boolean;
 }
 
-/** How many steps of each stream of the statement record are kept, unless the session says. */
-const stepsKeptUnlessSaid = 10_000;
+/**
+ * How many steps of each stream of the statement record are kept, unless the session says. The
+ * others' window is the larger: a library runs thousands of steps under a line of the person's.
+ * The ORM example's shop, the one example with a library, tells 21,998 steps in `main`, 18 of them
+ * the person's, so 25,000 holds it whole where 10,000 had dropped 11,990. What a window costs
+ * grows with it: reading a stack walks every step held (2.6 ms at 10,000, 4.7 at 25,000, 7.7 at
+ * 50,000), a stream a runner tells whole, at most four times a second, is copied in 31 ms, 88
+ * and 183, and a step is about half a kilobyte.
+ */
+const stepsKeptUnlessSaid: StepsKept = { authors: 10_000, others: 25_000 };
 
 type LoadTurn = Extract<Turn, { kind: 'load' }>;
 
@@ -74,14 +83,16 @@ export class RunKept {
   /** The checks of what is given to the build it runs, one reader for every input of the run. */
   readonly checks: InputChecks | undefined;
   readonly #seams: KeptSeams;
-  readonly #stepsKept: number;
+  readonly #stepsKept: StepsKept;
   readonly #standIns = new Map<string, StandIn>();
   #loaded: Loaded | undefined;
 
   constructor(seams: KeptSeams) {
     this.#seams = seams;
     const { emit, now, build } = seams;
-    this.#stepsKept = seams.stepsKept ?? stepsKeptUnlessSaid;
+    const { stepsKept } = seams;
+    this.#stepsKept =
+      stepsKept === undefined ? stepsKeptUnlessSaid : { authors: stepsKept, others: stepsKept };
     this.checks = build && inputChecksOf(build.interface);
     this.calls = new Calls({
       emit,
@@ -92,7 +103,7 @@ export class RunKept {
     this.moments = new Moments({
       emit,
       now,
-      stoodAt: (of) => this.record.stoodAt(of),
+      momentAt: (of) => this.record.momentAt(of),
       awaited: (of, wait) => this.standing.awaited(of, wait),
       passed: (call) => this.calls.passed(call),
       isAtRest: (name) => this.standing.isAtRest(name),

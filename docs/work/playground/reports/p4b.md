@@ -278,3 +278,85 @@ RISK:
 - Narrow checks only, as briefed: typecheck, lint of src/playground, playground and docs, layers,
   knip, cohesion, citations clean; src/playground and playground quick tests (72 files, 567) and
   thread-runner.slow pass. No full verify; slow and nightly tiers not run.
+
+---
+
+PHASE p4b, reopened for the final QA's B7 — done
+
+SHIPPED (c71f26be3f, ee8abab726, 63c895fac3; QA's test 61f9176cc3):
+- The place a moment stands on always gives its stack and values: the session keeps the stack as
+  it stood at each moment (`StatementRecord.momentAt`, was `stoodAt`), futures' causes baked in
+  (`StreamSteps.stackKept`), the last of them, as many as the person's window. `variables
+  { at: step }` answers from the stream, else from that.
+- A record tells a dropped step from one not recorded, a library's too: `record` and
+  `StreamSteps.span` say `othersFrom`, the twin of `authorsFrom`; a step not kept at or below
+  `last` was dropped.
+- The page (by the lead's ruling, #229824): the debugger says "Earlier steps are no longer kept"
+  of a place its record passed and holds no stack of, "Nothing is recorded of it yet" only above
+  `last`; the stretch notice counts a library's dropped steps where "Step through libraries" is
+  on (one condition, `status.ts`).
+- The others' window is 25,000, the person's 10,000 (`StepsKept { authors, others }`, through
+  the load turn to the runner); a seam's `stepsKept` still says one size for both.
+- Failing tests first: `library-lines.test.ts` through a session (a moment's step refused, no
+  `othersFrom`), `timeline.test.tsx` and `steps-gone.test.tsx` on the page, a unit for
+  `stackKept`.
+
+MEASURED (the shop under `ista dev`, one run of main):
+- `start:main`: 21,998 steps, 18 the person's, 21,980 the library's; at 10,000 the library's were
+  kept from 11,990 on, and 50 of main's 90 moments stood on dropped steps.
+  `context:purchase`: 3,326 steps, none dropped.
+- What a window costs, linear: a stack read 2.6 ms at 10,000, 4.7 at 25,000, 7.7 at 50,000; a
+  stream told whole by an outrun runner copied in 31, 88, 183 ms; about half a KB a step.
+  Written beside the constant (`session/run/run-kept.ts`).
+
+DEVIATED / PLAN IMPACT:
+- `record` gained required `othersFrom`; the load turn's `stepsKept` is `StepsKept`.
+- `throughLibrariesKey` moved to `playground/view/history/position.ts` (the debugger reads it);
+  `STEPS_GONE`, `NO_RECORD`, `wasTold` in `playground/panels/debugger/record-of.ts`.
+- contracts.md §3, arch playground.md (The record) amended.
+
+DEFERRED: none.
+DEBT FILED: none.
+
+REVIEW (lida, r28), recheck 12, verbatim:
+> REVIEW: phase P4b recheck 12 (c71f26be3f). VERDICT: approve. Read only, not run by me.
+> `othersFrom` mirrors `authorsFrom` with the same single writer, and the stack a moment stands on is kept where the moment's line is already read, with the rejected alternative written down. Contracts and arch doc follow.
+> Not blocking, validate yourself (a second witness only):
+> 1. Growth: `Kept.stood` holds a whole stack (every frame, every variable's shown value) per moment for the run's life. Moments are kept for the run's life by an earlier decision, but a moment is a few fields and a stack is not: a context that loops on a timer for hours grows this without bound, where the record's windows were made to bound exactly that. Either cap it with the windows' size (oldest moments fall back to "no stack"), or keep only the frames' own variables that differ from the previous moment's.
+> 2. A reader that writes: `stoodAt` reads as a question and now also keeps the stack (clean-dev: a probe leaves no state). One caller today (`Moments.stood`), so it is safe; a second caller asking "where does it stand" would keep stacks no moment stands on. Name it for what it does, or have `Moments` say "a moment stands here".
+> 3. `othersFrom` has no reader on the page (as `authorsFrom` had none a round ago): nothing in playground/ or src/playground/page reads it, so "dropped" and "not recorded yet" are still told apart nowhere. Route it to whoever owns the reader, or it is told for nobody.
+> 4. A stack kept for a step that a later `restored` says never happened stays in `stood`; harmless while a moment still names it, stale otherwise.
+
+Recheck 13, verbatim:
+> REVIEW: phase P4b recheck 13 (ee8abab726). VERDICT: approve. Read only, not run by me.
+> My notes of recheck 12 are taken: the stacks kept for moments are capped (the last, as many as the person's window), `stoodAt` is `momentAt` and says it keeps, and `othersFrom` now has its reader (status.ts, where the walk goes through libraries). The window's cost is measured and written beside the constant, which answers the "measure before raising it" of recheck 9.
+> Not blocking, validate yourself (a second witness only):
+> 1. The others' size (25,000) is fitted to one example ("holds the ORM example's shop whole"). It is a default with its cost stated, and a larger run degrades to "Earlier steps are no longer kept", so it is safe; but the next library example re-opens the number. If it comes up again, the lever is what a library tells (its lines), not the window.
+> 2. `Kept.stood` can hold up to 10,000 whole stacks per stream. Bounded now; if memory shows in a long run, keep fewer than the window (a page looks back at recent moments), since the two sizes have no reason to be one.
+> 3. Nit: `throughLibrariesKey` moved to view/history/position.ts, a file about positions; fine while it has two readers, but it is page state, not history.
+
+Recheck 14, verbatim:
+> REVIEW: phase P4b recheck 14 (61f9176cc3). VERDICT: approve. One test, no source change: it compares a moment's stack read after its step was dropped (6 kept) against a stream holding everything, which is the right oracle for the kept stacks. Not run by me.
+> One gap the test does not reach, for later: a kept stack holds values as told, so a future naming a frame gets its cause at read time from the stream (`causeOf`), which forgets causes of ended calls. The test's future says its cause itself (`of` an instance); one whose cause was told by an `of` event of a library call long ended would read as of nothing at a dropped moment. Bake the causes in as the stack is kept (`withKnown` does it for a dropped step) if that shows.
+
+Recheck 15, verbatim:
+> REVIEW: phase P4b recheck 15 (63c895fac3). VERDICT: approve. The gap of recheck 14 is closed the way a dropped step already does it: a stack kept for a moment takes its futures' causes with it (`stackKept` over the one `known`, which `withKnown` now also goes through), with a test beside. Read only, not run by me. Nothing further.
+
+QA (rani, r30), at ee8abab726, verbatim:
+> p4b re-examined at ee8abab726: VERDICT pass (herd verdict p4b approve). Both commits keep P4b: a record now says authorsFrom and othersFrom in place of dropped, the debugger reads them, and a moment keeps its stack once its step is dropped. Added 61f9176cc3: a moment whose step its stream dropped reads the same stack as a stream holding every step, a variable holding a context still saying which (passes). Checked: src/playground plus the timeline and debugger page tests 270/270, typecheck clean. Not run: slow and nightly tiers; the page was not driven in a browser. Uncovered as before: restored through a session.
+
+At 63c895fac3, verbatim:
+> p4b re-examined at 63c895fac3: VERDICT pass (herd verdict p4b approve). A stack kept for a moment now takes what its futures are of when it is taken, so it no longer depends on the stream still remembering the call; my moment test and the new unit case both pass. Checked: the record tests (protocol, session/record, told-record) 47/47, typecheck of the package clean, lint clean on the record folders. Not run: the page tests, slow and nightly tiers. Uncovered as before: restored through a session.
+
+RISK:
+- The shop was measured, not driven in a browser after the fix: B7 on the page is covered by the
+  session test (the command the page sends) and the two page tests, not by a walk through it.
+- 25,000 is fitted to the one example with a library (reviewer, recheck 13, note 1).
+- The debugger says the steps are gone while a stack is still being asked, for a place at or
+  below `last`, as it said "nothing recorded" before: the same flash, other words.
+- p5b (losa) is changing the libraries toggle beside this: `timeline.tsx`, `status.ts` and
+  `position.ts` may conflict at the merge.
+- Narrow checks only, as briefed: typecheck, lint of src/playground, playground and docs, knip,
+  cohesion, citations clean at ee8abab726; src/playground and playground quick tests and
+  thread-runner.slow pass there; at 63c895fac3 the record tests, package typecheck, lint and knip.
+  No full verify; slow and nightly tiers not run.

@@ -165,4 +165,58 @@ describe("a library's lines in the record", () => {
     const hole = await session.send({ kind: 'variables', stream, at: (summed?.step ?? 0) + 5 });
     expect(hole).toMatchObject({ kind: 'refused' });
   });
+
+  describe('once the stream dropped them', () => {
+    /** A wait inside the library, then a library's loop of far more steps than the stream keeps. */
+    const waitingFirst = program(
+      "from '/lib/kit/api' import paused, summed",
+      'live async fn main() -> Int:',
+      '  const two = await paused(2)',
+      '  const sum = summed(30)',
+      '  await paused(sum + two)',
+    );
+
+    /** Main run to its end past both waits, and the moment it first awaited. */
+    async function waitedTwice() {
+      const session = testing(buildOf(waitingFirst, [], kit), { stepsKept: 6 });
+      await session.startMain();
+      await session.startIs('main', 'waiting');
+      await session.done({ kind: 'clock', move: { by: 1000 } });
+      const viewed = await session.startIs('main', 'returned');
+      const [first] = viewed.moments.filter(({ what }) => what.kind === 'awaited');
+      return { session, viewed, first };
+    }
+
+    // The final test of the page, B7: a place of the history looked back at said nothing was
+    // recorded of it, its steps dropped by what the library ran after.
+    it('still give the stack and the values of each place a moment stands on', async () => {
+      const { session, viewed, first } = await waitedTwice();
+      const { steps } = await session.done({ kind: 'steps', stream, from: 0, to: 9999 });
+      expect(steps.map(({ step }) => step)).not.toContain(first?.step);
+      const { stack } = await session.done({ kind: 'variables', stream, at: first?.step ?? -1 });
+      expect(
+        stack.map(({ whose, site, variables }) => [whose, site?.line, named(variables)]),
+      ).toEqual([
+        // The std's delay, which made the wait, under the library's line that called it.
+        ['std', undefined, {}],
+        ['library', 6, { count: int(2) }],
+        ['author', 3, {}],
+      ]);
+      const answers = await Promise.all(
+        viewed.moments.map(({ step }) =>
+          session.send({ kind: 'variables', stream, at: step ?? -1 }),
+        ),
+      );
+      expect(answers.map(({ kind }) => kind)).toEqual(
+        viewed.moments.map(({ step }) => (step === undefined ? 'refused' : 'done')),
+      );
+    });
+
+    it("say from which step every one of theirs is kept, as the person's do", async () => {
+      const { viewed, first } = await waitedTwice();
+      const record = viewed.records.get(stream);
+      expect(record).toMatchObject({ first: 0, authorsFrom: 0 });
+      expect(record?.othersFrom).toBeGreaterThan(first?.step ?? 0);
+    });
+  });
 });

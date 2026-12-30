@@ -70,8 +70,8 @@ export interface Stood {
 interface MomentSeams {
   readonly emit: (event: EventOf<'moment'>) => void;
   readonly now: () => number;
-  /** Where the stream of `of` stands in its statement record. */
-  readonly stoodAt: (of: RanBy) => StoodAt;
+  /** Where the stream of `of` stands in its statement record, a moment standing there. */
+  readonly momentAt: (of: RanBy) => StoodAt;
   /** What `of` awaits by `wait`, as known now. */
   readonly awaited: (of: RanBy, wait: WaitTold) => Awaited;
   /** How the call `call` was answered, once its answer passed. */
@@ -117,7 +117,7 @@ export class Moments {
   stood(of: RanBy, stood: Stood): void {
     const stream = this.#stream(of);
     const before = { step: stream.step, site: undefined };
-    const now = this.#seams.stoodAt(of);
+    const now = this.#seams.momentAt(of);
     const firstReturn = stood.ran.findIndex(({ kind }) => kind === 'returned');
     const lead = firstReturn < 0 ? stood.ran : stood.ran.slice(0, firstReturn);
     const rest = stood.ran.slice(lead.length);

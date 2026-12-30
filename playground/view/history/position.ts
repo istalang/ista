@@ -60,3 +60,6 @@ export function lookBack(
   }
   session.look(position);
 }
+
+/** The page's own switch for a walk that stops in a library's lines too, the timeline's and the debugger's. */
+export const throughLibrariesKey = 'through-libraries';
