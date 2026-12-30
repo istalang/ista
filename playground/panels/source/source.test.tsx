@@ -49,7 +49,38 @@ describe('Source', () => {
       'true',
     );
   });
+});
 
+describe('Source, by the files of the build', () => {
+  const { taken } = builds.ready;
+  const listed = taken.files ?? [];
+
+  it('opens at the file the program starts in, never the first by name', async () => {
+    const files = [{ path: 'a-first.ista', module: '/pkg/a-first', changed: false }, ...listed];
+    const { sentOf } = paneled(panel, [{ ...builds.ready, taken: { ...taken, files } }]);
+    await waitFor(() => expect(sentOf('source')).toEqual([{ kind: 'source', file: 'main.ista' }]));
+  });
+
+  it('lists the files of a project of many to choose from, where a few stand side by side', async () => {
+    const more = ['a', 'b', 'c'].map((name) => ({
+      path: `${name}.ista`,
+      module: `/pkg/${name}`,
+      changed: false,
+    }));
+    const { sentOf } = paneled(panel, [
+      { ...builds.ready, taken: { ...taken, files: [...listed, ...more] } },
+    ]);
+    expect(screen.queryByRole('radio')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'File' }), {
+      target: { value: '/pkg/b' },
+    });
+    await waitFor(() =>
+      expect(sentOf('source').at(-1)).toEqual({ kind: 'source', file: 'b.ista' }),
+    );
+  });
+});
+
+describe('Source, by a build behind the code', () => {
   it.each(['behind', 'offered'] as const)(
     'says the lines may have moved once the code is ahead of the build that runs: %s',
     async (standing) => {

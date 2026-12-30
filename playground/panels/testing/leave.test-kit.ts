@@ -285,7 +285,11 @@ export const leftToPerson: readonly EventBody[] = [
 ];
 
 /** What the context panicked with, on its own. */
-export const contextError = { message: 'no such address', trace: 'at welcome (main.ista:18)' };
+/** A trace as the runtime writes one: the person's function, then the library's beneath it. */
+const traceAt = (function_: string, line: number) =>
+  `at /pkg/main.${function_} (/pkg/main:${line}:3)\nat /std/runtime._runJob (/std/runtime:382:24)`;
+
+export const contextError = { message: 'no such address', trace: traceAt('welcome', 18) };
 
 /** A context that panicked on its own: nothing awaits it, so the run goes on. */
 export const contextFailed: readonly EventBody[] = [
@@ -349,7 +353,7 @@ export const ended = {
     requested({
       state: 'failed',
       waits: [],
-      error: { message: 'the office is closed', trace: 'at requestLeave (main.ista:12)' },
+      error: { message: 'the office is closed', trace: traceAt('requestLeave', 12) },
     }),
     over({ how: 'crashed', call: 1 }),
   ],
@@ -358,13 +362,13 @@ export const ended = {
     requested({
       state: 'failed',
       waits: [],
-      error: { message: 'index 4 is out of range', trace: 'at requestLeave (main.ista:13)' },
+      error: { message: 'index 4 is out of range', trace: traceAt('requestLeave', 13) },
     }),
     over({
       how: 'panicked',
       start: request.start,
       message: 'index 4 is out of range',
-      trace: 'at requestLeave (main.ista:13)',
+      trace: traceAt('requestLeave', 13),
     }),
   ],
   failed: [...waiting, over({ how: 'failed', message: 'the runner was lost' })],

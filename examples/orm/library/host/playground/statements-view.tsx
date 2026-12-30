@@ -29,11 +29,9 @@ type Session = PanelSession<DatabaseState>;
 const FAILED = 'Failed';
 const RUNNING = 'Running';
 
-/** What a placeholder begins with, by the dialect. */
-const placeholders: Readonly<Record<DatabaseState['dialect'], string>> = {
-  SQLite: '?',
-  Postgres: '$',
-};
+/** What a numbered placeholder begins with, by the dialect. */
+const placeholderOf = (dialect: DatabaseState['dialect'] | undefined): string =>
+  dialect === 'Postgres' ? '$' : '?';
 
 function badgeOf({ call, failure }: Statement): ReactNode {
   if (failure !== undefined) {
@@ -50,7 +48,7 @@ function StatementRow({
   readonly statement: Statement;
 }): ReactNode {
   const { call, sql, parameters, failure } = statement;
-  const placeholder = placeholders[session.state?.dialect ?? 'SQLite'];
+  const placeholder = placeholderOf(session.state?.dialect);
   const ran = dayAndTime(call.asked, yearOf(call.asked));
   // What its host half described it with: what it gave and how long it took, of a refusal too (database.ts).
   const gave = call.words?.result;

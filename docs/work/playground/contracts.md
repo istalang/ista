@@ -344,6 +344,21 @@ export type MomentWhat =
 - A `timer` event lists only timers something awaits.
 - `start`, with no run alive, takes the newest build (as `takeBuild` then `start`).
 
+Additive, made by P5e (approved amendments):
+
+- `CallWords` (what a stand-in's `describe` gives) gains `quiet?: true`, the stand-in's own
+  plumbing, which Calls leaves out of its list and count; `noun?: string`, what Calls counts a
+  group of such calls in; `panel?: string`, the id of the stand-in's panel that shows the call,
+  which Calls leads to, opened at the call's number.
+- A `build` event gains `making: boolean`: a shell began a build whose making is not over.
+  `Session.making()` says one began; `Session.made(build | undefined)` ends it, `undefined`
+  where nothing had moved. A build of the same source digests and host modules as the one in
+  use is counted and never offered.
+- A `timer` event's timer gains `set?: { at: number; site: Site | undefined }`: when the
+  record heard it made and the line of the person's code that made it. One derivation, in the
+  session's record (`session/record/timers-set.ts`); absent where the record told nothing.
+- A `clock` event gains `started: number`, the time the run's clock began at.
+
 ### 7.3 The position (page only, owner P5b)
 
 The session holds no position: replay is the page's (design §2.4).

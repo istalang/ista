@@ -33,6 +33,7 @@ import { EventLog } from './event-log.ts';
 import { Pacing } from './pacing.ts';
 import { ContextCalls } from './run/context-calls.ts';
 import { RunKept } from './run/run-kept.ts';
+import { type Run, type Runner, runnerOf } from './run/run-standing.ts';
 import { RunnerLink, type Watching } from './runner-link.ts';
 import { doneByShell, type Shell } from './shell-commands.ts';
 
@@ -46,32 +47,6 @@ export interface SessionSeams extends Watching {
   /** How many steps of each stream of the statement record it keeps; 10,000 unless said. */
   readonly stepsKept?: number;
 }
-
-/** A runner as its session holds it: loaded once, which every start waits for. */
-interface Runner {
-  readonly link: RunnerLink;
-  readonly loaded: Promise<void>;
-}
-
-/**
- * The run as it stands. Before the first start it has a runner once a build is taken, loaded and
- * showing its stand-ins; an ended one has none, its runner killed as it ended.
- */
-type Run =
-  | { readonly life: 'none'; readonly runner: Runner | undefined }
-  | {
-      readonly life: 'live';
-      readonly runner: Runner;
-      /** How many starts it took, which names each but `main`. */
-      starts: number;
-      /** Whether its runner serves the contexts, no start running. */
-      isServing: boolean;
-      /** The call a crash was let through to, which ends the run once the program has it. */
-      crashed: number | undefined;
-    }
-  | { readonly life: 'ended'; readonly end: RunEnd };
-
-const runnerOf = (run: Run): Runner | undefined => (run.life === 'ended' ? undefined : run.runner);
 
 const noStep = 'The record holds no such step.';
 
@@ -124,13 +99,9 @@ export class Session {
    * only told. None where it found nothing moved.
    */
   made(build: BuildMade | undefined): void {
-    if (build === undefined) {
-      this.#builds.unmoved();
-    } else {
-      this.#builds.made(build);
-      if (build.kind === 'built' && this.#run.life === 'none' && this.#builds.take()) {
-        this.#clean();
-      }
+    this.#builds.made(build);
+    if (build?.kind === 'built' && this.#run.life === 'none' && this.#builds.take()) {
+      this.#clean();
     }
     this.#tell(this.#builds.shown());
   }

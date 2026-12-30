@@ -43,19 +43,19 @@ export function panelsListed(
     );
   const plugged = [...standIns.values()].flatMap(
     ({ standIn, host, package: named, panels, summary }) =>
-    panels.map(
-      ({ id, title }): PanelShown => ({
-        kind: 'plugged',
-        key: panelKey(standIn, id),
-        title,
-        group: named?.name ?? host,
-        standIn,
-        from: [
-          named === undefined ? `From ${host}.` : `From ${named.name} ${named.version}.`,
-          ...(summary === undefined ? [] : [summary]),
-        ].join(' '),
-      }),
-    ),
+      panels.map(
+        ({ id, title }): PanelShown => ({
+          kind: 'plugged',
+          key: panelKey(standIn, id),
+          title,
+          group: named?.name ?? host,
+          standIn,
+          from: [
+            named === undefined ? `From ${host}.` : `From ${named.name} ${named.version}.`,
+            ...(summary === undefined ? [] : [summary]),
+          ].join(' '),
+        }),
+      ),
   );
   return [...own, ...plugged];
 }

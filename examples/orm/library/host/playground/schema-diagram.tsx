@@ -88,6 +88,17 @@ interface Line {
 }
 
 /**
+ * The lane a line between boxes of the columns `from` and `to` runs along, lanes counted from
+ * the left: the one between the two, else the one outside their own, the nearer edge.
+ */
+function laneOf(from: number, to: number): number {
+  if (from !== to) {
+    return Math.max(from, to);
+  }
+  return from === 0 ? 0 : perRow;
+}
+
+/**
  * A line per reference, each along a lane: the one between two boxes of different columns, the one outside two of the
  * same. The lines of a lane take turns at its places, from its middle outwards.
  */
@@ -99,9 +110,7 @@ function linesOf(boxes: readonly Placed[]): readonly Line[] {
       if (target === undefined || column.references === undefined) {
         return [];
       }
-      // The lane between them where they stand in two columns, else the one outside their own.
-      const between = Math.max(box.column, target.column);
-      const laneAt = box.column === target.column ? (box.column === 0 ? 0 : perRow) : between;
+      const laneAt = laneOf(box.column, target.column);
       const turn = taken.get(laneAt) ?? 0;
       taken.set(laneAt, turn + 1);
       const middle = laneAt * (boxWidth + lane) + lane / 2;
@@ -122,7 +131,9 @@ function linesOf(boxes: readonly Placed[]): readonly Line[] {
 /** What a column is, beside its name: its type, that it is of the key, that it points elsewhere. */
 function kindOf(table: TableDeclared, column: TableDeclared['columns'][number]): string {
   const parts = [
-    table.primaryKey.includes(column.name) ? 'key' : `${column.type.toLowerCase()}${column.optional ? '?' : ''}`,
+    table.primaryKey.includes(column.name)
+      ? 'key'
+      : `${column.type.toLowerCase()}${column.optional ? '?' : ''}`,
     ...(column.references === undefined ? [] : ['ref']),
   ];
   return parts.join(', ');

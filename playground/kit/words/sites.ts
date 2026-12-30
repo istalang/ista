@@ -19,6 +19,9 @@ const folders = /^.*\//u;
 
 /** A source line as a link names it: its file and line, or its module's name where no file is known. */
 export function siteWords(site: Site, build: BuildShown | undefined): string {
-  const file = fileOf(site.module, build) ?? site.module;
-  return `${file.replace(folders, '')}:${site.line}`;
+  return lineWords(fileOf(site.module, build) ?? site.module, site.line);
 }
+
+/** The line `line` of the file at `path`, as a link names it: the file by its name alone. */
+export const lineWords = (path: string, line: number): string =>
+  `${path.replace(folders, '')}:${line}`;

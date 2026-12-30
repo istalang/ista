@@ -29,7 +29,11 @@ export class TimersSet {
   heard(
     of: RanBy,
     event: RecordEvent,
-    { stream, names, now }: { readonly stream: StreamSteps; readonly names: RecordNames; readonly now: number },
+    {
+      stream,
+      names,
+      now,
+    }: { readonly stream: StreamSteps; readonly names: RecordNames; readonly now: number },
   ): void {
     if (event.kind !== 'of') {
       return;

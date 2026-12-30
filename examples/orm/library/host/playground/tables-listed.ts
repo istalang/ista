@@ -37,8 +37,13 @@ function declaredColumns({ columns, primaryKey }: TableDeclared): readonly Colum
 }
 
 /** `table`'s columns in the database's order, each typed as `declared` says where it names it. */
-function typedColumns(table: TableShown, declared: TableDeclared | undefined): readonly ColumnListed[] {
-  const named = new Map(declared && declaredColumns(declared).map((column) => [column.name, column]));
+function typedColumns(
+  table: TableShown,
+  declared: TableDeclared | undefined,
+): readonly ColumnListed[] {
+  const named = new Map(
+    declared && declaredColumns(declared).map((column) => [column.name, column]),
+  );
   return table.columns.map((column) => {
     const { type = column.type, timed = false } = named.get(column.name) ?? {};
     return { ...column, type, timed };
@@ -50,7 +55,11 @@ export function tablesListed({
   declared,
 }: Pick<DatabaseState, 'tables' | 'declared'>): readonly TableListed[] {
   if (declared.length === 0) {
-    return tables.map((table) => ({ ...table, columns: typedColumns(table, undefined), made: true }));
+    return tables.map((table) => ({
+      ...table,
+      columns: typedColumns(table, undefined),
+      made: true,
+    }));
   }
   return declared.map((shape) => {
     const table = tables.find(({ name }) => name === shape.name);

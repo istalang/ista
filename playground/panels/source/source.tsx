@@ -32,6 +32,46 @@ function useLineInSight(
   return box;
 }
 
+/** As many files as stand side by side in a panel's width; more are a list to choose from. */
+const sideBySide = 4;
+const FILE = 'File';
+
+/** The file shown, chosen among `files`: a few side by side, a project's many as a list. */
+function Files({
+  files,
+  chosen,
+  onChoose,
+}: {
+  readonly files: readonly { readonly path: string; readonly module: string }[];
+  readonly chosen: string | undefined;
+  readonly onChoose: (module: string) => void;
+}): ReactNode {
+  if (files.length <= sideBySide) {
+    return (
+      <Segmented
+        choices={files.map(({ path, module: id }) => ({ id, title: path }))}
+        chosen={chosen}
+        label={FILE}
+        onChoose={onChoose}
+      />
+    );
+  }
+  return (
+    <select
+      aria-label={FILE}
+      className="min-h-[34px] max-w-full rounded-[7px] border border-line2 bg-bg px-2.5 py-1.5 font-mono text-[13px] text-ink small:min-h-11"
+      onChange={(event) => onChoose(event.target.value)}
+      value={chosen ?? ''}
+    >
+      {files.map(({ path, module: id }) => (
+        <option key={id} value={id}>
+          {path}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function Source({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
   const build = viewed.build?.taken;
@@ -64,10 +104,9 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
       />
       {files.length > 1 ? (
         <div className="border-line border-b px-3.5 py-2">
-          <Segmented
-            choices={files.map(({ path, module: id }) => ({ id, title: path }))}
+          <Files
             chosen={module}
-            label="File"
+            files={files}
             onChoose={(id) => setPicked({ module: id, after: gone })}
           />
         </div>

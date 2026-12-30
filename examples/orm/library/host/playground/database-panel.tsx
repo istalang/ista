@@ -130,8 +130,8 @@ function Rows({
             : `Rows ${first + 1} to ${first + rows.length} of ${table.total}`
         }
         rows={rows.map((row) =>
-          row.map((cell, at) => {
-            const column = table.columns[at];
+          row.map((cell, place) => {
+            const column = table.columns[place];
             return column === undefined ? undefined : cellWords(cell, column);
           }),
         )}

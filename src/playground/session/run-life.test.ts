@@ -230,6 +230,34 @@ describe('a program whose hosts are wrong', () => {
 });
 
 describe('the builds', () => {
+  it('say one is under way from when a shell begins it until it was made, or found nothing moved', () => {
+    const { session, view } = testing();
+    session.making();
+    expect(view.get().build).toMatchObject({ making: true, taken: undefined });
+    session.made(buildOf(counting(1)));
+    expect(view.get().build).toMatchObject({ making: false, taken: { number: 1 }, latest: 1 });
+    session.making();
+    expect(view.get().build).toMatchObject({ making: true, taken: { number: 1 } });
+    session.made(undefined);
+    expect(view.get().build).toMatchObject({ making: false, taken: { number: 1 }, latest: 1 });
+  });
+
+  it('offer no build of the texts and host modules of the one in use', async () => {
+    const { session, startMain, ended, view } = testing();
+    // A build of files, as a shell makes one: their digests tell one from another.
+    const ofText = (count: number, digest: string) => ({
+      ...buildOf(counting(count)),
+      files: [{ path: 'main.ista', module: '/pkg/main', digest }],
+    });
+    session.made(ofText(1, 'one'));
+    await startMain();
+    await ended();
+    session.made(ofText(1, 'one'));
+    expect(view.get().build).toMatchObject({ taken: { number: 1 }, offered: undefined });
+    session.made(ofText(2, 'two'));
+    expect(view.get().build).toMatchObject({ taken: { number: 1 }, offered: { number: 3 } });
+  });
+
   it('take the first good one, offer the next while a run was begun, and switch clean', async () => {
     const { session, startMain, ended, done, send, until, view } = testing();
     expect(view.get().build).toBeUndefined();

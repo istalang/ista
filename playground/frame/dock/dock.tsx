@@ -10,7 +10,8 @@
  *   run ended). Once the run is over it shows what it last held and is still read: scrolled,
  *   its views chosen. What it sends then is the session's to refuse, so the
  *   frame takes nothing away from it. Rejected: making it inert, which also stops reading it.
- * - Under 1100px the list becomes a row of tabs and only the first open panel is drawn.
+ * - Under 1100px the list becomes a row of tabs and only the first open panel is drawn, so
+ *   only its tab is marked: a second one open is kept for when the page is wide again.
  */
 
 import {
@@ -131,9 +132,23 @@ export function Tabs({
   const shape = isList
     ? 'min-h-8 w-full rounded-[7px] text-left mid:min-h-11 mid:w-auto mid:rounded-none'
     : 'min-h-11';
-  const on = isList
-    ? 'bg-hover text-ink mid:bg-transparent mid:shadow-[inset_0_-2px_0_var(--color-ice)]'
-    : 'text-ink shadow-[inset_0_-2px_0_var(--color-ice)]';
+  const underlined = 'text-ink shadow-[inset_0_-2px_0_var(--color-ice)]';
+  /** How a tab looks by how its panel stands: drawn, open beside the one drawn, or closed. */
+  const looks = {
+    // A row of the list is filled; as a tab of the narrow page's row, underlined.
+    drawn: isList
+      ? 'bg-hover text-ink mid:bg-transparent mid:shadow-[inset_0_-2px_0_var(--color-ice)]'
+      : `bg-transparent ${underlined}`,
+    // Open, and not drawn while the page is narrow: a tab like any closed one there.
+    beside: 'bg-hover text-ink mid:bg-transparent mid:text-mute',
+    closed: 'bg-transparent text-mute hover:text-ink',
+  };
+  const lookOf = (key: string) => {
+    if (!open.includes(key)) {
+      return looks.closed;
+    }
+    return key === open[0] ? looks.drawn : looks.beside;
+  };
   return (
     <nav
       aria-label="Panels"
@@ -146,11 +161,13 @@ export function Tabs({
       {panels.map((panel, at) => (
         <div className="contents" key={panel.key}>
           {isList && panel.group !== panels[at - 1]?.group ? (
-            <div className="px-[9px] pt-3 pb-1 text-mute text-xs mid:hidden">{panel.group}</div>
+            <div className="wrap-anywhere px-[9px] pt-3 pb-1 text-mute text-xs mid:hidden">
+              {panel.group}
+            </div>
           ) : null}
           <Button
             aria-pressed={open.includes(panel.key)}
-            className={`flex cursor-pointer items-center gap-[7px] whitespace-nowrap border-0 bg-transparent px-[9px] text-[13px] small:min-h-11 ${shape} ${open.includes(panel.key) ? on : 'text-mute hover:text-ink'}`}
+            className={`flex cursor-pointer items-center gap-[7px] whitespace-nowrap border-0 px-[9px] text-[13px] small:min-h-11 ${shape} ${lookOf(panel.key)}`}
             onPress={() => onOpen(panel.key)}
           >
             {panel.title}

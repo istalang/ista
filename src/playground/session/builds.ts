@@ -40,14 +40,15 @@ export class Builds {
     this.#making = true;
   }
 
-  /** The shell found nothing moved: the build it began is none. */
-  unmoved(): void {
+  /**
+   * The build a shell began was made: the last one, and the one offered if it can run and differs
+   * from the one in use. None where the shell found nothing moved.
+   */
+  made(build: BuildMade | undefined): void {
     this.#making = false;
-  }
-
-  /** `build` was made: the last one, and the one offered if it can run and differs from the one in use. */
-  made(build: BuildMade): void {
-    this.#making = false;
+    if (build === undefined) {
+      return;
+    }
     this.#latest += 1;
     this.#last = build;
     if (build.kind === 'built') {

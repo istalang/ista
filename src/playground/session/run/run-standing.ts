@@ -1,0 +1,34 @@
+/**
+ * The run as its session holds it (session.ts): none yet, live on a runner, or ended. A union by
+ * its life, so what only a live run has (its starts, a crash let through) is nowhere else.
+ */
+
+import type { RunEnd } from '../../protocol/page-events.ts';
+import type { RunnerLink } from '../runner-link.ts';
+
+/** A runner as its session holds it: loaded once, which every start waits for. */
+export interface Runner {
+  readonly link: RunnerLink;
+  readonly loaded: Promise<void>;
+}
+
+/**
+ * The run as it stands. Before the first start it has a runner once a build is taken, loaded and
+ * showing its stand-ins; an ended one has none, its runner killed as it ended.
+ */
+export type Run =
+  | { readonly life: 'none'; readonly runner: Runner | undefined }
+  | {
+      readonly life: 'live';
+      readonly runner: Runner;
+      /** How many starts it took, which names each but `main`. */
+      starts: number;
+      /** Whether its runner serves the contexts, no start running. */
+      isServing: boolean;
+      /** The call a crash was let through to, which ends the run once the program has it. */
+      crashed: number | undefined;
+    }
+  | { readonly life: 'ended'; readonly end: RunEnd };
+
+export const runnerOf = (run: Run): Runner | undefined =>
+  run.life === 'ended' ? undefined : run.runner;

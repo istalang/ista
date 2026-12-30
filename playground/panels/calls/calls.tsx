@@ -145,9 +145,7 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
     >
       {grouped(inside, viewed).map(({ host, title, noun, calls }) => (
         <div className="flex flex-col gap-3.5" key={host ?? ''}>
-          <Heading badge={<Badge tone="off">{counted(calls.length, noun)}</Badge>}>
-            {title}
-          </Heading>
+          <Heading badge={<Badge tone="off">{counted(calls.length, noun)}</Badge>}>{title}</Heading>
           <Card>
             <List>
               {calls.map((call) => (

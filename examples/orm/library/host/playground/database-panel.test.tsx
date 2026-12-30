@@ -94,50 +94,56 @@ describe('the Database panel', () => {
     expect(text()).toContain('The table is declared, and no migration has made it yet.');
     expect(screen.getAllByRole('columnheader')[0]?.textContent).toBe('id (key)integer');
   });
+});
+
+describe('the Database panel, by the tables it lists', () => {
+  const kept = { ...notesOf(1), name: '_orm_done' };
+  const posted = Date.parse('2026-12-29T10:00:00Z');
 
   it('leaves out a table the schema does not declare: the library keeps its own', () => {
-    drawn({ state: stateOf(notesOf(2), { ...notesOf(3), name: '_orm_done' }), run: live });
+    drawn({ state: stateOf(notesOf(2), kept), run: live });
     expect(text()).not.toContain('_orm_done');
   });
 
   it('lists every table there is where the program declares no schema', () => {
-    const kept = { ...notesOf(3), name: '_orm_done' };
     drawn({ state: { ...stateOf(kept), declared: [] }, run: live });
-    expect(text()).toContain('_orm_done 3');
+    expect(text()).toContain('_orm_done 1');
     cleanup();
     drawn({ state: { ...stateOf(), declared: [] }, run: live });
     expect(text()).toContain('No tables yet');
   });
 
   it('writes a cell of a column declared a time to the minute, and nothing as none', () => {
-    const posted = {
+    const table = {
       name: 'notes',
       columns: [...columns, { name: 'at', type: 'integer', keyed: false, optional: true }],
       total: 2,
       rows: [
-        [1, 'first', Date.UTC(2026, 11, 29, 10, 0)],
+        [1, 'first', posted],
         [2, null, null],
       ],
     };
-    const timed = declared.map((table) =>
-      table.name === 'notes'
+    const timed = declared.map((shape) =>
+      shape.name === 'notes'
         ? {
-            ...table,
+            ...shape,
             columns: [
-              ...table.columns,
+              ...shape.columns,
               { name: 'at', type: 'Time', optional: true, references: undefined },
             ],
           }
-        : table,
+        : shape,
     );
-    drawn({ state: { ...stateOf(posted), declared: timed }, run: live });
+    drawn({ state: { ...stateOf(table), declared: timed }, run: live });
     view('notes 2');
     const [, first, second] = screen.getAllByRole('row');
     expect(first?.textContent).toBe('1first2026-12-29 10:00');
     expect(second?.textContent).toBe('2nonenone');
     expect(screen.getAllByRole('columnheader').at(-1)?.textContent).toBe('attime?');
   });
+});
 
+describe('the Database panel, by the rows of a table', () => {
   it('says why where the tables could not be read', () => {
     drawn({ state: { ...stateOf(), problem: 'the database is closed' }, run: live });
     expect(text()).toContain('The tables could not be read');
@@ -261,16 +267,18 @@ describe("the Database panel's schema", () => {
     expect(text()).toContain('notes.author points to authors.id.');
   });
 
+  /** Between the two boxes of a row: authors ends at its left, notes begins at its right. */
+  const lane = { left: 256, right: 312 };
+
   it('runs a reference along the lane between its two boxes, from the side of each, behind neither', () => {
     drawn({ state: stateOf(), run: live });
     view('Schema');
     const [line, ...others] = screen.getByRole('img').querySelectorAll('path');
     expect(others).toHaveLength(0);
-    // authors at 56 to 256, notes at 312 to 512: the lane between them is 256 to 312.
-    const [fromX, , along, , toX] = (line?.getAttribute('d') ?? '').match(/-?\d+(\.\d+)?/gu) ?? [];
-    expect([Number(fromX), Number(toX)]).toEqual([312, 256]);
-    expect(Number(along)).toBeGreaterThan(256);
-    expect(Number(along)).toBeLessThan(312);
+    const [fromX, , along, , toX] = (line?.getAttribute('d') ?? '').match(/-?[\d.]+/gu) ?? [];
+    expect([Number(fromX), Number(toX)]).toEqual([lane.right, lane.left]);
+    expect(Number(along)).toBeGreaterThan(lane.left);
+    expect(Number(along)).toBeLessThan(lane.right);
   });
 
   it('shows the statements, the one opened at marked, when another panel opens it at a statement', () => {
