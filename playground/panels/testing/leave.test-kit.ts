@@ -225,7 +225,7 @@ export const waiting: readonly EventBody[] = [
     at: dawn,
     site: undefined,
   },
-  { kind: 'record', stream: 'context:welcome', first: 0, last: 4, authorsFrom: 0 },
+  { kind: 'record', stream: 'context:welcome', first: 0, last: 4, authorsFrom: 0, othersFrom: 0 },
   { kind: 'next', step: { kind: 'timer', timer }, held: [] },
 ];
 

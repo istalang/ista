@@ -90,3 +90,30 @@ RISK:
   a real program.
 - I used a mark on the invocation, not the reviewer's suggested set of calls told begun: a set
   is lost when a run is read back (a crash at every await, a snapshot), the mark is not.
+
+---
+
+REOPENED — the final QA's B6 (exploratory-qa-2.md, root cause 4) — done
+
+SHIPPED: a crash fails a stream where it waited (d0bb51d685). The context whose job's call
+crashed fails at its wait on that job; the start that served it fails at its wait on that
+context (else at its first wait naming a frame). The `failed` moment's `site` is that wait's
+line, and `Standing.error.frame` its frame, as `WaitShown.frame` is a wait's.
+TEST FIRST: `playground/panels/debugger/real-run.test.ts`, "a real run a crash ended": two
+contexts, Sara's call crashed. Red before the fix as QA saw it (the context shown in
+`block in main`, `main` in `block in requestLeave`), green after.
+PAGE TOUCHED: `playground/panels/debugger/stack-asked.ts` `standingPlace` prefers
+`standing.error.frame` (one rule, three lines); nothing else of the page.
+CONTRACT: contracts.md §7.2 and docs/arch/playground.md say it; `Standing.error` gains the
+optional `frame`.
+CHECKS: typecheck (root, playground), biome, citations, quick tests of `src/playground/session`,
+`playground/panels/debugger`, `playground/view`. No full verify.
+
+REVIEW (hole, r59): "p5f recheck of d0bb51d685: APPROVE (read, not run). The crash is the session own doing, so the session naming the wait it came in at is its to know, not a new inference of runtime state; it reuses awaited() and WaitShown.frame, one new optional field (Standing.error.frame), contract and arch doc updated, test present. One question, not blocking: the third fallback of #failedAt ("else the first wait naming a frame") is a guess where the first two are facts. If it is reachable, a start failing of its own panic while a crash is pending and another of its calls waits would be shown at that unrelated wait; if it is not reachable, drop it (undefined already means read the last step). Second witness only; validate and decide yourself."
+
+QA (fela, r60): "p5f recheck: approve (recorded). d0bb51d685 holds: a crash fails the context at its wait on the job and the start at its wait on that context, the failed moment at the wait line and step, error.frame the wait frame; contracts.md and arch amended with it. Ran calls-ran, moments, run-life and debugger real-run tests: 43 pass, my 4 tests among them. Not exercised: a start that panics by itself in the same turn a crash was let through would take the first wait naming a frame as where it failed (#failedAt fallback). My three filed ambiguities stand untouched (start result cut, start failed numbered before the context it follows, held calls untold)."
+
+RISK: the third fallback of `#failedAt` is kept: a start failed by a crash while it waits on
+something other than the crashed context (a timer, another context) is shown at that wait,
+where it stood. Both examiners note it is untested; no real program exercises it here.
+B7 shares root cause 4 and is not touched.

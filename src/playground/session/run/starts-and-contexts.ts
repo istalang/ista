@@ -15,6 +15,10 @@
  * - **What a run's end leaves open is told as it ends** (`runEnded`): a start not over is
  *   `unsettled`, and a crash let through to a call a context's job made failed that context's
  *   stretch, which the runtime, whose live code panicked, tells of the start alone.
+ * - **A crash fails what it came into where that waited** (`#failedAt`): the context at its wait
+ *   on the job, the start whose live code served the job at its wait on that context. Each is
+ *   told failed at that wait's line, its error naming the wait's frame, as a wait names its own:
+ *   a start's stream holds its contexts' jobs too, so its last step is whichever ran last.
  * - **A wait carries no time** as the runtime tells it, so it is stamped when first heard, and
  *   keeps that time while the same wait is told again.
  * - **A wait told `other` and then with its cause, from the same frame at the same line, is one
@@ -33,7 +37,7 @@ import { type RanBy, streamOf, type TimerNamed } from '../../protocol/ran-by.ts'
 import type { RecordedValue } from '../../protocol/record/record-protocol.ts';
 import type { ContextState, StartEnd, Told, WaitTold } from '../../protocol/runner-told.ts';
 import type { TimeTold } from '../../protocol/time-told.ts';
-import type { Calls } from './calls.ts';
+import type { Calls, Crashed } from './calls.ts';
 import type { Moments, Ran, Stood, WaitHeard } from './moments.ts';
 
 type Committed = Extract<Told, { kind: 'committed' }>;
@@ -152,11 +156,14 @@ export class StartsAndContexts {
     }
     const by = { start: name };
     const returned = end.kind === 'finished' ? this.#seams.shown(by, end.value) : undefined;
+    const crashed = end.kind === 'failed' ? this.#seams.calls.crashed : undefined;
+    const failedAt = crashed && this.#failedAt(by, known.heard, crashed);
     const { returned: _, error: __, ...standing } = known;
-    this.#set({ ...standing, ...startEnded(end, returned), heard: [] });
+    this.#set({ ...standing, ...failedIn(startEnded(end, returned), failedAt), heard: [] });
     this.#seams.moments.stood(by, {
       ...moved(known.heard, []),
       ...startEndStood(end, returned),
+      ...(failedAt === undefined ? {} : { failedAt }),
       runs: false,
       saved: false,
     });
@@ -210,20 +217,23 @@ export class StartsAndContexts {
    * The run ended, a crash let through to the call `crashed` having ended it where one did: what
    * it left open is told (the banner).
    */
-  runEnded(crashed: { readonly by: RanBy; readonly message: string } | undefined): void {
+  runEnded(crashed: Crashed | undefined): void {
     const failed =
       crashed !== undefined && 'context' in crashed.by ? crashed.by.context : undefined;
     const known = failed === undefined ? undefined : this.#contexts.get(failed);
     if (known !== undefined && crashed !== undefined && !isOver(known)) {
       const { message } = crashed;
+      const failedAt = this.#failedAt(crashed.by, known.heard, crashed);
       const { returned: _, ...standing } = known;
-      this.#set({ ...standing, state: 'failed', error: { message, trace: [] }, heard: [] });
+      const ended = failedIn({ state: 'failed', error: { message, trace: [] } }, failedAt);
+      this.#set({ ...standing, ...ended, heard: [] });
       const end = { kind: 'failed', message } as const;
       this.#seams.moments.stood(crashed.by, {
         ran: [],
         runs: false,
         ...moved(known.heard, []),
         end,
+        ...(failedAt === undefined ? {} : { failedAt }),
         saved: false,
       });
     }
@@ -279,6 +289,24 @@ export class StartsAndContexts {
       stood.wait = wait;
       return stood;
     });
+  }
+
+  /**
+   * The wait among `heard`, those `by` stood on, that `crashed` came into: the one on the call it
+   * was let through to, else on the context whose job made that call, else the first naming a
+   * frame, since what failed as it waited failed where it stood.
+   */
+  #failedAt(
+    by: RanBy,
+    heard: readonly WaitHeard[],
+    { call, by: made }: Crashed,
+  ): WaitHeard | undefined {
+    const context = 'context' in made ? made.context : undefined;
+    return (
+      heard.find(({ wait }) => this.awaited(by, wait).call === call) ??
+      heard.find(({ wait }) => wait.kind === 'instance' && wait.instance === context) ??
+      heard.find(({ wait }) => wait.frame !== undefined)
+    );
   }
 
   #set(kept: Kept<'start'> | Kept<'context'>): void {
@@ -343,6 +371,12 @@ const failed = ({
   state: 'failed',
   error: { message, trace: traceLines(trace) },
 });
+
+/** `ended`, a failure naming the frame of the wait it came in at, where it did at one. */
+const failedIn = (ended: Ended, at: WaitHeard | undefined): Ended =>
+  ended.error === undefined || at?.wait.frame === undefined
+    ? ended
+    : { ...ended, error: { ...ended.error, frame: at.wait.frame } };
 
 type Moved = Pick<Stood, 'gone' | 'waits' | 'awaitsMore'>;
 

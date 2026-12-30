@@ -246,9 +246,31 @@ describe('a record that dropped its earlier steps', () => {
       first: 0,
       last: welcomeStop,
       authorsFrom: 3,
+      othersFrom: 0,
     });
     await movedBack(toStop);
     expect(document.body.textContent).toContain(`Replay, step ${welcomeStop + 1}`);
+    expect(document.body.textContent).toContain('Earlier steps are no longer kept');
+  });
+});
+
+describe("a record that dropped a library's steps alone", () => {
+  it('says so in the stretch that lost some only where a step may go into libraries', async () => {
+    const script = looking();
+    await movedBack(toStop);
+    // A library is linked, so a step into may be asked to stop there.
+    script.tell(...waitingInLibrary.slice(waiting.length));
+    script.tell({
+      kind: 'record',
+      stream: 'context:welcome',
+      first: 0,
+      last: welcomeStop + 2,
+      // The library's steps are gone up to the third, the person's all held.
+      authorsFrom: 0,
+      othersFrom: 3,
+    });
+    expect(document.body.textContent).not.toContain('Earlier steps are no longer kept');
+    press('Step into libraries');
     expect(document.body.textContent).toContain('Earlier steps are no longer kept');
   });
 });

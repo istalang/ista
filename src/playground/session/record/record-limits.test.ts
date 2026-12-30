@@ -190,3 +190,49 @@ describe("a stream that dropped the person's steps behind an older step of a lib
     expect(whole.record).toMatchObject({ first: 0, authorsFrom: 0 });
   });
 });
+
+describe('a moment whose step its stream dropped', () => {
+  // design.md §2.4: a value that is a context is shown as what it refers to, at any place looked at.
+  it('reads its stack as a stream holding every step does, a future still saying what it is of', async () => {
+    const asking = program(
+      runtimeImport,
+      'extern live async fn ask(question: String) -> Int',
+      'ista async fn work(n: Int) -> Int:',
+      '  n + await runtime.delegate ask("job?")',
+      'live async fn main() -> Int:',
+      '  const pending = runtime.once("job") work(1)',
+      '  const upTo = await ask("how many?")',
+      '  let total = 0',
+      '  for each in 0..upTo:',
+      '    total = total + each',
+      '    const text = "ab".repeat(2)',
+      '  total + await ask("more?")',
+    );
+    const stream = 'start:main';
+    const asked = (words: string) => (viewed: { readonly calls: ReadonlyMap<number, unknown> }) =>
+      [...viewed.calls].find(([, call]) => JSON.stringify(call).includes(words))?.[0];
+    const stood = async (stepsKept: number) => {
+      const { startMain, until, done } = testing(buildOf(asking), { stepsKept });
+      await startMain();
+      const first = await until('main to ask how many', (v) => asked('how many?')(v) !== undefined);
+      const call = asked('how many?')(first) ?? -1;
+      await done({ kind: 'answer', call, outcome: { kind: 'value', json: '20' } });
+      const viewed = await until('main to ask for more', (v) => asked('more?')(v) !== undefined);
+      const moment = viewed.moments.find(
+        (each) => each.stream === stream && each.step !== undefined,
+      );
+      const record = viewed.records.get(stream);
+      const { stack } = await done({ kind: 'variables', stream, at: moment?.step ?? -1 });
+      return { moment: moment?.step, record, stack };
+    };
+    const whole = await stood(10_000);
+    const ring = await stood(6);
+    expect(ring.moment).toBe(whole.moment);
+    expect(ring.moment).toBeLessThan(ring.record?.first ?? 0);
+    expect(ring.stack).toEqual(whole.stack);
+    expect(named(ring.stack.at(-1)?.variables ?? []).pending).toMatchObject({
+      kind: 'future',
+      of: { kind: 'instance', instance: 'job' },
+    });
+  });
+});

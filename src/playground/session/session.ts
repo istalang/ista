@@ -50,7 +50,7 @@ export interface SessionSeams extends Watching, PaceWatching {
   /** A new runner. */
   readonly runners: () => RunnerHandle;
   readonly shell?: Shell;
-  /** How many steps of each stream of the statement record it keeps; 10,000 unless said. */
+  /** How many steps of each window of a stream's statement record it keeps (run/run-kept.ts, unless said). */
   readonly stepsKept?: number;
 }
 

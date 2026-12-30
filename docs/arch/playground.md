@@ -113,6 +113,9 @@ build always records and exports every start and every exportable public constan
   `Commit.calls`: each call into it that began and each that returned): one waiting on nothing
   with no return told is `resting`, and one whose commit says a call is still open runs. What a
   start or a context returned has one shape, `returned`, a value as the record shows one.
+- **A failure that came into a stream as it waited** (a crash let through) is told where it
+  waited: its `failed` moment at the wait's line, its error naming the wait's frame. A start's
+  stream holds the jobs of its contexts too, so its last step is no place to read a failure.
 - **What a run's end leaves open** is told as it ends: a start not over is `unsettled`, and a
   crash let through to a call a context's job made failed that context.
 - **Moments** (`session/run/moments.ts`) are the run's one history, over every start and context:
@@ -165,11 +168,15 @@ frames only, and the language's own calls not at all, so the stack is known at e
 build that does not record emits the code it did before.
 
 - **A stream per start and per context** (`streamOf`), in two windows: the last steps of the
-  person's frames (10,000 unless the session's seams say) and as many of every other's, a
+  person's frames (10,000) and of every other's (25,000, which holds the ORM example's shop
+  whole; a test's seams say one size for both), a
   library's lines and the std's calls, so a library's loop never pushes out the lines the person
   wrote. A step is numbered in the order told and keeps its number for the stream's life, so the
   numbers kept have holes where steps were dropped, between them as before them; a stream says
-  from which number every step of the person's is kept (`authorsFrom`). What a dropped
+  from which number every step of the person's is kept (`authorsFrom`), and of the others'
+  (`othersFrom`), which tells a step dropped from one not recorded yet. The stack at the step a
+  moment stands on is kept with the stream (`StatementRecord.momentAt`, the last of them), so a
+  place looked back at gives its stack and values whatever was dropped around it. What a dropped
   step did stays with the step kept before it, or with the state of the calls before them all: the
   stack at any step kept is found by applying those up to it, the present stack and variables are
   kept whatever is dropped, and all of it outlives the run's end.

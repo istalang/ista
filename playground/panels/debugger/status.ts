@@ -30,7 +30,7 @@ import { hasRan, ranTree, type StandingState, standingState, stateWord } from '.
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
-import { recordOf } from './record-of.ts';
+import { recordOf, STEPS_GONE } from './record-of.ts';
 
 export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };
@@ -64,18 +64,20 @@ function refused(viewed: Viewed): Status | undefined {
   };
 }
 
-function replaying(viewed: Viewed, { ran, step, moment }: Looked): Status {
+function replaying(viewed: Viewed, { ran, step, moment }: Looked, intoLibraries: boolean): Status {
   const record = recordOf(viewed, ran);
   // The stretch stood in began before the step from which its record holds every one of the
-  // person's: `first` is the oldest step held, which may be a library's from long before.
+  // person's: `first` is the oldest step held, which may be a library's from long before. A
+  // library's steps count where a step may go into them.
   const owned = stepsOwned(stretchesOf(viewed.moments), moment.moment);
-  const cut = record !== undefined && owned !== undefined && owned.from < record.authorsFrom;
+  const from = Math.max(record?.authorsFrom ?? 0, intoLibraries ? (record?.othersFrom ?? 0) : 0);
+  const cut = owned !== undefined && owned.from < from;
   // A step by its number, never of how many: a number undone or dropped is no other step's.
   const at = step === undefined ? '' : `, step ${step + 1}`;
   return {
     pill: { words: `${REPLAY}${at}`, tone: 'replay' },
     message: cut
-      ? 'Earlier steps are no longer kept. A context keeps its latest steps.'
+      ? `${STEPS_GONE}. A context keeps its latest steps.`
       : 'A recording of what already ran. The program is not doing this now.',
   };
 }
@@ -194,14 +196,19 @@ export interface StatusAt {
   readonly hasEditor: boolean;
   /** The real time, which a busy run's time is counted to. */
   readonly now: number;
+  /** Whether the walk through the history stops in a library's lines too. */
+  readonly intoLibraries: boolean;
 }
 
 /** Where things stand, as the debugger says it first. */
-export function statusOf(viewed: Viewed, { looked, hasEditor, now }: StatusAt): Status {
+export function statusOf(
+  viewed: Viewed,
+  { looked, hasEditor, now, intoLibraries }: StatusAt,
+): Status {
   return (
     noBuild(viewed.build) ??
     refused(viewed) ??
-    (looked && replaying(viewed, looked)) ??
+    (looked && replaying(viewed, looked, intoLibraries)) ??
     ended(viewed) ??
     live(viewed, now) ??
     selected(viewed) ??

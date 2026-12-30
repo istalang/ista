@@ -10,7 +10,7 @@
  *   never returns to its runner's loop, so nothing can be heard from the session meanwhile, and
  *   whatever is posted queues on the other side without bound: a session behind a flood answered
  *   no stop, and a page rendered at each stretch died. So a stream is told by itself at most once
- *   in `between`, and what gathers meanwhile is bounded: past a window's worth the events are let
+ *   in `between`, and what gathers meanwhile is bounded: past the person's window's worth the events are let
  *   go, and the stream is told as it stands instead (`StreamSteps.state`), which the runner keeps
  *   beside for that. What is posted is then bounded in rate and in size, whatever the run does.
  *   Rejected: the loop waiting for its reader (`Atomics.wait`), which needs shared memory a page
@@ -25,7 +25,7 @@
 import type { RecordEvent } from '../../runtime/run/compiled/recording/events.ts';
 import type { Listening } from '../../runtime/run/compiled/recording/recordings.ts';
 import type { RanBy } from '../protocol/ran-by.ts';
-import { StreamSteps } from '../protocol/record/stream-steps.ts';
+import { type StepsKept, StreamSteps } from '../protocol/record/stream-steps.ts';
 import type { Told } from '../protocol/runner-told.ts';
 import { ranBy } from './told.ts';
 
@@ -45,7 +45,7 @@ export interface ToldRecord {
 export interface ToldRecordSeams {
   readonly send: (told: Told) => void;
   /** How many steps of a stream its session keeps: what the runner keeps of it too. */
-  readonly stepsKept: number;
+  readonly stepsKept: StepsKept;
   /** The machine's time, in milliseconds from any instant; the platform's unless said. */
   readonly now?: () => number;
 }
@@ -95,7 +95,7 @@ export function toldRecord({
     stream.unread = 0;
     if (now() - stream.toldAt >= between) {
       tell(stream);
-    } else if (stream.events.length > stepsKept) {
+    } else if (stream.events.length > stepsKept.authors) {
       stream.events = [];
       stream.overran = true;
     }

@@ -7,9 +7,9 @@ import type { ReactNode } from 'react';
 import { usePageState } from '../../../kit/page-state.ts';
 import { ranWords } from '../../../kit/words/names.ts';
 import { type BaseSession, tell } from '../../../view/base-session.ts';
+import { intoLibrariesKey } from '../../../view/history/position.ts';
 import { newestPlace } from '../seek.ts';
 import { Control, type ControlProps } from './control.tsx';
-import { intoLibrariesKey } from './into-libraries.ts';
 import { useStepping } from './stepping.ts';
 
 /** The steps that stay in the context selected, in their order. */

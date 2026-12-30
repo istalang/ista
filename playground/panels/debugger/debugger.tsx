@@ -28,7 +28,7 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
 import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
-import { lookedAt } from '../../view/history/position.ts';
+import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
 import { stoodThen, useStack, useStoodPlace } from '../../view/history/stack-asked.ts';
 import { canPace } from '../../view/pace.ts';
 import { useSource } from '../shared/use-source.ts';
@@ -36,7 +36,7 @@ import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
 import { shownFrame, standingPlace } from './frame-shown.ts';
 import { CallStack, Variables } from './frames.tsx';
-import { recordOf } from './record-of.ts';
+import { NO_RECORD, recordOf, STEPS_GONE, wasTold } from './record-of.ts';
 import { Stops } from './saves.tsx';
 import { statusOf } from './status.ts';
 import { useNow } from './use-now.ts';
@@ -189,6 +189,9 @@ function Selected({
   const stood = useStoodPlace(session, ran, then?.place);
   const place = then === undefined ? standingPlace(standing, recordOf(viewed, ran)?.last) : stood;
   const stack = useStack(session, ran, place);
+  // A step the record passed and holds no stack of was dropped; one it has not reached is to come.
+  const gone = place !== undefined && 'at' in place && wasTold(recordOf(viewed, ran), place.at);
+  const none = gone ? STEPS_GONE : NO_RECORD;
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);
   const site = frame?.site;
@@ -213,14 +216,14 @@ function Selected({
         title={frame === undefined ? 'Variables' : `Variables of ${functionName(frame.function)}`}
       >
         {nothing === undefined ? (
-          <Variables session={session} stack={stack} />
+          <Variables none={none} session={session} stack={stack} />
         ) : (
           <Row title={nothing} tone="mute" />
         )}
       </Section>
       <Section name="stack" title="Call stack">
         {nothing === undefined ? (
-          <CallStack session={session} stack={stack} />
+          <CallStack none={none} session={session} stack={stack} />
         ) : (
           <Row title={nothing} tone="mute" />
         )}
@@ -236,7 +239,13 @@ export function Debugger({ session }: { readonly session: BaseSession }): ReactN
   const { viewed } = session;
   const looked = lookedAt(viewed);
   const now = useNow(viewed.run?.busySince !== undefined);
-  const status = statusOf(viewed, { looked, hasEditor: session.read === undefined, now });
+  const [intoLibraries] = usePageState(intoLibrariesKey, false);
+  const status = statusOf(viewed, {
+    looked,
+    hasEditor: session.read === undefined,
+    now,
+    intoLibraries,
+  });
   const ran = viewed.selection ?? looked?.ran;
   return (
     <div className="min-h-0 flex-1 overflow-auto">
