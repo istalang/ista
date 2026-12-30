@@ -10,7 +10,7 @@
  *   it is of.
  */
 
-import { inputChecksOf } from '../../build/input-check.ts';
+import { type InputChecks, inputChecksOf } from '../../build/input-check.ts';
 import type { EventBody } from '../../protocol/page-events.ts';
 import type { StandInLoaded, Told } from '../../protocol/runner-told.ts';
 import type { Turn } from '../../protocol/runner-turns.ts';
@@ -71,6 +71,8 @@ export class RunKept {
   readonly standing: StartsAndContexts;
   readonly moments: Moments;
   readonly record: StatementRecord;
+  /** The checks of what is given to the build it runs, one reader for every input of the run. */
+  readonly checks: InputChecks | undefined;
   readonly #seams: KeptSeams;
   readonly #stepsKept: number;
   readonly #standIns = new Map<string, StandIn>();
@@ -80,10 +82,11 @@ export class RunKept {
     this.#seams = seams;
     const { emit, now, build } = seams;
     this.#stepsKept = seams.stepsKept ?? stepsKeptUnlessSaid;
+    this.checks = build && inputChecksOf(build.interface);
     this.calls = new Calls({
       emit,
       now,
-      check: build === undefined ? () => undefined : inputChecksOf(build.interface).answer,
+      check: this.checks?.answer ?? (() => undefined),
       implementer: (key) => this.#implementer(key),
     });
     this.moments = new Moments({

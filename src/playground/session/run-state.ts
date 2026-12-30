@@ -25,8 +25,6 @@ export type Run =
       starts: number;
       /** Whether its runner serves the contexts, no start running. */
       isServing: boolean;
-      /** The call a crash was let through to, which ends the run once the program has it. */
-      crashed: number | undefined;
     }
   | { readonly life: 'ended'; readonly end: RunEnd };
 

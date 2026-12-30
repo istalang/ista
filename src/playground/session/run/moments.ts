@@ -10,7 +10,9 @@
  *   never told again.
  * - **A wait gone was answered where its answer is known to have passed:** a call's or a job's
  *   call done, a timer the session fired, a context at rest or over. A `select` lets go of the
- *   others, which are not told answered. With none known, every wait gone is: something ran it on.
+ *   others, which are not told answered. With none known, every wait gone is: something ran it
+ *   on, and what did is not the session's to know (a wait told `other`, a future of live code
+ *   that is no call's). A `select` among such alone tells each of them answered.
  * - **A stretch ends once:** a stream told again as it stood (the runtime's bookkeeping commits)
  *   tells nothing.
  */

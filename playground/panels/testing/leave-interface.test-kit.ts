@@ -51,6 +51,8 @@ export const leaveInterface: ProgramInterface = {
       key: keys.main,
       mark: null,
       async: true,
+      module: '/pkg/main',
+      name: 'main',
       parameters: [],
       result: { type: none, schema: { type: 'null' } },
       location: '/pkg/main:20:1',
@@ -59,6 +61,8 @@ export const leaveInterface: ProgramInterface = {
       key: keys.requestLeave,
       mark: null,
       async: true,
+      module: '/pkg/main',
+      name: 'requestLeave',
       parameters: [
         { name: 'leave', type: leave, schema: leaveRef },
         { name: 'by', type: string, schema: { type: 'string' } },

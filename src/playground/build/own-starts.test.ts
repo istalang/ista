@@ -27,7 +27,7 @@ describe("a program's own starts", () => {
     const elsewhere = (key: string, module: string): InterfaceStart => ({
       ...(main as InterfaceStart),
       key,
-      location: `${module}:1:1`,
+      module,
     });
     const described = {
       ...build.interface,

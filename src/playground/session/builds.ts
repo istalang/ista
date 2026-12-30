@@ -10,7 +10,7 @@
  *   (build/program-builds.ts).
  */
 
-import { inputChecksOf } from '../build/input-check.ts';
+import type { InputChecks } from '../build/input-check.ts';
 import type { BuildMade } from '../build/program-builds.ts';
 import type { JsonText } from '../protocol/json-text.ts';
 import type { BuildShown, EventOf } from '../protocol/page-events.ts';
@@ -25,16 +25,21 @@ type StartKind =
 
 /**
  * How the start keyed `function_` of `build` begins, given `passed`: where its function runs
- * (§17.3), as the interface marks it. One into a context has its arguments checked here, since
- * the call's own end is nobody's answer.
+ * (§17.3), as the interface marks it. One into a context has its arguments checked here, by
+ * `check`, since the call's own end is nobody's answer: a person hears at once what was unfit.
  */
-export function startKind(build: BuildHeld, function_: string, passed: JsonText): StartKind {
+export function startKind(
+  build: BuildHeld,
+  check: InputChecks['arguments'] | undefined,
+  function_: string,
+  passed: JsonText,
+): StartKind {
   const start = build.interface.starts.find(({ key }) => key === function_);
   if (start === undefined) {
     return { refused: `The program has no start keyed '${function_}'.` };
   }
   const inContext = start.mark === 'ista';
-  const unfit = inContext ? inputChecksOf(build.interface).arguments(function_, passed) : undefined;
+  const unfit = inContext ? check?.(function_, passed) : undefined;
   return unfit === undefined ? { inContext } : { refused: `Nothing was started. ${unfit}` };
 }
 

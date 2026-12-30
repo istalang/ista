@@ -37,8 +37,6 @@ interface PacingSeams {
   readonly link: () => RunnerLink | undefined;
   /** Whether a stand-in says something of its own waits for the person. */
   readonly needsPerson: () => boolean;
-  /** A crash was let through to the call `call`. */
-  readonly crashed: (call: number) => void;
   /** Whether something of `timer`'s run awaits a timer due by then. */
   readonly isAwaited: (timer: TimerNamed) => boolean;
   /** `timer` was let through. */
@@ -201,9 +199,6 @@ export class Pacing {
       const answer = this.#seams.calls().take();
       if (answer !== undefined) {
         link.turn({ kind: 'settle', ...answer });
-        if (answer.outcome.kind === 'crash') {
-          this.#seams.crashed(answer.call);
-        }
       }
     } else {
       const { timer } = next;

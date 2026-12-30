@@ -56,6 +56,11 @@ export class Calls {
     this.#seams = seams;
   }
 
+  /** The call a crash was let through to: its run ends once the program has it. */
+  get crashedBy(): number | undefined {
+    return this.#crashedBy;
+  }
+
   /** The calls answered and held, in the order they will pass. */
   get held(): readonly number[] {
     return this.#held;

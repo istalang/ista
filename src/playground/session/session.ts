@@ -78,11 +78,6 @@ export class Session {
       calls: () => this.#kept.calls,
       link: () => runnerOf(this.#run)?.link,
       needsPerson: () => this.#kept.needsPerson,
-      crashed: (call) => {
-        if (this.#run.life === 'live') {
-          this.#run.crashed = call;
-        }
-      },
       isAwaited: (timer) => this.#kept.standing.awaitsTimer(timer),
       fired: (timer) => this.#kept.moments.fired(timer),
     });
@@ -97,10 +92,9 @@ export class Session {
   /** A build was made: taken at once while nothing has run, else offered, or only told. */
   made(build: BuildMade): void {
     this.#builds.made(build);
-    if (build.kind === 'built' && this.#run.life === 'none' && this.#builds.take()) {
-      this.#clean();
+    if (build.kind !== 'built' || this.#run.life !== 'none' || !this.#takeNewest()) {
+      this.#tell(this.#builds.shown());
     }
-    this.#tell(this.#builds.shown());
   }
 
   /** A panel's file changed: the pages load it again. */
@@ -182,14 +176,7 @@ export class Session {
       this.#ended({ how: 'stopped' });
       return done(undefined);
     },
-    takeBuild: () => {
-      if (!this.#builds.take()) {
-        return refused('No newer build is offered.');
-      }
-      this.#clean();
-      this.#tell(this.#builds.shown());
-      return done(undefined);
-    },
+    takeBuild: () => (this.#takeNewest() ? done(undefined) : refused('No newer build is offered.')),
     tryAgain: () => {
       if (this.#run.life === 'live') {
         return refused('A run lives: stop it first.');
@@ -226,15 +213,14 @@ export class Session {
 
   async #start(function_: string, passed: JsonText): Promise<Answered<'start'>> {
     // Nothing of an ended run is kept by starting in its build: the newest one runs.
-    if (this.#run.life !== 'live' && this.#builds.take()) {
-      this.#clean();
-      this.#tell(this.#builds.shown());
+    if (this.#run.life !== 'live') {
+      this.#takeNewest();
     }
     const { taken } = this.#builds;
     if (taken === undefined) {
       return refused('No build of the program runs yet.');
     }
-    const kind = startKind(taken, function_, passed);
+    const kind = startKind(taken, this.#kept.checks?.arguments, function_, passed);
     if (kind.refused !== undefined) {
       return refused(kind.refused);
     }
@@ -254,7 +240,7 @@ export class Session {
     const live =
       this.#run.life === 'live'
         ? this.#run
-        : { life: 'live' as const, runner, starts: 0, isServing: false, crashed: undefined };
+        : { life: 'live' as const, runner, starts: 0, isServing: false };
     live.starts += 1;
     this.#run = live;
     const name = isMain ? 'main' : `${function_}#${live.starts}`;
@@ -269,6 +255,16 @@ export class Session {
     }
     this.#tellRun();
     return done({ name });
+  }
+
+  /** Takes the build offered, a clean state on it, and tells it; whether one was. */
+  #takeNewest(): boolean {
+    if (!this.#builds.take()) {
+      return false;
+    }
+    this.#clean();
+    this.#tell(this.#builds.shown());
+    return true;
   }
 
   /** A clean state: a new run number, a new runner loading the build in use, the clock at the real time. */
@@ -366,7 +362,7 @@ export class Session {
 
   /** `main` failed: the run ends as its panic, unless a crash let through is what failed it. */
   #mainFailed({ message, trace }: { readonly message: string; readonly trace: string }): void {
-    if (this.#run.life === 'live' && this.#run.crashed === undefined) {
+    if (this.#run.life === 'live' && this.#kept.calls.crashedBy === undefined) {
       this.#ended({ how: 'panicked', start: 'main', message, trace });
     }
   }
@@ -375,8 +371,9 @@ export class Session {
   #quiet(running: readonly string[]): void {
     const run = this.#run;
     if (run.life === 'live') {
-      if (run.crashed !== undefined) {
-        this.#ended({ how: 'crashed', call: run.crashed });
+      const { crashedBy } = this.#kept.calls;
+      if (crashedBy !== undefined) {
+        this.#ended({ how: 'crashed', call: crashedBy });
         return;
       }
       const isIdle = running.length === 0;
