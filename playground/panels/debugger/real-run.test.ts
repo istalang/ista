@@ -14,14 +14,14 @@ import type { RecordedStep, Viewed } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
 import { closedAfterEach } from '../../../src/playground/session/record/statement-record.test-kit.ts';
 import { buildOf, program } from '../../../src/playground/testing/fixture.test-kit.ts';
-import { functionName } from '../../kit/words/function-name.ts';
+import { functionName, modulePath } from '../../kit/words/function-name.ts';
+import { libraryWords } from '../../kit/words/library-words.ts';
 import { contextOwnName, contextWords } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
-import { isStop } from '../../view/history/steps-read.ts';
+import { linesOf } from '../../view/history/steps-read.ts';
 import { outcomeWords } from '../calls/outcome-words.ts';
 import { askedWords } from '../shared/call-values.ts';
-import { libraryWords } from './library-words.ts';
 
 const testing = closedAfterEach();
 
@@ -67,7 +67,7 @@ async function awaiting() {
     (await session.done({ kind: 'steps', stream, from: 0, to: 999 })).steps;
   /** The variables of the innermost frame at the last line `stream` stands on, each as written. */
   const variables = async (stream: string, viewed: Viewed): Promise<Record<string, string>> => {
-    const last = (await stepsOf(stream)).findLast(isStop);
+    const last = linesOf(await stepsOf(stream)).at(-1);
     const { stack } = await session.done({ kind: 'variables', stream, at: last?.step ?? 0 });
     return Object.fromEntries(
       (stack[0]?.variables ?? []).map(({ name, value }) => [
@@ -154,10 +154,8 @@ describe('a real run, in the lines a replay stands on', () => {
   it('stands once on each line a context ran, in order', async () => {
     const { answered, stepsOf } = await awaiting();
     await answered();
-    const stops = (await stepsOf(context)).filter(isStop);
-    expect(stops.map((step) => (step.kind === 'statement' ? step.site?.line : undefined))).toEqual([
-      10, 12, 13, 14, 15, 16, 17, 18,
-    ]);
+    const lines = linesOf(await stepsOf(context));
+    expect(lines.map(({ site }) => site.line)).toEqual([10, 12, 13, 14, 15, 16, 17, 18]);
   });
 
   it('has at every line a stack of named frames, the person`s with a line, a library`s with whose it is', async () => {
@@ -168,12 +166,13 @@ describe('a real run, in the lines a replay stands on', () => {
       ...[...contexts.keys()].map((name) => `context:${name}`),
     ];
     const stacks = await Promise.all(
-      streams.map(async (stream) => {
-        const stops = (await stepsOf(stream)).filter(isStop);
-        return Promise.all(
-          stops.map(({ step }) => session.done({ kind: 'variables', stream, at: step })),
-        );
-      }),
+      streams.map(async (stream) =>
+        Promise.all(
+          linesOf(await stepsOf(stream)).map(({ step }) =>
+            session.done({ kind: 'variables', stream, at: step }),
+          ),
+        ),
+      ),
     );
     const frames = stacks.flat().flatMap(({ stack }) => stack);
     expect(frames.length).toBeGreaterThan(0);
@@ -189,7 +188,7 @@ describe('a real run, in the lines a replay stands on', () => {
     ).toEqual([]);
     const whose = frames
       .filter((frame) => frame.whose !== 'author')
-      .map((frame) => libraryWords(frame.function, described));
+      .map((frame) => libraryWords(modulePath(frame.function), described));
     expect(new Set(whose)).toEqual(new Set(['library std']));
   });
 });

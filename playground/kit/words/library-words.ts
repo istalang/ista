@@ -1,6 +1,7 @@
 /**
- * Whose a library's frame is, in the call stack's words (the canvas, DebugLibrary): the package
- * its function is of with its version, `library orm 0.3.1`, the standard library as `library std`.
+ * Whose a library's code is, in the call stack's words (the canvas, DebugLibrary), wherever a
+ * file, a line or a frame of one is shown: the package its module is of with its version,
+ * `library orm 0.3.1`, the standard library as `library std`.
  *
  * - A module's canonical path begins with its package's (spec §13.2), which the program's
  *   interface lists with each package's version, so the longest package path leading to the
@@ -11,7 +12,7 @@
  */
 
 import type { ProgramInterface } from '@istalang/ista/interface';
-import { modulePath } from '../../kit/words/function-name.ts';
+import type { BuildShown } from '@istalang/ista/playground';
 
 const LIBRARY = 'library';
 const std = '/std/';
@@ -20,12 +21,11 @@ const std = '/std/';
 const isOf = (module: string, path: string): boolean =>
   module === path || module.startsWith(`${path}/`);
 
-/** What a library frame running `function_` is said to be of. */
+/** What the library's module `module` is said to be of. */
 export function libraryWords(
-  function_: string,
+  module: string,
   { packages }: Pick<ProgramInterface, 'packages'> = { packages: {} },
 ): string {
-  const module = modulePath(function_);
   if (module.startsWith(std)) {
     return `${LIBRARY} std`;
   }
@@ -36,4 +36,13 @@ export function libraryWords(
   return path === undefined || held === undefined
     ? LIBRARY
     : `${LIBRARY} ${path.slice(path.lastIndexOf('/') + 1)} ${held.version}`;
+}
+
+/** Whose the file of the module `module` is, where `build` lists it as a library's; else none. */
+export function libraryOfFile(
+  module: string | undefined,
+  build: BuildShown | undefined,
+): string | undefined {
+  const file = build?.files?.find((each) => each.module === module);
+  return file?.library === true ? libraryWords(file.module, build?.interface) : undefined;
 }

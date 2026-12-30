@@ -1,0 +1,35 @@
+/**
+ * What the page's editor marks on its lines, read in a real browser: the run's marks, and the
+ * values written beside them. By the classes the editor draws them by, the one way Monaco says it.
+ */
+
+import type { Page } from 'playwright';
+
+/**
+ * The lines the editor marks, each as `line:mark`. Monaco draws a line's decoration in an overlay
+ * of its own and the line's number in the margin, both at the line's top: they are matched by it.
+ */
+export function editorMarked(page: Page): Promise<readonly string[]> {
+  return page
+    .locator('.monaco-editor')
+    .first()
+    .evaluate((editor) => {
+      const numbers = new Map(
+        [...editor.querySelectorAll<HTMLElement>('.margin-view-overlays > div')].map((line) => [
+          line.style.top,
+          line.querySelector('.line-numbers')?.textContent ?? '',
+        ]),
+      );
+      const marks = ['at', 'fail', 'replay', 'ran'];
+      return [...editor.querySelectorAll<HTMLElement>('.view-overlays > div')].flatMap((line) => {
+        const mark = marks.find((each) => line.querySelector(`.ista-line-${each}`) !== null);
+        return mark === undefined ? [] : [`${numbers.get(line.style.top)}:${mark}`];
+      });
+    });
+}
+
+/** The values the editor writes after its lines, their spaces as typed. */
+export const editorValues = (page: Page): Promise<readonly string[]> =>
+  page
+    .locator('.monaco-editor .ista-line-value')
+    .evaluateAll((all) => all.map((value) => (value.textContent ?? '').replaceAll('\u00a0', ' ')));

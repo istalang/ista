@@ -19,7 +19,7 @@ import type { Locator, Page } from 'playwright';
 const patience = 15_000;
 
 /** What `read` gives once it gives something; fails saying `what` it waited for, and what stood. */
-async function until<Read>(
+export async function until<Read>(
   what: string,
   read: () => Promise<{ readonly stands: Read } | { readonly stood: string }>,
   within = patience,
@@ -44,7 +44,7 @@ export const runMain = (page: Page): Locator => page.getByRole('button', { name:
 /** The page's one message, under its header. */
 export const strip = (page: Page): Locator => page.locator('[data-ista-frame] [role=status]');
 
-const timeline = (page: Page): Locator => page.getByRole('region', { name: 'Timeline' });
+export const timeline = (page: Page): Locator => page.getByRole('region', { name: 'Timeline' });
 
 /** One of the timeline's four controls, by what it says it does. */
 export const control = (page: Page, says: string | RegExp): Locator =>
@@ -139,13 +139,19 @@ export async function selected(page: Page, words: string): Promise<void> {
   }
 }
 
+/** The track drawn as selected, as it says itself; undefined where none is. */
+export async function selectedTrack(page: Page): Promise<string | undefined> {
+  const lit = timeline(page).getByRole('group', { name: 'What ran' });
+  const [track] = await lit.getByRole('button', { pressed: true }).all();
+  return (await track?.getAttribute('aria-label')) ?? undefined;
+}
+
 /** What the debugger shows of what is selected, as it stands or as it stood at the position. */
 export interface DebuggerShown {
-  /** Its one line of where things stand: `Replay, step 3 of 26`, `Replay`, `Returned`. */
+  /** Its one line of where things stand: `Replay, step 3`, `Replay`, `Returned`. */
   readonly pill: string;
-  /** The step looked at and how many its record holds; undefined at a moment that is no step's. */
+  /** The number of the step looked at; undefined at a moment that is no step's. */
   readonly step: number | undefined;
-  readonly steps: number | undefined;
   /** The function whose variables are shown. */
   readonly variablesOf: string | undefined;
   /** Each variable's value as the page writes it, by its name. */
@@ -154,14 +160,18 @@ export interface DebuggerShown {
   readonly stack: readonly (readonly [name: string, at: string])[];
 }
 
-const replayPill = /^Replay(?:, step (?<step>\d+) of (?<steps>\d+))?$/u;
+const stepBack = /^Back: /u;
+const replayPill = /^Replay(?:, step (?<step>\d+))?$/u;
 const notReplay = /^(?!Replay)/u;
 const variablesTitle = /^Variables of (?<function>.+)$/u;
-const stepBack = /^Back: /u;
+
 const NOT_READ = 'Nothing is recorded of it yet';
 
+/** The control walking what already ran a place back. */
+export const backControl = (page: Page): Locator => control(page, stepBack);
+
 /** The place the timeline's line stands at, as the page names it; undefined at the present. */
-const placeLooked = (page: Page): Promise<string | undefined> =>
+export const placeLooked = (page: Page): Promise<string | undefined> =>
   timeline(page).evaluate(
     (region) => region.querySelector('[data-line]')?.getAttribute('data-place') ?? undefined,
   );
@@ -190,7 +200,6 @@ async function debuggerRead(
   return {
     pill: read.pill,
     step: replay?.step === undefined ? undefined : Number(replay.step),
-    steps: replay?.steps === undefined ? undefined : Number(replay.steps),
     variablesOf: variablesTitle.exec(variables?.title ?? '')?.groups?.function,
     variables: Object.fromEntries(
       (variables?.rows ?? [])
@@ -242,7 +251,7 @@ async function movedFrom(page: Page, before: string | undefined): Promise<Debugg
 /** One place back, whatever ran it: what the debugger shows there. */
 export async function steppedBack(page: Page): Promise<DebuggerShown> {
   const before = await placeLooked(page);
-  await control(page, stepBack).click();
+  await backControl(page).click();
   return movedFrom(page, before);
 }
 
@@ -255,7 +264,7 @@ export async function steppedForward(page: Page): Promise<DebuggerShown> {
 
 /** Whether Back takes a press: not at the first thing that happened. */
 export const canStepBack = async (page: Page): Promise<boolean> =>
-  !(await control(page, stepBack).isDisabled());
+  !(await backControl(page).isDisabled());
 
 /**
  * Walks from the present back to the first thing that happened, a place at a time, across

@@ -40,7 +40,8 @@ export function FramedShell({
       source={{
         editor: <EditorPlace shell={shell} />,
         file: (read ?? programFile).replace(folders, ''),
-        look: shell.look,
+        module: shell.inEditor.module,
+        look: shell.inEditor.look,
         ...(read === undefined ? {} : { back: { title: BACK, press: shell.showProgram } }),
         examples: <ExamplePicker shell={shell} />,
         question: replaceQuestion(asked, shell.answer),

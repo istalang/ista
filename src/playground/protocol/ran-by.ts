@@ -26,6 +26,13 @@ export function sameRan(first: RanBy | undefined, second: RanBy | undefined): bo
 export const streamOf = (ran: RanBy): string =>
   'start' in ran ? `start:${ran.start}` : `context:${ran.context}`;
 
+/** Whose stream `stream` is: what `streamOf` named so. */
+export function ranOf(stream: string): RanBy {
+  const colon = stream.indexOf(':');
+  const name = stream.slice(colon + 1);
+  return stream.slice(0, colon) === 'start' ? { start: name } : { context: name };
+}
+
 /** A timer by whose it is and when it is due: a run's earliest. */
 export interface TimerNamed {
   readonly of: RanBy;

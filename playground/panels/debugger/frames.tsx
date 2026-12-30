@@ -7,13 +7,13 @@
 import type { FrameShown, VariablesAnswer } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Row } from '../../kit/blocks/row.tsx';
-import { functionName } from '../../kit/words/function-name.ts';
+import { functionName, modulePath } from '../../kit/words/function-name.ts';
+import { libraryWords } from '../../kit/words/library-words.ts';
 import { recordedTree } from '../../kit/words/recorded.ts';
 import { mayHaveMoved, siteWords } from '../../kit/words/sites.ts';
 import { type Written, wordsOf } from '../../kit/words/written.ts';
 import { futureWords } from '../../view/awaited/awaited.ts';
 import type { BaseSession } from '../../view/base-session.ts';
-import { libraryWords } from './library-words.ts';
 import { shownFrame } from './stack-asked.ts';
 import { ValueRows } from './value-rows.tsx';
 
@@ -72,7 +72,7 @@ export function CallStack({
   return frames.map(({ frame, function: name, whose, site }) =>
     site === undefined ? (
       <Row
-        end={whose === 'author' ? '' : libraryWords(name, session.manifest)}
+        end={whose === 'author' ? '' : libraryWords(modulePath(name), session.manifest)}
         key={frame}
         mono={true}
         title={functionName(name)}

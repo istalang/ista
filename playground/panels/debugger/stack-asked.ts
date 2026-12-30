@@ -49,8 +49,7 @@ export function stoodThen(
   ran: RanBy,
 ): { readonly began: boolean; readonly place: Place | undefined } {
   if (sameRan(ran, looked.ran)) {
-    const { step, moment } = looked;
-    return { began: true, place: step === undefined ? undefined : { moment: moment.moment, step } };
+    return { began: true, place: looked.step === undefined ? undefined : looked.place };
   }
   const stream = streamOf(ran);
   const last = viewed.moments
@@ -101,12 +100,12 @@ export function useStack(
   });
 }
 
-/** The frame whose values are shown: the innermost on a line of the person's own, else the innermost. */
+/**
+ * The frame whose line and values are shown: the innermost standing on a line, a library's too,
+ * else the innermost.
+ */
 export function shownFrame(
   stack: VariablesAnswer | undefined,
 ): VariablesAnswer['stack'][number] | undefined {
-  return (
-    stack?.stack.find(({ whose, site }) => whose === 'author' && site !== undefined) ??
-    stack?.stack[0]
-  );
+  return stack?.stack.find(({ site }) => site !== undefined) ?? stack?.stack[0];
 }

@@ -338,6 +338,8 @@ The canvas is final; these are built as written here (evidence in
   to the next and the previous step whatever context ran it, and selecting a context never
   moves it; the canvas steps within one context. The header's context combobox is gone: the
   debugger and the timeline both select.
+- **A replay says its step, never of how many:** `Replay, step 12`, where the canvas has "step 5
+  of 5": a number is not used again once its step is undone, so the last is no count.
 - **With nothing alive, Run takes the newest build;** the canvas runs the old one.
 - **Times are in the person's own zone.**
 - **No introduction of an example in the Debugger:** its description is in the picker's menu

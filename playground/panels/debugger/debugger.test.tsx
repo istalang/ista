@@ -23,6 +23,7 @@ import {
 } from '../testing/leave.test-kit.ts';
 import { timerDue } from '../testing/leave-history.test-kit.ts';
 import { keys } from '../testing/leave-interface.test-kit.ts';
+import { KIT, savedInLibrary, waitingInLibrary } from '../testing/leave-library.test-kit.ts';
 import { paneled } from '../testing/paneled.test-kit.ts';
 import { Debugger } from './debugger.tsx';
 
@@ -47,6 +48,9 @@ const timerDueHeld = /^timer.*Due, held$/u;
 const libraryRow = /^delegate/u;
 const decisionRow = /decision:/u;
 const ownFrameRow = /^welcome.*main\.ista:18$/u;
+
+const ownSave = /^1\s*Awaiting timer, line 18/u;
+const librarySave = /^2\s*Awaiting timer, jobs\.ista:3/u;
 
 describe('the debugger, before a first start', () => {
   it('switches the pace before a first start, and not while no build runs or a start is refused', () => {
@@ -279,6 +283,19 @@ describe('the debugger, by what holds a context up', () => {
     expect(text()).toContain('Why it failed');
     expect(text()).toContain(contextError.message);
     expect(text()).toContain('welcomemain.ista:18');
+  });
+});
+
+describe('the debugger, by a save made in a library', () => {
+  it('marks its row as the library’s, and goes to its own place at a press', () => {
+    const { view } = paneled(panel, waitingInLibrary);
+    act(() => view.select({ context: 'welcome' }));
+    const own = screen.getByRole('button', { name: ownSave });
+    expect(own.textContent).not.toContain('library');
+    const inside = screen.getByRole('button', { name: librarySave });
+    expect(inside.textContent).toContain(`jobs.ista:3, ${KIT}`);
+    fireEvent.click(inside);
+    expect(view.get().position).toMatchObject({ moment: savedInLibrary });
   });
 });
 

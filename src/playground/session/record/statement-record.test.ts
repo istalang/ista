@@ -361,8 +361,8 @@ describe('a stream past its size', () => {
     const ring = await read({ stepsKept: 4 });
     const last = whole.steps.length - 1;
     expect(last).toBeGreaterThan(8);
-    expect(whole.span).toMatchObject({ first: 0, last, dropped: false });
-    expect(ring.span).toMatchObject({ first: last - 3, last, dropped: true });
+    expect(whole.span).toMatchObject({ first: 0, last });
+    expect(ring.span).toMatchObject({ first: last - 3, last });
     expect(ring.first).toBe(last - 3);
     expect(ring.steps).toEqual(whole.steps.slice(-4));
     expect(ring.stacks).toEqual(whole.stacks.slice(-4));

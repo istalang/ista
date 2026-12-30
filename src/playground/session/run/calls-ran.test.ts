@@ -148,7 +148,7 @@ describe('a return whose step the record dropped', () => {
     const { moments, contexts, records } = await until('the context to be told saved', (viewed) =>
       viewed.moments.some(({ stream, what }) => stream === 'context:a' && what.kind === 'saved'),
     );
-    expect(records.get('context:a')).toMatchObject({ dropped: true });
+    expect(records.get('context:a')?.authorsFrom).toBeGreaterThan(0);
     expect(told(moments, 'context:a')).toEqual(['began', ['returned', int(50)], 'saved']);
     expect(contexts.get('a')).toMatchObject({ state: 'returned', returned: int(50) });
   });

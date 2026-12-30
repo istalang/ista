@@ -11,6 +11,8 @@
  * - A site in no file of the build (the std's) is gone to nowhere: the editor stays as it is.
  * - **A link takes the caret, the position does not:** a line a person asked for is theirs to
  *   type at; a line the page follows as Forward is pressed leaves the focus on Forward.
+ * - **Back at the present, the program is shown again** where the position led to another file: a
+ *   library's line is come to by walking, and left by it. A file a link opened stays.
  * - **The marks are of the file shown,** drawn again as another is, or as they change.
  */
 
@@ -27,6 +29,8 @@ type Line = NonNullable<ReturnType<View['get']>['source']>;
 export interface RunInEditor {
   /** Shows the code as the page looks at it: its marks, and the line it stands on. */
   readonly look: (code: CodeLooked) => void;
+  /** The module of the file the editor shows, as the build in use names it. */
+  readonly module: () => string | undefined;
   readonly stop: () => void;
 }
 
@@ -64,41 +68,60 @@ function marksDrawn(view: View, editor: IstaEditor) {
   };
 }
 
+/** What opens in `editor` the line of a file of the example, by whichever leads there. */
+function linesOpened(view: View, editor: IstaEditor) {
+  /** The line asked for last: an older one's file read late is dropped. */
+  let asked: Line | undefined;
+  /** Whether the file shown is another than the program because the position led to it. */
+  let isLedAway = false;
+  return {
+    /** Goes to `line`, a link's (`focus`) or the position's. */
+    goTo: (line: Line, focus: boolean) => {
+      asked = line;
+      // A site is of what runs: the build in use names its file.
+      const file = fileOf(line.module, view.get().build?.taken);
+      if (file === undefined) {
+        return;
+      }
+      const at = { lineNumber: line.line, column: line.column };
+      const document = projectDocument(file);
+      if (document === programDocument) {
+        isLedAway = false;
+        editor.goTo(at, undefined, focus);
+        return;
+      }
+      view.send({ kind: 'source', file }).then((answer) => {
+        if (answer.kind === 'done' && asked === line) {
+          isLedAway = !focus;
+          editor.goTo(at, { document, text: answer.result.text }, focus);
+        }
+      });
+    },
+    /** The position leads nowhere now: a file it led to gives way to the program. */
+    back: () => {
+      asked = undefined;
+      if (isLedAway) {
+        isLedAway = false;
+        editor.showProgram();
+      }
+    },
+  };
+}
+
 /** Shows in `editor` each source line `view` is asked to go to, and the code as it is looked at. */
 export function runInEditor(view: View, editor: IstaEditor): RunInEditor {
   let gone = view.get().source;
   let looked: CodeLooked | undefined;
   let stoodOn: string | undefined;
-  /** The line asked for last, by a link or by the position: an older file read late is dropped. */
-  let asked: Line | undefined;
+  const lines = linesOpened(view, editor);
   const marks = marksDrawn(view, editor);
-
-  const goTo = (line: Line, focus: boolean) => {
-    asked = line;
-    // A site is of what runs: the build in use names its file.
-    const file = fileOf(line.module, view.get().build?.taken);
-    if (file === undefined) {
-      return;
-    }
-    const at = { lineNumber: line.line, column: line.column };
-    const document = projectDocument(file);
-    if (document === programDocument) {
-      editor.goTo(at, undefined, focus);
-      return;
-    }
-    view.send({ kind: 'source', file }).then((answer) => {
-      if (answer.kind === 'done' && asked === line) {
-        editor.goTo(at, { document, text: answer.result.text }, focus);
-      }
-    });
-  };
 
   const stopGoing = view.subscribe(() => {
     const { source } = view.get();
     if (source !== gone) {
       gone = source;
       if (source !== undefined) {
-        goTo(source, true);
+        lines.goTo(source, true);
       }
     }
     // A build names the files anew, and what stands changes the marks.
@@ -114,12 +137,15 @@ export function runInEditor(view: View, editor: IstaEditor): RunInEditor {
       const on = code.at && `${code.at.module}:${code.at.line}`;
       if (on !== stoodOn) {
         stoodOn = on;
-        if (code.at !== undefined) {
-          goTo(code.at, false);
+        if (code.at === undefined) {
+          lines.back();
+        } else {
+          lines.goTo(code.at, false);
         }
       }
       marks.draw(code);
     },
+    module: () => moduleShown(view, editor),
     stop: () => {
       stopGoing();
       stopReading();

@@ -23,13 +23,13 @@ import { ranWords } from '../../kit/words/names.ts';
 import { elapsed } from '../../kit/words/times.ts';
 import { buildStanding, compilingWords, NO_BUILD } from '../../view/build.ts';
 import { type Looked, REPLAY } from '../../view/history/position.ts';
-import { recordOf } from '../../view/history/record-of.ts';
 import { stepsOwned, stretchesOf } from '../../view/history/stretches.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hasRan, ranTree, type StandingState, standingState, stateWord } from '../../view/ran.ts';
 import { BEGINS_CLEAN, callWords, endedWell, endedWords, ranMain, runEnd } from '../../view/run.ts';
 import { CANNOT_START, startRefusal } from '../../view/start-refusal.ts';
 import { timersOf } from '../../view/timers.ts';
+import { recordOf } from './record-of.ts';
 
 export interface Status {
   readonly pill?: { readonly words: string; readonly tone: PillTone };
@@ -69,9 +69,10 @@ function replaying(viewed: Viewed, { ran, step, moment }: Looked): Status {
   // person's: `first` is the oldest step held, which may be a library's from long before.
   const owned = stepsOwned(stretchesOf(viewed.moments), moment.moment);
   const cut = record !== undefined && owned !== undefined && owned.from < record.authorsFrom;
-  const steps = step === undefined ? '' : `, step ${step + 1} of ${(record?.last ?? step) + 1}`;
+  // A step by its number, never of how many: a number undone or dropped is no other step's.
+  const at = step === undefined ? '' : `, step ${step + 1}`;
   return {
-    pill: { words: `${REPLAY}${steps}`, tone: 'replay' },
+    pill: { words: `${REPLAY}${at}`, tone: 'replay' },
     message: cut
       ? 'Earlier steps are no longer kept. A context keeps its latest steps.'
       : 'A recording of what already ran. The program is not doing this now.',

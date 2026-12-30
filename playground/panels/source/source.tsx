@@ -4,11 +4,13 @@
  * at, with where the program stands, or stood then, marked on its lines.
  */
 
+import type { BuildShown } from '@istalang/ista/playground';
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Blocks, Empty, PanelHead } from '../../kit/blocks/layout.tsx';
 import { Segmented } from '../../kit/blocks/segmented.tsx';
 import { useChosenUntil } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
+import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { fileOf } from '../../kit/words/sites.ts';
 import type { BaseSession } from '../../view/base-session.ts';
 import { useCodeLooked } from '../../view/history/code-looked.ts';
@@ -70,10 +72,31 @@ function Files({
   );
 }
 
+/** The file shown: the one chosen among the build's, and whose it is where a library's. */
+function FileShown({
+  build,
+  module,
+  onChoose,
+}: {
+  readonly build: BuildShown | undefined;
+  readonly module: string | undefined;
+  readonly onChoose: (module: string) => void;
+}): ReactNode {
+  const files = build?.files ?? [];
+  const library = libraryOfFile(module, build);
+  return files.length > 1 ? (
+    <div className="flex flex-wrap items-center gap-3 border-line border-b px-3.5 py-2">
+      <Files chosen={module} files={files} onChoose={onChoose} />
+      {library === undefined ? null : (
+        <span className="whitespace-nowrap text-[13px] text-text">{library}</span>
+      )}
+    </div>
+  ) : null;
+}
+
 export function Source({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
   const build = viewed.build?.taken;
-  const files = build?.files ?? [];
   const code = useCodeLooked(session);
   // The line the position stands on is followed before a line a link went to.
   const gone = code.at ?? viewed.source;
@@ -97,11 +120,7 @@ export function Source({ session }: { readonly session: BaseSession }): ReactNod
         moved={code.old}
         title="Source"
       />
-      {files.length > 1 ? (
-        <div className="border-line border-b px-3.5 py-2">
-          <Files chosen={module} files={files} onChoose={pick} />
-        </div>
-      ) : null}
+      <FileShown build={build} module={module} onChoose={pick} />
       <div className="min-h-0 flex-1 overflow-auto bg-code" ref={box}>
         {module === undefined || source === undefined ? (
           <Blocks>

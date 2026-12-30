@@ -16,8 +16,7 @@ import { mayHaveMoved } from '../../kit/words/sites.ts';
 import { futureWords } from '../awaited/awaited.ts';
 import type { BaseSession } from '../base-session.ts';
 import { type CodeMarks, lookedMarks, standingMarks } from './line-marks.ts';
-import { type Looked, lookedAt, usePosition } from './position.ts';
-import { recordOf } from './record-of.ts';
+import { type Looked, lookedAt } from './position.ts';
 import { linesOf, stepsRead } from './steps-read.ts';
 
 export interface CodeLooked {
@@ -34,35 +33,30 @@ function useLookedSteps(
   looked: Looked | undefined,
 ): readonly RecordedStep[] | undefined {
   const { step } = looked ?? {};
-  const from = looked && recordOf(viewed, looked.ran)?.first;
   const stream = looked && streamOf(looked.ran);
   const key =
-    stream === undefined || step === undefined || from === undefined
-      ? undefined
-      : `${viewed.run?.run}:${stream}:${from}:${step}`;
+    stream === undefined || step === undefined ? undefined : `${viewed.run?.run}:${stream}:${step}`;
+  // From the first step there ever was: the record gives those it holds, which may have gaps.
   return useAsked(key, async () =>
-    stream === undefined || step === undefined || from === undefined
+    stream === undefined || step === undefined
       ? undefined
-      : await stepsRead(command)(stream, from, step),
+      : await stepsRead(command)(stream, 0, step),
   );
 }
 
 /** The code as `session`'s page looks at it now. */
 export function useCodeLooked(session: Pick<BaseSession, 'command' | 'viewed'>): CodeLooked {
   const { viewed } = session;
-  const position = usePosition(viewed);
-  const looked = lookedAt(viewed, position);
+  const { position } = viewed;
+  const looked = lookedAt(viewed);
   const steps = useLookedSteps(session, looked);
   const old = mayHaveMoved(viewed);
   if (looked === undefined) {
     return { marks: standingMarks(viewed), at: undefined, old };
   }
   const ran = steps ?? [];
-  return {
-    marks: lookedMarks(ran, futureWords(viewed)),
-    // The last line read is the one stood on; a moment whose lines the record dropped says its own.
-    at:
-      linesOf(ran).at(-1)?.site ?? (position?.step === undefined ? looked.moment.site : undefined),
-    old,
-  };
+  // A step's line is the last read; a moment says its own, whatever its record still holds.
+  const said = position?.step === undefined ? looked.moment.site : undefined;
+  const at = said ?? linesOf(ran).at(-1)?.site;
+  return { marks: lookedMarks(ran, at, futureWords(viewed)), at, old };
 }

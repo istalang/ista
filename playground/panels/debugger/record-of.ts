@@ -1,6 +1,6 @@
 /**
  * The statement record of one start or context, as the page holds it: where it begins and ends,
- * and whether its oldest steps were dropped (docs/arch/playground.md, The record).
+ * and from where it holds every step of the person's (docs/arch/playground.md, The record).
  */
 
 import { type EventOf, type RanBy, streamOf, type Viewed } from '@istalang/ista/playground';

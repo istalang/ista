@@ -1,7 +1,8 @@
 /**
  * The shop as a page's example (shop-example.ts): its program builds as a page builds it, among the files the example
  * gives, and its `main`, started as a page starts it on the library's host for a page, migrates the database in memory
- * and sells once, the playground part publishing what it holds.
+ * and sells once, the playground part publishing what it holds. Its history is walked as the page's Back and Forward
+ * walk it: a run most of whose lines are the library's, which every place passes over.
  *
  * Slow: the library is a hundred modules to build, and the session reads the record of every statement of them.
  */
@@ -9,8 +10,10 @@
 import { exampleBuild } from 'ista-playground/web/page-program';
 import { bundleImport } from 'ista-playground/web/runner-host';
 import { expect, it } from 'vitest';
+import { placeAfter, placeBefore } from '../../../playground/frame/timeline/position-walk.ts';
+import { linesOf, type StepsRead } from '../../../playground/view/history/steps-read.ts';
 import { ownStarts } from '../../../src/playground/build/own-starts.ts';
-import type { View } from '../../../src/playground/page/view.ts';
+import type { Position, View } from '../../../src/playground/page/view.ts';
 import { pairedRunner } from '../../../src/playground/runner/paired-runner.test-kit.ts';
 import { sessionTest } from '../../../src/playground/session/session.test-kit.ts';
 import { whenTestDone } from '../../../test/teardowns.ts';
@@ -45,14 +48,15 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
     '/pkg/purchase.buy(String, /std/prelude.Array</pkg/purchase.Wanted>)',
     '/pkg/purchase.demo()',
   ]);
-  const { startMain, until, close, view } = sessionTest(build, {
+  const { startMain, until, close, view, done } = sessionTest(build, {
     runners: () => pairedRunner(bundleImport(hosts)),
   });
   whenTestDone(close);
-  await until('the build to be taken', ({ build: shown }) => shown?.taken !== undefined);
+  await until('the build to be taken', ({ build: { taken } = {} }) => taken !== undefined);
   expect(view.get().run?.refused).toBeUndefined();
   await startMain();
-  const { starts, standIns } = await ended(view);
+  const viewed = await ended(view);
+  const { starts, standIns } = viewed;
   expect(starts.get('main')).toMatchObject({ state: 'returned' });
   // The receipt `main` gives: its order, and its total as the decimal it is.
   const receipt = JSON.stringify(starts.get('main')?.returned);
@@ -79,4 +83,35 @@ it('builds the shop as a page builds it and runs it to its receipt, its tables p
     'orders 1',
     'products 2',
   ]);
+
+  // Every press of Back shows another line or another moment, none of them in the library.
+  const read: StepsRead = async (stream, from, to) =>
+    (await done({ kind: 'steps', stream, from, to })).steps;
+  const walk = { read, throughLibraries: false };
+  const places: Position[] = [];
+  const shown: { readonly module: string | undefined; readonly at: string }[] = [];
+  let place = await placeBefore(viewed, undefined, walk);
+  while (place !== undefined) {
+    // biome-ignore-start lint/performance/noAwaitInLoops: each place is found from the one after it.
+    const { moment, step } = place;
+    const { stream = '', site } = viewed.moments[moment] ?? {};
+    const stood = step === undefined ? site : linesOf(await read(stream, step, step))[0]?.site;
+    shown.push({ module: stood?.module, at: `${moment} ${stood?.module}:${stood?.line}` });
+    places.push(place);
+    place = await placeBefore(viewed, place, walk);
+    // biome-ignore-end lint/performance/noAwaitInLoops: each place is found from the one after it.
+  }
+  expect(new Set(shown.map(({ module }) => module))).toEqual(
+    new Set(['/pkg/main', '/pkg/purchase', undefined]),
+  );
+  expect(shown.filter(({ at }, before) => at === shown[before + 1]?.at)).toEqual([]);
+  // Forward goes over the same places.
+  const on: Position[] = [];
+  place = places.at(-1);
+  while (place !== undefined) {
+    on.push(place);
+    // biome-ignore lint/performance/noAwaitInLoops: each place is found from the one before it.
+    place = await placeAfter(viewed, place, walk);
+  }
+  expect(on).toEqual(places.toReversed());
 });

@@ -88,7 +88,6 @@ export interface StreamState {
   readonly next: number;
   readonly told: number;
   readonly before: Frames;
-  readonly dropped: boolean;
   readonly authorsFrom: number;
   readonly causes: CausesKept;
 }
@@ -130,7 +129,6 @@ function noted({ called, open }: Known, event: StepEvent | Following): void {
 export interface StreamSpan {
   readonly first: number;
   readonly last: number;
-  readonly dropped: boolean;
   readonly authorsFrom: number;
 }
 
@@ -147,8 +145,6 @@ export class StreamSteps {
   #told = 0;
   /** How the calls stood before the oldest step held. */
   #before: Frames = new Map();
-  /** Whether a step ever left the stream. */
-  #dropped = false;
   /** The number after the last step of the author's frames that left it; 0 with none. */
   #authorsFrom = 0;
   readonly #causes: FutureCauses;
@@ -160,16 +156,15 @@ export class StreamSteps {
   }
 
   /**
-   * The numbers of the oldest and the newest step held, `last` below `first` with none; whether
-   * a step was ever dropped, one between them or before them; and `authorsFrom`, the number from
-   * which every step of the author's frames is held: below it some were dropped, 0 with none.
+   * The numbers of the oldest and the newest step held, `last` below `first` with none; and
+   * `authorsFrom`, the number from which every step of the author's frames is held: below it some
+   * were dropped, 0 with none.
    */
   get span(): StreamSpan {
     const first = this.#oldest()?.step ?? this.#next;
     return {
       first,
       last: this.#newest()?.step ?? first - 1,
-      dropped: this.#dropped,
       authorsFrom: this.#authorsFrom,
     };
   }
@@ -182,7 +177,6 @@ export class StreamSteps {
       next: this.#next,
       told: this.#told,
       before: copied(this.#before),
-      dropped: this.#dropped,
       authorsFrom: this.#authorsFrom,
       causes: this.#causes.kept,
     };
@@ -190,13 +184,12 @@ export class StreamSteps {
 
   /** Stands as `state` says, a stream of its size's: whatever it held is dropped. */
   stands(state: StreamState): void {
-    const { authors, others, next, told, before, dropped, authorsFrom, causes } = state;
+    const { authors, others, next, told, before, authorsFrom, causes } = state;
     this.#authors.hold(authors.map(copiedStep));
     this.#others.hold(others.map(copiedStep));
     this.#next = next;
     this.#told = told;
     this.#before = copied(before);
-    this.#dropped = dropped;
     this.#authorsFrom = authorsFrom;
     this.#causes.stands(causes);
     this.#authored = authoredOf(this.#at(undefined));
@@ -293,7 +286,6 @@ export class StreamSteps {
     // Its window's oldest: whatever is held before it is the other window's.
     const other = window === this.#authors ? this.#others : this.#authors;
     this.#leaves(oldest, other.upTo(oldest.step));
-    this.#dropped = true;
     if (window === this.#authors) {
       this.#authorsFrom = oldest.step + 1;
     }
@@ -341,7 +333,6 @@ export class StreamSteps {
       for (const step of standing) {
         this.#leaves(step, undefined);
       }
-      this.#dropped = true;
       this.#authorsFrom = this.#next;
       for (const frame of this.#before.values()) {
         frame.at = undefined;

@@ -4,12 +4,15 @@
  *
  * - **The editor is the page's, the run is the frame's:** the frame tells the source what the
  *   page looks at (`look`), and the source marks its own lines.
+ * - **A library's file says so in the head,** with the package it is of: the line stood on is
+ *   shown wherever it is, so the person has to be told the code is not theirs.
  * - **An error is read without a pointer:** each is a row, its line first, leading to the line.
  */
 
 import { counted } from '@istalang/ista/playground';
 import { type ReactNode, useEffect } from 'react';
 import { Button } from '../kit/blocks/button.tsx';
+import { libraryOfFile } from '../kit/words/library-words.ts';
 import type { BaseSession } from '../view/base-session.ts';
 import { errorsOf } from '../view/build.ts';
 import { useCodeLooked } from '../view/history/code-looked.ts';
@@ -28,13 +31,17 @@ export function CodePane({
 }): ReactNode {
   const code = useCodeLooked(session);
   const errors = errorsOf(session.viewed.build);
-  const { look, file, back } = source;
+  const { look, file, module, back } = source;
+  const library = libraryOfFile(module?.(), session.viewed.build?.taken);
   useEffect(() => look?.(code));
   return (
     <>
       <div className="flex min-h-11 flex-none items-center gap-3 border-line border-b px-3.5 text-[13px]">
         {file === undefined ? null : (
           <span className="min-w-0 truncate font-medium font-mono text-ink">{file}</span>
+        )}
+        {library === undefined ? null : (
+          <span className="whitespace-nowrap text-text">{library}</span>
         )}
         {back === undefined ? null : (
           <>

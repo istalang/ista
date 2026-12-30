@@ -32,7 +32,7 @@ describe("a page's view", () => {
     await startMain();
     await ended();
     const second = viewOf(sessionTransport(session));
-    const { selection: _, opened: __, source: ___, ...first } = view.get();
+    const { position: _p, selection: _, opened: __, source: ___, ...first } = view.get();
     expect(second.get()).toMatchObject({ ...first, last: first.last });
     expect([...second.get().calls.keys()]).toEqual([1, 2, 3]);
     second.close();
@@ -81,7 +81,7 @@ describe("a page's view", () => {
     await view.send({ kind: 'play' });
     await ended();
     stop();
-    const { selection: _, opened: __, source: ___, ...whole } = view.get();
+    const { position: _p, selection: _, opened: __, source: ___, ...whole } = view.get();
     expect(hellos).toEqual([true]);
     expect(resumed).toEqual(whole);
     const other = projected(whole, { kind: 'hello', session: 'another', resumed: false });
@@ -105,6 +105,68 @@ describe("a page's view", () => {
     expect(next.selection).toBeUndefined();
     expect(next.opened).toBeUndefined();
     expect(next.source?.line).toBe(23);
+  });
+});
+
+describe('the place looked at', () => {
+  /** A run of the fixture to its end, and the first moment of each of two streams in it. */
+  async function lookedInto() {
+    const { startMain, ended, until, view } = testing(fixtureBuild());
+    await startMain();
+    const { moments, run } = await ended();
+    const placeIn = (stream: string) => ({
+      run: run?.run ?? 0,
+      moment: moments.findIndex((moment) => moment?.stream === stream),
+    });
+    return { startMain, until, view, run, placeIn };
+  }
+  const main = { start: 'main' };
+  const welcome = { context: 'welcome' };
+
+  it('selects the context it is in, wherever it moves', async () => {
+    const { view, placeIn } = await lookedInto();
+    view.select(welcome);
+    view.look(placeIn('start:main'));
+    expect(view.get().selection).toEqual(main);
+    view.look(placeIn('context:welcome'));
+    expect(view.get().selection).toEqual(welcome);
+    expect(mailSession(view).selection).toEqual(welcome);
+  });
+
+  it('stays at a selection made by hand, which holds until the place next moves', async () => {
+    const { view, placeIn } = await lookedInto();
+    const place = placeIn('start:main');
+    view.look(place);
+    view.select(welcome);
+    expect(view.get()).toMatchObject({ position: place, selection: welcome });
+    view.select(undefined);
+    expect(view.get().selection).toBeUndefined();
+    view.look(placeIn('start:main'));
+    expect(view.get().selection).toEqual(main);
+  });
+
+  it('leaves selected at the present what was last selected by hand', async () => {
+    const { view, placeIn } = await lookedInto();
+    view.look(placeIn('context:welcome'));
+    view.look(undefined);
+    expect(view.get()).toMatchObject({ position: undefined, selection: undefined });
+    view.select(main);
+    view.look(placeIn('context:welcome'));
+    view.look(undefined);
+    expect(view.get().selection).toEqual(main);
+  });
+
+  it('is of the run held: another run ends it, and a place not of it is ignored', async () => {
+    const { startMain, until, view, run, placeIn } = await lookedInto();
+    const place = placeIn('context:welcome');
+    view.look({ ...place, moment: view.get().moments.length });
+    expect(view.get().position).toBeUndefined();
+    view.look(place);
+    await startMain();
+    const next = await until('the next run', (viewed) => viewed.run?.run !== run?.run);
+    expect(next).toMatchObject({ position: undefined, selection: undefined });
+    view.look(place);
+    expect(view.get()).toMatchObject({ position: undefined, selection: undefined });
   });
 });
 

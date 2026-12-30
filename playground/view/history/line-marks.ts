@@ -11,7 +11,7 @@
  *   beside the one stood in is dimmed or marked by the same reading.
  */
 
-import { type RecordedStep, streamOf, type Viewed } from '@istalang/ista/playground';
+import { type RecordedStep, type Site, streamOf, type Viewed } from '@istalang/ista/playground';
 import { scopeOf } from '../../kit/session/scope.ts';
 import type { LineMark } from '../../kit/source/line-mark.ts';
 import { type FutureWords, recordedWords } from '../../kit/words/recorded.ts';
@@ -114,22 +114,28 @@ function statementsOver(steps: readonly RecordedStep[]): ReadonlySet<number> {
 }
 
 /**
- * The marks looking at the last of `steps`: that statement's line, the lines the steps before it
- * ran with what each had changed by then, and every other line dimmed.
+ * The marks looking at the line `stood`, `steps` those of its stream by then: that line, the
+ * others they ran with what each had changed by then, and every other line dimmed.
  */
-export function lookedMarks(steps: readonly RecordedStep[], futures: FutureWords): CodeMarks {
+export function lookedMarks(
+  steps: readonly RecordedStep[],
+  stood: Site | undefined,
+  futures: FutureWords,
+): CodeMarks {
   const { byModule, of } = gathering();
-  const statements = linesOf(steps);
   const over = statementsOver(steps);
-  for (const [at, { step, site, changed }] of statements.entries()) {
+  for (const { step, site, changed } of linesOf(steps)) {
     const lines = of(site.module);
-    lines.marked.set(site.line, at === statements.length - 1 ? 'replay' : 'ran');
+    lines.marked.set(site.line, 'ran');
     lines.values.set(
       site.line,
       over.has(step)
         ? changed.map(({ name, value }) => `${name} = ${recordedWords(value, futures)}`)
         : [],
     );
+  }
+  if (stood !== undefined) {
+    of(stood.module).marked.set(stood.line, 'replay');
   }
   return { byModule, rest: 'dim' };
 }

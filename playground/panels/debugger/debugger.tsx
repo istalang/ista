@@ -20,6 +20,7 @@ import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
 import { SourceView } from '../../kit/source/source-view.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
+import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
 import { fileOf, lineWords } from '../../kit/words/sites.ts';
@@ -27,13 +28,13 @@ import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
 import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
 import { marksIn } from '../../view/history/line-marks.ts';
-import { lookedAt, usePosition } from '../../view/history/position.ts';
-import { recordOf } from '../../view/history/record-of.ts';
+import { lookedAt } from '../../view/history/position.ts';
 import { canPace } from '../../view/pace.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
 import { CallStack, Variables } from './frames.tsx';
+import { recordOf } from './record-of.ts';
 import { Stops } from './saves.tsx';
 import { shownFrame, standingPlace, stoodThen, useStack, useStoodPlace } from './stack-asked.ts';
 import { statusOf } from './status.ts';
@@ -91,13 +92,17 @@ function SourceAround({
   readonly line: number;
   readonly code: CodeLooked;
 }): ReactNode {
-  const file = fileOf(module, session.viewed.build?.taken);
+  const build = session.viewed.build?.taken;
+  const file = fileOf(module, build);
+  const library = libraryOfFile(module, build);
   const source = useSource(session, file);
   if (file === undefined || source === undefined) {
     return null;
   }
+  const whose = library === undefined ? '' : `, ${library}`;
+  const moved = code.old ? '. Lines may have moved' : '';
   return (
-    <Section name="source" title={`Source, ${file}${code.old ? '. Lines may have moved' : ''}`}>
+    <Section name="source" title={`Source, ${file}${whose}${moved}`}>
       <div className="px-2.5 py-2">
         <SourceView
           around={line}
@@ -170,7 +175,7 @@ function Selected({
   readonly ran: RanBy;
 }): ReactNode {
   const { viewed } = session;
-  const looked = lookedAt(viewed, usePosition(viewed));
+  const looked = lookedAt(viewed);
   const code = useCodeLooked(session);
   const standing = standingOf(ran, viewed);
   const then = looked && stoodThen(viewed, looked, ran);
@@ -228,7 +233,7 @@ function Selected({
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const looked = lookedAt(viewed, usePosition(viewed));
+  const looked = lookedAt(viewed);
   const now = useNow(viewed.run?.busySince !== undefined);
   const status = statusOf(viewed, { looked, hasEditor: session.read === undefined, now });
   const ran = viewed.selection ?? looked?.ran;

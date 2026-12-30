@@ -5,8 +5,8 @@
  * - **Playing or paused, nothing between.** Play lets answers and due timers through as they
  *   come; paused, Forward lets exactly one through.
  * - **Back and Forward walk what already ran** (position-walk.ts): a line at a time, on to
- *   whatever context ran next. The clock then says that place's time, and Play looks at the
- *   present again.
+ *   whatever context ran next, over a library's lines unless asked to stop there. The clock then
+ *   says that place's time, and Play looks at the present again.
  * - **A press on a mark of the past looks at it:** the page stands there, as it was then.
  * - **A press on a held mark lets the next in order through,** whichever mark it was, and says
  *   which went: the order is the session's, never the person's pick.
@@ -19,7 +19,7 @@ import { usePageState } from '../../kit/page-state.ts';
 import { dayAndTime } from '../../kit/words/times.ts';
 import { builtInIds } from '../../panels/built-in-ids.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { lookedAt, REPLAY, usePositionControl } from '../../view/history/position.ts';
+import { lookBack, lookedAt, REPLAY } from '../../view/history/position.ts';
 import { stepsRead } from '../../view/history/steps-read.ts';
 import { PAUSED } from '../../view/pace.ts';
 import { hideReturnedKey } from '../../view/ran.ts';
@@ -71,6 +71,9 @@ const FORWARD = 'Forward: pause, and let one answer or timer through';
 const NEXT_LINE = 'Next line';
 const STOP = 'Stop the program';
 const HIDE = 'Hide returned';
+const THROUGH_LIBRARIES = 'Step through libraries';
+/** The page's own state: whether the walk stops in libraries. */
+const throughLibrariesKey = 'through-libraries';
 const BACK = 'Back: the line before, whatever context ran it';
 const NO_TIME = '--:--';
 
@@ -89,18 +92,16 @@ function modeOf(
   return run.paused ? { words: PAUSED, tone: 'you' } : { words: 'Playing', tone: 'wait' };
 }
 
-type Control = ReturnType<typeof usePositionControl>;
-
 /** What a press on a mark does: looks at it, moves the clock to it, or lets the next held through. */
-function pressed(session: BaseSession, { show, leave }: Control, press: MarkPress): void {
+function pressed(session: BaseSession, press: MarkPress): void {
   const run = session.viewed.run?.run;
   if (press.kind === 'lookAt') {
     if (run !== undefined) {
-      show({ run, moment: press.moment });
+      lookBack(session, { run, moment: press.moment });
     }
     return;
   }
-  leave();
+  session.look(undefined);
   if (press.kind === 'moveTo') {
     tell(session, { kind: 'clock', move: { timer: press.timer } });
   } else {
@@ -114,24 +115,20 @@ function pressed(session: BaseSession, { show, leave }: Control, press: MarkPres
   }
 }
 
-function RunControls({
-  session,
-  control: { position, show, leave },
-}: {
-  readonly session: BaseSession;
-  readonly control: Control;
-}): ReactNode {
+function RunControls({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const { run } = viewed;
+  const { run, position } = viewed;
+  const leave = () => session.look(undefined);
   const isLive = run?.life === 'live';
   const isBusy = run?.busySince !== undefined;
   const isPlaying = isLive && !run.paused && position === undefined;
   const canStep = isLive && viewed.next?.step !== undefined;
-  const read = stepsRead(session.command);
+  const [throughLibraries] = usePageState(throughLibrariesKey, false);
+  const way = { read: stepsRead(session.command), throughLibraries };
   /** Shows `place`; where the walk leads nowhere, `none` says what then. */
   const walk = (place: ReturnType<typeof placeAfter>, none: () => void) => {
     place
-      .then((next) => (next === undefined ? none() : show(next)))
+      .then((next) => (next === undefined ? none() : lookBack(session, next)))
       .catch((error: unknown) => session.say(String(error)));
   };
   const play = () => {
@@ -143,7 +140,7 @@ function RunControls({
       tell(session, { kind: 'step' });
     } else {
       // Past the last moment is the present.
-      walk(placeAfter(viewed, position, read), leave);
+      walk(placeAfter(viewed, position, way), leave);
     }
   };
   return (
@@ -151,10 +148,10 @@ function RunControls({
     <div aria-label="Run control" className="flex flex-none gap-0.5" role="group">
       <Control
         icon="back"
-        isDisabled={!canGoBack(viewed, position) || isBusy}
+        isDisabled={!canGoBack(viewed, position, way) || isBusy}
         label={BACK}
         // Before the first place is nowhere: the page stays where it looks.
-        onPress={() => walk(placeBefore(viewed, position, read), () => undefined)}
+        onPress={() => walk(placeBefore(viewed, position, way), () => undefined)}
       />
       <Control
         icon={isPlaying ? 'pause' : 'play'}
@@ -179,30 +176,48 @@ function RunControls({
   );
 }
 
+/** Something the timeline does or not, ticked. */
+function Ticked({
+  title,
+  on,
+  onChange,
+}: {
+  readonly title: string;
+  readonly on: boolean;
+  readonly onChange: (on: boolean) => void;
+}): ReactNode {
+  return (
+    <Button
+      aria-pressed={on}
+      className="flex cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink small:hidden"
+      onPress={() => onChange(!on)}
+    >
+      <Tick on={on} />
+      {title}
+    </Button>
+  );
+}
+
+/** Whether Back and Forward stop at the lines of a library too; offered where the program links one. */
+function ThroughLibraries({ session }: { readonly session: BaseSession }): ReactNode {
+  const [on, setOn] = usePageState(throughLibrariesKey, false);
+  const links = session.viewed.build?.taken?.files?.some(({ library }) => library === true);
+  return links === true ? <Ticked on={on} onChange={setOn} title={THROUGH_LIBRARIES} /> : null;
+}
+
 function HideReturned({ session }: { readonly session: BaseSession }): ReactNode {
   const { starts, contexts } = session.viewed;
   const [hideReturned, setHideReturned] = usePageState(hideReturnedKey, false);
   const hasReturned = [...starts.values(), ...contexts.values()].some(
     ({ state }) => state === 'returned',
   );
-  return hasReturned ? (
-    <Button
-      aria-pressed={hideReturned}
-      className="flex cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-1 text-[13px] text-mute hover:text-ink small:hidden"
-      onPress={() => setHideReturned(!hideReturned)}
-    >
-      <Tick on={hideReturned} />
-      {HIDE}
-    </Button>
-  ) : null;
+  return hasReturned ? <Ticked on={hideReturned} onChange={setHideReturned} title={HIDE} /> : null;
 }
 
 export function TimelineBar({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const control = usePositionControl(session);
-  const { position } = control;
   const [hideReturned] = usePageState(hideReturnedKey, false);
-  const looked = lookedAt(viewed, position);
+  const looked = lookedAt(viewed);
   const mode = modeOf(session, looked !== undefined);
   const isHeldBack = viewed.run?.life === 'live' && viewed.run.paused && looked === undefined;
   // Looking back, the clock is that moment's: nothing takes time inside a stretch.
@@ -213,7 +228,7 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
       className={`min-w-0 border-line2 border-t bg-bg ${looked === undefined ? '' : 'shadow-[inset_0_2px_0_var(--color-ink)]'}`}
     >
       <div className="flex min-h-12 min-w-0 items-center gap-3.5 border-line border-b px-3.5 py-1.5 small:flex-wrap small:gap-x-2.5 small:gap-y-1 small:px-2.5">
-        <RunControls control={control} session={session} />
+        <RunControls session={session} />
         <Button
           aria-label="Open Clock"
           className="flex-none cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-medium font-mono text-[16px] text-ink tracking-[-0.03em]"
@@ -231,13 +246,14 @@ export function TimelineBar({ session }: { readonly session: BaseSession }): Rea
         >
           {paceWords(viewed, looked)}
         </span>
+        <ThroughLibraries session={session} />
         <HideReturned session={session} />
       </div>
       <Tracks
         end={runEnd(viewed)}
-        onPress={(press) => pressed(session, control, press)}
+        onPress={(press) => pressed(session, press)}
         onSelect={({ node }) => session.select(node.ran)}
-        timeline={timelineOf(viewed, hideReturned, position)}
+        timeline={timelineOf(viewed, hideReturned)}
       />
     </section>
   );

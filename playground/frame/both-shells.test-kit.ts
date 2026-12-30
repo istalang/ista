@@ -32,12 +32,14 @@ import {
   runMain,
   saysPaused,
   selected,
+  selectedTrack,
   steppedBack,
   steppedForward,
   tabCounts,
   walkedBack,
   walkedForward,
 } from './frame-driven.test-kit.ts';
+import { placesBack } from './places-walked.test-kit.ts';
 
 const timeout = longTestTimeout;
 
@@ -168,6 +170,24 @@ export function bothShellsTests(shell: ShellOpened): void {
     await steppedForward(page);
     expect(await lineStands(page)).toEqual(atEnd);
     await expect.poll(() => shell.codeMarked(page)).toContain('25:replay');
+  });
+
+  it('selects the context of each place looked at, whatever was selected', {
+    timeout,
+  }, async () => {
+    const page = await shell.fixture();
+    await ranWithReceipt(page);
+    await selected(page, 'welcome, ada@example.com');
+    const places = await placesBack(page);
+    expect(new Set(places.map(({ of }) => of)).size).toBeGreaterThan(2);
+    for (const { of, selected: track } of places) {
+      expect(track?.startsWith(of), `'${track}' selected in the replay of ${of}`).toBe(true);
+    }
+    // Another chosen by hand holds where the page stands, and gives way as the place moves.
+    await selected(page, 'welcome, ada@example.com');
+    expect(await paceLine(page)).toContain('Replay of main');
+    await steppedForward(page);
+    expect(await selectedTrack(page)).toBe(MAIN_RETURNED);
   });
 
   it('keeps every past moment drawn to the end of the run, and stands at a save pressed', {

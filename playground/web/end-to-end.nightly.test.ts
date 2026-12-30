@@ -23,6 +23,7 @@ import {
   tab,
   tabTitles,
 } from '../frame/frame-driven.test-kit.ts';
+import { editorMarked, editorValues } from './testing/editor-marked.test-kit.ts';
 import { pickExample } from './testing/example-picked.test-kit.ts';
 
 const timeout = longTestTimeout;
@@ -138,35 +139,6 @@ it('reaches the panels by Tab from the header, typing nothing into the code on t
   expect(await codeShown(page)).toBe(code);
   expect(went.at(-1), `Tab went through: ${went.join(', ')}`).toBe('tabs');
 });
-
-/**
- * The lines the editor marks, each as `line:mark`. Monaco draws a line's decoration in an overlay
- * of its own and the line's number in the margin, both at the line's top: they are matched by it.
- */
-function editorMarked(page: Page): Promise<readonly string[]> {
-  return page
-    .locator('.monaco-editor')
-    .first()
-    .evaluate((editor) => {
-      const numbers = new Map(
-        [...editor.querySelectorAll<HTMLElement>('.margin-view-overlays > div')].map((line) => [
-          line.style.top,
-          line.querySelector('.line-numbers')?.textContent ?? '',
-        ]),
-      );
-      const marks = ['at', 'fail', 'replay', 'ran'];
-      return [...editor.querySelectorAll<HTMLElement>('.view-overlays > div')].flatMap((line) => {
-        const mark = marks.find((each) => line.querySelector(`.ista-line-${each}`) !== null);
-        return mark === undefined ? [] : [`${numbers.get(line.style.top)}:${mark}`];
-      });
-    });
-}
-
-/** The values the editor writes after its lines, their spaces as typed. */
-const editorValues = (page: Page): Promise<readonly string[]> =>
-  page
-    .locator('.monaco-editor .ista-line-value')
-    .evaluateAll((all) => all.map((value) => (value.textContent ?? '').replaceAll('\u00a0', ' ')));
 
 bothShellsTests({
   codeMarked: editorMarked,

@@ -134,7 +134,7 @@ never says which.
 | `clock`, `timer` | the time; each timer `{ of, at }` (a ref and its instant), due or not |
 | `log` | level, text, fields, `by` (a ref, or `{ standIn }` for a stand-in's own words: a start it asked for refused), line |
 | `standIn` | id, package and version, panels, published state, needs the person, failed with its error |
-| `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, and that steps were dropped: before `first`, or between the two (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it |
+| `record` | a stream's span of step numbers, `first` the oldest kept and `last` the newest, those between with holes where steps were dropped, so never a count (§4); `authorsFrom`, the number from which every step of the person's own code is kept (0 with none dropped), which is what says "earlier steps are no longer kept" of a stretch beginning before it |
 
 What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer \| instance \| call \| job \| other, until?, instance?, call?, standIn? }`. A wait (`WaitShown`) is one with `since`, its line, waypoint and `frame`; what a recorded future is `of` is one too, so a page shows both by one renderer. `SessionSeams.stepsKept` says how many steps of the person's frames a session keeps of each stream, and as many of the others' (10,000 unless said); a session keeps its own record, with no seam to read one by.
 
@@ -477,15 +477,19 @@ The session holds no position: replay is the page's (design §2.4).
   that stream's moments whose `step` is at least `s`. Forward and Back walk steps within a
   stretch, then cross to the next or the previous moment in `moment` order, whatever stream it
   is of. One derivation, in the frame, for the timeline, the debugger and the code.
-- **A step looked at is a stop** (added by P5c, which built it ahead of the position):
-  `isStop` in `playground/frame/timeline/replay-steps.ts` says which steps of a record a person
-  stands on, a `statement` alone, so one press is one line; `useStops` asks the record for the
-  stops around a step. Forward and Back walk stops, never `step ± 1`; P5b's position keeps that
-  function and replaces the `Replay` it walks over.
+- **A step looked at is a line:** a `statement` alone, so one press is one line (`linesOf` in
+  `playground/view/history/steps-read.ts`). Forward and Back walk lines, never `step ± 1`: the
+  steps a record holds may have gaps.
 - **Selecting a context** changes which stream's stack and variables are read, at that stream's
   last moment at or before the position; it never moves the position.
+- **The position selects its context** (the human, P5b reopened): wherever it moves, by Forward,
+  Back, a mark or a save, the context it is in is the one selected. One selected by hand holds until
+  it next moves; at the present, what was last selected by hand is.
 - **A save or any mark pressed** sets the position to that moment.
-- **A moment stands for the last line before it** (as built): that line is no place of its own,
-  so the walk never shows one line twice, and a stream's stack at a moment is read at the step
-  that line began, its calls not yet returned.
+- **A moment stands on the line its site names** (as built): its stack is read at the step that
+  line began, its calls not yet returned. The walk never shows one line twice running: that line
+  is no place of its own just before the moment, and one run over and over is one place.
+- **Forward and Back pass over a library's places** (§7.1a), its lines and the moments standing on
+  them; "Step through libraries" in the timeline makes them stops. A row or a mark goes to its
+  place whatever it says, and every place shows the line it really stands on.
 - The clock shown is the position's moment's `at`; times are written in the person's own zone.

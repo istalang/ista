@@ -107,7 +107,7 @@ describe('a runner in a thread', () => {
     await done({ kind: 'stop' });
     const stopped = await ended();
     const record = stopped.records.get(stream);
-    expect(record).toMatchObject({ dropped: true });
+    expect(record?.authorsFrom).toBeGreaterThan(0);
     const { stack } = await done({ kind: 'variables', stream, at: record?.last ?? -1 });
     // Written by steps the ring dropped long before: the loop's own count, far past the ring.
     const rounds = stack[0]?.variables.find(({ name }) => name === 'rounds')?.value;

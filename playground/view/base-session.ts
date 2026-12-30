@@ -35,6 +35,8 @@ export interface BaseSession extends PageSession, FrameGiven {
   readonly viewed: Viewed;
   /** Any command of a page to the session; a plug-in's panel reaches its own host half alone. */
   readonly command: View['send'];
+  /** Moves the place looked at; into the past by `lookBack` (history/position.ts), which pauses. */
+  readonly look: View['look'];
 }
 
 /** The session of the frame's own panel `panel`, or of the frame itself with none, as `view` stands. */
@@ -43,7 +45,14 @@ export function baseSessionOf(
   panel: string | undefined,
   { read, say }: FrameGiven,
 ): BaseSession {
-  return { ...pageSessionOf(view, panel), viewed: view.get(), command: view.send, read, say };
+  return {
+    ...pageSessionOf(view, panel),
+    viewed: view.get(),
+    command: view.send,
+    look: view.look,
+    read,
+    say,
+  };
 }
 
 /**
