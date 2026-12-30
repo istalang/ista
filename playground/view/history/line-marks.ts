@@ -85,25 +85,50 @@ export function standingMarks(viewed: Viewed): CodeMarks {
   }
   for (const { at, severity } of viewed.build?.diagnostics ?? []) {
     if (at !== undefined && severity === 'error') {
-      of(at.module).marked.set(at.line, 'fail');
+      of(at.module).marked.set(at.line, 'error');
     }
   }
   return { byModule };
 }
 
 /**
+ * The statements among `steps` that were over by the last of them: each one its frame went on
+ * from, to its next statement or its end. The record tells what a statement changed whole, with
+ * the statement, also what it wrote many steps later (`const id = await …`, once answered): only
+ * a statement that is over changed all of it by then.
+ */
+function statementsOver(steps: readonly RecordedStep[]): ReadonlySet<number> {
+  const over = new Set<number>();
+  const open = new Map<number, number>();
+  for (const { step, frame, kind } of steps) {
+    const before = open.get(frame);
+    if (before !== undefined && kind !== 'call') {
+      over.add(before);
+      open.delete(frame);
+    }
+    if (kind === 'statement') {
+      open.set(frame, step);
+    }
+  }
+  return over;
+}
+
+/**
  * The marks looking at the last of `steps`: that statement's line, the lines the steps before it
- * ran with what each changed, and every other line dimmed.
+ * ran with what each had changed by then, and every other line dimmed.
  */
 export function lookedMarks(steps: readonly RecordedStep[], futures: FutureWords): CodeMarks {
   const { byModule, of } = gathering();
   const statements = linesOf(steps);
-  for (const [at, { site, changed }] of statements.entries()) {
+  const over = statementsOver(steps);
+  for (const [at, { step, site, changed }] of statements.entries()) {
     const lines = of(site.module);
     lines.marked.set(site.line, at === statements.length - 1 ? 'replay' : 'ran');
     lines.values.set(
       site.line,
-      changed.map(({ name, value }) => `${name} = ${recordedWords(value, futures)}`),
+      over.has(step)
+        ? changed.map(({ name, value }) => `${name} = ${recordedWords(value, futures)}`)
+        : [],
     );
   }
   return { byModule, rest: 'dim' };

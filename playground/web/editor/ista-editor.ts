@@ -21,15 +21,16 @@
 
 import { type IPosition, languages, editor as monacoEditor, Range, Uri } from 'monaco-editor';
 import {
+  drawnAs,
   type LineMark,
   markClasses,
-  OLD_MARK,
   STRONG_NUMBER,
   strong,
   VALUE_MARK,
 } from '../../kit/source/line-mark.ts';
 import { languageClient } from './language-client.ts';
 import { languageId } from './language-id.ts';
+import { CODE_LABEL, tabPassesUntilEdited } from './tab-key.ts';
 
 /**
  * The type code is set in, as the page's read-only source is (../../kit/source/source-view.tsx):
@@ -72,7 +73,7 @@ export interface EditorMarks {
   readonly values: ReadonlyMap<number, readonly string[]>;
   /** The mark of every line `marked` leaves out. */
   readonly rest?: LineMark | undefined;
-  /** The lines are of a build older than the code: every mark is drawn muted. */
+  /** The lines are of a build older than the code: the run's marks are drawn muted (`drawnAs`). */
   readonly old: boolean;
 }
 
@@ -86,7 +87,6 @@ function decorationsOf(
     const mark = marked.get(line) ?? rest;
     const end = model.getLineMaxColumn(line);
     const written = values.get(line) ?? [];
-    const isMuted = old && mark !== undefined && mark !== 'dim';
     return [
       ...(mark === undefined
         ? []
@@ -97,7 +97,7 @@ function decorationsOf(
               range: new Range(line, 1, line, end),
               options: {
                 isWholeLine: true,
-                className: isMuted ? OLD_MARK : markClasses[mark],
+                className: drawnAs(mark, old),
                 ...(mark === 'dim' ? { inlineClassName: markClasses.dim } : {}),
                 ...(strong.has(mark) ? { lineNumberClassName: STRONG_NUMBER } : {}),
               },
@@ -207,6 +207,7 @@ export function istaEditor(
   const editor = monacoEditor.create(place, {
     model,
     'semanticHighlighting.enabled': true,
+    ariaLabel: CODE_LABEL,
     automaticLayout: true,
     ...codeType,
     minimap: { enabled: false },
@@ -214,6 +215,7 @@ export function istaEditor(
     tabSize: 2,
   });
   const stopMeasuring = measuredAsFontsLoad();
+  const tabKey = tabPassesUntilEdited(editor);
   const marks = editor.createDecorationsCollection();
   // After the model: the client syncs the models there are as it starts.
   languageClient(language);
@@ -253,6 +255,7 @@ export function istaEditor(
     },
     dispose: () => {
       stopMeasuring();
+      tabKey.dispose();
       readOnlyElsewhere.dispose();
       editor.dispose();
       model.dispose();

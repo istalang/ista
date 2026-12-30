@@ -6,13 +6,13 @@
  * - **It colours, it never parses:** a span says what its text is (`keyword`, `string`), and a
  *   token of no tone here is plain. Text between spans is plain too.
  * - **A mark is the line's state** (line-mark.ts).
- * - `old` says the lines are of a build older than the code: every mark is drawn muted.
+ * - `old` says the lines are of a build older than the code: the run's marks are drawn muted.
  */
 
 import type { SourceSpan } from '@istalang/ista/playground';
 import { memo, type ReactNode, useMemo } from 'react';
 import { type CodeTone, codeTones } from './code-tones.ts';
-import { type LineMark, markClasses, OLD_MARK, strong, VALUE_MARK } from './line-mark.ts';
+import { drawnAs, type LineMark, strong, VALUE_MARK } from './line-mark.ts';
 
 /** Each colour code is written in, as the class giving it. */
 const toneClasses: Readonly<Record<CodeTone, string>> = {
@@ -75,11 +75,9 @@ function DrawnLine({
   readonly old: boolean;
   readonly values: readonly string[] | undefined;
 }): ReactNode {
-  const drawn = mark === undefined ? '' : markClasses[mark];
-  const muted = old && mark !== undefined && mark !== 'dim';
   return (
     <div
-      className={`flex items-center pr-3.5 ${muted ? OLD_MARK : drawn}`}
+      className={`flex items-center pr-3.5 ${mark === undefined ? '' : drawnAs(mark, old)}`}
       data-line={number}
       data-mark={mark}
     >
