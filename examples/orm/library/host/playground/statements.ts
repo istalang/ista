@@ -16,17 +16,21 @@ type Call = Session['calls'][number];
 export interface Statement {
   readonly call: Call;
   readonly sql: string;
-  /** Its parameters as SQL writes values, in their order. */
+  /** Its parameters as Ista writes values, in their order. */
   readonly parameters: readonly string[];
   /** How it failed, where it did: the database's refusal, or the crash of its module. */
   readonly failure: string | undefined;
 }
 
+/** A parameter as Ista writes it: a text quoted, nothing as `none`, a list by its parts. */
 function cellWords(cell: unknown): string {
-  if (typeof cell === 'string') {
-    return `'${cell.replaceAll("'", "''")}'`;
+  if (cell === null || cell === undefined) {
+    return 'none';
   }
-  return String(cell);
+  if (Array.isArray(cell)) {
+    return `[${cell.map(cellWords).join(', ')}]`;
+  }
+  return typeof cell === 'string' ? JSON.stringify(cell) : String(cell);
 }
 
 function failureOf({ outcome }: Call): string | undefined {

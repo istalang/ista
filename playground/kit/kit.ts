@@ -56,5 +56,5 @@ export { usePlayground } from './session/use-playground.ts';
 export { type LineMark, SourceView } from './source/source-view.tsx';
 export { functionName } from './words/function-name.ts';
 export { ranWords } from './words/names.ts';
-export { clockTime, dayAndTime, span } from './words/times.ts';
+export { clockTime, dayAndTime, span, stamp, yearOf } from './words/times.ts';
 export { decoded, written, writtenValue } from './words/values.ts';

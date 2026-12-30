@@ -17,6 +17,7 @@ export function Item({
   badge,
   sub,
   code,
+  problem,
   actions,
   links,
   on = false,
@@ -29,6 +30,8 @@ export function Item({
   readonly sub?: string;
   /** What was passed and what came back, as code. */
   readonly code?: string | undefined;
+  /** Why it failed, in the words of what refused it. */
+  readonly problem?: string | undefined;
   readonly actions?: ReactNode;
   readonly links?: ReactNode;
   /** The row another panel opened this one at. */
@@ -55,6 +58,9 @@ export function Item({
         <div className="wrap-anywhere whitespace-pre-wrap font-mono text-[12.5px] text-text">
           {code}
         </div>
+      )}
+      {problem === undefined ? null : (
+        <div className="wrap-anywhere text-[13px] text-err">{problem}</div>
       )}
       {actions === undefined ? null : (
         <div className="flex flex-wrap items-center gap-2">{actions}</div>

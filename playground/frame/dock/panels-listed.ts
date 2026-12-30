@@ -24,7 +24,7 @@ export type PanelShown = Listed &
     | {
         readonly kind: 'plugged';
         readonly standIn: string;
-        /** Where it is from, in words. */
+        /** Where it is from and what its stand-in is, in words. */
         readonly from: string;
       }
   );
@@ -41,7 +41,8 @@ export function panelsListed(
     .map(
       ({ id, title, panel }): PanelShown => ({ kind: 'own', key: id, title, group: OWN, panel }),
     );
-  const plugged = [...standIns.values()].flatMap(({ standIn, host, package: named, panels }) =>
+  const plugged = [...standIns.values()].flatMap(
+    ({ standIn, host, package: named, panels, summary }) =>
     panels.map(
       ({ id, title }): PanelShown => ({
         kind: 'plugged',
@@ -49,7 +50,10 @@ export function panelsListed(
         title,
         group: named?.name ?? host,
         standIn,
-        from: named === undefined ? `From ${host}.` : `From ${named.name} ${named.version}.`,
+        from: [
+          named === undefined ? `From ${host}.` : `From ${named.name} ${named.version}.`,
+          ...(summary === undefined ? [] : [summary]),
+        ].join(' '),
       }),
     ),
   );

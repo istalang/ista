@@ -113,12 +113,21 @@ describe("the database's playground part", () => {
     const read = await execute(handle, 'select text from notes');
     const refused = await execute(handle, 'insert into nowhere values (1)');
     const words = (call: unknown) => recording.described.get(call as never);
-    expect(words(made)).toMatchObject({ title: notes });
-    expect(words(inserted)?.result?.replace(took, '')).toBe('2 rows changed');
-    expect(words(read)?.result?.replace(took, '')).toBe('2 rows');
-    // A refusal in the words the panel says it in (shown.ts `refusalWords`).
-    expect(words(refused)?.result?.replace(took, '')).toContain('Invalid: ');
+    expect(words(made)).toMatchObject({ title: notes, noun: 'statement', panel: 'database' });
+    expect(words(made)?.result?.replace(took, '')).toBe('nothing written');
+    expect(words(inserted)?.result?.replace(took, '')).toBe('2 rows written');
+    expect(words(read)?.result?.replace(took, '')).toBe('2 rows read');
+    // What refused it is its call's outcome, which the panel says (statements.ts `failureOf`).
+    expect(words(refused)?.result?.replace(took, '')).toBe('nothing written');
     expect(words(read)?.result).toMatch(took);
+  });
+
+  it('describes every other extern as its own plumbing, which Calls leaves out', async () => {
+    const { session, recording } = await connected();
+    await session();
+    const quiet = [...recording.described.values()].filter((words) => words.quiet === true);
+    expect(quiet.length).toBeGreaterThan(0);
+    expect(quiet.every(({ title }) => title === undefined)).toBe(true);
   });
 
   it('publishes each table after a call settled: its columns, the key first, its total and its first page', async () => {

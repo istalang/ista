@@ -52,6 +52,13 @@ export function dayAndTime(time: number, year?: number): string {
 }
 
 /** The year of `time`. */
+/** A time as a database or a log writes one, to the minute: `2026-12-29 10:00`. */
+export function stamp(time: number): string {
+  const date = new Date(time);
+  const day = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()];
+  return `${day.map(twoDigits).join('-')} ${clockTime(time)}`;
+}
+
 export const yearOf = (time: number): number => new Date(time).getUTCFullYear();
 
 /** A span of `milliseconds` in its two largest units: `2 days 3 hours`, `35 minutes`. */
