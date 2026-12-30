@@ -25,7 +25,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { LogRecord, StartOptions } from '../../instance-state.ts';
 import { Future } from '../../run/objects/future.ts';
 import type { Run } from '../../run/run.ts';
-import type { HostEntry } from '../binding/index.ts';
+import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { keptOutcome } from '../instances/answering.ts';
 import type { WorldProgram } from '../programs/program.ts';

@@ -4,7 +4,7 @@
  * events, the frames of the calls a snapshot keeps and what each future is of are the stream's, not
  * a run's.
  *
- * Each run of the instance writes into its stream (../../../host/binding/recordings.ts) through a
+ * Each run of the instance writes into its stream (../../../host/entries/recordings.ts) through a
  * `Recorder` of its own (recorder.ts). Only this module reads or writes a stream's state: a
  * recorder asks by verbs.
  */

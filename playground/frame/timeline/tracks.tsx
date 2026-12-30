@@ -12,10 +12,12 @@
  */
 
 import { type RunEnd, streamOf } from '@istalang/ista/playground';
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { Glyph } from '../../kit/blocks/badge.tsx';
 import { NOT_SAVED, standingState, standingWords } from '../../view/ran.ts';
+import { Sized } from '../layout/sized.tsx';
+import { useWidth } from '../layout/use-width.ts';
 import type { Column, Layout } from './columns.ts';
 import { inSight, sightOf, useDragging } from './dragging.ts';
 import { Ruler } from './ruler.tsx';
@@ -172,16 +174,7 @@ function useFollowing(
   line: number,
   selectedRow: number,
 ): void {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const scrolled = box.current;
-    if (scrolled === null) {
-      return;
-    }
-    const observer = new ResizeObserver(() => setWidth(scrolled.clientWidth));
-    observer.observe(scrolled);
-    return () => observer.disconnect();
-  }, [box]);
+  const width = useWidth(box);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a box made narrower may have left the line out of sight.
   useEffect(() => {
     const scrolled = box.current;
@@ -207,6 +200,9 @@ function useFollowing(
     }
   }, [box, selectedRow]);
 }
+
+/** The box the tracks scroll in: as high as it is made, but on a phone. */
+const boxShape = 'overflow-auto small:h-[132px]!';
 
 export function Tracks({
   timeline,
@@ -239,7 +235,7 @@ export function Tracks({
     tracks.findIndex(({ isSelected }) => isSelected),
   );
   return (
-    <div className="h-[158px] overflow-auto small:h-[132px]" ref={box}>
+    <Sized className={boxShape} part="timeline" ref={box} unset="h-[158px]">
       {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons is no fieldset: nothing here is a form. */}
       <div
         aria-label={WHAT_RAN}
@@ -293,6 +289,6 @@ export function Tracks({
           />
         )}
       </div>
-    </div>
+    </Sized>
   );
 }

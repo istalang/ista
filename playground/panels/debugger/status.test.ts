@@ -13,7 +13,7 @@ import { statusOf } from './status.ts';
 function said(...events: readonly EventBody[]): string {
   const { view, tell } = scripted();
   tell(...events);
-  const at = { looked: undefined, hasEditor: true, now: 0, intoLibraries: false };
+  const at = { looked: undefined, now: 0, intoLibraries: false };
   return statusOf(view.get(), at).message ?? '';
 }
 

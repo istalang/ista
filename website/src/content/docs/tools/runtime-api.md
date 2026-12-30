@@ -5,7 +5,7 @@ references:
   - docs/spec/17-programs-and-the-host/03-host-interface.md
   - docs/spec/17-programs-and-the-host/04-values-at-the-boundary.md
   - src/runtime/host/index.ts
-  - src/runtime/host/binding/index.ts
+  - src/runtime/host/binding.ts
   - src/runtime/host/entries/activation.ts
   - src/runtime/host/entries/programs.ts
   - src/runtime/host/entries/instance-calls.ts

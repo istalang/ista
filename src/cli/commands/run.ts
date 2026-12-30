@@ -30,7 +30,7 @@ import { encodeDefinition } from '../../definition/definition.ts';
 import type { ProgramMain } from '../../definition/run/program-main.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { realTime } from '../../runtime/clock.ts';
-import type { HostReports } from '../../runtime/host/binding/index.ts';
+import type { HostReports } from '../../runtime/host/binding.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { logLine } from '../../runtime/host/boundary/log-lines.ts';
 import {

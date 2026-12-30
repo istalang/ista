@@ -32,17 +32,12 @@ afterEach(cleanup);
 const panel = { default: Debugger };
 const text = () => document.body.textContent ?? '';
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-const marked = () =>
-  [...document.querySelectorAll('[data-mark]')].map(
-    (line) => `${line.getAttribute('data-line')}:${line.getAttribute('data-mark')}`,
-  );
 
 const approveWait = /^approve/u;
 const timerWait = /^timer/u;
 const everyAwait = /^At every await/u;
 const welcomeRow = /^welcome/u;
 const savedRow = /Awaiting timer.*line 18/u;
-const unknownName = /Unknown name/u;
 const variablesHead = /Variables/u;
 const timerDueHeld = /^timer.*Due, held$/u;
 const libraryRow = /^delegate/u;
@@ -69,9 +64,9 @@ describe('the debugger, before a first start', () => {
     expect(screen.queryByRole('button', { name: everyAwait })).toBeNull();
   });
 
-  it('beside an editor, says to answer only where the program makes a call that can wait', () => {
+  it('says to answer only where the program makes a call that can wait', () => {
     const [build, ...rest] = ready;
-    paneled(panel, ready, { local: false });
+    paneled(panel, ready);
     expect(text()).toContain('Press Run main, then answer the calls that wait for you.');
     cleanup();
     if (build?.kind !== 'build' || build.taken === undefined) {
@@ -79,17 +74,21 @@ describe('the debugger, before a first start', () => {
     }
     const { taken } = build;
     const alone = { ...taken, interface: { ...taken.interface, externs: [] } };
-    paneled(panel, [{ ...build, taken: alone }, ...rest], { local: false });
+    paneled(panel, [{ ...build, taken: alone }, ...rest]);
     expect(text()).toContain('Press Run main. Pause first to step through it one timer at a time.');
     expect(text()).not.toContain('answer the calls');
+    cleanup();
+    // With no `main` there is nothing Run main runs.
+    paneled(panel, [{ ...build, taken: { ...taken, main: undefined } }, ...rest]);
+    expect(text()).toContain('Start a function of the program in Start.');
   });
 });
 
 describe('the debugger, by how the whole stands', () => {
   it.each([
     ['the first build compiling', [builds.compiling], 'Compiling build 1'],
-    ['no build that worked', [builds.neverWorked], 'Errors in your code, 1'],
-    ['a build ready', ready, 'The build is ready. Start a function of the program in Start.'],
+    ['no build that worked', [builds.neverWorked], 'It can run once it is fixed.'],
+    ['a build ready', ready, 'Press Run main, then answer the calls that wait for you.'],
     ['a run waiting', waiting, '2 awaiting'],
     ['an answer held', held, 'Held: one answer.'],
     ['a timer due and held', dueHeld, 'Held: one timer.'],
@@ -121,12 +120,6 @@ describe('the debugger, by how the whole stands', () => {
     paneled(panel, refused);
     expect(text()).toContain('The stand-in mail failed to start: no outbox. Nothing was started');
     expect(text()).toContain('Nothing could start');
-  });
-
-  it('leads from an error in the code to its line', () => {
-    const { view } = paneled(panel, [builds.neverWorked]);
-    press(unknownName);
-    expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 12 });
   });
 });
 
@@ -190,12 +183,9 @@ describe('the debugger, by what is selected', () => {
       { kind: 'variables', stream: 'context:welcome', frame: welcomeFrame },
     ]);
     expect(text()).toContain('to:"ada@example.com"');
-    await waitFor(() => expect(marked()).toContain('18:at'));
-    expect(text()).toContain('Source, main.ista');
     // A save pressed stands as the replay there: the page looks at that moment.
     press(savedRow);
     await waitFor(() => expect(text()).toContain('Replay, step'));
-    await waitFor(() => expect(marked()).toContain('18:replay'));
     expect(screen.getByRole('button', { name: savedRow }).getAttribute('aria-current')).toBe(
       'true',
     );
@@ -247,14 +237,6 @@ describe('the debugger, by what ended or holds what is selected', () => {
     await waitFor(() => expect(text()).toContain('to:"ada@example.com"'));
     press(variablesHead);
     expect(text()).not.toContain('to:"ada@example.com"');
-  });
-
-  it('has no source of its own where the page holds an editor', async () => {
-    const { view, sentOf } = paneled(panel, waiting, { local: false });
-    act(() => view.select({ context: 'welcome' }));
-    await waitFor(() => expect(text()).toContain('Variables of welcome'));
-    expect(sentOf('source')).toEqual([]);
-    expect(text()).not.toContain('Source, main.ista');
   });
 });
 

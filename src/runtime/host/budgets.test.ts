@@ -13,7 +13,7 @@ import { encodedLines } from '../../compiler/compile.test-kit.ts';
 import { outOfFuelMessage } from '../../foundation/language/failures/failure-messages.ts';
 import { Refusal } from '../refusal.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
-import type { Budget } from './binding/index.ts';
+import type { Budget } from './binding.ts';
 import { snapshotFormat } from './instances/snapshot/format.ts';
 
 /** `main` calling `bump`, then `spin`, in the context "c": `spin` changes the count, then loops on. */

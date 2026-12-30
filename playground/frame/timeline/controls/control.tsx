@@ -8,8 +8,8 @@
 
 import type { ReactNode } from 'react';
 import { Button, Tooltip, TooltipTrigger } from 'react-aria-components';
+import { keyWords, usePageKey } from '../../browser/page-key.ts';
 import { useFramePortal } from '../../frame-portal.ts';
-import { useControlKey } from './control-key.ts';
 
 const icons = {
   play: { outline: '', fill: 'M6 3.5v13l10-6.5z' },
@@ -73,7 +73,7 @@ export function Control({
   const said = `${title}: ${about}`;
   const { placed, portal } = useFramePortal();
   // A key of a control that does nothing now stays its own: F11 never fills the screen by chance.
-  useControlKey(keys, isDisabled ? undefined : onPress);
+  usePageKey(keys, isDisabled ? undefined : onPress);
   return (
     <TooltipTrigger delay={500}>
       <Button
@@ -106,7 +106,7 @@ export function Control({
       >
         {said}
         {keys === undefined ? null : (
-          <span className="ml-2 font-mono text-mute">{keys.replace('Shift+', '⇧')}</span>
+          <span className="ml-2 font-mono text-mute">{keyWords(keys)}</span>
         )}
       </Tooltip>
     </TooltipTrigger>

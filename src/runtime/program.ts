@@ -1,6 +1,6 @@
 /**
  * Starting a compiled program's live code, as a host does (§17.3; ir-first design, decision 10):
- * the one host binding (host/binding/index.ts), with a store of the start's own, serves `ista
+ * the one host binding (host/binding.ts), with a store of the start's own, serves `ista
  * build`'s output (`@istalang/ista/live`) and the goldens as a host's runtime serves `ista run`.
  *
  * - A start is given the program's code, compiled once: a built program's when it was built
@@ -19,7 +19,7 @@
  */
 
 import type { KeyedTables } from '../definition/run/run-tables.ts';
-import type { HostBinding, HostEntry, ReportedPanic } from './host/binding/index.ts';
+import type { HostBinding, HostEntry, ReportedPanic } from './host/binding.ts';
 import { EntryWorlds } from './host/entries/entry-worlds.ts';
 import type { StartRequest, StartRun } from './host/entries/live-start.ts';
 import { PacedRun, type PacedTold } from './host/entries/paced-run.ts';

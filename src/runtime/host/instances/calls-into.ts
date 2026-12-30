@@ -21,7 +21,7 @@ import type { ContextCallEnd, InvocationEnd } from '../../run/instances/instance
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Spawning } from '../../run/instances/world.ts';
 import type { Run } from '../../run/run.ts';
-import type { HostBinding } from '../binding/index.ts';
+import type { HostBinding } from '../binding.ts';
 import type { WorldProgram } from '../programs/program.ts';
 import { invocationOf } from './answering.ts';
 import { hostInvocation } from './host-answers.ts';

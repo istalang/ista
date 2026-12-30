@@ -1,7 +1,8 @@
 /**
  * The debugger (docs/arch/playground.md, The record): where the whole stands, said once,
- * then what ran as a tree, and of what is selected its line, its values, its call stack and its
- * saves; last, what stops it: the pace's one switch, and the breakpoints.
+ * then what ran as a tree, and of what is selected its values, its call stack and its saves; last,
+ * what stops it: the pace's one switch, and the breakpoints. Its line is shown where the code is,
+ * beside the panels.
  *
  * - **It reads, the session runs:** the pace is the session's, the position looked at the
  *   page's own (../../view/history/position.ts), and the values are the statement record's, asked as
@@ -19,15 +20,10 @@ import { Fold } from '../../kit/blocks/fold.tsx';
 import { Text } from '../../kit/blocks/layout.tsx';
 import { Row } from '../../kit/blocks/row.tsx';
 import { usePageState } from '../../kit/page-state.ts';
-import { SourceView } from '../../kit/source/source-view.tsx';
-import { libraryOfFile } from '../../kit/words/library-words.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
-import { fileOf, lineWords } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
-import { buildStanding, errorsOf } from '../../view/build.ts';
-import { type CodeLooked, useCodeLooked } from '../../view/history/code-looked.ts';
-import { marksIn } from '../../view/history/line-marks.ts';
+import { buildStanding } from '../../view/build.ts';
 import { intoLibrariesKey, lookedAt } from '../../view/history/position.ts';
 import {
   type StackPlace,
@@ -37,8 +33,6 @@ import {
 } from '../../view/history/stack-asked.ts';
 import { playOn } from '../../view/pace/breakpoints.ts';
 import { canPace } from '../../view/pace/pace.ts';
-import { useMargin } from '../shared/use-margin.ts';
-import { useSource } from '../shared/use-source.ts';
 import { Breakpoints } from './breakpoints.tsx';
 import { Contexts } from './contexts.tsx';
 import { Failure } from './failure.tsx';
@@ -64,67 +58,6 @@ function Section({
     <Fold isOpen={!isFolded} onToggle={() => setFolded(!isFolded)} strong={true} title={title}>
       {children}
     </Fold>
-  );
-}
-
-function Errors({ session }: { readonly session: BaseSession }): ReactNode {
-  const errors = errorsOf(session.now.build);
-  if (errors.length === 0 || session.read === undefined) {
-    return null;
-  }
-  return (
-    <Section name="errors" title={`Errors in your code, ${errors.length}`}>
-      {errors.map(({ message, at }) => (
-        <Row
-          end={at === undefined ? '' : 'Open'}
-          endTone="wait"
-          key={`${at?.path}:${at?.line}:${at?.column}:${message}`}
-          onPress={at === undefined ? undefined : () => session.openSource(at)}
-          title={at === undefined ? 'The program' : lineWords(at.path, at.line)}
-          tone="fail"
-          value={message}
-        />
-      ))}
-    </Section>
-  );
-}
-
-/** The lines around where what is selected stands, where the page shows source read only. */
-function SourceAround({
-  session,
-  module,
-  line,
-  code,
-}: {
-  readonly session: BaseSession;
-  readonly module: string;
-  readonly line: number;
-  readonly code: CodeLooked;
-}): ReactNode {
-  const build = session.now.build?.taken;
-  const file = fileOf(module, build);
-  const library = libraryOfFile(module, build);
-  const source = useSource(session, file);
-  const margin = useMargin(session, module, source?.text);
-  if (file === undefined || source === undefined) {
-    return null;
-  }
-  const whose = library === undefined ? '' : `, ${library}`;
-  const moved = code.old ? '. Lines may have moved' : '';
-  return (
-    <Section name="source" title={`Source, ${file}${whose}${moved}`}>
-      <div className="px-2.5 py-2">
-        <SourceView
-          around={line}
-          boxed={true}
-          {...marksIn(code.marks, module)}
-          {...margin}
-          old={code.old}
-          spans={source.spans}
-          text={source.text}
-        />
-      </div>
-    </Section>
   );
 }
 
@@ -210,7 +143,7 @@ function useStackThere(
   return { stack, none: isAsked ? READING : noStackWords(record, place) };
 }
 
-/** Of what is selected, as it stands or as it stood at the position: its line, values, stack, stops. */
+/** Of what is selected, as it stands or as it stood at the position: its values, stack, stops. */
 function Selected({
   session,
   ran,
@@ -220,7 +153,6 @@ function Selected({
 }): ReactNode {
   const { now } = session;
   const looked = lookedAt(now);
-  const code = useCodeLooked(session);
   const standing = standingOf(ran, now);
   const then = looked && stoodThen(now, looked, ran);
   // What is looked at in the past has not returned or failed yet.
@@ -232,13 +164,9 @@ function Selected({
   const { stack, none } = useStackThere(session, ran, then);
   const nothing = nothingThen(then);
   const frame = shownFrame(stack);
-  const site = frame?.site;
   const { error } = standsNow ?? {};
   return (
     <>
-      {site === undefined ? null : (
-        <SourceAround code={code} line={site.line} module={site.module} session={session} />
-      )}
       {error === undefined ? null : (
         <Section name="error" title="Why it failed">
           <Failure error={error} session={session} />
@@ -280,7 +208,6 @@ export function Debugger({ session }: { readonly session: BaseSession }): ReactN
   const [intoLibraries] = usePageState(intoLibrariesKey, false);
   const status = statusOf(now, {
     looked,
-    hasEditor: session.read === undefined,
     now: time,
     intoLibraries,
   });
@@ -293,7 +220,6 @@ export function Debugger({ session }: { readonly session: BaseSession }): ReactN
         )}
         {status.message === undefined ? null : <Text>{status.message}</Text>}
       </div>
-      <Errors session={session} />
       <Section name="contexts" title="Contexts">
         <Contexts none={noneWords(session)} session={session} />
       </Section>

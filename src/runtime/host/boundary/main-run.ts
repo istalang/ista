@@ -8,7 +8,7 @@
  */
 
 import type { ProgramMain } from '../../../definition/run/program-main.ts';
-import type { ReportedPanic } from '../binding/index.ts';
+import type { ReportedPanic } from '../binding.ts';
 
 /** How a `main` run as a command ended. */
 export type MainEnd =

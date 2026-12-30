@@ -12,9 +12,9 @@
  * - A killed runner is heard no more, whatever was on its way.
  */
 
-import type { RunnerHandle } from '../protocol/runner-channel.ts';
-import type { Told } from '../protocol/runner-told.ts';
-import type { Turn } from '../protocol/runner-turns.ts';
+import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
+import type { Told } from '../protocol/runner/runner-told.ts';
+import type { Turn } from '../protocol/runner/runner-turns.ts';
 
 type Quiet = Extract<Told, { kind: 'quiet' }>;
 type CommandAnswer = Extract<Told, { kind: 'commanded' }>['answer'];

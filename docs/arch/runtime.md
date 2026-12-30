@@ -32,7 +32,7 @@ interpreter; a live run is a run that never commits.
   At an instant timers come due, the instances' fire first and run to their commits, so what a
   context answers because of them reaches a live run before its own timers due then decide what
   waited on both (`DurableWorld.fireDue`).
-- The one `World` is `host/durable-world.ts`, made from the one host binding (`host/binding/index.ts`:
+- The one `World` is `host/durable-world.ts`, made from the one host binding (`host/binding.ts`:
   natives, clock, seed, store, reports, budget). The host runtime makes one per host call that runs
   code, bound to what that call gives (`HostEntry`: its externs, its budget laid over the runtime's
   field by field, each field checked), over the host's store (`host/entries/entry-worlds.ts`); an

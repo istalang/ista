@@ -15,7 +15,7 @@ import type { StepWay } from '../history/stepping.ts';
 import type { JsonText } from './json-text.ts';
 import type { RanBy, TimerNamed } from './ran-by.ts';
 import type { StepsAnswer, VariablesAnswer } from './record/record-protocol.ts';
-import type { Outcome } from './runner-told.ts';
+import type { Outcome } from './runner/runner-told.ts';
 
 /** A place in what a run did: a moment, or a step its moment owns, before it. */
 export interface Place {
@@ -158,7 +158,7 @@ export interface Commands {
     };
     readonly result: undefined;
   };
-  /** In the web: build the workspace's program as of this document version. */
+  /** In the web: build the program as of this version of its texts, the changes the page had made to them. */
   readonly build: { readonly command: { readonly version: number }; readonly result: undefined };
   /** In the web: switch to an example's text and host modules, a clean start. */
   readonly example: { readonly command: { readonly id: string }; readonly result: undefined };

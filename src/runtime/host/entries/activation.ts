@@ -35,7 +35,7 @@ import type { Advanced, Answer, StartOptions, WaitingPoint } from '../../instanc
 import { Refusal } from '../../refusal.ts';
 import { jobServerOf, runtimeHandle } from '../../run/capabilities.ts';
 import type { InstanceStore } from '../../store.ts';
-import type { HostEntry } from '../binding/index.ts';
+import type { HostEntry } from '../binding.ts';
 import { byClockAndHost, runUntil } from '../driving/world-driving.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { Resident } from '../instances/resident.ts';

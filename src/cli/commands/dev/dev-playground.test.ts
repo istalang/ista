@@ -50,7 +50,7 @@ async function started(page = builtPage()) {
 }
 
 describe("a project's playground", () => {
-  it('offers the build of a source file edited on disk, naming the file that changed', async () => {
+  it('offers the build of a source file edited on disk, its files with it', async () => {
     const { page, rewrite, failures } = await started();
     const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
     const main = first.build?.taken?.main ?? '';
@@ -65,10 +65,7 @@ describe("a project's playground", () => {
     );
     expect(offered.build?.offered).toMatchObject({
       number: 2,
-      files: [
-        { path: 'main.ista', module: '/pkg/main', changed: true },
-        { path: 'package.ista', changed: false },
-      ],
+      files: [{ path: 'main.ista', module: '/pkg/main' }, { path: 'package.ista' }],
     });
     expect(offered.build?.taken?.number).toBe(1);
     expect(failures).toEqual([]);

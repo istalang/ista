@@ -42,6 +42,7 @@ import type {
 import type { RunObserver } from '../observer/observer.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
+import type { Recorder } from './compiled/recording/recorder.ts';
 import type { Recording } from './compiled/recording/recording.ts';
 import { CallRefused } from './executions/refused-calls.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';
@@ -109,8 +110,8 @@ export function bindNatives(
   return (index, signature) => {
     const { key, notCompileTime = false } = functions[index] as RunExtern;
     const bound = buildTime && notCompileTime ? undefined : binding.natives[key];
-    const native = (bound ?? refusedCallOf(() => run.traces.nameOf(index, key))) as Native;
-    const { walks = [], makes = false } = costOf(native) ?? {};
+    const implemented = (bound ?? refusedCallOf(() => run.traces.nameOf(index, key))) as Native;
+    const { walks = [], makes = false } = costOf(implemented) ?? {};
     let current: Call = { passed: [], removed: [] };
     let context: FullNativeContext | undefined;
     const references = signature.parameters.flatMap((parameter, at) =>
@@ -118,6 +119,8 @@ export function bindNatives(
     );
     const rebindable = rebindsFunctions(run.tables.purpose);
     const { fuel, recorder } = run;
+    // Chosen as it is bound, so a call of a run nobody listens to asks nothing of a recorder.
+    const native = recorder === undefined ? implemented : recorded(implemented, recorder, index);
     return ((...given: Value[]) => {
       if (rebindable && !run.slots.startsHere(index)) {
         const answer = run.slots.rebound(index, given);
@@ -142,20 +145,25 @@ export function bindNatives(
         capabilities,
         call: () => current,
       });
-      const told = recorder?.native(index, values);
       try {
         const result = native(values, context);
         if (makes) {
           fuel.spend(elementsIn(result));
         }
         // What it built spends as it enters the run, whatever the native (`adoptBuilt`).
-        const adopted = run.lifetimes.adoptBuilt(result, current.removed);
-        recorder?.leave(told, adopted);
-        return adopted;
+        return run.lifetimes.adoptBuilt(result, current.removed);
       } finally {
         current = outer;
       }
     }) as Entry;
+  };
+}
+
+/** `native`, extern `index`'s, its calls told `recorder`. */
+function recorded(native: Native, recorder: Recorder, index: number): Native {
+  return (values, context) => {
+    const told = recorder.native(index, values);
+    return recorder.leave(told, native(values, context));
   };
 }
 

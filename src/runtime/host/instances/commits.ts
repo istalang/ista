@@ -29,7 +29,7 @@ import type { RunObserver } from '../../observer/observer.ts';
 import { parkedFramesOf, traceText } from '../../run/compiled/traces/traces.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
-import type { HostBinding, HostReports } from '../binding/index.ts';
+import type { HostBinding, HostReports } from '../binding.ts';
 import { tracedOf } from '../programs/program.ts';
 import type { Resident } from './resident.ts';
 import { committedState } from './snapshot/committed-state.ts';

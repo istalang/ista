@@ -35,11 +35,10 @@ import { Instance, instanceEnding } from '../run/instances/instances.ts';
 import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
-import type { HostBinding } from './binding/index.ts';
-import type { Recordings } from './binding/recordings.ts';
-import { type RunMade, runSeams, type SharedByRuns } from './binding/run-seams.ts';
+import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
 import { WorldTimers } from './driving/world-timers.ts';
+import type { Recordings } from './entries/recordings.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
 import { readBackCalls } from './instances/host-answers.ts';
@@ -52,6 +51,7 @@ import { LiveSeeds } from './live-runs/live-seeds.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 import type { KnownPrograms, ReadSnapshot } from './programs/known-programs.ts';
 import type { WorldProgram } from './programs/program.ts';
+import { type RunMade, runSeams, type SharedByRuns } from './programs/run-seams.ts';
 import { apartWorld, settled } from './programs/translation/settle.ts';
 
 /** How a world runs, beyond its binding. */

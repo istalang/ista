@@ -15,6 +15,17 @@ type Build = EventOf<'build'>;
 export const errorsOf = (build: Build | undefined): Build['diagnostics'] =>
   (build?.diagnostics ?? []).filter(({ severity }) => severity === 'error');
 
+/** How many errors the code of each file has, by the path the build names it. */
+export function errorsByFile(build: Build | undefined): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const { at } of errorsOf(build)) {
+    if (at !== undefined) {
+      counts.set(at.path, (counts.get(at.path) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
 export type BuildStanding =
   | { readonly kind: 'compiling'; readonly number: number }
   /** No build to use: the code has errors, and none was made before. */

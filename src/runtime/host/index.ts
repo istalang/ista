@@ -17,7 +17,7 @@
  */
 
 import type { EncodedDefinition } from '../../definition/definition.ts';
-import type { HostBinding } from './binding/index.ts';
+import type { HostBinding } from './binding.ts';
 import { EntryWorlds } from './entries/entry-worlds.ts';
 import { type InstanceCalls, instanceCalls } from './entries/instance-calls.ts';
 import { type DeployedProgram, deployed } from './entries/programs.ts';

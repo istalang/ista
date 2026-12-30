@@ -32,9 +32,10 @@ What a playground is: `docs/arch/playground.md`; a plug-in and its panels:
   stands, how the run and the build stand, what a selection covers, the timers and calls waiting,
   a run's stretches and the position looked at, and the session a built-in panel gets
   (`base-session.ts`).
-- `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message,
-  tabs and open panels, timeline. Its mode is what `source` is: an editor (a shell's), or a reader
-  of the project's files.
+- `frame/`: the page around a session, `Frame({ view, loadPanel, source })`: header, one message
+  (`message/`), the code (`code/`: the files in the explorer, the tabs open, the file shown), the
+  panels (`dock/`), the timeline, each as large as the person made it (`layout/`). Its mode is what
+  `source` is: the project's files edited (a web page's), or a reader of them (`ista dev`'s).
 - `local/`: the page `ista dev` serves, and how it loads a panel.
 - `build/`: what the build writes for `ista dev`.
 
@@ -72,10 +73,23 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   (F8 plays and pauses, F9 the next context, F10 over, Shift+F10 back, F11 into, Shift+F11 out), wherever
   on the page the keyboard is. "Step into libraries", there where the program links one, changes
   into alone. A step that stopped short says why in the page's one message.
+- **Files open as in VS Code** (`frame/code/open-files.ts`): one looked at (pressed once, or a line
+  of it gone to) takes the one preview tab, its name in italics; edited or pressed twice it stays.
+  Each tab keeps its scroll, and its undo where it is edited. ⌘B, Ctrl+B elsewhere, opens and
+  closes the explorer: the project's tree, then a section per library, folded and read only.
+- **Files are made, renamed and deleted in a web page alone,** a deletion asked first. `main.ista`,
+  where the program begins, is neither renamed nor deleted; a file renamed begins its undo anew.
+  `ista dev`'s page writes no file.
+- **A breakpoint is its file's:** drawn on its line as the file's own text goes on, kept by the
+  browser with the files, set again under a file's new name and gone with a deleted one
+  (`web/editor/breakpoints/project-breakpoints.ts`).
+- **The page is divided by hand:** the explorer, the panels and the timeline by their edges, or by
+  the arrow keys on one; a second press gives the page's own size back. The browser keeps the sizes
+  (`frame/layout/sizes.ts`). At a phone's width none of it applies, and the explorer is a drawer.
 - **The code is always the line stood on,** the present's too, the person's or a library's: a
   library's file is read only and says whose it is (`library orm 0.3.1`), as a row of a save or an
   await made there does. A link's line is marked as one, until the page or the program moves on.
-  Where the program stands nowhere, the editor shows the program again.
+  Where the program stands nowhere, the file shown before it led elsewhere is shown again.
 - **A form asks once:** an optional typed as text is one field, empty for none; a struct that is
   all a form asks for is the form's own fields.
 - **The selection** is one start or context with every context it started, or everything; a tab
@@ -86,7 +100,7 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   the clock starts at the real time and is read against a person's own watch.
 - **The pace can be set before a first start,** in the debugger's Pause box; playing, the clock
   stays about a second before it jumps to a timer, so a run can be followed.
-- **The page's fonts are the frame's** (`frame/fonts.ts`): Geist and Geist Mono, added to the
+- **The page's fonts are the frame's** (`frame/browser/fonts.ts`): Geist and Geist Mono, added to the
   document by the frame itself, so a page of anyone's has them.
 - **What the page's own source asks** (an example about to replace edited code) is the one
   message under the header while it stands, before the frame's own.
@@ -123,6 +137,10 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
   must travel as typed; neither draws a tagged enum (`oneOf` over `_type`) as a choice of
   variants without a custom widget for every kind; and each brings a validator and a theme the
   page has no use for.
+- **The edges between the parts: hand-written** (`frame/layout/edge.tsx`, `sized.tsx`).
+  `react-resizable-panels` was weighed and left: it sizes every panel of a group itself, always,
+  where a part here is as the page's own styles have it (the timeline as high as its bar and
+  tracks) until a person drags it, and at a phone's width nothing is split at all.
 - **Long lists: none.** Logs show the latest 500 lines with a way to the earlier ones; a
   virtualizer earns its place when a list must scroll through all of a long run.
 - **Class names for `ista dev`: `@tailwindcss/oxide`,** Tailwind's own scanner, so the names the
@@ -143,17 +161,21 @@ What the page says and does whatever the panel, each read once (`view/`, `kit/wo
 - **An example may be a project,** not one text: `files` gives what lies beside the editor's
   module (its package's manifest and lock, its other modules, a library it links, by paths from
   the package's folder), and `linked` the host modules of each package it links, by its mount
-  (`web/examples/examples.ts`; `examples/orm/page/` is one). The editor still holds one module.
+  (`web/examples/examples.ts`; `examples/orm/page/` is one). The package's own files are edited;
+  a library's are read only.
   Its host modules are the ones the example names, never the ones a manifest among its files
   lists: a page has no disk to find those on, and may run a program with other ones.
 - **Builds are made as `ista dev` makes them** (the toolchain's `ProgramBuilds`): every module of
   the project is a file of the build, one alike the last is not made, and a source is served by
-  the path the build names it. A source line gone to is shown in the editor
-  (`web/source-lines.ts`): the program's where it stands, another file's read only, with a way
-  back to the program.
-- **The editor is the one writer of the text.** It sends ranged edits to the language server; a
-  build is asked of a document version and waits for the server to hold it. Opening an example is
-  the editor's own edit, after the session is told whose host modules the next build lists.
+  the path the build names it.
+- **The editor is the one writer of the files.** Every file of the project is a document of the
+  editor's from the start (`web/editor/project-documents.ts`), so making, renaming and deleting one
+  reach the language server as an edit does, on one ordered channel. A build is asked for by how many
+  changes were sent and waits until the server heard as many: no document's own version tells of
+  another's. Opening an example replaces the documents, after the session is told whose host modules
+  the next build lists.
+- **The browser keeps the edited files** (`web/examples/kept-code.ts`), empty folders with them, as
+  each change is made.
 - **Monaco with its own language-server client** (`web/editor/`), coloured by the server's
   semantic tokens in the design's colours, read where the editor stands in the frame, so it
   follows the frame's theme; Monaco's own worker is an entry (`web/editor/editor.worker.ts`).

@@ -9,7 +9,7 @@
 
 import { Worker } from 'node:worker_threads';
 import { neighbourModule } from '../../foundation/language/names/module-addresses.ts';
-import type { RunnerHandle } from '../protocol/runner-channel.ts';
+import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
 import { runnerAt } from './runner-handle.ts';
 
 /** A new runner in a thread of its own. */

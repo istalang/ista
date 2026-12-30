@@ -4,7 +4,7 @@
  * at a time each, wakes each when its timer is due or an instance it awaits has ended, and tells
  * of the ones only an operator moves on.
  *
- * - **Over the runtime's own seams** (runtime/host/binding/index.ts): the store and the clock come
+ * - **Over the runtime's own seams** (runtime/host/binding.ts): the store and the clock come
  *   in, and it reaches no Node built-in, so a browser runs it as a process does.
  * - **An instance runs the program that began it** while that one is deployed, a new one the
  *   newest unless its call names another, so several builds, or several apps, share one host.
@@ -21,7 +21,7 @@
 import type { EncodedDefinition } from '../definition/definition.ts';
 import { FormatError } from '../definition/formats/format.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
-import type { HostBinding } from '../runtime/host/binding/index.ts';
+import type { HostBinding } from '../runtime/host/binding.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { Activation, HostContextCall } from '../runtime/host/entries/activation.ts';
 import type { DeployedProgram } from '../runtime/host/entries/programs.ts';

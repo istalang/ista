@@ -54,7 +54,7 @@ const linesIn = (build: BuildHeld | undefined, module: string) =>
   build === undefined ? undefined : statementLinesOf(build.record).get(module);
 
 const textIn = (build: BuildHeld | undefined, module: string): string | undefined =>
-  build?.files?.find((file) => file.module === module)?.text;
+  build?.project?.files.find((file) => file.module === module)?.text;
 
 /** `asked` on the first line from its own that a statement of `build` begins on. */
 function placed(asked: Breakpoint, build: BuildHeld | undefined): BreakpointShown {
@@ -180,7 +180,7 @@ export class Breakpoints {
         columns.set(`${module}:${line}`, linesIn(build, module)?.get(line));
       }
       const libraries = new Set(
-        build.files?.filter(({ whose }) => whose === 'library').map(({ module }) => module),
+        build.project?.files.filter(({ whose }) => whose === 'library').map(({ module }) => module),
       );
       this.#stops = {
         build,

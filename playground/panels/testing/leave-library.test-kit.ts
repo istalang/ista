@@ -9,7 +9,7 @@ import { dawn, site, stoodAfter, timerDue, welcomeStop } from './leave-history.t
 
 type Moment = EventOf<'moment'>;
 
-const { taken } = builds.ready;
+const { taken, project } = builds.ready;
 
 /** The library's one file, as the build lists it. */
 export const jobs = { path: '../kit/jobs.ista', module: '/lib/kit/jobs' } as const;
@@ -45,18 +45,21 @@ const awaitedTimer = { kind: 'awaited', on: [timer] } as const;
 const welcomeLine = 18;
 
 /** The build with the library's file among its own, before anything ran. */
-export const linking: EventOf<'build'> = {
+const packages = {
+  ...taken.interface.packages,
+  '/lib/kit': { name: 'example.com/acme/kit', version: '1.2.0', links: {} },
+};
+const linking: EventOf<'build'> = {
   ...builds.ready,
+  project: {
+    ...project,
+    packages,
+    files: [...project.files, { ...jobs, whose: 'library' as const }],
+  },
   taken: {
     ...taken,
-    interface: {
-      ...taken.interface,
-      packages: {
-        ...taken.interface.packages,
-        '/lib/kit': { name: 'example.com/acme/kit', version: '1.2.0', links: {} },
-      },
-    },
-    files: [...(taken.files ?? []), { ...jobs, changed: false, whose: 'library' }],
+    interface: { ...taken.interface, packages },
+    files: [...(taken.files ?? []), { ...jobs, whose: 'library' as const }],
   },
 };
 

@@ -7,7 +7,7 @@ import type { View } from '@istalang/ista/playground';
 import { type ReactNode, useState } from 'react';
 import { emptyPageState, PageStateContext } from '../../kit/page-state.ts';
 import { usePlayground } from '../../kit/session/use-playground.ts';
-import { baseSessionOf, type ReadSource } from '../../view/base-session.ts';
+import { baseSessionOf } from '../../view/base-session.ts';
 import type { BasePanel } from '../built-in.ts';
 
 /** The panel over the view, with the page state a frame gives it. */
@@ -15,14 +15,12 @@ export function Alone({
   panel,
   id,
   view,
-  read,
   say,
 }: {
   readonly panel: BasePanel;
   /** The id the frame lists it under: what it is opened at. */
   readonly id: string | undefined;
   readonly view: View;
-  readonly read: ReadSource | undefined;
   readonly say: (note: string) => void;
 }): ReactNode {
   usePlayground(view);
@@ -30,7 +28,7 @@ export function Alone({
   const Panel = panel.default;
   return (
     <PageStateContext value={state}>
-      <Panel session={baseSessionOf(view, id, { read, say })} />
+      <Panel session={baseSessionOf(view, id, { say })} />
     </PageStateContext>
   );
 }

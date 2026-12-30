@@ -119,7 +119,7 @@ never says which.
 | `stepTo { way, of, from?, libraries }` | a debugger's step (P5b reopened): `way` is `back`, `over`, `into`, `out` within the stream of `of`, or `context`, the next line another runs (a library's counts only with `libraries`: a wait resumed on its line to wait again is passed over); `from` a `Place { moment, step? }`, `libraries` whether an into stops at a library's lines. It pauses the program. Answered `{ place, short?, call? }`: at once where what already ran holds the place, else once the run came to it, paused there. `short` says why it came to none, `place` then the newest of `of`: `person` (what it steps waits for the person: by its own waits where nothing else among them can come, through the contexts it awaits for any call open for the person, even beside a timer; `call` names that call), `nothing` (nothing is left to let through), `left` (the person did something else to the pace). `context`, where `of` is held back so by another's call, stands where that one waits, nothing run. `back` from the first line is refused |
 | `places { after, libraries }` | every place there is to look at (§7.3): `{ stretches }`, each `{ moment, places, ran }`, `moment` the first of its stretch, `places` in order, `ran` whether it began a line; those of the stretches that a moment after the one numbered `after` is of, all with −1. A library's lines only with `libraries` |
 | `clock { by \| to \| timer }` | move the clock by hand |
-| `build { version }`, `example { id }` | web only: build the workspace's program as of that document version; switch to an example's text and host modules, a clean start |
+| `build { version }`, `example { id }` | web only: build the program as of that version of its texts (how many changes the page made to them, P5h); switch to an example's text and host modules, a clean start |
 | `source { file }` | local only: answered with the text and its highlighted spans |
 | `stop`, `takeBuild`, `tryAgain` | kill the runner; switch to the offered build; a new runner after a refused start |
 | `standIn { id, command }` | to a host half; answered |
@@ -127,7 +127,7 @@ never says which.
 
 | Event | Carries |
 | --- | --- |
-| `build` | number, diagnostics, interface, offered or taken, stale; locally the files and which changed since the running build |
+| `build` | number, diagnostics, interface, offered or taken, stale; its files; `project`: the entry, files and packages as last read, whatever came of the build |
 | `run` | none, playing, paused or ended (how), build, busy since |
 | `next` | what one step would let through, and the held queue |
 | `start`, `context` | two kinds, never one: name, state, result or error, and **its waits** (kind, since, until, line, the panel each belongs to, and the `frame` of its stream's record it stands in, which `variables` reads the stack of); a start's function, a context's parent (a ref). A context says the `function` it runs and its first `input` once its record told them: the function a block of one call calls, with what that call gave it; any other block by its own name, with no input. No `wait` event: a wait is told with what waits |
@@ -671,6 +671,6 @@ as waiting. Whether a call can be answered is asked of the present alone (`waits
 - **`stepTo`** answers with a hit's place where one is on its way: after `after`, where the page
   looks, else after `from`, where the context stepped stands.
 - **Command `built { module }`** gives the text of a file in the newest build that can run, which a
-  breakpoint's line is of. `BuildMade.files` carry `text`, by which a
-  change is told too (their `digest` is gone), never told to a page otherwise.
+  breakpoint's line is of. `BuildMade.project.files` carry `text`,
+  never told to a page otherwise.
 - `linesMoved(from, to)`, which gives where a line went, is exported for an editor's text that went on since.

@@ -1,5 +1,5 @@
 /**
- * A run's fuel (§14, *Budgets*; host/binding/index.ts `Budget`): what one step of it may still
+ * A run's fuel (§14, *Budgets*; host/binding.ts `Budget`): what one step of it may still
  * spend.
  *
  * - **What spends it.** Compiled code spends a unit as each entry starts running, a call or a frame

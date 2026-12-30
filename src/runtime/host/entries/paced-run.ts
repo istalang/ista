@@ -31,7 +31,7 @@ import type { WorldProgram } from '../programs/program.ts';
 import { called, type HostContextCall, servingJobs } from './activation.ts';
 import { endOf, type Started, type StartRequest, starting } from './live-start.ts';
 
-/** What a paced run tells its host, beside what its world reports (../binding/index.ts). */
+/** What a paced run tells its host, beside what its world reports (../binding.ts). */
 export interface PacedTold {
   /**
    * A start ended, by its name; `returned` is what it gave as its run's record shows a value, at a result's own size, none

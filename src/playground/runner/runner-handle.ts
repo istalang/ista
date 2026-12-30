@@ -5,9 +5,9 @@
  * what its place does to stop an endless loop, and a place may fail as it ends.
  */
 
-import type { RunnerHandle } from '../protocol/runner-channel.ts';
-import type { Told } from '../protocol/runner-told.ts';
-import type { Ask } from '../protocol/runner-turns.ts';
+import type { RunnerHandle } from '../protocol/runner/runner-channel.ts';
+import type { Told } from '../protocol/runner/runner-told.ts';
+import type { Ask } from '../protocol/runner/runner-turns.ts';
 
 /** Where a runner runs, as its handle reaches it. */
 export interface RunnerPlace {

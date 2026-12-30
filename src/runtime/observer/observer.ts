@@ -1,5 +1,5 @@
 /**
- * What a host that watches a run hears of it (host/binding/index.ts `HostBinding.observer`): a
+ * What a host that watches a run hears of it (host/binding.ts `HostBinding.observer`): a
  * playground's runner, or whatever shows a person where a program stands. Any other host gives
  * none, and a run then collects nothing for one.
  *

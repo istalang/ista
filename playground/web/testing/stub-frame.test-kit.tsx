@@ -111,6 +111,25 @@ function standing({ build, run }: Viewed): { readonly build: string; readonly ru
   };
 }
 
+/** The file the editor shows, and whether it is one of the project's own, which alone are edited. */
+function Shown({ source: { open, files } }: Pick<WebFrameProps, 'source'>) {
+  const { shown } = useSyncExternalStore(open.subscribe, open.get);
+  const listed = useSyncExternalStore(files.subscribe, files.get);
+  return (
+    <output aria-label="Shown">
+      {shown === undefined || listed.files.includes(shown) ? shown : `${shown}, read only`}
+    </output>
+  );
+}
+
+/** The code as it is with nothing run: what a line gone to needs of the frame. */
+const nothingRun = {
+  marks: { byModule: new Map() },
+  at: undefined,
+  old: false,
+  isRead: true,
+} as const;
+
 export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
   const viewed = useSyncExternalStore(view.subscribe, view.get);
   const main = viewed.build?.taken?.main;
@@ -121,17 +140,11 @@ export function StubFrame({ view, loadPanel, source }: WebFrameProps) {
     view.send({ kind: 'stop' });
   }, [view]);
   const stands = standing(viewed);
+  useEffect(() => source.look(nothingRun));
   return (
     <div className="grid h-screen grid-cols-2 gap-2">
       <section aria-label="Editor" className="h-full min-h-96">
-        {source.back === undefined ? null : (
-          <p>
-            {`${source.file}, read only`}
-            <button onClick={source.back.press} type="button">
-              {source.back.title}
-            </button>
-          </p>
-        )}
+        <Shown source={source} />
         {source.editor}
       </section>
       <div className="flex flex-col gap-2 overflow-auto">

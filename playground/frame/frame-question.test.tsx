@@ -8,15 +8,17 @@
 import { cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { builds, waiting } from '../panels/testing/leave.test-kit.ts';
-import type { FrameSource, SourceQuestion } from './frame.tsx';
+import { editedSource } from './code/edited-source.test-kit.ts';
+import type { FrameSource } from './frame.tsx';
 import { button, framed, message } from './framed.test-kit.tsx';
+import type { SourceQuestion } from './message/message.tsx';
 
 afterEach(cleanup);
 
 const WORDS = 'Opening “Order” replaces the code you edited, and starts clean.';
 
 const asking = (question: SourceQuestion): FrameSource => ({
-  editor: <textarea aria-label="Editor" />,
+  ...editedSource(),
   question,
 });
 
@@ -41,7 +43,7 @@ describe('the frame, asked a question by its source', () => {
   });
 
   it('says its own message once nothing is asked', () => {
-    framed([...waiting, builds.behind], { editor: <textarea aria-label="Editor" /> });
+    framed([...waiting, builds.behind], editedSource());
     expect(message()).toContain('You are still using build 1');
   });
 

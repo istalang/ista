@@ -225,7 +225,13 @@ describe("the Database panel's statements", () => {
     expect(did).toEqual([
       {
         kind: 'openSource',
-        location: { function: '/pkg/main.main', module: '/pkg/main', line: 12, column: 3 },
+        location: {
+          function: '/pkg/main.main',
+          module: '/pkg/main',
+          line: 12,
+          column: 3,
+          whose: 'author',
+        },
       },
       { kind: 'select', selection: purchase },
     ]);

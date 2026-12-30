@@ -20,8 +20,11 @@ export type TraceLine =
 export const frameLine = (function_: string, location: string): string =>
   `at ${function_} (${location})`;
 
-/** A function is named up to the first ` (`: no name a build gives holds one. */
-const frame = /^at (?<function>.+?) \((?<module>.+):(?<line>\d+):(?<column>\d+)\)$/u;
+/**
+ * A function is named up to the first ` (`: no name a build gives holds one. A path may hold any of the
+ * other line terminators, which end no line of a trace.
+ */
+const frame = /^at (?<function>.+?) \((?<module>.+):(?<line>\d+):(?<column>\d+)\)$/su;
 
 function lineRead(text: string): TraceLine {
   const { function: function_, module, line, column } = frame.exec(text)?.groups ?? {};

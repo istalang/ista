@@ -5,10 +5,10 @@
  * **A session's line is of the newest build's text,** and the code shown may be of another: an
  * editor's typed since, a project's file as it stands while no build of it works. So each is drawn
  * where its line is in the text shown, and a press is told as the line it is in the build
- * (`dotsOver`, `lineBuilt`), by the lines the two texts share.
+ * (`dotsOver`, `pressedAt`), by the lines the two texts share.
  */
 
-import { linesMoved, type Viewed } from '@istalang/ista/playground';
+import { type CommandOf, linesMoved, type Viewed } from '@istalang/ista/playground';
 import type { BreakpointDot } from '../../kit/source/breakpoint-dot.ts';
 import { type BaseSession, tell } from '../base-session.ts';
 import { type Looked, lookedAt } from '../history/position.ts';
@@ -35,17 +35,23 @@ export function dotsOver(dots: Dots, built: string | undefined, shown: string): 
   return dots.size === 0 ? dots : new Map([...dots].map(([line, dot]) => [moved(line), dot]));
 }
 
-/** The line of the text `built` that the line `line` of `shown` is; itself with nothing built. */
-export const lineBuilt = (line: number, shown: string, built: string | undefined): number =>
-  linesMoved(shown, built ?? shown)(line);
-
-/** With a line of `module`: the text `shown` it is of, where nothing is `built` to say it by. */
-export const textGiven = (
+/**
+ * What a press beside the line `line` of `shown` asks of the session: the line it is in the text
+ * `built`; with nothing built, itself, and the text it is of with it.
+ */
+export function pressedAt(
   module: string,
-  shown: string,
-  built: string | undefined,
-): { readonly texts?: Readonly<Record<string, string>> } =>
-  built === undefined ? { texts: { [module]: shown } } : {};
+  line: number,
+  { shown, built }: { readonly shown: string; readonly built: string | undefined },
+): CommandOf<'breakpoint'> {
+  return {
+    kind: 'breakpoint',
+    module,
+    line: linesMoved(shown, built ?? shown)(line),
+    change: 'toggle',
+    ...(built === undefined && { texts: { [module]: shown } }),
+  };
+}
 
 /** The run standing at a breakpoint, in the word every place says it by. */
 export const AT_BREAKPOINT = 'At a breakpoint';

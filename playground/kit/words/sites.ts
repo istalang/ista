@@ -11,22 +11,34 @@ export function mayHaveMoved({ build }: Pick<Viewed, 'build'>): boolean {
 }
 
 /**
- * The files the page can name: those of the build in use, and those a build's errors are in, which
- * are all there is before any build works.
+ * The files the page can name: those of the build in use, whose lines what runs names, then the
+ * project's as it was last read, which are all there is before any build works.
  */
-export function filesNamed({
+function filesNamed({
   build,
 }: Pick<Viewed, 'build'>): readonly { readonly path: string; readonly module: string }[] {
-  const inErrors = (build?.diagnostics ?? []).flatMap(({ at }) => (at === undefined ? [] : [at]));
-  return [...(build?.taken?.files ?? []), ...inErrors];
+  return [...(build?.taken?.files ?? []), ...(build?.project?.files ?? [])];
 }
+
+/** The module of the file at `path`, where the page can name it. */
+export const moduleShown = (
+  path: string | undefined,
+  viewed: Pick<Viewed, 'build'>,
+): string | undefined => filesNamed(viewed).find((file) => file.path === path)?.module;
+
+/** The file of the module `module`, where the page can name it. */
+export const fileShown = (module: string, viewed: Pick<Viewed, 'build'>): string | undefined =>
+  filesNamed(viewed).find((file) => file.module === module)?.path;
 
 /** The source file of the module `module`, where the build lists its files. */
 export function fileOf(module: string, build: BuildShown | undefined): string | undefined {
   return build?.files?.find((file) => file.module === module)?.path;
 }
 
-const folders = /^.*\//u;
+const folders = /^.*[/:]/u;
+
+/** The name of the file at `path`, or at a document's address, without where it lies. */
+export const fileName = (path: string): string => path.replace(folders, '');
 
 /** A source line as a link names it: its file and line, or its module's name where no file is known. */
 export function siteWords(site: Site, build: BuildShown | undefined): string {
@@ -34,5 +46,4 @@ export function siteWords(site: Site, build: BuildShown | undefined): string {
 }
 
 /** The line `line` of the file at `path`, as a link names it: the file by its name alone. */
-export const lineWords = (path: string, line: number): string =>
-  `${path.replace(folders, '')}:${line}`;
+export const lineWords = (path: string, line: number): string => `${fileName(path)}:${line}`;

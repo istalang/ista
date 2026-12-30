@@ -11,7 +11,7 @@
 import type { EncodedDefinition } from '../definition/definition.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
-import type { HostBinding, HostEntry } from './host/binding/index.ts';
+import type { HostBinding, HostEntry } from './host/binding.ts';
 import type { HostExterns } from './host/boundary/host-natives.ts';
 import type { Activation } from './host/entries/activation.ts';
 import type { DeployedProgram } from './host/entries/programs.ts';

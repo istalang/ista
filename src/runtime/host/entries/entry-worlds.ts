@@ -10,17 +10,17 @@
  *   when is the host's to serialize (an activation's lease).
  * - **Live seeds** are counted across every world (live-runs/live-seeds.ts), so two starts under
  *   one name draw apart whichever worlds run them; so is the record of a watched runtime's runs
- *   kept (host/binding/recordings.ts).
+ *   kept (host/entries/recordings.ts).
  */
 
 import type { LogRecord } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
-import type { Budget, HostBinding, HostEntry } from '../binding/index.ts';
-import { Recordings } from '../binding/recordings.ts';
+import type { Budget, HostBinding, HostEntry } from '../binding.ts';
 import { DurableWorld } from '../durable-world.ts';
 import { LiveSeeds } from '../live-runs/live-seeds.ts';
 import type { KnownPrograms } from '../programs/known-programs.ts';
 import type { WorldProgram } from '../programs/program.ts';
+import { Recordings } from './recordings.ts';
 
 /**
  * How a world differs from the runtime's binding beyond its entry's: the one instance it runs, with

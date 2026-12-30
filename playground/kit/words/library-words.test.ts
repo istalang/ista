@@ -1,7 +1,8 @@
 /** Whose a library's code is said to be: its package and version, as the program's interface lists them. */
 
+import type { EventOf } from '@istalang/ista/playground';
 import { describe, expect, it } from 'vitest';
-import { libraryWords } from './library-words.ts';
+import { libraryOfFile, libraryWords } from './library-words.ts';
 
 const of = (name: string, version: string) => ({ name, version, links: {} });
 
@@ -31,5 +32,26 @@ describe("a library's module", () => {
 
   it('is a library alone while no interface is known', () => {
     expect(libraryWords('/lib/orm/query')).toBe('library');
+  });
+});
+
+describe("a file's library", () => {
+  const module = '/lib/orm/query';
+  const files = [
+    { path: 'main.ista', module: '/pkg/main', whose: 'author' },
+    { path: '../orm/query.ista', module, whose: 'library' },
+  ] as const;
+  const project = { entry: '/pkg/main', packages, files };
+  const none = { ...project, packages: {}, files: [] };
+  type Build = Pick<EventOf<'build'>, 'taken' | 'project'>;
+  const taken = { files, interface: { packages } } as unknown as Build['taken'];
+
+  it('is said while no build works, and none of the project’s own', () => {
+    expect(libraryOfFile(module, { taken: undefined, project })).toBe('library orm 0.3.1');
+    expect(libraryOfFile('/pkg/main', { taken: undefined, project })).toBeUndefined();
+  });
+
+  it('is said of the build that runs once the project links it no more', () => {
+    expect(libraryOfFile(module, { taken, project: none })).toBe('library orm 0.3.1');
   });
 });

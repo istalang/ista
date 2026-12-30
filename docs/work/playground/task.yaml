@@ -11,70 +11,70 @@ phases:
     worktree: own
   - id: p1c
     title: Session core
-    needs: [p1a, p1b, p1e]
+    needs: [p5h]
   - id: p1d
     title: The UI workspace
     needs: [p0]
     worktree: own
   - id: p1e
     title: The language server off Node
-    needs: [p0]
+    needs: [p5h]
     worktree: own
   - id: p2a
     title: Page kit and built-in panels
-    needs: [p1c, p1d]
+    needs: [p1a, p1b, p1d]
     worktree: own
   - id: p2b
     title: ista dev
-    needs: [p1c, p1d]
+    needs: [p5h]
     worktree: own
   - id: p2c
     title: Web shell
-    needs: [p1c, p1d]
+    needs: [p4b, p5a, p5b, p3]
     worktree: own
   - id: p3
     title: Database plug-in in the ORM example
-    needs: [p2a, p2b, p2c]
+    needs: [p5f, p2b]
   - id: p4a
     title: A build that records
-    needs: [p0]
+    needs: [p5h]
     worktree: own
   - id: p4b
     title: The record in the session
-    needs: [p1c, p4a]
+    needs: [p5f]
     worktree: own
   - id: p5a
     title: Moments, states and starts
-    needs: [p4b]
+    needs: [p5f]
     worktree: own
   - id: p5b
     title: Time shown, timeline, debugger and code
-    needs: [p5a]
+    needs: [p5f]
     worktree: own
   - id: p5c
     title: Names and values as Ista writes them
-    needs: [p4b]
+    needs: [p2a]
     worktree: own
   - id: p5d
     title: Examples a person can follow
-    needs: [p2c]
+    needs: [p2a]
     worktree: own
   - id: p5e
     title: Panels against their artboards
-    needs: [p3]
+    needs: [p5h]
     worktree: own
   - id: p5f
     title: The commit says what ran
-    needs: [p5a]
+    needs: [p4a, p1c, p5e, p1e]
     worktree: own
   - id: p5g
     title: Breakpoints
-    needs: [p5b]
+    needs: [p2a]
     worktree: own
   - id: p5h
     title: Files, tabs and sizes
-    needs: [p2c, p5b, p5e]
+    needs: [p5c, p5d, p5g]
     worktree: own
   - id: p6
     title: Debts
-    needs: [p5b, p5c, p5d, p5e, p5f, p5g, p5h]
+    needs: [p2c]

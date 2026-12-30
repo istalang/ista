@@ -241,9 +241,15 @@
       }
     },
     {
-      // A tree's row is indented by how deep it is, and a timeline's bars and marks stand where
-      // their events are: values per drawing, which only a style attribute can hold.
-      "includes": ["playground/kit/blocks/row.tsx", "playground/frame/timeline/{ruler,tracks}.tsx"],
+      // A tree's row is indented by how deep it is, a timeline's bars and marks stand where their
+      // events are, and a part of the page is as large as a person dragged it: values per drawing,
+      // which only a style attribute can hold.
+      "includes": [
+        "playground/kit/blocks/row.tsx",
+        "playground/frame/code/explorer/tree-row.tsx",
+        "playground/frame/layout/sized.tsx",
+        "playground/frame/timeline/{ruler,tracks}.tsx"
+      ],
       "linter": { "rules": { "style": { "noInlineStyles": "off" } } }
     },
     {
@@ -374,6 +380,8 @@
         "playground/browser.test-kit.ts",
         "playground/frame/frame-driven.test-kit.ts",
         "playground/frame/both-shells.test-kit.ts",
+        "playground/frame/code/code-driven.test-kit.ts",
+        "playground/frame/code-in-shells.test-kit.ts",
         "playground/frame/line-dragged.test-kit.ts",
         "playground/frame/loop-stopped.test-kit.ts",
         "playground/frame/places-walked.test-kit.ts",
