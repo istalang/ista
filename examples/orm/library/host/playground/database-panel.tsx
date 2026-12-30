@@ -9,13 +9,13 @@
  */
 
 import type { PanelReport, PanelSession } from '@istalang/ista/playground';
-import { counted } from '@istalang/ista/playground';
 import {
   Badge,
   Blocks,
   Button,
   Card,
   type Column,
+  counted,
   Elsewhere,
   Empty,
   ErrorBox,

@@ -8,6 +8,8 @@
  * entry's one barrel (biome.jsonc), and nothing inside the workspace imports through it.
  */
 
+// A count in words is the package's, which a host half takes there; a panel takes it here.
+export { counted } from '@istalang/ista/playground';
 export {
   Badge,
   type BadgeTone,
