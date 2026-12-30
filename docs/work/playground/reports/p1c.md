@@ -198,3 +198,13 @@ REVIEW: phase p1c (recheck 4, bcd80ce413) — VERDICT: approve. The fix is at th
 #228736:
 
 REVIEW: phase p1c (recheck 6, 976a5380bc + 5fb691b637) — VERDICT: approve. The two cases (a module about to answer vs a call whose deadline is the timer ahead) cannot be told apart from outside, so a bounded real-time stay is an honest answer, it is a seam (0 in tests, so they stay deterministic), both cases are tested, banner and arch doc say what a slow module gets. #after unifying the one-shot wait with #lingered is good. Non-blocking, validate yourself: (1) Pacing now holds two "stay a moment before the clock moves" machines of different shapes: #jump ({due} | {callOff}) for lingers, and #stopWaiting + #waitedFor for answersWithin. Same idea, a stay that is waited once then due; one small unit (stayed(key, ms) -> boolean, called off together) would carry both and shrink pace(). Worth doing when either is next touched. (2) #stopWaiting is called off only by close(): when every awaited call is answered early the timer still fires, marks calls already done and paces once more. Harmless, but a call made inside that leftover window rides the old timer (closure `calls` excludes it), so its stay is the remainder plus a full one. Calling it off when #staysForAnswers finds nothing left keeps one wait per call. (3) The outcome now depends on wall-clock speed of a host module (>1s answers late, its timers fire at the present). Stated in the doc; a page gets no sign it happened. If that matters to a person debugging a slow service, it is the same missing fact as before: the clock event does not say it is on its way.
+
+After the debts were paid, verbatim:
+
+QA (legi) #228826:
+
+P1c re-examined: pass, herd verdict p1c approve recorded. 9e6fcbb1a4 keeps the behaviour my findings asked for (deadline fires, bounded stay per call); src/playground quick tier 169 green, typecheck and lint clean. The docs commits need nothing of me.
+
+REVIEW (rose) #228794, its note answered by a corrected comment, approved again (#228807):
+
+REVIEW: phase p1c (recheck 7, 9e6fcbb1a4 + docs) — VERDICT: approve. Stays is the one unit for both waits, keyed by reason, called off when its reason is gone (tested), and the banner states why no event tells the target. Nothing blocking. One note to validate: Stays.clear() also forgets stays that are over, and pause() clears, so pause then play then a second move stays a whole second again for the same never-answering call ("once" holds only without a pause between). A second at most; fine to leave, but the banner line "each is stayed for once" is true per clear, not per run.
