@@ -52,8 +52,8 @@ export interface EditedSource {
   readonly editor: ReactNode;
   /** The file the editor shows, by its name. */
   readonly file?: string;
-  /** The module of that file, as the build names it; none where it lists none. */
-  readonly module?: string | undefined;
+  /** The module of that file, as the build in use names it now; none where it lists none. */
+  readonly module?: () => string | undefined;
   /** What leads back to the program while the editor shows another file, read only. */
   readonly back?: { readonly title: string; readonly press: () => void };
   /** Shows in the editor the code as the page looks at it: the run's marks, the line stood on. */

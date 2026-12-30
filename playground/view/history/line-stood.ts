@@ -25,7 +25,7 @@ const isSameLine = (one: Site, other: Site | undefined): boolean =>
   one.module === other?.module && one.line === other.line;
 
 /** Of `lines`, those a stream ran up to where it stopped, the one `moment` says it stopped on. */
-export const lineStoppedOn = (lines: readonly Line[], { site }: Moment): Line | undefined =>
+const lineStoppedOn = (lines: readonly Line[], { site }: Moment): Line | undefined =>
   site === undefined ? lines.at(-1) : lines.findLast((line) => isSameLine(line.site, site));
 
 /** The step of the line `place` stands on; where its record holds none, the step of the place. */

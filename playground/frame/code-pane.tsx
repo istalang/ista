@@ -32,7 +32,7 @@ export function CodePane({
   const code = useCodeLooked(session);
   const errors = errorsOf(session.viewed.build);
   const { look, file, module, back } = source;
-  const library = libraryOfFile(module, session.viewed.build?.taken);
+  const library = libraryOfFile(module?.(), session.viewed.build?.taken);
   useEffect(() => look?.(code));
   return (
     <>

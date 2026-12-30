@@ -90,7 +90,7 @@ it('shows the shop on a database in the page: its schema first, then the tables 
   // Before anything ran: an empty database, and the schema the program declares.
   const database = await panel(page, 'Database');
   await database.getByText('The table is declared, and no migration has made it yet.').waitFor();
-  expect(await tablesListed(database)).toEqual([
+  await expect.poll(() => tablesListed(database)).toEqual([
     'customers 0',
     'order_lines 0',
     'orders 0',
@@ -114,14 +114,14 @@ it('shows the shop on a database in the page: its schema first, then the tables 
 
   // Tables: what the database holds, the rows of a first page with their total.
   await view(database, 'Tables');
-  expect(await tablesListed(database)).toEqual(sold);
+  await expect.poll(() => tablesListed(database)).toEqual(sold);
   await database.getByRole('radio', { name: 'products 2' }).click();
   await database.getByText('Rows 1 to 2 of 2').waitFor();
   expect(await database.getByRole('table').textContent()).toContain('lamp');
 
   // A clean start: the database is empty again, so the same one order is written.
   await ranToTheEnd(page);
-  expect(await tablesListed(database)).toEqual(sold);
+  await expect.poll(() => tablesListed(database)).toEqual(sold);
   await database.getByRole('radio', { name: 'orders 1' }).click();
   await database.getByText('Rows 1 to 1 of 1').waitFor();
 });
@@ -176,8 +176,11 @@ it('walks the shop over the library’s lines, both ways, and through them when 
   await expect.poll(() => lineShown(page)).toBe(`library ${stoodAt.split(':')[1]}:replay`);
   // A save made in the library is gone to from its row, whatever the walk passes over.
   await walk.click();
+  // The line stood on stays as it is; Back from it is to the shop's own code again.
   await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
+  await steppedBack(page);
+  await expect.poll(() => inLibrary(page)).toBe(false);
   const inside = (await panel(page, 'Debugger')).getByRole('button', { name: awaitInside }).first();
   await inside.click();
-  await expect.poll(() => inLibrary(page)).toBe(true);
+  await expect.poll(() => lineShown(page)).toMatch(boxedInLibrary);
 });

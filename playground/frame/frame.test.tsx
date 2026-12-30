@@ -274,11 +274,11 @@ describe('the frame, by what a press does to the run', () => {
 
 describe('the frame, over the code of a page', () => {
   it('says in the head whose file the editor shows, where it is a library’s', () => {
-    const source = { ...web, file: 'jobs.ista', module: jobs.module };
+    const source = { ...web, file: 'jobs.ista', module: () => jobs.module };
     framed([linking], source);
     expect(document.body.textContent).toContain(`jobs.ista${KIT}`);
     cleanup();
-    framed([linking], { ...source, file: 'main.ista', module: '/pkg/main' });
+    framed([linking], { ...source, file: 'main.ista', module: () => '/pkg/main' });
     expect(document.body.textContent).not.toContain(KIT);
   });
 });
