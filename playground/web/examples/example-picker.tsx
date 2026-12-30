@@ -10,7 +10,7 @@
  * stand outside the frame's theme and widths.
  */
 
-import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useCallback, useState, useSyncExternalStore } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
 import { Button } from '../../kit/blocks/button.tsx';
 import type { WebShell } from '../web-shell.ts';
@@ -29,11 +29,13 @@ export function ExamplePicker({ shell }: { readonly shell: WebShell }): ReactNod
   const { open } = useSyncExternalStore(shell.chosen.subscribe, shell.chosen.get);
   // The frame the picker stands in, where its menu is drawn; the document's end outside any.
   const [frame, setFrame] = useState<Element | null>(null);
+  // One callback for every render: a new one is detached and attached again each time.
+  const placed = useCallback(
+    (place: Element | null) => setFrame(place?.closest('[data-ista-frame]') ?? null),
+    [],
+  );
   return (
-    <div
-      className="flex-none"
-      ref={(place) => setFrame(place?.closest('[data-ista-frame]') ?? null)}
-    >
+    <div className="flex-none" ref={placed}>
       <MenuTrigger>
         <Button>
           <span className="text-mute mid:hidden">{words.example}</span>
