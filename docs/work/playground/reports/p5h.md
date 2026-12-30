@@ -193,3 +193,87 @@ NOTES — not blocking; not filed in debts.md, yours to pay or file
 1. `BuildShown.files` is now `ProjectShown.files` plus `changed`, and I found no reader of `changed` in `playground/` or `src/playground/`. If there is none, drop it: `files` takes the project's type, and `Builds.shown()` loses the `running` map and one of its two digest strippings. contracts.md and the "tells a change of one by its digest" comment go with it.
 2. `code-pane.tsx` asks `libraryOfFile(module, build.project)`, while the module may come from the build in use. A library unlinked while the old build still stands in it would lose its "library kit 1.0.0" over the code. Read from the code, not run. Asking the build in use first, as `filesNamed` does, covers it.
 ```
+
+## The merge with P5g and P5b (r2)
+
+status: done. The branch holds P5g, P5b and the task branch as of `9468329e05`; the task's later commits
+are of its docs.
+
+SHIPPED:
+
+- **Breakpoints are per file.** Each is drawn, pressed and kept by its own file's text, through edits,
+  code no build of works and a reload; a file renamed takes its own along, a deleted one drops them.
+  One browser test shows it (`playground/web/files.nightly.test.ts`, "keeps the breakpoints of each file").
+- The local page's margin and the line kept in sight moved from the Source panel to the code pane.
+- While the line of a place looked back at is still read, the code stays where it is: it was led back
+  to the file before and on again.
+- Breakpoints a page was left with stand until its session holds them: a key typed right after a
+  reload could write the kept code without them (P5g's, found by the review).
+- Paid: the first review's two last notes. `BuildShown.files` has no `changed` any more, and a
+  library's name is asked of the build in use first.
+
+DEVIATED: none beyond those you accepted.
+
+PLAN IMPACT: P5g's `source-lines.ts`, `panels/shared/use-margin.ts` and `programModule` are gone:
+`frame/code/reading/use-margin.ts`, `web/editor/breakpoints/` and `projectModule` are theirs now.
+`web/editor/language-*.ts` moved to `web/editor/language/`.
+
+DEBT FILED: under P1c (a start lost to a build made meanwhile), P4a (the trace reader's random test) and
+P5h (a rename in the instant before the session first answers). P5b's line on repeated derivations is
+reworded to what is left.
+
+CHECKS on the final code: lint, knip, cohesion, citations, build, quick tests of the playground; in a
+browser the web shell (64, by QA) and the local shell (22, by QA). Before the last fix, on the merged
+code: `quick test`, typecheck of every workspace, the site's page 6 of 6 (its old failure is gone, by P5b's fix of the test)
+and the ORM's 3 of 3. Not run: the full verify, and the shop's `dev-playground.slow.nightly.test.ts`.
+
+RISK: the drag and the stepping of P5b and the pausing of P5g were tested here by their own browser
+tests alone, in both shells; neither examiner judged them against their own criteria again.
+
+QA:
+
+```
+P5h QA: pass on 427beb0641, approve recorded. My 5 findings stay fixed through the p5g and p5b merges, and breakpoints follow their own file through edits, rename, delete and reload. Ran: typecheck, lint, quick tests of playground and src/playground (772), playground/web with its browser tests (64), dev page (22), all green. Judged against P5h only: p5g and p5b were read where they meet the files, tabs and sizes, not examined against their own criteria. Not run: full suite, website playground page. Still for you to rule: a renamed file loses its undo.
+```
+
+REVIEW:
+
+```
+REVIEW: phase p5h, re-examination of 03d4fdd7d2..9468329e05
+VERDICT: approve with debt
+
+Judged: p5h's own commits and how its three merges were resolved. p5a's, p5b's and p5g's own commits were not reviewed again.
+
+QUALITY - must fix: none. My earlier notes are paid (`changed` gone; `libraryOfFile` asks the build in use first).
+Good in the merges: one read of the code for the page (clean-dev:single-source-of-truth), one kept-in-sight rule for both shells (clean-dev:dry), breakpoints per file read together with their texts.
+
+FILED AS DEBT (added to debts.md, section P5h, NOT committed: yours to keep, change or drop)
+1. Correctness, was so in p5g too: until the session first answers, `kept()` gives no breakpoints, so a key typed right after a reload writes the kept code without them. Mended by the next answer; lost if the page is reloaded, or the session never starts, before it. A probe of `projectBreakpoints` showed `kept()` empty in that state; the loss in a browser was not run. Simplest: start the reading from `left`.
+2. clean-dev:dry: a margin press is put together twice (`press` in breakpoints-in-editor.ts, `onMargin` in use-margin.ts). One function in view/pace/breakpoints.ts.
+
+NIT: debts.md, the P5b "statementsOver" item, cites `playground/view/history/line-marks.ts`; it is `playground/frame/code/line-marks.ts` now.
+
+ROOT CAUSE of 1: the session is the source of the breakpoints, but before it answers the storage is; "not told yet" and "none" are one value (`at: []`).
+
+ARCHITECTURE DOC: citations check passes.
+
+CHECKS: `vitest run playground src/playground src/cli/commands/dev`: 103 files, 802 tests pass (the matching slow tests among them). Not run: verify, lint, typecheck, browser/nightly tests.
+
+A second opinion: validate it and decide yourself.
+```
+
+```
+REVIEW: phase p5h, re-examination of 156a33983f
+VERDICT: approve
+
+Both debts I filed are paid, at the cause:
+1. What the page was left with is what is read until the session answers, and nothing is read of the session before that. The new test covers it.
+2. A margin press is one function, `pressedAt`; `lineBuilt` and `textGiven` are gone.
+The stale path in debts.md is corrected.
+
+NIT, not blocking, not filed (read, not run): `replaced` in project-breakpoints.ts still takes what is held from `view.get()`, so a file renamed or deleted before the session first answers sends nothing, and the session then restores its breakpoints under the old module. Taking `held` from `read()` would make one source of it.
+
+CHECKS: `vitest run playground`: 100 files, 780 tests pass. Not run: verify, lint, typecheck, browser/nightly tests.
+
+A second opinion: validate it and decide yourself.
+```
