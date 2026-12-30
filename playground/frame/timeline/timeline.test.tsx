@@ -8,7 +8,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { scripted } from '../../kit/scripted.test-kit.ts';
-import { waiting } from '../../panels/testing/leave.test-kit.ts';
+import { ended, waiting } from '../../panels/testing/leave.test-kit.ts';
 import { Frame } from '../frame.tsx';
 
 afterEach(cleanup);
@@ -93,6 +93,33 @@ describe('a replay', () => {
         document.body,
     );
     expect(timeline()).not.toContain('Replay of welcome');
+  });
+});
+
+describe('a replay, entered and left', () => {
+  it('pauses a program that plays as it is entered, and only then', () => {
+    const script = replaying();
+    press(back);
+    expect(script.sentOf('pause')).toHaveLength(1);
+    press(back);
+    press('Next line');
+    expect(script.sentOf('pause')).toHaveLength(1);
+  });
+
+  it('pauses nothing where the run is over', () => {
+    const script = replaying();
+    script.tell(...ended.finished);
+    act(() => script.view.select({ context: 'welcome' }));
+    press(back);
+    expect(timeline()).toContain('Replay of');
+    expect(script.sentOf('pause')).toEqual([]);
+  });
+
+  it('is left by choosing a context in the header', () => {
+    replaying();
+    press(back);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Context' }), { target: { value: '0' } });
+    expect(timeline()).not.toContain('Replay of');
   });
 });
 

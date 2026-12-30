@@ -20,6 +20,7 @@ import { SourceView } from '../../kit/source/source-view.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { dayAndTime, yearOf } from '../../kit/words/times.ts';
+import { written } from '../../kit/words/values.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
 import { recordOf, useReplay } from '../../view/replay.ts';
@@ -189,9 +190,12 @@ function Selected({
   readonly ran: RanBy;
 }): ReactNode {
   const { viewed } = session;
-  const { replay } = useReplay(viewed);
+  const replay = useReplay(viewed);
   const replayed = replay !== undefined && sameRan(replay.ran, ran) ? replay : undefined;
   const standing = standingOf(ran, viewed);
+  // What a replay stands on has not returned yet.
+  const returned =
+    replayed === undefined && standing?.state === 'finished' ? standing.result : undefined;
   const place =
     replayed === undefined
       ? standingPlace(standing, recordOf(viewed, ran)?.last)
@@ -222,6 +226,11 @@ function Selected({
           </div>
         </Section>
       )}
+      {returned === undefined ? null : (
+        <Section name="returned" title="What it returned">
+          <Row mono={true} title="returned:" tone="wait" value={written(returned)} />
+        </Section>
+      )}
       <Section
         name="variables"
         title={frame === undefined ? 'Variables' : `Variables of ${functionName(frame.function)}`}
@@ -238,7 +247,7 @@ function Selected({
 
 export function Debugger({ session }: { readonly session: BaseSession }): ReactNode {
   const { viewed } = session;
-  const { replay } = useReplay(viewed);
+  const replay = useReplay(viewed);
   const now = useNow(viewed.run?.busySince !== undefined);
   const status = statusOf(viewed, { replay, hasEditor: session.read === undefined, now });
   const ran = replay?.ran ?? viewed.selection;

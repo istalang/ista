@@ -263,6 +263,13 @@ export const dueHeld: readonly EventBody[] = [
   { kind: 'next', step: { kind: 'timer', timer }, held: [] },
 ];
 
+/** A run with nothing for the person to answer, whose stand-in says it leaves the next to them. */
+export const leftToPerson: readonly EventBody[] = [
+  ...ready,
+  live(false),
+  { ...mail, needsPerson: true },
+];
+
 /** What the context panicked with, on its own. */
 export const contextError = { message: 'no such address', trace: 'at welcome (main.ista:18)' };
 

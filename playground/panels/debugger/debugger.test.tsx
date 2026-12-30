@@ -149,6 +149,14 @@ describe('the debugger, by what is selected', () => {
     expect(view.get().source).toMatchObject({ line: 17 });
   });
 
+  it('shows what a start returned, above the values it ended with', () => {
+    const { view } = paneled(panel, ended.finished);
+    act(() => view.select({ start: 'requestLeave#1' }));
+    expect(text()).toContain('What it returned');
+    expect(text()).toContain('returned:"declined"');
+    expect(text()).toContain('Call stack');
+  });
+
   it('says nothing is recorded of what has no record, and why a failure failed', () => {
     const { view } = paneled(panel, ended.panicked);
     act(() => view.select({ start: 'requestLeave#1' }));

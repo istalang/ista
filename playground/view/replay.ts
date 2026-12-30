@@ -1,8 +1,11 @@
 /**
  * A replay: the page looking at a step a start or a context already ran
- * (docs/work/playground/design.md §2.4). The page's own, never the session's: the program goes
- * on, and nothing of a replay is sent but the questions to the record.
+ * (docs/work/playground/design.md §2.4). The page's own, never a state of the session: nothing
+ * of a replay is sent but the questions to the record, and the pause it is entered with.
  *
+ * - **Entering it pauses, and Play leaves it:** a program that went on while its past is read
+ *   would move the clock and the calls under the person's eyes.
+ * - **Left by selecting:** it is of what was selected when it was entered.
  * - **Kept with its run:** a replay of a run that is gone is no replay.
  * - **Back and Forward walk the steps the record still holds** of what is replayed, else of what
  *   is selected. Forward past the last step leaves the replay.
@@ -10,6 +13,7 @@
 
 import { type EventOf, type RanBy, streamOf, type Viewed } from '@istalang/ista/playground';
 import { usePageState } from '../kit/page-state.ts';
+import { type BaseSession, tell } from './base-session.ts';
 
 export interface Replay {
   readonly run: number;
@@ -25,12 +29,54 @@ export function recordOf(
   return viewed.records.get(streamOf(ran));
 }
 
-/** The replay the page is in, and how it is set and left. */
-export function useReplay(viewed: Viewed): {
-  readonly replay: Replay | undefined;
-  readonly setReplay: (replay: Replay | undefined) => void;
-} {
+/** The replay the page is in, if any. */
+export function useReplay(viewed: Viewed): Replay | undefined {
+  return useHeldReplay(viewed)[0];
+}
+
+function useHeldReplay(
+  viewed: Viewed,
+): readonly [Replay | undefined, (replay: Replay | undefined) => void] {
   const [held, setReplay] = usePageState<Replay | undefined>('replay', undefined);
-  const replay = held !== undefined && held.run === viewed.run?.run ? held : undefined;
-  return { replay, setReplay };
+  return [held !== undefined && held.run === viewed.run?.run ? held : undefined, setReplay];
+}
+
+/**
+ * The replay with how it is entered, walked and left. Entering one pauses a program that plays:
+ * nothing passes while what already ran is read.
+ */
+export function useReplayControl(session: Pick<BaseSession, 'viewed' | 'send' | 'say'>): {
+  readonly replay: Replay | undefined;
+  /** Stands on `step`: entering the replay where the page is in none. */
+  readonly show: (step: Replay) => void;
+  readonly leave: () => void;
+} {
+  const { run } = session.viewed;
+  const [replay, setReplay] = useHeldReplay(session.viewed);
+  return {
+    replay,
+    show: (step) => {
+      if (replay === undefined && run?.life === 'live' && !run.paused) {
+        tell(session, { kind: 'pause' });
+      }
+      setReplay(step);
+    },
+    leave: () => setReplay(undefined),
+  };
+}
+
+/**
+ * `session` with a selection that leaves the replay: a replay is of what was selected as it was
+ * entered, so whoever selects, in the header, a tree or a track, looks at the program as it
+ * stands again.
+ */
+export function useSelectionLeavingReplay(session: BaseSession): BaseSession {
+  const [, setReplay] = useHeldReplay(session.viewed);
+  return {
+    ...session,
+    select: (selection) => {
+      setReplay(undefined);
+      session.select(selection);
+    },
+  };
 }

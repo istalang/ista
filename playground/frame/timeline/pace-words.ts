@@ -55,6 +55,11 @@ function liveWords(viewed: Viewed): string {
     const others = more.length === 0 ? '' : ` and ${more.length} more`;
     return `Waiting for you: ${callWords(first)}${others}. The clock stays here until then.`;
   }
+  // A stand-in may need the person with no call open (it was told to leave the next to them).
+  const asking = [...viewed.standIns.values()].find(({ needsPerson }) => needsPerson);
+  if (asking !== undefined) {
+    return `Waiting for you: ${asking.standIn} leaves the next to you. The clock stays here until then.`;
+  }
   return next === undefined ? 'Nothing is due.' : `Moving to ${next}`;
 }
 

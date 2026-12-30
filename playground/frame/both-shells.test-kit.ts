@@ -123,7 +123,8 @@ export function bothShellsTests(shell: ShellOpened): void {
     const forward = await walkedForward(page, steps);
     expect([...forward]).toEqual([...back].toReversed().slice(1));
     await steppedForward(page);
-    expect(await replayLeft(page)).toMatchObject({ pill: 'Returned', variables: { id: '7' } });
+    // Entering the replay paused the program, and only Play lets it go on (design.md §2.4).
+    expect(await replayLeft(page)).toMatchObject({ pill: 'Paused', variables: { id: '7' } });
 
     // A saved context: its own record, its variables by name.
     await selected(page, 'welcome("ada@example.com")');

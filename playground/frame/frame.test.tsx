@@ -18,6 +18,7 @@ import {
   dueHeld,
   ended,
   held,
+  leftToPerson,
   mainRunning,
   ready,
   refused,
@@ -68,6 +69,18 @@ const message = () =>
     .join(' | ');
 
 describe('the frame, by how the build stands', () => {
+  it('names the project by its package, never by the hash of a build', () => {
+    framed(ready);
+    expect(screen.getByRole('banner').textContent).toContain('leave-desk');
+  });
+
+  it('says a stand-in leaves the next to the person, where the clock waits for it', () => {
+    framed(leftToPerson);
+    expect(timeline().textContent).toContain(
+      'Waiting for you: mail leaves the next to you. The clock stays here until then.',
+    );
+  });
+
   it('waits for the first build, with nothing to run', () => {
     framed([builds.compiling]);
     expect(document.body.textContent).toContain('Compiling build 1');
