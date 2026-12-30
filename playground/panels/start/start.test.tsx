@@ -21,6 +21,7 @@ const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 const requestLeave = /requestLeave/u;
+const deskRequest = /Desk\.request/u;
 /** A fold's own words: its mark, the function's name, then its signature. */
 const declared = /^.(?:main|requestLeave)\(/u;
 const mainFold = /^.main\(/u;
@@ -43,6 +44,20 @@ describe('Start', () => {
     expect(starts[0]?.key).not.toBe(keys.main);
     const folds = screen.getAllByRole('button').map((button) => button.textContent ?? '');
     expect(folds.find((words) => declared.test(words))).toMatch(mainFold);
+  });
+
+  it('names a function as the interface names it, whatever its key spells', () => {
+    const { taken } = builds.ready;
+    const starts = taken.interface.starts.map((start) =>
+      start.key === keys.requestLeave ? { ...start, name: 'Desk.request' } : start,
+    );
+    paneled(panel, [
+      { ...builds.ready, taken: { ...taken, interface: { ...taken.interface, starts } } },
+      ...ready.slice(1),
+    ]);
+    press(deskRequest);
+    expect(screen.getByRole('button', { name: 'Start Desk.request' })).toBeTruthy();
+    expect(text()).not.toContain('requestLeave');
   });
 
   it('runs main, which takes no inputs', () => {

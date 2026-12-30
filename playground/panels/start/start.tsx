@@ -9,7 +9,7 @@
  */
 
 import type { InterfaceStart, JsonValue, ProgramInterface } from '@istalang/ista/interface';
-import { functionName, ownStarts, refusalOf, resultOf } from '@istalang/ista/playground';
+import { ownStarts, refusalOf, resultOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Fold } from '../../kit/blocks/fold.tsx';
 import { Card, Empty, Panel, Text } from '../../kit/blocks/layout.tsx';
@@ -62,7 +62,7 @@ function StartForm({
         isDisabled={refusalWords(now) !== undefined}
         name={`start:${start.key}`}
         onSubmit={begin}
-        submit={isMain ? 'Run main' : `Start ${functionName(start.key)}`}
+        submit={isMain ? 'Run main' : `Start ${start.name}`}
       />
     </div>
   );
@@ -98,7 +98,7 @@ export function Start({ session }: { readonly session: BaseSession }): ReactNode
               isOpen={open === start.key}
               key={start.key}
               onToggle={() => setOpen(open === start.key ? undefined : start.key)}
-              title={functionName(start.key)}
+              title={start.name}
             >
               <StartForm isMain={start.key === build.main} session={session} start={start} />
             </Fold>
