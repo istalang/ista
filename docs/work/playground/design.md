@@ -89,6 +89,10 @@ states for the whole program.
   it outlives the run's end, until the next start.
 - Replay is the page looking at the record, not a state of the session: entering it pauses, and
   play leaves it.
+- The session tells a run's history as moments in one order over every context: began, called,
+  awaited, answered, saved, returned, failed, each with its step and time, all kept to the next
+  start. The page has one position in that history; a step's place in it is derived from the
+  moments (`contracts.md` §7).
 
 ### 2.5 What is observed
 
@@ -330,5 +334,11 @@ The canvas is final; these are built as written here (evidence in
   person. A press on a held mark lets the next in order through, and says so.
 - **A failed context** is drawn as `main`'s failure is.
 - **A call's group in Calls** is the module that implements it, never "This program".
+- **One position in time over every context** (the human, after testing): Forward and Back go
+  to the next and the previous step whatever context ran it, and selecting a context never
+  moves it; the canvas steps within one context. The header's context combobox is gone: the
+  debugger and the timeline both select.
+- **With nothing alive, Run takes the newest build;** the canvas runs the old one.
+- **Times are in the person's own zone.**
 - Sample texts (the logging signature, compiler messages) come from the toolchain, not the
   canvas.

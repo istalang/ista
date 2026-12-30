@@ -280,3 +280,82 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   - `ista dev` writes `importmap.json`'s map into `index.html` as it serves it, before the
     first script; P2a's `index.html` carries none. The local `loadPanel` is P2a's: import the
     panel's address, swap the stylesheet link to the next attempt, wait for its load, resolve.
+
+## 7. Moments and the position looked at (owner P5a; consumer P5b)
+
+Why: the page was told the present alone (a standing, its waits, a save with no step), so the
+timeline lost what passed and nothing placed a step in time (`research/exploratory-qa-1.md`,
+root cause 1). One history, told by the session, read by every panel.
+
+### 7.1 The `moment` event (`src/playground/protocol/page-events.ts`)
+
+It replaces the `save` event: a save is a moment.
+
+```ts
+| {
+    readonly kind: 'moment';
+    /** Its place among the run's moments, from 0, by one: the one order over every stream. */
+    readonly moment: number;
+    /** Whose it is (`streamOf`). */
+    readonly stream: string;
+    /** The last step of the stream's record as it happened; none where nothing was recorded. */
+    readonly step: number | undefined;
+    /** The clock's time as it happened. */
+    readonly at: number;
+    readonly site: Site | undefined;
+    readonly what: MomentWhat;
+  }
+
+export type MomentWhat =
+  /** The stream began running: a start begun, a context made. */
+  | { readonly kind: 'began' }
+  /** A call into a context at rest began running in it. */
+  | { readonly kind: 'called'; readonly function: string }
+  /** It stopped at a wait. */
+  | { readonly kind: 'awaited'; readonly on: Awaited }
+  /** What it awaited was answered, and it runs on. */
+  | { readonly kind: 'answered'; readonly on: Awaited; readonly outcome?: Outcome }
+  /** A context's commit: what it had awaited, where the stretch saved began by an answer. */
+  | { readonly kind: 'saved'; readonly awaited: Awaited | undefined; readonly outcome?: Outcome }
+  /** Its function returned; a call into a context that returned says `called` before it. */
+  | { readonly kind: 'returned'; readonly result: JsonText }
+  /** The stretch failed: a panic, or a crash answered into it. Never also a `saved`. */
+  | { readonly kind: 'failed'; readonly message: string };
+```
+
+- **Immutable and whole:** a moment is told once, in order, and never changes; the session keeps
+  every moment of a run until the next clean start, whatever steps a record drops. A `run` event
+  with a new number drops them on the page.
+- **A stretch is derived, never told:** a stream runs from a `began`, `called` or `answered`
+  to its next `awaited`, `returned` or `failed`; a `saved` falls inside or at the end of one.
+  Nothing takes time inside a stretch, so its steps are at its ending moment's time.
+- **A failed stretch that runs again** (§4) tells `failed`, then `answered` again from the save
+  it went back to: the history keeps the failure, the record drops its steps.
+- **A save with no wait** has its commit's line as `site`.
+
+### 7.2 Standings and calls
+
+- `Standing.state` becomes `'running' | 'waiting' | 'resting' | 'returned' | 'unsettled' |
+  'failed'`. `resting` is a context alive with no wait, until a call comes; `returned` is a
+  start or a context whose function gave its `result` (it replaces `finished`); `unsettled` is a
+  start that ended with what it began still open. `waiting` always has a wait.
+- A `call` event's `state` gains `'unanswered'`: open when the run ended, by a crash or a stop.
+  It keeps `asked` and has no `answered`.
+- A `timer` event lists only timers something awaits.
+- `start`, with no run alive, takes the newest build (as `takeBuild` then `start`).
+
+### 7.3 The position (page only, owner P5b)
+
+The session holds no position: replay is the page's (design §2.4).
+
+- **One position for the page:** `{ moment, step }`, or the present. `step` is a step of that
+  moment's stream within the stretch the moment ends or stands in; none looks at the moment
+  itself.
+- **A step's place** is derived from the moments: step `s` of a stream belongs to the first of
+  that stream's moments whose `step` is at least `s`. Forward and Back walk steps within a
+  stretch, then cross to the next or the previous moment in `moment` order, whatever stream it
+  is of. One derivation, in the frame, for the timeline, the debugger and the code.
+- **Selecting a context** changes which stream's stack and variables are read, at that stream's
+  last moment at or before the position; it never moves the position.
+- **A save or any mark pressed** sets the position to that moment.
+- The clock shown is the position's moment's `at`; times are written in the person's own zone.

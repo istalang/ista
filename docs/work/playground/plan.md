@@ -277,14 +277,18 @@ no longer kept" once the size is passed, later steps keeping their numbers.
 
 Why: the human's test and `research/exploratory-qa-1.md` (14 broken, 15 wrong, 10 rough; entries
 B, W, R below are its). Process: P5a is the producer of the one new contract (moments), written in
-`contracts.md` §7 before any phase starts; P5b consumes it and waits for it; P5c, P5d and P5e run
+`contracts.md` §7 (written); P5b consumes it and waits for it; P5c, P5d and P5e run
 beside P5a. Each phase gets a reviewer and a QA, and its QA holds each state it touches, rendered
 in a browser, against its artboard, since tests of words alone let the first round through. After
 the last merge: the exploratory QA again, cold, then the merge review. P6 pays the debts left.
 
 Decided past the canvas (the human): one position in time over every context, Forward and Back
 going to the next and the previous step whatever context ran it, the selection never resetting
-it; the header's context combobox removed; with nothing alive, Run takes the newest build.
+it; the header's context combobox removed; with nothing alive, Run takes the newest build;
+times are written in the person's own zone, never UTC; the library's own tables are hidden in
+Tables and in Schema; a start that ended with work open is `unsettled`, never `finished`; a
+save with no wait has its commit's line. The timeline's marks are awaits, answers, saves,
+returns and failures with the stretches between, all kept.
 
 ## P5a · Moments, states and starts
 
@@ -295,7 +299,9 @@ it; the header's context combobox removed; with nothing alive, Run takes the new
   open call outlives a crash as never answered; a stretch that failed is a failed moment, never
   a save; only the timers something awaits are held or due.
 - Start begins a host's start and calls into a context by what the interface says each is, and
-  offers the program's own functions alone.
+  offers the program's own functions alone; with no run alive, it takes the newest build.
+- The page's readers of `save` and of `finished` read the moment and the new states: nothing of
+  the page is redrawn here (P5b).
 
 **Done when** tests of the session read, for a run of several contexts, every moment in one order
 with its step and time, a returned context with its value, a failed stretch as failed, a call
