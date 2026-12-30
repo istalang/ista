@@ -234,3 +234,21 @@ RISK:
 - `main` of the leave example waits for contexts reminded for ever: a step over it runs until Pause.
 - Over HTTP a step's answer may come before its events: the page then waits for the moment it names.
 - Owed: the human's own look at the toolbar and the drag, in both shells.
+
+QA (nuka, r62), after one round of changes:
+> p5b recheck (34629daa32, 464769a48e, e10d949387): approve. 1. Step out: one answer now, a context own
+> function is called by no line (not offered, as over) from its first wait and after; out-real-run tests
+> pass as you resolved them, plus your test of a function that hands on its call. 2. W10: design.md §10
+> names what a phone width drops. Green: quick playground + src/playground + orm playground 670, web
+> end-to-end + site page + shop page 21/21, playground typecheck. Not rerun: local ista dev nightly (12/12
+> before these fixes). Still uncovered: R2, R3, R9 exercised, the human look at toolbar, drag and artboards.
+
+The local shell was rerun by this dev at 464769a48e, with the shop's slow test: 13/13.
+
+REVIEW (gima, r61), after two rounds of changes:
+> phase p5b, recheck of 464769a48e. VERDICT: approve. PAID: Step over runs what a function hands on whole
+> where somebody waits for it, and goes on into it only where nobody does. Step out goes past a frame
+> that ended to whoever waits, alike before and after the wait. One home: the record says `isWaitedFor`,
+> the page works nothing out again. NITS, not blocking [filed in debts.md].
+
+PLAN IMPACT, added: a frame of `variables` says `isWaitedFor` (contracts.md).
