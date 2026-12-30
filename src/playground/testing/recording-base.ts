@@ -125,8 +125,8 @@ export interface RecordingCall {
   readonly cancel: () => void;
 }
 
-/** A call by the run `instance`, as a host module's extern is handed one. */
-export function recordingCall(instance = 'main'): RecordingCall {
+/** A call by the live run `name`, as a host module's extern is handed one. */
+export function recordingCall(name = 'main'): RecordingCall {
   const resolved: unknown[] = [];
   const cancels: (() => void)[] = [];
   let isOpen = true;
@@ -149,7 +149,7 @@ export function recordingCall(instance = 'main'): RecordingCall {
   };
   return {
     call: {
-      instance,
+      by: { kind: 'live', name },
       program: '',
       effect: undefined,
       resolver: () => resolver,

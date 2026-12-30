@@ -53,7 +53,7 @@ export function recording(): { externs: HostExterns; seen: Seen[] } {
   const seen: Seen[] = [];
   const externs: HostExterns = {
     '/pkg/main.note(String)': (text: string, made: HostCall) => {
-      seen.push({ text, effect: made.effect, instance: made.instance });
+      seen.push({ text, effect: made.effect, instance: made.by.name });
       return 1n;
     },
     '/pkg/main.charge(String)': (id: string) => Promise.resolve(`receipt ${id}`),

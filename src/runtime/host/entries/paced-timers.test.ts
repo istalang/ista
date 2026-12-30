@@ -79,7 +79,7 @@ function firing(
 
 const first = (waiting: readonly WaitingTimer[]) => waiting[0];
 const of = (name: string) => (waiting: readonly WaitingTimer[]) =>
-  waiting.find(({ instance }) => instance === name);
+  waiting.find((timer) => timer.of.name === name);
 
 describe("a paced run's timers", () => {
   it("fire for one context alone, another's of the same instant left waiting", async () => {
@@ -90,10 +90,10 @@ describe("a paced run's timers", () => {
     expect(await run.drive(admit)).toBe('idle');
     expect(waiting).toEqual([
       [
-        { instance: 'a', live: false, at: 2000n },
-        { instance: 'b', live: false, at: 2000n },
+        { of: { kind: 'instance', name: 'a' }, at: 2000n },
+        { of: { kind: 'instance', name: 'b' }, at: 2000n },
       ],
-      [{ instance: 'a', live: false, at: 2000n }],
+      [{ of: { kind: 'instance', name: 'a' }, at: 2000n }],
     ]);
     expect(noted).toEqual([['b'], ['b', 'a']]);
     expect([...ends]).toEqual([
@@ -108,8 +108,8 @@ describe("a paced run's timers", () => {
     const { admit, waiting, noted } = firing(run, notes, [first, first]);
     await run.drive(admit);
     expect(waiting).toEqual([
-      [{ instance: 'main', live: true, at: 1000n }],
-      [{ instance: 'main', live: true, at: 5000n }],
+      [{ of: { kind: 'live', name: 'main' }, at: 1000n }],
+      [{ of: { kind: 'live', name: 'main' }, at: 5000n }],
     ]);
     expect(noted).toEqual([
       ['short', 'same'],
@@ -121,10 +121,10 @@ describe("a paced run's timers", () => {
   it('fire nothing that is due after the instant fired', async () => {
     const { run, notes } = paced();
     run.start('main');
-    const early = () => ({ instance: 'main', live: true, at: 999n });
+    const early = (): WaitingTimer => ({ of: { kind: 'live', name: 'main' }, at: 999n });
     const { admit, noted } = firing(run, notes, [early]);
     await run.drive(admit);
     expect(noted).toEqual([[]]);
-    expect(run.timers()).toEqual([{ instance: 'main', live: true, at: 1000n }]);
+    expect(run.timers()).toEqual([{ of: { kind: 'live', name: 'main' }, at: 1000n }]);
   });
 });

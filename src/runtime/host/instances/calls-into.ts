@@ -14,13 +14,13 @@
 
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { Answer } from '../../instance-state.ts';
+import type { Answer, RunNamed } from '../../instance-state.ts';
 import { instanceSeed, seedBytes } from '../../random-draws.ts';
 import type { ContextCallEnd, InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Spawning } from '../../run/instances/world.ts';
 import type { Run } from '../../run/run.ts';
-import type { HostBinding, Maker } from '../binding.ts';
+import type { HostBinding } from '../binding.ts';
 import type { WorldProgram } from '../programs/program.ts';
 import { invocationOf } from './answering.ts';
 import { hostInvocation } from './host-answers.ts';
@@ -35,7 +35,7 @@ import {
 import type { Residents } from './residents.ts';
 
 /** What calls into a context, and what a context it makes is the child of, where it says. */
-type Caller = CallingProgram & { readonly parent?: Maker | undefined };
+type Caller = CallingProgram & { readonly parent?: RunNamed | undefined };
 
 /** What work entering instances needs of its world. */
 export interface CallsIntoSeams {

@@ -49,7 +49,7 @@ import {
   callEnd,
   contextState,
   logTold,
-  makerTold,
+  ranBy,
   startEnd,
   timerFired,
   timerTold,
@@ -205,7 +205,7 @@ class RunnerLoop {
             send({
               kind: 'committed',
               instance,
-              parent: makerTold(parent),
+              parent: parent && ranBy(parent),
               own,
               state: contextState(state),
               waits: waits.map(waitTold),

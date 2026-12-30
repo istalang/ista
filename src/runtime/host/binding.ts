@@ -12,7 +12,7 @@
  */
 
 import type { Clock } from '../clock.ts';
-import type { InstanceState, LogRecord } from '../instance-state.ts';
+import type { InstanceState, LogRecord, RunNamed } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { Delegation } from '../natives/instance-capabilities.ts';
 import type { Recordings } from '../run/compiled/recording/recordings.ts';
@@ -56,18 +56,15 @@ export interface HostBinding {
   readonly sited?: true;
 }
 
-/**
- * What made an instance: the instance that spawned it, or whose job called into its context
- * first, else the live run that did. An instance and a live run may bear one name (a start `main`
- * calling into a context `main`), so the name alone wouldn't say which.
- */
-export type Maker = { readonly instance: string } | { readonly live: string };
-
 /** A commit of an instance (§14), as a host hears of it (`HostReports.committed`). */
 export interface Commit {
   readonly instance: string;
-  /** What made the instance; none for one a host's call made or the store gave back unspawned. */
-  readonly parent: Maker | undefined;
+  /**
+   * What made the instance: the instance that spawned it, or whose job called into its context
+   * first, else the live run that did; none for one a host's call made or the store gave back
+   * unspawned.
+   */
+  readonly parent: RunNamed | undefined;
   /**
    * Whether the program's own work ran in the segment (a call into the instance no job loop made,
    * or code of its packages resumed, its author's or a library's), or the segment ended the

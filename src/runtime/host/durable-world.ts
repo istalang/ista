@@ -28,7 +28,7 @@ import { hexToBytes } from '@noble/hashes/utils.js';
 import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { Answer, LogRecord, StartOptions } from '../instance-state.ts';
+import type { Answer, LogRecord, RunNamed, StartOptions } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { ContextCall } from '../natives/instance-capabilities.ts';
 import type { RunSeams } from '../run/externs.ts';
@@ -36,7 +36,7 @@ import { Instance, instanceEnding } from '../run/instances/instances.ts';
 import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
-import type { HostBinding, Maker } from './binding.ts';
+import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
 import { WorldTimers } from './driving/world-timers.ts';
 import { CallsInto } from './instances/calls-into.ts';
@@ -189,8 +189,8 @@ export class DurableWorld implements World {
     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
     const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');
     const job = caller.executions.jobRunning();
-    const parent: Maker =
-      job === undefined ? { live: caller.instance.name } : { instance: job.instance };
+    const parent: RunNamed =
+      job === undefined ? caller.instance.named : { kind: 'instance', name: job.instance };
     const withdraw = this.into.invoke({ ...calling, parent }, key, into, (end) =>
       caller.arrivals.arrive(future, (run, answered) =>
         run.settleArrived(answered, instanceEnding(end)),

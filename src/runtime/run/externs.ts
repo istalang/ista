@@ -195,8 +195,8 @@ function contextOf(
     signature,
     types: run.tables.types,
     values: run.values,
-    get instance() {
-      return run.instance.name;
+    get by() {
+      return run.instance.named;
     },
     version: binding.version,
     now: () => binding.clock.now(),

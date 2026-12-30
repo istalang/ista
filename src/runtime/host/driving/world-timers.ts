@@ -9,14 +9,14 @@
  *   decide as no run on a clock could.
  */
 
+import type { RunNamed } from '../../instance-state.ts';
 import type { Run } from '../../run/run.ts';
 import type { Residents } from '../instances/residents.ts';
 import type { LiveRuns } from '../live-runs/index.ts';
 
-/** A run waiting on a timer: a live run or an instance, and when its earliest timer is due. */
+/** A run waiting on a timer, and when its earliest timer is due. */
 export interface WaitingTimer {
-  readonly instance: string;
-  readonly live: boolean;
+  readonly of: RunNamed;
   readonly at: bigint;
 }
 
@@ -48,12 +48,12 @@ export class WorldTimers {
   waiting(): readonly WaitingTimer[] {
     const { live, residents, storeWorkRuns } = this.#seams;
     const instances = storeWorkRuns() ? residents.running().map(({ run }) => run) : [];
-    const waits = (isLive: boolean) => (run: Run) => {
+    const waits = (run: Run) => {
       const at = run.timers.next();
-      return at === undefined ? [] : [{ instance: run.instance.name, live: isLive, at }];
+      return at === undefined ? [] : [{ of: run.instance.named, at }];
     };
-    return [...instances.flatMap(waits(false)), ...live.runs.flatMap(waits(true))].sort(
-      (first, second) => (first.at < second.at ? -1 : Number(first.at > second.at)),
+    return [...instances.flatMap(waits), ...live.runs.flatMap(waits)].sort((first, second) =>
+      first.at < second.at ? -1 : Number(first.at > second.at),
     );
   }
 
@@ -71,14 +71,14 @@ export class WorldTimers {
    * segment starting now; nothing of a run gone since. Live runs are told apart by name, which is
    * their host's to keep so.
    */
-  fire({ instance, live, at }: WaitingTimer): void {
-    if (live) {
-      const run = this.#seams.live.runs.find((each) => each.instance.name === instance);
+  fire({ of, at }: WaitingTimer): void {
+    if (of.kind === 'live') {
+      const run = this.#seams.live.runs.find((each) => each.instance.name === of.name);
       if (run !== undefined) {
         this.#seams.live.fireOf(run, at);
       }
     } else {
-      this.#seams.residents.get(instance)?.wake(at, this.#seams.now());
+      this.#seams.residents.get(of.name)?.wake(at, this.#seams.now());
     }
   }
 }

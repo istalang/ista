@@ -70,8 +70,9 @@ describe('a paced run', () => {
     run.start('main');
     const fireNext = () => {
       const [next] = run.timers();
-      expect(next).toEqual({ instance: 'main', live: true, at: 5000n });
-      run.fire(next ?? { instance: 'main', live: true, at: 0n });
+      const main = { kind: 'live', name: 'main' } as const;
+      expect(next).toEqual({ of: main, at: 5000n });
+      run.fire(next ?? { of: main, at: 0n });
     };
     const driven = await run.drive(
       inOrder([() => asked.get('b')?.resolve('B'), fireNext, () => asked.get('a')?.resolve('A')]),

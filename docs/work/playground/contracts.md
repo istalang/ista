@@ -168,7 +168,7 @@ What is awaited has one shape, `Awaited` (`protocol/awaited.ts`): `{ kind: timer
   timer by id, with its call's frame; a shared struct by id; a whole number past 400 digits as
   `{ integer, negative, digits }`; a handle to an instance as `{ instance, type, name }`.
 - The seam: `HostBinding.recording?: Recordings`, a record a host binds
-  (`new Recordings(({ name, durable }) => ((event) => void) | undefined)`, the function asked
+  (`new Recordings((of: RunNamed) => ((event) => void) | undefined)`, the function asked
   once per stream). The streams, each with its counters and frames, live with the record bound,
   across the worlds of its runtime; a record bound anew begins afresh. P4b owns the ring and the
   fold (`src/playground/session/record/`): the last steps of a stream, with the calls' state

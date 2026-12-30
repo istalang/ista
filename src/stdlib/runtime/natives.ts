@@ -29,7 +29,7 @@ import { declaredResult, resultTypeArgument } from '../values/results.ts';
 export const runtimeNatives = (
   keys: NativeKeys,
 ): Natives<NativeContext & WithInstances & WithContexts & WithStarts> => ({
-  [keys.of('id')]: fixed((_arguments, context) => context.instance),
+  [keys.of('id')]: fixed((_arguments, context) => context.by.name),
   [keys.of('version')]: fixed((_arguments, context) => context.version),
   [keys.of('_keyOf', parameterKey('F'))]: fixed(([f], context) =>
     arrayOf([context.starts.keyOf(given(f))].filter((key) => key !== undefined)),
