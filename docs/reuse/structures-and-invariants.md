@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: ista
 last_verified: 2026-11-13
-last_updated: 2026-12-29
+last_updated: 2026-12-31
 tags: [reuse, structures, memo, kind-table, invariants]
 ---
 
@@ -30,6 +30,8 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - keep a group of items per key, adding them one at a time → `addToGroup` (`src/foundation/structures/collections/groups.ts`); group a whole list by a key every item has → `Map.groupBy`
 - number keys in the order first met and read a number back to its key, renumbering a table into numbers of its own → `FirstMetNumbering` (`src/foundation/structures/collections/first-met.ts`); never a `Map` and an array of your own
 - spell a graph of parts (a type, an answer) as text equal exactly where the graphs unfold alike, each distinct part once, so sharing never makes it exponential → `spelledWhole` for one root, `SpelledParts` for many (`src/foundation/structures/spelled-parts.ts`); never a key that spells a part whole wherever it is reached
+- keep the last so many of things that keep coming, by key, changed in place → `LastKept`; a new list of them → `withLast` (`src/foundation/structures/collections/last-kept.ts`); never `shift()`, a `slice` or a map's first key deleted by hand
+- hold asks sent to another side until each is answered by its id, all settled when that side is lost → `Pending` (`src/foundation/structures/collections/pending.ts`, exported by `@istalang/ista/playground`); never a map of resolvers
 - find the last of items kept in ascending order whose key is at most a value, by bisection → `lastIndexAtMost` (`src/foundation/structures/collections/sorted.ts`); never a `while (low < high)` loop of your own
 - find strongly connected components → `stronglyConnected`, `GraphEdge`; select the labelled edges on cycles in input order and look up their components → `cyclicEdges` (`src/foundation/structures/graphs/strongly-connected.ts`)
 - find each node's strongly connected component in a graph known node by node, one entry a node, a chain walked once in all → `componentsIn` (`src/foundation/structures/graphs/components.ts`); never a walk of everything each node reaches

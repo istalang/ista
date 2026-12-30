@@ -21,6 +21,7 @@ export {
   within,
 } from '../definition/formats/interface-shape.ts';
 export { functionName, modulePath } from '../definition/keys/function-names.ts';
+export { Pending } from '../foundation/structures/collections/pending.ts';
 export { variantTagKey } from '../foundation/language/well-known/variants.ts';
 export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
