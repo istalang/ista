@@ -79,6 +79,20 @@ function sessionOf(given: DevPlayground, builds: ProjectBuilds): Session {
   });
 }
 
+/**
+ * Makes `session` the build of what moved, where anything did. A build holds this thread for
+ * seconds: the pages are told one is under way before it does.
+ */
+async function builtAgain(session: Session, builds: ProjectBuilds): Promise<void> {
+  const make = builds.pending();
+  if (make !== undefined) {
+    await session.building(async () => {
+      await new Promise((told) => setImmediate(told));
+      return make();
+    });
+  }
+}
+
 /** What the build of the page in `folder` told of it. */
 const pageOutputsIn = (folder: string): PageOutputs =>
   readPageOutputs((file) => orNothing(() => readFileSync(join(folder, file), 'utf8')));
@@ -105,10 +119,7 @@ export async function startedPlayground(given: DevPlayground): Promise<Listening
 
   /** Reads what moved: the program built again, each changed panel told, the watch brought up to date. */
   async function moved(): Promise<void> {
-    const build = builds.build();
-    if (build !== undefined) {
-      session.made(build);
-    }
+    await builtAgain(session, builds);
     for (const panel of await panels.changed()) {
       session.panelChanged(panel);
     }

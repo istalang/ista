@@ -74,6 +74,40 @@ describe("a project's playground", () => {
     expect(failures).toEqual([]);
   });
 
+  it('says a build is being made from an edit until it is made, and offers none of a text put back', async () => {
+    const { page, rewrite, failures } = await started();
+    const first = await page.until('the first build', ({ build }) => build?.taken !== undefined);
+    const main = first.build?.taken?.main ?? '';
+    await page.view.send({ kind: 'start', function: main, arguments: '[]' });
+    await page.until('the run to end', ({ run }) => run?.life === 'ended');
+    /** Every state of the builds the page heard, in order: `making` and the build offered. */
+    const heard: string[] = [];
+    const said = () => {
+      const { making, offered, taken } = page.view.get().build ?? {};
+      const state = `${taken?.number} ${making === true ? 'making' : 'made'} ${offered?.number}`;
+      if (heard.at(-1) !== state) {
+        heard.push(state);
+      }
+    };
+    whenTestDone(page.view.subscribe(said));
+
+    rewrite('main.ista', (text) => text.replace('id + sent()', 'id + sent() + 40'));
+    await page.until('the edited build', ({ build }) => build?.offered !== undefined);
+    // Said under way while build 1 is still the one in use, before the new one is offered.
+    expect(heard).toEqual(['1 making undefined', '1 made 2']);
+
+    rewrite('main.ista', (text) => text.replace('id + sent() + 40', 'id + sent()'));
+    const back = await page.until(
+      'the build of the text put back',
+      ({ build }) => build?.latest === 3 && build.making === false,
+    );
+    // The text of the build in use: made, counted, and none to switch to, the one offered gone.
+    expect(back.build).toMatchObject({ taken: { number: 1 }, stale: false });
+    expect(back.build?.offered).toBeUndefined();
+    expect(heard.slice(2)).toEqual(['1 making 2', '1 made undefined']);
+    expect(failures).toEqual([]);
+  });
+
   it('tells the page of a panel whose file was edited, that panel alone, and bundles it again', async () => {
     const { page, rewrite, fetched, failures } = await started();
     await page.until('the stand-in', ({ standIns }) => standIns.has('mail'));

@@ -10,7 +10,12 @@
 
 import { sideProgramRunner } from '@istalang/ista/compiler';
 import { memoryFiles, type ServedProjects, servedProjects } from '@istalang/ista/language-server';
-import { type BuildMade, type HostAddress, ProgramBuilds } from '@istalang/ista/playground';
+import {
+  type BuildMade,
+  type BuildToMake,
+  type HostAddress,
+  ProgramBuilds,
+} from '@istalang/ista/playground';
 import { stdNatives } from '@istalang/ista/stdlib';
 import { type Example, hostsOf } from '../examples/examples.ts';
 import { programDocument, programFile, projectFile, workspaceRoot } from './workspace-document.ts';
@@ -25,7 +30,7 @@ export interface PageProgram {
    * Its build as it stands, to run with `hosts`, for the example `named`; undefined where its
    * texts, its hosts and its example are those of the build before.
    */
-  readonly built: (hosts: readonly HostAddress[], named?: string) => BuildMade | undefined;
+  readonly pending: (hosts: readonly HostAddress[], named?: string) => BuildToMake | undefined;
   /** A source file of its last build, as a page shows one. */
   readonly source: ProgramBuilds['source'];
 }
@@ -56,9 +61,9 @@ export function pageProgram(text = '', files: Readonly<Record<string, string>> =
   return {
     projects,
     lay,
-    built: (hosts, named) => {
+    pending: (hosts, named) => {
       const { workspace, documents } = projects.of(programDocument);
-      return builds.build({
+      return builds.pending({
         workspace,
         entry: documents.moduleOf(programDocument),
         hosts,
@@ -71,9 +76,9 @@ export function pageProgram(text = '', files: Readonly<Record<string, string>> =
 
 /** `example` built as a page builds it when it opens with it, to run with its host modules. */
 export function exampleBuild(example: Example): BuildMade {
-  const build = pageProgram(example.text, example.files).built(hostsOf(example), example.id);
-  if (build === undefined) {
+  const make = pageProgram(example.text, example.files).pending(hostsOf(example), example.id);
+  if (make === undefined) {
     throw new Error("A program's first build is alike none before it.");
   }
-  return build;
+  return make();
 }

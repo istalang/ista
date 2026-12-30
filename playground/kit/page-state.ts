@@ -92,3 +92,21 @@ export function usePageState<Value>(
       state.set(key, typeof next === 'function' ? (next as (held: Value) => Value)(now()) : next),
   ];
 }
+
+/**
+ * What a person chose by hand at `key`, which holds until the page is led elsewhere: `led` is
+ * what last led it (a line gone to, the item a panel was opened at), and a choice made before it
+ * changed is none. The later of the two wins, with no effect to keep them in step.
+ */
+export function useChosenUntil<Choice>(
+  key: string,
+  led: unknown,
+): [Choice | undefined, (choice: Choice) => void] {
+  const [chosen, setChosen] = usePageState<
+    { readonly choice: Choice; readonly after: unknown } | undefined
+  >(key, undefined);
+  return [
+    chosen !== undefined && chosen.after === led ? chosen.choice : undefined,
+    (choice) => setChosen({ choice, after: led }),
+  ];
+}

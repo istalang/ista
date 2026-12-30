@@ -25,8 +25,14 @@ export { counted, countedInWords, things } from '../foundation/text/counted.ts';
 export { type HostAddress, packageHost, rootHost } from '../runtime/host/boundary/host-modules.ts';
 export { type ModuleImport, platformImport } from '../runtime/host/boundary/module-import.ts';
 export type { Site } from '../runtime/instance-state.ts';
+export type { TraceLine } from '../runtime/run/compiled/traces/trace-lines.ts';
 export { ownStarts } from './build/own-starts.ts';
-export { type BuildMade, type ProgramAsked, ProgramBuilds } from './build/program-builds.ts';
+export {
+  type BuildMade,
+  type BuildToMake,
+  type ProgramAsked,
+  ProgramBuilds,
+} from './build/program-builds.ts';
 export { programName } from './build/program-name.ts';
 export {
   type BuildDiagnostic,

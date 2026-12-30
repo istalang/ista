@@ -17,7 +17,7 @@ import { stretchWords } from '../shared/moment-words.ts';
 const NONE = 'None yet';
 
 /** The line a moment stood on, as a row says it after its words; none where it has no line. */
-const lineWords = ({ site }: Moment): string => (site === undefined ? '' : `, line ${site.line}`);
+const onLine = ({ site }: Moment): string => (site === undefined ? '' : `, line ${site.line}`);
 
 /** The moment a row of `stretch` looks at: a context's save, a start's stop. */
 const shownOf = (stretch: Stretch, isStart: boolean): Moment | undefined =>
@@ -61,7 +61,7 @@ export function Stops({
           mono={true}
           onPress={run === undefined ? undefined : () => show({ run, moment: shown.moment })}
           title={String(number)}
-          value={`${stretchWords(stretch, awaited)}${lineWords(stretch.stop ?? shown)}`}
+          value={`${stretchWords(stretch, awaited)}${onLine(stretch.stop ?? shown)}`}
         />
       );
     });

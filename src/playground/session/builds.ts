@@ -5,7 +5,10 @@
  * - **A build that fails leaves the last good one in use,** marked stale: what runs is then of
  *   older texts than the diagnostics shown.
  * - **A new good build is offered,** to switch to or stay; whether it is taken at once instead,
- *   nothing having run, is its session's to say (`take`).
+ *   nothing having run, is its session's to say (`take`). One alike the build in use (the same
+ *   files and host modules, a text put back as it was) is none to switch to, and offers nothing.
+ * - **A build under way is said,** from when its shell begins making it until the making ends: a
+ *   project's takes seconds, in which a page would else show the old one as current.
  * - Whoever makes a build gives it (session.ts `made`): a shell's, of its workspace's program
  *   (build/program-builds.ts).
  */
@@ -58,12 +61,36 @@ export class Builds {
     return this.#offered;
   }
 
-  /** `build` was made: the last one, and the one offered if it can run. */
+  #making = false;
+
+  /**
+   * What `make` makes, a build said under way until the making ends, however it ends: `told`
+   * tells the pages as it begins, and as it ends where it failed, which gave nothing to tell with.
+   */
+  async making(make: () => BuildMade | Promise<BuildMade>, told: () => void): Promise<BuildMade> {
+    this.#making = true;
+    told();
+    let build: BuildMade | undefined;
+    try {
+      build = await make();
+    } finally {
+      this.#making = false;
+      if (build === undefined) {
+        told();
+      }
+    }
+    return build;
+  }
+
+  /** `build` was made: the last one, and the one offered if it can run and differs from the one in use. */
   made(build: BuildMade): void {
     this.#latest += 1;
     this.#last = build;
     if (build.kind === 'built') {
-      this.#offered = { ...build, number: this.#latest };
+      const held = { ...build, number: this.#latest };
+      // Alike by what its maker tells builds apart by; one that says nothing is alike none.
+      const isAlike = held.told !== undefined && held.told === this.#taken?.told;
+      this.#offered = isAlike ? undefined : held;
     }
   }
 
@@ -101,6 +128,7 @@ export class Builds {
       offered: shown(this.#offered),
       latest: this.#latest,
       stale: this.#last?.kind === 'failed' && this.#taken !== undefined,
+      making: this.#making,
       diagnostics: this.#last?.diagnostics ?? [],
     };
   }

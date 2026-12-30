@@ -6,6 +6,8 @@
  *   refusal beside the field.
  * - **Playing, due timers go off by themselves;** paused, the ones moved past are due and held
  *   until a step lets each through, which the panel says under the list.
+ * - **A timer leads to the line that made it,** where the record told, which a `select` awaiting it
+ *   lines later is not; a build that records nothing leaves the line that waits.
  * - Times are typed and shown in the person's own zone (kit/words/times.ts).
  */
 
@@ -13,7 +15,7 @@ import { streamOf } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
-import { TextInput } from '../../kit/blocks/field.tsx';
+import { Labelled, TextInput } from '../../kit/blocks/field.tsx';
 import { Actions, Card, Empty, Heading, Panel, Text } from '../../kit/blocks/layout.tsx';
 import { Elsewhere, RanLink, SiteLink } from '../../kit/blocks/links.tsx';
 import { Item, List } from '../../kit/blocks/list.tsx';
@@ -62,6 +64,8 @@ const jumps = [
 
 const MOVE_FORWARD = 'Move forward';
 const AMOUNT = 'amount';
+const NUMBER = 'number';
+const UNIT = 'unit';
 const MOVE = 'Move';
 const GO_TO_A_DATE = 'Go to a date';
 const DATE_AND_TIME = 'date and time';
@@ -119,20 +123,23 @@ function MoveForms({
         <div className="flex flex-col gap-3 p-[13px]">
           <Heading>{MOVE_FORWARD}</Heading>
           <TextInput
+            hint={NUMBER}
             keys="decimal"
             label={AMOUNT}
             onChange={(amount) => setMoving((held) => ({ ...held, amount, problem: undefined }))}
             problem={moving.problem}
             value={moving.amount}
           />
-          <div>
-            <Segmented
-              choices={(Object.keys(durations) as Unit[]).map((id) => ({ id, title: id }))}
-              chosen={moving.unit}
-              label="unit"
-              onChoose={(unit) => setMoving({ ...moving, unit, problem: undefined })}
-            />
-          </div>
+          <Labelled label={UNIT}>
+            <div>
+              <Segmented
+                choices={(Object.keys(durations) as Unit[]).map((id) => ({ id, title: id }))}
+                chosen={moving.unit}
+                label={UNIT}
+                onChoose={(unit) => setMoving({ ...moving, unit, problem: undefined })}
+              />
+            </div>
+          </Labelled>
           <Actions>
             <Button onPress={moveBy} tone="primary">
               {MOVE}
@@ -178,7 +185,9 @@ function TimerRow({
   readonly ended: boolean;
 }): ReactNode {
   const year = yearOf(now);
-  const set = timer.wait === undefined ? '' : `set ${dayAndTime(timer.wait.since, year)}`;
+  // Where and when it was made, as the record told; else where and since when it is waited for.
+  const made = timer.set ?? (timer.wait && { at: timer.wait.since, site: timer.wait.site });
+  const set = made === undefined ? '' : `set ${dayAndTime(made.at, year)}`;
   const until = ended ? '' : untilWords(timer.at - now);
   const canMove = !ended && timer.at > now;
   const { of, at } = timer;
@@ -194,7 +203,7 @@ function TimerRow({
       badge={badgeOf(timer, ended)}
       links={
         <>
-          <SiteLink session={session} site={timer.wait?.site} />
+          <SiteLink session={session} site={made?.site} />
           <RanLink ran={timer.of} session={session} />
         </>
       }
@@ -237,9 +246,16 @@ export function Clock({ session }: { readonly session: BaseSession }): ReactNode
       moved={mayHaveMoved(viewed)}
       title="Clock"
     >
-      <div className="font-medium font-mono text-[26px] text-ink tracking-[-0.03em]">
-        {now === undefined ? 'No time yet' : dayAndTime(now)}
-      </div>
+      <Card>
+        <div className="flex flex-col gap-1.5 px-3.5 py-3">
+          <div className="font-medium font-mono text-[26px] text-ink tracking-[-0.03em]">
+            {now === undefined ? 'No time yet' : dayAndTime(now)}
+          </div>
+          {viewed.clockStarted === undefined ? null : (
+            <div className="text-[13px] text-mute">{`Started ${dayAndTime(viewed.clockStarted)}`}</div>
+          )}
+        </div>
+      </Card>
       {ended || now === undefined ? null : <MoveForms now={now} session={session} />}
       <Heading>{ended ? 'Was due' : 'Due next'}</Heading>
       {inside.length === 0 ? (

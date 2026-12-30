@@ -5,7 +5,7 @@
  * the tree of what ran, and of what is selected its line, values, call stack and saves.
  */
 
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   builds,
@@ -211,13 +211,28 @@ describe('the debugger, by where what is selected stopped', () => {
     expect(text()).toContain('returned:"declined"');
     expect(text()).toContain('Call stack');
   });
+});
 
+describe('the debugger, by what ended or holds what is selected', () => {
   it('says nothing is recorded of what has no record, and why a failure failed', () => {
     const { view } = paneled(panel, ended.panicked);
     act(() => view.select({ start: 'requestLeave#1' }));
     expect(text()).toContain('Nothing is recorded of it yet');
     expect(text()).toContain('Why it failed');
-    expect(text()).toContain('at requestLeave (main.ista:13)');
+    expect(text()).toContain('index 4 is out of range');
+  });
+
+  it('leads from a failure to each line of the code it passed through, and names what it has no source of', () => {
+    const { view } = paneled(panel, ended.panicked);
+    act(() => view.select({ start: 'requestLeave#1' }));
+    const [own, library] = within(
+      screen.getByRole('list', { name: 'Where it failed' }),
+    ).getAllByRole('listitem');
+    expect(own?.textContent).toBe('requestLeavemain.ista:13');
+    fireEvent.click(within(own as HTMLElement).getByRole('button', { name: 'main.ista:13' }));
+    expect(view.get().source).toMatchObject({ module: '/pkg/main', line: 13 });
+    expect(library?.textContent).toBe('_runJob/std/runtime');
+    expect(within(library as HTMLElement).queryByRole('button')).toBeNull();
   });
 
   it('folds a section, and keeps it folded', async () => {
@@ -262,7 +277,8 @@ describe('the debugger, by what holds a context up', () => {
     act(() => view.select({ context: 'welcome' }));
     expect(text()).toContain('Failed');
     expect(text()).toContain('Why it failed');
-    expect(text()).toContain(`${contextError.message}\n${contextError.trace}`);
+    expect(text()).toContain(contextError.message);
+    expect(text()).toContain('welcomemain.ista:18');
   });
 });
 

@@ -22,7 +22,7 @@ import { SourceView } from '../../kit/source/source-view.tsx';
 import { functionName } from '../../kit/words/function-name.ts';
 import { standingOf } from '../../kit/words/names.ts';
 import { recordedWords } from '../../kit/words/recorded.ts';
-import { fileOf } from '../../kit/words/sites.ts';
+import { fileOf, lineWords } from '../../kit/words/sites.ts';
 import { type BaseSession, tell } from '../../view/base-session.ts';
 import { errorsOf } from '../../view/build.ts';
 import { lookedAt, usePosition } from '../../view/history/position.ts';
@@ -32,6 +32,7 @@ import { marksIn } from '../shared/line-marks.ts';
 import { recordOf } from '../shared/record-of.ts';
 import { useSource } from '../shared/use-source.ts';
 import { Contexts } from './contexts.tsx';
+import { Failure } from './failure.tsx';
 import { CallStack, Variables } from './frames.tsx';
 import { Stops } from './saves.tsx';
 import { shownFrame, standingPlace, stoodThen, useStack, useStoodPlace } from './stack-asked.ts';
@@ -69,7 +70,7 @@ function Errors({ session }: { readonly session: BaseSession }): ReactNode {
           endTone="wait"
           key={`${at?.path}:${at?.line}:${at?.column}:${message}`}
           onPress={at === undefined ? undefined : () => session.openSource(at)}
-          title={at === undefined ? 'The program' : `Line ${at.line}`}
+          title={at === undefined ? 'The program' : lineWords(at.path, at.line)}
           tone="fail"
           value={message}
         />
@@ -193,9 +194,7 @@ function Selected({
       )}
       {error === undefined ? null : (
         <Section name="error" title="Why it failed">
-          <div className="wrap-anywhere whitespace-pre-wrap px-3 py-2 font-mono text-[12.5px] text-ink">
-            {`${error.message}\n${error.trace}`}
-          </div>
+          <Failure error={error} session={session} />
         </Section>
       )}
       {returned === undefined ? null : (

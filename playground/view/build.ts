@@ -3,7 +3,8 @@
  * the strip and the debugger's line: each says it in its own place, none decides it again.
  *
  * One state at a time: nothing built yet (compiling, or the code has errors and no earlier build
- * stands in), else the build in use, behind the code, with a newer one offered, or current.
+ * stands in), else the build in use: a newer one being made, which whatever else stood of it gives
+ * way to, behind the code, with a newer one offered, or current.
  */
 
 import type { EventOf } from '@istalang/ista/playground';
@@ -18,6 +19,8 @@ export type BuildStanding =
   | { readonly kind: 'compiling'; readonly number: number }
   /** No build to use: the code has errors, and none was made before. */
   | { readonly kind: 'broken'; readonly errors: number }
+  /** The build in use, while one of newer texts is being made. */
+  | { readonly kind: 'making'; readonly using: number; readonly number: number }
   /** The build in use is older than the code, which has errors. */
   | { readonly kind: 'behind'; readonly using: number; readonly errors: number }
   /** A newer build is ready, and the person has not taken it. */
@@ -31,6 +34,9 @@ export function buildStanding(build: Build | undefined): BuildStanding {
     return errors === 0
       ? { kind: 'compiling', number: (build?.latest ?? 0) + 1 }
       : { kind: 'broken', errors };
+  }
+  if (build.making) {
+    return { kind: 'making', using, number: build.latest + 1 };
   }
   if (build.stale) {
     return { kind: 'behind', using, errors };

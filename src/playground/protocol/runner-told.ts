@@ -60,6 +60,12 @@ export interface CallWords {
   readonly title?: string;
   readonly result?: string;
   readonly answeredBy?: string;
+  /** Plumbing of the stand-in's own (a connection opened, a transaction begun): Calls leaves it out. */
+  readonly quiet?: true;
+  /** What the stand-in calls such a call, one of them: Calls counts a group of them in it. */
+  readonly noun?: string;
+  /** The panel of the stand-in's own that shows the call, by its id: Calls leads there. */
+  readonly panel?: string;
 }
 
 /** A wait as the runtime tells it (`Wait`), a timer's due time in milliseconds. */

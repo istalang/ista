@@ -235,6 +235,35 @@ describe('a program whose hosts are wrong', () => {
 });
 
 describe('the builds', () => {
+  it('say one is under way while a shell makes it, until the making ends, however it ends', async () => {
+    const { session, view } = testing();
+    const first = Promise.withResolvers<ReturnType<typeof buildOf>>();
+    const making = session.building(() => first.promise);
+    expect(view.get().build).toMatchObject({ making: true, taken: undefined });
+    first.resolve(buildOf(counting(1)));
+    await making;
+    expect(view.get().build).toMatchObject({ making: false, taken: { number: 1 }, latest: 1 });
+    const second = Promise.withResolvers<ReturnType<typeof buildOf>>();
+    const failing = session.building(() => second.promise);
+    expect(view.get().build).toMatchObject({ making: true, taken: { number: 1 } });
+    second.reject(new Error('The disk is gone.'));
+    await expect(failing).rejects.toThrow('The disk is gone.');
+    expect(view.get().build).toMatchObject({ making: false, taken: { number: 1 }, latest: 1 });
+  });
+
+  it('offer no build of the texts and host modules of the one in use', async () => {
+    const { session, startMain, ended, view } = testing();
+    // A build as a shell's maker gives one, with what it tells builds apart by.
+    const ofText = (count: number, told: string) => ({ ...buildOf(counting(count)), told });
+    session.made(ofText(1, 'one'));
+    await startMain();
+    await ended();
+    session.made(ofText(1, 'one'));
+    expect(view.get().build).toMatchObject({ taken: { number: 1 }, offered: undefined });
+    session.made(ofText(2, 'two'));
+    expect(view.get().build).toMatchObject({ taken: { number: 1 }, offered: { number: 3 } });
+  });
+
   it('take the first good one, offer the next while a run was begun, and switch clean', async () => {
     const { session, startMain, ended, done, send, until, view } = testing();
     expect(view.get().build).toBeUndefined();

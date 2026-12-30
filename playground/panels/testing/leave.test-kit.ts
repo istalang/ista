@@ -5,7 +5,7 @@
  * a point, so a test forces its state by telling them.
  */
 
-import type { EventBody, EventOf } from '@istalang/ista/playground';
+import type { EventBody, EventOf, TraceLine } from '@istalang/ista/playground';
 import { failureOf, successOf } from '@istalang/ista/playground';
 import { dawn, history, module, site, timerDue } from './leave-history.test-kit.ts';
 import { keys, leaveInterface } from './leave-interface.test-kit.ts';
@@ -37,6 +37,7 @@ export const builds = {
     offered: undefined,
     latest: 0,
     stale: false,
+    making: false,
     diagnostics: [],
   },
   neverWorked: {
@@ -45,6 +46,7 @@ export const builds = {
     offered: undefined,
     latest: 1,
     stale: false,
+    making: false,
     diagnostics: [broken],
   },
   ready: {
@@ -53,6 +55,7 @@ export const builds = {
     offered: undefined,
     latest: 1,
     stale: false,
+    making: false,
     diagnostics: [],
   },
   behind: {
@@ -61,7 +64,17 @@ export const builds = {
     offered: undefined,
     latest: 2,
     stale: true,
+    making: false,
     diagnostics: [broken],
+  },
+  making: {
+    kind: 'build',
+    taken: shown(1),
+    offered: undefined,
+    latest: 1,
+    stale: false,
+    making: true,
+    diagnostics: [],
   },
   offered: {
     kind: 'build',
@@ -69,6 +82,7 @@ export const builds = {
     offered: shown(2),
     latest: 2,
     stale: false,
+    making: false,
     diagnostics: [],
   },
 } as const satisfies Record<string, Build>;
@@ -88,7 +102,7 @@ const mail: EventOf<'standIn'> = {
 export const ready: readonly EventBody[] = [
   builds.ready,
   { kind: 'run', run: 1, life: 'none', paused: false, build: 1 },
-  { kind: 'clock', now: dawn },
+  { kind: 'clock', now: dawn, started: dawn },
   mail,
 ];
 
@@ -246,7 +260,7 @@ export const busy: readonly EventBody[] = [...waiting, { ...live(false), busySin
 export const dueHeld: readonly EventBody[] = [
   ...waiting,
   live(true),
-  { kind: 'clock', now: timerDue + minute },
+  { kind: 'clock', now: timerDue + minute, started: dawn },
   { kind: 'timer', timers: [{ ...timer, due: true }] },
   { kind: 'next', step: { kind: 'timer', timer }, held: [] },
 ];
@@ -259,7 +273,19 @@ export const leftToPerson: readonly EventBody[] = [
 ];
 
 /** What the context panicked with, on its own. */
-export const contextError = { message: 'no such address', trace: 'at welcome (main.ista:18)' };
+/** A trace as a session tells one: the person's function, then the library's beneath it. */
+const traceAt = (function_: string, line: number): readonly TraceLine[] => [
+  {
+    kind: 'frame',
+    site: { function: `/pkg/main.${function_}`, module: '/pkg/main', line, column: 3 },
+  },
+  {
+    kind: 'frame',
+    site: { function: '/std/runtime._runJob', module: '/std/runtime', line: 382, column: 24 },
+  },
+];
+
+export const contextError = { message: 'no such address', trace: traceAt('welcome', 18) };
 
 /** A context that panicked on its own: nothing awaits it, so the run goes on. */
 export const contextFailed: readonly EventBody[] = [
@@ -323,7 +349,7 @@ export const ended = {
     requested({
       state: 'failed',
       waits: [],
-      error: { message: 'the office is closed', trace: 'at requestLeave (main.ista:12)' },
+      error: { message: 'the office is closed', trace: traceAt('requestLeave', 12) },
     }),
     over({ how: 'crashed', call: 1 }),
   ],
@@ -332,13 +358,13 @@ export const ended = {
     requested({
       state: 'failed',
       waits: [],
-      error: { message: 'index 4 is out of range', trace: 'at requestLeave (main.ista:13)' },
+      error: { message: 'index 4 is out of range', trace: traceAt('requestLeave', 13) },
     }),
     over({
       how: 'panicked',
       start: request.start,
       message: 'index 4 is out of range',
-      trace: 'at requestLeave (main.ista:13)',
+      trace: 'at /pkg/main.requestLeave (/pkg/main:13:3)',
     }),
   ],
   failed: [...waiting, over({ how: 'failed', message: 'the runner was lost' })],

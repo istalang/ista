@@ -15,7 +15,7 @@ import type { DatabaseState, RowsPage } from './shown.ts';
 
 const server = await postgresServer();
 
-const wroteThirty = /^30 rows changed, [\d.]+ ms$/u;
+const wroteThirty = /^30 rows written, [\d.]+ ms$/u;
 
 /** The interface of the shop's playground program, built as a page builds it. */
 function shopInterface() {

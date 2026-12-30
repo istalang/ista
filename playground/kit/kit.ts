@@ -47,7 +47,7 @@ export {
 } from './form/draft.ts';
 export { Form, type FormField } from './form/form.tsx';
 export { ValueFields } from './form/value-fields.tsx';
-export { usePageState } from './page-state.ts';
+export { useChosenUntil, usePageState } from './page-state.ts';
 export type { LoadPanel, PanelModule } from './panel.ts';
 export { typeWords } from './schema/type-words.ts';
 export { type Scope, scoped, scopeOf } from './session/scope.ts';
@@ -57,5 +57,5 @@ export type { LineMark } from './source/line-mark.ts';
 export { SourceView } from './source/source-view.tsx';
 export { functionName } from './words/function-name.ts';
 export { ranWords } from './words/names.ts';
-export { clockTime, dayAndTime, span } from './words/times.ts';
+export { clockTime, dayAndTime, span, stamp, yearOf } from './words/times.ts';
 export { decoded, written, writtenValue } from './words/values.ts';

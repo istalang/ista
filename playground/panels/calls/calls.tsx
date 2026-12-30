@@ -6,8 +6,8 @@
  * dashed, a real service outlined.
  */
 
-import type { EventOf } from '@istalang/ista/playground';
-import { counted, things } from '@istalang/ista/playground';
+import type { EventOf, Viewed } from '@istalang/ista/playground';
+import { counted, panelKey, things } from '@istalang/ista/playground';
 import type { ReactNode } from 'react';
 import { Badge, type BadgeTone } from '../../kit/blocks/badge.tsx';
 import { Button } from '../../kit/blocks/button.tsx';
@@ -41,8 +41,8 @@ const unansweredTones: Readonly<Record<Unanswered, BadgeTone>> = {
 };
 
 /** Who answered `call`, or how it stands while nobody has. */
-function whoOf(call: Call, ended: boolean): Who {
-  const standing = callStanding(call, ended);
+function whoOf(call: Call, viewed: Viewed): Who {
+  const standing = callStanding(call, isEnded(viewed));
   if (standing.how !== 'answered') {
     return { words: standing.words, tone: unansweredTones[standing.how] };
   }
@@ -51,7 +51,7 @@ function whoOf(call: Call, ended: boolean): Who {
     return { words: 'You', tone: 'you' };
   }
   return by.kind === 'standIn'
-    ? { words: call.words?.answeredBy ?? `Stand-in ${by.standIn}`, tone: 'standIn' }
+    ? { words: call.words?.answeredBy ?? `Stand-in: ${by.standIn}`, tone: 'standIn' }
     : { words: 'Real service', tone: 'real' };
 }
 
@@ -67,6 +67,42 @@ function whenWords(call: Call, year: number): string {
 
 const OPEN_IN = 'Open in To answer';
 
+/** The panel of its stand-in's that shows `call`, where the stand-in named one: its key and title. */
+function shownIn(
+  call: Call,
+  { standIns }: Viewed,
+): { readonly key: string; readonly title: string } | undefined {
+  const { answerer, words } = call;
+  const standIn = answerer?.kind === 'standIn' ? standIns.get(answerer.standIn) : undefined;
+  const panel = standIn?.panels.find(({ id }) => id === words?.panel);
+  return standIn === undefined || panel === undefined
+    ? undefined
+    : { key: panelKey(standIn.standIn, panel.id), title: panel.title };
+}
+
+/**
+ * What was passed and what came back; of a call its stand-in titled, what came back alone: the
+ * title says what was asked, in its own words.
+ */
+function codeOf(call: Call, session: BaseSession): string | undefined {
+  const result = outcomeWords(call, session.manifest);
+  if (call.words?.title !== undefined) {
+    return result;
+  }
+  return `${askedWords(call, session.manifest)}${result === undefined ? '' : `  →  ${result}`}`;
+}
+
+function actionOf(call: Call, session: BaseSession): ReactNode {
+  const { viewed } = session;
+  if (call.state === 'open' && call.toAnswer && !isEnded(viewed)) {
+    return <Button onPress={() => session.open(builtInIds.answer, call.call)}>{OPEN_IN}</Button>;
+  }
+  const panel = shownIn(call, viewed);
+  return panel === undefined ? undefined : (
+    <Button onPress={() => session.open(panel.key, call.call)}>{`See in ${panel.title}`}</Button>
+  );
+}
+
 function CallRow({
   session,
   call,
@@ -75,20 +111,13 @@ function CallRow({
   readonly call: Call;
 }): ReactNode {
   const { viewed } = session;
-  const ended = isEnded(viewed);
-  const who = whoOf(call, ended);
-  const result = outcomeWords(call, session.manifest);
-  const waitsForPerson = call.state === 'open' && call.toAnswer && !ended;
+  const who = whoOf(call, viewed);
   return (
     <Item
-      actions={
-        waitsForPerson ? (
-          <Button onPress={() => session.open(builtInIds.answer, call.call)}>{OPEN_IN}</Button>
-        ) : undefined
-      }
+      actions={actionOf(call, session)}
       badge={<Badge tone={who.tone}>{who.words}</Badge>}
       on={session.item === call.call}
-      code={`${askedWords(call, session.manifest)}${result === undefined ? '' : `  →  ${result}`}`}
+      code={codeOf(call, session)}
       links={
         <>
           <SiteLink session={session} site={call.site} />
@@ -114,11 +143,9 @@ export function Calls({ session }: { readonly session: BaseSession }): ReactNode
       moved={mayHaveMoved(viewed)}
       title="Calls"
     >
-      {grouped(inside, viewed).map(({ host, title, calls }) => (
+      {grouped(inside, viewed).map(({ host, title, noun, calls }) => (
         <div className="flex flex-col gap-3.5" key={host ?? ''}>
-          <Heading badge={<Badge tone="off">{counted(calls.length, 'call')}</Badge>}>
-            {title}
-          </Heading>
+          <Heading badge={<Badge tone="off">{counted(calls.length, noun)}</Badge>}>{title}</Heading>
           <Card>
             <List>
               {calls.map((call) => (

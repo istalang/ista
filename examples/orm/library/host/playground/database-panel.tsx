@@ -1,6 +1,6 @@
 /**
- * The Database panel of the library's playground part (database.ts): the tables there are with their rows by page,
- * the statements the program ran, and its schema as a diagram. Built from the playground's own blocks, so it looks as
+ * The Database panel of the library's playground part (database.ts): the program's tables with their rows by page
+ * (tables-listed.ts), the statements it ran (statements-view.tsx), and its schema as a diagram (schema-diagram.tsx). Built from the playground's own blocks, so it looks as
  * the built-in panels do, under the head the frame gives a plug-in's panel.
  *
  * - What is chosen (the view, the table, the page) is page state, kept while the panel is closed.
@@ -10,37 +10,33 @@
 
 import type { PanelReport, PanelSession } from '@istalang/ista/playground';
 import {
-  Badge,
   Blocks,
   Button,
   Card,
   type Column,
-  counted,
-  Elsewhere,
   Empty,
   ErrorBox,
-  Heading,
-  Item,
-  List,
-  RanLink,
+  Row,
   Segmented,
-  SiteLink,
+  stamp,
   Table,
-  things,
+  Text,
   useAsked,
+  useChosenUntil,
   usePageState,
 } from '@istalang/ista/playground/kit';
 import type { ReactNode } from 'react';
-import { SchemaDiagram } from './schema-diagram.tsx';
+import { referencesOf, SchemaDiagram } from './schema-diagram.tsx';
 import {
   type CellShown,
   type DatabaseState,
   pageSize,
   type RowsAsked,
   type RowsPage,
-  type TableShown,
 } from './shown.ts';
-import { type Statement, statementsShown } from './statements.ts';
+import { statementsShown } from './statements.ts';
+import { Statements } from './statements-view.tsx';
+import { type ColumnListed, kindWords, type TableListed, tablesListed } from './tables-listed.ts';
 
 type Session = PanelSession<DatabaseState>;
 
@@ -54,34 +50,33 @@ export function report(session: Session): PanelReport {
   };
 }
 
-const views = [
-  { id: 'tables', title: 'Tables' },
-  { id: 'statements', title: 'Statements' },
-  { id: 'schema', title: 'Schema' },
-] as const;
-
-type View = (typeof views)[number]['id'];
+type View = 'tables' | 'statements' | 'schema';
 
 const PREVIOUS = 'Previous';
 const NEXT = 'Next';
-const FAILED = 'Failed';
-const DECLARED = 'The schema the program declares';
 
-const cellWords = (cell: CellShown): string | undefined =>
-  cell === null ? undefined : String(cell);
+/** A cell in words: nothing as none, a time of a column declared one to the minute. */
+function cellWords(cell: CellShown, { timed }: ColumnListed): string | undefined {
+  if (cell === null) {
+    return undefined;
+  }
+  return timed && typeof cell === 'number' ? stamp(cell) : String(cell);
+}
 
-const columnsOf = ({ columns }: TableShown): readonly Column[] =>
-  columns.map(({ name, type, optional, keyed }) => ({
-    title: keyed ? `${name} (key)` : name,
-    type: `${type}${optional ? '?' : ''}`,
-    numeric: type === 'integer' || type === 'real',
+const numeric: ReadonlySet<string> = new Set(['integer', 'real', 'decimal']);
+
+const columnsOf = ({ columns }: TableListed): readonly Column[] =>
+  columns.map((column) => ({
+    title: column.name,
+    type: kindWords(column),
+    numeric: numeric.has(column.type),
   }));
 
 /** Whether the run still answers: a part's commands are refused once it ended. */
 const lives = ({ run }: Session) => run.life === 'playing' || run.life === 'paused';
 
 /** The page `page` of `table`: the published one for the first, else what the part answers while the run lives. */
-function usePage(session: Session, table: TableShown, page: number): RowsPage | undefined {
+function usePage(session: Session, table: TableListed, page: number): RowsPage | undefined {
   const isLive = lives(session);
   const asked = useAsked<RowsPage>(
     // Asked again as the table changes under it.
@@ -103,7 +98,7 @@ function Rows({
   table,
 }: {
   readonly session: Session;
-  readonly table: TableShown;
+  readonly table: TableListed;
 }): ReactNode {
   const [page, setPage] = usePageState(`page of ${table.name}`, 0);
   const isLive = lives(session);
@@ -112,7 +107,29 @@ function Rows({
   const at = isLive ? Math.min(page, pages - 1) : 0;
   const shown = usePage(session, table, at);
   if (table.total === 0) {
-    return <Empty title="No rows" why={`Nothing was written to ${table.name} yet.`} />;
+    return (
+      <>
+        <Card>
+          {table.columns.map((column) => (
+            <Row
+              key={column.name}
+              mono={true}
+              title={column.name}
+              tone="wait"
+              value={kindWords(column)}
+            />
+          ))}
+        </Card>
+        <Empty
+          title={`No rows in ${table.name}`}
+          why={
+            table.made
+              ? 'The table is declared, and no statement has written to it.'
+              : 'The table is declared, and no migration has made it yet.'
+          }
+        />
+      </>
+    );
   }
   const rows = shown?.rows ?? [];
   const first = at * pageSize;
@@ -125,7 +142,12 @@ function Rows({
             ? 'Reading…'
             : `Rows ${first + 1} to ${first + rows.length} of ${table.total}`
         }
-        rows={rows.map((row) => row.map(cellWords))}
+        rows={rows.map((row) =>
+          row.map((cell, place) => {
+            const column = table.columns[place];
+            return column === undefined ? undefined : cellWords(cell, column);
+          }),
+        )}
       />
       {pages > 1 ? (
         <div className="flex items-center gap-2">
@@ -146,95 +168,29 @@ function Rows({
 
 function Tables({ session }: { readonly session: Session }): ReactNode {
   const { tables = [], declared = [], problem } = session.state ?? {};
+  const listed = tablesListed({ tables, declared });
   const [chosen, setChosen] = usePageState<string | undefined>('table', undefined);
-  const table = tables.find(({ name }) => name === chosen) ?? tables[0];
+  const table = listed.find(({ name }) => name === chosen) ?? listed[0];
   if (problem !== undefined) {
     return <ErrorBox message={problem} title="The tables could not be read" />;
   }
   if (table === undefined) {
     return (
       <Empty
-        title="No tables yet"
-        why={
-          declared.length === 0
-            ? 'The database is empty. A table appears here once the program makes one.'
-            : `The database is empty: the ${counted(declared.length, 'table')} of the schema ${declared.length === 1 ? 'is' : 'are'} made by its migrations, as the program applies them.`
-        }
+        title="No tables declared"
+        why="The program declares no table. Declare one and it appears here with its columns, before it has any rows."
       />
     );
   }
   return (
     <>
       <Segmented
-        choices={tables.map(({ name, total }) => ({ id: name, title: `${name} ${total}` }))}
+        choices={listed.map(({ name, total }) => ({ id: name, title: `${name} ${total}` }))}
         chosen={table.name}
         label="The table shown"
         onChoose={setChosen}
       />
       <Rows key={table.name} session={session} table={table} />
-    </>
-  );
-}
-
-function StatementRow({
-  session,
-  statement: { call, sql, parameters, failure },
-}: {
-  readonly session: Session;
-  readonly statement: Statement;
-}): ReactNode {
-  // A refusal as its host half described it, with how long it took; a crash settled nothing, and is its own words.
-  const failed = failure === undefined ? undefined : (call.words?.result ?? failure);
-  return (
-    <Item
-      badge={
-        failure === undefined ? (
-          <Badge tone={call.answered === undefined ? 'wait' : 'done'}>
-            {call.answered === undefined ? 'Running' : (call.words?.result ?? 'Done')}
-          </Badge>
-        ) : (
-          <Badge tone="fail">{FAILED}</Badge>
-        )
-      }
-      code={[parameters.length === 0 ? undefined : `(${parameters.join(', ')})`, failed]
-        .filter((part) => part !== undefined)
-        .join('  →  ')}
-      links={
-        <>
-          <SiteLink session={session} site={call.site} />
-          <RanLink ran={call.by} session={session} />
-        </>
-      }
-      mono={true}
-      number={String(call.call)}
-      title={sql}
-    />
-  );
-}
-
-function Statements({ session }: { readonly session: Session }): ReactNode {
-  const { inside, elsewhere } = statementsShown(session);
-  return (
-    <>
-      {inside.length === 0 ? (
-        <Empty
-          title="No statements yet"
-          why={
-            session.selection === undefined
-              ? 'Each statement the program runs appears here with its parameters, how long it took and where it was run.'
-              : 'The selected context ran none.'
-          }
-        />
-      ) : (
-        <Card>
-          <List>
-            {inside.toReversed().map((statement) => (
-              <StatementRow key={statement.call.call} session={session} statement={statement} />
-            ))}
-          </List>
-        </Card>
-      )}
-      <Elsewhere count={elsewhere} session={session} what={things(elsewhere, 'statement')} />
     </>
   );
 }
@@ -248,10 +204,10 @@ function Schema({ session }: { readonly session: Session }): ReactNode {
     />
   ) : (
     <>
-      <Heading badge={<Badge tone="off">{counted(declared.length, 'table')}</Badge>}>
-        {DECLARED}
-      </Heading>
       <SchemaDiagram tables={declared} />
+      {referencesOf(declared).map(({ from, to }) => (
+        <Text key={from} muted={true}>{`${from} points to ${to}.`}</Text>
+      ))}
     </>
   );
 }
@@ -263,8 +219,15 @@ const shownAs = {
 } satisfies Record<View, (given: { readonly session: Session }) => ReactNode>;
 
 export default function DatabasePanel({ session }: { readonly session: Session }): ReactNode {
-  const [view, setView] = usePageState<View>('view', 'tables');
+  // Opened at a statement by another panel, it shows the statements, until the person chooses a view.
+  const [chosen, setView] = useChosenUntil<View>('view', session.item);
+  const view = chosen ?? (session.item === undefined ? 'tables' : 'statements');
   const Shown = shownAs[view];
+  const views = [
+    { id: 'tables', title: 'Tables' },
+    { id: 'statements', title: `Statements ${statementsShown(session).inside.length}` },
+    { id: 'schema', title: 'Schema' },
+  ] as const;
   return (
     <Blocks>
       <Segmented choices={views} chosen={view} label="What is shown" onChoose={setView} />

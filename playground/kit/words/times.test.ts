@@ -5,7 +5,7 @@
 
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clockTime, dayAndTime, timeTyped, yearOf } from './times.ts';
+import { clockTime, dayAndTime, stamp, timeTyped, yearOf } from './times.ts';
 
 /** Runs the rest of the test in `zone`: Node reads the zone anew when `TZ` is set. */
 const inZone = (zone: string) => vi.stubEnv('TZ', zone);
@@ -35,6 +35,14 @@ describe('a time written', () => {
     expect(yearOf(newYear)).toBe(2026);
     inZone('Asia/Tehran');
     expect(dayAndTime(newYear, 2026)).toBe('Fri 1 Jan 2027, 04:00');
+  });
+
+  it('stamps a time with the day and the time of one zone', () => {
+    const newYear = Date.UTC(2027, 0, 1, 0, 30);
+    inZone('America/Los_Angeles');
+    expect(stamp(newYear)).toBe('2026-12-31 16:30');
+    inZone('Asia/Tehran');
+    expect(stamp(newYear)).toBe('2027-01-01 04:00');
   });
 });
 

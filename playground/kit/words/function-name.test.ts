@@ -12,6 +12,12 @@ describe('a function as its author wrote it', () => {
     ).toBe('delegate');
     expect(functionName('/std/time.delay<#/std/prelude.Live<>>')).toBe('delay');
     expect(functionName('/pkg/main.pair<(Int,String)>((Int,String))')).toBe('pair');
+    // A trace's frame, as the shop's crash under `ista dev` told it: it once read `DbError<>>>`.
+    expect(
+      functionName(
+        '/std/runtime._begun<#/std/prelude.Result<|<#/pkg/purchase.Receipt<>,None>,#/lib/orm/sql/errors.DbError<>>>',
+      ),
+    ).toBe('_begun');
   });
 
   it('keeps a method with its type', () => {
