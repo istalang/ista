@@ -143,3 +143,60 @@ RISK:
 - Floor at d6c6fde28b: typecheck, lint, layers, knip, cohesion, citations clean; quick tests of
   `src/playground src/runtime src/cli test playground website` pass (741 files). The other
   nightly and slow tests were not run.
+
+---
+
+PHASE p4b, reopened for merge review 1 — done
+
+SHIPPED (this phase's findings of `research/merge-review-1.md`):
+- Must-fix 3: one `RunNamed { kind: instance | live, name }` (`src/runtime/instance-state.ts`,
+  read off a run by `Instance.named`) replaces `Maker`, `WaitingTimer { instance, live }`,
+  `RecordStream { name, durable }` and the reading of `HostCall.effect`'s absence. The runner has
+  one converter, `ranBy`.
+- Must-fix 6: a command whose handler throws is refused in `Session.send`; the web dispatch's own
+  catch and the shell commands' are gone. Test first, red: a malformed `clock` command.
+- Must-fix 7: how each event kind is held is one typed table (`session/event-log.ts` `held`); a
+  kind not listed does not compile.
+- Of 10: `LogLevel` in both protocols; `rootHost` in `src/live/standalone.ts` and the fixture kit;
+  `paceLive` and `deployedStart` over one `ownWorlds` (`src/runtime/program.ts`).
+
+REPORTED, NOT FIXED AS PROPOSED:
+- Must-fix 5: the runner converting the record is contradicted by the code: a recorded future
+  carries its cause inside any value (`recording/shown.ts`), so it is a walk of every value of
+  every event in the run's hot path, and a second type of every event. Done instead: one
+  function, `timeTold` (`protocol/time-told.ts`), used by the runner for waits and by the
+  session where it reads a recorded value; `awaited` takes one shape. The arch doc's sentence on
+  the one converting edge needs the record named as its exception (the lead's).
+- Of 10, `cli/hosts/program-hosts.ts:57`: that literal is the input of `hostAddress`, the maker
+  for a file, whose message path is the resolved file; `rootHost` would say the name as typed.
+
+DEVIATED / PLAN IMPACT:
+- Host API: `HostCall.instance` is `HostCall.by` (a `RunNamed`), `NativeContext.instance` is
+  `.by`; the hosted-app example follows. A host-API doc outside src, examples, website and
+  skills would be stale (reviewer's note).
+- Files moved: `src/playground/protocol/record/{record-protocol,stream-steps}.ts`. No message
+  shape, `PanelSession` or `Frame` changed.
+- `playground/web/session/session-dispatch.ts` (P2c's) lost its catch: 3 lines.
+
+DEBT FILED: none.
+
+REVIEW (lida, r28), recheck 6, verbatim:
+> REVIEW: phase P4b recheck 6 (105013639c .. 3195f33e6c, seven commits). VERDICT: approve.
+> All seven reduce shapes to one home, in the direction of the earlier findings: `RunNamed` replaces `Maker`, `RecordStream` and the instance+flag pairs (and the "effect key means instance" inference in told.ts); `timeTold` is the one conversion of a wait's time; the event log's three lists are one typed table that fails to compile on a new kind; `protocol/record/` groups the record's files (my cohesion note of recheck 4). Affected quick tests pass (9 files, 71 tests); nothing wider run.
+> To fix, small:
+> 1. Stale citation: `src/playground/protocol/ran-by.ts:6` still names `runtime/host/binding.ts Maker`, which is gone; it is `RunNamed` (`instance-state.ts`).
+> Worth a thought, not blocking:
+> 2. `Session.send` now turns anything a handler throws into `refused(why)`. Right for a shell that throws on purpose, but a broken invariant (`unreachable`, a TypeError) in any handler now reaches the person as a refusal and is logged nowhere. Consider refusing only what is thrown as a refusal, or logging the rest.
+> 3. `HostCall.instance` became `HostCall.by` and `NativeContext.instance` `by`: a host-API rename. The hosted-app example follows; I found no other reader in src, examples, website or skills, but a doc of the host API outside those would be stale.
+
+Recheck 7, verbatim:
+> REVIEW: phase P4b recheck 7 (e629df7d74). VERDICT: approve. The stale citation in ran-by.ts now names `RunNamed` in instance-state.ts; nothing else changed. Notes 2 and 3 of recheck 6 stand as notes.
+
+QA (rani, r30), verbatim:
+> p4b re-examined at e629df7d74: VERDICT pass (herd verdict p4b approve). The refactors keep the record: steps, variables by step and by frame, the ring, and a stream told as it stands all hold. Added 5-line gap cover in record-limits.test.ts (my commit on top): a variable holding a timer future says its due time as a number, the same as the wait on it — the one conversion ec5f907514 moved that no session test read. Checked: src/playground quick 129/129, typecheck and lint clean. Not run: slow and nightly tiers. Uncovered as before: restored through a session.
+
+RISK:
+- The reviewer's note 2 is not acted on: a handler's broken invariant now reaches the person as
+  a refusal and is logged nowhere (the merge review asked for the one catch).
+- Floor at 3195f33e6c: typecheck, lint, layers, knip, cohesion, citations clean; the whole quick
+  tier passes (747 files). Slow and nightly tiers not run.
