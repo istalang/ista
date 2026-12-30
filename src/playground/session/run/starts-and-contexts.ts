@@ -9,9 +9,9 @@
  * - **A context whose call returned rests,** for the next call: its commit says the call returned
  *   and what (runtime `Commit.calls`), so it stands `returned` with that value until a call into
  *   it begins; `resting` where it waits on nothing and no return was told. Neither holds a run
- *   open. One with a call begun and not returned runs, though the runtime says it waits and
- *   names no wait: the std finishes the call under an await of its own (a block's of its one
- *   call), which is no wait of the person's.
+ *   open. One whose commit says a call into it is still open (runtime `Commit.open`) runs, though
+ *   the runtime says it waits and names no wait: the std finishes the call under an await of its
+ *   own (a block's of its one call), which is no wait of the person's.
  * - **What a run's end leaves open is told as it ends** (`runEnded`): a start not over is
  *   `unsettled`, and a crash let through to a call a context's job made failed that context's
  *   stretch, which the runtime, whose live code panicked, tells of the start alone.
@@ -78,8 +78,6 @@ export class StartsAndContexts {
   readonly #contexts = new Map<string, Kept<'context'>>();
   /** What each context runs, as its record said (../record/statement-record.ts). */
   readonly #running = new Map<string, Pick<EventOf<'context'>, 'function' | 'input'>>();
-  /** How many calls into each context began and have not returned. */
-  readonly #open = new Map<string, number>();
 
   constructor(seams: Seams) {
     this.#seams = seams;
@@ -109,7 +107,10 @@ export class StartsAndContexts {
 
   started(name: string, function_: string): void {
     this.#set({ kind: 'start', name, function: function_, state: 'running', heard: [] });
-    this.#seams.moments.stood({ start: name }, { ...unmoved, ran: [{ kind: 'began' }] });
+    this.#seams.moments.stood(
+      { start: name },
+      { ...unmoved, ran: [{ kind: 'began' }], runs: true },
+    );
   }
 
   ended(name: string, end: StartEnd): void {
@@ -124,6 +125,7 @@ export class StartsAndContexts {
     this.#seams.moments.stood(by, {
       ...moved(known.heard, []),
       ...startEndStood(end, returned),
+      runs: false,
       saved: false,
     });
   }
@@ -140,7 +142,7 @@ export class StartsAndContexts {
   }
 
   /** A context committed: where it stands and waits, and the moments that took it there. */
-  committed({ instance: name, parent, state, waits, own, calls }: Committed): void {
+  committed({ instance: name, parent, state, waits, own, calls, open }: Committed): void {
     const known = this.#contexts.get(name);
     const by = { context: name };
     const { shown, functionCalled } = this.#seams;
@@ -153,11 +155,6 @@ export class StartsAndContexts {
       // What makes a context began it: its first call, where one did.
       ran.splice(0, ran[0]?.kind === 'called' ? 1 : 0, { kind: 'began' });
     }
-    const open = calls.reduce(
-      (count, { kind }) => count + (kind === 'began' ? 1 : -1),
-      this.#open.get(name) ?? 0,
-    );
-    this.#open.set(name, open);
     const heard = this.#heard(known?.heard ?? [], waits);
     const standing = contextStanding(
       state,
@@ -168,6 +165,7 @@ export class StartsAndContexts {
     this.#set({ kind: 'context', name, parent: parent ?? known?.parent, ...standing, heard });
     this.#seams.moments.stood(by, {
       ran,
+      runs: standing.state === 'running',
       ...moved(known?.heard ?? [], heard),
       ...(standing.state === 'failed'
         ? { end: { kind: 'failed', message: standing.error?.message ?? '' } }
@@ -191,6 +189,7 @@ export class StartsAndContexts {
       const end = { kind: 'failed', message } as const;
       this.#seams.moments.stood(crashed.by, {
         ran: [],
+        runs: false,
         ...moved(known.heard, []),
         end,
         saved: false,
@@ -211,7 +210,7 @@ export class StartsAndContexts {
     this.#set({ ...known, state: waits.length === 0 ? 'running' : 'waiting', heard });
     this.#seams.moments.stood(
       { start: name },
-      { ran: [], ...moved(known.heard, heard), saved: false },
+      { ran: [], runs: waits.length === 0, ...moved(known.heard, heard), saved: false },
     );
   }
 
@@ -311,7 +310,7 @@ const moved = (before: readonly WaitHeard[], now: readonly WaitHeard[]): Moved =
 });
 
 /** A stream standing on no wait, before and now, nothing having run in it. */
-const unmoved = { ran: [], ...moved([], []), saved: false };
+const unmoved = { ran: [], runs: false, ...moved([], []), saved: false };
 
 /** How a start's end reads as what ended its last stretch: a return of `returned`, or its end. */
 function startEndStood(

@@ -14,9 +14,12 @@
  * - **What the calls did since the instance last committed** (`ran`) is the commit's to tell a
  *   host (host/binding.ts `Commit.calls`): each that began, by its function, and each that
  *   returned, its value shown as the run's record shows one, taken as it returns, while it is
- *   held. A job loop's are left out, the runtime's own bookkeeping. Kept by the run, so a segment
- *   run again tells its own, and a call begun in a run read back since returns with no beginning
- *   told again. No id pairs the two: nothing asks which call returned.
+ *   held; and how many of them still run (`open`). Kept by the run, so a segment run again tells
+ *   its own.
+ * - **Which invocations are told is the invocation's to say** (`Invocation.bookkeeping`), asked in
+ *   one place (`isCall`): a call the program or its host made, never one the runtime made for
+ *   itself. Not a set of those told begun, which a run read back would have to be given again: a
+ *   call begun in one run returns in the run read back since, and that run tells it.
  */
 
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
@@ -44,10 +47,12 @@ export interface Invocation {
   readonly root: boolean;
   readonly hears: () => boolean;
   /**
-   * Set on a call the loop serving the instance's jobs makes (§14): the runtime's own bookkeeping,
-   * where any other call into the instance is the program's or its host's (`Executions.ranOwn`).
+   * Set on an invocation the runtime makes for itself, by what makes it: a call of the loop
+   * serving the instance's jobs (§14), or a held call's answer followed (held-calls/). Any other
+   * is a call the program or its host made into the instance, the one kind a host is told of
+   * (`Executions.ranOwn`, `Commit.calls`).
    */
-  readonly ofJobLoop?: true;
+  readonly bookkeeping?: 'jobLoop' | 'heldCall';
   /**
    * Whether its caller's own code waits on its call's future now, which a take it gave decides by
    * (§15.4); always, without: a call from another instance's code following an answer
@@ -73,6 +78,10 @@ export interface HostCallInto {
   readonly call: string;
   readonly encoder: InstanceReference;
 }
+
+/** Whether `invocation` is a call the program or its host made, which a host is told of. */
+export const isCall = ({ bookkeeping }: Pick<Invocation, 'bookkeeping'>): boolean =>
+  bookkeeping === undefined;
 
 /** An invocation still running, by the future of the call it started, as a snapshot keeps it. */
 export interface RunningInvocation {
@@ -103,6 +112,11 @@ export class Invocations {
     return this.#ran;
   }
 
+  /** How many calls into the instance still run: begun, and neither returned nor withdrawn. */
+  get open(): number {
+    return [...this.#running.values()].filter(isCall).length;
+  }
+
   /** Begins what the next commit tells. */
   committed(): void {
     this.#ran = [];
@@ -110,7 +124,7 @@ export class Invocations {
 
   /** `invocation` begins, a call of `started`. */
   began(invocation: Invocation, started: number): void {
-    if (invocation.ofJobLoop !== true) {
+    if (isCall(invocation)) {
       this.#ran.push({ kind: 'began', function: started });
     }
   }
@@ -148,7 +162,7 @@ export class Invocations {
     if (at >= 0) {
       endWatchers.splice(at, 1);
     }
-    if (invocation.ofJobLoop !== true) {
+    if (isCall(invocation)) {
       this.#ran.push({ kind: 'returned', value: this.#shown(value) });
     }
     invocation.answer({ kind: 'returned', value, holder });

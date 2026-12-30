@@ -389,7 +389,9 @@ snapshot another program runs is `translated` into its terms.
   bookkeeping, or a step of the std's alone), and what the calls into it did in the segment
   (`calls`, `CallRan` of `run/instances/invocations.ts`: each that began, by the function started,
   and each that returned, its value shown as the run's record shows one, a job loop's left
-  out; a return is often told a bookkeeping commit after the program's last step, once the std
+  out, with how many of them still run, `open`; who made an invocation is its own to say,
+  `Invocation.bookkeeping`, a job loop's and a held call's follower the runtime's own; a return
+  is often told a bookkeeping commit after the program's last step, once the std
   gave the call its result); `waiting`, a live run's waits each time they change,
   since it commits nothing; `delegated`, a job with the author's line that led to it, told at its
   commit. A wait (`Wait`, `run/executions/waits.ts`) is a parked

@@ -114,6 +114,14 @@ describe('what a host hears of a run', () => {
       ['began', true],
       ['returned', false],
     ]);
+    // It is open at every commit from its beginning to the one that tells its return.
+    const returned = commits.findIndex(({ calls }) =>
+      calls.some(({ kind }) => kind === 'returned'),
+    );
+    expect(commits.map(({ open }) => open)).toEqual(
+      commits.map((_, at) => (at < returned ? 1 : 0)),
+    );
+    expect(returned).toBeGreaterThan(1);
   });
 
   it('shows what a call returned as its record does, and nothing where it tells none', async () => {
@@ -130,6 +138,8 @@ describe('what a host hears of a run', () => {
   it('tells of a panicked segment the calls it began alone', async () => {
     const { commits } = await heardOf('/pkg/main.failing()');
     expect(commits.map(({ calls }) => calls.map(({ kind }) => kind))).toEqual([['began']]);
+    // Its end answered the call: none runs on.
+    expect(commits.map(({ open }) => open)).toEqual([0]);
   });
 
   it("is a context's panic, as the commit that failed, though a call heard it", async () => {

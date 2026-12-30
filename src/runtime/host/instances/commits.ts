@@ -97,6 +97,8 @@ function tell(resident: Resident, reports: HostReports | undefined): void {
       status.kind === 'panicked'
         ? run.invocations.ran.filter(({ kind }) => kind === 'began')
         : run.invocations.ran,
+    // An ended instance's calls were answered by its end.
+    open: status.kind === 'active' ? run.invocations.open : 0,
   });
 }
 

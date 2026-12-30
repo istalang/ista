@@ -332,7 +332,8 @@ export type MomentWhat =
   (`returned`, `failed`, `unsettled`) or `awaited`, then `saved`. `answered` and `called` stand
   at the step of the stream's moment before them.
 - **What ran is the runtime's to tell** (P5f): a context's commit says each call into it that
-  began, by its function, and each that returned, with its value (runtime `Commit.calls`); a
+  began, by its function, and each that returned, with its value, and how many still run
+  (runtime `Commit.calls`, `Commit.open`); a
   start's end says what it gave. Nothing is read off the statement record, so a return whose
   step the record dropped keeps its value, and a call the program makes into a context is
   `called` as one a page makes is. `called.function` is the function as the record names it
@@ -359,7 +360,8 @@ export type MomentWhat =
 - **What it returned has one shape** (P5f): `returned: RecordedValue`, for a start, a context at
   rest and one that ended alike, a value as the record shows one; `Standing.result` is gone (a
   `call` command still answers `json`). A context called again stands `returned` with what the
-  last call gave; one with a call begun and not returned, waiting on nothing told, is `running`.
+  last call gave; one whose commit says a call into it is still open (runtime `Commit.open`),
+  waiting on nothing told, is `running`.
 - **What a run's end leaves open:** a start not over is `unsettled`, with an `unsettled` moment;
   a crash let through to a call a context's job made fails that context, `answered` by the crash
   then `failed`.

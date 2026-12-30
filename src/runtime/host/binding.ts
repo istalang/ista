@@ -86,6 +86,11 @@ export interface Commit {
    * but are what failed.
    */
   readonly calls: readonly CallRan[];
+  /**
+   * How many calls into it still run as it commits, begun and not returned: with one, an instance
+   * `waiting` with no wait runs on under an await of the std's own (a block's of its one call).
+   */
+  readonly open: number;
 }
 
 /** What a host hears of the instances it doesn't advance itself: their log records and panics. */

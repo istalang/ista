@@ -18,9 +18,10 @@
  *   others, which are not told answered. With none known, every wait gone is: something ran it
  *   on, and what did is not the session's to know (a wait told `other`, a future of live code
  *   that is no call's). A `select` among such alone tells each of them answered.
- * - **A save is told after the end of the stretch it saved:** a commit taken while a call runs on
- *   under no wait of the person's (starts-and-contexts.ts) saves a stretch whose return a later
- *   commit tells, and the save is told behind that. A stretch that failed never saved.
+ * - **A save is told after the end of the stretch it saved:** a commit taken while the stream
+ *   runs on (`Stood.runs`: a call of it open under no wait of the person's) saves a stretch
+ *   whose return a later commit tells, and the save is told behind that. A stretch that failed
+ *   never saved.
  * - **A stretch ends once:** a stream told again as it stood (the runtime's bookkeeping commits)
  *   tells nothing.
  */
@@ -47,6 +48,8 @@ export type Ran = Extract<MomentWhat, { readonly kind: 'began' | 'called' | 'ret
 export interface Stood {
   /** What ran in it since it last stood, in order. */
   readonly ran: readonly Ran[];
+  /** Whether it runs on as it stands: on no wait, not ended, and no call of it left to return. */
+  readonly runs: boolean;
   /** The waits it stood on that it stands on no more. */
   readonly gone: readonly WaitHeard[];
   /** The waits it stands on. */
@@ -79,7 +82,7 @@ interface Happened extends Omit<EventOf<'moment'>, 'kind' | 'moment' | 'what'> {
 
 /** A stream between its moments. */
 interface Stream {
-  /** Whether a stretch of it runs: it began or was answered, and has not ended since. */
+  /** Whether a stretch of it runs, as it last stood (`Stood.runs`). */
   runs: boolean;
   /** The step it stood at by its last moment. */
   step: number | undefined;
@@ -124,37 +127,36 @@ export class Moments {
     for (const what of rest) {
       this.#happens(of, now, () => what);
     }
-    const ranOn = stream.runs || lead.length > 0 || answered.length > 0;
-    // A call that returned last ended the stretch; one that began after a return runs on.
-    const runs = rest.length === 0 ? ranOn : rest.at(-1)?.kind !== 'returned';
+    const ran = stream.runs || stood.ran.length > 0 || answered.length > 0;
     this.#stopped(of, now, stood, {
-      runs,
+      // A stretch a return ended stopped at no wait: one still standing was awaited before it.
+      stopped: ran && stood.ran.at(-1)?.kind !== 'returned',
       saved: stood.saved ? savedAfter(answered[0]) : undefined,
     });
   }
 
   /**
-   * How the stream of `of` stands at `now` after what ran in it: its end or what it awaits, where
-   * it `runs` or awaits more, then the save of the stretch, its own (`saved`) or one held for it.
+   * How the stream of `of` stands at `now`: its end or what it awaits, where a stretch `stopped`
+   * there or it awaits more, then the save of the stretch, its own (`saved`) or one held for it.
    */
   #stopped(
     of: RanBy,
     now: StoodAt,
-    { waits, awaitsMore, end }: Stood,
-    { runs, saved }: { readonly runs: boolean; readonly saved: MomentWhat | undefined },
+    { waits, awaitsMore, end, runs }: Stood,
+    { stopped, saved }: { readonly stopped: boolean; readonly saved: MomentWhat | undefined },
   ): void {
     const stream = this.#stream(of);
     const at = { ...now, site: waits[0]?.wait.site ?? now.site };
     if (end !== undefined) {
       this.#happens(of, now, () => end);
-    } else if (waits.length > 0 && (runs || awaitsMore)) {
+    } else if (waits.length > 0 && (stopped || awaitsMore)) {
       const { awaited } = this.#seams;
       this.#happens(of, at, () => ({
         kind: 'awaited',
         on: waits.map(({ wait }) => awaited(of, wait)),
       }));
     }
-    stream.runs = runs && end === undefined && waits.length === 0;
+    stream.runs = runs;
     stream.step = now.step;
     const what = saved ?? stream.saved;
     stream.saved = stream.runs ? what : undefined;

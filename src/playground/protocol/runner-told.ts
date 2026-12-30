@@ -171,6 +171,7 @@ export type Told =
       readonly state: ContextState;
       readonly waits: readonly WaitTold[];
       readonly calls: readonly CallRan[];
+      readonly open: number;
     }
   /** Where a start's calls wait now. */
   | { readonly kind: 'waiting'; readonly start: string; readonly waits: readonly WaitTold[] }

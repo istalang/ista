@@ -108,7 +108,7 @@ build always records and exports every start and every exportable public constan
   first heard. A wait on a call belongs to the panel of the module implementing it.
 - **A context that returned** stands `returned` with its value, which its commit tells (runtime
   `Commit.calls`: each call into it that began and each that returned): one waiting on nothing
-  with no return told is `resting`, and one with a call begun and not returned runs. What a
+  with no return told is `resting`, and one whose commit says a call is still open runs. What a
   start or a context returned has one shape, `returned`, a value as the record shows one.
 - **What a run's end leaves open** is told as it ends: a start not over is `unsettled`, and a
   crash let through to a call a context's job made failed that context.
