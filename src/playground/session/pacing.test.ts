@@ -5,7 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildOf, fixtureBuild, program } from '../testing/fixture.test-kit.ts';
+import { buildOf, fixtureBuild, program, writtenHost } from '../testing/fixture.test-kit.ts';
 import { int } from './record/statement-record.test-kit.ts';
 import { sessionTest, startedAt } from './session.test-kit.ts';
 
@@ -168,6 +168,91 @@ describe('a playing run', () => {
     expect(await send({ kind: 'clock', move: { to: startedAt } })).toMatchObject({
       kind: 'refused',
     });
+  });
+});
+
+describe('the clock moved by hand while a module answers a call', () => {
+  const day = 86_400_000;
+
+  /** Every two days a letter is posted, and the next wait begins once it was; `beside` runs too. */
+  const posting = (beside: readonly string[]) =>
+    program(
+      "from '/std/log' import * as log",
+      "from '/std/time' import * as time",
+      'extern live async fn ask(question: String) -> Int',
+      'extern live async fn post(letter: Int) -> Int',
+      'live async fn noting(text: String, after: time.Duration):',
+      '  await time.delay(after)',
+      '  log.info(text)',
+      'live async fn posting():',
+      '  for letter in 1..=3:',
+      '    await time.delay(2d)',
+      '    _ = await post(letter)',
+      '    log.info(`posted ${letter}`)',
+      'live async fn main() -> Int:',
+      '  const posted = posting()',
+      ...beside,
+      '  const answer = await ask("How many?")',
+      '  await posted',
+      '  answer',
+    );
+
+  /** Answers a letter when told to, and says it waits for the person when told that. */
+  const post = () =>
+    writtenHost(
+      '/pkg/host/post.ts',
+      [
+        'let posted;',
+        "export default { '/pkg/main.post(Int)': () => new Promise((resolve) => { posted = resolve; }) };",
+        'export const playground = {',
+        "  id: 'post',",
+        '  connect: (base) => base.commands((command) =>',
+        "    command === 'answer' ? posted(1n) : base.needsPerson(true)),",
+        '};',
+      ].join('\n'),
+    );
+
+  /** A run whose clock was moved seven days, as its first letter is being posted. */
+  async function moved(beside: readonly string[] = []) {
+    const session = testing(buildOf(posting(beside), [post()]));
+    const { startMain, leftToPerson, done, until } = session;
+    await startMain();
+    await leftToPerson(1);
+    await until('the first timer', ({ timers }) => timers[0]?.at === startedAt + 2 * day);
+    await done({ kind: 'clock', move: { by: 7 * day } });
+    await until('the first letter', ({ starts }) =>
+      (starts.get('main')?.waits ?? []).some(({ call }) => call === 2),
+    );
+    return session;
+  }
+
+  it.each([
+    ['none is known yet', [], []],
+    ['a later one is known', ['  const other = noting("other", 5d)'], [['other', 5 * day]]],
+  ] as const)(
+    'fires the timers set after each answer at their own times: %s',
+    async (_, beside, others) => {
+      const { callIs, done, until } = await moved(beside);
+      const answer = async (call: number) => {
+        await callIs(call, 'open');
+        await done({ kind: 'standIn', id: 'post', command: 'answer' });
+      };
+      await answer(2);
+      await answer(3);
+      await answer(4);
+      const over = await until('the clock to arrive', ({ clock }) => clock === startedAt + 7 * day);
+      const posted = [2, 4, 6].map((days, index) => [`posted ${index + 1}`, days * day]);
+      expect(logged(over)).toEqual(
+        [...posted, ...others].sort(([, one], [, other]) => Number(one) - Number(other)),
+      );
+    },
+  );
+
+  it('arrives past a call whose stand-in waits for the person', async () => {
+    const { done, until, view } = await moved();
+    await done({ kind: 'standIn', id: 'post', command: 'wait' });
+    await until('the clock to arrive', ({ clock }) => clock === startedAt + 7 * day);
+    expect(view.get().calls.get(2)?.state).toBe('open');
   });
 });
 

@@ -14,6 +14,9 @@
  *   (apart, a `select` could decide as no real run would), the clock moved to it if it is ahead.
  * - **Moved by hand,** never back: the timers passed fire in order while playing, the clock at
  *   each in turn, and are held, due, when paused. A timer let through late fires at the present.
+ *   While a module answers a call by itself the clock stays on its way, as the program may set an
+ *   earlier timer once answered; a call that waits for the person doesn't keep it, since they
+ *   moved the clock with it open.
  * - **Only a timer something awaits counts:** a run keeps a timer its code holds, a `select`'s
  *   that lost among them, and letting that one through would be a step spent on nothing.
  * - **Each run's next timer is all that is known:** the runtime tells the earliest instant each
@@ -40,6 +43,8 @@ interface PacingSeams {
   readonly link: () => RunnerLink | undefined;
   /** Whether a stand-in says something of its own waits for the person. */
   readonly needsPerson: () => boolean;
+  /** Whether a module is answering a call by itself, so the program goes on with no one's doing. */
+  readonly anyAnswering: () => boolean;
   /** Whether something of `timer`'s run awaits a timer due by then. */
   readonly isAwaited: (timer: TimerNamed) => boolean;
   /** `timer` was let through. */
@@ -244,17 +249,11 @@ export class Pacing {
       }
       return false;
     }
-    if (next === undefined) {
-      this.#arrived();
-    } else if (next.kind === 'answer' || next.timer.at <= this.#now) {
+    if (next?.kind === 'answer' || (next !== undefined && next.timer.at <= this.#now)) {
       this.#let(next);
     } else if (this.#target !== undefined) {
-      if (next.timer.at <= this.#target) {
-        this.#let(next);
-      } else {
-        this.#arrived();
-      }
-    } else if (!(this.#seams.calls().anyOpen || this.#seams.needsPerson())) {
+      this.#moving(next?.timer, this.#target);
+    } else if (next !== undefined && !(this.#seams.calls().anyOpen || this.#seams.needsPerson())) {
       if (this.#lingered()) {
         this.#let(next);
       }
@@ -288,14 +287,21 @@ export class Pacing {
     this.tell();
   }
 
-  /** The clock reaches where it was being moved to by hand, every timer before it having fired. */
-  #arrived(): void {
-    if (this.#target !== undefined) {
-      const target = this.#target;
-      this.#target = undefined;
-      this.#arrive(target);
-      this.tell();
+  /**
+   * Takes the clock on its way to `target`, where it is moved by hand: to `timer`, the next, or
+   * there, every timer before it having fired. It stays while a module's answer may set another.
+   */
+  #moving(timer: TimerNamed | undefined, target: number): void {
+    if (this.#seams.anyAnswering()) {
+      return;
     }
+    if (timer !== undefined && timer.at <= target) {
+      this.#let({ kind: 'timer', timer });
+      return;
+    }
+    this.#target = undefined;
+    this.#arrive(target);
+    this.tell();
   }
 
   #arrive(at: number): void {

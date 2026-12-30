@@ -144,7 +144,9 @@ states for the whole program.
   run's timers of one instant together (apart, a `select` could decide as no real run would). A
   step taken while playing pauses first.
 - **The clock is moved by hand** by an amount, to a time or to a timer, never back. The timers
-  passed fire in order, or are held when paused; one let through late fires at the present.
+  passed fire in order, or are held when paused; one let through late fires at the present. While
+  playing, the clock stays on its way while a module answers a call by itself, since the program
+  may set an earlier timer once answered; a call waiting for the person doesn't keep it.
 - Each run's next timer is all that is known: a later one shows once the earlier fired.
 - **Only a timer something awaits** is told, held or stepped to: one that lost a `select` is
   still the runtime's, and nobody's to wait for.
