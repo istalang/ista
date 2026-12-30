@@ -8,6 +8,11 @@
  *   panel's hooks run on the page's React and a context of the page reaches it. rolldown's
  *   `esmExternalRequirePlugin`, not plain `external`: a CommonJS library a panel bundles asks for
  *   React by `require`, which plain `external` leaves as a call a browser has no function for.
+ * - **A package the page shares is taken through the modules it shares, or as types:** any other
+ *   module of it would be a second copy of the package in the page, the toolchain's whole entry
+ *   (megabytes, and `process` read as it loads) or a second React, which nothing but the failure
+ *   in a browser told. So such an import is refused where the panel is bundled, with what to
+ *   import instead. A type's import is gone before anything is resolved, and is free.
  * - **Bundled when first asked for, and again once a file it read changed** (`changed`): the
  *   files are stamped as they are read, so an edit during a bundle still shows. A panel nobody
  *   opened costs nothing.
@@ -52,6 +57,29 @@ const candidatesOf = (source: string): readonly string[] =>
 /** A module that throws `message` as it loads. */
 const throwing = (message: string): string => `throw new Error(${JSON.stringify(message)});\n`;
 
+const scoped = /^@[^/]+\/[^/]+/u;
+const unscoped = /^[^./][^/]*/u;
+
+/** The package a bare import names, `@scope/name` or `name`; none for a path. */
+const packageOf = (source: string): string | undefined =>
+  (source.startsWith('@') ? scoped : unscoped).exec(source)?.[0];
+
+/**
+ * Why a panel may not import `source`, where it is a module the page does not share of a package
+ * it shares; undefined for any other import.
+ */
+function refusal(source: string, shared: readonly string[]): string | undefined {
+  const named = packageOf(source);
+  const ofPackage = shared.filter((each) => packageOf(each) === named);
+  if (named === undefined || ofPackage.length === 0 || shared.includes(source)) {
+    return undefined;
+  }
+  const offered = ofPackage.map((each) => `'${each}'`).join(', ');
+  return `A panel cannot import a value from '${source}': the page shares ${offered} of that package, and any other module of it would be a second copy in the page. Take the value from there, or the type alone with 'import type'.`;
+}
+
+const stackBegins = /\n\s+at /u;
+
 /** The module at `file` bundled, the modules named `shared` left as imports. */
 async function bundled(file: string, shared: readonly string[]): Promise<Bundled> {
   const read = new Map<string, string>([[file, diskStamp(file)]]);
@@ -70,6 +98,12 @@ async function bundled(file: string, shared: readonly string[]): Promise<Bundled
       plugins: [
         {
           name: 'ista-dev-panel-sources',
+          resolveId(source, importer) {
+            const why = refusal(source, shared);
+            if (why !== undefined) {
+              this.error(`${why} Imported by ${importer ?? file}.`);
+            }
+          },
           transform: (code, id) => {
             // An id of rolldown's own making, never a file's, begins with a null character.
             if (!id.startsWith('\0')) {
@@ -92,7 +126,9 @@ async function bundled(file: string, shared: readonly string[]): Promise<Bundled
       await bundle.close();
     }
   } catch (error) {
-    return { code: throwing(thrownMessage(error)), read, candidates, failed: true };
+    // A refusal of this module's own is told by rolldown with the stack it was thrown at.
+    const [said = ''] = thrownMessage(error).split(stackBegins);
+    return { code: throwing(said), read, candidates, failed: true };
   }
 }
 

@@ -191,6 +191,10 @@ build that does not record emits the code it did before.
   never a step, which leaves the window while the wait stands. The one tie made by searching is a
   wait on a delegated job, which takes the last open call that job's live code made; the future
   of one held in a variable takes the last call it made, ended or not, so it says `answered`.
+- **A library call's future is of what the call comes to await,** read off who awaits whom
+  (`Recorder.awaits`), never off whose code began it: a loop serving several callers is begun
+  under the first of them. A plain call that makes a future and gives it on (`time.delay`) is
+  told as it makes it (`made`).
 - **A run cannot outrun its session:** the runner tells a stream at a bounded rate and size, and
   one that told more than is kept meanwhile as it stands, whole (`runner/told-record.ts`), since an
   endless loop never hears its session and a flood starved its stop.

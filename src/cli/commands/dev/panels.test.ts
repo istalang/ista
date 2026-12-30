@@ -62,6 +62,31 @@ describe("a stand-in's panel", () => {
     expect(code).toContain('held-panel.ts');
   });
 
+  // A panel importing a value of a package the page holds, from a module the page does not share,
+  // would bundle a second copy of it: the toolchain's whole entry, which reads `process` as it
+  // loads in a browser, or a second React.
+  it('is refused a value of a module the page does not share, of a package it shares', async () => {
+    const { module, files } = fixturePanels();
+    settledFile(
+      files[held] ?? '',
+      'import { jsx } from "react/jsx-runtime";\nexport default () => jsx("p", {});\n',
+    );
+    const code = (await module(held)) ?? '';
+    expect(code).toMatch(throwsOnly);
+    expect(code).toContain('react/jsx-runtime');
+    expect(code).toContain('import type');
+    expect(code).not.toContain('    at ');
+  });
+
+  it('takes the types of such a module, which leave nothing in its bundle', async () => {
+    const { module, files } = fixturePanels();
+    settledFile(
+      files[held] ?? '',
+      'import type { JSX } from "react/jsx-runtime";\nimport { type ReactNode, createElement } from "react";\nexport default (): JSX.Element | ReactNode => createElement("p");\n',
+    );
+    expect(await module(held)).not.toMatch(throwsOnly);
+  });
+
   // A changed panel is bundled again and loaded again, and one that throws is loaded again with
   // the next `attempt` (docs/arch/playground-plugins.md). What a failed bundle looked
   // for and didn't find is a file of the panel's too: made, it mends the panel.
